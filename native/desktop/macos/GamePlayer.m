@@ -279,7 +279,10 @@
     [_host send:@{@"type":@"input", @"keys":frozen ? @[] : keys, @"jump":@(jumps), @"interact":@(interacts), @"paused":@(frozen)}];
 }
 - (void)stopRuntimeAudioPlayback {
-    for (NSDictionary *voice in _runtimeSounds) [voice[@"playback"] stop];
+    for (NSDictionary *voice in _runtimeSounds) {
+        VRRuntimeAudioPlayback *playback = voice[@"playback"];
+        [playback stop];
+    }
     [_runtimeSounds removeAllObjects];
 }
 - (void)stopRuntimeAudioSession {
@@ -332,7 +335,9 @@
         listener=[self validAudioPosition:camera[@"focus"]];
         if(!listener){NSDictionary *controllerState=[camera[@"controller"] isKindOfClass:NSDictionary.class]?camera[@"controller"]:@{};NSString *controller=[controllerState[@"actorId"] isKindOfClass:NSString.class]?controllerState[@"actorId"]:@"";listener=[self audioPositionForActor:controller frame:frame];}
         if(!listener)listener=@[@0,@0,@0];
-        gain*=VRRuntimeAudioDistanceGain(listener[0].floatValue,listener[1].floatValue,listener[2].floatValue,source[0].floatValue,source[1].floatValue,source[2].floatValue);
+        NSNumber *lx=listener[0],*ly=listener[1],*lz=listener[2];
+        NSNumber *sx=source[0],*sy=source[1],*sz=source[2];
+        gain*=VRRuntimeAudioDistanceGain(lx.floatValue,ly.floatValue,lz.floatValue,sx.floatValue,sy.floatValue,sz.floatValue);
     }
     return gain;
 }
@@ -399,7 +404,7 @@
         NSString *encoded=[asset[@"audioWav"] isKindOfClass:NSString.class]?asset[@"audioWav"]:@"";
         NSData *data=encoded.length<=((8*1024*1024+2)/3)*4?[[NSData alloc] initWithBase64EncodedString:encoded options:0]:nil;
         if(!data.length||data.length>8*1024*1024)continue;
-        while(_runtimeSounds.count>=8){[_runtimeSounds.firstObject[@"playback"] stop];[_runtimeSounds removeObjectAtIndex:0];}
+        while(_runtimeSounds.count>=8){VRRuntimeAudioPlayback *oldest=_runtimeSounds.firstObject[@"playback"];[oldest stop];[_runtimeSounds removeObjectAtIndex:0];}
         NSString *bus=[@[@"effects",@"music"] containsObject:event[@"bus"]]?event[@"bus"]:@"effects";
         NSString *sourceActorID=[event[@"sourceActorId"] isKindOfClass:NSString.class]?event[@"sourceActorId"]:@"";
         NSArray *sourcePosition=[self audioPositionForActor:sourceActorID frame:frame];
