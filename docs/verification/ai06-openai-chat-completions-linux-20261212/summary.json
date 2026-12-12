@@ -63,12 +63,12 @@
     }
   ],
   "testedInputSha256": {
-    "internal/studio/ai.go": "2eec9f5afd1b1c36dfdd68faefbe00309631758c3ec8158bb657bed34576187a",
+    "internal/studio/ai.go": "f7b623b943864941e574bbbfb44e6e4a639af703008d1409e3d361e1f49fc8a5",
     "internal/studio/ai_agent.go": "942bc84d2c1ffe39bba8399808f5cef8f29e40ca55b6db738ec6698701e4c351",
     "internal/studio/playtest.go": "7574fb2dd4cd8771cee3516e4ff44c9559c507ebaebf8ea737665b00d3e7e22d",
     "internal/studio/settings.go": "4233f054bd3557f91c8ca9c9bfc00502676d20f4148ccfbd1ce00d2694d53001",
     "internal/studio/studio_test.go": "47cd4dd6e4aac23adb53cf6ffa99b95569d079e8963432ab61a83857548c48e6",
-    "internal/studio/ai_chat_completions_test.go": "e18bcf3fa78704647b17c7602aa25154b513bcc01701d7660aada0506a50e621",
+    "internal/studio/ai_chat_completions_test.go": "8e7b084453461d17d01b9169741a804cbff81faa596f409ea45ce8981824739f",
     "native/desktop/macos/Studio.m": "1b5f787a75374a51b55d528af47d4eea11d09fd6b36e1c6157f758e941fab5c8",
     "native/desktop/windows/main.cpp": "34562f19baf1c054d500f1b73a460795f90561df121d71bfca0f48254b58cf86",
     "web/editor.js": "d10f28c639ef4334d55bdcb2dfea9c8b2ff4efbd3342e345fda562953a243846",
@@ -83,13 +83,13 @@
     "logs/ai-capability-native-source.log": "ba14d9a2f060c454eafb759926a6e509b17d970a63b3804f73dc2e5ee40e0ddb",
     "logs/ai-context-native-source.log": "4145f0b4c23ff1310788b14b313c4936cbd3423380daa9cbcb64fc8096106ad6",
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/go-race-targeted.log": "b5cc4070aeb4c8b94fb0a9a8df4ed7086e365dd154af97af7e859085d84d8bd3",
-    "logs/go-targeted.log": "f40d6de3050b4dd4bc5043fd6f76887511ccb6ce2f93ba15277a7e7b8c2ed30f",
+    "logs/go-race-targeted.log": "f45a5f14e4521bd85670292dad087a81af31a1afc7a7da6ee875f5d841fe3984",
+    "logs/go-targeted.log": "a1ca7e554a49e7507ba6596f42dcd954086162225747c8ac63d50c8b3f34be98",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/node-all.log": "ab1dbe831b6df2599eb95c608b26ccf532923cd7208c95b35c05ba37e4cee566",
+    "logs/node-all.log": "3846861178dfc4ad9d597febb5c00d7b69002770d4db3f055a60ecdc2a4fd615",
     "logs/node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/node-targeted.log": "50f6d088a0b2ae9be20a60dc3e6e7e99aff0c10081ae16caf40978f7668ab8b1"
+    "logs/node-targeted.log": "868302137bd0b0a8efcacad3f11de04d03868d8263f946b247f58a9ca32fb178"
   },
   "limits": [
     "macOS AppKit build/GUI acceptance not run on Linux",
@@ -100,12 +100,21 @@
   "verificationNotes": [
     "The first Chat Completions fixture assertion compared the decoded JSON message to an escaped JSON serialization; the assertion was corrected to compare the logical message string, then the targeted Go tests and race tests passed.",
     "The first native source guard expected identical Game UI guidance in both platforms, but the merged Windows UI uses platform wording. The guard now checks the current platform-specific wording and both native source guards pass.",
-    "Legacy macOS settings can omit apiProtocol. The settings popup now selects Responses API as the legacy default and has a source regression assertion."
+    "Legacy macOS settings can omit apiProtocol. The settings popup now selects Responses API as the legacy default and has a source regression assertion.",
+    "Independent review R1 found that a refusal response with usage lost the probe usage summary. The Chat Completions probe now snapshots usage before returning the error, and a route-level refusal+usage regression test passes."
   ],
   "implementedCommit": "a811c1f6e2e956cf6736671010692aad2100b902",
   "pullRequest": {
     "number": 223,
     "url": "https://github.com/zxcv859500/vibereal/pull/223",
     "createdAgainstHead": "a811c1f6e2e956cf6736671010692aad2100b902"
-  }
+  },
+  "reviewRounds": [
+    {
+      "head": "90a2bd036617f8abdd624e6c66827d526a1fee0e",
+      "finding": "Chat Completions capability-probe refusal returned nil usage even though the provider response included token counts.",
+      "resolution": "Return usage.snapshot() from the refusal error branch and cover the authenticated capability-probe route with a refusal+usage fixture.",
+      "status": "fixed; independent re-review pending"
+    }
+  ]
 }

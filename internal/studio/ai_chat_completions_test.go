@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -83,6 +84,53 @@ func TestOpenAIChatCompletionsStructuredOutputProbeIsSyntheticAndBounded(t *test
 	}, "fixture-key")
 	if err != nil || usage == nil || usage.TokenStatus != "reported" || usage.InputTokens == nil || *usage.InputTokens != 5 || usage.OutputTokens == nil || *usage.OutputTokens != 3 {
 		t.Fatalf("chat completion capability probe failed: usage=%+v err=%v", usage, err)
+	}
+}
+
+func TestOpenAIChatCompletionsRefusalReportsProbeUsage(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := assertChatCompletionRequest(t, r, "capability_probe")
+		if body["max_completion_tokens"] != float64(32) {
+			t.Fatalf("capability probe was not bounded: %#v", body)
+		}
+		response := chatCompletionResponse("", 11, 4)
+		choices := response["choices"].([]any)
+		message := choices[0].(map[string]any)["message"].(map[string]any)
+		message["refusal"] = "I cannot provide this response."
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(response)
+	}))
+	defer server.Close()
+
+	a, err := newStudio("127.0.0.1:8123", t.TempDir(), os.DirFS("../../web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := server.URL + "/v1"
+	vault := memoryVault{"fixture-ref": "fixture-key"}
+	settings, err := normalizeSettings(Settings{
+		Provider: "openai", APIProtocol: "chat_completions", Model: "fixture-model",
+		Endpoint: endpoint, TrustedEndpoint: endpoint,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.settings = &preferences{vault: vault, value: SavedSettings{Settings: settings, SecretRef: "fixture-ref"}}
+
+	request := httptest.NewRequest(http.MethodPost, "http://"+a.host+"/api/test-capabilities", strings.NewReader("{}"))
+	request.Header.Set("Content-Type", "application/json")
+	request.AddCookie(&http.Cookie{Name: a.cookieName(), Value: a.token})
+	response := httptest.NewRecorder()
+	a.routes().ServeHTTP(response, request)
+	var result struct {
+		Error string         `json:"error"`
+		Usage aiUsageSummary `json:"usage"`
+	}
+	if response.Code != http.StatusUnprocessableEntity || json.Unmarshal(response.Body.Bytes(), &result) != nil {
+		t.Fatalf("refused probe did not return a structured error: status=%d body=%s", response.Code, response.Body.String())
+	}
+	if !strings.Contains(result.Error, "요청을 거절했습니다") || result.Usage.TokenStatus != "reported" || result.Usage.InputTokens == nil || *result.Usage.InputTokens != 11 || result.Usage.OutputTokens == nil || *result.Usage.OutputTokens != 4 || result.Usage.TotalTokens == nil || *result.Usage.TotalTokens != 15 {
+		t.Fatalf("refused probe omitted reported token usage: %+v", result)
 	}
 }
 

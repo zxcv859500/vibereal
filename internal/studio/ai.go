@@ -562,7 +562,7 @@ func (a *remoteAI) probeStructuredOutput(ctx context.Context, s Settings, key st
 		if s.APIProtocol == "chat_completions" {
 			chatResult, err := a.chatCompletionsJSON(ctx, s, key, "capability_probe", "Return only the JSON object required by the output schema.", "Return {\"ok\":true}.", format, 32)
 			if err != nil {
-				return nil, err
+				return usage.snapshot(), err
 			}
 			result = chatResult
 			break
