@@ -11,7 +11,8 @@
       "Offer only variables with the parameter type that exist on every level where the screen applies.",
       "Evaluate variables at click time in standalone HTML.",
       "Reopen and edit supported direct variable references; preserve unsupported expressions and mismatched references unchanged.",
-      "Update the Game UI contract, roadmap, and remaining-work evidence."
+      "Update the Game UI contract, roadmap, and remaining-work evidence.",
+      "Preserve an existing function variable argument when its referenced variable is unavailable under a newly selected screen level scope; restore editing when its declaring level is selected again."
     ],
     "excluded": [
       "Function operation expressions, actor/level references, level-scoped calls, AI/native action forms, native UI acceptance."
@@ -38,7 +39,7 @@
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-ui02-variable-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-variable-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
-      "result": "PASS: authored, saved, reopened and edited same-type number/boolean/string function-variable arguments; unsupported signal/function expressions remained preserved and uneditable."
+      "result": "PASS: authored, saved, reopened and edited same-type number/boolean/string function-variable arguments; unsupported signal/function expressions and a variable that becomes unavailable after changing screen scope remain preserved and uneditable."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm/vibereal-ui02-variable-html-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
@@ -71,14 +72,29 @@
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false
   },
-  "review_rounds": [],
+  "review_rounds": [
+    {
+      "round": "code R1",
+      "head_sha": "ffd348604a723811d32f945000a15f1d2dc049ad",
+      "result": "no actionable findings",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/245#issuecomment-7661988375"
+    },
+    {
+      "round": "plan/evidence R1",
+      "head_sha": "ffd348604a723811d32f945000a15f1d2dc049ad",
+      "result": "P3: add verified_source_commit and test unavailable variable references; both addressed in this evidence revision",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/245#issuecomment-7662034523"
+    }
+  ],
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "1c314d08ecd28ddffc64a389d12ea591a8cca92a4aeb55c40ff6fda11a5b9601",
     "docs/REMAINING-WORK.ko.md": "13ede373f29f0344c3868b10b6a73fa66ad3f129dd8b4e896deb0a0bf701febf",
     "docs/ROADMAP.ko.md": "a7dc02a4c90b316496102de2eb3eba28694eafc3b4f36743be85597b00cc1cdc",
     "internal/studio/export_release_html_test.go": "7dfc97acce96ab4b68155358d8b5a97a07d6a8cd35f7094531a019bf9cffb8a7",
-    "tests/browser-game-ui-authoring.cjs": "90cc1e55923ebfd7d724e074c948badb9ab3cf03cd4e38365665b86847476a0c",
+    "tests/browser-game-ui-authoring.cjs": "7135fe8b07ab85946013c4e9d18c150802f7579430de3d56021c4121c34b8cb4",
     "tests/browser-game-ui.cjs": "b7c1ce78ede268934834c29b996296d1ec2c42f944ab0286224004ce11111196",
     "web/game-ui/designer-dialog.js": "79bac79c90c3d0b199155c3110ef939129deffe1ccf5b0f0582b97613a675dbf"
-  }
+  },
+  "verified_source_commit": "701cca25f6e4ed44c3b3e757b6e0dd77845c9c2d",
+  "documentation_snapshot_commit": "ffd348604a723811d32f945000a15f1d2dc049ad"
 }
