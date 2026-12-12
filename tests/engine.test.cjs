@@ -1133,7 +1133,53 @@ test('HTML player camera presets switch projection, follow the actor and preserv
     h.game.setCameraMode('firstPerson');h.tick(32);
     h.game.enterLevel(engine.starter('frost'));h.tick(32);
     assert.equal(h.camera().isPerspectiveCamera,true,'the selected camera mode carries into the next level');
+    for(const [mode,perspective,topDown] of [['follow',false,false],['topDown',false,true],['fixed',false,false],['firstPerson',true,false]]){
+      assert.equal(h.game.setCameraMode(mode),true);
+      h.tick(32);
+      const next=engine.starter('frost');
+      if(mode==='fixed')for(const object of next.objects){object.x+=50;object.z-=40;}
+      h.game.enterLevel(next);h.tick(32);
+      assert.equal(!!h.camera().isPerspectiveCamera,perspective,mode+' projection survives a level transition');
+      if(topDown)assert.ok(h.camera().getWorldDirection(new three.Vector3()).y<-.95,'top-down direction is rebuilt for the destination level');
+      if(mode==='fixed'){
+        const actor=h.mesh('player-1').position.clone().project(h.camera());
+        assert.ok(Math.abs(actor.x)<1&&Math.abs(actor.y)<1&&actor.z>-1&&actor.z<1,'fixed framing is recomputed for destination-level bounds');
+      }
+    }
   }finally{h.game.dispose();}
+});
+
+test('standalone HTML camera modes keep their view policy when a controller respawns',()=>{
+  const spawn=engine.starter(),original=spawn.objects.find(object=>object.type==='player');
+  spawn.version=12;
+  spawn.logic={version:15,variables:[],signals:[],functions:[],stateMachines:[],rules:[
+    {id:'leave-spawn',name:'이동',event:{type:'timer',seconds:.1},conditions:[],actions:[{type:'move',target:{kind:'actor',actor:original.id},value:[4,0,0]}],once:true},
+    {id:'return-spawn',name:'복귀',event:{type:'timer',seconds:.5},conditions:[],actions:[{type:'respawn',target:{kind:'actor',actor:original.id}}],once:true}
+  ]};
+  const modes=['follow','firstPerson','topDown','fixed'];
+  for(const mode of modes){
+    const h=gameHarness(false,undefined,undefined,undefined,undefined,spawn,{playerCameraSettings:true,authoring:{projectVersion:17,componentTypes:[]}});
+    try{
+      h.start(spawn);assert.equal(h.game.setCameraMode(mode),true);h.tick(26);
+      const actor=h.mesh(original.id),moved=actor.position.clone();
+      assert.ok(Math.abs(moved.x-original.x)>1,'test moved the controller before respawn: '+mode);
+      const fixedBefore=mode==='fixed'?h.camera().position.clone():null;
+      h.tick(28);
+      assert.ok(actor.position.distanceTo(new three.Vector3(original.x,original.y,original.z))<.1,'runtime restored controller pose: '+mode);
+      assert.equal(!!h.camera().isPerspectiveCamera,mode==='firstPerson',mode+' projection is retained after respawn');
+      if(mode==='firstPerson')assert.ok(h.camera().position.distanceTo(actor.position)<1.6,'first-person camera returns to the respawned controller');
+      if(mode==='topDown')assert.ok(h.camera().getWorldDirection(new three.Vector3()).y<-.95,'top-down orientation is retained after respawn');
+      if(mode==='fixed'){
+        assert.ok(h.camera().position.distanceTo(fixedBefore)<1e-5,'fixed framing does not follow a respawn');
+        const projected=actor.position.clone().project(h.camera());
+        assert.ok(Math.abs(projected.x)<1&&Math.abs(projected.y)<1&&projected.z>-1&&projected.z<1,'respawned controller remains inside the fixed view');
+      }
+      if(mode==='follow'||mode==='topDown'){
+        const projected=actor.position.clone().project(h.camera());
+        assert.ok(Math.abs(projected.x)<.5&&Math.abs(projected.y)<.5,'tracking view recenters on the respawned controller: '+mode+' '+projected.toArray());
+      }
+    }finally{h.game.dispose();}
+  }
 });
 
 test('third-person camera pulls in before a wall blocks its view of the actor',()=>{

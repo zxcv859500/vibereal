@@ -242,6 +242,19 @@
       world.fog.far=distance+Math.max(36,extent.rx*1.8);
     }
 
+    function preparePlayerCameraForRuntime() {
+      // Keep the player's selected preset across runs and level changes while
+      // rebuilding level-specific framing and discarding stale collision data.
+      yaw=cameraMode==='topDown'?0:0.34;
+      pitch=cameraMode==='topDown'?1.52:0.62;
+      zoom=1;
+      fixedCameraBoundsCache=options.playerCameraSettings===true&&cameraMode==='fixed'?fixedCameraBounds():null;
+      cameraTransition=null;
+      cameraObstructionDistance=null;
+      cameraObstructionElapsed=0;
+      updateCamera(0,true);
+    }
+
     function resetView() {
       target.set(0,-0.24,0); yaw=0.56; pitch=0.53; zoom=1;
     }
@@ -1027,8 +1040,7 @@
         if (remaining!==null && Number.isFinite(entry.visit?.remaining)) remaining=Math.ceil(entry.visit.remaining);
       }
       lastTime=performance.now();
-      yaw=cameraMode==='topDown'?0:0.34; pitch=cameraMode==='topDown'?1.52:0.62; zoom=1;fixedCameraBoundsCache=options.playerCameraSettings===true&&cameraMode==='fixed'?fixedCameraBounds():null;cameraTransition=null;
-      updateCamera(0,true);
+      preparePlayerCameraForRuntime();
       canvas.focus({preventScroll:true});
       tell('엔진 시작 중…');
       function failed(error) {
