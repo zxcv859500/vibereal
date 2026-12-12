@@ -47,9 +47,19 @@
       const scene = byID.get(id);
       if (!scene) throw new Error('연결된 레벨을 찾을 수 없습니다.');
       if (!multiple) return scene;
-      const used = new Set(scene.objects.map(o => o.assetId));
+      const used = new Set(scene.objects.map(o => o.assetId).filter(Boolean));
       for(const assetId of runtimeLevels.get(id)?.assetIds||[])used.add(assetId);
-      return {...scene, assets:(project.assets || []).filter(a => used.has(a.id))};
+      const assets=project.assets||[];
+      // Material images are runtime dependencies of their mesh, even though
+      // they are not placed directly by an actor. Keep those bytes in each
+      // level scene sent to the renderer, just as the export bundle does.
+      for(let changed=true;changed;){
+        changed=false;
+        for(const asset of assets)if(asset&&used.has(asset.id)&&asset.baseColorImageId&&!used.has(asset.baseColorImageId)){
+          used.add(asset.baseColorImageId);changed=true;
+        }
+      }
+      return {...scene, assets:assets.filter(a => used.has(a.id))};
     }
     function gameUIState() {
       const keys=new Set();

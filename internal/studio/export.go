@@ -95,6 +95,11 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 			runtimeLevels[level.ID] = htmlRuntimeLevel{Behavior: runtime.Behavior, Prototypes: runtime.Prototypes, AssetIDs: assetIDs}
 		}
 	}
+	runtimeVersion, err := htmlRuntimeProjectVersion(p)
+	if err != nil {
+		return "", err
+	}
+	p.Version = runtimeVersion
 	p.Assets = referencedAssets(p.Assets, used)
 	clearProjectAssetBundleFolders(&p)
 	// Original OBJ files are authoring data and are never part of a game build.

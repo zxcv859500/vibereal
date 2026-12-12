@@ -1,0 +1,32 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML level wrapper forwards interaction key rebinding to the viewport engine (31.119096ms)
+✔ HTML level wrapper forwards complete standalone action bindings (14.613665ms)
+✔ HTML level wrapper forwards validated gamepad state to the viewport engine (11.372292ms)
+✔ standalone levels keep the PNG dependencies of their placed base-color meshes (3.070727ms)
+✔ standalone format-13 scenes bind the retained PNG to the imported mesh material (14.131871ms)
+✔ HTML portal autosave resumes the latest level with shared quest state and restart clears it (67.022551ms)
+✔ HTML manual slots capture and restore the current logical visit while restart only clears autosave (46.066604ms)
+✔ HTML level restarts resynchronize held gamepad state without replaying actions (0.710466ms)
+✔ HTML portal transitions resynchronize held gamepad state without replaying actions (0.502684ms)
+✔ format13 HTML carries only Game UI referenced shared state into the next level (0.984467ms)
+✔ format13 HTML title starts deferred, new game and title return create clean start-level sessions (0.854061ms)
+✔ HTML start/portal cycles stop after 16 transitions even when every load takes a minute (274.440076ms)
+✔ HTML rejects invalid portal play time before changing the visit (0.848843ms)
+✔ HTML project 9 transports one property library across old/new caller levels and restores visit values (48.132722ms)
+✔ HTML admits format13 core projects only with their required project function library (8.889457ms)
+✔ standalone worker compiles format13 composite behavior before simulation start (4.215144ms)
+✔ HTML carries format13 health and inventory gameplay across levels without Game UI (197.554496ms)
+✔ HTML timed portal cycles stop at transition 33 within ten real seconds (289.222002ms)
+✔ a quarter second of actual simulation resets only the consecutive automatic transition budget (218.976746ms)
+✔ HTML transition timestamps expire exactly at the ten-second window boundary (299.983076ms)
+✔ HTML coordinator carries format-6 scalar state without replaying captured event data (24.752636ms)
+✔ HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers (106.232368ms)
+✔ HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels (146.775564ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1922.560978

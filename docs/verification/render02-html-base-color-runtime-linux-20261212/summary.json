@@ -1,0 +1,70 @@
+{
+  "feature": "RENDER-02 standalone HTML base-color texture export",
+  "verified_at_utc": "2026-12-12T05:31:24Z",
+  "base_commit": "b2dad31b06d7aa5279ee5cb1a082803bf6765f6e",
+  "environment": "Cloud Linux; quota-free local verification",
+  "behavior": [
+    "Exports project file formats 17–22 through the format-13 browser runtime envelope when no custom component types are declared.",
+    "Retains each placed mesh and its referenced PNG base-color image in the standalone runtime payload and per-level scene.",
+    "Binds the image as an sRGB texture with the stored UV origin in the standalone runtime renderer.",
+    "Rejects custom component types in formats 17–22 and WAV audio project format 23 instead of silently dropping unsupported runtime features."
+  ],
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run 'TestGameReleaseHTML|TestHTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures' -count=1",
+      "result": "PASS",
+      "log": "go-test.log"
+    },
+    {
+      "command": "node --test tests/levels.test.cjs",
+      "result": "PASS 23/23",
+      "log": "node-levels.log"
+    },
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs",
+      "result": "PASS 3/3",
+      "log": "node-base-color.log"
+    },
+    {
+      "command": "npm test",
+      "result": "PASS 762/762",
+      "log": "node-full.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "source_sha256": {
+    "internal/studio/desktop_savegame.go": "20e6d9f65603c553e0e63087f8d8d6c80bd1d4180a3a11aea84c2a7a10a4985b",
+    "internal/studio/export.go": "fea2c1d6aaefd1ec8383c003f0457f47e340c834ad71de737ff56b92ac40f3ea",
+    "internal/studio/export_release_html_test.go": "56ce06ac7512455ed72a1fbd78ae1fbc6210f4e2e0aff46422cde592be22d8e0",
+    "web/runtime/levels.js": "84ecb5e4df820eb9fd3e16e6814213099f418cc010f252994d974572bf2ff580",
+    "tests/levels.test.cjs": "62a826e67c7b2e1e1e5066dcb84e4222a76d31487171f09d0c1a123ee209aba5",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "2043ccfeb6ea6912d5791dde02ee7dac01cfeb9856f28a715c8171233017c976",
+    "docs/REMAINING-WORK.ko.md": "1eb14ff7a4172e9091e1d02955b95b56c3be124cad1882e4f288c21e2db46b30",
+    "docs/ROADMAP.ko.md": "5eb64e7f987a0f823b605aefd434c5b742d9cf21c3101662b85708b6da3e6156"
+  },
+  "log_sha256": {
+    "docs/verification/render02-html-base-color-runtime-linux-20261212/go-test.log": "6f07941ee53d65e3fd1d83083f66662d49d55042924fdc1f4524f50c62a98f5f",
+    "docs/verification/render02-html-base-color-runtime-linux-20261212/node-levels.log": "ed1ade6f1d75fb3964a90ae2e215ecb5bb13b93732170556b124b1ea6d9e8974",
+    "docs/verification/render02-html-base-color-runtime-linux-20261212/node-base-color.log": "2031c77f9458e28b8b57d60a53de5a998a0fa51aab19a1e2505fb591b1963733",
+    "docs/verification/render02-html-base-color-runtime-linux-20261212/node-full.log": "5836ccb3ad4adcf6eaaa79f8fe7c5781b9d7d77cf0d4ef646cf780f5448ff75a",
+    "docs/verification/render02-html-base-color-runtime-linux-20261212/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/render02-html-base-color-runtime-linux-20261212/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "github_actions": "Not started or rerun. These local results are not GitHub status checks.",
+  "limitations": [
+    "The standalone runtime and image-material wiring were exercised in Node with DOM, WebGL renderer and image loader stubs; actual Chromium pixels and physical GPU output were not tested.",
+    "Native Metal, OpenGL and D3D11 texture upload/sampling and packaged native game rendering are outside this slice.",
+    "PBR, transparency, normal/metallic/roughness maps, material editing and missing-texture diagnosis remain open.",
+    "No Mac or Windows SDK, GUI or physical GPU acceptance was performed."
+  ],
+  "review": "Independent PR review pending."
+}
