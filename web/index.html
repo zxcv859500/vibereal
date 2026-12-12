@@ -18,6 +18,7 @@
       <button role="menuitem" data-action="new"><i data-icon="file-plus"></i>새 프로젝트</button>
       <button role="menuitem" data-action="open"><i data-icon="folder"></i>프로젝트 열기</button>
       <button role="menuitem" data-action="camera-settings"><i data-icon="scene"></i>게임 기본 카메라 시점</button>
+      <button role="menuitem" data-action="game-ui" hidden><i data-icon="screen"></i>게임 화면 편집</button>
       <button role="menuitem" data-action="quest-data" hidden><i data-icon="list"></i>퀘스트·보상 데이터</button>
       <button role="menuitem" data-action="audio-assets"><i data-icon="music"></i>WAV 오디오 에셋</button>
       <button role="menuitem" data-action="save"><i data-icon="save"></i>프로젝트 파일 저장</button>
@@ -190,6 +191,40 @@
   <div class="dialog-content"><label class="field" for="project-camera-mode"><span>HTML 게임 기본 시점</span><select id="project-camera-mode"><option value="follow">3인칭 따라가기</option><option value="firstPerson">1인칭</option><option value="topDown">탑다운</option><option value="fixed">고정 화면</option></select></label><p class="field-note">프로젝트 파일에 저장하고 HTML 게임에 포함합니다. 플레이어가 이 브라우저에서 시점을 직접 저장하면 그 선택이 기본값보다 우선합니다.</p></div>
   <div class="dialog-foot"><button type="button" class="button neutral" data-close>취소</button><button type="button" id="project-camera-apply" class="button play-button">프로젝트에 적용</button></div>
 </dialog>
+<dialog id="game-ui-dialog" class="dialog game-ui-dialog" aria-labelledby="game-ui-title">
+  <div class="dialog-heading"><h2 id="game-ui-title"><i data-icon="screen"></i>게임 화면 편집</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <div class="game-ui-toolbar">
+    <label class="field"><span>화면</span><select id="game-ui-screen" aria-label="편집할 게임 화면"></select></label>
+    <label class="field"><span>새 화면 역할</span><select id="game-ui-new-role"><option value="title">타이틀</option><option value="hud">HUD</option><option value="pause">일시 정지</option><option value="overlay">오버레이</option></select></label>
+    <button type="button" id="game-ui-add-screen" class="button neutral">화면 추가</button>
+    <button type="button" id="game-ui-delete-screen" class="button neutral">화면 삭제</button>
+  </div>
+  <div class="game-ui-workspace">
+    <section class="game-ui-preview-pane" aria-label="게임 화면 미리보기">
+      <div id="game-ui-preview" class="game-ui-preview"></div>
+      <p class="field-note">미리보기는 기준 크기 640 × 360입니다. 버튼은 화면에서 표시만 하며 게임 행동은 실행하지 않습니다.</p>
+    </section>
+    <section class="game-ui-properties" aria-label="화면과 요소 속성">
+      <div class="game-ui-screen-properties">
+        <label class="field"><span>화면 이름</span><input id="game-ui-screen-name" maxlength="80"></label>
+        <label class="field"><span>화면 역할</span><select id="game-ui-screen-role"><option value="title">타이틀</option><option value="hud">HUD</option><option value="pause">일시 정지</option><option value="overlay">오버레이</option></select></label>
+        <label class="field game-ui-check"><input id="game-ui-screen-modal" type="checkbox"><span>모달 · 게임 입력 차단</span></label>
+      </div>
+      <label class="field"><span>화면 요소</span><select id="game-ui-node" size="7" aria-label="화면 요소"></select></label>
+      <div class="game-ui-node-actions">
+        <label class="field"><span>요소 종류</span><select id="game-ui-new-node-type"><option value="text">텍스트</option><option value="button">버튼</option><option value="container">컨테이너</option><option value="image">이미지</option></select></label>
+        <button type="button" id="game-ui-add-node" class="button neutral">요소 추가</button>
+        <button type="button" id="game-ui-delete-node" class="button neutral">요소 삭제</button>
+      </div>
+      <div class="game-ui-node-order"><button type="button" id="game-ui-move-node-up" class="inline-action">앞으로</button><button type="button" id="game-ui-move-node-down" class="inline-action">뒤로</button></div>
+      <div id="game-ui-node-fields" class="game-ui-node-fields"></div>
+      <button type="button" id="game-ui-import-image" class="inline-action">PNG 이미지 가져오기</button>
+    </section>
+  </div>
+  <input id="game-ui-image-file" type="file" accept="image/png,.png" hidden>
+  <p id="game-ui-error" class="error-note" role="alert" hidden></p>
+  <div class="dialog-foot"><button type="button" class="button neutral" data-close>취소</button><button type="button" id="game-ui-apply" class="button play-button">프로젝트에 적용</button></div>
+</dialog>
 <dialog id="new-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="scene"></i>새 프로젝트</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content"><label class="field">시작 장면<select id="template"><option value="grove">솔바람 섬 · 숲</option><option value="dusk">노을 고개 · 황혼</option><option value="frost">서리 등대 · 설원</option><option value="physics">물리 놀이터 · 강체 실험</option></select></label><p class="field-note">현재 프로젝트를 보관하려면 프로젝트 메뉴에서 파일로 저장하세요.</p></div><div class="dialog-foot"><button class="button neutral" data-close>취소</button><button id="create-project" class="button play-button">프로젝트 만들기</button></div></dialog>
 <dialog id="add-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="plus"></i>오브젝트 추가</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content add-options" id="object-types"></div></dialog>
 <dialog id="help-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="help"></i>스튜디오 사용법</h2><button data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content help-content">
@@ -202,6 +237,6 @@
   <h3>AI 연결하기</h3><p>설정에서 OpenAI와 모델을 선택하고 본인의 API 키를 입력하세요. 로컬 명령은 바로 사용할 수 있으며, Ollama는 실행 중인 로컬 서버에 연결합니다.</p>
 <p class="manual-link"><a href="/manual.html" target="_blank" rel="noopener">전체 사용 설명서 열기 ↗</a></p></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script defer src="/session.js"></script><script src="/vendor/three.min.js"></script><script src="/scene/transforms.js"></script><script src="/scene/value_types.js"></script><script src="/scene/components.js"></script><script src="/scene/audio_assets.js"></script><script src="/scene/format.js"></script><script src="/scene/hierarchy.js"></script><script src="/scene/clipboard.js"></script><script src="/render/art.js"></script><script src="/runtime/client.js"></script><script src="/quest-data.js"></script><script src="/engine.js"></script><script src="/ai_preview.js"></script><script src="/editor.js"></script>
+<script defer src="/session.js"></script><script src="/vendor/three.min.js"></script><script src="/scene/transforms.js"></script><script src="/scene/value_types.js"></script><script src="/scene/components.js"></script><script src="/scene/audio_assets.js"></script><script src="/scene/format.js"></script><script src="/scene/hierarchy.js"></script><script src="/scene/clipboard.js"></script><script src="/render/art.js"></script><script src="/runtime/client.js"></script><script src="/quest-data.js"></script><script src="/game-ui/layout.js"></script><script src="/game-ui/player.js"></script><script src="/game-ui/designer.js"></script><script src="/game-ui/designer-dialog.js"></script><script src="/engine.js"></script><script src="/ai_preview.js"></script><script src="/editor.js"></script>
 </body>
 </html>

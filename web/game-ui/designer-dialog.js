@@ -1,0 +1,290 @@
+/* Browser dialog for authoring Game UI screens. Layout and data rules stay in
+ * the shared Game UI model; this module owns only the HTML editor controls. */
+(function (root, factory) {
+  'use strict';
+  var api = factory(root.VibeGameUIDesigner,root.VibeGameUI,root.VibeGameUIPlayer);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.VibeGameUIDialog = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (designer, layout, player) {
+  'use strict';
+  function create(options) {
+    var dialog = document.getElementById('game-ui-dialog');
+    var draft = null, selectedScreenID = '', selectedNodeID = '', renderer = null, saving = false;
+    var actionError = '', previewError = '', lastImportedImageID = '';
+    var $ = function (id) { return document.getElementById(id); };
+    function element(tag, text, className) {
+      var value = document.createElement(tag);
+      if (text !== undefined && text !== null) value.textContent = text;
+      if (className) value.className = className;
+      return value;
+    }
+    function label(text, control, className) {
+      var wrapper = element('label',null,'field' + (className ? ' ' + className : ''));
+      wrapper.append(element('span',text),control);
+      return wrapper;
+    }
+    function textControl(value, maxLength, onChange) {
+      var control = element('input'); control.type='text'; control.maxLength=maxLength; control.value=value;
+      control.addEventListener('change',function () { clearActionError();onChange(control.value); renderPreview(); });
+      return control;
+    }
+    function numberControl(value, min, max, step, onChange) {
+      var control = element('input'); control.type='number'; control.min=min; control.max=max; control.step=step; control.value=value;
+      control.addEventListener('change',function () {
+        var number=control.valueAsNumber;
+        if (!Number.isFinite(number)) { control.value=value; return; }
+        clearActionError();onChange(number); renderPreview();
+      });
+      return control;
+    }
+    function selectControl(value, entries, onChange) {
+      var control=element('select');
+      entries.forEach(function (entry) { var option=element('option',entry.label);option.value=entry.value;option.selected=entry.value===value;control.append(option); });
+      control.addEventListener('change',function () { clearActionError();onChange(control.value); renderPreview(); });
+      return control;
+    }
+    function checkControl(value, onChange) {
+      var control=element('input'); control.type='checkbox'; control.checked=Boolean(value);
+      control.addEventListener('change',function () { clearActionError();onChange(control.checked); renderPreview(); });
+      return control;
+    }
+    function vectorControl(value, min, max, step, onChange) {
+      var wrapper=element('div',null,'game-ui-vector');
+      value.forEach(function (number,index) {
+        var control=element('input');control.type='number';control.min=min;control.max=max;control.step=step;control.value=number;
+        control.setAttribute('aria-label',index===0?'X':'Y');
+        control.addEventListener('change',function () {
+          var next=control.valueAsNumber;
+          if (!Number.isFinite(next)) { control.value=value[index];return; }
+          clearActionError();var copy=value.slice();copy[index]=next;onChange(copy);renderPreview();
+        });
+        wrapper.append(control);
+      });
+      return wrapper;
+    }
+    function screen() { return draft && draft.screens.find(function (item) { return item.id===selectedScreenID; }); }
+    function node() { var current=screen();return current && current.nodes.find(function (item) { return item.id===selectedNodeID; }); }
+    function updateError() {
+      var error=$('game-ui-error'),message=actionError||previewError;
+      error.textContent=message;error.hidden=!message;
+    }
+    function setError(message) { actionError=message||'';updateError(); }
+    function clearActionError() { if(actionError){actionError='';updateError();} }
+    function imageOptionSizes() { return designer.imageSizes(draft); }
+    function renderPreview() {
+      var target=$('game-ui-preview');
+      if (renderer) { renderer.dispose();renderer=null; }
+      if (!draft || !screen()) { target.replaceChildren();return; }
+      try {
+        designer.validate(draft);
+        var projection=layout.projectScreen(draft,selectedScreenID,640,360,{},imageOptionSizes());
+        renderer=player.create(target,draft);
+        renderer.render({projections:[projection],processedSeq:0,blocksGameplay:true,visitEpoch:'designer',frame:0,resourceRevision:1},function () {});
+        previewError='';updateError();
+      } catch (error) {
+        target.replaceChildren();
+        previewError=error.message||'게임 화면 미리보기를 만들지 못했습니다.';updateError();
+      }
+    }
+    function walkNodes(current) {
+      var result=[];
+      function visit(parentID,depth) {
+        current.nodes.filter(function (item) { return item.parent===parentID; }).forEach(function (item) {
+          result.push({node:item,depth:depth});visit(item.id,depth+1);
+        });
+      }
+      visit('',0);
+      return result;
+    }
+    function renderScreenSelect() {
+      var select=$('game-ui-screen');select.replaceChildren();
+      draft.screens.forEach(function (item) { var option=element('option',item.name+' · '+item.role);option.value=item.id;select.append(option); });
+      select.value=selectedScreenID;
+      $('game-ui-delete-screen').disabled=draft.screens.length<=1||saving;
+    }
+    function renderNodeSelect() {
+      var select=$('game-ui-node'),current=screen();select.replaceChildren();
+      if (!current) return;
+      walkNodes(current).forEach(function (entry) {
+        var item=entry.node,option=element('option','　'.repeat(Math.min(entry.depth,8))+item.name+' · '+item.type);
+        option.value=item.id;select.append(option);
+      });
+      if (!current.nodes.some(function (item) { return item.id===selectedNodeID; })) selectedNodeID=current.root;
+      select.value=selectedNodeID;
+      $('game-ui-delete-node').disabled=selectedNodeID===current.root||saving;
+      $('game-ui-move-node-up').disabled=!canMoveNode(-1)||saving;
+      $('game-ui-move-node-down').disabled=!canMoveNode(1)||saving;
+    }
+    function canMoveNode(direction) {
+      var current=screen(),selected=node();if(!current||!selected||selected.id===current.root)return false;
+      var siblings=current.nodes.filter(function (item) { return item.parent===selected.parent; });
+      var index=siblings.findIndex(function (item) { return item.id===selected.id; });
+      return index+direction>=0&&index+direction<siblings.length;
+    }
+    function renderScreenProperties() {
+      var current=screen(),name=$('game-ui-screen-name'),role=$('game-ui-screen-role'),modal=$('game-ui-screen-modal');
+      if(!current)return;
+      name.value=current.name;role.value=current.role;modal.checked=current.modal;
+      name.disabled=saving;role.disabled=saving;modal.disabled=saving;
+    }
+    function appendProperty(fields,text,control,wide) { fields.append(label(text,control,wide?'span-two':'')); }
+    function renderNodeFields() {
+      var fields=$('game-ui-node-fields'),current=screen(),selected=node();fields.replaceChildren();
+      if(!current||!selected)return;
+      var isRoot=selected.id===current.root;
+      appendProperty(fields,'이름',textControl(selected.name,80,function (value) { selected.name=value;renderNodeSelect();renderScreenSelect(); }));
+      if(!isRoot) {
+        var parents=current.nodes.filter(function (item) { return item.type==='container'&&item.id!==selected.id; });
+        var descendants=new Set();var changed=true;descendants.add(selected.id);
+        while(changed){changed=false;current.nodes.forEach(function(item){if(descendants.has(item.parent)&&!descendants.has(item.id)){descendants.add(item.id);changed=true;}});}
+        parents=parents.filter(function(item){return !descendants.has(item.id);});
+        appendProperty(fields,'부모 Container',selectControl(selected.parent,parents.map(function(item){return{value:item.id,label:item.name};}),function(value){selected.parent=value;if(screen().nodes.find(function(item){return item.id===value;}).layout!=='canvas')selected.rect.anchor=[0,0],selected.rect.pivot=[0,0],selected.rect.position=[0,0];renderNodeFields();renderNodeSelect();}));
+      }
+      appendProperty(fields,'표시',checkControl(selected.visible,function(value){selected.visible=value;}));
+      appendProperty(fields,'활성',checkControl(selected.enabled,function(value){selected.enabled=value;}));
+      appendProperty(fields,'입력',selectControl(selected.hitTest,[{value:'none',label:'통과'},{value:'auto',label:'대상'}],function(value){selected.hitTest=value;}));
+      if(!isRoot) {
+        var parent=current.nodes.find(function(item){return item.id===selected.parent;}),flow=parent&&parent.layout!=='canvas';
+        if(!flow) {
+          appendProperty(fields,'Anchor X/Y',vectorControl(selected.rect.anchor,0,1,.01,function(value){selected.rect.anchor=value;}));
+          appendProperty(fields,'Pivot X/Y',vectorControl(selected.rect.pivot,0,1,.01,function(value){selected.rect.pivot=value;}));
+          appendProperty(fields,'위치 X/Y',vectorControl(selected.rect.position,-16384,16384,1,function(value){selected.rect.position=value;}));
+        }
+        appendProperty(fields,'크기 W/H',vectorControl(selected.rect.size,0,8192,1,function(value){selected.rect.size=value;}));
+      }
+      if(selected.type==='container') {
+        appendProperty(fields,'배치',selectControl(selected.layout,[{value:'canvas',label:'자유 배치'},{value:'row',label:'가로 흐름'},{value:'column',label:'세로 흐름'}],function(value){selected.layout=value;if(value!=='canvas')current.nodes.filter(function(item){return item.parent===selected.id;}).forEach(function(item){item.rect.anchor=[0,0];item.rect.pivot=[0,0];item.rect.position=[0,0];});renderNodeFields();}),true);
+        appendProperty(fields,'간격',numberControl(selected.gap,0,1024,1,function(value){selected.gap=value;}));
+        appendProperty(fields,'안쪽 여백 상/우/하/좌',vectorControl(selected.padding,0,1024,1,function(value){selected.padding=value;}),true);
+        appendProperty(fields,'배경 #RRGGBBAA',textControl(selected.background,9,function(value){selected.background=value;}),true);
+        appendProperty(fields,'내용 자르기',checkControl(selected.clip,function(value){selected.clip=value;}));
+      }
+      if(selected.type==='text'||selected.type==='button') {
+        appendProperty(fields,'텍스트',textControl(selected.text,1024,function(value){selected.text=value;}),true);
+        appendProperty(fields,'글자 크기',numberControl(selected.fontSize,8,96,1,function(value){selected.fontSize=value;}));
+        appendProperty(fields,'글자 색 #RRGGBBAA',textControl(selected.color,9,function(value){selected.color=value;}));
+        appendProperty(fields,'정렬',selectControl(selected.align,[{value:'left',label:'왼쪽'},{value:'center',label:'가운데'},{value:'right',label:'오른쪽'}],function(value){selected.align=value;}));
+        appendProperty(fields,'줄바꿈',checkControl(selected.wrap,function(value){selected.wrap=value;}));
+      }
+      if(selected.type==='button') {
+        appendProperty(fields,'버튼 배경 #RRGGBBAA',textControl(selected.background,9,function(value){selected.background=value;}),true);
+        var currentAction=selected.onClick?.kind==='intent'?selected.onClick.intent:(selected.onClick?'__keep':'__none');
+        var actions=[{value:'__none',label:'동작 없음'},{value:'newGame',label:'새 게임'},{value:'pause',label:'일시 정지'},{value:'resume',label:'계속하기'},{value:'restart',label:'다시 시작'},{value:'returnToTitle',label:'타이틀로 돌아가기'}];
+        if(currentAction==='__keep')actions.unshift({value:'__keep',label:'기존 사용자 동작 유지'});
+        appendProperty(fields,'클릭 동작',selectControl(currentAction,actions,function(value){if(value==='__none')delete selected.onClick;else if(value!=='__keep')selected.onClick={kind:'intent',intent:value};} ),true);
+      }
+      if(selected.type==='image') {
+        var images=draft.images.map(function(image){return{value:image.id,label:image.name};});
+        appendProperty(fields,'PNG 이미지',selectControl(selected.imageId,images,function(value){selected.imageId=value;}),true);
+        appendProperty(fields,'맞춤',selectControl(selected.fit,[{value:'contain',label:'비율 유지'},{value:'cover',label:'채우기'},{value:'stretch',label:'늘이기'}],function(value){selected.fit=value;}));
+        appendProperty(fields,'색조 #RRGGBBAA',textControl(selected.tint,9,function(value){selected.tint=value;}),true);
+      }
+      fields.querySelectorAll('input,select').forEach(function(control){control.disabled=saving;});
+      $('game-ui-delete-node').disabled=isRoot||saving;
+    }
+    function render() {
+      if(!draft)return;
+      renderScreenSelect();renderScreenProperties();renderNodeSelect();renderNodeFields();renderPreview();
+      $('game-ui-add-screen').disabled=saving||draft.screens.length>=16;
+      $('game-ui-add-node').disabled=saving||screen().nodes.length>=256;
+      $('game-ui-import-image').disabled=saving||draft.images.length>=64;
+      $('game-ui-apply').disabled=saving;
+    }
+    function open() {
+      if(!options.canEdit())return;
+      var project=options.getProject();if(!project||!project.levels?.length)return;
+      try {
+        draft=project.ui?JSON.parse(JSON.stringify(project.ui)):designer.createTitleUI();
+        if(!draft.screens.length)throw new Error('Game UI에는 화면이 하나 이상 필요합니다.');
+        lastImportedImageID=draft.images[0]?.id||'';
+        designer.validate(draft);
+        selectedScreenID=draft.screens[0].id;selectedNodeID=draft.screens[0].root;
+        setError('');render();dialog.showModal();
+      } catch(error) { draft=null;setError(error.message||'Game UI를 열지 못했습니다.');$('game-ui-apply').disabled=true;dialog.showModal(); }
+    }
+    function close() { if(renderer){renderer.dispose();renderer=null;}draft=null;selectedScreenID='';selectedNodeID='';actionError='';previewError='';updateError();$('game-ui-preview').replaceChildren(); }
+    async function apply() {
+      if(!draft||saving)return;
+      try {
+        actionError='';designer.validate(draft);saving=true;render();
+        await options.save(JSON.parse(JSON.stringify(draft)));
+        dialog.close();
+      } catch(error) { setError(error.message||'Game UI를 저장하지 못했습니다.'); }
+      finally { saving=false;render(); }
+    }
+    function addScreen() {
+      try {
+        setError('');
+        if($('game-ui-new-role').value==='title'&&draft.screens.some(function(item){return item.role==='title';}))throw new Error('타이틀 화면은 하나만 둘 수 있습니다.');
+        var result=designer.createScreen(draft,$('game-ui-new-role').value,'새 화면');draft=result.ui;selectedScreenID=result.screenID;selectedNodeID=draft.screens.at(-1).root;render();
+      } catch(error) { setError(error.message); }
+    }
+    function deleteScreen() {
+      var current=screen();if(!current||draft.screens.length<=1)return;
+      draft.screens=draft.screens.filter(function(item){return item.id!==current.id;});
+      selectedScreenID=draft.screens[0].id;selectedNodeID=draft.screens[0].root;render();
+    }
+    function addNode() {
+      try {
+        setError('');
+        var current=screen(),parent=node();
+        var parentID=parent?.type==='container'?parent.id:current.root;
+        var imageID=draft.images.some(function(image){return image.id===lastImportedImageID;})?lastImportedImageID:draft.images[0]?.id;
+        var result=designer.createNode(draft,selectedScreenID,$('game-ui-new-node-type').value,parentID,imageID);
+        draft=result.ui;selectedNodeID=result.nodeID;render();
+      } catch(error) { setError(error.message); }
+    }
+    function deleteNode() {
+      try { setError('');draft=designer.deleteNode(draft,selectedScreenID,selectedNodeID);selectedNodeID=screen().root;render(); }
+      catch(error) { setError(error.message); }
+    }
+    function moveNode(direction) {
+      var current=screen(),selected=node();if(!current||!selected||!canMoveNode(direction))return;
+      var indices=[];current.nodes.forEach(function(item,index){if(item.parent===selected.parent)indices.push(index);});
+      var siblings=current.nodes.filter(function(item){return item.parent===selected.parent;}),at=siblings.findIndex(function(item){return item.id===selected.id;});
+      var a=indices[at],b=indices[at+direction],temp=current.nodes[a];current.nodes[a]=current.nodes[b];current.nodes[b]=temp;render();
+    }
+    function imageToBase64(bytes) {
+      var binary='';for(var start=0;start<bytes.length;start+=0x8000)binary+=String.fromCharCode.apply(null,bytes.subarray(start,Math.min(bytes.length,start+0x8000)));
+      return btoa(binary);
+    }
+    async function importImage(file) {
+      if(!file)return;
+      try {
+        setError('');
+        if(file.type!=='image/png'&&!/\.png$/i.test(file.name))throw new Error('PNG 파일을 선택하세요.');
+        if(file.size<24||file.size>4194304)throw new Error('PNG 파일은 1~4 MiB여야 합니다.');
+        var bytes=new Uint8Array(await file.arrayBuffer()),signature=[137,80,78,71,13,10,26,10];
+        if(signature.some(function(value,index){return bytes[index]!==value;})||String.fromCharCode.apply(null,bytes.subarray(12,16))!=='IHDR')throw new Error('유효한 PNG 파일이 아닙니다.');
+        var view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),width=view.getUint32(16),height=view.getUint32(20);
+        if(!width||!height||width>2048||height>2048)throw new Error('PNG 한 변은 2048픽셀 이하여야 합니다.');
+        var decoded=await createImageBitmap(file);
+        try { if(decoded.width!==width||decoded.height!==height)throw new Error('PNG 크기 정보를 확인하세요.'); }
+        finally { decoded.close(); }
+        var name=Array.from(file.name.replace(/\.png$/i,'').trim()).slice(0,80).join('')||'가져온 이미지';
+        var id='ui_image_'+crypto.randomUUID().replaceAll('-','');
+        var next=JSON.parse(JSON.stringify(draft));next.images.push({id:id,name:name,png:imageToBase64(bytes)});
+        designer.validate(next);draft=next;lastImportedImageID=id;render();$('game-ui-new-node-type').value='image';
+      } catch(error) { setError(error.message||'PNG를 가져오지 못했습니다.'); }
+      finally { $('game-ui-image-file').value=''; }
+    }
+    function updateMenu() { var button=document.querySelector('#project-menu [data-action="game-ui"]');if(button){button.hidden=!options.getProject()?.levels?.length;button.disabled=!options.canEdit()||saving;} }
+    $('game-ui-screen').addEventListener('change',function(){selectedScreenID=this.value;selectedNodeID=screen().root;render();});
+    $('game-ui-screen-name').addEventListener('change',function(){var current=screen();if(current){current.name=this.value;renderScreenSelect();renderPreview();}});
+    $('game-ui-screen-role').addEventListener('change',function(){var current=screen();if(current){clearActionError();if(this.value==='title'&&draft.screens.some(function(item){return item.id!==current.id&&item.role==='title';})){setError('타이틀 화면은 하나만 둘 수 있습니다.');this.value=current.role;return;}current.role=this.value;renderScreenSelect();renderPreview();}});
+    $('game-ui-screen-modal').addEventListener('change',function(){var current=screen();if(current){current.modal=this.checked;renderPreview();}});
+    $('game-ui-node').addEventListener('change',function(){selectedNodeID=this.value;renderNodeFields();});
+    $('game-ui-add-screen').addEventListener('click',addScreen);
+    $('game-ui-delete-screen').addEventListener('click',deleteScreen);
+    $('game-ui-add-node').addEventListener('click',addNode);
+    $('game-ui-delete-node').addEventListener('click',deleteNode);
+    $('game-ui-move-node-up').addEventListener('click',function(){moveNode(-1);});
+    $('game-ui-move-node-down').addEventListener('click',function(){moveNode(1);});
+    $('game-ui-import-image').addEventListener('click',function(){$('game-ui-image-file').click();});
+    $('game-ui-image-file').addEventListener('change',function(){importImage(this.files[0]);});
+    $('game-ui-apply').addEventListener('click',apply);
+    dialog.addEventListener('close',close);
+    return {open:open,updateMenu:updateMenu};
+  }
+  return {create:create};
+}));
