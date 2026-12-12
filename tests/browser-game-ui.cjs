@@ -70,14 +70,20 @@ async function main(){
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_signal_count"]')?.textContent.trim()==='3',null,{timeout:5000});
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_signal_flag"]')?.textContent.trim()==='true',null,{timeout:5000});
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_signal_text"]')?.textContent.trim()==='완료',null,{timeout:5000});
-    await button('browser_action_function').click();
-    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='5',null,{timeout:5000});
     if((await page.locator('[data-ui-node="browser_action_flag"]').textContent()).trim()!=='false')throw new Error('boolean Game UI binding did not show its initial value');
+    if((await page.locator('[data-ui-node="browser_action_label"]').textContent()).trim()!=='기본')throw new Error('string Game UI binding did not show its initial value');
+    await button('browser_action_function').click();
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='0',null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_label"]')?.textContent.trim()==='비활성',null,{timeout:5000});
+    await button('browser_action_sequence').click();
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='7',null,{timeout:5000});
     await button('browser_action_set_flag').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_flag"]')?.textContent.trim()==='true',null,{timeout:5000});
+    await button('browser_action_function').click();
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='9',null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_label"]')?.textContent.trim()==='완료',null,{timeout:5000});
     await button('browser_action_toggle_flag').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_flag"]')?.textContent.trim()==='false',null,{timeout:5000});
-    if((await page.locator('[data-ui-node="browser_action_label"]').textContent()).trim()!=='기본')throw new Error('string Game UI binding did not show its initial value');
     await button('browser_action_set_label').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_label"]')?.textContent.trim()==='선택됨',null,{timeout:5000});
     await page.evaluate(()=>{
