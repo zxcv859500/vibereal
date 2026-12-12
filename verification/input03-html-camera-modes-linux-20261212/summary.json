@@ -4,6 +4,13 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/input03-html-camera-modes-20261212",
   "base_commit": "5ac1cf9321455eceed1cfa4e498a418b29f9b381",
+  "verified_source_commit": "594efbf94939e8cf18898fe9444feca32b9c41b4",
+  "verified_source_sha256": {
+    "web/engine.js": "729c3ffd7a422c337116935fa563ef69861babdd244633a0d34e280e80341992",
+    "tests/engine.test.cjs": "9d2eb78ea4d422b38dd47660e9e630c73cf77809cadc661e10489a7dad645a2c",
+    "web/player-controls.js": "7e4e995d193b89b8b80a78b77f7a819397dfbcaa53f98a9903bead1e281d360a",
+    "web/runtime/levels.js": "7d6509b0531fa5d1219d13704ef97dd694d376506f0fe2de589de4798a1dd0b5"
+  },
   "verification_kind": "local quota-free Linux verification; not a GitHub status check",
   "scope": [
     "Standalone HTML game settings select first-person, third-person follow, top-down, and fixed camera modes; mode preference is saved per game in localStorage and applied immediately.",
