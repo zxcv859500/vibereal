@@ -17,7 +17,8 @@
     "Preserve a level playAudio reference and prevent deleting its referenced asset",
     "Delete an unused asset and restore/remove it through undo and redo",
     "Include the WAV parser before scene format validation in both exported HTML worker and main player",
-    "Validate bounded serialized WAV shape in shared Goja contexts where the optional browser parser is absent"
+    "Validate bounded serialized WAV shape in shared Goja contexts where the optional browser parser is absent",
+    "Read the canonical project audioWav key in the standalone runtime while retaining the prior in-memory audioWAV alias"
   ],
   "checks": [
     {
@@ -59,7 +60,7 @@
     {
       "command": "node --test tests/html-audio.test.cjs",
       "result": "PASS",
-      "passed": 6,
+      "passed": 7,
       "failed": 0,
       "log": "logs/html-audio-node.log"
     },
@@ -80,6 +81,7 @@
     "These Linux results are not GitHub status checks."
   ],
   "development_failures": "logs/targeted-regression-red-green.log",
+  "review_findings": "logs/review-finding-audio-json-key.log",
   "source_sha256": {
     "web/scene/audio_assets.js": "41f2191769617612f9e4d000c6c58a6b219f1ce1eb5143aa36a3005b7ab4bdc6",
     "web/scene/format.js": "543e9168fa93aeac31b8b1d6b03af5be78d24dbef9249222ea5d32fea3e83b73",
@@ -91,10 +93,11 @@
     "internal/studio/browser_project.go": "e5d2c3bb0258bd913360f0cf766920a8b1bd858d0de0a19dba0916b1a012d780",
     "internal/studio/audio_wav_test.go": "212302996b3833514d5936e81940bde1a7842fa9efbaa95b336b0d6eda341b0e",
     "internal/studio/export.go": "b2a66dbf9cdbe91483eedf1c3f9a581af97b8abc53e18a7ed0b3c9d8d5497fce",
-    "internal/studio/export_release_html_test.go": "216560ebf826611443ed875304b7e9c4e9ff43def0342dfe398665cd6ba73726",
+    "internal/studio/export_release_html_test.go": "8d86a2b12e724bdaeac56646a0107042a03e1ff28470ae66c8cec566f3a9e302",
     "tests/audio-assets.test.cjs": "12fd430ff7626f1860a5fcbf63260c7bd370b8b3b91c0df1f7420e181962a1fb",
     "tests/browser-audio-assets.cjs": "4074e44336cab2124d77eb9fa81a9d458f3f545c463dbfc1281eb885af656800",
-    "tests/html-audio.test.cjs": "120e2533e6e96eca090cda6d2ed4b6ee86ee5f5325e7f0973094ee1bed30dec7",
+    "tests/html-audio.test.cjs": "9198502819418a16ce675c8d69d6d54693ce2132525bf5f6815643afc2d232fc",
+    "web/runtime/audio.js": "8970093a6edf1b37d14a9d98fae40d4a1ef6050f82b52ac61e8f856d32915a4a",
     "package.json": "d872ae28022c43f463a251a16e8594db29cf1e77e81293e41d8741c7520bcc94",
     "docs/ASSET-02-AUDIO-WAV.ko.md": "bb4922290aacaef4f99546549b82161fe047b17c26b6f47621cc63b7f9321266",
     "docs/REMAINING-WORK.ko.md": "96380966c13755846410f237de4c8c9b8d1f5ea767c12a0362ca96b5c07b3498",

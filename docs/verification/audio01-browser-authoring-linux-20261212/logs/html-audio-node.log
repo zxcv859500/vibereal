@@ -1,14 +1,15 @@
-✔ standalone WAV playback waits for a gesture, loops, pauses with the game, and stops cleanly (4.860426ms)
-✔ standalone WAV playback caps voices at eight and drops events after a stop boundary (1.140302ms)
-✔ HTML mixer persists per-game music/effects volumes and spatial effects follow actor and listener poses (4.981077ms)
-✔ invalid saved mixer settings fall back to safe defaults and inaccessible storage does not block playback (0.638849ms)
-✔ standalone player exposes saved music and effects sliders when the project has WAV audio (0.321352ms)
-✔ multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines (1.923427ms)
-ℹ tests 6
+✔ standalone WAV playback waits for a gesture, loops, pauses with the game, and stops cleanly (7.111867ms)
+✔ standalone WAV playback caps voices at eight and drops events after a stop boundary (1.690045ms)
+✔ HTML mixer persists per-game music/effects volumes and spatial effects follow actor and listener poses (2.870506ms)
+✔ invalid saved mixer settings fall back to safe defaults and inaccessible storage does not block playback (0.872058ms)
+✔ runtime accepts the legacy in-memory audioWAV alias as well as canonical project audioWav (0.293851ms)
+✔ standalone player exposes saved music and effects sliders when the project has WAV audio (0.58638ms)
+✔ multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines (4.906138ms)
+ℹ tests 7
 ℹ suites 0
-ℹ pass 6
+ℹ pass 7
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 68.338707
+ℹ duration_ms 91.84688
