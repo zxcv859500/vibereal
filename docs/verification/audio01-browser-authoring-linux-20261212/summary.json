@@ -99,8 +99,35 @@
     "tests/html-audio.test.cjs": "9198502819418a16ce675c8d69d6d54693ce2132525bf5f6815643afc2d232fc",
     "web/runtime/audio.js": "8970093a6edf1b37d14a9d98fae40d4a1ef6050f82b52ac61e8f856d32915a4a",
     "package.json": "d872ae28022c43f463a251a16e8594db29cf1e77e81293e41d8741c7520bcc94",
-    "docs/ASSET-02-AUDIO-WAV.ko.md": "bb4922290aacaef4f99546549b82161fe047b17c26b6f47621cc63b7f9321266",
-    "docs/REMAINING-WORK.ko.md": "96380966c13755846410f237de4c8c9b8d1f5ea767c12a0362ca96b5c07b3498",
-    "docs/ROADMAP.ko.md": "e778b98fe722bbfa221e46fd7242734bf50e559f5d8568426c3b2edb6ff978d3"
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "c051d45d327df5a4278dd039786c5718f091a68565b6c3750ee69a8a6cc7dfa0",
+    "docs/REMAINING-WORK.ko.md": "51adcd81c13f0f14dcfa78feb3aadf937090765a2913d67372a2288a6a055546",
+    "docs/ROADMAP.ko.md": "dbb7e105730402a2c825fc320e32ae3df7669f315a8424df77f54e54082bc81d"
+  },
+  "pr_closeout": {
+    "number": 235,
+    "url": "https://github.com/zxcv859500/vibereal/pull/235",
+    "title": "[AUDIO-01] 브라우저 Studio WAV 에셋 작성",
+    "state": "closed",
+    "merged": true,
+    "merge_method": "squash",
+    "head_sha": "f99f95ef41d61cddcd27b5de380dd70900d0e294",
+    "merge_sha": "e0120ecec8207ce66d516bb1e8a62c304bd4a91c",
+    "merged_at": "2026-12-12T15:07:50Z",
+    "reviews": [
+      {
+        "kind": "independent code review",
+        "result": "no actionable findings after fixes",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/235#issuecomment-7653917478"
+      },
+      {
+        "kind": "independent plan and evidence review",
+        "result": "no actionable findings after fixes",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/235#issuecomment-7653921918"
+      }
+    ],
+    "github_workflow_runs": [],
+    "combined_status_contexts": [],
+    "status_note": "No pull_request workflow runs or combined status contexts were reported for the final head. Local Linux verification is not a GitHub status check.",
+    "merged_feature_branch_deleted": true
   }
 }
