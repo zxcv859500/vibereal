@@ -596,7 +596,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
 | UI-01 | 신규 · P1 | 텍스트·이미지·버튼·컨테이너, 앵커·레이아웃·화면 편집 | 타이틀·설정·HUD·대화창을 만들고 여러 화면 비율과 해상도에서 표시한다. | PR #237 브라우저 작성·저장·undo/redo 병합; native GPU·지원 기기 인수 대기 |
-| UI-02 | 신규 · P1 | 변수 바인딩·버튼 이벤트·포커스·입력 전달 | 체력·아이템 수가 갱신되고 UI 조작 중 게임 입력이 잘못 실행되지 않는다. | PR #238 브라우저 Button→모달 pause 이동·UI4 승격 병합; 브라우저 game variable binding 작성 추가; 행동 폼·native acceptance 남음 |
+| UI-02 | 진행 중 · P1 | 변수 바인딩·버튼 이벤트·포커스·입력 전달 | 체력·아이템 수가 갱신되고 UI 조작 중 게임 입력이 잘못 실행되지 않는다. | PR #238 브라우저 Button→모달 pause 이동·UI4 승격과 PR #239 브라우저 game variable binding 병합; 일반 행동 폼·native acceptance 남음 |
 | UI-03 | 확장 · P1 | 폰트·문자 조합·줄바꿈·언어별 리소스·현지화 | 한국어와 다국어 텍스트를 입력·표시하고 언어 변경 뒤 배치와 저장 데이터가 유지된다. | 대기 |
 | UI-04 | 확장 · P2 | 글자 크기·색 구분·자막·화면 읽기·키보드/패드 탐색 | 편집기와 게임별 접근성 지원 범위를 명시하고 주요 흐름을 마우스 없이 수행한다. | 대기 |
 
@@ -819,7 +819,7 @@ P0 작업 중 실기기 검증·서명 절차는 엔진 기반 설계와 병렬�
 
 ### 게임 UI · 데이터와 공통 배치 구현 중·미배포
 
-**2026년 12월 12일 · UI-02 브라우저 Game UI 변수 연결:** Text/Button 문구에 project game-scope 불리언·숫자·문자열·문자열 목록 변수를, 요소 표시·활성에 불리언 변수를 연결한다. 문자열 목록 연결 전 UI3 승격을 확인하고, 표시 한도를 넘는 초기 목록은 복사하지 않고 편집 가능한 빈 fallback으로 시작한다. 브라우저 미리보기는 live game state 대신 fallback을 표시한다. [구현·검증 근거](verification/ui02-browser-game-ui-bindings-linux-20261212/summary.json). 이는 UI-02 브라우저 제작 slice이며 native runtime/기기 acceptance와 행동 목록 작성은 남아 있다.
+**2026년 12월 12일 · UI-02 브라우저 Game UI 변수 연결 PR #239 병합:** Text/Button 문구에 project game-scope 불리언·숫자·문자열·문자열 목록 변수를, 요소 표시·활성에 불리언 변수를 연결한다. 문자열 목록 연결 전 UI3 승격을 확인하고, 표시 한도를 넘는 초기 목록은 복사하지 않고 편집 가능한 빈 fallback으로 시작한다. 최종 head `ddfd40024bab33bf6fef1743e98b648704b969c0`를 squash merge `f91d88a8ba17bd523db4289814e1744a1bd41e9b`로 병합했다. 독립 코드·계획/근거 R4는 무발견([코드](https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657492172) · [계획·근거](https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657495819)); Game UI Node 83/83과 Linux Studio API + Chromium UI3 취소/승인·10항목 원본 목록 fallback·8×120 emoji 저장 흐름이 통과했다. 최신 head workflow/status는 없고 Actions를 시작하지 않았다. 로컬 결과는 GitHub check가 아니다. 브라우저 미리보기는 live game state 대신 fallback을 표시한다. [구현·검증 근거](verification/ui02-browser-game-ui-bindings-linux-20261212/summary.json). native runtime/기기 acceptance와 일반 행동 작성은 남아 있다.
 
 **2026년 12월 12일 · UI-02 브라우저 버튼 화면 이동 PR #238 병합:** Game UI 디자이너에서 Button의 클릭 동작으로 직접 만든 모달 pause 화면을 선택하고 UI 형식 4로 승격해 저장한다. 비모달/다른 역할의 화면은 draft를 바꾸지 않고 거절하며, 참조되는 목적 화면은 삭제할 수 없다. PR의 최종 리뷰 head `a6c6b917adb4d2724ac7f63932f9a40ad5b601c0`는 squash merge `9c3e2542dedc7ac172f9c373da3631b8c2fe2827`로 병합됐다. 코드 및 기획·근거 독립 R4는 무발견([코드](https://github.com/zxcv859500/vibereal/pull/238#issuecomment-7656893169) · [기획·근거](https://github.com/zxcv859500/vibereal/pull/238#issuecomment-7656895291)); Game UI Node 81/81, Linux Studio API + Chromium 작성/저장 흐름, JS 구문·증거 JSON·7개 source hash·diff 검사가 통과했다([검증 근거](verification/ui02-browser-button-screen-routing-linux-20261212/summary.json)). exact-head GitHub workflow run/status는 없고 Actions는 실행하지 않았다. standalone HTML 버튼 실행과 달리 browser preview는 동작을 실행하지 않는다. UI variable binding·임의 행동 목록, native GPU/input·패키지 플레이어·macOS/Windows 기기 인수는 미완료다. local/remote feature branch를 삭제했다.
 
