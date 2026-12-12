@@ -59,19 +59,28 @@
     "pull_request": {
       "number": 245,
       "url": "https://github.com/zxcv859500/vibereal/pull/245",
-      "state": "open",
+      "state": "closed",
       "head_sha_at_creation": "7b840e47b1e953f5d2bf758f0079a97491abe113",
       "base_sha": "701eaa82bf13f6af4cb89c55facce9eb1c0ad024",
-      "created_at": "2026-12-12T23:23:14Z"
+      "created_at": "2026-12-12T23:23:14Z",
+      "merged": true,
+      "final_head_sha": "8e4afbf3e872fe58e2613b62220c4f18490cc000",
+      "merge_commit_sha": "70329fdd301c7154aa46d6226a9b74ca5f0a001a",
+      "merged_at": "2026-12-12T23:46:07Z"
     },
-    "workflow_snapshot_head_sha": "f5597b52244bad6f7a06e6366cf96ecf01ca6c50",
+    "workflow_snapshot_head_sha": "8e4afbf3e872fe58e2613b62220c4f18490cc000",
     "workflow_runs": [],
     "combined_status_contexts": [],
     "review_submissions": [],
     "inline_review_threads": [],
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false,
-    "workflow_snapshot_observed_at": "2026-12-12T23:41:43Z"
+    "workflow_snapshot_observed_at": "2026-12-12T23:45:42Z",
+    "branch_cleanup": {
+      "local_branch_deleted": true,
+      "remote_branch_deleted": true,
+      "verified_at": "2026-12-12T23:46:07Z"
+    }
   },
   "review_rounds": [
     {
@@ -97,6 +106,18 @@
       "head_sha": "179da73388cecbbcb173051d099ecb315c22879d",
       "result": "P3: prove boolean/string runtime arguments and narrow unavailable-reference scope; addressed in next revision",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/245#issuecomment-7662110964"
+    },
+    {
+      "round": "code R3",
+      "head_sha": "8e4afbf3e872fe58e2613b62220c4f18490cc000",
+      "result": "no actionable findings",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/245#issuecomment-7662227473"
+    },
+    {
+      "round": "plan/evidence R3",
+      "head_sha": "8e4afbf3e872fe58e2613b62220c4f18490cc000",
+      "result": "no actionable findings; hashes and roadmap scope consistent",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/245#issuecomment-7662231632"
     }
   ],
   "source_sha256": {
@@ -109,5 +130,12 @@
     "web/game-ui/designer-dialog.js": "79bac79c90c3d0b199155c3110ef939129deffe1ccf5b0f0582b97613a675dbf"
   },
   "verified_source_commit": "f5597b52244bad6f7a06e6366cf96ecf01ca6c50",
-  "documentation_snapshot_commit": "ffd348604a723811d32f945000a15f1d2dc049ad"
+  "documentation_snapshot_commit": "ffd348604a723811d32f945000a15f1d2dc049ad",
+  "merge": {
+    "method": "squash",
+    "head_sha": "8e4afbf3e872fe58e2613b62220c4f18490cc000",
+    "merge_commit_sha": "70329fdd301c7154aa46d6226a9b74ca5f0a001a",
+    "merged_at": "2026-12-12T23:46:07Z",
+    "pr_url": "https://github.com/zxcv859500/vibereal/pull/245"
+  }
 }
