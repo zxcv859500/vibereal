@@ -35,8 +35,8 @@
   "source_sha256": {
     ".github/scripts/native_qa.py": "533ecf5d537b986aeb5016208907c09beec0c1f33080c0c32a334dabd6091e3e",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "566fcfa738178a83dee397e6c8387dce2c66820de385b9c85af2bf11ed80cd3d",
-    "docs/REMAINING-WORK.ko.md": "95a0daaf4ed39745a52be8c07b442fc2d6bde2c0b902ca97737af2e2cd936fcb",
-    "docs/ROADMAP.ko.md": "89d3b0f158e609da8ac64f4b12841af0a9591ac17a2bc3513469c2d99a39657c",
+    "docs/REMAINING-WORK.ko.md": "e4d3e50e4f606662aa8d75722abdcd9a664e0bb53d8cd21f6fe0ca1315efd07c",
+    "docs/ROADMAP.ko.md": "c95f08bbd507829c7fa416de6068c28d0b2527a95a1addb9c1a3511420c56061",
     "native/desktop/shared/mesh_thumbnail.cpp": "26c458d5b140c6ad7c90aeee2117e44367095be771ee4783b93b5abdc9c7bf72",
     "native/desktop/shared/mesh_thumbnail.hpp": "eaa76b21df338cd006ad4ddd87484fb34c63f187918701b70b06c56bd20aa808",
     "native/desktop/macos/ModelThumbnail.h": "35d75785d2f13051018d768a39cc2c085d11a9f59f5874faa4c676a1efc6e827",
@@ -55,12 +55,25 @@
     "docs/verification/render02-native-asset-preview-linux-20261212/python-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/render02-native-asset-preview-linux-20261212/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
-  "github_actions": "This local verification is not a GitHub status check. No workflow was manually started, rerun or cancelled.",
+  "github_actions": "Automatic pull_request run #259 (48979586348) was pending at the post-merge snapshot 2026-12-12T13:27:53Z; the combined status had zero contexts. No workflow was manually started, rerun or cancelled. Local results are not GitHub status checks.",
   "limitations": [
     "The wiring script asserts source-text patterns only; it is not a native build or runtime test.",
     "The Linux checks cover the shared CPU renderer and source wiring only; they do not compile either native GUI target.",
     "xcrun and the x86_64/aarch64 LLVM-MinGW cross compilers are unavailable in this environment, so macOS and Windows desktop builds were not run.",
     "No macOS or Windows desktop app, physical GPU, Metal, OpenGL, D3D11 viewport, or packaged native game was exercised.",
     "PBR, transparency/material editing, other texture maps, missing-texture diagnostics and native gameplay rendering remain outside this slice."
-  ]
+  ],
+  "pull_request": {
+    "number": 233,
+    "url": "https://github.com/zxcv859500/vibereal/pull/233",
+    "head_sha": "a4f103fb9a5a840b8f7895107f9737b1b197136b",
+    "merge_sha": "472c31bf4a7882ae285e6de6312c052ffdfebb8c",
+    "merged_at_utc": "2026-12-12T13:27:53Z",
+    "final_code_review_comment": "https://github.com/zxcv859500/vibereal/pull/233#issuecomment-7652388985",
+    "final_documentation_review_comment": "https://github.com/zxcv859500/vibereal/pull/233#issuecomment-7652406873"
+  },
+  "branch_cleanup": {
+    "local": "deleted",
+    "remote": "deleted"
+  }
 }
