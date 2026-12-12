@@ -928,7 +928,7 @@
   function playtestReportText(report, uiProject = false) {
     const labels = {passed:"자동 플레이 검사를 통과했습니다.",failed:"자동 플레이 검사에서 조건을 확인하지 못했습니다.",error:"자동 플레이 중 런타임 오류가 발생했습니다.",cancelled:"자동 플레이 검사가 취소되었습니다."};
     const lines = [labels[report.status] || "자동 플레이 검사가 끝났습니다."];
-    if (uiProject && ["failed","error"].includes(report.status)) lines.push("Game UI 프로젝트의 자동 수정 후보는 아직 지원하지 않습니다.");
+    if (uiProject && ["failed","error"].includes(report.status)) lines.push("Game UI는 읽기 전용 진단 문맥으로 사용합니다. 수정 후보는 현재 장면만 바꾸며 UI는 유지됩니다.");
     if (report.summary) lines.push(String(report.summary));
     if (report.steps?.length) lines.push(`실행 단계 ${report.steps.length}개`);
     for (const step of (report.steps || [])) {
@@ -980,7 +980,7 @@
       assertPlanIsCurrent(baseRevision);
       waiting.querySelector(".message-body").textContent = playtestReportText(report,uiProject);
       waiting.classList.toggle("error",["failed","error"].includes(report.status));
-      if (!uiProject) addPlaytestRepairAction(waiting,report,sceneContext,baseRevision);
+      addPlaytestRepairAction(waiting,report,context,baseRevision);
     } catch (error) {
       waiting.classList.add("error");
       const message = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "자동 플레이 검사를 실행할 수 없습니다.");
@@ -1005,7 +1005,10 @@
     if (actions) actions.hidden = true;
     const waiting = chatMessage("assistant","실패 원인을 연결하고 같은 계획으로 수정 후보를 다시 검사하고 있습니다…");
     try {
-      const result = await backend("/api/playtest/repair","POST",{scene:context,reportId},planController.signal);
+      const projectContext = context?.levels ? context : null;
+      const sourceScene = projectContext ? sceneFromProject(projectContext,projectContext.activeLevelId) : context;
+      const request = projectContext ? {project:projectContext,reportId} : {scene:context,reportId};
+      const result = await backend("/api/playtest/repair","POST",request,planController.signal);
       assertPlanIsCurrent(baseRevision);
       if (!result?.proposal?.scene) throw new Error("재검증된 장면 변경안을 받지 못했습니다.");
       const candidate = validateCandidate(result.proposal.scene);
@@ -1013,7 +1016,7 @@
       const summary = `${String(result.proposal.summary || "자동 수정 후보").slice(0,400)} · ${retest}`;
       const usage = aiUsageText(result.proposal.usage);
       const withUsage = text => usage ? `${text}\n${usage}` : text;
-      const changes = window.VibeAIPlanPreview.diff(context,candidate);
+      const changes = window.VibeAIPlanPreview.diff(sourceScene,candidate);
       if (!changes.length) {
         waiting.querySelector(".message-body").textContent = withUsage(`${summary}\n장면 변경이 없어 적용할 후보가 없습니다.`);
         return;
