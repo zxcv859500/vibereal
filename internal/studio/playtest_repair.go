@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -220,7 +221,7 @@ func bytesJSONEqual(a, b json.RawMessage) bool {
 
 func playtestRepairPrompt(report playtestReport) string {
 	var builder strings.Builder
-	builder.WriteString("실제 headless 플레이 검사 실패를 분석하고 최소 변경안을 작성하세요. 실패한 조건과 관련 동작을 요약하고 변경 이유를 변경안 summary에 한국어로 적으세요. 프로젝트를 변경하는 검증된 scene patch만 반환하고, 사용자 코드·명령·파일·네트워크 기능을 만들지 마세요. 수정했다고 주장하기 전에 같은 재현 계획으로 검사합니다.\n")
+	builder.WriteString("실제 headless 플레이 검사 실패를 분석하고 최소 변경안을 작성하세요. 실패한 조건과 관련 동작을 요약하고 변경 이유를 변경안 summary에 한국어로 적으세요. Game UI 프로젝트 문맥과 버튼 동작은 읽기 전용 진단 정보입니다. Game UI, 프로젝트 공용 함수 또는 다른 프로젝트 범위는 수정하지 말고 현재 장면 patch만 반환하세요. 사용자 코드·명령·파일·네트워크 기능을 만들지 마세요. 수정했다고 주장하기 전에 같은 재현 계획으로 검사합니다.\n")
 	builder.WriteString("검사 요약: ")
 	builder.WriteString(strings.TrimSpace(report.Summary))
 	builder.WriteString("\n상태: ")
@@ -233,6 +234,9 @@ func playtestRepairPrompt(report playtestReport) string {
 		if diagnostic.Step > 0 && report.Plan != nil && diagnostic.Step <= len(report.Plan.Steps) {
 			step := report.Plan.Steps[diagnostic.Step-1]
 			builder.WriteString(fmt.Sprintf(". 재현 입력: keys=%v jump=%t interact=%t seconds=%.1f", step.Keys, step.Jump, step.Interact, step.Seconds))
+			if step.UIAction != nil {
+				builder.WriteString(fmt.Sprintf(". UI 버튼: 화면 %s, 요소 %s (읽기 전용)", step.UIAction.ScreenID, step.UIAction.NodeID))
+			}
 		}
 		for _, related := range diagnostic.Related {
 			if builder.Len() > 3500 {
@@ -248,9 +252,42 @@ func playtestRepairPrompt(report playtestReport) string {
 	return builder.String()
 }
 
+func validatePlaytestRepairProposal(project GameProject, proposal Plan) error {
+	if proposal.ProjectFunctions != nil && !reflect.DeepEqual(nonNilProjectFunctions(*proposal.ProjectFunctions), nonNilProjectFunctions(project.ProjectFunctions)) {
+		return errors.New("자동 플레이 수정 후보는 프로젝트 공용 함수를 변경할 수 없습니다.")
+	}
+	sourceScene, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		return fmt.Errorf("원본 장면의 게임 변수를 확인하지 못했습니다: %w", err)
+	}
+	if !reflect.DeepEqual(gameScopedPlaytestVariables(sourceScene.Logic), gameScopedPlaytestVariables(proposal.Scene.Logic)) {
+		return errors.New("자동 플레이 수정 후보는 프로젝트 공용 게임 변수를 변경할 수 없습니다.")
+	}
+	if proposal.GameUIEdits != nil && (proposal.GameUIEdits.UIVersion != nil || len(proposal.GameUIEdits.Operations) != 0) {
+		return errors.New("자동 플레이 수정 후보는 Game UI를 변경할 수 없습니다.")
+	}
+	return nil
+}
+
+func gameScopedPlaytestVariables(logic *GameplayLogic) []LogicVariable {
+	if logic == nil {
+		return []LogicVariable{}
+	}
+	variables := make([]LogicVariable, 0, len(logic.Variables))
+	for _, variable := range logic.Variables {
+		if variable.Scope == "game" {
+			variables = append(variables, variable)
+		}
+	}
+	return variables
+}
+
 func (a *studio) runPlaytestRepair(ctx context.Context, project GameProject, report playtestReport, proposal Plan) (playtestRepairResult, error) {
 	diagnosis, err := playtestReportDiagnostics(report, project)
 	if err != nil {
+		return playtestRepairResult{}, err
+	}
+	if err := validatePlaytestRepairProposal(project, proposal); err != nil {
 		return playtestRepairResult{}, err
 	}
 	candidate, err := project.projectForPlan(proposal)

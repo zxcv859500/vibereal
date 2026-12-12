@@ -68,6 +68,19 @@ func playtestFixture() (GameProject, playtestPlan) {
 	return project, plan
 }
 
+func playtestRepairAIPatch(t *testing.T, logic *GameplayLogic, projectFunctions []LogicFunction) string {
+	t.Helper()
+	raw, err := json.Marshal(fields{
+		"summary": "현재 장면 규칙을 수정했습니다.", "logic": logic, "name": nil, "theme": nil, "goal": nil, "speed": nil,
+		"gravity": nil, "mode": nil, "seconds": nil, "removeIds": []string{}, "upsert": []Object{}, "clearBodies": []string{},
+		"componentEdits": []ComponentEdit{}, "transformEdits": []TransformEdit{}, "projectFunctions": nonNilProjectFunctions(projectFunctions), "gameUIEdits": nil,
+	})
+	if err != nil {
+		t.Fatal("encode scene-only repair patch:", err)
+	}
+	return string(raw)
+}
+
 func TestPlaytestPlanValidationBoundsAndTypes(t *testing.T) {
 	project, valid := playtestFixture()
 	if err := project.validate(); err != nil {
@@ -388,7 +401,7 @@ func TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate(t *testing.T) {
 	}
 	logic := cloneLogic(view.Logic)
 	logic.Rules[1].Actions[0].Value = json.RawMessage(`true`)
-	modelPatch := projectFunctionAIPatch(t, logic, project.ProjectFunctions)
+	modelPatch := playtestRepairAIPatch(t, logic, project.ProjectFunctions)
 	calls := 0
 	app := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: failedApp.dir,
 		settings: &preferences{value: SavedSettings{Settings: Settings{Provider: "ollama", Model: "fixture", Endpoint: "http://127.0.0.1:11434", ContextScope: aiContextScopeCurrent}}},
@@ -428,6 +441,147 @@ func TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate(t *testing.T) {
 	}
 	if string(project.Levels[0].Scene.Logic.Rules[1].Actions[0].Value) != "false" {
 		t.Fatal("repair endpoint modified the source project")
+	}
+}
+
+func TestPlaytestRepairRouteUsesReadOnlyGameUIContext(t *testing.T) {
+	project, _ := playtestUIFixture(t)
+	logic := cloneLogic(project.Levels[0].Scene.Logic)
+	logic.Variables = append(logic.Variables, LogicVariable{ID: "ready", Name: "준비", Scope: "level", Type: "boolean", Initial: json.RawMessage(`false`)})
+	logic.Rules = append(logic.Rules, authoringRule("mark-ready", LogicAction{Type: "set", Variable: "level:ready", Value: json.RawMessage(`false`)}))
+	project.Levels[0].Scene.Logic = logic
+	plan := playtestPlan{Version: playtestPlanVersion, Summary: "시작 버튼으로 준비 상태 확인", Steps: []playtestStep{{Name: "게임 시작", Keys: []string{}, Seconds: .1, UIAction: &playtestUIAction{ScreenID: "title", NodeID: "start"}}}, Assertions: []playtestAssertion{
+		{Step: 1, Kind: "variable", Target: "level:ready", Operator: "eq", Expected: json.RawMessage(`true`)},
+		{Step: 1, Kind: "uiPhase", Expected: json.RawMessage(`"playing"`)},
+	}}
+	if err := project.validate(); err != nil {
+		t.Fatal("Game UI repair fixture invalid:", err)
+	}
+	uiBefore := mustJSON(project.UI)
+	failedApp := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir()}
+	t.Cleanup(func() { failedApp.hostEngine.Close() })
+	failed, err := failedApp.runPlaytest(context.Background(), project, project.ActiveLevelID, plan)
+	if err != nil || failed.Status != "failed" || len(failed.Steps) != 1 || failed.Steps[0].UIAction == nil {
+		t.Fatalf("setup did not reproduce a failed UI-button playtest: report=%+v err=%v", failed, err)
+	}
+	if err := failedApp.savePlaytestReport(failed); err != nil {
+		t.Fatal("save failed UI report:", err)
+	}
+	view, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		t.Fatal("read UI project scene:", err)
+	}
+	proposalLogic := cloneLogic(view.Logic)
+	proposalLogic.Rules[len(proposalLogic.Rules)-1].Actions[0].Value = json.RawMessage(`true`)
+	modelPatch := playtestRepairAIPatch(t, proposalLogic, project.ProjectFunctions)
+	calls := 0
+	app := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: failedApp.dir,
+		settings: &preferences{value: SavedSettings{Settings: Settings{Provider: "ollama", Model: "fixture", Endpoint: "http://127.0.0.1:11434", ContextScope: aiContextScopeCurrent}}},
+		ai: &remoteAI{client: &http.Client{Transport: expressionTransport(func(request *http.Request) (*http.Response, error) {
+			calls++
+			var body struct {
+				Messages []Turn `json:"messages"`
+				Format   any    `json:"format"`
+			}
+			if request.URL.Path != "/api/chat" || json.NewDecoder(request.Body).Decode(&body) != nil || len(body.Messages) != 2 || body.Format == nil {
+				t.Fatal("UI repair did not use the structured Ollama request")
+			}
+			input := body.Messages[1].Content
+			for _, expected := range []string{"게임 UI 제작 문맥", "title", "start", "UI 버튼: 화면 title, 요소 start (읽기 전용)", "/rules/mark-ready/actions/0"} {
+				if !strings.Contains(input, expected) {
+					t.Fatalf("UI repair input omitted %q: %s", expected, input)
+				}
+			}
+			return aiUsageResponse(t, "ollama", modelPatch, 31, 7), nil
+		})}},
+	}
+	t.Cleanup(func() { app.hostEngine.Close() })
+	requestBody, err := json.Marshal(playtestRepairRequest{Project: &project, ReportID: failed.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/playtest/repair", bytes.NewReader(requestBody))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.playtestRepairRoute(response, request)
+	if response.Code != http.StatusOK || calls != 1 {
+		t.Fatalf("UI repair endpoint failed: status=%d calls=%d body=%s", response.Code, calls, response.Body.String())
+	}
+	var result playtestRepairResult
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil || result.Status != "verified" || result.Retest.Status != "passed" || result.Proposal.GameUIEdits != nil || result.Proposal.ProjectFunctions == nil || !reflect.DeepEqual(nonNilProjectFunctions(*result.Proposal.ProjectFunctions), nonNilProjectFunctions(project.ProjectFunctions)) {
+		t.Fatalf("UI repair did not return a scene-only verified candidate: %+v err=%v", result, err)
+	}
+	if !bytes.Equal(uiBefore, mustJSON(project.UI)) {
+		t.Fatal("UI-aware scene repair mutated Game UI")
+	}
+	if string(project.Levels[0].Scene.Logic.Rules[len(project.Levels[0].Scene.Logic.Rules)-1].Actions[0].Value) != "false" {
+		t.Fatal("UI-aware scene repair mutated source project logic")
+	}
+}
+
+func TestPlaytestRepairRejectsProjectScopeEdits(t *testing.T) {
+	version := 2
+	project, _ := playtestFixture()
+	scene, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		t.Fatal("read source scene:", err)
+	}
+	changedFunctions := append([]LogicFunction(nil), project.ProjectFunctions...)
+	changedFunctions = append(changedFunctions, LogicFunction{ID: "unexpected"})
+	for name, proposal := range map[string]Plan{
+		"shared functions":  {Scene: scene, ProjectFunctions: &changedFunctions},
+		"game UI version":   {Scene: scene, GameUIEdits: &GameUIEditPatch{UIVersion: &version, Operations: []GameUIEdit{}}},
+		"game UI operation": {Scene: scene, GameUIEdits: &GameUIEditPatch{Operations: []GameUIEdit{{Type: "buttonClear", ScreenID: "title", NodeID: "start"}}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := validatePlaytestRepairProposal(project, proposal); err == nil {
+				t.Fatal("project-scope edit was accepted")
+			}
+		})
+	}
+	if err := validatePlaytestRepairProposal(project, Plan{Scene: scene, ProjectFunctions: &project.ProjectFunctions, GameUIEdits: &GameUIEditPatch{Operations: []GameUIEdit{}}}); err != nil {
+		t.Fatalf("empty UI no-op should preserve the project: %v", err)
+	}
+}
+
+func TestPlaytestRepairRejectsGameVariableEditsAcrossLevels(t *testing.T) {
+	project, _ := playtestFixture()
+	shared := LogicVariable{ID: "score", Name: "점수", Scope: "game", Type: "number", Initial: json.RawMessage(`0`)}
+	project.Levels[0].Scene.Logic.Variables = append(project.Levels[0].Scene.Logic.Variables, shared)
+	second := project.Levels[0]
+	second.ID = "next"
+	second.Scene = clonePrefabScene(project.Levels[0].Scene)
+	second.Scene.Name = "다음 레벨"
+	project.Levels = append(project.Levels, second)
+	if err := project.validate(); err != nil {
+		t.Fatal("multi-level shared-variable fixture invalid:", err)
+	}
+	scene, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		t.Fatal("read source scene:", err)
+	}
+	cases := map[string]func(*GameplayLogic){
+		"change": func(logic *GameplayLogic) { logic.Variables[len(logic.Variables)-1].Initial = json.RawMessage(`1`) },
+		"remove": func(logic *GameplayLogic) { logic.Variables = logic.Variables[:len(logic.Variables)-1] },
+		"add": func(logic *GameplayLogic) {
+			logic.Variables = append(logic.Variables, LogicVariable{ID: "lives", Name: "생명", Scope: "game", Type: "number", Initial: json.RawMessage(`3`)})
+		},
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			candidate := scene
+			candidate.Logic = cloneLogic(scene.Logic)
+			mutate(candidate.Logic)
+			if err := validatePlaytestRepairProposal(project, Plan{Scene: candidate}); err == nil {
+				t.Fatal("repair accepted a shared game-variable edit")
+			}
+		})
+	}
+	allowed := scene
+	allowed.Logic = cloneLogic(scene.Logic)
+	allowed.Logic.Variables[0].Name = "장면 전용 이름 변경"
+	if err := validatePlaytestRepairProposal(project, Plan{Scene: allowed}); err != nil {
+		t.Fatalf("current-level variable edit should remain available: %v", err)
 	}
 }
 

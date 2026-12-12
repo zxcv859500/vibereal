@@ -109,8 +109,8 @@ test('browser editor runs headless playtests and stages repair candidates for re
   const html = web('index.html');
   assert.match(html, /id="prompt-mode-toggle"[^>]*>자동 플레이 검사/);
   assert.match(editor, /fetch\("\/api\/playtest\/run"/);
-  assert.match(editor, /backend\("\/api\/playtest\/repair","POST",\{scene:context,reportId\}/);
-  assert.match(editor, /if \(!uiProject\) addPlaytestRepairAction\(waiting,report,sceneContext,baseRevision\)/);
+  assert.match(editor, /projectContext \? \{project:projectContext,reportId\} : \{scene:context,reportId\}/);
+  assert.match(editor, /addPlaytestRepairAction\(waiting,report,context,baseRevision\)/);
   assert.match(editor, /button\.disabled = disabled \|\| conflict \|\| Number\(button\.dataset\.revision\) !== revision/);
   assert.match(editor, /await reviewPlan\(summary,changes\);[\s\S]*?apply\(candidate,selectedId\);/);
 });
@@ -120,17 +120,18 @@ test('browser Game UI projects are preserved and sent whole to headless playtest
   assert.doesNotMatch(editor, /&& !project\.ui/);
   assert.match(editor, /currentProjectDocument\(sceneContext\)/);
   assert.match(editor, /const payload = context\?\.levels \? \{project:context,prompt\} : \{scene:context,prompt\}/);
-  assert.match(editor, /if \(!uiProject\) addPlaytestRepairAction\(waiting,report,sceneContext,baseRevision\)/);
+  assert.match(editor, /addPlaytestRepairAction\(waiting,report,context,baseRevision\)/);
   assert.match(editor, /UI 버튼 \$\{step\.uiAction\.screenId\}\/\$\{step\.uiAction\.nodeId\}/);
   assert.match(editor, /playtestReportText\(report,uiProject\)/);
-  assert.match(editor, /Game UI 프로젝트의 자동 수정 후보는 아직 지원하지 않습니다/);
+  assert.match(editor, /Game UI는 읽기 전용 진단 문맥으로 사용합니다/);
+  assert.match(editor, /VibeAIPlanPreview\.diff\(sourceScene,candidate\)/);
 });
 
 test('non-UI multi-level browser playtests retain scene-only repair context', () => {
   const editor = web('editor.js');
   assert.match(editor, /const uiProject = Boolean\(browserProject\?\.ui\);[\s\S]*?const context = uiProject \? currentProjectDocument\(sceneContext\) : sceneContext;/);
   assert.match(editor, /const payload = context\?\.levels \? \{project:context,prompt\} : \{scene:context,prompt\}/);
-  assert.match(editor, /if \(!uiProject\) addPlaytestRepairAction\(waiting,report,sceneContext,baseRevision\)/);
+  assert.match(editor, /addPlaytestRepairAction\(waiting,report,context,baseRevision\)/);
 });
 
 test('provider selection restores its saved model and endpoint profile', () => {
