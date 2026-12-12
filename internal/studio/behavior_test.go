@@ -1010,12 +1010,12 @@ func TestBehaviorAIVersionSeventeenIncludesAudioActions(t *testing.T) {
 		versions, valid := version["enum"].([]int)
 		version17 = version17 || ok && valid && len(versions) == 1 && versions[0] == 17
 	}
-	if !play || !bus || !stop || !recursive || !version17 || functionActionRef(17) != "#/$defs/action17" || !strings.Contains(instructions, "playAudio") || !strings.Contains(instructions, "stopAudio") || !strings.Contains(instructions, "music") || !strings.Contains(instructions, "Mac/Windows native 미리듣기에서는 bus 선택이 적용되지 않습니다") {
+	if !play || !bus || !stop || !recursive || !version17 || functionActionRef(17) != "#/$defs/action17" || !strings.Contains(instructions, "playAudio") || !strings.Contains(instructions, "stopAudio") || !strings.Contains(instructions, "music") || !strings.Contains(instructions, "native 플레이어는 선형 거리 음량 감쇠를 적용합니다") {
 		t.Fatalf("action17 play=%v bus=%v stop=%v recursive forEach=%v behavior schema v17=%v function ref=%q", play, bus, stop, recursive, version17, functionActionRef(17))
 	}
 }
 
-func TestAudioBusCatalogLabelsStandaloneHTMLScope(t *testing.T) {
+func TestAudioBusCatalogLabelsPlayerScope(t *testing.T) {
 	entries := componentCatalog()["actions"].([]fields)
 	for _, action := range entries {
 		if action["id"] != "playAudio" {
@@ -1023,8 +1023,8 @@ func TestAudioBusCatalogLabelsStandaloneHTMLScope(t *testing.T) {
 		}
 		for _, property := range action["fields"].([]fields) {
 			if property["key"] == "bus" {
-				if property["label"] != "standalone HTML 믹서 버스" {
-					t.Fatalf("native authoring label must identify the HTML-only bus scope: %#v", property)
+				if property["label"] != "플레이어 믹서 버스" {
+					t.Fatalf("audio bus label must identify the player mixer setting: %#v", property)
 				}
 				return
 			}

@@ -8,14 +8,18 @@
 #include "player_branding.hpp"
 #include "savegame_slots_dialog.hpp"
 #include <windowsx.h>
+#include <commctrl.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cwchar>
 #include <set>
 
 namespace {
 constexpr wchar_t PlayerClass[] = L"Vibereal.GamePlayer", GameViewClass[] = L"Vibereal.GameViewport",
                   DocumentClass[] = L"Vibereal.GameDocument";
-enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses, ContinueGame, NewGame, SaveCheckpoint, SaveSlots, StopGame };
+enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses, ContinueGame, NewGame, SaveCheckpoint, SaveSlots, StopGame, SoundSettings };
+constexpr wchar_t AudioSettingsClass[] = L"Vibereal.GameAudioSettings";
 HWND window, view, title, progress, message, restartButton, pauseButton, fullscreenButton;
 HWND documentWindow, documentText;
 HINSTANCE instance;
@@ -24,6 +28,7 @@ HANDLE privateFont;
 int dpi = 96, jumps = 0, interacts = 0;
 bool paused = false, playing = false, active = true, fullscreen = false, smoke = false, smokeOK = false;
 bool customMode = false,lastUIBlocked=false,lastUISuspended=false;
+HWND audioSettingsWindow{}, musicSlider{}, effectsSlider{}, musicValue{}, effectsValue{};
 runtimegpu::RecoveryGate graphicsRecovery;
 size_t vertices = 0, frames = 0;
 std::string backend, actor, level;
@@ -37,6 +42,7 @@ bool connectionFailed = false;
 bool hostStarted = false;
 bool closeRequested = false;
 Json playerState = Json::object();
+std::string audioPreferenceIdentity;
 std::string savegameFrameAckRequestId, savegameFrameAckVisitEpoch;
 uint64_t savegameFrameAckResourceRevision = 0;
 std::string checkpointSaveRequestId;
@@ -59,6 +65,117 @@ void status(const std::wstring &value) {
     lastMessage = value;
     SetWindowTextW(message, paused&&!graphicsRecovery.faulted() ? L"일시 정지 · Esc 또는 계속하기로 돌아가세요." : value.c_str());
 }
+std::string currentAudioPreferenceIdentity() {
+    std::string id;
+    if (playerState.contains("projectSave") && playerState["projectSave"].is_object())
+        id = playerState["projectSave"].value("gameId", std::string{});
+    if (id.empty()) id = playerState.value("projectName", std::string("Vibereal"));
+    if (id.empty()) id = "Vibereal";
+    if (id.size() > 512) id.resize(512);
+    return id;
+}
+std::wstring audioRegistrySubkey(const std::string &identity) {
+    uint64_t hash = 14695981039346656037ull;
+    for (unsigned char byte : identity) { hash ^= byte; hash *= 1099511628211ull; }
+    wchar_t suffix[32]{};
+    std::swprintf(suffix, sizeof(suffix)/sizeof(suffix[0]), L"%016llx", static_cast<unsigned long long>(hash));
+    return std::wstring(L"Software\\Vibereal\\PlayerAudio\\") + suffix;
+}
+bool registryString(HKEY key, const wchar_t *name, std::wstring &value) {
+    DWORD type=0,bytes=0;
+    if(RegQueryValueExW(key,name,nullptr,&type,nullptr,&bytes)!=ERROR_SUCCESS||type!=REG_SZ||bytes<sizeof(wchar_t)||bytes>4096)return false;
+    std::wstring candidate(bytes/sizeof(wchar_t),L'\0');
+    if(RegQueryValueExW(key,name,nullptr,&type,reinterpret_cast<BYTE *>(candidate.data()),&bytes)!=ERROR_SUCCESS)return false;
+    while(!candidate.empty()&&candidate.back()==L'\0')candidate.pop_back();
+    value=std::move(candidate);return true;
+}
+int registryVolume(HKEY key,const wchar_t *name) {
+    DWORD type=0,value=100,bytes=sizeof(value);
+    if(RegQueryValueExW(key,name,nullptr,&type,reinterpret_cast<BYTE *>(&value),&bytes)!=ERROR_SUCCESS||type!=REG_DWORD||bytes!=sizeof(value)||value>100)return 100;
+    return static_cast<int>(value);
+}
+void saveAudioPreferences() {
+    if(audioPreferenceIdentity.empty())return;
+    HKEY key{};const auto path=audioRegistrySubkey(audioPreferenceIdentity);
+    if(RegCreateKeyExW(HKEY_CURRENT_USER,path.c_str(),0,nullptr,REG_OPTION_NON_VOLATILE,KEY_SET_VALUE|KEY_QUERY_VALUE,nullptr,&key,nullptr)!=ERROR_SUCCESS)return;
+    const auto scope=wide(audioPreferenceIdentity);const DWORD bytes=static_cast<DWORD>((scope.size()+1)*sizeof(wchar_t));
+    const DWORD music=static_cast<DWORD>(runtimeAudio.settings().music),effects=static_cast<DWORD>(runtimeAudio.settings().effects);
+    RegSetValueExW(key,L"identity",0,REG_SZ,reinterpret_cast<const BYTE *>(scope.c_str()),bytes);
+    RegSetValueExW(key,L"music",0,REG_DWORD,reinterpret_cast<const BYTE *>(&music),sizeof(music));
+    RegSetValueExW(key,L"effects",0,REG_DWORD,reinterpret_cast<const BYTE *>(&effects),sizeof(effects));
+    RegCloseKey(key);
+}
+void loadAudioPreferences() {
+    const auto identity=currentAudioPreferenceIdentity();
+    if(identity==audioPreferenceIdentity)return;
+    audioPreferenceIdentity=identity;
+    int music=100,effects=100;HKEY key{};const auto path=audioRegistrySubkey(identity);
+    if(RegOpenKeyExW(HKEY_CURRENT_USER,path.c_str(),0,KEY_QUERY_VALUE,&key)==ERROR_SUCCESS){
+        std::wstring savedIdentity;
+        if(registryString(key,L"identity",savedIdentity)&&savedIdentity==wide(identity)){
+            music=registryVolume(key,L"music");effects=registryVolume(key,L"effects");
+        }
+        RegCloseKey(key);
+    }
+    runtimeAudio.setBusVolume(vibeaudio::Bus::Music,music);runtimeAudio.setBusVolume(vibeaudio::Bus::Effects,effects);
+    if(musicSlider)SendMessageW(musicSlider,TBM_SETPOS,TRUE,music);
+    if(effectsSlider)SendMessageW(effectsSlider,TBM_SETPOS,TRUE,effects);
+    if(musicValue)SetWindowTextW(musicValue,(std::to_wstring(music)+L"%").c_str());
+    if(effectsValue)SetWindowTextW(effectsValue,(std::to_wstring(effects)+L"%").c_str());
+}
+void pauseGame(bool value);
+void input();
+void setAudioVolume(vibeaudio::Bus bus,HWND slider,HWND label) {
+    if(!slider)return;
+    const int value=static_cast<int>(SendMessageW(slider,TBM_GETPOS,0,0));
+    if(!runtimeAudio.setBusVolume(bus,value))return;
+    SetWindowTextW(label,(std::to_wstring(value)+L"%").c_str());
+}
+LRESULT CALLBACK audioSettingsProc(HWND hwnd,UINT message,WPARAM wp,LPARAM lp) {
+    switch(message){
+    case WM_CREATE: {
+        const auto text=[&](const wchar_t *value,int x,int y,int width,int height){return CreateWindowExW(0,L"STATIC",value,WS_CHILD|WS_VISIBLE|SS_LEFT|SS_CENTERIMAGE,x,y,width,height,hwnd,nullptr,instance,nullptr);};
+        text(L"음악",px(22),px(58),px(72),px(24));text(L"효과음",px(22),px(112),px(72),px(24));
+        text(L"효과음은 발생 위치에서 멀어질수록 작아집니다. 음량은 이 게임의 현재 사용자 계정에 저장됩니다.",px(22),px(16),px(370),px(36));
+        musicSlider=CreateWindowExW(0,TRACKBAR_CLASSW,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|TBS_AUTOTICKS,px(92),px(58),px(245),px(32),hwnd,reinterpret_cast<HMENU>(701),instance,nullptr);
+        effectsSlider=CreateWindowExW(0,TRACKBAR_CLASSW,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|TBS_AUTOTICKS,px(92),px(112),px(245),px(32),hwnd,reinterpret_cast<HMENU>(702),instance,nullptr);
+        musicValue=text(L"100%",px(343),px(60),px(52),px(24));effectsValue=text(L"100%",px(343),px(114),px(52),px(24));
+        for(HWND slider:{musicSlider,effectsSlider}){SendMessageW(slider,TBM_SETRANGE,TRUE,MAKELONG(0,100));SendMessageW(slider,TBM_SETTICFREQ,10,0);}
+        SendMessageW(musicSlider,TBM_SETPOS,TRUE,runtimeAudio.settings().music);SendMessageW(effectsSlider,TBM_SETPOS,TRUE,runtimeAudio.settings().effects);
+        SetWindowTextW(musicValue,(std::to_wstring(runtimeAudio.settings().music)+L"%").c_str());SetWindowTextW(effectsValue,(std::to_wstring(runtimeAudio.settings().effects)+L"%").c_str());
+        CreateWindowExW(0,L"BUTTON",L"기본값 복원",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,px(22),px(174),px(112),px(31),hwnd,reinterpret_cast<HMENU>(703),instance,nullptr);
+        CreateWindowExW(0,L"BUTTON",L"닫기",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_DEFPUSHBUTTON,px(320),px(174),px(75),px(31),hwnd,reinterpret_cast<HMENU>(704),instance,nullptr);
+        return 0;
+    }
+    case WM_HSCROLL:
+        if(reinterpret_cast<HWND>(lp)==musicSlider)setAudioVolume(vibeaudio::Bus::Music,musicSlider,musicValue);
+        else if(reinterpret_cast<HWND>(lp)==effectsSlider)setAudioVolume(vibeaudio::Bus::Effects,effectsSlider,effectsValue);
+        if(LOWORD(wp)==TB_ENDTRACK)saveAudioPreferences();
+        return 0;
+    case WM_COMMAND:
+        if(LOWORD(wp)==703){runtimeAudio.setBusVolume(vibeaudio::Bus::Music,100);runtimeAudio.setBusVolume(vibeaudio::Bus::Effects,100);SendMessageW(musicSlider,TBM_SETPOS,TRUE,100);SendMessageW(effectsSlider,TBM_SETPOS,TRUE,100);SetWindowTextW(musicValue,L"100%");SetWindowTextW(effectsValue,L"100%");saveAudioPreferences();return 0;}
+        if(LOWORD(wp)==704){DestroyWindow(hwnd);return 0;}
+        break;
+    case WM_CLOSE: DestroyWindow(hwnd);return 0;
+    case WM_DESTROY:
+        saveAudioPreferences();
+        audioSettingsWindow=nullptr;musicSlider=effectsSlider=musicValue=effectsValue=nullptr;
+        if(window&&IsWindow(window)&&!closeRequested){EnableWindow(window,TRUE);ShowWindow(window,SW_SHOW);SetActiveWindow(window);SetFocus(view);}
+        return 0;
+    }
+    return DefWindowProcW(hwnd,message,wp,lp);
+}
+void showAudioSettings() {
+    if(audioSettingsWindow){ShowWindow(audioSettingsWindow,SW_SHOWNORMAL);SetForegroundWindow(audioSettingsWindow);return;}
+    loadAudioPreferences();keys.clear();jumps=0;interacts=0;input();EnableWindow(window,FALSE);
+    audioSettingsWindow=CreateWindowExW(WS_EX_DLGMODALFRAME,AudioSettingsClass,L"게임 소리 설정",WS_CAPTION|WS_SYSMENU|WS_POPUP,
+        CW_USEDEFAULT,CW_USEDEFAULT,px(430),px(252),window,nullptr,instance,nullptr);
+    if(!audioSettingsWindow){EnableWindow(window,TRUE);SetActiveWindow(window);SetFocus(view);return;}
+    RECT owner{};GetWindowRect(window,&owner);RECT dialog{};GetWindowRect(audioSettingsWindow,&dialog);
+    SetWindowPos(audioSettingsWindow,nullptr,owner.left+(owner.right-owner.left-(dialog.right-dialog.left))/2,
+                 owner.top+(owner.bottom-owner.top-(dialog.bottom-dialog.top))/2,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_SHOWWINDOW);
+    SetFocus(musicSlider);
+}
 void updateGameMenu() {
     if (!window || !GetMenu(window)) return;
     HMENU gameMenu=GetSubMenu(GetMenu(window),0);
@@ -71,6 +188,7 @@ void updateGameMenu() {
     EnableMenuItem(gameMenu,SaveCheckpoint,MF_BYCOMMAND|((playing&&saveEnabled&&checkpointSaveRequestId.empty()&&!connectionFailed)?MF_ENABLED:MF_GRAYED));
     EnableMenuItem(gameMenu,SaveSlots,MF_BYCOMMAND|(slotui::available(playerState)&&!connectionFailed?MF_ENABLED:MF_GRAYED));
     EnableMenuItem(gameMenu,StopGame,MF_BYCOMMAND|(playing&&!connectionFailed?MF_ENABLED:MF_GRAYED));
+    EnableMenuItem(gameMenu,SoundSettings,MF_BYCOMMAND|(!connectionFailed&&!closeRequested?MF_ENABLED:MF_GRAYED));
     DrawMenuBar(window);
 }
 void frameStatus(const Json &frame) {
@@ -229,6 +347,7 @@ void packet(Packet packet) {
         const auto previousLevel=level;
         const bool wasPlaying=playing;
         playerState=data;
+        loadAudioPreferences();
         if(data.contains("savegameSlotReceipt")&&data["savegameSlotReceipt"].is_object()&&
            data["savegameSlotReceipt"].value("requestId",std::string{})==checkpointSaveRequestId)
             checkpointSaveRequestId.clear();
@@ -440,6 +559,7 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if(slotui::available(playerState))try{slotui::open(window,instance,font,dpi,playerState,[](Json request){transport.send(std::move(request));});}
             catch(const std::exception &error){status(wide(error.what()));}
             break;
+        case SoundSettings: showAudioSettings(); break;
         case StopGame:
             if(playing){savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;transport.send({{"type","stop"}});}
             break;
@@ -456,9 +576,11 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         PostMessageW(hwnd,WM_CLOSE,0,0); return 0;
     case WM_CLOSE:
         if(!slotui::confirmClose())return 0;
+        closeRequested=true;
+        if(audioSettingsWindow)DestroyWindow(audioSettingsWindow);
         runtimeAudio.stop();
         if(viewport)viewport->stopRuntime();
-        closeRequested = true; keys.clear();
+        keys.clear();
         if (transport.requestQuit()) DestroyWindow(hwnd);
         else status(L"호스트에 종료를 알리는 중입니다…");
         return 0;
@@ -513,7 +635,8 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
         return 1;
     }
     initFont(); chrome::setup(dpi);
-    for (auto [name, procedure] : std::vector<std::pair<const wchar_t *,WNDPROC>>{{PlayerClass,playerProc},{GameViewClass,viewProc},{DocumentClass,documentProc}}) {
+    INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_BAR_CLASSES};InitCommonControlsEx(&controls);
+    for (auto [name, procedure] : std::vector<std::pair<const wchar_t *,WNDPROC>>{{PlayerClass,playerProc},{GameViewClass,viewProc},{DocumentClass,documentProc},{AudioSettingsClass,audioSettingsProc}}) {
         WNDCLASSEXW cls{sizeof(WNDCLASSEXW)};
         cls.hInstance = app; cls.lpfnWndProc = procedure; cls.lpszClassName = name;
         cls.style = name == GameViewClass ? CS_OWNDC : 0;
@@ -530,6 +653,7 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     AppendMenuW(gameMenu,MF_STRING,NewGame,L"새 게임");
     AppendMenuW(gameMenu,MF_STRING,SaveCheckpoint,L"현재 지점 저장");
     AppendMenuW(gameMenu,MF_STRING,SaveSlots,L"세이브 슬롯…");
+    AppendMenuW(gameMenu,MF_STRING,SoundSettings,L"소리 설정…");
     AppendMenuW(gameMenu,MF_STRING,StopGame,L"메뉴로 돌아가기");
     AppendMenuW(gameMenu,MF_SEPARATOR,0,nullptr);
     AppendMenuW(gameMenu,MF_STRING,Pause,L"일시 정지 / 계속하기\tEsc");
@@ -569,6 +693,10 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     BOOL messageResult = 0;
     while ((messageResult = GetMessageW(&msg,nullptr,0,0)) > 0) {
         if(slotui::translate(msg))continue;
+        if(audioSettingsWindow&&(msg.hwnd==audioSettingsWindow||IsChild(audioSettingsWindow,msg.hwnd))){
+            if(IsDialogMessageW(audioSettingsWindow,&msg))continue;
+            TranslateMessage(&msg);DispatchMessageW(&msg);continue;
+        }
         if (documentWindow && (msg.hwnd == documentWindow || IsChild(documentWindow,msg.hwnd))) {
             if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) PostMessageW(documentWindow,WM_CLOSE,0,0);
             else { TranslateMessage(&msg); DispatchMessageW(&msg); }

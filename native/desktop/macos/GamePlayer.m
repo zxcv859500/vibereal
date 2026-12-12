@@ -8,25 +8,31 @@
 #import "SavegameSlotsEditor.h"
 #import "RuntimeAudio.h"
 #import <AppKit/AppKit.h>
+#import <math.h>
 
 @interface GamePlayer ()
 - (void)updateGameStatus:(NSDictionary *)status;
 @end
 
 @implementation GamePlayer {
-    NSWindow *_window, *_licensesWindow;
+    NSWindow *_window, *_licensesWindow, *_audioSettingsWindow;
     HostBridge *_host;
     VRSavegameSlotsEditor *_savegameSlotsEditor;
     VRViewport *_viewport;
     VRGraphicsRecovery *_graphicsRecovery;
     NSTextField *_title, *_level, *_score, *_status, *_controls;
+    NSTextField *_audioMusicValue, *_audioEffectsValue;
+    NSSlider *_audioMusicSlider, *_audioEffectsSlider;
     VRActionButton *_pause;
     NSString *_backend, *_activeLevel, *_message, *_gameResultMode;
     NSString *_savegameFrameAckRequestID, *_savegameFrameAckVisitEpoch;
     NSString *_checkpointSaveRequestID;
     NSNumber *_savegameFrameAckResourceRevision;
     NSDictionary *_scene, *_displayScene, *_savegameSlotsState;
-    NSMutableArray<VRRuntimeAudioPlayback *> *_runtimeSounds;
+    NSMutableArray<NSMutableDictionary *> *_runtimeSounds;
+    NSDictionary *_lastAudioFrame;
+    NSString *_audioSettingsKey;
+    NSInteger _musicVolume, _effectsVolume;
     NSString *_audioVisitEpoch;
     uint64_t _lastAudioSequence;
     BOOL _audioPaused;
@@ -38,6 +44,7 @@
         _host = [[HostBridge alloc] initWithRole:@"player"];
         _smoke = [NSProcessInfo.processInfo.arguments containsObject:@"--smoke-game"];
         _runtimeSounds = [NSMutableArray array];
+        _musicVolume = _effectsVolume = 100;
     }
     return self;
 }
@@ -53,6 +60,7 @@
     NSMenuItem *game = [main addItemWithTitle:@"플레이" action:nil keyEquivalent:@""];
     game.submenu = [[NSMenu alloc] initWithTitle:@"플레이"];
     for (NSArray *entry in @[@[@"이어 하기", @"continueGame:", @""], @[@"새 게임", @"newGame:", @""], @[@"현재 지점 저장", @"saveCurrentCheckpoint:", @""], @[@"세이브 슬롯…", @"showSavegameSlots:", @""],
+                             @[@"소리 설정…", @"showAudioSettings:", @""],
                              @[@"메뉴로 돌아가기", @"stopGame:", @""], @[@"다시 시작", @"restart:", @"r"],
                              @[@"일시 정지 / 계속", @"pause:", @"p"], @[@"전체 화면", @"fullscreen:", @"f"]]) {
         NSMenuItem *item = [game.submenu addItemWithTitle:entry[0] action:NSSelectorFromString(entry[1]) keyEquivalent:entry[2]];
@@ -271,19 +279,107 @@
     [_host send:@{@"type":@"input", @"keys":frozen ? @[] : keys, @"jump":@(jumps), @"interact":@(interacts), @"paused":@(frozen)}];
 }
 - (void)stopRuntimeAudioPlayback {
-    for (VRRuntimeAudioPlayback *sound in _runtimeSounds) [sound stop];
+    for (NSDictionary *voice in _runtimeSounds) {
+        VRRuntimeAudioPlayback *playback = voice[@"playback"];
+        [playback stop];
+    }
     [_runtimeSounds removeAllObjects];
 }
 - (void)stopRuntimeAudioSession {
     [self stopRuntimeAudioPlayback];
-    _audioVisitEpoch=nil;_lastAudioSequence=0;_audioPaused=NO;
+    _audioVisitEpoch=nil;_lastAudioSequence=0;_audioPaused=NO;_lastAudioFrame=nil;
 }
 - (void)updateRuntimeAudioPauseState:(NSDictionary *)frame {
     NSString *phase=frame[@"ui"][@"phase"];
     BOOL paused=_manualPaused||_inactive||[phase isEqual:@"paused"]||(_viewport.hasRuntimeUI&&[_viewport.runtimeUIPhase isEqual:@"paused"]);
     if(_audioPaused==paused)return;
     _audioPaused=paused;
-    for(VRRuntimeAudioPlayback *sound in _runtimeSounds) { if(paused)[sound pause];else [sound resume]; }
+    for(NSDictionary *voice in _runtimeSounds) { VRRuntimeAudioPlayback *sound=voice[@"playback"];if(paused)[sound pause];else [sound resume]; }
+}
+- (void)configureAudioPreferencesForState:(NSDictionary *)state {
+    NSDictionary *saveState=[state[@"projectSave"] isKindOfClass:NSDictionary.class]?state[@"projectSave"]:@{};
+    NSString *gameID=[saveState[@"gameId"] isKindOfClass:NSString.class]?saveState[@"gameId"]:@"";
+    NSString *projectName=[state[@"projectName"] isKindOfClass:NSString.class]?state[@"projectName"]:@"Vibereal";
+    NSString *scope=gameID.length&&gameID.length<=128?[@"game:" stringByAppendingString:gameID]:[@"name:" stringByAppendingString:projectName];
+    NSString *key=[@"vibereal.audio.v1." stringByAppendingString:scope];
+    if([_audioSettingsKey isEqual:key])return;
+    _audioSettingsKey=key;
+    NSDictionary *saved=[[NSUserDefaults standardUserDefaults] dictionaryForKey:key];
+    NSNumber *music=[saved[@"music"] isKindOfClass:NSNumber.class]?saved[@"music"]:nil;
+    NSNumber *effects=[saved[@"effects"] isKindOfClass:NSNumber.class]?saved[@"effects"]:nil;
+    NSInteger m=music.integerValue,e=effects.integerValue;
+    _musicVolume=music&&m>=0&&m<=100?m:100;
+    _effectsVolume=effects&&e>=0&&e<=100?e:100;
+    _audioMusicSlider.integerValue=_musicVolume;_audioEffectsSlider.integerValue=_effectsVolume;
+    _audioMusicValue.stringValue=[NSString stringWithFormat:@"%ld%%",(long)_musicVolume];
+    _audioEffectsValue.stringValue=[NSString stringWithFormat:@"%ld%%",(long)_effectsVolume];
+    [self updateRuntimeAudioVolumes];
+}
+- (NSArray<NSNumber *> *)validAudioPosition:(id)value {
+    if(![value isKindOfClass:NSArray.class]||[value count]!=3)return nil;
+    for(id coordinate in value)if(![coordinate isKindOfClass:NSNumber.class]||!isfinite([coordinate doubleValue])||fabs([coordinate doubleValue])>1.0e6)return nil;
+    return value;
+}
+- (NSArray<NSNumber *> *)audioPositionForActor:(NSString *)actorID frame:(NSDictionary *)frame {
+    if(!actorID.length||![frame[@"poses"] isKindOfClass:NSArray.class])return nil;
+    for(NSDictionary *pose in frame[@"poses"])if([pose[@"id"] isEqual:actorID]){
+        return [self validAudioPosition:pose[@"p"]];
+    }
+    return nil;
+}
+- (float)audioGainForBus:(NSString *)bus sourcePosition:(NSArray<NSNumber *> *)source frame:(NSDictionary *)frame {
+    float gain=(float)(([bus isEqual:@"music"]?_musicVolume:_effectsVolume)/100.0);
+    if(![bus isEqual:@"music"]&&source){
+        NSArray *listener=nil;
+        NSDictionary *camera=[frame[@"camera"] isKindOfClass:NSDictionary.class]?frame[@"camera"]:@{};
+        listener=[self validAudioPosition:camera[@"focus"]];
+        if(!listener){NSDictionary *controllerState=[camera[@"controller"] isKindOfClass:NSDictionary.class]?camera[@"controller"]:@{};NSString *controller=[controllerState[@"actorId"] isKindOfClass:NSString.class]?controllerState[@"actorId"]:@"";listener=[self audioPositionForActor:controller frame:frame];}
+        if(!listener)listener=@[@0,@0,@0];
+        NSNumber *lx=listener[0],*ly=listener[1],*lz=listener[2];
+        NSNumber *sx=source[0],*sy=source[1],*sz=source[2];
+        gain*=VRRuntimeAudioDistanceGain(lx.floatValue,ly.floatValue,lz.floatValue,sx.floatValue,sy.floatValue,sz.floatValue);
+    }
+    return gain;
+}
+- (void)updateRuntimeAudioVolumes {
+    for(NSMutableDictionary *voice in _runtimeSounds){
+        NSString *actorID=voice[@"sourceActorID"];
+        NSArray *source=[self audioPositionForActor:actorID frame:_lastAudioFrame?:@{}];
+        if(source)voice[@"sourcePosition"]=source;
+        VRRuntimeAudioPlayback *sound=voice[@"playback"];
+        [sound setVolume:[self audioGainForBus:voice[@"bus"] sourcePosition:voice[@"sourcePosition"] frame:_lastAudioFrame?:@{}]];
+    }
+}
+- (void)persistAudioSettings {
+    if(!_audioSettingsKey.length)return;
+    [[NSUserDefaults standardUserDefaults] setObject:@{@"music":@(_musicVolume),@"effects":@(_effectsVolume)} forKey:_audioSettingsKey];
+}
+- (void)showAudioSettings:(id)sender {
+    if(_audioSettingsWindow){[_audioSettingsWindow makeKeyAndOrderFront:nil];return;}
+    NSWindow *window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,430,250) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
+    window.title=@"게임 소리 설정";window.releasedWhenClosed=NO;window.delegate=self;window.appearance=_window.appearance;window.backgroundColor=VRColor(0x171c22);_audioSettingsWindow=window;
+    NSView *content=window.contentView;
+    NSTextField *note=[NSTextField wrappingLabelWithString:@"음악과 효과음 음량은 이 게임의 현재 사용자 계정에 저장됩니다. 효과음은 발생 위치에서 멀어질수록 작아집니다."];
+    note.frame=NSMakeRect(22,195,386,38);note.textColor=VRMuted();note.font=[NSFont systemFontOfSize:12];[content addSubview:note];
+    NSTextField *(^label)(NSString *,NSRect)=^NSTextField *(NSString *text,NSRect frame){NSTextField *value=[NSTextField labelWithString:text];value.frame=frame;value.textColor=VRColor(0xe7ecef);[content addSubview:value];return value;};
+    label(@"음악",NSMakeRect(24,151,80,24));label(@"효과음",NSMakeRect(24,99,80,24));
+    _audioMusicSlider=[NSSlider sliderWithValue:_musicVolume minValue:0 maxValue:100 target:self action:@selector(audioVolumeChanged:)];_audioMusicSlider.tag=1;_audioMusicSlider.frame=NSMakeRect(104,150,250,26);_audioMusicSlider.continuous=YES;_audioMusicSlider.accessibilityLabel=@"음악 음량";[content addSubview:_audioMusicSlider];
+    _audioEffectsSlider=[NSSlider sliderWithValue:_effectsVolume minValue:0 maxValue:100 target:self action:@selector(audioVolumeChanged:)];_audioEffectsSlider.tag=2;_audioEffectsSlider.frame=NSMakeRect(104,98,250,26);_audioEffectsSlider.continuous=YES;_audioEffectsSlider.accessibilityLabel=@"효과음 음량";[content addSubview:_audioEffectsSlider];
+    _audioMusicValue=label([NSString stringWithFormat:@"%ld%%",(long)_musicVolume],NSMakeRect(358,151,48,24));
+    _audioEffectsValue=label([NSString stringWithFormat:@"%ld%%",(long)_effectsVolume],NSMakeRect(358,99,48,24));
+    NSButton *reset=[NSButton buttonWithTitle:@"기본값 복원" target:self action:@selector(resetAudioSettings:)];reset.frame=NSMakeRect(22,25,112,32);[content addSubview:reset];
+    NSButton *close=[NSButton buttonWithTitle:@"닫기" target:window action:@selector(close)];close.keyEquivalent=@"\r";close.frame=NSMakeRect(333,25,75,32);[content addSubview:close];
+    [window center];[window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];
+}
+- (void)audioVolumeChanged:(NSSlider *)sender {
+    NSInteger value=MAX(0,MIN(100,sender.integerValue));
+    if(sender.tag==1){_musicVolume=value;_audioMusicValue.stringValue=[NSString stringWithFormat:@"%ld%%",(long)value];}
+    else if(sender.tag==2){_effectsVolume=value;_audioEffectsValue.stringValue=[NSString stringWithFormat:@"%ld%%",(long)value];}
+    [self persistAudioSettings];[self updateRuntimeAudioVolumes];
+}
+- (void)resetAudioSettings:(id)sender {
+    _musicVolume=_effectsVolume=100;_audioMusicSlider.integerValue=100;_audioEffectsSlider.integerValue=100;
+    _audioMusicValue.stringValue=@"100%";_audioEffectsValue.stringValue=@"100%";[self persistAudioSettings];[self updateRuntimeAudioVolumes];
 }
 - (NSDictionary *)runtimeAudioAsset:(NSString *)assetID {
     for(NSDictionary *asset in _scene[@"assets"])
@@ -295,7 +391,9 @@
     if([epoch isKindOfClass:NSString.class]&&epoch.length&&![_audioVisitEpoch isEqual:epoch]){
         [self stopRuntimeAudioSession];_audioVisitEpoch=epoch;
     }
-    for(NSInteger i=(NSInteger)_runtimeSounds.count-1;i>=0;i--)if(![_runtimeSounds[(NSUInteger)i] isPlaying])[_runtimeSounds removeObjectAtIndex:(NSUInteger)i];
+    _lastAudioFrame=frame;
+    [self updateRuntimeAudioVolumes];
+    for(NSInteger i=(NSInteger)_runtimeSounds.count-1;i>=0;i--)if(![_runtimeSounds[(NSUInteger)i][@"playback"] isPlaying])[_runtimeSounds removeObjectAtIndex:(NSUInteger)i];
     for(NSDictionary *event in events){
         uint64_t sequence=[event[@"seq"] unsignedLongLongValue];
         if(sequence<=_lastAudioSequence)continue;
@@ -306,10 +404,16 @@
         NSString *encoded=[asset[@"audioWav"] isKindOfClass:NSString.class]?asset[@"audioWav"]:@"";
         NSData *data=encoded.length<=((8*1024*1024+2)/3)*4?[[NSData alloc] initWithBase64EncodedString:encoded options:0]:nil;
         if(!data.length||data.length>8*1024*1024)continue;
-        while(_runtimeSounds.count>=8){[_runtimeSounds.firstObject stop];[_runtimeSounds removeObjectAtIndex:0];}
-        VRRuntimeAudioPlayback *sound=[[VRRuntimeAudioPlayback alloc] initWithWAVData:data looping:[event[@"loop"] boolValue]];
+        while(_runtimeSounds.count>=8){VRRuntimeAudioPlayback *oldest=_runtimeSounds.firstObject[@"playback"];[oldest stop];[_runtimeSounds removeObjectAtIndex:0];}
+        NSString *bus=[@[@"effects",@"music"] containsObject:event[@"bus"]]?event[@"bus"]:@"effects";
+        NSString *sourceActorID=[event[@"sourceActorId"] isKindOfClass:NSString.class]?event[@"sourceActorId"]:@"";
+        NSArray *sourcePosition=[self audioPositionForActor:sourceActorID frame:frame];
+        float gain=[self audioGainForBus:bus sourcePosition:sourcePosition frame:frame];
+        VRRuntimeAudioPlayback *sound=[[VRRuntimeAudioPlayback alloc] initWithWAVData:data looping:[event[@"loop"] boolValue] volume:gain];
         if(!sound||![sound start]){[sound stop];continue;}
-        [_runtimeSounds addObject:sound];
+        NSMutableDictionary *voice=[@{@"playback":sound,@"bus":bus,@"sourceActorID":sourceActorID} mutableCopy];
+        if(sourcePosition)voice[@"sourcePosition"]=sourcePosition;
+        [_runtimeSounds addObject:voice];
         if(_audioPaused||_manualPaused||_inactive||[frame[@"ui"][@"phase"] isEqual:@"paused"])[sound pause];
     }
     if(![frame[@"status"][@"mode"] isEqual:@"play"])[self stopRuntimeAudioPlayback];
@@ -452,6 +556,7 @@
     }
     if ([type isEqual:@"state"]) {
         _savegameSlotsState=packet;
+        [self configureAudioPreferencesForState:packet];
         NSDictionary *receipt=packet[@"savegameSlotReceipt"];
         if([receipt[@"requestId"] isEqual:_checkpointSaveRequestID])_checkpointSaveRequestID=nil;
         NSDictionary *scene = packet[@"scene"];
@@ -509,7 +614,8 @@
     }
     if ([type isEqual:@"frame"] && _running && !_graphicsRecovery.faulted) {
         NSDictionary *frame = packet[@"frame"], *status = frame[@"status"];
-        if([frame[@"audioEvents"] isKindOfClass:NSArray.class])[self consumeRuntimeAudioEvents:frame[@"audioEvents"] frame:frame];
+        NSArray *audioEvents=[frame[@"audioEvents"] isKindOfClass:NSArray.class]?frame[@"audioEvents"]:@[];
+        [self consumeRuntimeAudioEvents:audioEvents frame:frame];
         NSString *saveRequestID=packet[@"saveRequestId"];
         if([saveRequestID isKindOfClass:NSString.class]&&saveRequestID.length&&[frame[@"visitEpoch"] isKindOfClass:NSString.class]&&[frame[@"resourceRevision"] isKindOfClass:NSNumber.class]){
             _savegameFrameAckRequestID=saveRequestID;_savegameFrameAckVisitEpoch=frame[@"visitEpoch"];_savegameFrameAckResourceRevision=frame[@"resourceRevision"];
@@ -552,15 +658,17 @@
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 10), dispatch_get_main_queue(), ^{ [NSApp terminate:nil]; });
 }
 - (void)windowDidResignKey:(NSNotification *)note {
+    if(note.object!=_window&&note.object!=_audioSettingsWindow)return;
     _inactive = YES;
     [self updateRuntimeAudioPauseState:nil];
     [_viewport clearKeys:YES];
     [self showStatus];
 }
 - (void)windowDidBecomeKey:(NSNotification *)note {
+    if(note.object!=_window&&note.object!=_audioSettingsWindow)return;
     _inactive = NO;
     [self updateRuntimeAudioPauseState:nil];
-    [_viewport clearKeys:!_viewport.hasRuntimeUI&&_manualPaused];
+    if(note.object==_window)[_viewport clearKeys:!_viewport.hasRuntimeUI&&_manualPaused];
     [self showStatus];
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }

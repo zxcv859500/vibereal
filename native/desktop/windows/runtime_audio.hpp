@@ -1,7 +1,9 @@
 #pragma once
 
+#include "../shared/audio_mixer.hpp"
 #include "../shared/pcm_audio_stream.hpp"
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -14,12 +16,13 @@
 namespace runtimeaudio {
 using Json = nlohmann::json;
 constexpr size_t maxWavBytes = vibeaudio::maxWavBytes;
-constexpr size_t outputChunkBytes = 64u * 1024u;
-constexpr size_t outputBuffersPerVoice = 3;
+// Use short duration-based chunks with enough queued headroom to survive
+// ordinary frame scheduling jitter.
+constexpr size_t outputBuffersPerVoice = 4;
 
 struct OutputBuffer {
     WAVEHDR header{};
-    std::array<uint8_t, outputChunkBytes> bytes{};
+    std::array<uint8_t, vibeaudio::maxOutputChunkBytes> bytes{};
     bool prepared{};
     bool queued{};
 };
@@ -28,6 +31,15 @@ struct Playback {
     HWAVEOUT output{};
     std::shared_ptr<std::vector<uint8_t>> wav;
     std::unique_ptr<vibeaudio::PCMStream> stream;
+    vibeaudio::Bus bus{vibeaudio::Bus::Effects};
+    std::string sourceActorId;
+    std::array<float, 3> sourcePosition{};
+    uint16_t channels{};
+    uint16_t bitsPerSample{};
+    size_t chunkBytes{};
+    float spatialGain{1.0f};
+    float outputGain{1.0f};
+    bool hasSourcePosition{};
     bool loop{};
     bool endQueued{};
     std::array<OutputBuffer, outputBuffersPerVoice> buffers;
@@ -62,6 +74,16 @@ class Player {
         }
     }
 
+    bool setBusVolume(vibeaudio::Bus bus, int volume) {
+        if (!vibeaudio::validVolume(volume)) return false;
+        if (bus == vibeaudio::Bus::Music) settings_.music = volume;
+        else settings_.effects = volume;
+        for (auto &playback : playbacks_) updateOutputGain(*playback);
+        return true;
+    }
+
+    const vibeaudio::MixSettings &settings() const { return settings_; }
+
     void stop() {
         for (size_t i = playbacks_.size(); i > 0; --i) {
             auto &playback = *playbacks_[i - 1];
@@ -77,6 +99,7 @@ class Player {
             resetSession();
             visitEpoch_ = epoch;
         }
+        updateSpatialGains(frame);
         pump();
         if (frame.contains("audioEvents") && frame.at("audioEvents").is_array()) {
             for (const auto &event : frame.at("audioEvents")) {
@@ -98,7 +121,14 @@ class Player {
                 if (!asset)
                     continue;
                 const auto encoded = asset->value("audioWav", std::string{});
-                play(assetID, encoded, event.value("loop", false));
+                const auto busName = event.contains("bus") && event["bus"].is_string()
+                    ? event["bus"].get<std::string>() : std::string{};
+                const auto sourceActorId = event.contains("sourceActorId") && event["sourceActorId"].is_string()
+                    ? event["sourceActorId"].get<std::string>() : std::string{};
+                const auto bus = busName == "music"
+                    ? vibeaudio::Bus::Music : vibeaudio::Bus::Effects;
+                play(assetID, encoded, event.value("loop", false), bus,
+                     sourceActorId, frame);
             }
         }
         if (frame.contains("status") && frame.at("status").is_object() &&
@@ -108,6 +138,60 @@ class Player {
     }
 
   private:
+    static bool position(const Json &value, std::array<float, 3> &out) {
+        if (!value.is_array() || value.size() != out.size()) return false;
+        for (size_t i = 0; i < out.size(); ++i) {
+            if (!value[i].is_number()) return false;
+            const double coordinate = value[i].get<double>();
+            if (!std::isfinite(coordinate) || coordinate < -1.0e6 || coordinate > 1.0e6) return false;
+            out[i] = static_cast<float>(coordinate);
+        }
+        return true;
+    }
+
+    static bool actorPosition(const Json &frame, const std::string &actorID, std::array<float, 3> &out) {
+        if (actorID.empty() || !frame.contains("poses") || !frame.at("poses").is_array()) return false;
+        for (const auto &pose : frame.at("poses")) {
+            if (pose.is_object() && pose.contains("id") && pose.at("id").is_string() &&
+                pose.at("id").get<std::string>() == actorID &&
+                position(pose.value("p", Json{}), out)) return true;
+        }
+        return false;
+    }
+
+    static bool listenerPosition(const Json &frame, std::array<float, 3> &out) {
+        if (frame.contains("camera") && frame.at("camera").is_object()) {
+            const auto &camera = frame.at("camera");
+            if (position(camera.value("focus", Json{}), out)) return true;
+            if (camera.contains("controller") && camera.at("controller").is_object() &&
+                actorPosition(frame, camera.at("controller").value("actorId", std::string{}), out)) return true;
+        }
+        out = {0.0f, 0.0f, 0.0f};
+        return true;
+    }
+
+    static float spatialGain(Playback &playback, const Json &frame) {
+        if (playback.bus != vibeaudio::Bus::Effects || playback.sourceActorId.empty()) return 1.0f;
+        std::array<float, 3> listener{}, source{};
+        if (actorPosition(frame, playback.sourceActorId, source)) {
+            playback.sourcePosition = source;
+            playback.hasSourcePosition = true;
+        }
+        if (!playback.hasSourcePosition || !listenerPosition(frame, listener)) return 1.0f;
+        return vibeaudio::distanceGain(listener, playback.sourcePosition);
+    }
+
+    void updateOutputGain(Playback &playback) {
+        playback.outputGain = vibeaudio::effectiveGain(settings_, playback.bus, false) * playback.spatialGain;
+    }
+
+    void updateSpatialGains(const Json &frame) {
+        for (auto &playback : playbacks_) {
+            playback->spatialGain = spatialGain(*playback, frame);
+            updateOutputGain(*playback);
+        }
+    }
+
     static bool decodeBase64(const std::string &encoded, std::vector<uint8_t> &decoded) {
         if (encoded.empty() || encoded.size() % 4 != 0 || encoded.size() > ((maxWavBytes + 2) / 3) * 4)
             return false;
@@ -164,7 +248,12 @@ class Player {
         if (!playback.output || playback.endQueued || buffer.queued)
             return false;
         size_t written = 0;
-        if (!playback.stream->readNext(buffer.bytes.data(), buffer.bytes.size(), playback.loop, written)) {
+        if (!playback.stream->readNext(buffer.bytes.data(), playback.chunkBytes, playback.loop, written)) {
+            playback.endQueued = true;
+            return false;
+        }
+        if (!vibeaudio::scalePCM(buffer.bytes.data(), written, playback.channels,
+                                 playback.bitsPerSample, playback.outputGain)) {
             playback.endQueued = true;
             return false;
         }
@@ -194,7 +283,8 @@ class Player {
         return true;
     }
 
-    void play(const std::string &assetID, const std::string &encoded, bool loop) {
+    void play(const std::string &assetID, const std::string &encoded, bool loop,
+              vibeaudio::Bus bus, std::string sourceActorId, const Json &frame) {
         pump();
         while (playbacks_.size() >= 8)
             if (!stopOldest())
@@ -209,7 +299,15 @@ class Player {
         auto playback = std::make_unique<Playback>();
         playback->wav = std::move(wav);
         playback->stream = std::make_unique<vibeaudio::PCMStream>(playback->wav->data(), playback->wav->size(), view);
+        playback->bus = bus;
+        playback->sourceActorId = std::move(sourceActorId);
+        playback->channels = view.channels;
+        playback->bitsPerSample = view.bitsPerSample;
+        playback->chunkBytes = vibeaudio::bufferChunkBytes(view.sampleRate, view.bytesPerFrame);
+        if (!playback->chunkBytes) return;
         playback->loop = loop;
+        playback->spatialGain = spatialGain(*playback, frame);
+        updateOutputGain(*playback);
         WAVEFORMATEX format{};
         format.wFormatTag = WAVE_FORMAT_PCM;
         format.nChannels = view.channels;
@@ -306,5 +404,6 @@ class Player {
     std::string visitEpoch_;
     uint64_t lastSequence_{};
     bool paused_{};
+    vibeaudio::MixSettings settings_{};
 };
 } // namespace runtimeaudio
