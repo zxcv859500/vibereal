@@ -73,14 +73,15 @@ test('button screen routes promote UI format 4 and accept only modal pause desti
 
 test('browser button variable actions are cloned and promote to UI format 2',()=>{
   const ui=designer.createTitleUI(),button=ui.screens[0].nodes.find(node=>node.id==='new_game');
-  const action={kind:'actions',actions:[{type:'add',variable:'game:coins',value:1}]};
+  const action={kind:'actions',actions:[{type:'set',variable:'game:coins',value:5},{type:'add',variable:'game:coins',value:2},{type:'toggle',variable:'game:canUse'}]};
   const updated=designer.setButtonAction(ui,'title','new_game',action);
-  action.actions[0].value=9;
+  action.actions[0].value=9;action.actions.reverse();
   assert.equal(updated.version,2);
-  assert.deepEqual(updated.screens[0].nodes.find(node=>node.id==='new_game').onClick,{kind:'actions',actions:[{type:'add',variable:'game:coins',value:1}]});
+  assert.deepEqual(updated.screens[0].nodes.find(node=>node.id==='new_game').onClick,{kind:'actions',actions:[{type:'set',variable:'game:coins',value:5},{type:'add',variable:'game:coins',value:2},{type:'toggle',variable:'game:canUse'}]});
   assert.deepEqual(button.onClick,{kind:'intent',intent:'newGame'},'editing the action leaves the source draft untouched');
   designer.validate(updated);
   assert.throws(()=>designer.setButtonAction(ui,'title','new_game',{kind:'actions',actions:[]}),/actions/);
+  assert.throws(()=>designer.setButtonAction(ui,'title','new_game',{kind:'actions',actions:Array.from({length:17},()=>({type:'toggle',variable:'game:canUse'}))}),/at most 16/);
 });
 
 test('browser bindings use typed fallbacks, update projection, and preserve the source draft',()=>{

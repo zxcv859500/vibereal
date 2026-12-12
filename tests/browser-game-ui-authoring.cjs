@@ -181,6 +181,15 @@ async function main(){
     await actionVariable.selectOption('game:coins');
     const actionValue=page.locator('#game-ui-node-fields label').filter({hasText:'더할 값'}).locator('input[type="number"]');
     await actionValue.fill('2');await actionValue.dispatchEvent('change');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('set');
+    await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수'}).nth(1).locator('select').selectOption('game:coins');
+    const secondActionValue=page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="number"]');
+    await secondActionValue.fill('5');await secondActionValue.dispatchEvent('change');
+    await page.getByRole('button',{name:'동작 1 아래로'}).click();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('toggle');
+    await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
+    await page.getByRole('button',{name:'동작 3 삭제'}).click();
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const toggleButtonID=await page.locator('#game-ui-node').inputValue();
@@ -210,12 +219,13 @@ async function main(){
     await page.locator('#game-ui-apply').click();
     await page.waitForFunction(async({pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID,addCoinsButtonID,toggleButtonID,setButtonID,setStringButtonID})=>{
       const project=await(await fetch('/api/project')).json(),ui=project.game.ui,pause=ui?.screens.find(item=>item.id===pauseID),hud=ui?.screens.find(item=>item.id===hudID);
+      const sequence=hud?.nodes.find(node=>node.id===addCoinsButtonID)?.onClick?.actions;
       return Boolean(project.game.version===13&&ui?.version===4&&pause&&pause.role==='pause'&&pause.modal
         &&pause.nodes.some(node=>node.type==='button'&&node.text==='계속하기'&&node.onClick?.intent==='resume')
         &&hud&&hud.nodes.some(node=>node.id===scoreNodeID&&node.type==='text'&&node.text==='점수'&&node.bindings?.text?.variable==='game:coins'&&node.bindings?.text?.type==='number'&&node.bindings?.text?.fallback===0)
         &&hud&&hud.nodes.some(node=>node.id===questNodeID&&node.type==='text'&&node.bindings?.text?.variable==='game:longQuestLog'&&node.bindings?.text?.type==='stringList'&&node.bindings?.text?.fallback?.length===8&&node.bindings?.text?.fallback.every(line=>Array.from(line).length===120))
         &&hud&&hud.nodes.some(node=>node.id===pauseButtonID&&node.type==='button'&&node.text==='일시 정지 메뉴'&&node.onClick?.kind==='screen'&&node.onClick?.screenId===pauseID)
-        &&hud&&hud.nodes.some(node=>node.id===addCoinsButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='add'&&node.onClick.actions[0].variable==='game:coins'&&node.onClick.actions[0].value===2)
+        &&hud&&hud.nodes.some(node=>node.id===addCoinsButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&sequence?.length===2&&sequence[0].type==='set'&&sequence[0].variable==='game:coins'&&sequence[0].value===5&&sequence[1].type==='add'&&sequence[1].variable==='game:coins'&&sequence[1].value===2)
         &&hud&&hud.nodes.some(node=>node.id===toggleButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='toggle'&&node.onClick.actions[0].variable==='game:canUse')
         &&hud&&hud.nodes.some(node=>node.id===setButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='set'&&node.onClick.actions[0].variable==='game:canUse'&&node.onClick.actions[0].value===false)
         &&hud&&hud.nodes.some(node=>node.id===setStringButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='set'&&node.onClick.actions[0].variable==='game:actionLabel'&&node.onClick.actions[0].value==='선택됨'));
@@ -238,7 +248,7 @@ async function main(){
       return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.translations?.en==='A new adventure';
     },null,{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, typed number/boolean/string button actions, and UI6 translation preview.\n');
+    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, ordered multi-action buttons, typed number/boolean/string actions, and UI6 translation preview.\n');
   }finally{await browser.close();}
 }
 
