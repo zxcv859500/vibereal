@@ -1,5 +1,6 @@
 #include "asset_library.hpp"
 #include "chrome.hpp"
+#include "../shared/mesh_thumbnail.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -235,13 +236,22 @@ void AssetLibrary::details(const Json &scene) {
     auto stats = L"삼각형 " + std::to_wstring(model.at("indices").size() / 3) + L"   ·   게임 내 배치 " + std::to_wstring(count);
     const auto imageID = asset->value("baseColorImageId", std::string{});
     const auto *baseColor = find(scene,imageID);
-    stats += !baseColorEligible ? L"   ·   UV 없음" : baseColor ? L"   ·   기본색 " + wide(baseColor->at("name").get<std::string>()) + L" · 브라우저 WebGL 미리보기만" : L"   ·   기본색 PNG 없음";
+    const bool hasBaseColor = baseColor && baseColor->value("kind", std::string{}) == "image";
+    if (!baseColorEligible)
+        stats += L"   ·   UV 없음";
+    else if (hasBaseColor)
+        stats += L"   ·   기본색 " + wide(baseColor->at("name").get<std::string>()) + L" · 브라우저·라이브러리 미리보기";
+    else
+        stats += L"   ·   기본색 PNG 없음";
     stats += hashSuffix;
     stats += folderName.empty() ? L" · 기본 저장 위치" : L" · 폴더 " + wide(folderName);
     if (duplicateCount) stats += L" · 같은 내용 " + std::to_wstring(duplicateCount) + L"개";
     SetWindowTextW(summary, stats.c_str());
-    if (!previewModel || *previewModel != *asset)
-        requestPreview(std::make_shared<const Json>(*asset));
+    Json preview = *asset;
+    preview["_assetLibraryTexturePNG"] = hasBaseColor ? baseColor->value("png", std::string{}) : std::string{};
+    preview["_assetLibraryUVOrigin"] = asset->value("uvOrigin", std::string("bottom-left"));
+    if (!previewModel || *previewModel != preview)
+        requestPreview(std::make_shared<const Json>(std::move(preview)));
 }
 void AssetLibrary::requestPreview(std::shared_ptr<const Json> model) {
     previewModel = model;
@@ -373,63 +383,19 @@ void AssetLibrary::bakePreview(const Json &asset, Image &output, uint64_t genera
         }
         return;
     }
-    // Rasterize only when the selected mesh changes. Existing actors and library copies
-    // share these normalized source coordinates, including vertical and flat shapes.
-    using P = std::array<double, 3>;
     const auto &model = asset.at("model");
-    const auto &v = model.at("vertices"), &indices = model.at("indices");
-    std::vector<P> points;
-    P low{1e9, 1e9, 1e9}, high{-1e9, -1e9, -1e9};
-    for (size_t i = 0; i + 2 < v.size(); i += 3) {
-        const double x = v[i], y = v[i + 1], z = v[i + 2];
-        const P p{.83205 * x - .55470 * z, -.23107 * x + .90972 * y - .34661 * z,
-                  .50463 * x + .41523 * y + .75695 * z};
-        for (int k = 0; k < 3; k++) {
-            low[k] = std::min(low[k], p[k]);
-            high[k] = std::max(high[k], p[k]);
-        }
-        points.push_back(p);
+    std::vector<uint8_t> rgba;
+    try {
+        rgba = meshthumbnail::render(model, asset.value("_assetLibraryTexturePNG", std::string{}),
+                                     asset.value("_assetLibraryUVOrigin", std::string("bottom-left")), side, side,
+                                     [&] { return generation != revision.load(std::memory_order_relaxed); });
+    } catch (...) {
+        return;
     }
-    const double scale = (side - 16) / std::max({high[0] - low[0], high[1] - low[1], .00001});
-    for (auto &p : points) {
-        p[0] = side * .5 + (p[0] - (high[0] + low[0]) * .5) * scale;
-        p[1] = side * .5 - (p[1] - (high[1] + low[1]) * .5) * scale;
-        p[2] *= scale;
-    }
-    std::array<double, side * side> depths;
-    depths.fill(-std::numeric_limits<double>::infinity());
-    for (size_t i = 0; i + 2 < indices.size(); i += 3) {
-        if (generation != revision.load(std::memory_order_relaxed))
-            return;
-        const P &a = points.at(indices[i].get<size_t>()), &b = points.at(indices[i + 1].get<size_t>()),
-                &c = points.at(indices[i + 2].get<size_t>());
-        double ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1],
-               vz = c[2] - a[2];
-        double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        if (std::abs(nz) < 1e-8)
-            continue;
-        const double norm = std::sqrt(nx * nx + ny * ny + nz * nz);
-        double light =
-            .47 + .49 * std::max(0., (-.32 * nx - .72 * ny + .61 * nz) * (nz < 0 ? -1. : 1.) / norm);
-        uint32_t ink = (uint32_t(145 * light) << 16) | (uint32_t(201 * light) << 8) | uint32_t(231 * light);
-        int x0 = std::max(0, (int)std::floor(std::min({a[0], b[0], c[0]}))),
-            x1 = std::min(side - 1, (int)std::ceil(std::max({a[0], b[0], c[0]})));
-        int y0 = std::max(0, (int)std::floor(std::min({a[1], b[1], c[1]}))),
-            y1 = std::min(side - 1, (int)std::ceil(std::max({a[1], b[1], c[1]})));
-        for (int y = y0; y <= y1; ++y)
-            for (int x = x0; x <= x1; ++x) {
-                double dx = x + .5 - a[0], dy = y + .5 - a[1], u = (dx * vy - dy * vx) / nz,
-                       w = (ux * dy - uy * dx) / nz;
-                if (u < 0 || w < 0 || u + w > 1.)
-                    continue;
-                double depth = a[2] + u * uz + w * vz;
-                size_t pixel = size_t(y) * side + x;
-                if (depth > depths[pixel]) {
-                    depths[pixel] = depth;
-                    output[pixel] = ink;
-                }
-            }
-    }
+    if (rgba.size() != size_t(side) * side * 4)
+        return;
+    for (size_t i = 0; i < output.size(); ++i)
+        output[i] = (uint32_t(rgba[i * 4]) << 16) | (uint32_t(rgba[i * 4 + 1]) << 8) | rgba[i * 4 + 2];
 }
 void AssetLibrary::playAudioPreview(const Json &scene) {
     const auto *asset = find(scene, selectedID);
