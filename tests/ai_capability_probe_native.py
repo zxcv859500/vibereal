@@ -22,7 +22,7 @@ checks = {
     "macOS exposes a non-local-only cost-labeled probe": "구조화 출력 시험 · 토큰 사용" in mac and "@selector(probeSettings:)" in mac and '[self send:@"probeSettings"]' in mac and 'probe.enabled = !local' in mac,
     "Windows separates the probe and save action rows": "구조화 출력 시험 · 토큰 사용" in windows and "EnableWindow(GetDlgItem(form, FormProbe), !local)" in windows and 'EnableWindow(probe, value("provider") != "local")' in windows and "actionY += 36" in windows and "place(button(form, L\"적용\", FormSave), 336, actionY, 90, 31)" in windows and "설정을 저장한 뒤 다시 열어 실행하세요" in windows,
     "web exposes a saved-settings non-local-only probe and shows failed-call usage": 'id="test-capabilities"' in web_html and 'backend("/api/test-capabilities", "POST", {})' in web and '$("test-capabilities").hidden = provider === "local"' in web and 'id="capability-probe-help"' in web_html and 'aiUsageText(error.usage)' in probe_ui and '#settings-error { white-space: pre-line; }' in web_css,
-    "native context guidance distinguishes separate game UI target": "Game UI는 프로젝트의 별도 대상으로 저장합니다" in mac and "Game UI는 프로젝트의 별도 대상으로 저장합니다" in windows,
+    "native context guidance distinguishes separate game UI target": "Game UI는 프로젝트의 별도 대상으로 저장합니다" in mac and "Game UI 변경은 프로젝트 공용 대상으로 저장합니다." in windows,
 }
 failed = [name for name, passed in checks.items() if not passed]
 if failed:

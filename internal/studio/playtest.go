@@ -295,6 +295,13 @@ func (a *remoteAI) playtestPlan(ctx context.Context, settings Settings, key, pro
 	}
 	switch settings.Provider {
 	case "openai":
+		if settings.APIProtocol == "chat_completions" {
+			text, err := a.chatCompletionsJSON(ctx, settings, key, "playtest_plan", instructions, "Condition:\n"+prompt+"\nProject context:\n"+string(contextJSON), format, 0)
+			if err != nil {
+				return playtestPlan{}, err
+			}
+			return decode(text)
+		}
 		var response struct {
 			Output []struct{ Content []struct{ Type, Text string } }
 		}

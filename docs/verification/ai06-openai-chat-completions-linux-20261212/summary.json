@@ -1,0 +1,105 @@
+{
+  "task": "AI-06 OpenAI Chat Completions compatible endpoint support",
+  "date": "2026-12-12",
+  "baseCommit": "548fa72b0b2ceaf0218b972c41a3987e52723481",
+  "branch": "codex/ai06-chat-completions-endpoints-20261212",
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "repositoryRoot": "/workspace/vibereal"
+  },
+  "verification": "Local quota-free Linux checks. These results are not GitHub status checks. No live provider credential or endpoint was used; HTTP behavior uses httptest fixtures.",
+  "commands": [
+    {
+      "command": "python3 tests/ai_context_scope_native.py",
+      "result": "PASS 20 checks",
+      "log": "logs/ai-context-native-source.log"
+    },
+    {
+      "command": "python3 tests/ai_capability_probe_native.py",
+      "result": "PASS 11 checks",
+      "log": "logs/ai-capability-native-source.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "logs/node-syntax.log"
+    },
+    {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "PASS 16/16",
+      "log": "logs/node-targeted.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestOpenAIChatCompletions.*|TestOpenAIProtocolDefaultsAndRejectsUnknownValues|TestProviderProfilesPreserveModelAndEndpointAcrossSwitches|TestNamedProviderProfilesPersistSelectAndDelete|TestOpenAIEndpointNeedsTargetBoundCredentialConsent|TestOpenAIEndpointRedirectDoesNotForwardCredential)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestOpenAIChatCompletions' -count=1",
+      "result": "PASS",
+      "log": "logs/go-race-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "npm test",
+      "result": "PASS 755/755",
+      "log": "logs/node-all.log"
+    },
+    {
+      "command": "gofmt -d internal/studio/settings.go internal/studio/ai.go internal/studio/ai_agent.go internal/studio/playtest.go internal/studio/studio_test.go internal/studio/ai_chat_completions_test.go",
+      "result": "PASS (no diff)",
+      "log": "logs/gofmt.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "testedInputSha256": {
+    "internal/studio/ai.go": "2eec9f5afd1b1c36dfdd68faefbe00309631758c3ec8158bb657bed34576187a",
+    "internal/studio/ai_agent.go": "942bc84d2c1ffe39bba8399808f5cef8f29e40ca55b6db738ec6698701e4c351",
+    "internal/studio/playtest.go": "7574fb2dd4cd8771cee3516e4ff44c9559c507ebaebf8ea737665b00d3e7e22d",
+    "internal/studio/settings.go": "4233f054bd3557f91c8ca9c9bfc00502676d20f4148ccfbd1ce00d2694d53001",
+    "internal/studio/studio_test.go": "47cd4dd6e4aac23adb53cf6ffa99b95569d079e8963432ab61a83857548c48e6",
+    "internal/studio/ai_chat_completions_test.go": "e18bcf3fa78704647b17c7602aa25154b513bcc01701d7660aada0506a50e621",
+    "native/desktop/macos/Studio.m": "1b5f787a75374a51b55d528af47d4eea11d09fd6b36e1c6157f758e941fab5c8",
+    "native/desktop/windows/main.cpp": "34562f19baf1c054d500f1b73a460795f90561df121d71bfca0f48254b58cf86",
+    "web/editor.js": "d10f28c639ef4334d55bdcb2dfea9c8b2ff4efbd3342e345fda562953a243846",
+    "web/index.html": "72651f155a9be533c06f8f9b1b7721cca08b0a55fa048ef487117774f6e29906",
+    "web/manual.html": "8b1965d46ccf28aca73132073f448bdb477ddfc2119749e66bf144978a3d4e40",
+    "web/native-help.ko.txt": "feb67edfd9d5f146fdad1ba85b5483e8865e00b4921b6657ab9ad1d8d0b044cb",
+    "tests/ai-preview.test.cjs": "0d4683512beca9025153459617a662d5f42a3cab6d84f884d9e934c08fed1288",
+    "tests/ai_capability_probe_native.py": "c081e3f1de36aa64442b35750d63d2a0d1d68be145ba9fbc8b9f849c9f8fb4f9",
+    "tests/ai_context_scope_native.py": "e993c9926e25eba57604a25df2a83f9870a9bb34045e16fb24cdda3c52cf951c"
+  },
+  "logSha256": {
+    "logs/ai-capability-native-source.log": "ba14d9a2f060c454eafb759926a6e509b17d970a63b3804f73dc2e5ee40e0ddb",
+    "logs/ai-context-native-source.log": "4145f0b4c23ff1310788b14b313c4936cbd3423380daa9cbcb64fc8096106ad6",
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-race-targeted.log": "b5cc4070aeb4c8b94fb0a9a8df4ed7086e365dd154af97af7e859085d84d8bd3",
+    "logs/go-targeted.log": "f40d6de3050b4dd4bc5043fd6f76887511ccb6ce2f93ba15277a7e7b8c2ed30f",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-all.log": "ab1dbe831b6df2599eb95c608b26ccf532923cd7208c95b35c05ba37e4cee566",
+    "logs/node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-targeted.log": "50f6d088a0b2ae9be20a60dc3e6e7e99aff0c10081ae16caf40978f7668ab8b1"
+  },
+  "limits": [
+    "macOS AppKit build/GUI acceptance not run on Linux",
+    "Windows Win32 build/GUI acceptance not run on Linux",
+    "Live OpenAI-compatible endpoint, credentials, billing, and model-specific behavior not tested",
+    "GPU/device/package acceptance not tested"
+  ],
+  "verificationNotes": [
+    "The first Chat Completions fixture assertion compared the decoded JSON message to an escaped JSON serialization; the assertion was corrected to compare the logical message string, then the targeted Go tests and race tests passed.",
+    "The first native source guard expected identical Game UI guidance in both platforms, but the merged Windows UI uses platform wording. The guard now checks the current platform-specific wording and both native source guards pass.",
+    "Legacy macOS settings can omit apiProtocol. The settings popup now selects Responses API as the legacy default and has a source regression assertion."
+  ]
+}

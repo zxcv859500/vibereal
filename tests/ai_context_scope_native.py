@@ -11,7 +11,7 @@ web = (root / "web/editor.js").read_text(encoding="utf-8")
 web_html = (root / "web/index.html").read_text(encoding="utf-8")
 
 checks = {
-    "persisted setting": 'ContextScope string `json:"contextScope"`' in settings,
+    "persisted setting": re.search(r'ContextScope\s+string `json:"contextScope"`', settings) is not None,
     "default is current scope": "aiContextScopeCurrent" in settings,
     "full context is opt-in": "contextScope == aiContextScopeProject" in ai,
     "macOS offers both choices": 'keys:@[ @"current", @"project" ]' in mac,

@@ -1467,6 +1467,7 @@
   }
   const defaultModel = {local:"", openai:"gpt-4o-mini", ollama:"qwen2.5:7b"};
   const defaultEndpoint = {local:"", openai:"https://api.openai.com/v1", ollama:"http://127.0.0.1:11434"};
+  const defaultAPIProtocol = {openai:"responses"};
   const isDefaultOpenAIEndpoint = endpoint => /^https:\/\/api\.openai\.com(?::443)?\/v1\/?$/i.test(String(endpoint || "").trim());
   function setEndpointTrust(trustedEndpoint = "") {
     const endpoint = $("endpoint").value.trim();
@@ -1493,6 +1494,7 @@
     $("model").required = provider !== "local";
     $("key-field").hidden = provider !== "openai";
     $("endpoint-field").hidden = provider === "local";
+    $("api-protocol-field").hidden = provider !== "openai";
     $("agent-mode-field").hidden = provider === "local";
     $("agent-mode-help").hidden = provider === "local";
     $("provider-profile-fields").hidden = provider === "local";
@@ -1500,13 +1502,14 @@
     $("endpoint").required = provider !== "local";
     $("model").value = current && settings.model ? settings.model : profile?.model || defaultModel[provider];
     $("endpoint").value = current && settings.endpoint ? settings.endpoint : profile?.endpoint || defaultEndpoint[provider];
+    $("api-protocol").value = current ? (settings.apiProtocol || defaultAPIProtocol[provider] || "") : (profile?.apiProtocol || defaultAPIProtocol[provider] || "");
     setEndpointTrust(current ? settings.trustedEndpoint : profile?.trustedEndpoint);
     $("agent-mode").value = current && settings.agentMode ? "agent" : "single";
     $("profile-name").value = profileSelect.value;
     $("delete-profile").disabled = !profileSelect.value;
     $("provider-help").textContent = ({
       local:"기기에 내장된 명령으로 오브젝트 배치, 환경과 게임 규칙을 변경합니다.",
-      openai:"OpenAI Responses API 호환 서버를 사용합니다. 요청 내용과 API 키는 표시된 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용합니다.",
+      openai:"OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다. 요청 내용과 API 키는 표시된 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용합니다.",
       ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름과 서버 주소를 프로필로 저장할 수 있습니다.",
     })[provider];
     $("api-key").placeholder = settings.hasKey ? "기존 키를 유지하려면 비워 두세요." : "API 키를 입력하세요.";
@@ -1521,9 +1524,11 @@
     if (profile) {
       $("model").value = profile.model || defaultModel[provider];
       $("endpoint").value = profile.endpoint || defaultEndpoint[provider];
+      $("api-protocol").value = profile.apiProtocol || defaultAPIProtocol[provider] || "";
     } else {
       $("model").value = defaultModel[provider];
       $("endpoint").value = defaultEndpoint[provider];
+      $("api-protocol").value = defaultAPIProtocol[provider] || "";
     }
     setEndpointTrust(profile?.trustedEndpoint);
     $("profile-name").value = name;
@@ -1550,7 +1555,7 @@
     event.preventDefault();
     const provider = $("provider").value;
     const endpoint = $("endpoint").value.trim();
-    const changes = {provider, model: $("model").value.trim(), endpoint, trustedEndpoint: $("endpoint-trust").checked ? endpoint : "", profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
+    const changes = {provider, model: $("model").value.trim(), endpoint, apiProtocol: provider === "openai" ? $("api-protocol").value : "", trustedEndpoint: $("endpoint-trust").checked ? endpoint : "", profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
     if (provider === "openai") {
       if ($("api-key").value.trim()) changes.apiKey = $("api-key").value.trim();
       if ($("clear-key").checked) changes.clearKey = true;

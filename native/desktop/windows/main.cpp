@@ -1046,6 +1046,7 @@ void providerChanged(bool defaults) {
     bool local = provider == "local", cloud = provider == "openai";
     EnableWindow(field("model"), !local);
     EnableWindow(field("endpoint"), !local);
+    EnableWindow(field("apiProtocol"), cloud);
     const auto endpointValue = value("endpoint");
     const auto defaultOpenAIEndpoint = endpointValue == "https://api.openai.com/v1" || endpointValue == "https://api.openai.com:443/v1";
     EnableWindow(field("trustEndpoint"), cloud && !defaultOpenAIEndpoint);
@@ -1069,6 +1070,9 @@ void providerChanged(bool defaults) {
                                            : "";
     SetWindowTextW(field("model"), wide(model).c_str());
     SetWindowTextW(field("endpoint"), wide(endpoint).c_str());
+    const auto protocol = same ? saved.value("apiProtocol", "responses") : std::string("responses");
+    const auto protocolIndex = protocol == "chat_completions" ? 1 : 0;
+    SendMessageW(field("apiProtocol"), CB_SETCURSEL, protocolIndex, 0);
     const auto trustedEndpoint = same ? saved.value("trustedEndpoint", "") : std::string{};
     const bool selectedDefaultEndpoint = endpoint == "https://api.openai.com/v1" || endpoint == "https://api.openai.com:443/v1";
     const bool endpointTrusted = !selectedDefaultEndpoint && trustedEndpoint == endpoint;
@@ -1095,6 +1099,7 @@ void saveForm(bool test = false) {
                           {"provider", value("provider")},
                           {"model", value("model")},
                           {"endpoint", value("endpoint")},
+                          {"apiProtocol", value("apiProtocol")},
                           {"trustedEndpoint", value("trustEndpoint") == "true" ? value("endpoint") : ""},
                           {"contextScope", value("contextScope")},
                           {"agentMode", value("agentMode") == "agent"},
@@ -1318,6 +1323,8 @@ void showForm(Form which) {
                  {"local", "openai", "ollama"}, {L"로컬 명령", L"OpenAI", L"Ollama"});
         addField("model", L"모델", wide(prefs.value("model", "")));
         addField("endpoint", L"서버 주소", wide(prefs.value("endpoint", "")));
+        addField("apiProtocol", L"OpenAI 호환 API", wide(prefs.value("apiProtocol", "responses")),
+                 {"responses", "chat_completions"}, {L"Responses API", L"Chat Completions API"});
         addField("contextScope", L"AI 전송 범위", wide(prefs.value("contextScope", "current")),
                  {"current", "project"}, {L"현재 레벨 + 요약", L"전체 프로젝트"});
         addField("agentMode", L"AI 실행 방식", prefs.value("agentMode", false) ? L"agent" : L"single",
@@ -1454,7 +1461,7 @@ void showForm(Form which) {
     const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 144 : 40;
     place(feedback, 16, y, 410, feedbackHeight);
     if (which == Form::Settings)
-        SetWindowTextW(feedback, L"OpenAI Responses API 호환 서버를 사용합니다. 요청과 OpenAI 키는 표시한 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다.\n전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
+        SetWindowTextW(feedback, L"OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다. 요청과 OpenAI 키는 표시한 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다.\n전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
     if (which == Form::Portal)
         SetWindowTextW(feedback,levelui::items(state).size()<2 ? L"레벨 관리에서 목적지로 쓸 다른 레벨을 추가하세요."
                          : L"플레이어가 이 관문에 닿으면 지정한 레벨로 이동합니다.");

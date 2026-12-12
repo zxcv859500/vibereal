@@ -141,18 +141,18 @@ func TestProviderProfilesPreserveModelAndEndpointAcrossSwitches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	openAI, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}, APIKey: "profile-key"})
-	if err != nil || openAI.Profiles["openai"].Model != "gpt-4.1" || openAI.Profiles["openai"].Endpoint != "https://api.openai.com/v1" {
+	openAI, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1", APIProtocol: "chat_completions"}, APIKey: "profile-key"})
+	if err != nil || openAI.Profiles["openai"].Model != "gpt-4.1" || openAI.Profiles["openai"].Endpoint != "https://api.openai.com/v1" || openAI.Profiles["openai"].APIProtocol != "chat_completions" {
 		t.Fatal("OpenAI profile was not saved", err, openAI)
 	}
 	ollama, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}})
-	if err != nil || ollama.Profiles["openai"].Model != "gpt-4.1" || ollama.Profiles["ollama"].Model != "qwen2.5:14b" {
+	if err != nil || ollama.Profiles["openai"].Model != "gpt-4.1" || ollama.Profiles["openai"].APIProtocol != "chat_completions" || ollama.Profiles["ollama"].Model != "qwen2.5:14b" {
 		t.Fatal("switching provider discarded a profile", err, ollama)
 	}
 	if !ollama.HasKey || len(v) != 1 {
 		t.Fatal("provider switch changed the OpenAI credential", ollama, v)
 	}
-	openAI, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}})
+	openAI, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1", APIProtocol: "chat_completions"}})
 	if err != nil || !openAI.HasKey || openAI.Profiles["ollama"].Endpoint != "http://127.0.0.1:11434" {
 		t.Fatal("switching back did not retain profiles and credential", err, openAI)
 	}
@@ -161,7 +161,7 @@ func TestProviderProfilesPreserveModelAndEndpointAcrossSwitches(t *testing.T) {
 		t.Fatal(err)
 	}
 	profiles := reloaded.public().Profiles
-	if profiles["openai"].Model != "gpt-4.1" || profiles["ollama"].Model != "qwen2.5:14b" || profiles["ollama"].Endpoint != "http://127.0.0.1:11434" {
+	if profiles["openai"].Model != "gpt-4.1" || profiles["openai"].APIProtocol != "chat_completions" || profiles["ollama"].Model != "qwen2.5:14b" || profiles["ollama"].Endpoint != "http://127.0.0.1:11434" {
 		t.Fatal("provider profiles did not persist", profiles)
 	}
 	publicJSON, err := json.Marshal(reloaded.public())
@@ -193,8 +193,8 @@ func TestNamedProviderProfilesPersistSelectAndDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	openAI, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}, ProfileName: "빠른 확인", APIKey: "shared-secret"})
-	if err != nil || openAI.NamedProfiles["openai"]["빠른 확인"].Model != "gpt-4.1" || openAI.ActiveProfiles["openai"] != "빠른 확인" {
+	openAI, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1", APIProtocol: "chat_completions"}, ProfileName: "빠른 확인", APIKey: "shared-secret"})
+	if err != nil || openAI.NamedProfiles["openai"]["빠른 확인"].Model != "gpt-4.1" || openAI.NamedProfiles["openai"]["빠른 확인"].APIProtocol != "chat_completions" || openAI.ActiveProfiles["openai"] != "빠른 확인" {
 		t.Fatal("named OpenAI profile was not saved and selected", err, openAI)
 	}
 	_, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1-mini"}, ProfileName: "품질 확인"})
@@ -202,7 +202,7 @@ func TestNamedProviderProfilesPersistSelectAndDelete(t *testing.T) {
 		t.Fatal("second named OpenAI profile was not saved", err)
 	}
 	ollama, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "로컬 14B"})
-	if err != nil || ollama.NamedProfiles["openai"]["빠른 확인"].Model != "gpt-4.1" || ollama.NamedProfiles["openai"]["품질 확인"].Model != "gpt-4.1-mini" || ollama.ActiveProfiles["ollama"] != "로컬 14B" {
+	if err != nil || ollama.NamedProfiles["openai"]["빠른 확인"].Model != "gpt-4.1" || ollama.NamedProfiles["openai"]["빠른 확인"].APIProtocol != "chat_completions" || ollama.NamedProfiles["openai"]["품질 확인"].Model != "gpt-4.1-mini" || ollama.ActiveProfiles["ollama"] != "로컬 14B" {
 		t.Fatal("profiles were lost while switching providers", err, ollama)
 	}
 	reloaded, err := loadPreferences(dir, v)
@@ -323,6 +323,20 @@ func TestOllamaRestrictedEndpoint(t *testing.T) {
 		if _, err := normalizeSettings(Settings{Provider: "ollama", Endpoint: bad}); err == nil {
 			t.Fatal(bad)
 		}
+	}
+}
+
+func TestOpenAIProtocolDefaultsAndRejectsUnknownValues(t *testing.T) {
+	defaultSettings, err := normalizeSettings(Settings{Provider: "openai", Model: "fixture"})
+	if err != nil || defaultSettings.APIProtocol != "responses" {
+		t.Fatalf("legacy OpenAI settings did not retain the Responses API default: settings=%+v err=%v", defaultSettings, err)
+	}
+	chatSettings, err := normalizeSettings(Settings{Provider: "openai", Model: "fixture", APIProtocol: "chat_completions"})
+	if err != nil || chatSettings.APIProtocol != "chat_completions" {
+		t.Fatalf("Chat Completions setting was not preserved: settings=%+v err=%v", chatSettings, err)
+	}
+	if _, err := normalizeSettings(Settings{Provider: "openai", Model: "fixture", APIProtocol: "unknown"}); err == nil {
+		t.Fatal("unknown OpenAI API protocol was accepted")
 	}
 }
 
