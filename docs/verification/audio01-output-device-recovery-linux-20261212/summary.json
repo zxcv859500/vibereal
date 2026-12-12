@@ -98,8 +98,6 @@
       "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655258973",
       "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655307462",
       "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655491438",
-      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655490183",
-      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655491438",
       "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655490183"
     ],
     "review_fix_status": "First and second-round findings and third-round macOS retry/checkpoint findings are addressed in the tested working tree. The third-round evidence whitespace and unsupported storage-figure finding is corrected. Independent code and plan/document re-reviews are pending.",
