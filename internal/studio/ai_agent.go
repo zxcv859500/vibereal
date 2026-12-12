@@ -235,6 +235,9 @@ func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt
 		return outline, nil
 	}
 	readOpenAI := func() (string, error) {
+		if s.APIProtocol == "chat_completions" {
+			return a.chatCompletionsJSON(ctx, s, key, "agent_plan", instruction, inputText, format, 0)
+		}
 		input := map[string]any{"model": s.Model, "instructions": instruction, "input": inputText, "store": false, "text": schema{"format": schema{"type": "json_schema", "strict": true, "name": "agent_plan", "schema": format}}}
 		var raw struct {
 			Output []struct {

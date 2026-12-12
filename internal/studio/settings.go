@@ -19,6 +19,7 @@ type Settings struct {
 	Provider        string `json:"provider"`
 	Model           string `json:"model"`
 	Endpoint        string `json:"endpoint"`
+	APIProtocol     string `json:"apiProtocol,omitempty"`
 	TrustedEndpoint string `json:"trustedEndpoint,omitempty"`
 	ContextScope    string `json:"contextScope"`
 	AgentMode       bool   `json:"agentMode"`
@@ -27,6 +28,7 @@ type Settings struct {
 type ProviderProfile struct {
 	Model           string `json:"model"`
 	Endpoint        string `json:"endpoint"`
+	APIProtocol     string `json:"apiProtocol,omitempty"`
 	TrustedEndpoint string `json:"trustedEndpoint,omitempty"`
 }
 type SavedSettings struct {
@@ -126,12 +128,12 @@ func normalizeProviderProfiles(profiles map[string]ProviderProfile) map[string]P
 			continue
 		}
 		settings, err := normalizeSettings(Settings{
-			Provider: provider, Model: profile.Model, Endpoint: profile.Endpoint, TrustedEndpoint: profile.TrustedEndpoint,
+			Provider: provider, Model: profile.Model, Endpoint: profile.Endpoint, APIProtocol: profile.APIProtocol, TrustedEndpoint: profile.TrustedEndpoint,
 		})
 		if err != nil {
 			continue
 		}
-		normalized[provider] = ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, TrustedEndpoint: settings.TrustedEndpoint}
+		normalized[provider] = ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, APIProtocol: settings.APIProtocol, TrustedEndpoint: settings.TrustedEndpoint}
 	}
 	return normalized
 }
@@ -187,7 +189,7 @@ func normalizeNamedProviderProfiles(profiles map[string]map[string]ProviderProfi
 			if err != nil || name == "" || len(normalized[provider]) >= maxNamedProviderProfiles {
 				continue
 			}
-			settings, err := normalizeSettings(Settings{Provider: provider, Model: named[rawName].Model, Endpoint: named[rawName].Endpoint, TrustedEndpoint: named[rawName].TrustedEndpoint})
+			settings, err := normalizeSettings(Settings{Provider: provider, Model: named[rawName].Model, Endpoint: named[rawName].Endpoint, APIProtocol: named[rawName].APIProtocol, TrustedEndpoint: named[rawName].TrustedEndpoint})
 			if err != nil {
 				continue
 			}
@@ -197,7 +199,7 @@ func normalizeNamedProviderProfiles(profiles map[string]map[string]ProviderProfi
 			if _, exists := normalized[provider][name]; exists {
 				continue
 			}
-			normalized[provider][name] = ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, TrustedEndpoint: settings.TrustedEndpoint}
+			normalized[provider][name] = ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, APIProtocol: settings.APIProtocol, TrustedEndpoint: settings.TrustedEndpoint}
 		}
 	}
 	return normalized
@@ -224,7 +226,7 @@ func profileFromSettings(settings Settings) (ProviderProfile, bool) {
 	if settings.Provider != "openai" && settings.Provider != "ollama" {
 		return ProviderProfile{}, false
 	}
-	return ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, TrustedEndpoint: settings.TrustedEndpoint}, true
+	return ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, APIProtocol: settings.APIProtocol, TrustedEndpoint: settings.TrustedEndpoint}, true
 }
 func (p *preferences) forRequest() (Settings, string, error) {
 	p.mu.Lock()
@@ -272,6 +274,12 @@ func normalizeSettings(s Settings) (Settings, error) {
 	case "local":
 		return Settings{Provider: "local", ContextScope: s.ContextScope, InteractionKey: s.InteractionKey}, nil
 	case "openai":
+		if s.APIProtocol == "" {
+			s.APIProtocol = "responses"
+		}
+		if s.APIProtocol != "responses" && s.APIProtocol != "chat_completions" {
+			return Settings{}, errors.New("OpenAI 호환 API 형식을 선택하세요.")
+		}
 		endpoint, err := normalizeOpenAIEndpoint(s.Endpoint)
 		if err != nil {
 			return Settings{}, err
@@ -289,6 +297,7 @@ func normalizeSettings(s Settings) (Settings, error) {
 			s.Model = "gpt-4o-mini"
 		}
 	case "ollama":
+		s.APIProtocol = ""
 		if s.Model == "" {
 			s.Model = "qwen2.5:7b"
 		}
@@ -415,7 +424,7 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 		if namedProfiles[s.Provider] == nil {
 			namedProfiles[s.Provider] = map[string]ProviderProfile{}
 		}
-		namedProfiles[s.Provider][profileName] = ProviderProfile{Model: s.Model, Endpoint: s.Endpoint, TrustedEndpoint: s.TrustedEndpoint}
+		namedProfiles[s.Provider][profileName] = ProviderProfile{Model: s.Model, Endpoint: s.Endpoint, APIProtocol: s.APIProtocol, TrustedEndpoint: s.TrustedEndpoint}
 		activeProfiles[s.Provider] = profileName
 	} else {
 		delete(activeProfiles, s.Provider)

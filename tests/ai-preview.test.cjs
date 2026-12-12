@@ -141,10 +141,36 @@ test('provider selection restores its saved model and endpoint profile', () => {
   assert.match(editor, /profile\?\.endpoint \|\| defaultEndpoint\[provider\]/);
   assert.match(editor, /settings\.namedProfiles\?\.\[provider\]/);
   assert.match(editor, /settings\.activeProfiles\?\.\[provider\]/);
+  assert.match(editor, /profile\?\.apiProtocol \|\| defaultAPIProtocol\[provider\]/);
+  assert.match(editor, /apiProtocol: provider === "openai" \? \$\("api-protocol"\)\.value : ""/);
   assert.match(editor, /function selectProviderProfile\(\)/);
   assert.match(html, /id="profile-select"/);
   assert.match(html, /id="profile-name"[^>]*maxlength="40"/);
+  assert.match(html, /id="api-protocol"/);
   assert.match(html, /프로필에는 모델·서버 주소와 해당 주소의 키 전송 허용이 저장됩니다/);
+});
+
+test('OpenAI-compatible API protocol is configurable across browser and native settings', () => {
+  const editor = web('editor.js');
+  const html = web('index.html');
+  const mac = fs.readFileSync(require.resolve('../native/desktop/macos/Studio.m'), 'utf8');
+  const windows = fs.readFileSync(require.resolve('../native/desktop/windows/main.cpp'), 'utf8');
+  const settings = fs.readFileSync(require.resolve('../internal/studio/settings.go'), 'utf8');
+  const ai = fs.readFileSync(require.resolve('../internal/studio/ai.go'), 'utf8');
+  assert.match(html, /value="responses">Responses API/);
+  assert.match(html, /value="chat_completions">Chat Completions API/);
+  assert.match(editor, /defaultAPIProtocol = \{openai:"responses"\}/);
+  assert.match(editor, /\$\("api-protocol-field"\)\.hidden = provider !== "openai"/);
+  assert.match(mac, /@"chat_completions"/);
+  assert.match(mac, /@"apiProtocol" : apiProtocol\.selectedItem\.representedObject/);
+  assert.match(mac, /if \(!savedAPIProtocol\.length\) savedAPIProtocol = @"responses";/);
+  assert.match(mac, /for \(NSMenuItem \*item in apiProtocol\.itemArray\)/);
+  assert.doesNotMatch(mac, /selectItemWithRepresentedObject:/);
+  assert.match(windows, /"apiProtocol", L"OpenAI 호환 API"/);
+  assert.match(windows, /\{"apiProtocol", value\("apiProtocol"\)\}/);
+  assert.match(settings, /APIProtocol\s+string `json:"apiProtocol,omitempty"`/);
+  assert.match(ai, /s\.Endpoint\+"\/chat\/completions"/);
+  assert.match(ai, /"response_format": map\[string\]any/);
 });
 
 test('custom OpenAI endpoints require target-specific key consent', () => {
@@ -155,7 +181,7 @@ test('custom OpenAI endpoints require target-specific key consent', () => {
   assert.match(editor, /function setEndpointTrust\(trustedEndpoint = ""\)/);
   assert.match(editor, /trustedEndpoint: \$\("endpoint-trust"\)\.checked \? endpoint : ""/);
   assert.match(editor, /if \(\$\("endpoint-trust"\)\.checked && endpoint !== \$\("endpoint"\)\.dataset\.authorizedEndpoint\)/);
-  assert.match(editor, /OpenAI Responses API 호환 서버를 사용합니다/);
+  assert.match(editor, /OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다/);
   assert.match(html, /id="endpoint-trust" type="checkbox"/);
   assert.match(html, /이 주소로 OpenAI API 키 전송 허용/);
   assert.equal((mac.match(/- \(void\)controlTextDidChange:/g) || []).length, 1);

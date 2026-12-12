@@ -1,0 +1,207 @@
+{
+  "task": "AI-06 OpenAI Chat Completions compatible endpoint support",
+  "date": "2026-12-12",
+  "baseCommit": "548fa72b0b2ceaf0218b972c41a3987e52723481",
+  "branch": "codex/ai06-chat-completions-endpoints-20261212",
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "repositoryRoot": "/workspace/vibereal"
+  },
+  "verification": "Local quota-free Linux checks. These results are not GitHub status checks. No live provider credential or endpoint was used; HTTP behavior uses httptest fixtures.",
+  "commands": [
+    {
+      "command": "python3 tests/ai_context_scope_native.py",
+      "result": "PASS 20 checks",
+      "log": "logs/ai-context-native-source.log"
+    },
+    {
+      "command": "python3 tests/ai_capability_probe_native.py",
+      "result": "PASS 11 checks",
+      "log": "logs/ai-capability-native-source.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "logs/node-syntax.log"
+    },
+    {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "PASS 16/16",
+      "log": "logs/node-targeted.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestOpenAIChatCompletions.*|TestOpenAIProtocolDefaultsAndRejectsUnknownValues|TestProviderProfilesPreserveModelAndEndpointAcrossSwitches|TestNamedProviderProfilesPersistSelectAndDelete|TestOpenAIEndpointNeedsTargetBoundCredentialConsent|TestOpenAIEndpointRedirectDoesNotForwardCredential)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestOpenAIChatCompletions' -count=1",
+      "result": "PASS",
+      "log": "logs/go-race-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "npm test",
+      "result": "PASS 755/755",
+      "log": "logs/node-all.log"
+    },
+    {
+      "command": "gofmt -d internal/studio/settings.go internal/studio/ai.go internal/studio/ai_agent.go internal/studio/playtest.go internal/studio/studio_test.go internal/studio/ai_chat_completions_test.go",
+      "result": "PASS (no diff)",
+      "log": "logs/gofmt.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "testedInputSha256": {
+    "internal/studio/ai.go": "f7b623b943864941e574bbbfb44e6e4a639af703008d1409e3d361e1f49fc8a5",
+    "internal/studio/ai_agent.go": "942bc84d2c1ffe39bba8399808f5cef8f29e40ca55b6db738ec6698701e4c351",
+    "internal/studio/playtest.go": "7574fb2dd4cd8771cee3516e4ff44c9559c507ebaebf8ea737665b00d3e7e22d",
+    "internal/studio/settings.go": "4233f054bd3557f91c8ca9c9bfc00502676d20f4148ccfbd1ce00d2694d53001",
+    "internal/studio/studio_test.go": "47cd4dd6e4aac23adb53cf6ffa99b95569d079e8963432ab61a83857548c48e6",
+    "internal/studio/ai_chat_completions_test.go": "8e7b084453461d17d01b9169741a804cbff81faa596f409ea45ce8981824739f",
+    "native/desktop/macos/Studio.m": "132d56589cde83d45f15ec5ebc18f4de91d719e843d5b047abd58f8fe7949e46",
+    "native/desktop/windows/main.cpp": "34562f19baf1c054d500f1b73a460795f90561df121d71bfca0f48254b58cf86",
+    "web/editor.js": "d10f28c639ef4334d55bdcb2dfea9c8b2ff4efbd3342e345fda562953a243846",
+    "web/index.html": "72651f155a9be533c06f8f9b1b7721cca08b0a55fa048ef487117774f6e29906",
+    "web/manual.html": "8b1965d46ccf28aca73132073f448bdb477ddfc2119749e66bf144978a3d4e40",
+    "web/native-help.ko.txt": "feb67edfd9d5f146fdad1ba85b5483e8865e00b4921b6657ab9ad1d8d0b044cb",
+    "tests/ai-preview.test.cjs": "fe5da017e10097f7ff6bd284930c1bd775091c4fe296bcb158265adac101987c",
+    "tests/ai_capability_probe_native.py": "c081e3f1de36aa64442b35750d63d2a0d1d68be145ba9fbc8b9f849c9f8fb4f9",
+    "tests/ai_context_scope_native.py": "e993c9926e25eba57604a25df2a83f9870a9bb34045e16fb24cdda3c52cf951c"
+  },
+  "logSha256": {
+    "logs/ai-capability-native-source.log": "ba14d9a2f060c454eafb759926a6e509b17d970a63b3804f73dc2e5ee40e0ddb",
+    "logs/ai-context-native-source.log": "4145f0b4c23ff1310788b14b313c4936cbd3423380daa9cbcb64fc8096106ad6",
+    "logs/ci-build-failure-48918577904.json": "6d0a58446695dbb20d18706af4697cd219915ebe7b8c81ad2db1f2aff75911aa",
+    "logs/ci-macos-package-error-48918577904.log": "48ac9211893952b4fcd9ac22c875ff9bf6e9ba0d2f165ebb1a417104c2f14e3e",
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-race-targeted.log": "f45a5f14e4521bd85670292dad087a81af31a1afc7a7da6ee875f5d841fe3984",
+    "logs/go-targeted.log": "a1ca7e554a49e7507ba6596f42dcd954086162225747c8ac63d50c8b3f34be98",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-all.log": "541c96c0d40b334b0a2d1b1df4d9df0a4aab8d169f2fe64c138ec53c63846686",
+    "logs/node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-targeted.log": "fd95aa72ea9907b00568c7d270bf0a4ca17460a3fa04754348d3b02b296cd8dc"
+  },
+  "limits": [
+    "The macOS package build failed on the older PR head due to the selector issue recorded above; the fix in the current worktree has not yet been checked by that runner.",
+    "macOS AppKit GUI acceptance not run locally on Linux.",
+    "Windows Win32 build/GUI acceptance not run locally on Linux; the Windows workflow job was skipped.",
+    "Live OpenAI-compatible endpoint, credentials, billing, and model-specific behavior not tested.",
+    "GPU/device/package acceptance not tested beyond the recorded CI package compile attempt."
+  ],
+  "verificationNotes": [
+    "The first Chat Completions fixture assertion compared the decoded JSON message to an escaped JSON serialization; the assertion was corrected to compare the logical message string, then targeted Go and race tests passed.",
+    "The first native source guard expected identical Game UI guidance on both platforms; it now checks each platform's current wording.",
+    "Legacy macOS settings can omit apiProtocol. The settings popup selects Responses API by default.",
+    "Independent review R1 found that a refusal response with usage lost the probe usage summary. The probe now snapshots usage before returning the error; an authenticated route-level refusal+usage regression test passes.",
+    "The automatically triggered macOS QA run for head fddd681126b2a1d988a4fa1d60a2f58ee8773ca8 failed to compile a nonexistent NSPopUpButton selector. The source now iterates itemArray and selects the matching NSMenuItem; that exact platform build has not yet been observed on the updated head."
+  ],
+  "implementedCommit": "a811c1f6e2e956cf6736671010692aad2100b902",
+  "pullRequest": {
+    "number": 223,
+    "url": "https://github.com/zxcv859500/vibereal/pull/223",
+    "createdAgainstHead": "a811c1f6e2e956cf6736671010692aad2100b902",
+    "reviewComments": [
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642399355",
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200",
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642627047",
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642628536"
+    ],
+    "observedHeadAtSnapshot": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
+    "latestCodeHeadReviewed": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+    "lastCodeHeadReviewed": "b486788100a81353cd3f004c1e0b6094f7d6f636"
+  },
+  "reviewRounds": [
+    {
+      "reviewedHead": "90a2bd036617f8abdd624e6c66827d526a1fee0e",
+      "finding": "Chat Completions capability-probe refusal returned nil usage even though the provider response included token counts.",
+      "resolution": "Return usage.snapshot() from the refusal error branch and cover the authenticated capability-probe route with a refusal+usage fixture.",
+      "reverifiedAtHead": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642399355",
+      "status": "fixed and verified; re-review found no remaining actionable findings"
+    },
+    {
+      "reviewedHead": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+      "scope": "full feature diff, persistence/defaults, API request and usage/errors, web/native wiring, manual/docs, evidence, AppKit selector correction",
+      "findings": "none actionable",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200",
+      "status": "complete"
+    },
+    {
+      "reviewedHead": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
+      "finding": "Evidence summary labeled b486788 as latest PR head even though the docs-only PR head was b9a41ba; it also omitted the pending run for that actual head.",
+      "resolution": "Separate current PR snapshot/head and run from the latest code-reviewed head and prior code-head run.",
+      "status": "corrected and independently re-reviewed with no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642627047"
+    },
+    {
+      "reviewedHead": "6fde84c7de054526dadc07a63e2e81c032343174",
+      "finding": "The two progress documents attributed failed run #48918577904 to code head b486788, while GitHub associates it with prior head fddd681; b486788 is the head for run #48919308257.",
+      "resolution": "Attribute run #48918577904 to fddd681 and keep b486788 associated with the fix and run #48919308257.",
+      "status": "attribution corrected; independent re-review found no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642628536"
+    }
+  ],
+  "workflowEvidence": {
+    "runId": 48918577904,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48918577904",
+    "head": "fddd681126b2a1d988a4fa1d60a2f58ee8773ca8",
+    "event": "pull_request (automatically triggered by push; not manually started or rerun)",
+    "conclusion": "failure",
+    "failedJob": "Build current native package and verify Mac CPU paths",
+    "failedStep": "Build genuine helpers, templates and editors in an isolated copy / package-release",
+    "error": "native/desktop/macos/Studio.m:1581 used selectItemWithRepresentedObject:, which the macOS SDK does not declare for NSPopUpButton.",
+    "followupJobs": "Windows and Linux jobs were skipped after package preparation failed.",
+    "artifactId": 16592655609,
+    "artifactDigest": "sha256:3499206c6b87290f2c8a8b540bb3a7df1629ddd69974f0d2f06cd19cbd5c00c6",
+    "artifactUrl": "https://github.com/zxcv859500/vibereal/actions/runs/48918577904/artifacts/16592655609",
+    "retainedLogs": [
+      "logs/ci-macos-package-error-48918577904.log",
+      "logs/ci-build-failure-48918577904.json"
+    ],
+    "fix": "The unsupported selector was replaced by itemArray iteration and selectItem: in pushed head b486788100a81353cd3f004c1e0b6094f7d6f636.",
+    "previousCodeHeadRun": {
+      "runId": 48919308257,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48919308257",
+      "head": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+      "status": "in_progress at last observation",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "manualStartOrRerun": false
+    }
+  },
+  "verificationSnapshot": {
+    "pullRequestHead": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
+    "codeHeadReviewedAndLocallyVerified": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+    "note": "Snapshot of the last observed PR state before this evidence-metadata correction; the code-review head remains b486788.",
+    "currentHeadWorkflowRun": {
+      "id": 48919726972,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48919726972",
+      "head": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
+      "status": "pending at last observation",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "manuallyStartedOrRerun": false
+    },
+    "laterReview": {
+      "reviewedHead": "712bd9c960fc6e0ae190bc417d50877b35b71745",
+      "result": "no actionable findings for the corrected docs/evidence diff",
+      "latestRunAtThatHead": {
+        "id": 48920646010,
+        "status": "pending",
+        "combinedStatusContexts": 0
+      }
+    }
+  }
+}

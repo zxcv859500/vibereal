@@ -1425,7 +1425,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     NSAlert *alert = [NSAlert new];
     alert.messageText = @"스튜디오 설정";
     alert.informativeText =
-        @"OpenAI Responses API 호환 서버를 사용합니다. 키는 macOS 키체인에 저장되고, 요청과 키는 표시한 주소로 전송됩니다. 공식 주소 외의 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다. 전체 프로젝트 범위는 선택한 경우에만 전송하며 모델 정점·면과 PNG 원본은 제외합니다. 장면·규칙은 현재 레벨·공용 함수에 적용하고, Game UI는 프로젝트의 별도 대상으로 저장합니다.";
+        @"OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다. 키는 macOS 키체인에 저장되고, 요청과 키는 표시한 주소로 전송됩니다. 공식 주소 외의 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다. 전체 프로젝트 범위는 선택한 경우에만 전송하며 모델 정점·면과 PNG 원본은 제외합니다. 장면·규칙은 현재 레벨·공용 함수에 적용하고, Game UI는 프로젝트의 별도 대상으로 저장합니다.";
     NSPopUpButton *provider = [self popup:@[ @"로컬 명령", @"OpenAI", @"Ollama" ]
                                      keys:@[ @"local", @"openai", @"ollama" ]
                                     value:VRString(_settings[@"provider"])];
@@ -1434,6 +1434,11 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     NSTextField *endpoint = [NSTextField textFieldWithString:VRString(_settings[@"endpoint"])];
     endpoint.placeholderString = @"http://localhost:11434";
     endpoint.delegate = self;
+    NSString *savedAPIProtocol = VRString(_settings[@"apiProtocol"]);
+    if (!savedAPIProtocol.length) savedAPIProtocol = @"responses";
+    NSPopUpButton *apiProtocol = [self popup:@[ @"Responses API", @"Chat Completions API" ]
+                                        keys:@[ @"responses", @"chat_completions" ]
+                                       value:savedAPIProtocol];
     NSButton *endpointTrust = [NSButton checkboxWithTitle:@"이 주소로 OpenAI API 키 전송 허용" target:self action:@selector(endpointTrustChanged:)];
     NSTextField *trustedEndpoint = [NSTextField textFieldWithString:VRString(_settings[@"trustedEndpoint"])];
     if (![trustedEndpoint.stringValue isEqualToString:endpoint.stringValue]) trustedEndpoint.stringValue = @"";
@@ -1485,6 +1490,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         @"provider" : provider,
         @"model" : model,
         @"endpoint" : endpoint,
+        @"apiProtocol" : apiProtocol,
         @"endpointTrust" : endpointTrust,
         @"trustedEndpoint" : trustedEndpoint,
         @"contextScope" : contextScope,
@@ -1502,6 +1508,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         @[ VRLabel(@"AI 제공자", 12, NSFontWeightMedium), provider ],
         @[ VRLabel(@"모델", 12, NSFontWeightMedium), model ],
         @[ VRLabel(@"서버 주소", 12, NSFontWeightMedium), endpoint ],
+        @[ VRLabel(@"OpenAI 호환 API", 12, NSFontWeightMedium), apiProtocol ],
         @[ [NSGridCell emptyContentView], endpointTrust ],
         @[ VRLabel(@"AI 전송 범위", 12, NSFontWeightMedium), contextScope ],
         @[ VRLabel(@"AI 실행 방식", 12, NSFontWeightMedium), agentMode ],
@@ -1512,7 +1519,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     ]];
     grid.rowSpacing = 8;
     grid.columnSpacing = 12;
-    grid.frame = NSMakeRect(0, 0, 415, 380);
+    grid.frame = NSMakeRect(0, 0, 415, 420);
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
     alert.accessoryView = grid;
     [alert addButtonWithTitle:@"저장"];
@@ -1525,6 +1532,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
                             @"provider" : provider.selectedItem.representedObject,
                             @"model" : model.stringValue,
                             @"endpoint" : endpoint.stringValue,
+                            @"apiProtocol" : apiProtocol.selectedItem.representedObject,
                             @"trustedEndpoint" : endpointTrust.state == NSControlStateValueOn ? endpoint.stringValue : @"",
                             @"contextScope" : contextScope.selectedItem.representedObject,
                             @"agentMode" : @([agentMode.selectedItem.representedObject isEqual:@"agent"]),
@@ -1545,11 +1553,13 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
                 *secret = _prefControls[@"secret"], *trustedEndpoint = _prefControls[@"trustedEndpoint"];
     NSButton *endpointTrust = _prefControls[@"endpointTrust"];
     NSPopUpButton *contextScope = _prefControls[@"contextScope"];
+    NSPopUpButton *apiProtocol = _prefControls[@"apiProtocol"];
     NSPopUpButton *agentMode = _prefControls[@"agentMode"];
     NSButton *clear = _prefControls[@"clear"];
     NSButton *probe = _prefControls[@"probe"];
     model.enabled = !local;
     endpoint.enabled = !local;
+    apiProtocol.enabled = cloud;
     contextScope.enabled = !local;
     agentMode.enabled = !local;
     secret.enabled = clear.enabled = cloud;
@@ -1566,6 +1576,14 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
                                : cloud ? @"https://api.openai.com/v1"
                                : local ? @""
                                        : @"http://127.0.0.1:11434";
+        NSString *protocolValue = same ? VRString(_settings[@"apiProtocol"]) : @"";
+        if (!protocolValue.length) protocolValue = @"responses";
+        for (NSMenuItem *item in apiProtocol.itemArray) {
+            if ([item.representedObject isEqual:protocolValue]) {
+                [apiProtocol selectItem:item];
+                break;
+            }
+        }
         NSString *savedTrust = same ? VRString(_settings[@"trustedEndpoint"]) : @"";
         trustedEndpoint.stringValue = [savedTrust isEqualToString:endpoint.stringValue] ? savedTrust : @"";
         endpointTrust.state = trustedEndpoint.stringValue.length ? NSControlStateValueOn : NSControlStateValueOff;

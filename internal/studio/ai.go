@@ -429,10 +429,51 @@ func (a *remoteAI) call(ctx context.Context, method, endpoint, key string, paylo
 	return nil
 }
 
+func (a *remoteAI) chatCompletionsJSON(ctx context.Context, s Settings, key, name, instruction, input string, format schema, maxCompletionTokens int) (string, error) {
+	request := map[string]any{
+		"model": s.Model,
+		"messages": []map[string]string{
+			{"role": "system", "content": instruction},
+			{"role": "user", "content": input},
+		},
+		"response_format": map[string]any{
+			"type":        "json_schema",
+			"json_schema": map[string]any{"name": name, "strict": true, "schema": format},
+		},
+		"stream":      false,
+		"temperature": 0,
+	}
+	if maxCompletionTokens > 0 {
+		request["max_completion_tokens"] = maxCompletionTokens
+	}
+	var response struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+				Refusal string `json:"refusal"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := a.call(ctx, "POST", s.Endpoint+"/chat/completions", key, request, &response); err != nil {
+		return "", err
+	}
+	if len(response.Choices) == 0 {
+		return "", errors.New("AI 서버가 JSON 응답을 반환하지 않았습니다.")
+	}
+	choice := response.Choices[0].Message
+	if choice.Refusal != "" {
+		return "", errors.New("AI가 요청을 거절했습니다: " + strings.TrimSpace(choice.Refusal))
+	}
+	if strings.TrimSpace(choice.Content) == "" {
+		return "", errors.New("AI 서버가 JSON 응답을 반환하지 않았습니다.")
+	}
+	return choice.Content, nil
+}
+
 func providerStatusHint(path string, status int) string {
 	switch status {
 	case 400:
-		if strings.HasSuffix(path, "/responses") || strings.HasSuffix(path, "/api/chat") {
+		if strings.HasSuffix(path, "/responses") || strings.HasSuffix(path, "/chat/completions") || strings.HasSuffix(path, "/api/chat") {
 			return "이 모델이 요청한 구조화 출력을 지원하는지 확인하세요."
 		}
 		return "공급자 조회 요청 형식과 모델 설정을 확인하세요."
@@ -518,6 +559,14 @@ func (a *remoteAI) probeStructuredOutput(ctx context.Context, s Settings, key st
 	var result string
 	switch s.Provider {
 	case "openai":
+		if s.APIProtocol == "chat_completions" {
+			chatResult, err := a.chatCompletionsJSON(ctx, s, key, "capability_probe", "Return only the JSON object required by the output schema.", "Return {\"ok\":true}.", format, 32)
+			if err != nil {
+				return usage.snapshot(), err
+			}
+			result = chatResult
+			break
+		}
 		input := map[string]any{
 			"model": s.Model, "instructions": "Return only the JSON object required by the output schema.",
 			"input": "Return {\"ok\":true}.", "store": false, "max_output_tokens": 32,
@@ -698,6 +747,13 @@ func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r Pla
 	var result string
 	switch s.Provider {
 	case "openai":
+		if s.APIProtocol == "chat_completions" {
+			result, err = a.chatCompletionsJSON(ctx, s, key, "scene_edit", instruction, inputText, format, 0)
+			if err != nil {
+				return Plan{}, err
+			}
+			break
+		}
 		input := map[string]any{"model": s.Model, "instructions": instruction, "input": inputText, "store": false, "text": schema{"format": schema{"type": "json_schema", "strict": true, "name": "scene_edit", "schema": format}}}
 		var raw struct {
 			Output []struct {
