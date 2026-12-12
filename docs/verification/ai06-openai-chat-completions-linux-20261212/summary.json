@@ -116,7 +116,9 @@
     "reviewComments": [
       "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642399355",
       "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200"
-    ]
+    ],
+    "observedHeadAtSnapshot": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
+    "latestCodeHeadReviewed": "b486788100a81353cd3f004c1e0b6094f7d6f636"
   },
   "reviewRounds": [
     {
@@ -133,6 +135,12 @@
       "findings": "none actionable",
       "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200",
       "status": "complete"
+    },
+    {
+      "reviewedHead": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
+      "finding": "Evidence summary labeled b486788 as latest PR head even though the docs-only PR head was b9a41ba; it also omitted the pending run for that actual head.",
+      "resolution": "Separate current PR snapshot/head and run from the latest code-reviewed head and prior code-head run.",
+      "status": "correction being prepared for independent re-review"
     }
   ],
   "workflowEvidence": {
@@ -153,7 +161,7 @@
       "logs/ci-build-failure-48918577904.json"
     ],
     "fix": "The unsupported selector was replaced by itemArray iteration and selectItem: in pushed head b486788100a81353cd3f004c1e0b6094f7d6f636.",
-    "followupRun": {
+    "previousCodeHeadRun": {
       "runId": 48919308257,
       "url": "https://github.com/zxcv859500/vibereal/actions/runs/48919308257",
       "head": "b486788100a81353cd3f004c1e0b6094f7d6f636",
@@ -163,5 +171,18 @@
       "manualStartOrRerun": false
     }
   },
-  "latestHead": "b486788100a81353cd3f004c1e0b6094f7d6f636"
+  "verificationSnapshot": {
+    "pullRequestHead": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
+    "codeHeadReviewedAndLocallyVerified": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+    "note": "Snapshot of the last observed PR state before this evidence-metadata correction; the code-review head remains b486788.",
+    "currentHeadWorkflowRun": {
+      "id": 48919726972,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48919726972",
+      "head": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
+      "status": "pending at last observation",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "manuallyStartedOrRerun": false
+    }
+  }
 }
