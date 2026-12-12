@@ -204,19 +204,27 @@
 
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);
   function checkedAsset(item, library) {
-    checkedKeys(item,'id name kind model png baseColorImageId uvOrigin bundleFolder','에셋');
+    checkedKeys(item,'id name kind model png audioWav baseColorImageId uvOrigin bundleFolder','에셋');
     if(!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
     const name=checkedName(item.name,'에셋 이름');
     const bundleFolder=checkedBundleFolder(item.bundleFolder);
     if(item.kind==='image'){
-      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.baseColorImageId!==undefined||item.uvOrigin!==undefined)
+      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.audioWav!==undefined||item.baseColorImageId!==undefined||item.uvOrigin!==undefined)
         throw new Error('PNG 이미지 에셋의 형식을 확인하세요.');
       const asset={id:item.id,name,kind:'image',png:item.png,...(bundleFolder===undefined?{}:{bundleFolder})};
       library.set(item.id,{model:null,uses:0,asset});
       return asset;
     }
+    if(item.kind==='audio'){
+      if(typeof item.audioWav!=='string'||item.model!==undefined||item.png!==undefined||item.baseColorImageId!==undefined||item.uvOrigin!==undefined)
+        throw new Error('WAV 오디오 에셋의 형식을 확인하세요.');
+      const info=globalThis.VibeAudioAssets.inspectBase64(item.audioWav);
+      const asset={id:item.id,name,kind:'audio',audioWav:item.audioWav,...(bundleFolder===undefined?{}:{bundleFolder})};
+      library.set(item.id,{model:null,uses:0,asset,audioInfo:info});
+      return asset;
+    }
     if(item.kind!==undefined&&item.kind!=='mesh') throw new Error('지원하지 않는 에셋 종류입니다.');
-    if(item.png!==undefined) throw new Error('메시 에셋에는 PNG 이미지를 저장할 수 없습니다.');
+    if(item.png!==undefined||item.audioWav!==undefined) throw new Error('메시 에셋에는 PNG·WAV 파일을 저장할 수 없습니다.');
     const model=checkedModel(item.model),asset={id:item.id,name,model,...(bundleFolder===undefined?{}:{bundleFolder})};
     if(item.uvOrigin!==undefined){
       if(!['top-left','bottom-left'].includes(item.uvOrigin)||!model.texcoords)throw new Error('메시 UV 원점과 UV 좌표를 확인하세요.');
@@ -242,6 +250,7 @@
     const images=assets.filter(asset=>asset.kind==='image');
     if(images.length>64||images.reduce((total,asset)=>total+asset.png.length,0)>16*1024*1024)
       throw new Error('프로젝트 PNG 이미지 한도(64개·base64 16 MiB)를 초과했습니다.');
+    if(assets.some(asset=>asset.kind==='audio'))globalThis.VibeAudioAssets.validateLibrary(assets);
     validateAssetLinks(assets,library);
     return assets;
   }
@@ -249,10 +258,13 @@
     if(!Array.isArray(value.assets))return value;
     let images=0,imageBytes=0;
     const assets=value.assets.map(item=>{
-      if(!item||item.kind!=='image')return item;
-      images++;
-      if(typeof item.png==='string')imageBytes+=item.png.length;
-      return {...item,png:''};
+      if(!item||item.kind!=='image'&&item.kind!=='audio')return item;
+      if(item.kind==='image'){
+        images++;
+        if(typeof item.png==='string')imageBytes+=item.png.length;
+        return {...item,png:''};
+      }
+      return {...item,audioWav:''};
     });
     if(images>64||imageBytes>16*1024*1024)throw new Error('프로젝트 PNG 이미지 한도(64개·base64 16 MiB)를 초과했습니다.');
     return {...value,assets};

@@ -1,0 +1,88 @@
+{
+  "feature": "Browser Studio WAV asset authoring for project format 23",
+  "base_sha": "0cb776228d2b788c342de83d87fec7f6af22ee79",
+  "environment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "browser": "Chromium 156.0.8078.79 headless with SwiftShader"
+  },
+  "scenario": [
+    "Open and save a format 23 project in browser Studio",
+    "Import bounded PCM WAV data into the project library and persist it through autosave",
+    "Show WAV channel, sample-rate, bit-depth, and duration metadata",
+    "Create a temporary Blob URL for browser preview; HTMLMediaElement.play was mocked",
+    "Rename and replace WAV bytes while preserving the asset ID and references",
+    "Round-trip the project through portable bundle export and import",
+    "Preserve a level playAudio reference and prevent deleting its referenced asset",
+    "Delete an unused asset and restore/remove it through undo and redo"
+  ],
+  "checks": [
+    {
+      "command": "node --check web/scene/audio_assets.js && node --check web/scene/format.js && node --check web/editor.js",
+      "result": "PASS",
+      "log": [
+        "logs/js-audio-assets-syntax.log",
+        "logs/js-format-syntax.log",
+        "logs/js-editor-syntax.log"
+      ]
+    },
+    {
+      "command": "node --test tests/audio-assets.test.cjs",
+      "result": "PASS",
+      "passed": 3,
+      "failed": 0,
+      "log": "logs/audio-assets-node.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestProjectWAVAssetImportReimportAndPortableRoundTrip|TestBrowserProject' -count=1",
+      "result": "PASS",
+      "log": "logs/go-browser-wav.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestProjectWAVAssetImportReimportAndPortableRoundTrip|TestBrowserProject' -count=1",
+      "result": "PASS",
+      "log": "logs/go-browser-wav-race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet-studio.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-audio-authoring-v23-20261212/instance.json node tests/browser-audio-assets.cjs",
+      "result": "PASS",
+      "log": "logs/browser-audio-assets.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check tests/browser-audio-assets.cjs && node --check tests/audio-assets.test.cjs && parse summary.json",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "Browser preview playback was mocked; actual decoding, speakers, audio devices, browser autoplay policy, and acoustic output were not tested.",
+    "macOS and Windows native GUI, packaging, and audio-device acceptance require those platforms and remain unverified here.",
+    "This is targeted evidence; the full repository test suite was not run.",
+    "These Linux results are not GitHub status checks."
+  ],
+  "source_sha256": {
+    "web/scene/audio_assets.js": "41f2191769617612f9e4d000c6c58a6b219f1ce1eb5143aa36a3005b7ab4bdc6",
+    "web/scene/format.js": "533d4c7a77d6707b1d6019f3272f8e5f3c3a5fcf236792f7df315df31e7df234",
+    "web/editor.js": "da1b1cff67b85fe8dbf727c264c30fb9d1a272538008e899e95545bbdf5a66ab",
+    "web/index.html": "cddcaa6534955b6cc1332285a395eff3cc243c20b89e8701eee08cc1382d907c",
+    "web/editor.css": "3924b6ce6e204b3291340f2d0b4ed9019905af68c5d1fd6b430f8bfdbe995fbf",
+    "web/manual.html": "67e80b75727c76e2833fe116d0a66e81b18527f9cfe845d9eb411dc7771c6564",
+    "internal/studio/browser_project.go": "e5d2c3bb0258bd913360f0cf766920a8b1bd858d0de0a19dba0916b1a012d780",
+    "internal/studio/audio_wav_test.go": "212302996b3833514d5936e81940bde1a7842fa9efbaa95b336b0d6eda341b0e",
+    "tests/audio-assets.test.cjs": "3312896196f1764da5b63d4b4e4d398141f0cecb4b6a91db9ba95e553f2a4f00",
+    "tests/browser-audio-assets.cjs": "4074e44336cab2124d77eb9fa81a9d458f3f545c463dbfc1281eb885af656800",
+    "package.json": "d872ae28022c43f463a251a16e8594db29cf1e77e81293e41d8741c7520bcc94",
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "db5fd2807919145b4bd10d64dc362781f43cbe8e8e138f5b7c17b721b86e37fc",
+    "docs/REMAINING-WORK.ko.md": "2f676db204c82b94e82fbceb6d827d6f4e3972decf63e32393f7e385ed2ff050",
+    "docs/ROADMAP.ko.md": "b2549e0de4461744a1bc3019adf6a5c43b5fcc54c76c0b21046667b8bd3b5c28"
+  }
+}

@@ -93,8 +93,16 @@ func TestProjectWAVAssetImportReimportAndPortableRoundTrip(t *testing.T) {
 	if err := project.validate(); err != nil {
 		t.Fatal("valid WAV project rejected:", err)
 	}
-	if err := browserProjectCompatibilityError(project); err == nil || !strings.Contains(err.Error(), "WAV 오디오") {
-		t.Fatalf("browser editor did not explain its WAV project limitation: %v", err)
+	if err := browserProjectCompatibilityError(project); err != nil {
+		t.Fatalf("browser editor rejected a supported WAV project: %v", err)
+	}
+	browserRaw, err := project.portable()
+	if err != nil {
+		t.Fatal("marshal browser WAV project:", err)
+	}
+	browserProject, err := parseBrowserProjectDocument(browserRaw)
+	if err != nil || len(browserProject.Assets) != 1 || browserProject.Assets[0].AudioWAV != project.Assets[0].AudioWAV {
+		t.Fatalf("browser WAV project round trip failed: assets=%+v err=%v", browserProject.Assets, err)
 	}
 	core, err := project.marshalProjectCore()
 	if err != nil {

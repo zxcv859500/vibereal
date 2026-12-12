@@ -12,6 +12,7 @@
     "test:browser:game-ui": "node tests/browser-game-ui.cjs",
     "test:browser:authored-camera": "node tests/browser-authored-camera.cjs",
     "test:browser:quest-data": "node tests/browser-quest-data.cjs",
+    "test:browser:audio-assets": "node tests/browser-audio-assets.cjs",
     "test:browser:dynamic-actors": "node tests/browser-dynamic-actors.cjs",
     "browser:install": "playwright install chromium"
   },
