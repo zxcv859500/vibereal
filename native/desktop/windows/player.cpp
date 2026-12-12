@@ -124,6 +124,7 @@ void loadAudioPreferences() {
     if(effectsValue)SetWindowTextW(effectsValue,(std::to_wstring(effects)+L"%").c_str());
 }
 void pauseGame(bool value);
+void input();
 void setAudioVolume(vibeaudio::Bus bus,HWND slider,HWND label) {
     if(!slider)return;
     const int value=static_cast<int>(SendMessageW(slider,TBM_GETPOS,0,0));
@@ -136,8 +137,8 @@ LRESULT CALLBACK audioSettingsProc(HWND hwnd,UINT message,WPARAM wp,LPARAM lp) {
         const auto text=[&](const wchar_t *value,int x,int y,int width,int height){return CreateWindowExW(0,L"STATIC",value,WS_CHILD|WS_VISIBLE|SS_LEFT|SS_CENTERIMAGE,x,y,width,height,hwnd,nullptr,instance,nullptr);};
         text(L"음악",px(22),px(58),px(72),px(24));text(L"효과음",px(22),px(112),px(72),px(24));
         text(L"효과음은 발생 위치에서 멀어질수록 작아집니다. 음량은 이 게임의 현재 사용자 계정에 저장됩니다.",px(22),px(16),px(370),px(36));
-        musicSlider=CreateWindowExW(0,TRACKBAR_CLASSW,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|TBS_AUTOTICKS|TBS_HOTTRACK,px(92),px(58),px(245),px(32),hwnd,reinterpret_cast<HMENU>(701),instance,nullptr);
-        effectsSlider=CreateWindowExW(0,TRACKBAR_CLASSW,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|TBS_AUTOTICKS|TBS_HOTTRACK,px(92),px(112),px(245),px(32),hwnd,reinterpret_cast<HMENU>(702),instance,nullptr);
+        musicSlider=CreateWindowExW(0,TRACKBAR_CLASSW,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|TBS_AUTOTICKS,px(92),px(58),px(245),px(32),hwnd,reinterpret_cast<HMENU>(701),instance,nullptr);
+        effectsSlider=CreateWindowExW(0,TRACKBAR_CLASSW,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|TBS_AUTOTICKS,px(92),px(112),px(245),px(32),hwnd,reinterpret_cast<HMENU>(702),instance,nullptr);
         musicValue=text(L"100%",px(343),px(60),px(52),px(24));effectsValue=text(L"100%",px(343),px(114),px(52),px(24));
         for(HWND slider:{musicSlider,effectsSlider}){SendMessageW(slider,TBM_SETRANGE,TRUE,MAKELONG(0,100));SendMessageW(slider,TBM_SETTICFREQ,10,0);}
         SendMessageW(musicSlider,TBM_SETPOS,TRUE,runtimeAudio.settings().music);SendMessageW(effectsSlider,TBM_SETPOS,TRUE,runtimeAudio.settings().effects);
