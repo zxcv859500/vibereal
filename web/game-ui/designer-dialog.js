@@ -28,6 +28,11 @@
       control.addEventListener('change',function () { clearActionError();onChange(control.value); renderPreview(); });
       return control;
     }
+    function textareaControl(value, maxLength, onChange) {
+      var control=element('textarea');control.maxLength=maxLength;control.value=value;control.rows=4;
+      control.addEventListener('change',function(){clearActionError();onChange(control.value);renderPreview();});
+      return control;
+    }
     function numberControl(value, min, max, step, onChange) {
       var control = element('input'); control.type='number'; control.min=min; control.max=max; control.step=step; control.value=value;
       control.addEventListener('change',function () {
@@ -130,10 +135,19 @@
       name.disabled=saving||importing;role.disabled=saving||importing;modal.disabled=saving||importing;
     }
     function appendProperty(fields,text,control,wide) { fields.append(label(text,control,wide?'span-two':'')); }
+    function stringListFitsUI(value) {
+      return Array.isArray(value)&&value.length<=8&&value.every(function(line){return typeof line==='string'&&Array.from(line).length<=120;})&&Array.from(value.join('\n')).length<=1024;
+    }
     function bindingVariables(slot) {
       var project=options.getProject(),catalog=window.VibeQuestData;
       if(!project||!catalog)return [];
       return catalog.editableGameVariables(catalog.projectGameVariables(project)).filter(function(item){return slot==='text'||item.type==='boolean';});
+    }
+    function bindingFallback(variable) {
+      var initial=JSON.parse(JSON.stringify(variable.initial));
+      if(variable.type==='stringList'&&!stringListFitsUI(initial))return [];
+      if(variable.type==='string'&&Array.from(initial).length>160)return '';
+      return initial;
     }
     function bindingEntries(node,slot) {
       var variables=bindingVariables(slot),current=node.bindings?.[slot]?.variable||'';
@@ -149,10 +163,20 @@
         else {
           var variable=bindingVariables(slot).find(function(item){return 'game:'+item.id===variableRef;});
           if(!variable)throw new Error('프로젝트에서 사용할 수 있는 게임 변수를 찾을 수 없습니다.');
-          draft=designer.setBinding(draft,screen().id,node.id,slot,{variable:variableRef,type:slot==='text'?variable.type:'boolean',fallback:JSON.parse(JSON.stringify(variable.initial))});
+          if(slot==='text'&&variable.type==='stringList'&&draft.version<3&&!window.confirm('문자열 목록 연결에는 Game UI 형식 3 승격이 필요합니다. 형식 3으로 승격할까요?')) { renderNodeFields();return; }
+          draft=designer.setBinding(draft,screen().id,node.id,slot,{variable:variableRef,type:slot==='text'?variable.type:'boolean',fallback:bindingFallback(variable)});
         }
         render();
       } catch(error) { setError(error.message||'변수 연결을 바꾸지 못했습니다.');renderNodeFields(); }
+    }
+    function changeStringListFallback(node,text) {
+      try {
+        setError('');
+        var binding=node.bindings&&node.bindings.text;
+        if(!binding||binding.type!=='stringList')throw new Error('문자열 목록 연결을 찾을 수 없습니다.');
+        draft=designer.setBinding(draft,screen().id,node.id,'text',{variable:binding.variable,type:binding.type,fallback:text===''?[]:text.split('\n')});
+        render();
+      } catch(error) { setError(error.message||'문구 기본값을 바꾸지 못했습니다.');renderNodeFields(); }
     }
     function renderNodeFields() {
       var fields=$('game-ui-node-fields'),current=screen(),selected=node();fields.replaceChildren();
@@ -192,6 +216,7 @@
         var textBinding=selected.bindings?.text;
         appendProperty(fields,textBinding?'고정 텍스트 (연결 해제 시)':'텍스트',textControl(selected.text,1024,function(value){selected.text=value;}),true);
         appendProperty(fields,'문구 변수',selectControl(textBinding?.variable||'',bindingEntries(selected,'text'),function(value){changeBinding(selected,'text',value);}),true);
+        if(textBinding?.type==='stringList')appendProperty(fields,'문구 fallback (줄마다 1개, 최대 8개)',textareaControl(textBinding.fallback.join('\n'),1024,function(value){changeStringListFallback(selected,value);}),true);
         appendProperty(fields,'글자 크기',numberControl(selected.fontSize,8,96,1,function(value){selected.fontSize=value;}));
         appendProperty(fields,'글자 색 #RRGGBBAA',textControl(selected.color,9,function(value){selected.color=value;}));
         appendProperty(fields,'정렬',selectControl(selected.align,[{value:'left',label:'왼쪽'},{value:'center',label:'가운데'},{value:'right',label:'오른쪽'}],function(value){selected.align=value;}));
@@ -227,7 +252,7 @@
         appendProperty(fields,'맞춤',selectControl(selected.fit,[{value:'contain',label:'비율 유지'},{value:'cover',label:'채우기'},{value:'stretch',label:'늘이기'}],function(value){selected.fit=value;}));
         appendProperty(fields,'색조 #RRGGBBAA',textControl(selected.tint,9,function(value){selected.tint=value;}),true);
       }
-      fields.querySelectorAll('input,select').forEach(function(control){control.disabled=saving||importing;});
+      fields.querySelectorAll('input,select,textarea').forEach(function(control){control.disabled=saving||importing;});
       $('game-ui-delete-node').disabled=isRoot||saving||importing;
     }
     function render() {

@@ -20,7 +20,10 @@ async function main(){
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.evaluate(async(fixture)=>{
       const current=await(await fetch('/api/project')).json();
-      delete fixture.ui;fixture.version=12;
+      delete fixture.ui;fixture.version=13;
+      const first=fixture.levels.find(level=>level.id==='a');
+      first.scene.logic.version=8;
+      first.scene.logic.variables.push({id:'longQuestLog',name:'긴 퀘스트 목록',scope:'game',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}},initial:Array.from({length:10},(_,index)=>'기록 '+index)});
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:fixture,baseRevision:current.revision,replaceProject:true})});
       if(!response.ok)throw new Error('Could not seed the format-12 project: '+response.status+' '+await response.text());
     },fixture);
@@ -132,6 +135,28 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'텍스트'}).locator('input[type="text"]').fill('점수');
     await page.locator('#game-ui-node-fields label').filter({hasText:'문구 변수'}).locator('select').selectOption('game:coins');
     assert.equal((await page.locator('#game-ui-preview [data-ui-node="'+scoreNodeID+'"]').textContent()).trim(),'0','the text preview should use a bound variable fallback');
+    await page.locator('#game-ui-new-node-type').selectOption('text');
+    await page.locator('#game-ui-add-node').click();
+    const questNodeID=await page.locator('#game-ui-node').inputValue();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'텍스트'}).locator('input[type="text"]').fill('퀘스트 기록');
+    const questBinding=page.locator('#game-ui-node-fields label').filter({hasText:'문구 변수'}).locator('select');
+    assert.ok((await questBinding.locator('option').allTextContents()).some(label=>label.includes('긴 퀘스트 목록')),'a valid project string list longer than the UI display budget remains bindable');
+    const declinedPrompt=page.waitForEvent('dialog');
+    const declineSelection=questBinding.selectOption('game:longQuestLog');
+    const declineDialog=await declinedPrompt;
+    assert.equal(declineDialog.type(),'confirm','string-list bindings should explain the UI3 promotion');
+    await declineDialog.dismiss();
+    await declineSelection;
+    assert.equal(await questBinding.inputValue(),'','declining UI3 promotion should preserve the unbound draft');
+    const acceptedPrompt=page.waitForEvent('dialog');
+    const acceptSelection=questBinding.selectOption('game:longQuestLog');
+    const acceptDialog=await acceptedPrompt;
+    await acceptDialog.accept();
+    await acceptSelection;
+    const questFallback=page.locator('#game-ui-node-fields label').filter({hasText:'문구 fallback'}).locator('textarea');
+    assert.equal(await questFallback.inputValue(),'','a source list longer than the UI limit should start with a safe editable fallback');
+    await questFallback.fill('열쇠 획득\n문 열기');
+    await questFallback.dispatchEvent('change');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -139,15 +164,16 @@ async function main(){
     await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
     await page.locator('#game-ui-node-fields select').last().selectOption('screen:'+pauseID);
     await page.locator('#game-ui-apply').click();
-    await page.waitForFunction(async({pauseID,hudID,pauseButtonID,scoreNodeID})=>{
+    await page.waitForFunction(async({pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID})=>{
       const project=await(await fetch('/api/project')).json(),ui=project.game.ui,pause=ui?.screens.find(item=>item.id===pauseID),hud=ui?.screens.find(item=>item.id===hudID);
       return Boolean(project.game.version===13&&ui?.version===4&&pause&&pause.role==='pause'&&pause.modal
         &&pause.nodes.some(node=>node.type==='button'&&node.text==='계속하기'&&node.onClick?.intent==='resume')
         &&hud&&hud.nodes.some(node=>node.id===scoreNodeID&&node.type==='text'&&node.text==='점수'&&node.bindings?.text?.variable==='game:coins'&&node.bindings?.text?.type==='number'&&node.bindings?.text?.fallback===0)
+        &&hud&&hud.nodes.some(node=>node.id===questNodeID&&node.type==='text'&&node.bindings?.text?.variable==='game:longQuestLog'&&node.bindings?.text?.type==='stringList'&&node.bindings?.text?.fallback?.length===2&&node.bindings?.text?.fallback[0]==='열쇠 획득'&&node.bindings?.text?.fallback[1]==='문 열기')
         &&hud&&hud.nodes.some(node=>node.id===pauseButtonID&&node.type==='button'&&node.text==='일시 정지 메뉴'&&node.onClick?.kind==='screen'&&node.onClick?.screenId===pauseID));
-    },{pauseID,hudID,pauseButtonID,scoreNodeID},{timeout:15000});
+    },{pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID},{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, bound HUD text to a game variable, and routed a HUD button to a custom modal pause screen with a resume button.\n');
+    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, bound HUD text to game variables, confirmed UI3 promotion and edited a bounded string-list fallback, and routed a HUD button to a custom modal pause screen with a resume button.\n');
   }finally{await browser.close();}
 }
 
