@@ -1,19 +1,19 @@
-✔ semantic preview covers scene, object, model, component, body and portal edits (3.333729ms)
-✔ preview reports object and shared asset additions, deletions and geometry changes (0.423956ms)
-✔ logic diffs identify new keyed entries once and an unchanged scene is empty (0.409114ms)
-✔ object key order alone does not produce a semantic change (0.241162ms)
-✔ keyed action order changes are visible because priority can affect behavior (0.378367ms)
-✔ preview limits long plans and labels the omitted change count (0.428222ms)
-✔ editor loads the preview before use and rechecks revision and storage conflict after review (0.93364ms)
-✔ browser editor runs headless playtests and stages repair candidates for review (0.681662ms)
-✔ browser Game UI projects are preserved and sent whole to headless playtests (1.569964ms)
-✔ non-UI multi-level browser playtests retain scene-only repair context (0.634982ms)
-✔ provider selection restores its saved model and endpoint profile (0.734922ms)
-✔ OpenAI-compatible API protocol is configurable across browser and native settings (1.548502ms)
-✔ custom OpenAI endpoints require target-specific key consent (1.311076ms)
-✔ named provider profiles can be saved and deleted through settings API (0.502153ms)
-✔ editor surfaces provider reported tokens and clearly labels unavailable costs (0.943595ms)
-✔ native clients use the staged preview protocol and explicit confirmation packets (0.984676ms)
+✔ semantic preview covers scene, object, model, component, body and portal edits (7.462283ms)
+✔ preview reports object and shared asset additions, deletions and geometry changes (0.486329ms)
+✔ logic diffs identify new keyed entries once and an unchanged scene is empty (0.579779ms)
+✔ object key order alone does not produce a semantic change (0.299218ms)
+✔ keyed action order changes are visible because priority can affect behavior (0.895193ms)
+✔ preview limits long plans and labels the omitted change count (0.740942ms)
+✔ editor loads the preview before use and rechecks revision and storage conflict after review (1.940391ms)
+✔ browser editor runs headless playtests and stages repair candidates for review (1.524467ms)
+✔ browser Game UI projects are preserved and sent whole to headless playtests (0.75323ms)
+✔ non-UI multi-level browser playtests retain scene-only repair context (1.27322ms)
+✔ provider selection restores its saved model and endpoint profile (1.639009ms)
+✔ OpenAI-compatible API protocol is configurable across browser and native settings (3.973921ms)
+✔ custom OpenAI endpoints require target-specific key consent (3.142584ms)
+✔ named provider profiles can be saved and deleted through settings API (1.017967ms)
+✔ editor surfaces provider reported tokens and clearly labels unavailable costs (0.534262ms)
+✔ native clients use the staged preview protocol and explicit confirmation packets (1.063325ms)
 ℹ tests 16
 ℹ suites 0
 ℹ pass 16
@@ -21,4 +21,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 73.653276
+ℹ duration_ms 107.53844

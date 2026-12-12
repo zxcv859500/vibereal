@@ -1578,7 +1578,12 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
                                        : @"http://127.0.0.1:11434";
         NSString *protocolValue = same ? VRString(_settings[@"apiProtocol"]) : @"";
         if (!protocolValue.length) protocolValue = @"responses";
-        [apiProtocol selectItemWithRepresentedObject:protocolValue];
+        for (NSMenuItem *item in apiProtocol.itemArray) {
+            if ([item.representedObject isEqual:protocolValue]) {
+                [apiProtocol selectItem:item];
+                break;
+            }
+        }
         NSString *savedTrust = same ? VRString(_settings[@"trustedEndpoint"]) : @"";
         trustedEndpoint.stringValue = [savedTrust isEqualToString:endpoint.stringValue] ? savedTrust : @"";
         endpointTrust.state = trustedEndpoint.stringValue.length ? NSControlStateValueOn : NSControlStateValueOff;

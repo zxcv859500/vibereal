@@ -1,0 +1,11 @@
+{"argv": ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3", "-B", "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py"], "cwd": "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy"}
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/Studio.m:1581:22: error: no visible @interface for 'NSPopUpButton' declares the selector 'selectItemWithRepresentedObject:'
+ 1581 |         [apiProtocol selectItemWithRepresentedObject:protocolValue];
+      |          ~~~~~~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1 error generated.
+Traceback (most recent call last):
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py", line 19, in <module>
+    subprocess.run(cmd + ["-c", str(source / name), "-o", str(out)], check=True)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['xcrun', 'clang', '-isysroot', '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-fobjc-arc', '-O2', '-Wno-deprecated-declarations', '-c', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/Studio.m', '-o', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/build/native/desktop-macos/Studio.m-arm64.o']' returned non-zero exit status 1.

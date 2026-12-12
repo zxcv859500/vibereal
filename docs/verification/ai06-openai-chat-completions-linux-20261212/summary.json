@@ -69,39 +69,43 @@
     "internal/studio/settings.go": "4233f054bd3557f91c8ca9c9bfc00502676d20f4148ccfbd1ce00d2694d53001",
     "internal/studio/studio_test.go": "47cd4dd6e4aac23adb53cf6ffa99b95569d079e8963432ab61a83857548c48e6",
     "internal/studio/ai_chat_completions_test.go": "8e7b084453461d17d01b9169741a804cbff81faa596f409ea45ce8981824739f",
-    "native/desktop/macos/Studio.m": "1b5f787a75374a51b55d528af47d4eea11d09fd6b36e1c6157f758e941fab5c8",
+    "native/desktop/macos/Studio.m": "132d56589cde83d45f15ec5ebc18f4de91d719e843d5b047abd58f8fe7949e46",
     "native/desktop/windows/main.cpp": "34562f19baf1c054d500f1b73a460795f90561df121d71bfca0f48254b58cf86",
     "web/editor.js": "d10f28c639ef4334d55bdcb2dfea9c8b2ff4efbd3342e345fda562953a243846",
     "web/index.html": "72651f155a9be533c06f8f9b1b7721cca08b0a55fa048ef487117774f6e29906",
     "web/manual.html": "8b1965d46ccf28aca73132073f448bdb477ddfc2119749e66bf144978a3d4e40",
     "web/native-help.ko.txt": "feb67edfd9d5f146fdad1ba85b5483e8865e00b4921b6657ab9ad1d8d0b044cb",
-    "tests/ai-preview.test.cjs": "0d4683512beca9025153459617a662d5f42a3cab6d84f884d9e934c08fed1288",
+    "tests/ai-preview.test.cjs": "fe5da017e10097f7ff6bd284930c1bd775091c4fe296bcb158265adac101987c",
     "tests/ai_capability_probe_native.py": "c081e3f1de36aa64442b35750d63d2a0d1d68be145ba9fbc8b9f849c9f8fb4f9",
     "tests/ai_context_scope_native.py": "e993c9926e25eba57604a25df2a83f9870a9bb34045e16fb24cdda3c52cf951c"
   },
   "logSha256": {
     "logs/ai-capability-native-source.log": "ba14d9a2f060c454eafb759926a6e509b17d970a63b3804f73dc2e5ee40e0ddb",
     "logs/ai-context-native-source.log": "4145f0b4c23ff1310788b14b313c4936cbd3423380daa9cbcb64fc8096106ad6",
+    "logs/ci-build-failure-48918577904.json": "6d0a58446695dbb20d18706af4697cd219915ebe7b8c81ad2db1f2aff75911aa",
+    "logs/ci-macos-package-error-48918577904.log": "48ac9211893952b4fcd9ac22c875ff9bf6e9ba0d2f165ebb1a417104c2f14e3e",
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/go-race-targeted.log": "f45a5f14e4521bd85670292dad087a81af31a1afc7a7da6ee875f5d841fe3984",
     "logs/go-targeted.log": "a1ca7e554a49e7507ba6596f42dcd954086162225747c8ac63d50c8b3f34be98",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/node-all.log": "3846861178dfc4ad9d597febb5c00d7b69002770d4db3f055a60ecdc2a4fd615",
+    "logs/node-all.log": "541c96c0d40b334b0a2d1b1df4d9df0a4aab8d169f2fe64c138ec53c63846686",
     "logs/node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/node-targeted.log": "868302137bd0b0a8efcacad3f11de04d03868d8263f946b247f58a9ca32fb178"
+    "logs/node-targeted.log": "fd95aa72ea9907b00568c7d270bf0a4ca17460a3fa04754348d3b02b296cd8dc"
   },
   "limits": [
-    "macOS AppKit build/GUI acceptance not run on Linux",
-    "Windows Win32 build/GUI acceptance not run on Linux",
-    "Live OpenAI-compatible endpoint, credentials, billing, and model-specific behavior not tested",
-    "GPU/device/package acceptance not tested"
+    "The macOS package build failed on the older PR head due to the selector issue recorded above; the fix in the current worktree has not yet been checked by that runner.",
+    "macOS AppKit GUI acceptance not run locally on Linux.",
+    "Windows Win32 build/GUI acceptance not run locally on Linux; the Windows workflow job was skipped.",
+    "Live OpenAI-compatible endpoint, credentials, billing, and model-specific behavior not tested.",
+    "GPU/device/package acceptance not tested beyond the recorded CI package compile attempt."
   ],
   "verificationNotes": [
-    "The first Chat Completions fixture assertion compared the decoded JSON message to an escaped JSON serialization; the assertion was corrected to compare the logical message string, then the targeted Go tests and race tests passed.",
-    "The first native source guard expected identical Game UI guidance in both platforms, but the merged Windows UI uses platform wording. The guard now checks the current platform-specific wording and both native source guards pass.",
-    "Legacy macOS settings can omit apiProtocol. The settings popup now selects Responses API as the legacy default and has a source regression assertion.",
-    "Independent review R1 found that a refusal response with usage lost the probe usage summary. The Chat Completions probe now snapshots usage before returning the error, and a route-level refusal+usage regression test passes."
+    "The first Chat Completions fixture assertion compared the decoded JSON message to an escaped JSON serialization; the assertion was corrected to compare the logical message string, then targeted Go and race tests passed.",
+    "The first native source guard expected identical Game UI guidance on both platforms; it now checks each platform's current wording.",
+    "Legacy macOS settings can omit apiProtocol. The settings popup selects Responses API by default.",
+    "Independent review R1 found that a refusal response with usage lost the probe usage summary. The probe now snapshots usage before returning the error; an authenticated route-level refusal+usage regression test passes.",
+    "The automatically triggered macOS QA run for head fddd681126b2a1d988a4fa1d60a2f58ee8773ca8 failed to compile a nonexistent NSPopUpButton selector. The source now iterates itemArray and selects the matching NSMenuItem; that exact platform build has not yet been observed on the updated head."
   ],
   "implementedCommit": "a811c1f6e2e956cf6736671010692aad2100b902",
   "pullRequest": {
@@ -114,7 +118,26 @@
       "head": "90a2bd036617f8abdd624e6c66827d526a1fee0e",
       "finding": "Chat Completions capability-probe refusal returned nil usage even though the provider response included token counts.",
       "resolution": "Return usage.snapshot() from the refusal error branch and cover the authenticated capability-probe route with a refusal+usage fixture.",
-      "status": "fixed; independent re-review pending"
+      "status": "finding fixed and locally reverified; independent re-review pending"
     }
-  ]
+  ],
+  "workflowEvidence": {
+    "runId": 48918577904,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48918577904",
+    "head": "fddd681126b2a1d988a4fa1d60a2f58ee8773ca8",
+    "event": "pull_request (automatically triggered by push; not manually started or rerun)",
+    "conclusion": "failure",
+    "failedJob": "Build current native package and verify Mac CPU paths",
+    "failedStep": "Build genuine helpers, templates and editors in an isolated copy / package-release",
+    "error": "native/desktop/macos/Studio.m:1581 used selectItemWithRepresentedObject:, which the macOS SDK does not declare for NSPopUpButton.",
+    "followupJobs": "Windows and Linux jobs were skipped after package preparation failed.",
+    "artifactId": 16592655609,
+    "artifactDigest": "sha256:3499206c6b87290f2c8a8b540bb3a7df1629ddd69974f0d2f06cd19cbd5c00c6",
+    "artifactUrl": "https://github.com/zxcv859500/vibereal/actions/runs/48918577904/artifacts/16592655609",
+    "retainedLogs": [
+      "logs/ci-macos-package-error-48918577904.log",
+      "logs/ci-build-failure-48918577904.json"
+    ],
+    "fix": "Iterate apiProtocol.itemArray and use selectItem: for the matching representedObject. This platform fix is in the local worktree and awaits a pushed head and automatic result."
+  }
 }

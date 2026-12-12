@@ -164,6 +164,8 @@ test('OpenAI-compatible API protocol is configurable across browser and native s
   assert.match(mac, /@"chat_completions"/);
   assert.match(mac, /@"apiProtocol" : apiProtocol\.selectedItem\.representedObject/);
   assert.match(mac, /if \(!savedAPIProtocol\.length\) savedAPIProtocol = @"responses";/);
+  assert.match(mac, /for \(NSMenuItem \*item in apiProtocol\.itemArray\)/);
+  assert.doesNotMatch(mac, /selectItemWithRepresentedObject:/);
   assert.match(windows, /"apiProtocol", L"OpenAI 호환 API"/);
   assert.match(windows, /\{"apiProtocol", value\("apiProtocol"\)\}/);
   assert.match(settings, /APIProtocol\s+string `json:"apiProtocol,omitempty"`/);
