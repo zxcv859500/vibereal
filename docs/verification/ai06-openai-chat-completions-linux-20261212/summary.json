@@ -141,6 +141,12 @@
       "finding": "Evidence summary labeled b486788 as latest PR head even though the docs-only PR head was b9a41ba; it also omitted the pending run for that actual head.",
       "resolution": "Separate current PR snapshot/head and run from the latest code-reviewed head and prior code-head run.",
       "status": "correction included in this docs/evidence update; independent re-review pending"
+    },
+    {
+      "reviewedHead": "6fde84c7de054526dadc07a63e2e81c032343174",
+      "finding": "The two progress documents attributed failed run #48918577904 to code head b486788, while GitHub associates it with prior head fddd681; b486788 is the head for run #48919308257.",
+      "resolution": "Attribute run #48918577904 to fddd681 and keep b486788 associated with the fix and run #48919308257.",
+      "status": "corrected; final independent re-review pending"
     }
   ],
   "workflowEvidence": {
