@@ -1,6 +1,6 @@
 {
   "feature": "RUN-02 interactive priority and bounded engine-job queue",
-  "verified_at_utc": "2026-12-13T11:10:41Z",
+  "verified_at_utc": "2026-12-13T11:18:20Z",
   "environment": {
     "os": "Cloud Linux",
     "execution": "repository root at /workspace/vibereal",
@@ -72,10 +72,30 @@
     "TestNativeReleaseAllTargetsSettingsAndPayload"
   ],
   "github": {
-    "pull_request": null,
+    "pull_request": {
+      "number": 256,
+      "url": "https://github.com/zxcv859500/vibereal/pull/256",
+      "state": "open",
+      "base_sha": "e4931056f77309a99ee51e0269719603ef17096e",
+      "initial_pushed_head_sha": "f02bf3a255224b0ad68c6328a09e0626cda6c131"
+    },
     "workflow_runs": [],
     "combined_status_contexts": [],
-    "reviews": []
+    "reviews": [],
+    "formal_review_submissions": [],
+    "inline_review_threads": [],
+    "top_level_conversation_comments": [],
+    "head_observations": [
+      {
+        "head_sha": "f02bf3a255224b0ad68c6328a09e0626cda6c131",
+        "observed_at_utc": "2026-12-13T11:18:20Z",
+        "pull_request_workflow_runs": [],
+        "combined_status_contexts": [],
+        "formal_review_submissions": 0,
+        "inline_review_threads": 0,
+        "top_level_conversation_comments": 0
+      }
+    ]
   },
   "review_rounds": [],
   "source_sha256": {
@@ -83,8 +103,8 @@
     "internal/studio/jobs_test.go": "dc7a39c3a3b5553a124e494d0f106c3c7502b852c186b3a255c294e02c38f6e3",
     "internal/studio/desktop_runtime.go": "58eab7eba0f76f6e8f31cdb3661ea24fa4cd1672ca1e883e37f7fd327d551e69",
     "internal/studio/game_ui_projection.go": "25bb0e0ba8065ce0666f928589d8bdc9fd2b464ece772683b15c6287b62e8215",
-    "docs/REMAINING-WORK.ko.md": "7e194a5616c983c88bc0eb23f7faca0d0f1ca555b4c332f0b7a9ce1e65369ff8",
-    "docs/ROADMAP.ko.md": "9c1aecb66f6efd6b3709d79ffe22e5415717a28e750d4a2484b73aab3c2d2822",
+    "docs/REMAINING-WORK.ko.md": "febc0a6dc60588c73c0f9c318f89010673b55d478d539bf9eed5d31eb2233596",
+    "docs/ROADMAP.ko.md": "4b487282a6337edb593f9fe498cb4167a91421cc23c10cbbfa10fac89dd52aac",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/summary.json": "3170b1a242bae578811d26a849e7e482471a1288ee32473a3a9d71d04e4c236b"
   },
   "evidence_sha256": {
@@ -103,5 +123,10 @@
       "log": "logs/go-studio.log",
       "note": "An earlier unfiltered full-package run, before HTTP request-body pre-admission was added. Its failures are recorded as base failures; the final broad package run excludes exactly those baseline-confirmed test names."
     }
-  ]
+  ],
+  "git": {
+    "base_commit": "e4931056f77309a99ee51e0269719603ef17096e",
+    "feature_branch": "feature/run02-priority-engine-job-queue-20261213",
+    "implementation_commit": "f02bf3a255224b0ad68c6328a09e0626cda6c131"
+  }
 }
