@@ -62,12 +62,12 @@
     "sourceSha256Manifest": "logs/source.sha256",
     "logSha256": {
       "logs/browser.log": "b102206dd9854ad853ffd853de679170e5abf13644fbe0ca3afada6ebc89e8b7",
-      "logs/diff.log": "1f5cd697735fa644861eb50a891f15398612e5b85bd3ce43c22bd6d105dba103",
+      "logs/diff.log": "bddb48559bdae6406a4ab34c69783ec76705e9dd7fdd920cd6508b36d88f0d48",
       "logs/environment.log": "ea382e72c9dae6446e97f83c37670dc9216b15d9fb65b3c635b092e504735438",
       "logs/npm-ci.log": "c21e482863db12492de1b41ad5fb49d61890a79c74b582ba8b6f6e695cdbceb2",
-      "logs/npm-dependency.log": "829fa2e6274f4e830d4f7e890f447865861f4382e922b956db7dd475a1325450",
+      "logs/npm-dependency.log": "08532da960e9a48ae05ed6a2bc26104e13d8f0459a4a1a7ab624aca8d2e9dee2",
       "logs/race.log": "4dd0c95095f181fe68e310c76f9a01ade02fcef7814f9fec3fae814250ea2e56",
-      "logs/source.sha256": "51e6d94815ac881925dc461e26885ba04ca4cf1d3bc12456c12ef3e9bc382020",
+      "logs/source.sha256": "72dcf6279958185b324658eba7cdb96ab7a0ea2f963f1e5b97f6bbd6adf83451",
       "logs/syntax.log": "0e8875fef7bb769e1d40f0bde6f1928c6bc5d93d5600a455659eda1527ce30cb",
       "logs/target.log": "6cd16bfc02229ec6a18f1b9b58217dc51ff715deab3e7ed91422ef49c958c1d3",
       "logs/vet.log": "91465840e011faf391bbdae440264a17465600ecd7f555b584162494260622dd"
@@ -95,7 +95,47 @@
   "github": {
     "manuallyStartedOrRetriedActions": false,
     "localResultsPublishedAsStatusChecks": false,
-    "pullRequest": null
+    "automaticallyTriggeredOnPRCreation": true,
+    "pullRequest": {
+      "number": 258,
+      "url": "https://github.com/zxcv859500/vibereal/pull/258",
+      "state": "open",
+      "bodyStatusNote": "PR creation triggered Actions automatically; no workflow was manually started or rerun and no local result was published as a GitHub check."
+    },
+    "headSnapshots": [
+      {
+        "capturedAt": "2026-12-13T13:18:05Z",
+        "headSha": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
+        "pullRequestWorkflowRuns": [
+          {
+            "id": 49113923212,
+            "runNumber": 302,
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "topLevelComments": 2
+      }
+    ],
+    "reviewRounds": [
+      {
+        "kind": "code",
+        "round": 1,
+        "reviewedHead": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
+        "actionableFindings": 0,
+        "conversationCommentId": 7672989481
+      },
+      {
+        "kind": "plan-and-evidence",
+        "round": 1,
+        "reviewedHead": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
+        "actionableFindings": 3,
+        "conversationCommentId": 7672990608
+      }
+    ]
   },
-  "status": "Implementation and quota-free Linux verification complete; pull request and independent review pending."
+  "status": "R1 findings are addressed locally; the full staged PR diff check passes. Commit/push and R2 independent reviews are pending."
 }

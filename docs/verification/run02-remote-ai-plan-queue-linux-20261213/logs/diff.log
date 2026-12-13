@@ -1,1 +1,3 @@
-PASS: git diff --check
+command: git diff --cached --check origin/main
+exit: 0
+result: PASS; no whitespace diagnostics
