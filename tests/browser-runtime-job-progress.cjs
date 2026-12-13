@@ -28,6 +28,7 @@ async function run() {
     const requestIDs = [];
     const statusCounts = new Map();
     let operation = 'plan';
+    let exportPollDuringBody = false;
     let queuedShown, runningShown, queuedShownResolve, runningShownResolve;
     const resetProgress = () => {
       queuedShown = new Promise(resolve => { queuedShownResolve = resolve; });
@@ -47,10 +48,16 @@ async function run() {
           ? document.querySelector('#chat-log .message.assistant:last-child .message-body')
           : document.querySelector('#toast');
         const text = target?.textContent || '';
-        if (phase === 'queued') return kind === 'remote-plan' ? text.includes('AI 작업 대기 중') : text.includes('엔진 작업 대기 중');
+        if (phase === 'queued') return kind === 'remote-plan' ? text.includes('AI 작업 대기 중')
+          : kind === 'export' ? text.includes('내보내기 작업 대기 중') : text.includes('엔진 작업 대기 중');
         if (kind === 'remote-plan') return text.includes('AI 제공자에게 변경안을 요청하고 있습니다');
+        if (kind === 'export') return text.includes('게임 HTML을 준비하고 있습니다');
         return kind === 'plan' ? text.includes('엔진 실행 1/1') : /OBJ 메시를 변환하고 있습니다.*엔진 실행 1\/1/.test(text);
       },{kind:operation,phase:status.phase});
+      if (operation === 'export' && count > 0) {
+        const bodyFinished = await page.evaluate(() => window.__exportBodyFinished);
+        if (!bodyFinished) exportPollDuringBody = true;
+      }
       if (status.phase === 'queued') {
         queuedShownResolve();
       } else {
@@ -116,9 +123,43 @@ async function run() {
     await page.locator('#ai-preview-dialog button[value="apply"]').click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
 
-    assert(statusCounts.size === 3 && [...statusCounts.values()].every(count => count >= 2), 'local plan, remote plan, and OBJ import each reported queued and running status');
+    operation = 'export';
+    resetProgress();
+    await page.evaluate(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.__exportBodyFinished = false;
+      window.fetch = (input,init={}) => {
+        if (input === '/api/export') {
+          window.__exportJobId = init.headers?.['X-Vibe-Job-ID'] || '';
+          return Promise.resolve(new Response(new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('<!doctype html><title>fixture game</title>'));
+              window.setTimeout(() => {
+                window.__exportBodyFinished = true;
+                controller.close();
+              },1200);
+            }
+          }),{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}}));
+        }
+        return originalFetch(input,init);
+      };
+    });
+    const downloadEvent = page.waitForEvent('download');
+    await page.locator('#export').click();
+    await page.waitForFunction(() => Boolean(window.__exportJobId) && !window.__exportBodyFinished);
+    const exportID = await page.evaluate(() => window.__exportJobId);
+    assert.match(exportID, /^[A-Za-z0-9_-]{1,64}$/);
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.__exportBodyFinished),false);
+    assert((statusCounts.get(exportID)||0)>=2,'status polling continues while the HTML response body is still downloading');
+    assert(exportPollDuringBody,'a running status was observed during response body consumption');
+    const download = await downloadEvent;
+    assert.match(download.suggestedFilename(), /\.html$/);
+    await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.'));
+
+    assert(statusCounts.size === 4 && [...statusCounts.values()].every(count => count >= 2), 'local and remote plans, OBJ import, and HTML export each reported queued/running status');
     assert.deepEqual(errors, []);
-    console.log('PASS local and remote AI plans plus OBJ import report queued/running phases; completed plans switch to review status');
+    console.log('PASS local and remote AI plans plus OBJ import report queued/running; HTML export keeps status through a delayed response body and downloads HTML');
   } finally {
     await browser.close();
   }

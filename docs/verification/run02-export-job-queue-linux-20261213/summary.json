@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio HTML export bounded queue and status",
+  "date": "2026-12-13",
+  "capturedAt": "2026-12-13T14:14:45Z",
+  "baseCommit": "53577bf193cb480ba69524b51f8fe95470bc320a",
+  "scope": {
+    "userFlow": [
+      "Browser Studio HTML export requests join the existing bounded tracked job queue.",
+      "The export toast reports the queued position and active HTML generation phase, and keeps polling until the complete HTML response blob is consumed.",
+      "A full queue returns HTTP 429 with Retry-After: 1 before reading the request body.",
+      "Cancelling a queued request removes its tracked status and releases queue accounting.",
+      "The export route accepts projects up to 32 MiB when it can obtain a slot immediately. When it must wait, normal queued-byte accounting reserves Content-Length plus 256 bytes against a 16 MiB budget; requests at or above 16 MiB and unknown-length requests reserving the 32 MiB maximum are rejected with retryable 429 before body read while another job occupies the slot."
+    ],
+    "queueBudget": "The route keeps the 32 MiB HTML project input ceiling, but normal waiting work is bounded to 16 MiB including 256 bytes of request accounting overhead. A busy slot therefore cannot queue 16 MiB or larger known-length exports or unknown-length exports that reserve the maximum; these return Retry-After: 1 and can be retried when capacity is available. Larger project exports continue to work when a slot is free.",
+    "resultHandling": "The response remains a downloadable self-contained HTML blob; job polling stays active until response.blob() finishes, and a disconnected request is checked before export and before the response is written."
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^(TestExportRoute.*|TestGameReleaseHTML.*|TestHTML.*|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestPlanRoutePublishesTrackedQueueStatusBeforeBodyReadAndCleansUp|TestEngineJobQueue.*)$' -count=1",
+      "result": "PASS",
+      "log": "logs/target.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestExportRoute.*|TestGameReleaseHTML.*|TestHTML.*|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestPlanRoutePublishesTrackedQueueStatusBeforeBodyReadAndCleansUp|TestEngineJobQueue.*)$' -count=1",
+      "result": "PASS",
+      "log": "logs/race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS; no diagnostics",
+      "log": "logs/vet.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-runtime-job-progress.cjs",
+      "result": "PASS; both JavaScript files parse",
+      "log": "logs/syntax.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-run02-export-queue-data/instance.json VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser:runtime-jobs",
+      "result": "PASS; local/remote plans and OBJ import preserve progress; HTML export polling remains active through a 1.2 s delayed response body and the browser downloads the .html file.",
+      "runtime": "Cloud Linux Studio server, Chromium 156, Playwright 1.65.2. Remote provider and export responses are intercepted; the fixture key is not sent to the server or a provider.",
+      "log": "logs/browser.log"
+    },
+    {
+      "command": "git diff --check origin/main",
+      "result": "PASS",
+      "log": "logs/diff.log"
+    },
+    {
+      "command": "npm ls playwright --depth=0",
+      "result": "PASS; playwright@1.65.2",
+      "log": "logs/environment.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "chromium": "156.0.8078.79",
+    "playwright": "1.65.2"
+  },
+  "sourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/export_jobs_test.go",
+    "internal/studio/jobs.go",
+    "internal/studio/server.go",
+    "tests/browser-runtime-job-progress.cjs",
+    "web/editor.js",
+    "web/index.html",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha256",
+  "sourceSha256ManifestDigest": "1268518aafb8d04f56297383c6ce479918c7e06d23f85ca56eefca19a5fd080d",
+  "logSha256": {
+    "logs/browser.log": "9a09a813159bda4ea6255b4288c9937032ff7ee4787b97d2bf30b1f7b183e00f",
+    "logs/diff.log": "ccb18751d206f689fcca255e9573e48e24c5b1faf47140fb8b14256666e28cad",
+    "logs/environment.log": "f1dbfac0a4a203fcb03ad694f32cf15936b35db3d846f6f2e2a18fdcdefea757",
+    "logs/race.log": "da754cf2b9591083cbde9959962efe37e08e376ebb975a0b507b2f30d8ee8e33",
+    "logs/source.sha256": "1268518aafb8d04f56297383c6ce479918c7e06d23f85ca56eefca19a5fd080d",
+    "logs/syntax.log": "58d05f3040b2c5474ae1f4e2881c690052d70dd6104a65229f03c10b22ec9206",
+    "logs/target.log": "b85ee34c2fc7e52c3bb6176e1b85eac6127a6d4a4e68645ed3e2fb8c4ad4b68d",
+    "logs/vet.log": "6f1f5e7e2c6bbed7123a4a91dedf59601615fcedb7f28b45aba9b2f24412b4bd"
+  },
+  "limitations": [
+    "This slice covers Browser Studio HTML export over POST /api/export; native desktop export flow was not changed.",
+    "No full internal/studio regression suite was run; focused export/queue normal and race tests, vet, browser flow, and relevant HTML export tests passed.",
+    "The browser test uses intercepted/mock responses. It does not exercise a real provider, macOS/Windows GUI, GPU/device, packaging/signing, or native export.",
+    "The existing queue reports queued/running phase and position, not child percentage or export substeps.",
+    "Queue reservation measures queued request budgets; aggregate active-process memory accounting is still broader RUN-02 work.",
+    "The 32 MiB route limit does not mean a project of that size can wait in the normal queue: normal queued-byte capacity is 16 MiB including 256 bytes of overhead. A busy-slot 16 MiB, maximum-size or unknown-length export receives retryable HTTP 429 before its body is read; a free slot can still export a large project."
+  ],
+  "github": {
+    "pullRequestAtVerification": "PR #259 was open at original head 511ed474cab459f56b7ea22bbccc8dfd9f622073; automatic pull_request run #303 completed/failure at the macOS package-release step, combined status contexts 0, formal reviews 0, inline threads 0, and two R1 top-level comments were present.",
+    "observedAt": "2026-12-13T14:11:45Z",
+    "workflowRun": {
+      "id": 49118492114,
+      "runNumber": 303,
+      "headSha": "511ed474cab459f56b7ea22bbccc8dfd9f622073",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": {
+        "documentation guard": "success",
+        "macOS package-release": "failure",
+        "macOS CPU acceptance": "skipped",
+        "Windows x64 checks": "skipped",
+        "Linux full regression": "skipped"
+      },
+      "artifactId": 16678705351,
+      "artifactSha256": "9b9aee539cbf03125d3f93ce6e900e80ca2a0d5062e2ab2cf9ec50ddc279acb6"
+    },
+    "r1ConversationComments": [
+      "https://github.com/zxcv859500/vibereal/pull/259#issuecomment-7673698951",
+      "https://github.com/zxcv859500/vibereal/pull/259#issuecomment-7673700146"
+    ],
+    "actionsManuallyStartedOrRetried": false,
+    "localResultsPublishedAsStatusChecks": false
+  }
+}

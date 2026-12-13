@@ -1,0 +1,6 @@
+capturedAt=2026-12-13T14:14:15Z
+go version go1.26.11 linux/amd64
+v24.22.3
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+vibereal-studio-dev-tests@0.0.0 /workspace/vibereal
+└── playwright@1.65.2

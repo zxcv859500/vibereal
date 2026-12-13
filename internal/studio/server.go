@@ -332,25 +332,7 @@ func (a *studio) routes() http.Handler {
 		}
 		reply(w, 200, map[string]any{"saved": true, "revision": next.Revision})
 	})
-	mux.HandleFunc("POST /api/export", func(w http.ResponseWriter, r *http.Request) {
-		var raw json.RawMessage
-		if !readSizedBody(w, r, &raw, maxGameFileBytes) {
-			return
-		}
-		p, err := parseProject(raw)
-		if err != nil {
-			failure(w, 400, err)
-			return
-		}
-		game, err := a.exportGame(p)
-		if err != nil {
-			failure(w, 500, errors.New("게임 리소스를 읽지 못했습니다."))
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename="game.html"`)
-		_, _ = w.Write([]byte(game))
-	})
+	mux.HandleFunc("POST /api/export", a.exportRoute)
 	mux.HandleFunc("GET /api/session", a.session)
 	mux.HandleFunc("GET /api/identity", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]string{"app": "vibereal-studio"})
