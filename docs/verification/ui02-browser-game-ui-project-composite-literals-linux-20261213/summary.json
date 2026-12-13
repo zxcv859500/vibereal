@@ -6,7 +6,9 @@
   "environment": {
     "platform": "Cloud Linux",
     "browser": "Chromium /usr/bin/chromium",
-    "cache": "shared /dev/shm/vibereal-shared-gocache"
+    "cache": "shared /dev/shm/vibereal-shared-gocache",
+    "testAppCommand": "go run . --serve --data-dir /dev/shm/vibereal-ui02-composite-literal-instance-r2 --port 0",
+    "testAppInstanceFile": "/dev/shm/vibereal-ui02-composite-literal-instance-r2/instance.json"
   },
   "implementation": [
     "Browser Studio recursively authors array, map, and record literal arguments and validates the full value against its descriptor.",
@@ -31,7 +33,7 @@
       "log": "studio-vet.log"
     },
     {
-      "command": "VIBEREAL_INSTANCE=... CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-composite-literal-instance-r2/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
       "result": "PASS",
       "log": "browser-authoring.log"
     },
@@ -48,8 +50,8 @@
   ],
   "sourceSha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "29ec487845c779835f8fcdfc3524487d9b1dfa9a588583723b396e49307add40",
-    "docs/REMAINING-WORK.ko.md": "08243d6902bd3367b7a3a5ff4b8928106038b29e0f025270c91536d1088b6217",
-    "docs/ROADMAP.ko.md": "713ab3274af1e199c0fcae3d5223410f0e1276d3cd97f33663f85727b307803e",
+    "docs/REMAINING-WORK.ko.md": "af93332bb145047f9a14319d626aa5e8ed95c8c91ab2b0566c6be89d8baed2df",
+    "docs/ROADMAP.ko.md": "36014dd79c43beb30c20d24a0bbff2e911ab893251ea6abb4dd29b5fa4b0b9d2",
     "internal/studio/export_release_html_test.go": "0a0e9dd12a9a321b15c02e206dcd11b4e7fb260941d509aafe3c46ffb9fc1422",
     "internal/studio/functions.go": "9f4428f044817ff6eb738673acc9d35962b998c884d61d069c49a30be032b724",
     "internal/studio/game_ui_actions.go": "9a05cbf0bf4c318032a136a8a9e6f1df82acca8bdc4c7852964ec027d3e743a3",
@@ -71,7 +73,7 @@
       "state": "open",
       "baseCommit": "f9b33e827968cf77de9f21b6c2f50c0b30e5d4fd",
       "headBranch": "codex/ui02-browser-game-ui-composite-expression-arguments-20261213",
-      "headSha": "c0974f1fa21a3fab70cb9a4815c8de2a1dc40109"
+      "sourceCommit": "c0974f1fa21a3fab70cb9a4815c8de2a1dc40109"
     }
   },
   "acceptanceOpen": [
@@ -80,9 +82,9 @@
   ],
   "platformLimit": "Only Cloud Linux and Chromium were exercised. No native Mac/Windows acceptance is claimed.",
   "nextEligibleUiWork": "Descriptor-typed composite operator results; event operands stay excluded without an explicit event context.",
-  "verifiedAt": "2026-12-13T05:44:31Z",
+  "verifiedAt": "2026-12-13T05:51:14Z",
   "evidenceSha256": {
-    "browser-authoring.log": "fde72ee216fea91579f4a19e3dc0db5cc169665135f1749b51a1821943b9361d",
+    "browser-authoring.log": "c1407a09bca99bfaa8c4e047b767c8d0012b41c0499efa6f0a95b684beca76ff",
     "browser-exported-html.log": "c9350c64dd76befd1f644e86c597ec02bb2429319d481700cc2255cbb1d5937f",
     "node-targeted.log": "a34453fe88f600046fefd3a6413477b0d9811b5a0ee8a7d6d4b9e759692abe36",
     "static-checks.log": "e596ab004c6654e9a65f8b247aebc3009dc391080087c0ae88b6d088bd929627",

@@ -1,3 +1,5 @@
+# App server: go run . --serve --data-dir /dev/shm/vibereal-ui02-composite-literal-instance-r2 --port 0
+# Invocation: VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-composite-literal-instance-r2/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring
 
 > vibereal-studio-dev-tests@0.0.0 test:browser:game-ui-authoring
 > node tests/browser-game-ui-authoring.cjs
