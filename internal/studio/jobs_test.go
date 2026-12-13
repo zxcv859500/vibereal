@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"strings"
@@ -51,6 +52,276 @@ func TestJobOutputOverflowAndCancellationReapChild(t *testing.T) {
 		})
 	}
 }
+
+func TestEngineJobQueuePrioritizesUrgentWorkAndKeepsFIFOWithinPriority(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	var group jobGroup
+	type outcome struct {
+		name    string
+		release func()
+		err     error
+	}
+	started := make(chan outcome, 3)
+	enqueue := func(name string, priority int) {
+		go func() {
+			release, err := group.acquire(t.Context(), slots, priority, 100)
+			started <- outcome{name: name, release: release, err: err}
+		}()
+	}
+	waitQueued := func(want int) {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for {
+			group.mu.Lock()
+			got := len(group.queue)
+			group.mu.Unlock()
+			if got == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("queued jobs = %d, want %d", got, want)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	for index, job := range []struct {
+		name     string
+		priority int
+	}{{"background-1", engineJobPriorityNormal}, {"background-2", engineJobPriorityNormal}, {"preview", engineJobPriorityUrgent}} {
+		enqueue(job.name, job.priority)
+		waitQueued(index + 1)
+	}
+	group.releaseSlot(slots)()
+	for _, want := range []string{"preview", "background-1", "background-2"} {
+		select {
+		case got := <-started:
+			if got.err != nil || got.name != want || got.release == nil {
+				t.Fatalf("next admitted job = %+v, want %q", got, want)
+			}
+			got.release()
+		case <-time.After(time.Second):
+			t.Fatalf("timed out waiting for %q", want)
+		}
+	}
+	if len(slots) != 0 {
+		t.Fatalf("slot token leaked: %d tokens remain", len(slots))
+	}
+}
+
+func TestEngineJobQueueBoundsWaitingMemoryAndRemovesCanceledWork(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	var group jobGroup
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		_, err := group.acquire(ctx, slots, engineJobPriorityUrgent, maxQueuedEngineJobBytes)
+		done <- err
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		group.mu.Lock()
+		queued := len(group.queue)
+		group.mu.Unlock()
+		if queued == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("job was not queued")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if _, err := group.acquire(t.Context(), slots, engineJobPriorityNormal, 1); !errors.Is(err, errEngineJobQueueFull) {
+		t.Fatalf("over-budget job admission = %v", err)
+	}
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled queue wait = %v", err)
+	}
+	group.mu.Lock()
+	queued, bytes := len(group.queue), group.queuedBytes
+	group.mu.Unlock()
+	if queued != 0 || bytes != 0 {
+		t.Fatalf("cancelled job retained queue budget: jobs=%d bytes=%d", queued, bytes)
+	}
+	group.releaseSlot(slots)()
+	if len(slots) != 0 {
+		t.Fatal("slot token leaked after queue cancellation")
+	}
+}
+
+func TestEngineJobQueueReservesCountAndMemoryForUrgentWork(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	var group jobGroup
+	type waiting struct {
+		cancel context.CancelFunc
+		done   <-chan error
+	}
+	start := func(priority, size int) waiting {
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan error, 1)
+		go func() {
+			_, err := group.acquire(ctx, slots, priority, size)
+			done <- err
+		}()
+		return waiting{cancel: cancel, done: done}
+	}
+	waitQueued := func(want int) {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for {
+			group.mu.Lock()
+			got := len(group.queue)
+			group.mu.Unlock()
+			if got == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("queued jobs = %d, want %d", got, want)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	var normal []waiting
+	for i := 0; i < maxQueuedNormalJobs; i++ {
+		normal = append(normal, start(engineJobPriorityNormal, 1))
+		waitQueued(i + 1)
+	}
+	if _, err := group.acquire(t.Context(), slots, engineJobPriorityNormal, 1); !errors.Is(err, errEngineJobQueueFull) {
+		t.Fatalf("normal job consumed reserved queue slot: %v", err)
+	}
+	urgent := start(engineJobPriorityUrgent, 14<<20)
+	waitQueued(maxQueuedEngineJobs)
+	for _, job := range normal {
+		job.cancel()
+	}
+	urgent.cancel()
+	for _, job := range append(normal, urgent) {
+		if err := <-job.done; !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancelled job wait = %v", err)
+		}
+	}
+	group.releaseSlot(slots)()
+	group.mu.Lock()
+	queued, bytes, normalCount, normalBytes := len(group.queue), group.queuedBytes, group.normalJobs, group.normalBytes
+	group.mu.Unlock()
+	if queued != 0 || bytes != 0 || normalCount != 0 || normalBytes != 0 {
+		t.Fatalf("queue budget leaked: jobs=%d bytes=%d normalJobs=%d normalBytes=%d", queued, bytes, normalCount, normalBytes)
+	}
+}
+
+func TestEngineJobQueuePreventsNormalWorkStarvation(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	var group jobGroup
+	type outcome struct {
+		name    string
+		release func()
+		err     error
+	}
+	started := make(chan outcome, maxUrgentJobBurst+2)
+	enqueue := func(name string, priority int) {
+		go func() {
+			release, err := group.acquire(t.Context(), slots, priority, 1)
+			started <- outcome{name: name, release: release, err: err}
+		}()
+	}
+	waitQueued := func(want int) {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for {
+			group.mu.Lock()
+			got := len(group.queue)
+			group.mu.Unlock()
+			if got == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("queued jobs = %d, want %d", got, want)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	jobs := []struct {
+		name     string
+		priority int
+	}{{"normal", engineJobPriorityNormal}}
+	for i := 0; i < maxUrgentJobBurst+1; i++ {
+		jobs = append(jobs, struct {
+			name     string
+			priority int
+		}{name: "urgent", priority: engineJobPriorityUrgent})
+	}
+	for index, job := range jobs {
+		enqueue(job.name, job.priority)
+		waitQueued(index + 1)
+	}
+	group.releaseSlot(slots)()
+	want := []string{"urgent", "urgent", "urgent", "normal", "urgent"}
+	for _, name := range want {
+		got := <-started
+		if got.err != nil || got.name != name || got.release == nil {
+			t.Fatalf("next admitted job = %+v, want %q", got, name)
+		}
+		got.release()
+	}
+}
+
+func TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	app := &studio{jobSlots: slots}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		_, err := app.jobs.acquire(ctx, slots, engineJobPriorityUrgent, maxQueuedEngineJobBytes)
+		done <- err
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		app.jobs.mu.Lock()
+		queued := len(app.jobs.queue)
+		app.jobs.mu.Unlock()
+		if queued == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("job was not queued")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	body := &observedJobRequestBody{reader: strings.NewReader(`{"kind":"obj"}`)}
+	request := httptest.NewRequest("POST", "/api/runtime/job", strings.NewReader(`{"kind":"obj"}`))
+	request.Body = body
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.jobRoute(response, request)
+	if response.Code != 429 || response.Header().Get("Retry-After") != "1" {
+		t.Fatalf("full queue response = %d Retry-After=%q body=%s", response.Code, response.Header().Get("Retry-After"), response.Body.String())
+	}
+	if body.reads != 0 {
+		t.Fatal("rejected request body was read before queue admission")
+	}
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled queued job = %v", err)
+	}
+	app.jobs.releaseSlot(slots)()
+}
+
+type observedJobRequestBody struct {
+	reader io.Reader
+	reads  int
+}
+
+func (b *observedJobRequestBody) Read(p []byte) (int, error) {
+	b.reads++
+	return b.reader.Read(p)
+}
+
+func (*observedJobRequestBody) Close() error { return nil }
 
 func TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission(t *testing.T) {
 	a := &studio{jobSlots: make(chan struct{}, 1)}

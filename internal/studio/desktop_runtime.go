@@ -179,7 +179,7 @@ func (d *desktop) prepareRuntime(scene, library json.RawMessage, compiled ...*co
 	request := fields{"kind": "runtimeMesh", "scene": visit.meshScene, "projectFunctions": json.RawMessage(library), "prototypes": prototypes}
 	go func() {
 		var result runtimeMeshResult
-		err := d.app.job(ctx, request, &result)
+		err := d.app.jobWithPriority(ctx, request, &result, engineJobPriorityUrgent)
 		if ctx.Err() == nil {
 			d.post(taskResult{kind: "runtimeMesh", run: visit.epoch, runtimeMesh: &result, err: err})
 		}

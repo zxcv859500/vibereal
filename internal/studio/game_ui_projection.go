@@ -59,7 +59,7 @@ func (a *studio) projectGameUI(ctx context.Context, p GameProject, screenID stri
 		return empty, err
 	}
 	var raw json.RawMessage
-	if err = a.job(ctx, job, &raw); err != nil {
+	if err = a.jobWithPriority(ctx, job, &raw, engineJobPriorityUrgent); err != nil {
 		return empty, err
 	}
 	projection, err := enginewire.ParseGameUIProjection(raw, job)

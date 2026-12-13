@@ -70,7 +70,9 @@
     "pull_request": {
       "number": 255,
       "url": "https://github.com/zxcv859500/vibereal/pull/255",
-      "state": "open"
+      "state": "merged",
+      "merged_at": "2026-12-13T10:27:18Z",
+      "merge_commit_sha": "e4931056f77309a99ee51e0269719603ef17096e"
     },
     "head_observations": [
       {
@@ -80,8 +82,26 @@
         "review_submissions": 0,
         "inline_review_threads": 0,
         "conversation_comments_before_review": 0
+      },
+      {
+        "head_sha": "bc65c72342cc47378b410357d1b3bb014b68e845",
+        "workflow_runs": [],
+        "combined_statuses": [],
+        "review_submissions": 0,
+        "inline_review_threads": 0,
+        "conversation_comments": 4
+      },
+      {
+        "merge_commit_sha": "e4931056f77309a99ee51e0269719603ef17096e",
+        "workflow_runs": [],
+        "combined_statuses": []
       }
-    ]
+    ],
+    "branch_cleanup": {
+      "branch": "feature/ui03-html-rtl-localized-layout-20261213",
+      "local_deleted": true,
+      "remote_deleted": true
+    }
   },
   "external_acceptance": [
     {
@@ -101,6 +121,14 @@
       ],
       "resolution_commit": "6c5945b8840381ea18cded056f26daf09f4c5e94",
       "resolution": "Added Intl.Locale likely-script detection with a static RTL fallback, preserved explicit-script override, and added unit/Chromium regressions."
+    },
+    {
+      "round": 2,
+      "reviewed_head_sha": "bc65c72342cc47378b410357d1b3bb014b68e845",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/255#issuecomment-7670539735",
+      "plan_evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/255#issuecomment-7670527778",
+      "findings": [],
+      "resolution": "Both independent reviews found no actionable findings; the reviewed head was merged unchanged."
     }
   ],
   "source_snapshot_commit": "6c5945b8840381ea18cded056f26daf09f4c5e94",
