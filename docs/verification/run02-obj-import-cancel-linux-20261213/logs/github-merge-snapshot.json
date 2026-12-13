@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-13T16:26:49Z",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": {
+    "number": 261,
+    "url": "https://github.com/zxcv859500/vibereal/pull/261",
+    "state": "closed",
+    "merged": true,
+    "mergedAt": "2026-12-13T15:42:06Z",
+    "headSha": "8c0ac1b6e89aa0e3029ac93368aa0c32178319de",
+    "base": "main",
+    "baseSha": "a70e460f8d1b8141cea42b086959267a55c0fa91",
+    "mergeCommitSha": "062e04aaeda988cacc3103203dd557756557dde9"
+  },
+  "review": {
+    "reviewedHeadSha": "8c0ac1b6e89aa0e3029ac93368aa0c32178319de",
+    "rounds": 2,
+    "conversationCommentUrls": [
+      "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675015246",
+      "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675017826",
+      "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675215697",
+      "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675218725"
+    ],
+    "formalReviewSubmissions": 0,
+    "inlineThreads": 0,
+    "unresolvedInlineThreads": 0
+  },
+  "githubActions": {
+    "headEvent": "pull_request",
+    "headRunId": 49129021382,
+    "headRunNumber": 309,
+    "headRunName": "Cloud native QA",
+    "headRunStatusAtObservation": "in_progress",
+    "headRunConclusion": null,
+    "headCombinedStatusContexts": 0,
+    "mergeCommitPushRuns": [],
+    "mergeCommitCombinedStatusContexts": 0,
+    "manuallyStartedOrRetried": false
+  },
+  "localEvidenceIsGithubStatusCheck": false,
+  "branches": {
+    "localFeatureBranchDeleted": true,
+    "remoteFeatureBranchDeleted": true,
+    "remainingCheckout": "main",
+    "mainSha": "062e04aaeda988cacc3103203dd557756557dde9"
+  }
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio OBJ import cancellation and child cleanup",
   "date": "2026-12-13",
-  "capturedAt": "2026-12-13T15:38:12Z",
+  "capturedAt": "2026-12-13T16:26:49Z",
   "baseCommit": "a70e460f8d1b8141cea42b086959267a55c0fa91",
   "scope": {
     "userFlow": [
@@ -76,11 +76,12 @@
     "docs/ROADMAP.ko.md"
   ],
   "sourceSha256Manifest": "logs/source.sha256",
-  "sourceSha256ManifestDigest": "1c519cdbff91b23a9c55fdd314eb852094a232ad311ee8fac4f2fd36eef1abb7",
+  "sourceSha256ManifestDigest": "a6b056c4289253ded1174e1c3667dacbb5ccf4e59515cb6b3b9cb2a5ad0fac86",
   "logSha256": {
     "logs/browser-runtime-jobs.log": "bd5a2b41fc89c0f1bc5f085d06cb18399cebd354157a1ed9e360bfc034e0cde0",
     "logs/diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/environment.log": "c77526388098506a021d41d5f938f278957097788d756f4785e65e94da5db581",
+    "logs/github-merge-snapshot.json": "c223044467940fb7a280503d8db7c2d8ea45d6c5efe2e7bb9298317c44634642",
     "logs/github-pr-snapshot.json": "f5b798107bb38bbb2f38568cefd7e1760eea2ce4f3def6c0b2183d5a890bcbd9",
     "logs/go-studio-jobs-race.log": "b91967963cf61bc471bc6a484b8d11fab8a335ab6ef1395a4b53033d018dee97",
     "logs/go-studio-jobs.log": "7ab3de1a44b2dded8b67214622a85fb691a47c2ea0a3cb657fc5a218322b56a9",
@@ -89,7 +90,7 @@
     "logs/node-tests-retry.log": "f016a168756f2b1dc5346efafd8081e02aa23ccbe425d1f4a981d0e2b7e8f915",
     "logs/node-tests.log": "d7d7b32677e4a3c95f5b423375d26ff268548843089799e6e9b4beef9738d1f4",
     "logs/review-r1.json": "cb74cd3da1a9213a5b541fd8ff474dffe0a74245f26d5765ce57bf57ea62d55e",
-    "logs/source.sha256": "1c519cdbff91b23a9c55fdd314eb852094a232ad311ee8fac4f2fd36eef1abb7",
+    "logs/source.sha256": "a6b056c4289253ded1174e1c3667dacbb5ccf4e59515cb6b3b9cb2a5ad0fac86",
     "logs/syntax.log": "9004b9f2178ba8b0e659bb1e4ad8366d2931d57372553a61011f9ca9f25fd2ac"
   },
   "limitations": [
@@ -102,32 +103,46 @@
     "pullRequest": {
       "number": 261,
       "url": "https://github.com/zxcv859500/vibereal/pull/261",
-      "state": "open",
-      "merged": false,
+      "state": "closed",
+      "merged": true,
       "draft": false,
-      "headSha": "4675f196c468f25045b4687f7f1a8c2d54e5b64a",
-      "baseSha": "a70e460f8d1b8141cea42b086959267a55c0fa91"
+      "headSha": "8c0ac1b6e89aa0e3029ac93368aa0c32178319de",
+      "baseSha": "a70e460f8d1b8141cea42b086959267a55c0fa91",
+      "mergeCommitSha": "062e04aaeda988cacc3103203dd557756557dde9",
+      "mergedAt": "2026-12-13T15:42:06Z"
     },
     "workflowRuns": [
       {
-        "id": 49127380968,
-        "runNumber": 307,
+        "id": 49129021382,
+        "runNumber": 309,
         "name": "Cloud native QA",
         "status": "in_progress",
         "conclusion": null,
-        "headSha": "4675f196c468f25045b4687f7f1a8c2d54e5b64a"
+        "headSha": "8c0ac1b6e89aa0e3029ac93368aa0c32178319de"
       }
     ],
     "combinedStatusContexts": 0,
-    "conversationComments": 0,
+    "mergeCommitWorkflowRuns": [],
+    "mergeCommitCombinedStatusContexts": 0,
+    "conversationComments": 4,
+    "conversationCommentUrls": [
+      "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675015246",
+      "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675017826",
+      "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675215697",
+      "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675218725"
+    ],
     "reviewSubmissions": 0,
     "inlineReviewThreads": 0,
     "actionsManuallyStartedOrRetried": false,
     "localResultsPublishedAsStatusChecks": false,
-    "metadataObservedAt": "2026-12-13T15:23:29Z"
+    "featureBranchLocalDeleted": true,
+    "featureBranchRemoteDeleted": true,
+    "mainShaAfterCloseout": "062e04aaeda988cacc3103203dd557756557dde9",
+    "metadataObservedAt": "2026-12-13T16:26:49Z",
+    "mergeMetadataObservedAt": "2026-12-13T15:42:06Z"
   },
   "reviews": {
-    "reviewedHeadSha": "3aee35bd0bc908642a2916fe1ee00bc9023c67a2",
+    "reviewedHeadSha": "8c0ac1b6e89aa0e3029ac93368aa0c32178319de",
     "codeR1": {
       "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675015246",
       "finding": "P2: a concurrent HTML export could replace the shared toast and temporarily remove the OBJ cancel action.",
@@ -136,6 +151,14 @@
     "planEvidenceR1": {
       "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675017826",
       "finding": "No actionable findings; verified the 7 source and 11 log hashes at the reviewed head and confirmed the dependency/limit descriptions."
+    },
+    "codeR2": {
+      "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675215697",
+      "finding": "No remaining actionable findings; the R1 overlap finding is fixed by an independent OBJ status banner and a concurrent export/cancel regression."
+    },
+    "planEvidenceR2": {
+      "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675218725",
+      "finding": "No actionable findings; final evidence and hash manifest were verified at the reviewed head, with Linux-only and workflow limits stated."
     }
   },
   "verificationNotes": [
