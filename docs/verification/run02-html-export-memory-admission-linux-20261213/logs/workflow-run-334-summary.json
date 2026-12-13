@@ -1,0 +1,39 @@
+{
+  "capturedAt": "2026-12-13T21:45:16Z",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 271,
+  "headSha": "4b72f7f70a4964ff2253d257abe96505b62e9100",
+  "workflowRun": {
+    "id": 49167735808,
+    "runNumber": 334,
+    "name": "Cloud native QA",
+    "status": "completed",
+    "conclusion": "success",
+    "job": {
+      "name": "Check whether this push changes native QA inputs",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        "Set up job: success",
+        "checkout: success",
+        "Verify documentation-only change guard: success",
+        "Compare exact pushed commits: success",
+        "Complete job: success"
+      ],
+      "guardTests": "7 passed",
+      "guardOutput": {
+        "run_native": false,
+        "reason": "verified documentation-only synchronize",
+        "before": "fc93eb9e1b7fa65c41f038e1ecdc6b512b721f6d",
+        "head": "4b72f7f70a4964ff2253d257abe96505b62e9100"
+      }
+    },
+    "skippedJobs": [
+      "Build current native package and verify Mac CPU paths",
+      "Linux full regression against the same native package",
+      "Actual Windows x64 host and savegame checks"
+    ]
+  },
+  "combinedStatusContexts": 0,
+  "actionsStartedOrRetriedManually": false
+}

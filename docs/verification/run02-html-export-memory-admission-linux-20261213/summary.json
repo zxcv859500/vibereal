@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio aggregate HTML export memory admission",
-  "capturedAt": "2026-12-13T21:41:13Z",
+  "capturedAt": "2026-12-13T21:45:16Z",
   "baseCommit": "3439572da353ab306002f6723f32bb304faa9a61",
   "branch": "run02-export-memory-admission",
   "scope": {
@@ -68,9 +68,9 @@
     "internal/studio/server.go": "5e98b2ec400541302be1e8e6902fc450d64aab8a47406828d8f91847941e2c3b",
     "internal/studio/export_jobs_test.go": "b923a75107695479578ec4ad8f60ddc2e52eefc9b83028cdfd2087f720ef9ebc",
     "internal/studio/export_memory_linux_test.go": "a306b2126d5ab7b70222aeeb7ecfa7c4a0db86ba18ae1954287708d0ea59407c",
-    "docs/REMAINING-WORK.ko.md": "49907ee9409d52d265892e47bf5e1ce9e7c4ccee54badf7668db5883810a41b0",
-    "docs/ROADMAP.ko.md": "449e870359427ac3e6c490f57975a12a6638f7873407b131e3b7b8fb0e9af8b4",
-    "docs/CLOUD-HANDOFF.ko.md": "77987b2cbd4022a5584502c0cdd4f0b9a55652c07420d9f461443279c448587e"
+    "docs/REMAINING-WORK.ko.md": "cdac5b5bae4d26570c38de5c415c5a30fb913cd47f567f2db7079871d6098b32",
+    "docs/ROADMAP.ko.md": "993350bffcea4c80416d623ee1a54b3f73740d2a47e7c1ba564d6aecd24abc97",
+    "docs/CLOUD-HANDOFF.ko.md": "aa2ea4f666de0e9afb4fe5ee877718e2c719e389dcef5e097ba13c585ab905c6"
   },
   "limitations": [
     "The fixture exercised the maximum configured level/object structure, but its valid JSON request was 10,363,363 bytes rather than the full 32 MiB limit. It does not prove the same multiplier for every possible asset-heavy project.",
@@ -79,16 +79,16 @@
     "macOS/Windows, GUI, GPU/device, package/signing, and provider credential/service acceptance require their actual environments and remain open.",
     "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
   ],
-  "reviewStatus": "Code and evidence R2 both reported no actionable findings at head fc93eb9e1b7fa65c41f038e1ecdc6b512b721f6d (#issuecomment-7680879979 and #issuecomment-7680888121). Evidence R1 P3 chronology issue was corrected in fc93eb9.",
+  "reviewStatus": "At head 4b72f7f70a4964ff2253d257abe96505b62e9100, code R3 reported no actionable findings (#issuecomment-7680934714). Evidence R3 reported a P3 stale RUN-02 status row (#issuecomment-7680966233); correction and re-review are pending.",
   "pullRequest": {
     "number": 271,
     "url": "https://github.com/zxcv859500/vibereal/pull/271",
     "createdAt": "2026-12-13T21:33:40Z",
     "baseSha": "3439572da353ab306002f6723f32bb304faa9a61",
     "creationHeadSha": "7110e83f0367e5ec6e6c8da58eb11b150c9f190c",
-    "headShaAtCapture": "fc93eb9e1b7fa65c41f038e1ecdc6b512b721f6d",
+    "headShaAtCapture": "4b72f7f70a4964ff2253d257abe96505b62e9100",
     "stateAtCapture": "open",
-    "conversationComments": 6,
+    "conversationComments": 8,
     "submittedReviews": 0,
     "inlineReviewThreads": 0,
     "codeR1Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680840410",
@@ -96,10 +96,13 @@
     "evidenceR1FixComment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680874269",
     "codeR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680879979",
     "evidenceR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680888121",
-    "workflowR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680904734"
+    "workflowR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680904734",
+    "codeR3Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680934714",
+    "evidenceR3Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680966233"
   },
   "workflowSnapshots": [
     "logs/workflow-run-332-snapshot.json",
-    "logs/workflow-run-333-summary.json"
+    "logs/workflow-run-333-summary.json",
+    "logs/workflow-run-334-summary.json"
   ]
 }
