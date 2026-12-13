@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio OBJ worker progress",
   "date": "2026-12-13",
-  "capturedAt": "2026-12-13T14:58:02Z",
+  "capturedAt": "2026-12-13T15:01:37Z",
   "baseCommit": "8bfc983b244ec2bbca2e80374f5ee5a393db588a",
   "scope": {
     "userFlow": [
@@ -112,7 +112,26 @@
     "macOS/Windows GUI, packaging/signing, GPU/device acceptance, and real OpenAI/Ollama credentials/services were not available or tested."
   ],
   "github": {
-    "pullRequest": "Feature PR creation and independent review are pending after this local verification snapshot.",
+    "pullRequest": {
+      "number": 260,
+      "url": "https://github.com/zxcv859500/vibereal/pull/260",
+      "state": "open",
+      "headShaAtObservation": "5819b83ca4d26c4b832f0e5037b0db46f97bb041",
+      "observedAt": "2026-12-13T15:01:37Z",
+      "workflowRuns": [
+        {
+          "id": 49124922022,
+          "runNumber": 305,
+          "headSha": "5819b83ca4d26c4b832f0e5037b0db46f97bb041",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "combinedStatuses": 0,
+      "reviewSubmissions": 0,
+      "inlineReviewThreads": 0,
+      "conversationComments": 0
+    },
     "actionsManuallyStartedOrRetried": false,
     "localResultsPublishedAsStatusChecks": false
   }
