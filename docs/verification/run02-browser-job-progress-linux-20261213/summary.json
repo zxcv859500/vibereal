@@ -57,8 +57,8 @@
     "web/editor.js": "a6ba993af09b98ba6707eb0c5c0f63356d54b7c9f196640cb33ae4a582092eec",
     "tests/browser-runtime-job-progress.cjs": "db5087c21c142f3a1e8daf9e84688f8f47071e6755ab7452f82a4c28ce84202f",
     "package.json": "14e52228e25339fdb8eb8535d7f54baa3dd21dc5b25651ca04181796b68bdb6d",
-    "docs/REMAINING-WORK.ko.md": "87300bd462855e6478bb44a5c313c6d2aa2b74e63ae8b5753b328385af00577d",
-    "docs/ROADMAP.ko.md": "7b13f6b6f472be29d35cba58a814d97263ed64816a20fd729484b9a3aefbd450"
+    "docs/REMAINING-WORK.ko.md": "a2d21ce4708d8b083ebbb7715aab06af2ad2bf908f1d9e5f200786c58e52c8df",
+    "docs/ROADMAP.ko.md": "b6cf5ea90b21f6f83b6c4cfbb829c122908da570779ac67acbf131eccfeadd76"
   },
   "logSha256": {
     "logs/browser-runtime-jobs.log": "00e5370b4d0f3d2da41adfa08bdf91f52a5ae2674bf990fc6725ec23b8aba2c9",
@@ -77,6 +77,16 @@
   "githubActions": {
     "manuallyStartedOrRetried": false,
     "localResultsPublishedAsStatusChecks": false,
-    "prStatus": "This feature branch has not been pushed as a PR yet."
+    "pullRequest": {
+      "number": 257,
+      "url": "https://github.com/zxcv859500/vibereal/pull/257",
+      "state": "open",
+      "reviewHead": "be634641aaf7480e33c79272851a710efc11183e",
+      "pullRequestWorkflowRuns": 0,
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0
+    },
+    "prStatus": "No Actions run or combined status contexts were associated with the exact PR head when queried. Independent subagent reviews are in progress; no GitHub review comments have been posted yet."
   }
 }
