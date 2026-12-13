@@ -1,5 +1,9 @@
 # Cloud 개발 재개 확인 및 남은 실패
 
+## 최신 Cloud 작업 상태 · 2026-12-13
+
+Cloud Linux 루트 체크아웃에서 RUN-02 active+queued engine request-byte reservation을 구현해 PR #264로 열고 독립 코드·계획/근거 R1 무발견 뒤 병합했다. 검증 head `e250808d7ec15b29c3e21f0a1828096a37931e21`, squash merge `0ac4a74c01427580a852408ed465950535fa5044`; 표적 Studio Go normal/race, `go vet ./internal/studio`, `git diff --check`가 통과했다. [증거와 원로그](verification/run02-active-request-budget-linux-20261213/summary.json). PR 생성으로 자동 시작된 run #316은 병합 시 queued였으며 combined status context는 0개다. Actions는 수동 실행하지 않았고 local 검증을 GitHub check로 게시하지 않았다. 현재 local branch는 `main`이며 완료한 local·remote feature branch를 삭제했다. 다음 RUN-02 slice는 child result buffers와 전체 HTML result lifetime의 측정 기반 memory budget이다. 이 Linux 작업은 macOS/Windows GUI·GPU/device/package/signing 또는 실제 provider acceptance를 증명하지 않는다.
+
 > **2026-12-07 · 프로젝트 개발 위치:** 최신 제품 소스는 저장소 루트다. 이전 `build/workspaces/game-ui` 경로는 아래 과거 실행·인계 기록의 당시 작업 위치이며, 해당 로그와 QA 결과는 그대로 보존한다. 새 의존성 확인·구현·검증은 루트 기준으로 진행한다.
 
 > **2026-12-11 · private enginewire v10:** DEBUG-01 규칙 조건 진단을 프레임 전용 `ruleTrace`로 전달한다. 최대 16개 규칙과 규칙당 6개 조건, 40자 값 미리보기를 허용하고 첫 실패 조건 뒤의 미평가 상태를 표시한다. 진단은 저장·방문 상태에 넣지 않는다. 구 v9 설명은 당시 복원 경계 기록이며, 현재 source의 host/child 협상 버전은 v10이다. Linux wire 검증과 JS 회귀가 통과했다. AppKit/Win32 빌드·GUI 확인은 각 OS가 필요하다.
