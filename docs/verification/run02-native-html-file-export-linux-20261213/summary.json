@@ -62,7 +62,7 @@
     "GPU/device/package/signing and provider credential/service acceptance remain external platform or credential work.",
     "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
   ],
-  "reviewStatus": "Code R2 has no actionable findings. Evidence R2 found two P3 items: update the RUN-02 roadmap row from pre-PR to current PR #270/R2 state, and archive exact-head Actions run #328; both fixes are being applied for R3 review.",
+  "reviewStatus": "Code R3 reported no actionable findings. The R2 roadmap/workflow findings are resolved. Evidence R3 found one stale reviewStatus sentence; this update corrects it, with final R4 re-review pending.",
   "pullRequest": {
     "number": 270,
     "url": "https://github.com/zxcv859500/vibereal/pull/270",
@@ -129,6 +129,19 @@
       "finding": "P3: current roadmap row still showed pre-PR state; exact-head Actions #328 was absent from summary.",
       "resolution": "Update the roadmap status to open PR #270/R2 and archive exact run #328 job/guard results.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680214447"
+    },
+    {
+      "round": "code R3",
+      "head": "11f490c8f413077a3f49989e171d487ceca88def",
+      "finding": "No actionable code findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680275170"
+    },
+    {
+      "round": "evidence R3",
+      "head": "11f490c8f413077a3f49989e171d487ceca88def",
+      "finding": "P3: reviewStatus still said the two R2 findings were being applied, although both were committed and verified.",
+      "resolution": "Replace the stale status with resolved R2 findings, code R3 clean, and evidence R3 status correction/final re-review pending.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680277981"
     }
   ],
   "workflowSnapshots": [
@@ -227,5 +240,10 @@
     "resolution": "All 20:43Z status entries are explicitly labeled pre-PR; separate PR/workflow snapshot states PR #270 open and R1 status.",
     "fixCommit": "9886cdc27576c5f26a958ebd17d4675fb5afbf90",
     "reviewHeadAfterFix": "9886cdc27576c5f26a958ebd17d4675fb5afbf90"
+  },
+  "r3Resolution": {
+    "reviewedHead": "11f490c8f413077a3f49989e171d487ceca88def",
+    "finding": "P3 stale reviewStatus wording",
+    "resolution": "Review status now states R2 findings resolved, code R3 clean, and evidence R3 correction followed by final re-review."
   }
 }
