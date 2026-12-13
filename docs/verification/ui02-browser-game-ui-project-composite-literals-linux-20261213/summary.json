@@ -50,8 +50,8 @@
   ],
   "sourceSha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "29ec487845c779835f8fcdfc3524487d9b1dfa9a588583723b396e49307add40",
-    "docs/REMAINING-WORK.ko.md": "af93332bb145047f9a14319d626aa5e8ed95c8c91ab2b0566c6be89d8baed2df",
-    "docs/ROADMAP.ko.md": "36014dd79c43beb30c20d24a0bbff2e911ab893251ea6abb4dd29b5fa4b0b9d2",
+    "docs/REMAINING-WORK.ko.md": "39d02e172c5e00f880dd5bca0899772e2c044b1c35c6c85603e4f1e8e8371274",
+    "docs/ROADMAP.ko.md": "fbc223aa9273ab2ea7d64241676b716b1563341e47e42c0fa7c91737f740ec08",
     "internal/studio/export_release_html_test.go": "0a0e9dd12a9a321b15c02e206dcd11b4e7fb260941d509aafe3c46ffb9fc1422",
     "internal/studio/functions.go": "9f4428f044817ff6eb738673acc9d35962b998c884d61d069c49a30be032b724",
     "internal/studio/game_ui_actions.go": "9a05cbf0bf4c318032a136a8a9e6f1df82acca8bdc4c7852964ec027d3e743a3",
@@ -70,10 +70,37 @@
     "pr": {
       "number": 251,
       "url": "https://github.com/zxcv859500/vibereal/pull/251",
-      "state": "open",
+      "state": "merged",
       "baseCommit": "f9b33e827968cf77de9f21b6c2f50c0b30e5d4fd",
       "headBranch": "codex/ui02-browser-game-ui-composite-expression-arguments-20261213",
-      "sourceCommit": "c0974f1fa21a3fab70cb9a4815c8de2a1dc40109"
+      "sourceCommit": "c0974f1fa21a3fab70cb9a4815c8de2a1dc40109",
+      "reviewedHead": "f2c108f6e19c8a7fb61e0db4a871bd9b040e8bdf",
+      "mergeCommit": "ad2225e4cb8b3f2c53594eb1bfe0e705d1d03189",
+      "mergedAt": "2026-12-13T05:55:38Z",
+      "reviewComments": {
+        "code": "https://github.com/zxcv859500/vibereal/pull/251#issuecomment-7667001527",
+        "planEvidence": "https://github.com/zxcv859500/vibereal/pull/251#issuecomment-7667029131",
+        "workflowStatus": "https://github.com/zxcv859500/vibereal/pull/251#issuecomment-7667043820"
+      },
+      "branchesDeleted": {
+        "local": true,
+        "remote": true
+      }
+    },
+    "workflow": {
+      "runNumber": 287,
+      "runId": 49073776423,
+      "headSha": "f2c108f6e19c8a7fb61e0db4a871bd9b040e8bdf",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": {
+        "documentationOnlyChangeGuard": "success",
+        "linuxFullRegression": "skipped",
+        "macPackage": "skipped",
+        "windowsHost": "skipped"
+      },
+      "combinedStatusContexts": 0,
+      "productJobsSkippedReason": "The exact-head push changed documentation/evidence only; the workflow guard confirmed run_native=false."
     }
   },
   "acceptanceOpen": [
