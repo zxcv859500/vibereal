@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio OBJ worker progress",
   "date": "2026-12-13",
-  "capturedAt": "2026-12-13T15:01:37Z",
+  "capturedAt": "2026-12-13T15:07:57Z",
   "baseCommit": "8bfc983b244ec2bbca2e80374f5ee5a393db588a",
   "scope": {
     "userFlow": [
@@ -91,7 +91,7 @@
     "docs/ROADMAP.ko.md"
   ],
   "sourceSha256Manifest": "logs/source.sha256",
-  "sourceSha256ManifestDigest": "3e75690b940c9fb73c3c0fe6a8c1846ac3516c6ab0623f44bba6563ca6d4baee",
+  "sourceSha256ManifestDigest": "78cbbc54ee7363bfce4e2de2ccac3ba716af9216e78c008d2ddabd35c6ba548c",
   "logSha256": {
     "logs/browser-runtime-jobs.log": "9a09a813159bda4ea6255b4288c9937032ff7ee4787b97d2bf30b1f7b183e00f",
     "logs/diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -102,7 +102,7 @@
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/live-http-child-progress.log": "d4edd0687dd7b6718a1f66aacb25b6403b2846902c71131d64df9421ac912e7e",
     "logs/node-tests.log": "d522ec7e2000aa52b2b7a11163505e411174a2bbabcc332414339ec839bf1305",
-    "logs/source.sha256": "3e75690b940c9fb73c3c0fe6a8c1846ac3516c6ab0623f44bba6563ca6d4baee",
+    "logs/source.sha256": "78cbbc54ee7363bfce4e2de2ccac3ba716af9216e78c008d2ddabd35c6ba548c",
     "logs/syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "limitations": [
@@ -131,6 +131,35 @@
       "reviewSubmissions": 0,
       "inlineReviewThreads": 0,
       "conversationComments": 0
+    },
+    "reviews": {
+      "reviewedHeadSha": "8d90c59f3974f44f8da36f81be151db3632d1cdb",
+      "codeR1": "https://github.com/zxcv859500/vibereal/pull/260#issuecomment-7674677229",
+      "planEvidenceR1": "https://github.com/zxcv859500/vibereal/pull/260#issuecomment-7674672782",
+      "formalReviewSubmissions": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationComments": 2
+    },
+    "merge": {
+      "method": "squash",
+      "headSha": "8d90c59f3974f44f8da36f81be151db3632d1cdb",
+      "mergeSha": "0971643a95c66cf72b6bb715fdda8329ba2b1cd1",
+      "mergedAt": "2026-12-13T15:07:07Z"
+    },
+    "finalWorkflowSnapshot": {
+      "observedAt": "2026-12-13T15:07:07Z",
+      "runId": 49125126425,
+      "runNumber": 306,
+      "headSha": "8d90c59f3974f44f8da36f81be151db3632d1cdb",
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "actionsManuallyStartedOrRetried": false,
+      "localResultsPublishedAsStatusChecks": false
+    },
+    "featureBranchCleanup": {
+      "local": true,
+      "remote": true
     },
     "actionsManuallyStartedOrRetried": false,
     "localResultsPublishedAsStatusChecks": false
