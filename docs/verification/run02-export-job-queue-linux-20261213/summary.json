@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio HTML export bounded queue and status",
   "date": "2026-12-13",
-  "capturedAt": "2026-12-13T14:14:45Z",
+  "capturedAt": "2026-12-13T14:27:02Z",
   "baseCommit": "53577bf193cb480ba69524b51f8fe95470bc320a",
   "scope": {
     "userFlow": [
@@ -73,13 +73,13 @@
     "docs/ROADMAP.ko.md"
   ],
   "sourceSha256Manifest": "logs/source.sha256",
-  "sourceSha256ManifestDigest": "1268518aafb8d04f56297383c6ce479918c7e06d23f85ca56eefca19a5fd080d",
+  "sourceSha256ManifestDigest": "4cc5eb57883c6dd5b3739663aa86dcc160f474a911064256f15f78a925322014",
   "logSha256": {
     "logs/browser.log": "9a09a813159bda4ea6255b4288c9937032ff7ee4787b97d2bf30b1f7b183e00f",
     "logs/diff.log": "ccb18751d206f689fcca255e9573e48e24c5b1faf47140fb8b14256666e28cad",
     "logs/environment.log": "f1dbfac0a4a203fcb03ad694f32cf15936b35db3d846f6f2e2a18fdcdefea757",
     "logs/race.log": "da754cf2b9591083cbde9959962efe37e08e376ebb975a0b507b2f30d8ee8e33",
-    "logs/source.sha256": "1268518aafb8d04f56297383c6ce479918c7e06d23f85ca56eefca19a5fd080d",
+    "logs/source.sha256": "4cc5eb57883c6dd5b3739663aa86dcc160f474a911064256f15f78a925322014",
     "logs/syntax.log": "58d05f3040b2c5474ae1f4e2881c690052d70dd6104a65229f03c10b22ec9206",
     "logs/target.log": "b85ee34c2fc7e52c3bb6176e1b85eac6127a6d4a4e68645ed3e2fb8c4ad4b68d",
     "logs/vet.log": "6f1f5e7e2c6bbed7123a4a91dedf59601615fcedb7f28b45aba9b2f24412b4bd"
@@ -93,28 +93,65 @@
     "The 32 MiB route limit does not mean a project of that size can wait in the normal queue: normal queued-byte capacity is 16 MiB including 256 bytes of overhead. A busy-slot 16 MiB, maximum-size or unknown-length export receives retryable HTTP 429 before its body is read; a free slot can still export a large project."
   ],
   "github": {
-    "pullRequestAtVerification": "PR #259 was open at original head 511ed474cab459f56b7ea22bbccc8dfd9f622073; automatic pull_request run #303 completed/failure at the macOS package-release step, combined status contexts 0, formal reviews 0, inline threads 0, and two R1 top-level comments were present.",
-    "observedAt": "2026-12-13T14:11:45Z",
-    "workflowRun": {
-      "id": 49118492114,
-      "runNumber": 303,
-      "headSha": "511ed474cab459f56b7ea22bbccc8dfd9f622073",
-      "status": "completed",
-      "conclusion": "failure",
-      "jobs": {
-        "documentation guard": "success",
-        "macOS package-release": "failure",
-        "macOS CPU acceptance": "skipped",
-        "Windows x64 checks": "skipped",
-        "Linux full regression": "skipped"
+    "pullRequestAtVerification": "PR #259 merged at reviewed head 80f97e51b2d8cc01dab4ff0501647e124f4a4188; merge commit 6da363782e81a4c6de3f68cd8bfb03d682e8ffe7; merged_at 2026-12-13T14:22:49Z. Final run #304 completed/failure, combined status contexts 0; no formal reviews or inline threads; four top-level R1/R2 review comments present.",
+    "observedAt": "2026-12-13T14:22:49Z",
+    "workflowRuns": [
+      {
+        "id": 49118492114,
+        "runNumber": 303,
+        "headSha": "511ed474cab459f56b7ea22bbccc8dfd9f622073",
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": {
+          "documentation guard": "success",
+          "macOS package-release": "failure",
+          "macOS CPU acceptance": "skipped",
+          "Windows x64 checks": "skipped",
+          "Linux full regression": "skipped"
+        },
+        "artifactId": 16678705351,
+        "artifactSha256": "9b9aee539cbf03125d3f93ce6e900e80ca2a0d5062e2ab2cf9ec50ddc279acb6"
       },
-      "artifactId": 16678705351,
-      "artifactSha256": "9b9aee539cbf03125d3f93ce6e900e80ca2a0d5062e2ab2cf9ec50ddc279acb6"
-    },
-    "r1ConversationComments": [
-      "https://github.com/zxcv859500/vibereal/pull/259#issuecomment-7673698951",
-      "https://github.com/zxcv859500/vibereal/pull/259#issuecomment-7673700146"
+      {
+        "id": 49120318797,
+        "runNumber": 304,
+        "headSha": "80f97e51b2d8cc01dab4ff0501647e124f4a4188",
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": {
+          "documentation guard": "success",
+          "native package build": "failure",
+          "macOS CPU acceptance": "skipped",
+          "Windows x64 checks": "skipped",
+          "Linux full regression": "skipped"
+        },
+        "artifactId": 16679425344,
+        "artifactSha256": "6a214c939d030f646b7be61016fc82b50c336e6616f457d561a224af7ce21a9d"
+      }
     ],
+    "reviews": {
+      "reviewHead": "80f97e51b2d8cc01dab4ff0501647e124f4a4188",
+      "codeR2": "https://github.com/zxcv859500/vibereal/pull/259#issuecomment-7673993635",
+      "planEvidenceR2": "https://github.com/zxcv859500/vibereal/pull/259#issuecomment-7673995268",
+      "formalReviewSubmissions": 0,
+      "unresolvedInlineThreads": 0
+    },
+    "merge": {
+      "method": "squash",
+      "headSha": "80f97e51b2d8cc01dab4ff0501647e124f4a4188",
+      "mergeSha": "6da363782e81a4c6de3f68cd8bfb03d682e8ffe7",
+      "mergedAt": "2026-12-13T14:22:49Z"
+    },
+    "conversationCommentIds": [
+      7673698951,
+      7673700146,
+      7673993635,
+      7673995268
+    ],
+    "featureBranchCleanup": {
+      "local": true,
+      "remote": true
+    },
     "actionsManuallyStartedOrRetried": false,
     "localResultsPublishedAsStatusChecks": false
   }
