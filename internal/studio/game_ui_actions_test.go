@@ -279,6 +279,51 @@ func TestGameUIActionsExistingTypedLanguageAndApplicableLevels(t *testing.T) {
 	}
 }
 
+func TestGameUIProjectFunctionArgumentsCanReadScopedActorProperties(t *testing.T) {
+	p := gameUITestProject(t)
+	p.UI.Version = gameUIActionsVersion
+	p.UI.Screens[0].Levels = []string{"a", "b"}
+	p.ProjectFunctions = []LogicFunction{{
+		ID: "showName", Name: "Show name",
+		Parameters: []LogicParameter{{ID: "name", Name: "Name", Type: "string"}},
+		Locals:     []LogicLocal{}, ReturnType: "void",
+		Actions: []LogicAction{{Type: "message", Text: json.RawMessage(`{"kind":"parameter","parameter":"name"}`)}},
+	}}
+	call := LogicAction{Type: "call", Scope: "project", Function: "showName", Arguments: []LogicArgument{{
+		Parameter: "name", Value: json.RawMessage(`{"kind":"property","property":"actor.name","target":{"kind":"actor","actor":"marker"}}`),
+	}}}
+	uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{call}}
+	if err := validateGameUI(p); err != nil {
+		t.Fatal("a same-type property from an actor shared by every applied level must validate", err)
+	}
+	clone := func() GameProject {
+		cloned, err := parseProject(gameUITestJSON(t, p))
+		if err != nil {
+			t.Fatal("clone property-argument fixture", err)
+		}
+		return cloned
+	}
+
+	allLevels := clone()
+	allLevels.UI.Screens[0].Levels = nil
+	if err := validateGameUI(allLevels); err == nil {
+		t.Fatal("an actor property must not be available to a screen scoped to every level")
+	}
+
+	missingActor := clone()
+	missingActor.Levels[1].Scene.Objects = nil
+	if err := validateGameUI(missingActor); err == nil {
+		t.Fatal("an actor property must be rejected when its target is absent from one applied level")
+	}
+
+	missingCapability := clone()
+	call.Arguments[0].Value = json.RawMessage(`{"kind":"property","property":"physics.mass","target":{"kind":"actor","actor":"marker"}}`)
+	uiActionButton(t, &missingCapability.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{call}}
+	if err := validateGameUI(missingCapability); err == nil {
+		t.Fatal("a physics property must require a body-capable shared actor")
+	}
+}
+
 func TestGameUIActionsSharedBudgetsAndDeepClone(t *testing.T) {
 	message := LogicAction{Type: "message", Text: json.RawMessage(`"hello"`)}
 	for _, count := range []int{0, 1, 16, 17} {
