@@ -324,7 +324,7 @@ func gameUIAIContext(project *GameProject) (fields, error) {
 	return context, nil
 }
 
-func addGameUIAISchema(base schema) {
+func addGameUIAISchema(base schema, projectVersion int) {
 	defs := base["$defs"].(schema)
 	str := schema{"type": "string"}
 	id := schema{"type": "string", "maxLength": 64}
@@ -344,11 +344,17 @@ func addGameUIAISchema(base schema) {
 	}, "variable", "type", "fallback"))
 	defs["uiBinding"] = schema{"anyOf": bindings}
 	defs["uiBindings"] = schema{"anyOf": closedOptionalVariants(schema{}, schema{"text": schema{"$ref": "#/$defs/uiBinding"}, "visible": schema{"$ref": "#/$defs/uiBinding"}, "enabled": schema{"$ref": "#/$defs/uiBinding"}}, []string{"text", "visible", "enabled"})}
+	uiActionRef := "#/$defs/action7"
+	if projectVersion >= 13 {
+		defs["uiCompositeGet"] = gameUIAICompositeGetSchema()
+		defs["uiAction7"] = gameUIAIActionSchema(defs["action7"].(schema))
+		uiActionRef = "#/$defs/uiAction7"
+	}
 	defs["uiOnClick"] = schema{"anyOf": []schema{
 		requiredObject(schema{"kind": choice("intent"), "intent": choice("newGame", "pause", "resume", "restart", "returnToTitle")}, "kind", "intent"),
 		requiredObject(schema{"kind": choice("screen"), "screenId": id}, "kind", "screenId"),
 		requiredObject(schema{"kind": choice("branch"), "variable": str, "trueScreenId": id, "falseScreenId": id}, "kind", "variable", "trueScreenId", "falseScreenId"),
-		requiredObject(schema{"kind": choice("actions"), "actions": schema{"type": "array", "minItems": 1, "maxItems": gameUIMaxClickActions, "items": schema{"$ref": "#/$defs/action7"}}}, "kind", "actions"),
+		requiredObject(schema{"kind": choice("actions"), "actions": schema{"type": "array", "minItems": 1, "maxItems": gameUIMaxClickActions, "items": schema{"$ref": uiActionRef}}}, "kind", "actions"),
 	}}
 	nodes := []schema{}
 	for _, kind := range []string{"container", "text", "button", "image"} {
@@ -402,6 +408,116 @@ func addGameUIAISchema(base schema) {
 	base["required"] = append(base["required"].([]string), "gameUIEdits")
 }
 
+func gameUIAICompositeGetSchema() schema {
+	str := schema{"type": "string"}
+	scalar := schema{"anyOf": []schema{{"type": "number", "minimum": -1e6, "maximum": 1e6}, {"type": "string", "maxLength": 160}}}
+	kind := func(value string) schema { return schema{"type": "string", "enum": []string{value}} }
+	leaf := schema{"anyOf": []schema{
+		scalar,
+		requiredObject(schema{"kind": kind("literal"), "value": scalar}, "kind", "value"),
+		requiredObject(schema{"kind": kind("variable"), "variable": str}, "kind", "variable"),
+		{"$ref": "#/$defs/uiCompositeGet"},
+	}}
+	return requiredObject(schema{
+		"kind": kind("operation"),
+		"op":   kind("get"),
+		"args": schema{"type": "array", "minItems": 2, "maxItems": 2, "items": leaf},
+	}, "kind", "op", "args")
+}
+
+func gameUIAIActionSchema(action7 schema) schema {
+	variants := action7["anyOf"].([]schema)
+	copy := make([]schema, len(variants))
+	for i, action := range variants {
+		props, ok := action["properties"].(schema)
+		if !ok {
+			copy[i] = action
+			continue
+		}
+		if schemaStringEnumContains(props["type"], "if") {
+			// UI actions use a separate recursive schema so project calls inside
+			// conditional branches get the same composite-get argument support.
+			projectProps := make(schema, len(props))
+			for key, value := range props {
+				projectProps[key] = value
+			}
+			for _, branchName := range []string{"then", "else"} {
+				branch, ok := props[branchName].(schema)
+				if !ok {
+					continue
+				}
+				branchCopy := make(schema, len(branch))
+				for key, value := range branch {
+					branchCopy[key] = value
+				}
+				items, ok := branch["items"].(schema)
+				if !ok {
+					continue
+				}
+				itemsCopy := make(schema, len(items))
+				for key, value := range items {
+					itemsCopy[key] = value
+				}
+				itemsCopy["$ref"] = "#/$defs/uiAction7"
+				branchCopy["items"] = itemsCopy
+				projectProps[branchName] = branchCopy
+			}
+			projectAction := make(schema, len(action))
+			for key, value := range action {
+				projectAction[key] = value
+			}
+			projectAction["properties"] = projectProps
+			copy[i] = projectAction
+			continue
+		}
+		if !schemaStringEnumContains(props["type"], "call") {
+			copy[i] = action
+			continue
+		}
+		if _, projectCall := props["scope"]; !projectCall {
+			copy[i] = action
+			continue
+		}
+		argumentValue := schema{"anyOf": []schema{{"$ref": "#/$defs/lifecycleValue"}, {"$ref": "#/$defs/uiCompositeGet"}}}
+		arguments := schema{"type": "array", "maxItems": logicMaxParameters, "items": requiredObject(schema{
+			"parameter": schema{"type": "string"}, "value": argumentValue,
+		}, "parameter", "value")}
+		projectProps := make(schema, len(props))
+		for key, value := range props {
+			projectProps[key] = value
+		}
+		projectProps["arguments"] = arguments
+		projectAction := make(schema, len(action))
+		for key, value := range action {
+			projectAction[key] = value
+		}
+		projectAction["properties"] = projectProps
+		copy[i] = projectAction
+	}
+	return schema{"anyOf": copy}
+}
+
+func schemaStringEnumContains(value any, want string) bool {
+	switch values := value.(type) {
+	case schema:
+		switch enum := values["enum"].(type) {
+		case []string:
+			for _, value := range enum {
+				if value == want {
+					return true
+				}
+			}
+		case []any:
+			for _, value := range enum {
+				if value == want {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 const gameUIAIInstructions = `
 게임 UI는 현재 장면과 별도 프로젝트 공용 자료입니다. 게임 UI 제작 문맥의 available이 false이면 gameUIEdits:null을 반환하세요. 변경하지 않을 때도 null이며 누락/null은 보존, operations:[]는 무변경입니다. 이미지 PNG·base64·파일 경로·URL·자격 증명은 생성하거나 보내지 말고 문맥 images의 실제 imageId만 참조하세요. 새 이미지가 필요하면 앱의 PNG 가져오기를 안내하고 기존 자료를 유지합니다.
 gameUIEdits는 {uiVersion:null,2,3,4,5 또는 6,operations:[...]}입니다. 버튼 동작은 UI2 이상, stringList 텍스트 바인딩은 UI3, 대화 페이지 이동은 UI4, boolean 조건 분기는 UI5가 필요합니다. UI6은 텍스트 번역 리소스에 사용합니다. 새 기능을 추가하면 대응 uiVersion과 실제 화면 변경을 함께 보내 기존 동작을 보존하세요. initialize/referenceSize 작업은 {type,referenceSize:[너비,높이]}, screenCreate/screenReplace는 {type,screen:전체화면}, screenDelete는 {type,screenId}, nodeCreate/nodeReplace는 {type,screenId,node:전체요소}, nodeDelete/buttonClear는 {type,screenId,nodeId}, buttonSet은 {type,screenId,nodeId,onClick}입니다. 화면 생성은 UI가 없으면1280x720 UI1을 만듭니다. 다른 크기는 먼저 initialize하세요. initialize는 기존 UI를 초기화하지 않습니다. referenceSize는 모든 루트 크기를 함께 변경하고 자식 크기는 보존합니다.
@@ -409,4 +525,8 @@ screenReplace/nodeReplace는 완전 교체이므로 관계없는 요소·레이�
 화면은 id,name,role(title/hud/pause/overlay),modal,levels(빈 배열=모든 레벨),root,nodes입니다. root는 부모 없는 container이고 rect anchor/pivot/position=[0,0],size=기준화면크기입니다. 모든 요소는 id,name,type,parent,rect,visible,enabled,hitTest(auto/none)가 필요합니다. container는 layout(canvas/row/column),gap,padding[좌,상,우,하],clip,background, text/button은 text,fontSize(8..96),color,align(left/center/right),wrap, button은 추가 background, image는 imageId,fit(contain/cover/stretch),tint를 가집니다. 색은 #RRGGBBAA이며 row/column의 자식 anchor/pivot/position은 [0,0]입니다. bindings의 text/visible/enabled는 {variable,type,fallback}이며 없는 항목은 생략하고 null을 쓰지 마세요. text는 boolean/number/string 또는 stringList를 사용할 수 있습니다. stringList는 string 배열 최대 8개이며 UI에서 줄바꿈해 표시합니다. visible/enabled는 boolean만 지원합니다.
 버튼 무동작 기본값은 onClick 생략입니다. 일반 onClick을 처음 추가하면 uiVersion:2, 대화 페이지 이동을 추가하면 uiVersion:4, 조건 분기를 추가하면 uiVersion:5를 실제 화면 변경과 함께 명시하세요. UI1을 읽거나 무관한 장면 변경으로 승격하지 마세요. 기존 UI2~UI6은 낮추지 않습니다. UI6 번역을 새로 입력·삭제할 때는 전용 작성기를 사용하세요. AI의 같은 ID text/button 교체는 기존 translations locale map을 자동 보존합니다. stringList는 문자열 배열 최대 8개, 항목당 120자이며 텍스트 위젯에 줄바꿈해 표시합니다. onClick은 {kind:intent,intent:newGame/pause/resume/restart/returnToTitle}, {kind:screen,screenId:모달pause화면ID}, {kind:branch,variable:boolean game/level 변수 참조,trueScreenId:참 화면ID,falseScreenId:거짓 화면ID} 또는 {kind:actions,actions:[공개행동1..16개]}입니다. 분기 조건 변수는 모든 적용 레벨에서 실제 boolean으로 선언되어야 하고 level 변수는 명시적 levels가 필요합니다. 두 대상은 서로 다른 적용 가능한 모달 pause 화면이어야 합니다. 화면 이동 대상은 모든 적용 레벨에서 사용할 수 있는 모달 pause 화면이어야 합니다. 화면 이동은 일시 정지 상태에서 지정한 화면만 보이며 재개 intent로 닫습니다. return은 함수 밖 UI에서 금지, UI에는 암묵 event/parameter/local 문맥이 없습니다. 공용 함수·프리팹은 공개 ID/입력만 사용하고 내부 실행 ID는 금지합니다.
 actions는 모든 적용 레벨에서 검증합니다. levels가 빈 화면은 game 변수와 공용 함수만 참조하고 실제 각 레벨에 game 변수 선언이 있어야 합니다. 레벨 변수/액터/함수/신호/포탈은 명시적 levels와 각 레벨의 실제 공개 선언이 필요합니다. 신호는 실제 선언된 none/scalar만, 포탈은 현재와 다른 실제 레벨 및 공개 도착 관문만 허용합니다. 화면 표시 바인딩의 fallback을 행동 변수 선언으로 착각하지 마세요. 같은 요청의 현재 장면 logic·projectFunctions·gameUIEdits는 한 후보로 저장/되돌리기하므로 필요한 선언과 버튼을 함께 작성하세요. 다른 적용 레벨에서 없는 선언은 만들었다고 주장하지 말고 적용 레벨을 정확히 한정하세요. UI 프로젝트13의 제품 플레이/내보내기 제한은 아직 유지됩니다. 소스 작성 성공을 실제 게임 실행/배포 완료로 설명하지 마세요.
+`
+
+const gameUIAICompositeArgumentInstructions = `
+UI 버튼에서 array/map/record 프로젝트 함수 매개변수에는 매개변수 typeSchema와 같은 descriptor를 가진 game/level 변수나 그 descriptor와 일치하는 복합값 get 결과를 전달할 수 있습니다. descriptor가 명시된 array/map을 대상으로 map→map→array처럼 get을 중첩하고 각 literal key/index의 타입을 맞추세요. 각 중간 get은 array/map이어야 하며 최종 결과의 array/map/record descriptor는 매개변수와 정확히 같아야 합니다. 직접 composite literal은 이 structured-output 경로에서 지원하지 않으므로 생성하지 마세요. scalar get, 다른 collection 연산, level 함수 호출은 이 UI 복합 인자 경로에서 지원하지 않습니다. parameter ID마다 argument를 한 번만 지정하고 함수 인자·지역값·event 문맥을 버튼 안에서 직접 참조하지 마세요. 화면의 모든 적용 레벨에서 key/index와 변수 참조가 유효해야 합니다.
 `

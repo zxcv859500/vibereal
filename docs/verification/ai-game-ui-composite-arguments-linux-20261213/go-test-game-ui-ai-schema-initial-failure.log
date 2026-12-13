@@ -1,0 +1,18 @@
+--- FAIL: TestGameUIAICompositeGetSchemaIsLimitedToProjectCalls (0.01s)
+panic: interface conversion: interface {} is nil, not []map[string]interface {} [recovered, repanicked]
+
+goroutine 97 [running]:
+testing.tRunner.func1.2({0x1134200, 0x4a692aa8d0})
+	/workspace/.tools/go1.26.11/go/src/testing/testing.go:1974 +0x232
+testing.tRunner.func1()
+	/workspace/.tools/go1.26.11/go/src/testing/testing.go:1977 +0x349
+panic({0x1134200?, 0x4a692aa8d0?})
+	/workspace/.tools/go1.26.11/go/src/runtime/panic.go:860 +0x13a
+vibereal.studio/editor/internal/studio.TestGameUIAICompositeGetSchemaIsLimitedToProjectCalls(0x4a69156908)
+	/workspace/vibereal/internal/studio/game_ui_ai_composite_arguments_test.go:144 +0xec5
+testing.tRunner(0x4a69156908, 0x32c6cd0)
+	/workspace/.tools/go1.26.11/go/src/testing/testing.go:2036 +0xea
+created by testing.(*T).Run in goroutine 1
+	/workspace/.tools/go1.26.11/go/src/testing/testing.go:2101 +0x4c5
+FAIL	vibereal.studio/editor/internal/studio	0.654s
+FAIL
