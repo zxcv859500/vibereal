@@ -1,6 +1,6 @@
 {
   "feature": "RUN-02 interactive priority and bounded engine-job queue",
-  "verified_at_utc": "2026-12-13T11:18:20Z",
+  "verified_at_utc": "2026-12-13T11:19:15Z",
   "environment": {
     "os": "Cloud Linux",
     "execution": "repository root at /workspace/vibereal",
@@ -89,6 +89,15 @@
       {
         "head_sha": "f02bf3a255224b0ad68c6328a09e0626cda6c131",
         "observed_at_utc": "2026-12-13T11:18:20Z",
+        "pull_request_workflow_runs": [],
+        "combined_status_contexts": [],
+        "formal_review_submissions": 0,
+        "inline_review_threads": 0,
+        "top_level_conversation_comments": 0
+      },
+      {
+        "head_sha": "df99fa354f784265cc05a3e2756449de9621e853",
+        "observed_at_utc": "2026-12-13T11:19:15Z",
         "pull_request_workflow_runs": [],
         "combined_status_contexts": [],
         "formal_review_submissions": 0,
