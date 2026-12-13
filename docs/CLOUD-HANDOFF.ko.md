@@ -1,6 +1,6 @@
 # Cloud 개발 재개 확인 및 남은 실패
 
-> **2026-12-13 20:06Z · RUN-02 진행 중 · HTML export 객체 수명:** 새 Cloud feature branch에서 프로젝트 export와 기본 단일 장면 export가 JSON 변환 뒤 source object graph를 비우고 나서 embedded JavaScript asset을 읽도록 했다. format 1과 13의 blocked-open 테스트는 첫 asset 시점에 project/scene 값이 zero이고 HTML prefix가 작성됐음을 확인한 다음 취소·정리를 검사한다. normal/race, Studio vet와 diff 결과는 [근거](verification/run02-release-project-before-html-assets-linux-20261213/summary.json)에 있다. 이는 heap/RSS 상한을 증명하지 않으며 native string-returning HTML 경로·JSON buffer·macOS/Windows GUI/GPU/device/package/signing·provider credential acceptance는 별도 남는다. 이번 feature PR 리뷰와 병합은 진행 중이다.
+> **2026-12-13 20:06Z · RUN-02 진행 중 · HTML export 객체 수명:** PR 생성 전 Cloud feature branch에서 프로젝트 export와 기본 단일 장면 export가 JSON 변환 뒤 source object graph를 비우고 embedded JavaScript asset을 읽도록 했다. 당시에는 PR #269를 아직 만들지 않았으며, 해당 PR의 이후 리뷰 상태는 이 시각의 기록에 포함하지 않는다. format 1과 13의 blocked-open 테스트, normal/race, Studio vet와 diff 결과는 [근거](verification/run02-release-project-before-html-assets-linux-20261213/summary.json)에 있다. 이는 heap/RSS 상한을 증명하지 않으며 native string-returning HTML 경로·JSON buffer·macOS/Windows GUI/GPU/device/package/signing·provider credential acceptance는 별도 남는다.
 
 ## 최신 Cloud 작업 상태 · 2026-12-13
 

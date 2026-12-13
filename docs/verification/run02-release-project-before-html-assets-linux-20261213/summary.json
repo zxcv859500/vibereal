@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 release HTML project and scene source graphs before embedded runtime asset streaming",
-  "capturedAt": "2026-12-13T20:06:57Z",
+  "capturedAt": "2026-12-13T20:20:49Z",
   "baseCommit": "59b1cd5c58a931d6126ff826415b5c5123133bbc",
   "implementationCommit": "de77dc838bd1c0254727356977ce4e735bd92050",
   "branch": "feature/run02-release-project-before-html-assets-20261213",
@@ -57,10 +57,11 @@
     "docs/CLOUD-HANDOFF.ko.md"
   ],
   "sourceSha256Manifest": "logs/reviewed-head-source.sha",
-  "sourceSha256ManifestDigest": "0ffdb1d0ca3f27233411cc0ada47e5938929229342590dbbf39f00c433772e0d",
+  "sourceSha256ManifestDigest": "165b5d4969d37563a1fd74c44606f80170d39a8124c776174d294d2040becf9b",
   "verificationNotes": [
-    "A blocking fs.FS pauses at game-ui/layout.js. The tests verify that the source GameProject or Scene equals its zero value and that an HTML prefix has been written before the resource open proceeds; they then cancel the export and verify context.Canceled.",
-    "The project test covers both a legacy single-scene project and a format 13 project with Game UI. The route parity regression also verifies that the value-taking export wrapper does not mutate its caller's project."
+    "A blocking fs.FS pauses at game-ui/layout.js. The tests verify that the source GameProject or Scene equals its zero value and that an HTML prefix has been written before the resource open proceeds; the scene test then cancels and verifies context.Canceled.",
+    "The format 13 blocked-open fixture includes a non-empty Game UI and a dynamic actor project function; after unblocking it checks that both Game UI JSON and runtimeLevels are still present in the completed HTML. The legacy single-scene path is tested separately.",
+    "The route parity regression verifies that the value-taking export wrapper does not mutate its caller's project."
   ],
   "limitations": [
     "No heap profile or RSS benchmark was run; clearing references does not prove immediate garbage collection or a particular RSS reduction.",
@@ -68,16 +69,48 @@
     "Aggregate concurrent process memory, provider credentials/service acceptance, and macOS/Windows GUI, GPU, device, package, and signing acceptance were not tested on Cloud Linux.",
     "Local Linux results are evidence for this source only, not GitHub status checks. No Actions run was started or retried."
   ],
-  "reviewStatus": "implementation and quota-free verification complete; independent PR reviews pending",
-  "reviewRounds": [],
-  "pullRequest": null,
+  "reviewStatus": "code R1 found no actionable issues; evidence R1 P2 fixture coverage and P3 timestamp findings are fixed on the follow-up head; R2 reviews pending",
+  "reviewRounds": [
+    {
+      "round": "code R1",
+      "head": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
+      "finding": "No actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679586910"
+    },
+    {
+      "round": "evidence R1",
+      "head": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
+      "finding": "P2: the format 13 source-release fixture lacked Game UI and dynamic runtimeLevels data; P3: the Cloud Handoff timestamp preceded PR creation while saying review was underway.",
+      "resolution": "Add a non-empty UI and dynamic actor project function to the blocked-open fixture and verify both payloads survive; state explicitly that the 20:06Z entry predates PR #269 creation.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679592177"
+    }
+  ],
+  "pullRequest": {
+    "number": 269,
+    "url": "https://github.com/zxcv859500/vibereal/pull/269",
+    "initialReviewHeadSha": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
+    "createdAt": "2026-12-13T20:09:38Z",
+    "initialWorkflowSnapshot": {
+      "runNumber": 323,
+      "runId": 49157778666,
+      "headSha": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "actionsManuallyStartedOrRetried": false
+    },
+    "initialSubmittedReviews": 0,
+    "initialInlineReviewThreads": 0,
+    "initialConversationComments": 0,
+    "currentState": "open; R1 comments recorded; R1 findings being fixed"
+  },
   "logSha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/environment.log": "c7ebf66513894f2785ba6e1df7c1895c8b03aa16b52f00ff70f330808e20bb01",
-    "logs/normal.log": "be7a7cf7508e889eb7d48910465f9a3571fde4b576093ca81717fd99b083ba3b",
-    "logs/race.log": "007a89134f89398d9ac068ebf0a8f46757851758304f926a16b66cb32a961865",
-    "logs/reviewed-head-source.sha": "0ffdb1d0ca3f27233411cc0ada47e5938929229342590dbbf39f00c433772e0d",
-    "logs/source.sha": "0ffdb1d0ca3f27233411cc0ada47e5938929229342590dbbf39f00c433772e0d",
+    "logs/normal.log": "1e7a1d0a997dcfb0380d4d825124870b75cd75145a89c5ca82307335cf45342a",
+    "logs/race.log": "4387de753481171c609e291e12652d5bd238fc1faaa51ed3a2e43664e13788f7",
+    "logs/reviewed-head-source.sha": "165b5d4969d37563a1fd74c44606f80170d39a8124c776174d294d2040becf9b",
+    "logs/source.sha": "165b5d4969d37563a1fd74c44606f80170d39a8124c776174d294d2040becf9b",
     "logs/vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 }

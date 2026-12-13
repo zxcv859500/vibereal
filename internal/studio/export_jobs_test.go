@@ -392,6 +392,15 @@ func TestExportGameReleasesProjectBeforeOpeningRuntimeResource(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			project := releaseProjectFixture(t, test.version)
+			if test.version == 13 {
+				project = gameUITestProject(t)
+				project.ProjectFunctions = []LogicFunction{{
+					ID: "remove_actor", Name: "Remove Actor",
+					Parameters: []LogicParameter{{ID: "target", Name: "Target", Type: "actor"}},
+					Locals:     []LogicLocal{}, ReturnType: "void",
+					Actions: []LogicAction{{Type: "destroy", Target: json.RawMessage(`{"kind":"parameter","parameter":"target"}`)}},
+				}}
+			}
 			var output bytes.Buffer
 			done := make(chan error, 1)
 			go func() { done <- app.exportGameToContext(ctx, &project, &output) }()
@@ -406,15 +415,25 @@ func TestExportGameReleasesProjectBeforeOpeningRuntimeResource(t *testing.T) {
 			if output.Len() == 0 {
 				t.Fatal("HTML prefix was not written before opening the runtime resource")
 			}
-			cancel()
 			resume()
 			select {
 			case err := <-done:
-				if !errors.Is(err, context.Canceled) {
-					t.Fatalf("cancelled export error = %v", err)
+				if err != nil {
+					t.Fatalf("export error = %v", err)
 				}
 			case <-time.After(10 * time.Second):
-				t.Fatal("cancelled runtime resource export did not return")
+				t.Fatal("runtime resource export did not return")
+			}
+			if test.version == 13 {
+				if !bytes.Contains(htmlReleasePayload(t, output.String()), []byte(`"runtimeLevels"`)) {
+					t.Fatal("dynamic actor runtime data was lost while releasing source project graphs")
+				}
+				var gameUI struct {
+					UI GameUI `json:"ui"`
+				}
+				if err := json.Unmarshal(htmlGameUIPayload(t, output.String()), &gameUI); err != nil || len(gameUI.UI.Screens) == 0 {
+					t.Fatal("Game UI runtime data was lost while releasing source project graphs", err)
+				}
 			}
 		})
 	}
