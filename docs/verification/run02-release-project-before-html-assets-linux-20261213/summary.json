@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 release HTML project and scene source graphs before embedded runtime asset streaming",
+  "capturedAt": "2026-12-13T20:06:57Z",
+  "baseCommit": "59b1cd5c58a931d6126ff826415b5c5123133bbc",
+  "implementationCommit": "de77dc838bd1c0254727356977ce4e735bd92050",
+  "branch": "feature/run02-release-project-before-html-assets-20261213",
+  "scope": {
+    "userFlow": [
+      "Browser Studio project HTML export serializes the compiled runtime project and Game UI to byte slices, then clears the working project, authored project, prefab views, runtime-level map, payload map, and UI clone before any embedded runtime asset is opened.",
+      "The legacy single-scene HTML export clears the decoded project and scene values after building the playback JSON; the shared encoder clears its source payload values after JSON encoding.",
+      "The string-returning Go wrappers preserve caller-owned project values; Browser Studio HTTP export keeps its existing temporary-file streaming, cancellation, output limit, and token replacement behavior."
+    ],
+    "memoryBoundary": "The source project/scene/UI references are explicitly cleared before the first embedded runtime asset is opened. This is a reference-lifetime guarantee in the tested control flow; it does not claim that the garbage collector has reclaimed those objects or that process RSS decreased. JSON output byte slices remain until their tokens are emitted, and native string-returning wrappers still retain the complete HTML result."
+  },
+  "limits": {
+    "projectSourceValueZeroBeforeRuntimeAssetOpen": true,
+    "legacySceneSourceValueZeroBeforeRuntimeAssetOpen": true,
+    "gameUIAndRuntimeMapReferencesClearedBeforeRuntimeAssetOpen": true,
+    "htmlWriterChunkBytes": 65536,
+    "browserHTTPOutputLimitBytes": 268435456,
+    "rssMeasurementPerformed": false
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^Test(ExportGameReleasesProjectBeforeOpeningRuntimeResource|GameHTMLReleasesSceneBeforeOpeningRuntimeResource|ExportRoute.*|HTMLExport.*|HTMLToken.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
+      "result": "PASS. Focused HTML export route, streaming, cancellation, token replacement, release HTML, legacy scene, and format 13 project tests passed.",
+      "log": "logs/normal.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^Test(ExportGameReleasesProjectBeforeOpeningRuntimeResource|GameHTMLReleasesSceneBeforeOpeningRuntimeResource|ExportRoute.*|HTMLExport.*|HTMLToken.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
+      "result": "PASS. The same focused HTML export and source-release cases passed with race detection.",
+      "log": "logs/race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS. No diagnostics.",
+      "log": "logs/vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "actionsStartedOrRetried": false
+  },
+  "sourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/export_jobs_test.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/reviewed-head-source.sha",
+  "sourceSha256ManifestDigest": "0ffdb1d0ca3f27233411cc0ada47e5938929229342590dbbf39f00c433772e0d",
+  "verificationNotes": [
+    "A blocking fs.FS pauses at game-ui/layout.js. The tests verify that the source GameProject or Scene equals its zero value and that an HTML prefix has been written before the resource open proceeds; they then cancel the export and verify context.Canceled.",
+    "The project test covers both a legacy single-scene project and a format 13 project with Game UI. The route parity regression also verifies that the value-taking export wrapper does not mutate its caller's project."
+  ],
+  "limitations": [
+    "No heap profile or RSS benchmark was run; clearing references does not prove immediate garbage collection or a particular RSS reduction.",
+    "The final project/UI JSON byte buffers remain live until emitted, and the full HTML result returned by native string APIs remains unbounded by this change.",
+    "Aggregate concurrent process memory, provider credentials/service acceptance, and macOS/Windows GUI, GPU, device, package, and signing acceptance were not tested on Cloud Linux.",
+    "Local Linux results are evidence for this source only, not GitHub status checks. No Actions run was started or retried."
+  ],
+  "reviewStatus": "implementation and quota-free verification complete; independent PR reviews pending",
+  "reviewRounds": [],
+  "pullRequest": null,
+  "logSha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "c7ebf66513894f2785ba6e1df7c1895c8b03aa16b52f00ff70f330808e20bb01",
+    "logs/normal.log": "be7a7cf7508e889eb7d48910465f9a3571fde4b576093ca81717fd99b083ba3b",
+    "logs/race.log": "007a89134f89398d9ac068ebf0a8f46757851758304f926a16b66cb32a961865",
+    "logs/reviewed-head-source.sha": "0ffdb1d0ca3f27233411cc0ada47e5938929229342590dbbf39f00c433772e0d",
+    "logs/source.sha": "0ffdb1d0ca3f27233411cc0ada47e5938929229342590dbbf39f00c433772e0d",
+    "logs/vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
