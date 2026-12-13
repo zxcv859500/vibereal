@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -25,6 +26,24 @@ func (f *cancelOnOpenFS) Open(name string) (fs.File, error) {
 	f.opened = append(f.opened, name)
 	if name == f.cancelAt {
 		f.cancel()
+	}
+	return f.FS.Open(name)
+}
+
+type blockingOpenFS struct {
+	fs.FS
+	name    string
+	entered chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (f *blockingOpenFS) Open(name string) (fs.File, error) {
+	if name == f.name {
+		f.once.Do(func() {
+			close(f.entered)
+			<-f.release
+		})
 	}
 	return f.FS.Open(name)
 }
@@ -107,27 +126,6 @@ func TestExportRouteReturnsRetryableWhenQueueIsFullBeforeReadingBody(t *testing.
 	}
 }
 
-func TestExportRouteRejectsConcurrentExportBeforeReadingBody(t *testing.T) {
-	app := &studio{}
-	releaseExport, acquired := app.acquireHTMLExport()
-	if !acquired {
-		t.Fatal("failed to reserve the first HTML export")
-	}
-	defer releaseExport()
-	body := &observedJobRequestBody{reader: strings.NewReader(`{}`)}
-	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(`{}`))
-	request.Body = body
-	request.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-	app.exportRoute(response, request)
-	if response.Code != http.StatusTooManyRequests || response.Header().Get("Retry-After") != "1" {
-		t.Fatalf("concurrent export response = %d Retry-After=%q body=%s", response.Code, response.Header().Get("Retry-After"), response.Body.String())
-	}
-	if body.reads != 0 {
-		t.Fatal("concurrent export body was read before an export slot was available")
-	}
-}
-
 func TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation(t *testing.T) {
 	app := &studio{}
 	app.jobSlots = make(chan struct{}, 1)
@@ -180,6 +178,96 @@ func TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation(t *testin
 	}
 	if _, ok := app.jobs.status("browser_export_waiting", app.jobSlots); ok {
 		t.Fatal("cancelled export left a tracked queue ticket")
+	}
+}
+
+func TestExportRouteKeepsConcurrentExportInTrackedQueue(t *testing.T) {
+	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
+	files := &blockingOpenFS{
+		FS:      os.DirFS("../../web"),
+		name:    "player.tmpl",
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var releaseOnce sync.Once
+	resumeHTMLAssembly := func() { releaseOnce.Do(func() { close(files.release) }) }
+	defer resumeHTMLAssembly()
+	app := &studio{files: files, jobSlots: make(chan struct{}, 1)}
+	project := releaseProjectFixture(t, 13)
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("portable export fixture", err)
+	}
+
+	firstRequest := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(string(raw)))
+	firstRequest.Header.Set("Content-Type", "application/json")
+	firstRequest.Header.Set("X-Vibe-Job-ID", "browser_export_first")
+	firstResponse := httptest.NewRecorder()
+	firstDone := make(chan struct{})
+	go func() {
+		app.exportRoute(firstResponse, firstRequest)
+		close(firstDone)
+	}()
+	select {
+	case <-files.entered:
+	case <-time.After(10 * time.Second):
+		t.Fatal("first export did not reach HTML assembly")
+	}
+
+	secondContext, cancelSecond := context.WithCancel(t.Context())
+	defer cancelSecond()
+	secondBody := &observedJobRequestBody{reader: strings.NewReader(string(raw))}
+	secondRequest := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(string(raw))).WithContext(secondContext)
+	secondRequest.Body = secondBody
+	secondRequest.Header.Set("Content-Type", "application/json")
+	secondRequest.Header.Set("X-Vibe-Job-ID", "browser_export_second")
+	secondResponse := httptest.NewRecorder()
+	secondDone := make(chan struct{})
+	go func() {
+		app.exportRoute(secondResponse, secondRequest)
+		close(secondDone)
+	}()
+
+	deadline := time.Now().Add(time.Second)
+	for {
+		status, ok := app.jobs.status("browser_export_second", app.jobSlots)
+		if ok && status.Phase == "queued" {
+			if status.Position != 1 || status.Active != 1 || status.Capacity != 1 || status.Queued != 1 {
+				t.Fatalf("overlapping export queue status = %+v", status)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("overlapping export did not enter the tracked queue: %+v, %v", status, ok)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if secondBody.reads != 0 {
+		t.Fatal("overlapping queued export body was read before admission")
+	}
+	cancelSecond()
+	select {
+	case <-secondDone:
+	case <-time.After(10 * time.Second):
+		t.Fatal("cancelled overlapping export did not leave the queue")
+	}
+	if secondResponse.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("cancelled overlapping export response = %d %s", secondResponse.Code, secondResponse.Body.String())
+	}
+	if _, ok := app.jobs.status("browser_export_second", app.jobSlots); ok {
+		t.Fatal("cancelled overlapping export retained a tracked status")
+	}
+	resumeHTMLAssembly()
+	select {
+	case <-firstDone:
+	case <-time.After(10 * time.Second):
+		t.Fatal("first export did not finish after HTML assembly resumed")
+	}
+	if firstResponse.Code != http.StatusOK {
+		t.Fatalf("first export response = %d %s", firstResponse.Code, firstResponse.Body.String())
+	}
+	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
+		t.Fatalf("overlapping exports left temporary files: %v, err=%v", entries, err)
 	}
 }
 
@@ -269,6 +357,32 @@ func TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile(t *testing.T) {
 	}
 	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
 		t.Fatalf("successful export left temporary files: %v, err=%v", entries, err)
+	}
+}
+
+func TestExportRouteRejectsOversizedHTMLWithoutStartingDownload(t *testing.T) {
+	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
+	app := &studio{files: os.DirFS("../../web"), jobSlots: newEngineJobSlots()}
+	project := releaseProjectFixture(t, 13)
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("portable export fixture", err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(string(raw)))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.exportRouteWithOutputLimit(response, request, 8)
+	if response.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized export response = %d %s", response.Code, response.Body.String())
+	}
+	if strings.Contains(response.Header().Get("Content-Type"), "text/html") || response.Header().Get("Content-Disposition") != "" {
+		t.Fatalf("oversized export started an HTML download: headers=%v", response.Header())
+	}
+	if strings.Contains(strings.ToLower(response.Body.String()), "<html") {
+		t.Fatal("oversized export returned a partial HTML document")
+	}
+	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
+		t.Fatalf("oversized export left temporary files: %v, err=%v", entries, err)
 	}
 }
 

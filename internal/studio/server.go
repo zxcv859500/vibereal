@@ -28,8 +28,6 @@ type studio struct {
 	hostEngine       *enginehost.Host
 	jobSlots         chan struct{}
 	jobs             jobGroup
-	htmlExportMu     sync.Mutex
-	htmlExportActive bool
 	host, token, dir string
 	settings         *preferences
 	ai               *remoteAI

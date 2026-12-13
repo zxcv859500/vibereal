@@ -2,7 +2,7 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-13
 
-Cloud Linux 루트 체크아웃에서 RUN-02 Browser Studio HTML export streaming을 구현해 PR #266으로 열었다. HTTP 경로는 전체 HTML을 Go 문자열에 보관하지 않고 64 KiB 단위로 한시적 0600 임시 파일에 작성한 뒤 생성 성공 후 전송한다. 최대 출력은 256 MiB이고, 인스턴스당 내보내기는 하나만 처리하며 겹친 요청은 본문을 읽기 전에 `429`/`Retry-After: 1`을 받는다. 취소·성공 시 임시 파일 정리와 문자열 반환 경로 대비 HTTP 바이트 동일성을 확인했다. Cloud Linux focused Studio Go normal/race, `go vet ./internal/studio`, `git diff --check`가 통과했다. [요약·로그·해시](verification/run02-stream-html-export-linux-20261213/summary.json). 이 변경은 생성 결과와 임시 디스크 공간만 제한한다. 파싱된 프로젝트·JSON·개별 리소스 메모리와 native desktop string 반환 경로는 제한하지 않는다. PR 자동 run은 별도 확인 대상으로 두며 Actions를 수동 시작·재실행하지 않고 로컬 결과를 GitHub check로 표현하지 않는다. macOS/Windows GUI·GPU/device/package/signing, 실제 provider 및 지원 기기 인수는 Linux에서 확인하지 않는다.
+Cloud Linux 루트 체크아웃에서 RUN-02 Browser Studio HTML export streaming을 구현해 PR #266으로 열었다. HTTP 경로는 전체 HTML을 Go 문자열에 보관하지 않고 64 KiB 단위로 한시적 0600 임시 파일에 작성한 뒤 생성 성공 후 전송한다. 각 출력은 최대 256 MiB이고, 기존 추적 대기열의 슬롯에 따라 인스턴스당 최대 2개가 동시에 활성화되어 임시 HTML 합계는 512 MiB 이하이다. 나머지는 대기 순번을 표시하며 대기열 포화 때만 본문을 읽기 전에 `429`/`Retry-After: 1`을 받는다. 취소·성공 시 임시 파일 정리와 문자열 반환 경로 대비 HTTP 바이트 동일성을 확인했다. Cloud Linux focused Studio Go normal/race, `go vet ./internal/studio`, `git diff --check`가 통과했다. [요약·로그·해시](verification/run02-stream-html-export-linux-20261213/summary.json). 이 변경은 생성 결과와 임시 디스크 공간만 제한한다. 파싱된 프로젝트·JSON·개별 리소스 메모리와 native desktop string 반환 경로는 제한하지 않는다. PR 자동 run은 별도 확인 대상으로 두며 Actions를 수동 시작·재실행하지 않고 로컬 결과를 GitHub check로 표현하지 않는다. macOS/Windows GUI·GPU/device/package/signing, 실제 provider 및 지원 기기 인수는 Linux에서 확인하지 않는다.
 
 ### 앞선 RUN-02 request·result payload 상한
 

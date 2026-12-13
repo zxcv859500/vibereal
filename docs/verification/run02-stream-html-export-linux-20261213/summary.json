@@ -1,34 +1,35 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 stream Browser Studio HTML export through bounded temporary storage",
-  "capturedAt": "2026-12-13T18:41:15Z",
+  "capturedAt": "2026-12-13T18:54:06Z",
   "baseCommit": "c430f31fc0e6ad9d5020eab1f716d6fac488f871",
   "branch": "feature/run02-stream-html-export-20261213",
   "scope": {
     "userFlow": [
       "Browser Studio writes the complete standalone HTML export through a writer into a temporary file, then sends the file in 64 KiB chunks only after generation succeeds. The HTTP route no longer constructs a full-page Go string.",
       "The temporary file is closed and removed after success, request cancellation, a generation error, or an over-limit result. No HTML download headers/body are sent for generation or size-limit errors.",
-      "One export may generate/send per Browser Studio instance at a time. An overlapping request returns 429 with Retry-After: 1 before reading its request body.",
+      "Browser Studio exports use the existing bounded tracked engine-job queue. Up to two active jobs share the Studio worker slots; remaining accepted exports expose a queue position. Each generated HTML file is capped at 256 MiB, so at most 512 MiB of staged HTML is active per Studio instance. When the tracked queue is full, the request receives HTTP 429 with Retry-After: 1 before its body is read.",
       "Generated HTML is capped at 256 MiB. Larger output returns HTTP 413 with a message to reduce project assets."
     ],
     "memoryBoundary": "The Browser Studio route does not retain the complete generated HTML page in a Go string. The parsed project, marshalled runtime/GUI JSON, individual embedded runtime resources, and other intermediate data still use memory. The native desktop export wrapper continues returning a string and is outside this route-specific change.",
-    "temporaryStorageBoundary": "The staged HTML is a mode-0600 temporary file, bounded to 256 MiB and serialized to one active export per Studio instance. The file is removed by the request cleanup path."
+    "temporaryStorageBoundary": "Each staged HTML file is mode 0600 and bounded to 256 MiB. The existing Studio job slots limit active exports to at most two per instance, bounding simultaneous staged HTML to 512 MiB; other active engine jobs can reduce the number of concurrent exports. The bounded tracked queue handles accepted overlap. Files are removed by the request cleanup path."
   },
   "limits": {
     "maxGeneratedHTMLBytes": 268435456,
-    "maxConcurrentBrowserStudioExportsPerInstance": 1,
+    "maxConcurrentBrowserStudioExportsPerInstance": 2,
     "htmlWriterChunkBytes": 65536,
-    "httpRequestBytes": 33554432
+    "httpRequestBytes": 33554432,
+    "maxConcurrentTemporaryHTMLExportBytes": 536870912
   },
   "commands": [
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^Test(ExportRoute.*|HTMLExport.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
-      "result": "PASS; focused export route, generated HTML parity, size writer, busy response, and cleanup regressions.",
+      "result": "PASS; focused export route coverage includes tracked queue overlap and cancellation, byte-for-byte HTML parity, bounded output, HTTP 413 without HTML headers/body, and temporary-file cleanup.",
       "log": "logs/go-html-normal.log"
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^Test(ExportRoute.*|HTMLExport.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
-      "result": "PASS; same focused export regressions with Go race detector.",
+      "result": "PASS; the same focused export regressions passed with Go race detection.",
       "log": "logs/go-html-race.log"
     },
     {
@@ -62,22 +63,22 @@
   "limitations": [
     "The output length and temporary disk use are bounded; this does not bound parsed project objects, retained raw JSON until parsing completes, JSON marshalled strings, individual runtime asset buffers, or the total process RSS.",
     "The native desktop export path uses the string-returning wrapper and is not converted to temporary-file streaming by this change.",
-    "The 256 MiB generated HTML ceiling and one-export limit are Browser Studio route behavior; native desktop UI/performance acceptance remains separate.",
+    "The 256 MiB per-export output ceiling and at-most-512 MiB staged HTML bound apply per Browser Studio instance and depend on its two shared engine-job slots. Other engine work can reduce export concurrency; accepted overlaps wait in the existing tracked queue, and a full queue returns 429 before body read. Native desktop UI/performance acceptance remains separate.",
     "macOS/Windows GUI, GPU/device/package/signing and live provider credentials/service acceptance were not run on Cloud Linux.",
     "Local Linux results are evidence for the reviewed source only and are not GitHub status checks. No Actions run was manually started or retried."
   ],
   "verificationNotes": [
     "The end-to-end route test compares streamed HTTP bytes with the existing string-returning exporter for the same project, then verifies the temporary directory is empty.",
-    "Cancellation during runtime resource loading returns no HTML response, removes the temporary file, and stops opening later runtime assets. A separate test verifies a concurrent export is rejected before request-body reads, and the size-limited writer rejects bytes beyond its cap without writing a partial extra chunk.",
+    "A blocking resource fixture keeps one export active while another enters the tracked queue; the test checks queue position, unread body, and cancellation cleanup. The size-limited writer rejects bytes beyond its cap, and a route-level small-cap test verifies HTTP 413, no HTML download headers/body, and temporary-file cleanup.",
     "String-returning exporter APIs remain wrappers over the writer implementation so existing native callers and generation output stay byte-compatible."
   ],
-  "sourceSha256ManifestDigest": "94b7689d9d140635a4f6d35e71ae56d8e5d271220bda99f9d4b0fa22618dddfd",
+  "sourceSha256ManifestDigest": "aa53f868cdac7b4daba09303d23102d1973d74e29820ebbfda1a0d14de2e582d",
   "logSha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/environment.log": "1b2b9874fa1f2d0654264e1e3ce81a4d6a91a0f4a817f7f6246ce9e1a3bfbe17",
-    "logs/go-html-normal.log": "1d24bbee22dd73dd9ea48c97ead7ebd1e4c3ae5a17b357c26dc06fd64285531c",
-    "logs/go-html-race.log": "68a55342b0857d4e77a07115caaaa54d130451f1014b630d81a96541d79195b3",
+    "logs/go-html-normal.log": "873dac81d359a30c240af5f851e2d0e09605cb5703ae76bed35917f0aefedaa9",
+    "logs/go-html-race.log": "fc27a91ac832033e9334956c859102bb6a7a247ac0000750dca522c72c4fd65d",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/source.sha": "94b7689d9d140635a4f6d35e71ae56d8e5d271220bda99f9d4b0fa22618dddfd"
+    "logs/source.sha": "aa53f868cdac7b4daba09303d23102d1973d74e29820ebbfda1a0d14de2e582d"
   }
 }

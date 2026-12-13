@@ -25,19 +25,14 @@ type htmlRuntimeLevel struct {
 const maxHTMLExportBytes = 256 << 20
 
 var (
-	errHTMLExportBusy     = errors.New("HTML 게임 내보내기가 이미 진행 중입니다. 잠시 후 다시 시도하세요.")
 	errHTMLExportTooLarge = errors.New("생성된 HTML 게임이 256 MiB 한도를 초과했습니다. 프로젝트 에셋을 줄여 다시 시도하세요.")
 )
 
 func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
-	releaseExport, acquired := a.acquireHTMLExport()
-	if !acquired {
-		w.Header().Set("Retry-After", "1")
-		failure(w, http.StatusTooManyRequests, errHTMLExportBusy)
-		return
-	}
-	defer releaseExport()
+	a.exportRouteWithOutputLimit(w, r, maxHTMLExportBytes)
+}
 
+func (a *studio) exportRouteWithOutputLimit(w http.ResponseWriter, r *http.Request, outputLimit int64) {
 	ctx, done, release, ok := a.admitHTTPJobWithPayloadLimit(w, r, maxGameFileBytes)
 	if !ok {
 		return
@@ -71,7 +66,7 @@ func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
 		_ = temporary.Close()
 		_ = os.Remove(temporaryPath)
 	}()
-	limited := htmlExportLimitWriter{dst: temporary, remaining: maxHTMLExportBytes}
+	limited := htmlExportLimitWriter{dst: temporary, remaining: outputLimit}
 	err = a.exportGameToContext(ctx, p, &limited)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -94,21 +89,6 @@ func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="game.html"`)
 	_ = writeHTMLExportFile(ctx, w, temporary)
-}
-
-func (a *studio) acquireHTMLExport() (func(), bool) {
-	a.htmlExportMu.Lock()
-	if a.htmlExportActive {
-		a.htmlExportMu.Unlock()
-		return nil, false
-	}
-	a.htmlExportActive = true
-	a.htmlExportMu.Unlock()
-	return func() {
-		a.htmlExportMu.Lock()
-		a.htmlExportActive = false
-		a.htmlExportMu.Unlock()
-	}, true
 }
 
 func writeHTMLExportFile(ctx context.Context, dst io.Writer, src io.Reader) error {
