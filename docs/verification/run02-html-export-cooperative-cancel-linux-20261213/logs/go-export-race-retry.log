@@ -1,0 +1,3 @@
+Command: GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestExportRouteStopsAssemblyAfterRequestCancellation|TestHTMLExportTemplateReplacementStopsAtCancellation|TestExportRouteReturnsRetryableWhenQueueIsFullBeforeReadingBody|TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation' -count=1
+Output:
+ok   vibereal.studio/editor/internal/studio  4.319s

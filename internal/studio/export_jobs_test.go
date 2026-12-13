@@ -1,9 +1,11 @@
 package studioapp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +13,36 @@ import (
 	"testing"
 	"time"
 )
+
+type cancelOnOpenFS struct {
+	fs.FS
+	cancel   context.CancelFunc
+	cancelAt string
+	opened   []string
+}
+
+func (f *cancelOnOpenFS) Open(name string) (fs.File, error) {
+	f.opened = append(f.opened, name)
+	if name == f.cancelAt {
+		f.cancel()
+	}
+	return f.FS.Open(name)
+}
+
+type cancelAfterContextChecks struct {
+	context.Context
+	cancel     context.CancelFunc
+	cancelAt   int
+	checkCount int
+}
+
+func (c *cancelAfterContextChecks) Err() error {
+	c.checkCount++
+	if c.checkCount == c.cancelAt {
+		c.cancel()
+	}
+	return c.Context.Err()
+}
 
 func holdEngineJobSlot(t *testing.T, app *studio) (context.CancelFunc, <-chan error) {
 	t.Helper()
@@ -118,6 +150,53 @@ func TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation(t *testin
 	}
 	if _, ok := app.jobs.status("browser_export_waiting", app.jobSlots); ok {
 		t.Fatal("cancelled export left a tracked queue ticket")
+	}
+}
+
+func TestExportRouteStopsAssemblyAfterRequestCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	files := &cancelOnOpenFS{
+		FS:       os.DirFS("../../web"),
+		cancel:   cancel,
+		cancelAt: "scene/transforms.js",
+	}
+	app := &studio{files: files, jobSlots: make(chan struct{}, 1)}
+	project := releaseProjectFixture(t, 13)
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(string(raw))).WithContext(ctx)
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Vibe-Job-ID", "browser_export_cancelled")
+	response := httptest.NewRecorder()
+	app.exportRoute(response, request)
+	cancel()
+
+	if response.Body.Len() != 0 || response.Header().Get("Content-Type") != "" {
+		t.Fatalf("cancelled export returned a response: headers=%v body=%d bytes", response.Header(), response.Body.Len())
+	}
+	for _, name := range files.opened {
+		if name == "scene/value_types.js" || name == "scene/components.js" {
+			t.Fatalf("export continued embedding runtime resources after cancellation: opened %s", name)
+		}
+	}
+	if _, ok := app.jobs.status("browser_export_cancelled", app.jobSlots); ok {
+		t.Fatal("cancelled export retained its tracked job status")
+	}
+}
+
+func TestHTMLExportTemplateReplacementStopsAtCancellation(t *testing.T) {
+	base, cancel := context.WithCancel(context.Background())
+	ctx := &cancelAfterContextChecks{Context: base, cancel: cancel, cancelAt: 3}
+	var captured bytes.Buffer
+	writer := htmlExportContextWriter{ctx: ctx, dst: &captured}
+	_, err := strings.NewReplacer("@@TOKEN@@", "value").WriteString(writer, strings.Repeat("x", 3*htmlExportWriteChunkBytes))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("template replacement error = %v, want context cancellation", err)
+	}
+	if captured.Len() != 2*htmlExportWriteChunkBytes {
+		t.Fatalf("template replacement wrote %d bytes after cancellation; want two chunks (%d)", captured.Len(), 2*htmlExportWriteChunkBytes)
 	}
 }
 

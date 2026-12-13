@@ -1,0 +1,7 @@
+Command: GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestExportRouteStopsAssemblyAfterRequestCancellation|TestHTMLExportTemplateReplacementStopsAtCancellation|TestExportRouteReturnsRetryableWhenQueueIsFullBeforeReadingBody|TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation' -count=1
+Observed result:
+# vibereal.studio/editor/internal/studio.test
+/workspace/.tools/go1.26.11/go/pkg/tool/linux_amd64/link: mapping output file failed: no space left on device
+FAIL vibereal.studio/editor/internal/studio [build failed]
+FAIL
+The identical focused race suite passed after idle, task-specific Go caches and temporary build output were removed from /dev/shm.
