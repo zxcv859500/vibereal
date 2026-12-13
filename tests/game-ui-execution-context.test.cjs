@@ -38,7 +38,7 @@ test('UI7 direct expressions, branches and wait survive absent and legacy world 
   }
 });
 
-test('UI project calls pass matching composite variables directly without enabling composite expressions',()=>{
+test('UI project calls accept descriptor-matching composite variables and literals without composite expressions',()=>{
   const schema={version:1,root:{kind:'array',items:{kind:'string'}}},wrongSchema={version:1,root:{kind:'array',items:{kind:'number'}}};
   const s=scene(8);
   s.version=13;
@@ -53,12 +53,13 @@ test('UI project calls pass matching composite variables directly without enabli
   const w=world(VibeEngine.validate(s,[],{projectVersion:13}),[projectFunction]);
   const compositeCall=value=>call('countTasks',{arguments:[{parameter:'tasks',value}],result:'game:taskCount'});
   try{
-    const actions=[compositeCall({kind:'variable',variable:'game:tasks'})];
+    const actions=[compositeCall({kind:'variable',variable:'game:tasks'}),compositeCall({kind:'literal',value:['a','b']})];
     send(w,actions);
-    assert.equal(w.snapshot().logic.variables['game:taskCount'],3);
+    assert.equal(w.snapshot().logic.variables['game:taskCount'],2);
     assert.throws(()=>w.validateActions([compositeCall({kind:'variable',variable:'game:wrongTasks'})]),/descriptor가 다릅니다/);
-    assert.throws(()=>w.validateActions([compositeCall({kind:'literal',value:['one']})]),/직접 game 또는 level 변수 참조/);
-    assert.equal(w.snapshot().logic.variables['game:taskCount'],3,'rejected composite expressions must not mutate the running world');
+    assert.throws(()=>w.validateActions([compositeCall({kind:'literal',value:[false]})]),/string 값/);
+    assert.throws(()=>w.validateActions([compositeCall({kind:'operation',op:'append',args:[{kind:'variable',variable:'game:tasks'},'x']})]),/literal 또는 직접 game·level 변수 참조/);
+    assert.equal(w.snapshot().logic.variables['game:taskCount'],2,'rejected composite expressions must not mutate the running world');
   }finally{w.dispose();}
 });
 

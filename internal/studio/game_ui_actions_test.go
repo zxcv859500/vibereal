@@ -324,7 +324,7 @@ func TestGameUIProjectFunctionArgumentsCanReadScopedActorProperties(t *testing.T
 	}
 }
 
-func TestGameUIProjectFunctionArgumentsCanUseMatchingCompositeVariables(t *testing.T) {
+func TestGameUIProjectFunctionArgumentsSupportCompositeVariablesAndLiterals(t *testing.T) {
 	stringType := LogicValueType{Kind: "string"}
 	numberType := LogicValueType{Kind: "number"}
 	arraySchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "array", Items: &stringType}}
@@ -387,9 +387,18 @@ func TestGameUIProjectFunctionArgumentsCanUseMatchingCompositeVariables(t *testi
 	literalCall := call
 	literalCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
 	literalCall.Arguments[0].Value = json.RawMessage(`{"kind":"literal","value":["one"]}`)
+	literalCall.Arguments[1].Value = json.RawMessage(`{"kind":"literal","value":{"bonus":2}}`)
+	literalCall.Arguments[2].Value = json.RawMessage(`{"kind":"literal","value":{"score":9}}`)
 	uiActionButton(t, &literalComposite.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{literalCall}}
-	if err := validateGameUI(literalComposite); err == nil {
-		t.Fatal("composite literals must remain unsupported in UI project function arguments")
+	if err := validateGameUI(literalComposite); err != nil {
+		t.Fatal("descriptor-valid array, map and record literals should be accepted as UI function arguments", err)
+	}
+	wrongLiteral := cloneProject()
+	literalCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	literalCall.Arguments[0].Value = json.RawMessage(`{"kind":"literal","value":[false]}`)
+	uiActionButton(t, &wrongLiteral.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{literalCall}}
+	if err := validateGameUI(wrongLiteral); err == nil {
+		t.Fatal("a composite literal that violates its descriptor must be rejected")
 	}
 
 	wrongDescriptor := cloneProject()

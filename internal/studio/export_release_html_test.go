@@ -639,6 +639,7 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 				{Type: "call", Scope: "project", Function: "browser_echo", Arguments: []LogicArgument{{Parameter: "enabled", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionFlag"}`)}, {Parameter: "label", Value: json.RawMessage(`{"kind":"operation","op":"concat","args":[{"kind":"property","property":"actor.name","target":{"kind":"actor","actor":"hero"}},"!"]}`)}}, Result: "game:browserActionLabel"},
 				{Type: "call", Scope: "project", Function: "browser_actor_name", Arguments: []LogicArgument{{Parameter: "target", Value: json.RawMessage(`{"kind":"actor","actor":"hero"}`)}}, Result: "game:browserActionActorName"},
 				{Type: "call", Scope: "project", Function: "browser_task_count", Arguments: []LogicArgument{{Parameter: "tasks", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionTasks"}`)}}, Result: "game:browserActionTaskCount"},
+				{Type: "call", Scope: "project", Function: "browser_task_count", Arguments: []LogicArgument{{Parameter: "tasks", Value: json.RawMessage(`{"kind":"literal","value":["one","two","three","four"]}`)}}, Result: "game:browserActionTaskCount"},
 			}}},
 		GameUINode{ID: "browser_action_flag", Name: "불리언 표시", Type: "text", Parent: hud.Root,
 			Rect: GameUIRect{Position: GameUIVec2{900, 140}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",

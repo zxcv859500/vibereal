@@ -59,12 +59,28 @@ func validateGameUICompositeArguments(action LogicAction, variables map[string]L
 			continue // The shared action validator reports the missing argument.
 		}
 		props, err := objectFields(argument.Value)
-		if err != nil || len(props) != 2 || props["kind"] == nil || props["variable"] == nil {
-			return fmt.Errorf("복합 함수 인자 %s에는 직접 변수 참조가 필요합니다.", parameter.ID)
+		if err != nil || len(props) != 2 || props["kind"] == nil {
+			return fmt.Errorf("복합 함수 인자 %s는 올바른 literal 또는 변수 참조여야 합니다.", parameter.ID)
 		}
-		var kind, key string
-		if json.Unmarshal(props["kind"], &kind) != nil || kind != "variable" || json.Unmarshal(props["variable"], &key) != nil {
-			return fmt.Errorf("복합 함수 인자 %s에는 직접 변수 참조가 필요합니다.", parameter.ID)
+		var kind string
+		if json.Unmarshal(props["kind"], &kind) != nil {
+			return fmt.Errorf("복합 함수 인자 %s의 종류를 확인하세요.", parameter.ID)
+		}
+		if kind == "literal" {
+			if props["value"] == nil {
+				return fmt.Errorf("복합 함수 인자 %s의 literal 값을 지정하세요.", parameter.ID)
+			}
+			if err := parameter.TypeSchema.ValidateValue(props["value"]); err != nil {
+				return fmt.Errorf("복합 함수 인자 %s: %w", parameter.ID, err)
+			}
+			continue
+		}
+		if kind != "variable" || props["variable"] == nil {
+			return fmt.Errorf("복합 함수 인자 %s는 literal 또는 직접 변수 참조여야 합니다.", parameter.ID)
+		}
+		var key string
+		if json.Unmarshal(props["variable"], &key) != nil {
+			return fmt.Errorf("복합 함수 인자 %s의 변수 참조를 확인하세요.", parameter.ID)
 		}
 		variable, exists := variables[key]
 		if !exists || (variable.Scope != "game" && variable.Scope != "level") || variable.Type != parameter.Type || !reflect.DeepEqual(variable.TypeSchema, parameter.TypeSchema) {

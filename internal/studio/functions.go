@@ -695,15 +695,15 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 						if !ok {
 							return false, fmt.Errorf("호출 인자 %s가 없습니다.", p.ID)
 						}
-						value, err := c.Values.infer(raw)
-						if err != nil {
-							return false, err
-						}
 						if p.TypeSchema != nil {
 							if err := c.Values.check(raw, LogicVariable{Name: p.Name, Type: p.Type, TypeSchema: p.TypeSchema}, false); err != nil {
 								return false, err
 							}
 							continue
+						}
+						value, err := c.Values.infer(raw)
+						if err != nil {
+							return false, err
 						}
 						if value.Kind != p.Type {
 							return false, fmt.Errorf("호출 인자 %s에는 %s 값이 필요합니다.", p.ID, p.Type)

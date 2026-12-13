@@ -1,0 +1,5 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser:game-ui-authoring
+> node tests/browser-game-ui-authoring.cjs
+
+PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, composite array/map/record literals and variables, literal-only functions without matching variables, nested typed expressions with scoped actor-property reads, capability-filtered actor arguments, invalid-scope preservation, and UI6 translation preview.

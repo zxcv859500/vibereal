@@ -1107,8 +1107,15 @@
               if(!['array','map','record'].includes(parameter.type)||!parameter.typeSchema)continue;
               const argument=(Array.isArray(action.arguments)?action.arguments:[]).find(item=>item?.parameter===parameter.id);
               const value=argument?.value;
+              if(value&&typeof value==='object'&&!Array.isArray(value)&&value.kind==='literal'&&Object.keys(value).length===2&&Object.hasOwn(value,'value')){
+                const types=globalThis.VibeValueTypes;
+                if(!types||typeof types.validate!=='function')throw new Error('UI 복합 literal descriptor validator가 없습니다: '+parameter.id);
+                types.validate(value.value,parameter.typeSchema);
+                argument.value='';
+                continue;
+              }
               if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='variable'||typeof value.variable!=='string'||Object.keys(value).length!==2)
-                throw new Error('UI 복합 함수 인자는 직접 game 또는 level 변수 참조여야 합니다: '+parameter.id);
+                throw new Error('UI 복합 함수 인자는 descriptor가 맞는 literal 또는 직접 game·level 변수 참조여야 합니다: '+parameter.id);
               const variable=variables.get(value.variable);
               if(!variable||!['game','level'].includes(variable.scope)||variable.type!==parameter.type||!variable.typeSchema||JSON.stringify(variable.typeSchema)!==JSON.stringify(parameter.typeSchema))
                 throw new Error('UI 복합 함수 인자와 현재 레벨의 변수 descriptor가 다릅니다: '+parameter.id);

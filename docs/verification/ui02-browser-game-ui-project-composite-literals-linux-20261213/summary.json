@@ -1,0 +1,83 @@
+{
+  "feature": "UI-02 Browser Studio descriptor-validated composite literal function arguments",
+  "repository": "zxcv859500/vibereal",
+  "baseCommit": "f9b33e827968cf77de9f21b6c2f50c0b30e5d4fd",
+  "branch": "codex/ui02-browser-game-ui-composite-expression-arguments-20261213",
+  "environment": {
+    "platform": "Cloud Linux",
+    "browser": "Chromium /usr/bin/chromium",
+    "cache": "shared /dev/shm/vibereal-shared-gocache"
+  },
+  "implementation": [
+    "Browser Studio recursively authors array, map, and record literal arguments and validates the full value against its descriptor.",
+    "Composite function parameters remain callable when no matching composite variable exists.",
+    "Go project-function validation, UI validation, compiled HTML validation, and runtime validation accept descriptor-valid literals and reject invalid values.",
+    "Composite operation results and implicit event operands remain unsupported and preserved; UI actions have no implicit event context."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS 90/90",
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^(TestGameUI|TestWriteGameUISampleHTMLForBrowser)$' -count=1",
+      "result": "PASS",
+      "log": "studio-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS",
+      "log": "studio-vet.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=... CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS",
+      "log": "browser-authoring.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS; exported HTML executed a four-item direct array literal through a project function in Chromium",
+      "log": "browser-exported-html.log"
+    },
+    {
+      "command": "node --check changed JavaScript; gofmt -d changed Go; git diff --check",
+      "result": "PASS",
+      "log": "static-checks.log"
+    }
+  ],
+  "sourceSha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "29ec487845c779835f8fcdfc3524487d9b1dfa9a588583723b396e49307add40",
+    "internal/studio/export_release_html_test.go": "0a0e9dd12a9a321b15c02e206dcd11b4e7fb260941d509aafe3c46ffb9fc1422",
+    "internal/studio/functions.go": "9f4428f044817ff6eb738673acc9d35962b998c884d61d069c49a30be032b724",
+    "internal/studio/game_ui_actions.go": "9a05cbf0bf4c318032a136a8a9e6f1df82acca8bdc4c7852964ec027d3e743a3",
+    "internal/studio/game_ui_actions_test.go": "216f94d60a439772360663926b4a746ec23f7778bf72ce42ab9b558d98a64305",
+    "internal/studio/game_ui_compiled_vm_test.go": "1f632992199954bfc9159d2539db8c79285dbb56371e1e58f3d00875d8d35d25",
+    "tests/browser-game-ui-authoring.cjs": "06f652e6392911df1c9472e52421da32aebd665559123f93da5ad79bceba896c",
+    "tests/browser-game-ui.cjs": "28d7e2a23a47a1c21c13b34e4d7e41b8ddac5a44779b22f3d44bad8aa0314c77",
+    "tests/game-ui-execution-context.test.cjs": "1bfab7e4e03d09b1140840367b53fa59fbebe60e94d08d9c62ea0ffe1b47f8ee",
+    "web/game-ui/designer-dialog.js": "1d738b7293268a9b6aaa998f268dbbd6e6762f55833186713394c92f08a72af2",
+    "web/runtime/simulation.js": "07d86f698eee7c9dd3a0cfdb54034bfced7c8a6b87da553496ae66683d9ec023",
+    "web/scene/runtime_programs.js": "3174876deb6dbc2594f84e3c11b73fcad42134a59238865af9b87aa6bbefd2b8"
+  },
+  "github": {
+    "actionsManuallyStarted": false,
+    "localResultsAreGitHubChecks": false,
+    "pr": null
+  },
+  "acceptanceOpen": [
+    "macOS and Windows native GUI, GPU, device, and packaging acceptance",
+    "provider-backed AI generation"
+  ],
+  "platformLimit": "Only Cloud Linux and Chromium were exercised. No native Mac/Windows acceptance is claimed.",
+  "nextEligibleUiWork": "Descriptor-typed composite operator results; event operands stay excluded without an explicit event context.",
+  "verifiedAt": "2026-12-13T05:44:31Z",
+  "evidenceSha256": {
+    "browser-authoring.log": "fde72ee216fea91579f4a19e3dc0db5cc169665135f1749b51a1821943b9361d",
+    "browser-exported-html.log": "c9350c64dd76befd1f644e86c597ec02bb2429319d481700cc2255cbb1d5937f",
+    "node-targeted.log": "a34453fe88f600046fefd3a6413477b0d9811b5a0ee8a7d6d4b9e759692abe36",
+    "static-checks.log": "e596ab004c6654e9a65f8b247aebc3009dc391080087c0ae88b6d088bd929627",
+    "studio-targeted.log": "43a0f681e7ced395ff8499188ee7037c27d947f3f701741425af2165937034bd",
+    "studio-vet.log": "263882ce479ed12c2b544398facc435917d96ce57d7b5cc7dab6df2497f41119"
+  }
+}
