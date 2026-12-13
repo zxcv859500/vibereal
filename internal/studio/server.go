@@ -35,6 +35,8 @@ type studio struct {
 	projectMu        sync.Mutex
 	playtestMu       sync.Mutex
 	graphicsMu       sync.Mutex
+	htmlExportMu     sync.Mutex
+	htmlExportBytes  int64
 	previewSlots     chan struct{}
 }
 
