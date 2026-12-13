@@ -49,8 +49,8 @@
     "internal/studio/game_ui_ai.go": "5afa895637e30f7dcfa33dff57407956021d7319950aa0e1f1171a8e13acb32c",
     "internal/studio/game_ui_ai_composite_arguments_test.go": "46143ca0198f735964155e5bf79ae09a9f828c30f9d207e7c31caf681fbe8b6c",
     "docs/GAME-UI-CONTRACT.ko.md": "613b816ceb1cada4bdb34611d7cb83fbbf57fd3a2948dba9a0aabb8721dbfd94",
-    "docs/REMAINING-WORK.ko.md": "e48ce79dc66c7c0b930ad69e6b2c302a6b8627d8ed7944b7d7d2a3a0f46d4f31",
-    "docs/ROADMAP.ko.md": "4062e2f03aeef690150689c7746b58a7ddce8d4056f1f58c4cbf1c08602c65c1"
+    "docs/REMAINING-WORK.ko.md": "88a31b7313e1839ac8819d68ec5c5aa68e355d9ac9055c1be2a578c4126486af",
+    "docs/ROADMAP.ko.md": "a1b596ecb65f44c408d4ebc61274244024269278786be5121a6cab06f9c25f6a"
   },
   "evidenceSha256": {
     "go-test-game-ui-ai.log": "167ab397cfab9ae3b95d0af1ce8b714d9daff7275e61fe3dbe2cef1d97ab6d0d",
@@ -63,6 +63,26 @@
     "No native macOS or Windows build, GUI, GPU, device, or packaging acceptance was performed.",
     "GitHub Actions was not started or rerun; local results are not GitHub status checks."
   ],
-  "reviewStatus": "Independent PR code and plan/evidence review pending PR creation.",
-  "verifiedAt": "2026-12-13T08:09:11Z"
+  "reviewStatus": "PR #253 is open; independent code and plan/evidence reviews are beginning.",
+  "verifiedAt": "2026-12-13T08:09:11Z",
+  "pullRequest": {
+    "number": 253,
+    "url": "https://github.com/zxcv859500/vibereal/pull/253",
+    "base": "main",
+    "branch": "feature/ai-game-ui-composite-arguments",
+    "openedAt": "2026-12-13T08:12:23Z",
+    "openedHeadSha": "8de2ed4f80df6b778ab49aa7615ba76b341ecde4"
+  },
+  "githubObservedAtOpenHead": {
+    "headSha": "8de2ed4f80df6b778ab49aa7615ba76b341ecde4",
+    "pullRequestWorkflowRun": {
+      "runNumber": 294,
+      "runId": 49085806108,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "actionsManuallyStarted": false,
+    "note": "A later documentation-only push may create a new workflow run; no polling or rerun was performed."
+  }
 }
