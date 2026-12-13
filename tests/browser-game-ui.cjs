@@ -82,7 +82,7 @@ async function main(){
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_flag"]')?.textContent.trim()==='true',null,{timeout:5000});
     await button('browser_action_function').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='18',null,{timeout:5000});
-    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_label"]')?.textContent.trim()==='완료!',null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_label"]')?.textContent.trim()==='탐험가!',null,{timeout:5000});
     await button('browser_action_toggle_flag').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_flag"]')?.textContent.trim()==='false',null,{timeout:5000});
     await button('browser_action_set_label').click();
@@ -189,7 +189,7 @@ async function main(){
     await page.locator('#clear-save-slots').click();
     await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='모든 수동 저장 슬롯을 삭제했습니다.');
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported HTML runs title/dialogue and portal flows, saves manual slots, and executes ordered Game UI variable, typed-signal and project-function actions with nested number, boolean and string expressions in Chromium.\n');
+    process.stdout.write('PASS: Go-exported HTML runs title/dialogue and portal flows, saves manual slots, and executes ordered Game UI actions with nested number, boolean and string expressions plus a live actor-property function argument in Chromium.\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));
