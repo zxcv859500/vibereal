@@ -185,16 +185,17 @@
     function buttonActionActors(parameter) {
       var project=options.getProject(),current=screen(),catalog=window.VibeComponents;
       if(!project||!current||!Array.isArray(current.levels)||!current.levels.length||!Array.isArray(project.levels)
-        ||!catalog||typeof catalog.capabilities!=='function'||typeof catalog.parameterCapabilities!=='function')return [];
+        ||!catalog||typeof catalog.capabilities!=='function'||typeof catalog.parameterCapabilities!=='function'
+        ||typeof catalog.parameterCollision!=='function'||typeof catalog.hasCollision!=='function')return [];
       var applicable=current.levels.map(function(id){return project.levels.find(function(level){return level.id===id;});});
       if(applicable.some(function(level){return !level;}))return [];
-      var declarations=applicable.map(function(level){return Array.isArray(level.scene?.objects)?level.scene.objects:[];}),required=catalog.parameterCapabilities(parameter);
+      var declarations=applicable.map(function(level){return Array.isArray(level.scene?.objects)?level.scene.objects:[];}),required=catalog.parameterCapabilities(parameter),collisionRequired=catalog.parameterCollision(parameter);
       return declarations[0].filter(function(first){
         return first&&typeof first.id==='string'&&declarations.every(function(list){
           var actor=list.find(function(item){return item?.id===first.id;});
           if(!actor)return false;
           var capabilities=catalog.capabilities(actor);
-          return Array.from(required).every(function(name){return capabilities.has(name);});
+          return Array.from(required).every(function(name){return capabilities.has(name);})&&(!collisionRequired||catalog.hasCollision(actor));
         });
       }).map(function(actor){return{id:actor.id,name:actor.name||actor.id};}).sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0;});
     }

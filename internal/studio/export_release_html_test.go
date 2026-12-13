@@ -586,9 +586,10 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 		Locals:     []LogicLocal{}, ReturnType: "string",
 		Actions: []LogicAction{{Type: "if", Condition: json.RawMessage(`{"kind":"parameter","parameter":"enabled"}`), Then: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"parameter","parameter":"label"}`)}}, Else: []LogicAction{{Type: "return", Value: json.RawMessage(`"비활성"`)}}}},
 	})
+	requiresCollision := true
 	project.ProjectFunctions = append(project.ProjectFunctions, LogicFunction{
 		ID: "browser_actor_name", Name: "Browser actor name",
-		Parameters: []LogicParameter{{ID: "target", Name: "Target actor", Type: "actor", Requires: []string{"render"}}},
+		Parameters: []LogicParameter{{ID: "target", Name: "Target actor", Type: "actor", RequiresCollision: &requiresCollision, Requires: []string{"render"}}},
 		Locals:     []LogicLocal{}, ReturnType: "string",
 		Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"property","property":"actor.name","target":{"kind":"parameter","parameter":"target"}}`)}},
 	})

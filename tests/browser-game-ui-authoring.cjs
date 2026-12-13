@@ -26,12 +26,21 @@ async function main(){
       second.scene.logic.version=Math.max(second.scene.logic.version||1,7);
       const actor=(id,name,render)=>({ ...structuredClone(first.scene.objects[0]),id,name,
         components:render?structuredClone(first.scene.objects[0].components):{} });
+      const tree=(id,name,collision)=>{
+        const value={ ...structuredClone(first.scene.objects[0]),id,name };
+        if(collision)value.components={collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,0,0]}};
+        else {delete value.components;value.type='tree';}
+        return value;
+      };
       first.scene.objects.push(actor('hero','첫 레벨 영웅',true),actor('onlyA','첫 레벨 전용 액터',true),actor('capabilityMismatch','기능 불일치 액터',true));
+      first.scene.objects.push(tree('treeNoCollision','충돌 없는 트리',false),tree('treeWithCollider','충돌 트리',true));
       second.scene.objects.push(actor('hero','두 번째 레벨 영웅',true),actor('capabilityMismatch','기능 불일치 액터',false));
+      second.scene.objects.push(tree('treeNoCollision','충돌 없는 트리',false),tree('treeWithCollider','충돌 트리',true));
       fixture.projectFunctions=[
         {id:'browserBonus',name:'보너스 계산',parameters:[{id:'amount',name:'보너스',type:'number'},{id:'enabled',name:'활성화',type:'boolean'},{id:'label',name:'설명',type:'string'}],locals:[],returnType:'number',actions:[{type:'return',value:{kind:'operation',op:'add',args:[{kind:'parameter',parameter:'amount'},2]}}]},
         {id:'browserNotice',name:'알림',parameters:[],locals:[],returnType:'void',actions:[{type:'message',text:'알림'}]},
         {id:'actorOnly',name:'액터 이름 조회',parameters:[{id:'target',name:'대상',type:'actor',requires:['render']}],locals:[],returnType:'string',actions:[{type:'return',value:{kind:'property',property:'actor.name',target:{kind:'parameter',parameter:'target'}}}]},
+        {id:'collisionActorOnly',name:'충돌 액터 이름 조회',parameters:[{id:'target',name:'충돌 대상',type:'actor',requiresCollision:true}],locals:[],returnType:'string',actions:[{type:'return',value:{kind:'property',property:'actor.name',target:{kind:'parameter',parameter:'target'}}}]},
       ];
       first.scene.logic.variables.push({id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'},{id:'onlyA',name:'첫 레벨 전용 수치',scope:'game',type:'number',initial:4});
       second.scene.logic.variables.push({id:'coins',name:'보유 코인',scope:'game',type:'number',initial:0},{id:'canUse',name:'사용 가능',scope:'game',type:'boolean',initial:true},{id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'});
@@ -221,9 +230,17 @@ async function main(){
     await stringSignalPayload.fill('완료');await stringSignalPayload.dispatchEvent('change');
     await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('call');
     await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
-    const functionAction=page.locator('#game-ui-node-fields label').filter({hasText:/^프로젝트 함수/}).locator('select');
+    const functionAction=page.locator('#game-ui-node-fields label').filter({hasText:/^프로젝트 함수/}).locator('select').nth(0);
     assert.equal(await functionAction.locator('option[value="actorOnly"]').count(),1,'project functions with resolvable actor arguments should be offered in an explicit level scope');
-    await functionAction.selectOption('browserBonus');
+    assert.equal(await functionAction.locator('option[value="collisionActorOnly"]').count(),1,'project functions with at least one collision-capable actor should be offered');
+    await functionAction.selectOption('collisionActorOnly');
+    const collisionActorSelect=page.locator('#game-ui-node-fields label').filter({hasText:'액터 · 충돌 대상'}).locator('select');
+    assert.deepEqual(await collisionActorSelect.locator('option').evaluateAll(options=>options.map(option=>option.value)),['treeWithCollider'],'requiresCollision must exclude a legacy body-profile actor without a collision component');
+    assert.equal(await collisionActorSelect.inputValue(),'treeWithCollider','a new collision-requiring function call should select a valid actor');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('call');
+    await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
+    const scalarFunctionAction=page.locator('#game-ui-node-fields label').filter({hasText:/^프로젝트 함수/}).locator('select').nth(1);
+    await scalarFunctionAction.selectOption('browserBonus');
     for(const [parameter,variable] of [['보너스','game:coins'],['활성화','game:canUse'],['설명','game:actionLabel']]){
       const source=page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · '+parameter}).locator('select');
       assert.equal(await source.locator('option[value="variable"]').count(),1,'same-type game variables must be available for '+parameter);
@@ -235,12 +252,12 @@ async function main(){
       assert.equal(await variableControl.locator('option[value="game:actionLabel"]').count(),parameter==='설명'?1:0,'string variables must only appear for string parameters');
       await variableControl.selectOption(variable);
     }
-    await page.locator('#game-ui-node-fields label').filter({hasText:'반환값 저장'}).locator('select').selectOption('game:coins');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'반환값 저장'}).locator('select').nth(1).selectOption('game:coins');
     await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('call');
     await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
-    const voidFunction=page.locator('#game-ui-node-fields label').filter({hasText:/^프로젝트 함수/}).nth(1).locator('select');
+    const voidFunction=page.locator('#game-ui-node-fields label').filter({hasText:/^프로젝트 함수/}).nth(2).locator('select');
     await voidFunction.selectOption('browserNotice');
-    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'반환값 저장'}).count(),1,'void project functions must not add a return destination');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'반환값 저장'}).count(),2,'void project functions must not add a return destination');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const toggleButtonID=await page.locator('#game-ui-node').inputValue();
