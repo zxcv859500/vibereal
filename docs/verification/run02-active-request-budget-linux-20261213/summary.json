@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 aggregate active and queued engine request-byte reservations",
+  "capturedAt": "2026-12-13T18:00:21Z",
+  "baseCommit": "14fb329381c8435f2e0b68bb55add8ef5a546e8e",
+  "branch": "feature/run02-active-request-budget-20261213",
+  "scope": {
+    "userFlow": [
+      "Concurrent Browser Studio engine requests reserve their serialized request bytes before HTTP body reads or queue admission, so active requests and queued requests share one bounded request-byte budget.",
+      "Known-length HTTP requests reserve the declared payload length plus a fixed 256-byte IPC envelope allowance; unknown-length requests reserve the maximum accepted payload plus that allowance before reading.",
+      "The reservation stays in place while the child engine runs, the result is decoded, and the HTTP response is written; queue dispatch transfers the existing reservation without a capacity gap.",
+      "At the aggregate limit the route returns HTTP 429 with Retry-After: 1 without reading the request body. Existing request-count, queued-byte, and normal-priority limits and dispatch fairness remain in effect."
+    ],
+    "limits": {
+      "activeAndQueuedRequestBytes": 67108864,
+      "normalPriorityActiveAndQueuedRequestBytes": 50331648,
+      "queuedRequestBytes": 33554432,
+      "normalQueuedRequestBytes": 16777216,
+      "urgentAggregateReserveBytes": 16777216,
+      "queuedRequestCount": 8,
+      "normalQueuedRequestCount": 7,
+      "ipcEnvelopeAllowanceBytes": 256
+    },
+    "accountingBoundary": "This tracks serialized request JSON plus a fixed IPC envelope allowance. It is an admission reservation, not a measurement of Go heap use or process RSS. Direct native callers serialize before admission, so transient pre-admission JSON allocations are outside this reservation.",
+    "memoryBoundary": "The budget does not include decoded Go objects, child output/result buffers, concurrent result decoding, or the complete HTML export retained for download. The existing active worker slot limit remains separate."
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^Test(EngineJob.*|NormalJobRequestBudget.*|JobRoute.*|PlanRoute.*|ExportRoute.*|TrackedEngineJobStatus.*)$' -count=1",
+      "result": "PASS; focused queue/admission, HTTP route, export compatibility, cancellation and tracking regressions.",
+      "log": "logs/go-jobs-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^Test(EngineJob.*|NormalJobRequestBudget.*|JobRoute.*|PlanRoute.*|ExportRoute.*|TrackedEngineJobStatus.*)$' -count=1",
+      "result": "PASS; focused regression with Go race detector.",
+      "log": "logs/go-jobs-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS; no diagnostics.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^Test(EngineJob.*|NormalJobRequestBudget.*|JobRoute.*|PlanRoute.*|ExportRoute.*|TrackedEngineJobStatus.*)$' -count=1 (initial 16 MiB normal aggregate cap)",
+      "result": "FAIL; existing large HTML project export was rejected with HTTP 429. The normal active-plus-queued cap was increased to 48 MiB (existing 16 MiB normal queue plus the 32 MiB project request allowance), then the same final focused command passed.",
+      "log": "logs/go-jobs-normal-initial-failure.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "actionsStartedOrRetried": false
+  },
+  "sourceFiles": [
+    "internal/studio/jobs.go",
+    "internal/studio/jobs_test.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha",
+  "limitations": [
+    "The reservation limits admitted serialized request bytes, not actual process memory. Direct native callers construct the serialized request before admission, so that transient allocation is outside the tracked budget.",
+    "Decoded request objects, child output/result buffers, whole HTML exports, and total result-memory lifetime are not bounded by this change and need separate measured follow-up work.",
+    "macOS/Windows native GUI, GPU/device/package/signing, and real provider credentials/service acceptance were not run on Cloud Linux.",
+    "These local Linux results are evidence for the reviewed source only; they are not GitHub status checks. No Actions run was manually started or retried."
+  ],
+  "verificationNotes": [
+    "Tests assert that active and queued request reservations together cannot exceed the aggregate cap, queued-to-running dispatch preserves the reservation, release and cancellation return every byte/slot, normal work leaves the urgent aggregate reserve, and an over-budget HTTP request is rejected before its body is read.",
+    "An existing max-size HTML project export regression caught an overly restrictive initial normal-priority total cap. Raising that cap to 48 MiB preserved the large export path while keeping a 16 MiB aggregate reserve for urgent requests; the focused normal and race command then passed."
+  ],
+  "sourceSha256ManifestDigest": "dba03ac8f165dae64a9f31f1c5eb57a3b4631596ee6950edcedde79d6c893abe",
+  "logSha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "e4a40b1c136ca1e4e1970ccb76e46a34c21d34edc804180bce9ba96da7056b6c",
+    "logs/go-jobs-normal-initial-failure.log": "3394459d61eb3fbb862a81f56037d727ff73f86c88ccddba12112f43d91eb430",
+    "logs/go-jobs-normal.log": "7bcb827b934cd223622b68ddbc6857d1a0e463d0536b9693896d675f8545f180",
+    "logs/go-jobs-race.log": "bb6f2e2307bc301564859dbea9c967995b41677e293fb54716ad7890e30556f0",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/source.sha": "dba03ac8f165dae64a9f31f1c5eb57a3b4631596ee6950edcedde79d6c893abe"
+  }
+}

@@ -1,0 +1,5 @@
+--- FAIL: TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree (0.03s)
+    export_jobs_test.go:254: large HTML export = 429 "application/json; charset=utf-8" {"error":"엔진 작업 대기열이 가득 찼거나 요청량 한도에 도달했습니다. 잠시 후 다시 시도하세요."}
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	0.091s
+FAIL
