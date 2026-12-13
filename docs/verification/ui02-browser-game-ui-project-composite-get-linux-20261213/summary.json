@@ -1,6 +1,6 @@
 {
   "feature": "UI-02 Browser Studio descriptor-matched composite get function arguments",
-  "recorded_at_utc": "2026-12-13T07:34:36Z",
+  "recorded_at_utc": "2026-12-13T07:38:19Z",
   "base": "main@22c61b3",
   "branch": "codex/ui02-browser-game-ui-composite-operator-arguments-20261213",
   "environment": {
@@ -89,7 +89,7 @@
         "round": 2,
         "reviewed_head_sha": "345a6df17aa5869cc6f75566bb48ad9bc217f03a",
         "finding": "P2: the summary did not snapshot the latest PR head 345a6df... run #292, which completed success for a documentation-only guard while product QA jobs were skipped and combined status contexts were empty.",
-        "resolution": "Added run #292’s timestamped job/status snapshot and distinguished it from local product verification. Also recorded run #293 at head c48877b as in progress, with its documentation guard complete and Mac CPU package build running; no GitHub conclusion or combined status context was available."
+        "resolution": "Added run #292’s timestamped job/status snapshot and distinguished it from local product verification. Run #293 at code head c48877b was observed in progress, then completed failure in the Mac package-build job because the existing Windows helper has undefined CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator symbols; Mac acceptance, Windows host checks, and Linux regression were skipped. The retained artifact and job conclusions are recorded separately from local Cloud Linux results."
       },
       {
         "reviewer": "independent code review",
@@ -145,11 +145,11 @@
         "event": "pull_request",
         "run_number": 293,
         "run_id": 49082138453,
-        "status": "in_progress",
-        "conclusion": null,
+        "status": "completed",
+        "conclusion": "failure",
         "combined_status_contexts": 0,
-        "interpretation": "The PR run is still in progress. The documentation-change guard succeeded and the Mac CPU package build was in progress at observation time; dependent Mac/Windows/Linux jobs had not completed. No conclusion was available. Cloud Linux tests here are separate local verification.",
-        "observed_at_utc": "2026-12-13T07:34:36Z",
+        "interpretation": "This GitHub run failed before native acceptance because package-release cross-compiling the existing Windows helper hit undefined CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator symbols. The Mac helper step completed; actual Mac acceptance, Windows host checks, and Linux regression were skipped. The failure is recorded separately from the passing Cloud Linux browser feature tests.",
+        "observed_at_utc": "2026-12-13T07:38:19Z",
         "jobs": [
           {
             "name": "Check whether this push changes native QA inputs",
@@ -159,11 +159,27 @@
           },
           {
             "name": "Build current native package and verify Mac CPU paths",
-            "status": "in_progress",
-            "conclusion": null,
-            "step_in_progress": "Build genuine helpers, templates and editors in an isolated copy."
+            "status": "completed",
+            "conclusion": "failure",
+            "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+            "detail": "package-release failed while cross-building the Windows desktop helper: ld.lld could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator."
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "status": "completed",
+            "conclusion": "skipped"
           }
-        ]
+        ],
+        "artifact": {
+          "name": "native-macos-evidence-c48877b24a8eb7ce1756d602bf69919a85264b7e",
+          "id": 16663105602,
+          "url": "https://github.com/zxcv859500/vibereal/actions/runs/49082138453/artifacts/16663105602"
+        }
       }
     ]
   },
@@ -181,8 +197,8 @@
     "tests/game-ui-execution-context.test.cjs": "6675af910392bad93e6ac44cc034773767d043ffbd959ea632925c024e64befe",
     "tests/browser-game-ui-authoring.cjs": "80279d13bc4eac78e3f1fff98cc87e3c08c56de15fb842174f84f309d8193d10",
     "tests/browser-game-ui.cjs": "d3644495764e4de7c4811eb745a8425ad8f8be4feb45862ab605af9ec8b6356e",
-    "docs/REMAINING-WORK.ko.md": "fcc2e35dc11001f9ce7568f17d1db7c7966b624fde22c0976e81014ae24ce353",
-    "docs/ROADMAP.ko.md": "9826ccc1615ff290f1bcee2dd893f1f2c1305a63d774a8bfd76f9d2d6236a88e"
+    "docs/REMAINING-WORK.ko.md": "6badad79b66302dcc481495914906b0f42cbab15757a8c241a3781b1cd78fb70",
+    "docs/ROADMAP.ko.md": "fe1b3f055f04127243a5ce5f5d51ce9e7ba18329c7bfac01971f6958c6f7cba1"
   },
   "evidence_sha256": {
     "studio-tests.log": "8e9271937f6ceaf8e8d6690d5a92c2ccc83e5df59189e735c7055bb6b24f0eb9",
