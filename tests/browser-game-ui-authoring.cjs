@@ -24,10 +24,14 @@ async function main(){
       const first=fixture.levels.find(level=>level.id==='a');
       const second=fixture.levels.find(level=>level.id==='b');
       second.scene.logic.version=Math.max(second.scene.logic.version||1,7);
+      const actor=(id,name,render)=>({ ...structuredClone(first.scene.objects[0]),id,name,
+        components:render?structuredClone(first.scene.objects[0].components):{} });
+      first.scene.objects.push(actor('hero','첫 레벨 영웅',true),actor('onlyA','첫 레벨 전용 액터',true),actor('capabilityMismatch','기능 불일치 액터',true));
+      second.scene.objects.push(actor('hero','두 번째 레벨 영웅',true),actor('capabilityMismatch','기능 불일치 액터',false));
       fixture.projectFunctions=[
         {id:'browserBonus',name:'보너스 계산',parameters:[{id:'amount',name:'보너스',type:'number'},{id:'enabled',name:'활성화',type:'boolean'},{id:'label',name:'설명',type:'string'}],locals:[],returnType:'number',actions:[{type:'return',value:{kind:'operation',op:'add',args:[{kind:'parameter',parameter:'amount'},2]}}]},
         {id:'browserNotice',name:'알림',parameters:[],locals:[],returnType:'void',actions:[{type:'message',text:'알림'}]},
-        {id:'actorOnly',name:'액터 전용',parameters:[{id:'target',name:'대상',type:'actor'}],locals:[],returnType:'void',actions:[{type:'message',text:'액터'}]},
+        {id:'actorOnly',name:'액터 이름 조회',parameters:[{id:'target',name:'대상',type:'actor',requires:['render']}],locals:[],returnType:'string',actions:[{type:'return',value:{kind:'property',property:'actor.name',target:{kind:'parameter',parameter:'target'}}}]},
       ];
       first.scene.logic.variables.push({id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'},{id:'onlyA',name:'첫 레벨 전용 수치',scope:'game',type:'number',initial:4});
       second.scene.logic.variables.push({id:'coins',name:'보유 코인',scope:'game',type:'number',initial:0},{id:'canUse',name:'사용 가능',scope:'game',type:'boolean',initial:true},{id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'});
@@ -218,7 +222,7 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('call');
     await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
     const functionAction=page.locator('#game-ui-node-fields label').filter({hasText:/^프로젝트 함수/}).locator('select');
-    assert.equal(await functionAction.locator('option[value="actorOnly"]').count(),0,'functions with actor parameters must not be offered to the literal scalar editor');
+    assert.equal(await functionAction.locator('option[value="actorOnly"]').count(),1,'project functions with resolvable actor arguments should be offered in an explicit level scope');
     await functionAction.selectOption('browserBonus');
     for(const [parameter,variable] of [['보너스','game:coins'],['활성화','game:canUse'],['설명','game:actionLabel']]){
       const source=page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · '+parameter}).locator('select');
@@ -256,7 +260,7 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').fill('선택됨');
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').dispatchEvent('change');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'실행 범위'}).locator('p').textContent(),
-      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 하고 프로젝트 함수 인자는 boolean·number·string 직접 값 또는 같은 타입의 game 변수이며 반환값은 같은 타입의 game 변수에 저장하거나 버릴 수 있습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
+      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 boolean·number·string 직접 값 또는 같은 타입 game 변수로, actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -367,6 +371,46 @@ async function main(){
       const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),button=hud?.nodes.find(item=>item.id===toggleButtonID),value=button?.onClick?.actions?.[0]?.arguments?.[0]?.value;
       return hud?.levels?.length===1&&hud.levels[0]==='a'&&value?.kind==='variable'&&value.variable==='game:onlyA';
     },{hudID,toggleButtonID},{timeout:15000});
+    await page.evaluate(async({hudID,toggleButtonID})=>{
+      const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
+      hud.levels=['a','b'];
+      button.onClick={kind:'actions',actions:[{type:'call',scope:'project',function:'actorOnly',arguments:[{parameter:'target',value:{kind:'actor',actor:'hero'}}],result:'game:actionLabel'}]};
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:current.game,baseRevision:current.revision})});
+      if(!response.ok)throw new Error('Could not seed a shared actor function argument: '+response.status+' '+await response.text());
+    },{hudID,toggleButtonID});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(toggleButtonID);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'variable:call','shared actor function references must be editable');
+    const actorSelect=page.locator('#game-ui-node-fields label').filter({hasText:'액터 · 대상'}).locator('select');
+    assert.equal(await actorSelect.inputValue(),'hero');
+    assert.deepEqual(await actorSelect.locator('option').evaluateAll(options=>options.map(option=>option.value)),['hero','marker'],'actor choices must exist on every applied level and meet the parameter capability requirement');
+    await page.locator('#game-ui-screen-levels').selectOption(['a']);
+    const localActorSelect=page.locator('#game-ui-node-fields label').filter({hasText:'액터 · 대상'}).locator('select');
+    assert.deepEqual(await localActorSelect.locator('option').evaluateAll(options=>options.map(option=>option.value)),['capabilityMismatch','hero','marker','onlyA'],'a one-level scope may offer local actors that satisfy the function requirements');
+    await localActorSelect.selectOption('onlyA');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,toggleButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),value=hud?.nodes.find(item=>item.id===toggleButtonID)?.onClick?.actions?.[0]?.arguments?.[0]?.value;
+      return hud?.levels?.length===1&&hud.levels[0]==='a'&&value?.kind==='actor'&&value.actor==='onlyA';
+    },{hudID,toggleButtonID},{timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(toggleButtonID);
+    await page.locator('#game-ui-screen-levels').selectOption(['b']);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'__keep','an actor reference unavailable under the new screen scope must remain preserved and uneditable');
+    await page.locator('#game-ui-screen-levels').selectOption(['a']);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'variable:call','restoring the declaring level must make the actor call editable again');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'액터 · 대상'}).locator('select').inputValue(),'onlyA');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,toggleButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),value=hud?.nodes.find(item=>item.id===toggleButtonID)?.onClick?.actions?.[0]?.arguments?.[0]?.value;
+      return hud?.levels?.length===1&&hud.levels[0]==='a'&&value?.kind==='actor'&&value.actor==='onlyA';
+    },{hudID,toggleButtonID},{timeout:15000});
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-node').selectOption('title_text');
@@ -385,7 +429,7 @@ async function main(){
       return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.translations?.en==='A new adventure';
     },null,{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, same-type number/boolean/string function variables, unsupported-expression preservation, and UI6 translation preview.\n');
+    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, same-type primitive function variables, capability-filtered actor arguments with scope-preservation, unsupported-expression preservation, and UI6 translation preview.\n');
   }finally{await browser.close();}
 }
 
