@@ -130,7 +130,43 @@
     "During implementation, an initial browser run used a stale embedded Studio binary; the subsequent rebuilt run exposed a request-ID index error in the test fixture, which was corrected. After a later status-poll change, one browser harness status wait timed out; no product code changed after that timeout, and two later independent runs passed. Development failures and outcomes are retained in logs/browser-runtime-jobs-development-failures.log.",
     "PR #262 was created at 2026-12-13T16:47:14Z. At the 16:49:25Z snapshot, exact-head Actions run #310 was in_progress with 0 combined status contexts; no manual run/retry was started, and the workflow was not awaited. Independent R1 code and plan/evidence reviews both reported no findings at that head; the evidence reviewer requested that the PR and exact-head CI snapshot be recorded, which is now done.",
     "At 2026-12-13T16:52:32Z, PR #262 was still open at head d181efb7024d5add1783c30a7b4dc25e4306e42c. Exact-head run #311 (49136600278) was in_progress with 0 combined status contexts; no formal GitHub reviews, inline threads or Conversation comments were present at the snapshot. Independent code review of d181efb found no additional issue; the evidence reviewer requested refresh of this snapshot, which is now recorded. Neither Actions nor reruns were started.",
-    "GitHub workflow and PR fields in github-pr-open-snapshot.json and github-pr-review-snapshot.json are time-stamped historical observations, not live check claims. Later documentation-only commits can advance the PR head; no Actions wait/retry is part of the local Linux acceptance evidence."
+    "GitHub workflow and PR fields in github-pr-open-snapshot.json and github-pr-review-snapshot.json are time-stamped historical observations, not live check claims. Later documentation-only commits can advance the PR head; no Actions wait/retry is part of the local Linux acceptance evidence.",
+    "PR #262 was merged at 2026-12-13T17:00:31Z: reviewed head acfdd4e38454195fb86ad4c9779fff1c35298381, squash merge 061bb875dfd6ca952abf7d9d0ce0ba3d60dab32c. Independent code and plan/evidence R1 comments are recorded separately; no formal review submissions or unresolved inline threads remained. Exact-head run #313 completed successfully with only the documentation change guard executed; native Mac, Windows and Linux product QA jobs were skipped, and combined status contexts remained 0. The local and remote feature branches were deleted. The source hash manifest remains the snapshot of the reviewed PR head; post-merge docs closeout is tracked separately."
   ],
-  "implementationCommit": "4fbb9388d018b58edb371a077d94e2615d924b11"
+  "implementationCommit": "4fbb9388d018b58edb371a077d94e2615d924b11",
+  "sourceSnapshotCommit": "acfdd4e38454195fb86ad4c9779fff1c35298381",
+  "postMergeCloseout": {
+    "recordedAt": "2026-12-13T17:00:31Z",
+    "pullRequest": 262,
+    "reviewHeadSha": "acfdd4e38454195fb86ad4c9779fff1c35298381",
+    "mergeCommitSha": "061bb875dfd6ca952abf7d9d0ce0ba3d60dab32c",
+    "mergeMethod": "squash",
+    "mergedAt": "2026-12-13T17:00:31Z",
+    "conversationReviews": {
+      "codeR1": "https://github.com/zxcv859500/vibereal/pull/262#issuecomment-7676410113",
+      "planEvidenceR1": "https://github.com/zxcv859500/vibereal/pull/262#issuecomment-7676414234"
+    },
+    "submittedReviews": 0,
+    "unresolvedInlineThreads": 0,
+    "exactHeadWorkflowRun": {
+      "id": 49137101417,
+      "runNumber": 313,
+      "status": "completed",
+      "conclusion": "success",
+      "successfulJob": "Check whether this push changes native QA inputs",
+      "productJobs": {
+        "Build current native package and verify Mac CPU paths": "skipped",
+        "Actual Windows x64 host and savegame checks": "skipped",
+        "Linux full regression against the same native package": "skipped"
+      },
+      "combinedStatusContexts": 0,
+      "manuallyStartedOrRetried": false
+    },
+    "featureBranch": "feature/run02-export-cancel-20261213",
+    "localBranchDeleted": true,
+    "remoteBranchDeleted": true,
+    "reviewedSourceManifest": "logs/source.sha256",
+    "reviewedSourceManifestDigest": "cd3efd164cfb7431000218ee176cca8dac475f3d479e21c26672158201c7dbd7",
+    "note": "The reviewed source manifest is tied to the PR review head above. Post-merge documentation closeout updates docs/REMAINING-WORK.ko.md and docs/ROADMAP.ko.md on main."
+  }
 }
