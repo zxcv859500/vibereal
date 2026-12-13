@@ -27,14 +27,23 @@ const (
 	maxQueuedNormalJobBytes   = 16 << 20
 	maxAdmittedEngineJobBytes = maxQueuedEngineJobBytes + maxGameFileBytes
 	maxAdmittedNormalJobBytes = maxQueuedNormalJobBytes + maxGameFileBytes
-	maxUrgentJobBurst         = 3
-	engineJobPriorityNormal   = 0
-	engineJobPriorityUrgent   = 1
-	engineJobEnvelopeBudget   = 256
-	maxHTTPJobPayloadBytes    = enginechild.MaxJobBytes - engineJobEnvelopeBudget
+	// Two active children in one Studio/player process can retain at most 64 MiB
+	// of response payload at the enginewire per-response limit. This does not
+	// bound decoded result objects or other Studio/player processes.
+	maxAggregateJobResponseBytes = 64 << 20
+	maxEngineJobResponseSlots    = maxAggregateJobResponseBytes / enginewire.MaxJobResponseBytes
+	maxUrgentJobBurst            = 3
+	engineJobPriorityNormal      = 0
+	engineJobPriorityUrgent      = 1
+	engineJobEnvelopeBudget      = 256
+	maxHTTPJobPayloadBytes       = enginechild.MaxJobBytes - engineJobEnvelopeBudget
 )
 
-var errEngineJobQueueFull = errors.New("엔진 작업 대기열이 가득 찼거나 요청량 한도에 도달했습니다. 잠시 후 다시 시도하세요.")
+func newEngineJobSlots() chan struct{} {
+	return make(chan struct{}, maxEngineJobResponseSlots)
+}
+
+var errEngineJobQueueFull = errors.New("엔진 작업 대기열 또는 요청·응답 용량 한도에 도달했습니다. 잠시 후 다시 시도하세요.")
 
 type queuedEngineJob struct {
 	ctx      context.Context

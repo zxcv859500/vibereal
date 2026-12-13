@@ -68,7 +68,7 @@ func runPackagedPlayer(files fs.FS, executable, backend string, pipe, smoke bool
 	defer cancel()
 	host := enginehost.New(playbackEngineConfig())
 	defer host.Close()
-	app := &studio{game: &project, gameDocument: append(json.RawMessage(nil), raw...), gameBackend: backend, gameExecutable: executable, hostEngine: host, jobSlots: make(chan struct{}, 4), dir: directory, files: files}
+	app := &studio{game: &project, gameDocument: append(json.RawMessage(nil), raw...), gameBackend: backend, gameExecutable: executable, hostEngine: host, jobSlots: newEngineJobSlots(), dir: directory, files: files}
 	defer app.closeJobs()
 	if pipe {
 		return app.desktop(ctx, os.Stdin, os.Stdout)
