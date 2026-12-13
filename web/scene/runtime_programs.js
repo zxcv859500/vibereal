@@ -108,8 +108,15 @@
               argument.value='';
               continue;
             }
+            if(value&&typeof value==='object'&&!Array.isArray(value)&&value.kind==='operation'){
+              const types=globalThis.VibeValueTypes;
+              const result=types&&typeof types.compositeExpressionSchema==='function'?types.compositeExpressionSchema(value,variables):null;
+              if(!result||JSON.stringify(result)!==JSON.stringify(parameter.typeSchema))throw new Error('UI 복합 함수 인자의 get 결과 descriptor가 매개변수와 다릅니다: '+parameter.id);
+              argument.value='';
+              continue;
+            }
             if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='variable'||typeof value.variable!=='string'||Object.keys(value).length!==2)
-              throw new Error('UI 복합 함수 인자는 descriptor가 맞는 literal 또는 직접 game·level 변수 참조여야 합니다: '+parameter.id);
+              throw new Error('UI 복합 함수 인자는 descriptor가 맞는 literal·get 결과 또는 직접 game·level 변수 참조여야 합니다: '+parameter.id);
             const variable=variables.get(value.variable);
             if(!variable||!['game','level'].includes(variable.scope)||variable.type!==parameter.type||!variable.typeSchema||JSON.stringify(variable.typeSchema)!==JSON.stringify(parameter.typeSchema))
               throw new Error('UI 복합 함수 인자와 현재 레벨의 변수 descriptor가 다릅니다: '+parameter.id);

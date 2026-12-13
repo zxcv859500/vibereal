@@ -49,17 +49,18 @@ var expressionOperators = []expressionOperator{
 var expressionOperatorMinimumVersions = map[string]int{"hypot": 16}
 
 type expressionContext struct {
-	Version        int
-	Variables      map[string]LogicVariable
-	Signals        map[string]string
-	Event          LogicEvent
-	Objects        map[string]Object
-	AudioAssets    map[string]bool
-	Parameters     map[string]LogicParameter
-	FunctionID     string
-	Project        bool
-	Authoring      *AuthoringContext
-	ExternalActors map[string]bool
+	Version                 int
+	AllowCompositeGetResult bool
+	Variables               map[string]LogicVariable
+	Signals                 map[string]string
+	Event                   LogicEvent
+	Objects                 map[string]Object
+	AudioAssets             map[string]bool
+	Parameters              map[string]LogicParameter
+	FunctionID              string
+	Project                 bool
+	Authoring               *AuthoringContext
+	ExternalActors          map[string]bool
 }
 
 // A non-nil literal is a direct constant, including an explicit literal node.
@@ -341,7 +342,7 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 				return expressionType{Kind: "number"}, nil
 			}
 			if node.Op == "get" {
-				if c.Version < 8 {
+				if c.Version < 8 && !c.AllowCompositeGetResult {
 					return expressionType{}, errors.New("collection 값 조회에는 행동 형식 8이 필요합니다.")
 				}
 				if len(node.Args) != 2 {
@@ -378,6 +379,9 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 				}
 				if logicCompositeType(element.Kind) {
 					return expressionType{Kind: element.Kind, TypeSchema: &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: *element}}, nil
+				}
+				if c.Version < 8 && c.AllowCompositeGetResult {
+					return expressionType{}, errors.New("UI 복합 함수 인자에서는 복합 get 결과만 사용할 수 있습니다.")
 				}
 				if !scalarLogicType(element.Kind) && element.Kind != "actor" {
 					return expressionType{}, errors.New("collection 값 조회에는 기본형·actor 또는 복합 descriptor가 필요합니다.")

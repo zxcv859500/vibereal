@@ -1,0 +1,87 @@
+{
+  "feature": "UI-02 Browser Studio descriptor-matched composite get function arguments",
+  "recorded_at_utc": "2026-12-13T06:52:30Z",
+  "base": "main@22c61b3",
+  "branch": "codex/ui02-browser-game-ui-composite-operator-arguments-20261213",
+  "commit": null,
+  "environment": {
+    "provider": "Codex Cloud",
+    "os": "Linux amd64",
+    "go": "go1.26.11",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "result": "pass",
+  "implementation": {
+    "browser_authoring": "The editor offers nested array/map get paths whose result is an array, map, or record with exactly the project-function parameter descriptor. Each index/key can be a literal or a common number/string variable in the current game or explicit screen-level scope.",
+    "validation": "Go authoring validation, Browser Studio validation, simulation validation, and standalone HTML validation apply the same descriptor rule. UI actionVersion remains 7. Only composite-valued get results are accepted for composite function parameters; scalar get and other collection operations stay unavailable in this path.",
+    "runtime": "The original get expression is restored after synthetic UI signature validation, then evaluated by the existing v7 UI runtime and passed into the project function."
+  },
+  "checks": [
+    {
+      "command": "go test ./internal/studio -run ^TestGameUIProjectFunctionArgumentsSupportCompositeVariablesAndLiterals$ -count=1",
+      "outcome": "PASS",
+      "log": "studio-tests.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "outcome": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --test tests/game-ui-*.test.cjs tests/value-types.test.cjs",
+      "outcome": "PASS: 95/95",
+      "log": "node-tests.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-composite-get-instance-r6/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "outcome": "PASS: author, save, reopen, nested path and variable/literal index/key editors",
+      "log": "browser-authoring.log"
+    },
+    {
+      "command": "CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "outcome": "PASS: Go export and Chromium runtime pass nested composite get into project function",
+      "log": "browser-exported-html.log"
+    },
+    {
+      "command": "node --check on changed JavaScript; git diff --check",
+      "outcome": "PASS",
+      "log": "static-checks.log"
+    }
+  ],
+  "platform_limits": [
+    "No macOS/Windows native build, GUI, GPU, device, signing, or packaged-player acceptance was run in Cloud Linux.",
+    "AI/native action authoring forms and live provider credentials are outside this browser feature.",
+    "Array index validity and map key existence depend on runtime values; the editor explains the requirement."
+  ],
+  "github": {
+    "actions_manually_started_or_rerun": false,
+    "local_results_reported_as_github_status_checks": false,
+    "pull_request": null,
+    "review_rounds": [],
+    "merge": null
+  },
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "87db0767db886591983bd2fab3eb4007043ebe3972b40f8f8c4d0dbb91017e23",
+    "internal/studio/expressions.go": "04930182a6e3c5786c3bc187d0d43b84e870b559ac1f904882e6f6e544eb40c7",
+    "internal/studio/game_ui_actions.go": "058c52e03dcb011c33001b3453d2192da921393043a8e44a4bfd0b7dd5a41b44",
+    "internal/studio/game_ui_actions_test.go": "895e38bf4d0be96a526c467d291dbd640608875d3803be580fda225e6c599737",
+    "internal/studio/export_release_html_test.go": "7954a77076e675612fd1d3b971c4bf921cabcb097e81cf4195dbca50b1c9ef0c",
+    "web/game-ui/designer-dialog.js": "7c5061a9e60c94e861c536195fc88c3828094c4f6d63b6d469d0820f7c01a7fd",
+    "web/scene/value_types.js": "f17fe7ee711ab090d327d72bcd6b500ed6b2f15c0a995fb95cf82891c8f2d2b3",
+    "web/scene/runtime_programs.js": "3d3df6e12443d59a36e4c146e2b7d68a799ea92df326d715badd35c19d29ccdd",
+    "web/runtime/simulation.js": "f25581a46726d4567d18636841959fcd900380864b104b130f48834a108eff7c",
+    "tests/value-types.test.cjs": "7279b40622d41079794b2582732c45591eae169d1bfcfd9a0a573a66c6c135e8",
+    "tests/game-ui-execution-context.test.cjs": "2849efa853d97629ef6fac000789fd0a4fd20e817a37a7a6687ba6483673d2c1",
+    "tests/browser-game-ui-authoring.cjs": "c40e6a9d2d9d7a70201d6479ddf9155164d6acda7f294e0c77fb30480d29bad3",
+    "tests/browser-game-ui.cjs": "b3fe8c5f48dc37f5598fd1db3dc13405cc5960459f02cd5f37d308b5845c948c"
+  },
+  "evidence_sha256": {
+    "studio-tests.log": "5199cb88277fc2818e3be37ee1a679a3cf437c1368408ecf56f1162e03fb68ab",
+    "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node-tests.log": "ac1f75056eb1f1aeb01478eced81c266f4772a0985904017c058f9f166d0e032",
+    "browser-authoring.log": "133d3a53097d145543b1b79be31139709eb8ed04bb3503ce60deea27a2136745",
+    "browser-exported-html.log": "815d692845eda639f9d6b0bcba3d0b2fe16b6340e51a5350dde4b05df5171244",
+    "static-checks.log": "e456c788799a1520a5ce6156e2172aed408a7dffb1a99f7daeee81c8395e4f2a"
+  }
+}

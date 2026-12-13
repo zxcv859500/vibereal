@@ -45,3 +45,29 @@ test('composite equality compares typed arrays, maps, and records by value',()=>
   assert.equal(types.equals(first,differentOrder,schema),false);
   assert.throws(()=>types.equals(first,{items:['key'],scores:{east:'2'}},schema));
 });
+
+test('composite get expressions infer exact nested array, map, and record descriptors',()=>{
+  const record={kind:'record',fields:[{name:'score',type:{kind:'number'}}]};
+  const row={kind:'array',items:{kind:'number'}};
+  const rows={version:1,root:{kind:'map',values:{kind:'array',items:record}}};
+  const variables=[
+    {id:'rows',type:'map',typeSchema:rows},
+    {id:'matrix',type:'array',typeSchema:{version:1,root:{kind:'array',items:row}}},
+    {id:'scalarRows',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}}},
+    {id:'key',type:'string'},
+    {id:'index',type:'number'},
+    {id:'wrongKey',type:'number'}
+  ];
+  const variable=id=>({kind:'variable',variable:id}),get=(source,key)=>({kind:'operation',op:'get',args:[source,key]});
+  const profile=get(get(variable('rows'),'current'),0),nestedRow=get(variable('matrix'),1);
+  assert.deepEqual(types.compositeExpressionSchema(profile,variables),{version:1,root:record});
+  assert.deepEqual(types.compositeExpressionSchema(nestedRow,variables),{version:1,root:row});
+  assert.deepEqual(types.compositeExpressionSchema(get(variable('rows'),variable('key')),variables),{version:1,root:{kind:'array',items:record}});
+  assert.deepEqual(types.compositeExpressionSchema(get(variable('matrix'),variable('index')),variables),{version:1,root:row});
+  assert.equal(types.compositeExpressionSchema(get(variable('scalarRows'),0),variables),null,'scalar get results must not be treated as composite expressions');
+  assert.equal(types.compositeExpressionSchema(get(variable('rows'),0),variables),null,'map get requires a string key');
+  assert.equal(types.compositeExpressionSchema(get(variable('rows'),variable('wrongKey')),variables),null,'map get key variables must be strings');
+  assert.equal(types.compositeExpressionSchema(get(variable('matrix'),-1),variables),null,'array get literals must be non-negative integers');
+  assert.equal(types.compositeExpressionSchema(get(variable('rows'),'   '),variables),null,'map get literals must be valid keys');
+  assert.equal(types.compositeExpressionSchema({kind:'operation',op:'append',args:[variable('matrix'),variable('matrix')]},variables),null,'only get may yield a composite argument');
+});
