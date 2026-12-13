@@ -38,8 +38,8 @@
       "result": "PASS."
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-ui02-property-authoring-tmp-r6 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-property-instance-r6/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
-      "result": "PASS: Browser Studio created, edited, saved, and reopened typed actor-property operands; filtered body-required properties to body-capable actors; retained the call when changing to an invalid or all-level scope; restored editing under its compatible scope."
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-property-authoring-r2-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-property-review-r2-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: fresh Cloud Linux app and Chromium run created, edited, saved, and reopened typed actor-property operands; body-required properties were capability-filtered, lifecycle-only actor.exists/actor.active were absent, and invalid/all-level scope preserved and locked the call until restored."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm/vibereal-ui02-property-html-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
@@ -48,26 +48,36 @@
     {
       "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && gofmt -d internal/studio/game_ui_actions_test.go internal/studio/export_release_html_test.go && git diff --check",
       "result": "PASS: JavaScript syntax, gofmt, and diff checks clean."
+    },
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS after review fix: 89/89 tests, 0 failed, 0 skipped."
+    },
+    {
+      "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && git diff --check",
+      "result": "PASS after review fix: JavaScript syntax and diff checks clean."
     }
   ],
   "verification_notes": [
     "An initial authoring run stopped at a stale inline scope explanation; the product copy and test expectation were synchronized, and a fresh app instance passed the full scenario.",
     "The capability test initially assumed a tree without a collider lacked body capability; the assertion now checks the actual body requirement, excluding the render-only hero while retaining body-capable tree actors. A fresh authoring run passed.",
-    "All Linux results are local quota-free verification and are not GitHub status checks. No GitHub Actions workflow was manually started or retried."
+    "All Linux results are local quota-free verification and are not GitHub status checks. No GitHub Actions workflow was manually started or retried.",
+    "Independent code review found that actor.exists/actor.active were selectable although static exported HTML has no lifecycle runner; the editor now exposes only catalog properties, and a fresh Browser Studio run confirms both lifecycle-only properties are absent.",
+    "Independent plan/evidence review found a stale UI-02 table entry that still listed PR #248 as under review and actor-property work as remaining; docs/REMAINING-WORK.ko.md now reflects #248 merged and #249 under review, with only event/composite operands remaining in that expression slice."
   ],
   "platform_limitations": [
     "macOS/Windows native action forms, native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
     "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices."
   ],
-  "source_snapshot_commit": "fbbeb7789838a8694121383b63e78b64b9ffef0a",
+  "source_snapshot_commit": "9725678362e50dc854ff61e4a293312e6a177541",
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "181dcf6fd7faa728bda54d903459c97120a7b84d2818e23ee489eff84cfcd0e8",
-    "docs/REMAINING-WORK.ko.md": "108ab945c57c3076dbe8d636d865370910865ad14a92b8f7c4297e818e398ee5",
+    "docs/REMAINING-WORK.ko.md": "2d3b49143f3cbded7d01fcdf4181be4808a52736567ec1a064e253b683733fad",
     "docs/ROADMAP.ko.md": "bfaf71bce7e2d9ad37fc9fece7d41b6bf85b132f0840b3e7e22373d7da172a7d",
     "internal/studio/export_release_html_test.go": "3d2bedb9a2dd6c659e29412ef8babcc7ffbf33cfd4e42647a9325f8f5df8d590",
     "internal/studio/game_ui_actions_test.go": "bfc43a844ffd1311838fb6e7f62156d71727f32e70db0308262723aad0ab429f",
-    "tests/browser-game-ui-authoring.cjs": "b645d02e2152bb32eb2078e7af31b52bfcd12f22a751bbb80487569f718b9df0",
+    "tests/browser-game-ui-authoring.cjs": "09fa1778ba7c8fe63aed7daea69af968619a186074a2fde3b6a67d5f9e4edbd6",
     "tests/browser-game-ui.cjs": "2ca93e2cb76b413be655ebf09da2874abf759e3d42b05a6aefdffd9e7394b0a0",
-    "web/game-ui/designer-dialog.js": "2fa53a204ef2f517f8a8c45ae907bdf2c42e6cd713ed170d96bd09b85046b368"
+    "web/game-ui/designer-dialog.js": "34797ec4f17eb26eb99808a15b78035bd81b2cb9c5c7ca3dae136d23b5fb9e30"
   }
 }
