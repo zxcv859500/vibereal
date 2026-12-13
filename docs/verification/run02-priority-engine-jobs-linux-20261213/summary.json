@@ -125,7 +125,8 @@
     "logs/go-targeted.log": "91ff3504e91ca1696227886125d9a3b29d1ac53f21b9be0e5d99ec9a7d28c50d",
     "logs/go-version.log": "3008ffc50874cac169bf0446997798346d244c5c1ff94af771a02191f465a4b1",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/host.log": "58176b1a7fa959535b9e1517f2d572f4c12124f4da8c80a530e16220cc04a0e4"
+    "logs/host.log": "58176b1a7fa959535b9e1517f2d572f4c12124f4da8c80a530e16220cc04a0e4",
+    "logs/go-studio.log": "7ad26040625b7605e4ced34d6a1a12927d5a0ba05c34aee34ba5fb6a3164ac49"
   },
   "superseded_attempts": [
     {
