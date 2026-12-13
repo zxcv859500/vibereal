@@ -57,7 +57,8 @@
     "The initial HTML export Go test invocation lacked its output directory and failed to create the fixture. After creating the directory, the targeted Go command passed.",
     "Automatic GitHub workflow run #269 failed during the unchanged Windows helper packaging step: ld.lld could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator; the package evidence artifact is linked in github.workflow_observations. Runs #270 and #271 succeeded only in their documentation-change guards; the native package, Windows, and Linux jobs were skipped. These are GitHub Actions results, separate from the passing Cloud Linux local verification.",
     "Exact docs/evidence head 74501e640e23cc568e20f4fd0ea0696a0770c5dd had no pull_request workflow run and no combined status contexts at the recorded observation; formal reviews and inline threads were empty. See the linked PR conversation snapshot.",
-    "Plan/evidence R1 found that the evidence snapshot stopped at 74501e6; the later exact-head run #273 was omitted. Corrected the record with run #273: the seven-test documentation guard passed and all product QA jobs were skipped. The older no-run observation was true at its timestamp; the later docs-only synchronize produced run #273."
+    "Plan/evidence R1 found that the evidence snapshot stopped at 74501e6; the later exact-head run #273 was omitted. Corrected the record with run #273: the seven-test documentation guard passed and all product QA jobs were skipped. The older no-run observation was true at its timestamp; the later docs-only synchronize produced run #273.",
+    "Plan/evidence R2 found later docs-only run #274 for head 62fa575. It completed successfully only because the seven-test documentation guard passed; Mac package, Windows and Linux product QA jobs were skipped. This terminal result is now recorded in the workflow history and progress docs."
   ],
   "platform_limitations": [
     "macOS/Windows native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
@@ -234,6 +235,41 @@
         "formal_review_submissions": [],
         "inline_review_threads": [],
         "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664315438"
+      },
+      {
+        "head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
+        "workflow_runs": [
+          {
+            "id": 49056001860,
+            "run_number": 274,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; seven guard tests passed"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664369708"
       }
     ],
     "formal_review_submissions_at_snapshot": [],
@@ -242,8 +278,8 @@
     "local_results_are_github_checks": false,
     "initial_status_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123",
     "note": "Snapshot captured at the initial implementation head; later head/status/review observations must be appended during review.",
-    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664315438",
-    "latest_observed_head_sha": "74501e640e23cc568e20f4fd0ea0696a0770c5dd",
+    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664369708",
+    "latest_observed_head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
     "review_rounds": [
       {
         "round": "code R1",
@@ -254,14 +290,26 @@
       {
         "round": "plan/evidence R1",
         "head_sha": "e4cb746fdf0fcf7ee766bd98730bce0b8ff3c65d",
-        "result": "P3: evidence snapshot omitted docs-only run #273 for this head; update the observation history and re-review.",
+        "result": "P3: evidence snapshot omitted docs-only run #273; recorded and re-review requested.",
         "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664315438"
+      },
+      {
+        "round": "code R2",
+        "head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
+        "result": "no actionable findings; code and tests unchanged since R1.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664349234"
+      },
+      {
+        "round": "plan/evidence R2",
+        "head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
+        "result": "P3: a later docs-only run #274 was missing; record and re-review.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664369708"
       }
     ]
   },
   "progress_documentation_sha256": {
-    "docs/REMAINING-WORK.ko.md": "657aa7d4b99d97707b7a37fe949249b64b8d29cda5d28189cd5aa613b14bc9e7",
-    "docs/ROADMAP.ko.md": "bd556b0d451143c508bd275a5684c763a21d7622a929d1f3bb68455e3fbd2afd"
+    "docs/REMAINING-WORK.ko.md": "7ee79d6a65cba1ca020191aa89e69458cf098fdd6297b07717ddf0f9fddee403",
+    "docs/ROADMAP.ko.md": "d196f17cdee749c71daa40c05aa7c11b0be099aa506a0a79b08b919e527e62f2"
   },
-  "progress_documentation_snapshot": "PR #248 workflow/review observations through head e4cb746fdf0fcf7ee766bd98730bce0b8ff3c65d; final merge closeout will refresh PR outcome and branch cleanup fields."
+  "progress_documentation_snapshot": "PR #248 workflow/review observations through head 62fa5759ddf588c973dcc467ae4152e61b7e936e; final merge closeout will refresh PR outcome and branch cleanup fields."
 }
