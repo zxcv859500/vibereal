@@ -1,0 +1,17 @@
+{
+  "capturedAt": "2026-12-13T21:36:42Z",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 271,
+  "headSha": "2cac816432c04b120ebacce09fd03188336e79d9",
+  "event": "pull_request",
+  "workflowRun": {
+    "id": 49166988249,
+    "runNumber": 332,
+    "name": "Cloud native QA",
+    "status": "pending",
+    "conclusion": null,
+    "workflowId": 437773920
+  },
+  "combinedStatusContexts": 0,
+  "actionsStartedOrRetriedManually": false
+}

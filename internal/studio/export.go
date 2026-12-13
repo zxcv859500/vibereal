@@ -12,6 +12,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 
 	"vibereal.studio/editor/internal/gamerelease"
 )
@@ -22,10 +23,19 @@ type htmlRuntimeLevel struct {
 	AssetIDs   []string           `json:"assetIds"`
 }
 
-const maxHTMLExportBytes = 256 << 20
+// Browser Studio HTML export reservations use a 16x estimate calibrated from
+// the measured maximum-structure fixture. The 512 MiB aggregate is per Studio
+// server instance and is not a hard process RSS limit.
+const (
+	maxHTMLExportBytes                        = 256 << 20
+	htmlExportMemoryBytesPerInputByte         = 16
+	minHTMLExportMemoryReservationBytes       = 8 << 20
+	maxAggregateHTMLExportMemoryBytes   int64 = 512 << 20
+)
 
 var (
-	errHTMLExportTooLarge = errors.New("생성된 HTML 게임이 256 MiB 한도를 초과했습니다. 프로젝트 에셋을 줄여 다시 시도하세요.")
+	errHTMLExportTooLarge       = errors.New("생성된 HTML 게임이 256 MiB 한도를 초과했습니다. 프로젝트 에셋을 줄여 다시 시도하세요.")
+	errHTMLExportMemoryReserved = errors.New("동시에 내보내는 HTML 프로젝트가 메모리 예약 한도에 도달했습니다. 진행 중인 작업이 끝난 뒤 다시 시도하세요.")
 )
 
 func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
@@ -37,8 +47,22 @@ func (a *studio) exportRouteWithOutputLimit(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
+	reservationSize := int64(maxGameFileBytes)
+	if r.ContentLength >= 0 {
+		reservationSize = r.ContentLength
+	}
+	reservedBytes := htmlExportMemoryReservationBytes(reservationSize)
+	releaseHTMLMemory, reserved := a.reserveHTMLExportMemory(reservedBytes)
+	if !reserved {
+		done()
+		release()
+		w.Header().Set("Retry-After", "1")
+		failure(w, http.StatusTooManyRequests, errHTMLExportMemoryReserved)
+		return
+	}
 	defer done()
 	defer release()
+	defer releaseHTMLMemory()
 
 	var raw json.RawMessage
 	if !readSizedBody(w, r, &raw, maxGameFileBytes) {
@@ -89,6 +113,38 @@ func (a *studio) exportRouteWithOutputLimit(w http.ResponseWriter, r *http.Reque
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="game.html"`)
 	_ = writeHTMLExportFile(ctx, w, temporary)
+}
+
+func htmlExportMemoryReservationBytes(inputBytes int64) int64 {
+	if inputBytes < 0 {
+		inputBytes = maxGameFileBytes
+	}
+	reservation := inputBytes * htmlExportMemoryBytesPerInputByte
+	if reservation < minHTMLExportMemoryReservationBytes {
+		return minHTMLExportMemoryReservationBytes
+	}
+	return reservation
+}
+
+func (a *studio) reserveHTMLExportMemory(bytes int64) (func(), bool) {
+	if bytes <= 0 || bytes > maxAggregateHTMLExportMemoryBytes {
+		return nil, false
+	}
+	a.htmlExportMu.Lock()
+	if bytes > maxAggregateHTMLExportMemoryBytes-a.htmlExportBytes {
+		a.htmlExportMu.Unlock()
+		return nil, false
+	}
+	a.htmlExportBytes += bytes
+	a.htmlExportMu.Unlock()
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			a.htmlExportMu.Lock()
+			a.htmlExportBytes -= bytes
+			a.htmlExportMu.Unlock()
+		})
+	}, true
 }
 
 func writeHTMLExportFile(ctx context.Context, dst io.Writer, src io.Reader) error {

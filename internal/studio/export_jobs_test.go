@@ -67,6 +67,12 @@ func useTemporaryHTMLExportDirectory(t *testing.T) string {
 	return directory
 }
 
+func htmlExportMemoryReservedForTest(app *studio) int64 {
+	app.htmlExportMu.Lock()
+	defer app.htmlExportMu.Unlock()
+	return app.htmlExportBytes
+}
+
 func (c *cancelAfterContextChecks) Err() error {
 	c.checkCount++
 	if c.checkCount == c.cancelAt {
@@ -611,6 +617,9 @@ func TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile(t *testing.T) {
 	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
 		t.Fatalf("successful export left temporary files: %v, err=%v", entries, err)
 	}
+	if reserved := htmlExportMemoryReservedForTest(app); reserved != 0 {
+		t.Fatalf("successful export retained %d bytes of memory reservation", reserved)
+	}
 }
 
 func TestExportRouteRejectsOversizedHTMLWithoutStartingDownload(t *testing.T) {
@@ -636,6 +645,9 @@ func TestExportRouteRejectsOversizedHTMLWithoutStartingDownload(t *testing.T) {
 	}
 	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
 		t.Fatalf("oversized export left temporary files: %v, err=%v", entries, err)
+	}
+	if reserved := htmlExportMemoryReservedForTest(app); reserved != 0 {
+		t.Fatalf("failed export retained %d bytes of memory reservation", reserved)
 	}
 }
 
@@ -672,6 +684,54 @@ func TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadin
 			}
 		})
 	}
+}
+
+func TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody(t *testing.T) {
+	app := &studio{jobSlots: make(chan struct{}, 1)}
+	largeExportReservation := htmlExportMemoryReservationBytes(maxGameFileBytes)
+	if largeExportReservation != 512<<20 {
+		t.Fatalf("maximum-project HTML export reservation = %d, want 512 MiB", largeExportReservation)
+	}
+	if 2*largeExportReservation <= maxAggregateHTMLExportMemoryBytes {
+		t.Fatal("two maximum-project exports should exceed the aggregate HTML export budget")
+	}
+	release, reserved := app.reserveHTMLExportMemory(largeExportReservation)
+	if !reserved {
+		t.Fatal("first maximum-project export should fit the aggregate budget")
+	}
+	defer release()
+
+	body := &observedJobRequestBody{reader: strings.NewReader(`{}`)}
+	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(`{}`))
+	request.Body = body
+	request.ContentLength = maxGameFileBytes
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Vibe-Job-ID", "browser_export_memory")
+	response := httptest.NewRecorder()
+	app.exportRoute(response, request)
+	if response.Code != http.StatusTooManyRequests || response.Header().Get("Retry-After") != "1" {
+		t.Fatalf("aggregate memory rejection = %d Retry-After=%q body=%s", response.Code, response.Header().Get("Retry-After"), response.Body.String())
+	}
+	if !strings.Contains(response.Body.String(), errHTMLExportMemoryReserved.Error()) {
+		t.Fatalf("aggregate memory response did not explain the retry: %s", response.Body.String())
+	}
+	if body.reads != 0 {
+		t.Fatal("aggregate memory rejection read the export body")
+	}
+	if _, ok := app.jobs.status("browser_export_memory", app.jobSlots); ok {
+		t.Fatal("rejected export retained a tracked status")
+	}
+	reservedAfterRejection := htmlExportMemoryReservedForTest(app)
+	if reservedAfterRejection != largeExportReservation {
+		t.Fatalf("rejected export changed the existing memory reservation: %d", reservedAfterRejection)
+	}
+	release()
+	release()
+	fullRelease, reserved := app.reserveHTMLExportMemory(maxAggregateHTMLExportMemoryBytes)
+	if !reserved {
+		t.Fatal("released reservation did not restore the full aggregate budget")
+	}
+	fullRelease()
 }
 
 func TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree(t *testing.T) {

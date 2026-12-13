@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio aggregate HTML export memory admission",
+  "capturedAt": "2026-12-13T21:57:26Z",
+  "baseCommit": "3439572da353ab306002f6723f32bb304faa9a61",
+  "branch": "run02-export-memory-admission",
+  "scope": {
+    "userFlow": "Before reading an /api/export request body, the Browser Studio server reserves an estimated working set based on Content-Length. If the per-instance aggregate reservation would exceed 512 MiB, the route returns HTTP 429, Retry-After: 1, and a Korean message asking the user to retry after another export finishes.",
+    "estimate": "16 times the request byte length with an 8 MiB minimum; requests without a known Content-Length reserve as if they were the 32 MiB project-file maximum.",
+    "maximumRequest": "One maximum-size 32 MiB project reserves 512 MiB and fits alone; a second such export is rejected before its body is read.",
+    "measurement": "Two concurrent exports of a valid 256-level by 256-object project (65,536 objects, 10,363,363 JSON bytes) completed with an observed process RSS increase of 250,384,384 bytes. Their combined estimate was 331,627,616 bytes, 81,243,232 bytes (32.4%) above that observation.",
+    "memoryBoundary": "This is an estimated admission budget for active Browser Studio HTTP exports in one studio server instance, not an operating-system RSS limit. The baseline process, other Studio work, other server instances, native desktop paths, and platform-specific memory behavior are outside the estimate."
+  },
+  "limits": {
+    "maxProjectRequestBytes": 33554432,
+    "estimateMultiplier": 16,
+    "minimumPerExportReservationBytes": 8388608,
+    "maxAggregatePerStudioServerInstanceBytes": 536870912,
+    "maxGeneratedHTMLBytes": 268435456,
+    "rejectedStatus": 429,
+    "retryAfterSeconds": 1
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^Test(ExportRoute.*|HTMLExport.*)$' -count=1",
+      "result": "PASS. All Browser Studio export-route and HTML writer regressions passed, including pre-body 429 handling, queue/cancellation behavior, complete output, temporary-file cleanup, and 413 without starting a download.",
+      "log": "logs/export-normal.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^Test(ExportRoute.*|HTMLExport.*)$' -count=1",
+      "result": "PASS. The same complete export-route and HTML writer regression set passed with race detection.",
+      "log": "logs/export-race.log"
+    },
+    {
+      "command": "VIBEREAL_RUN02_MEASURE=1 go test ./internal/studio -run '^TestRUN02MeasureConcurrentHTMLExportWorkingSet$' -count=1 -v",
+      "result": "PASS. Both concurrent maximum-structure exports returned 200. Fixture=10,363,363 bytes; baseline RSS=32,321,536 bytes; peak RSS=282,705,920 bytes; delta=250,384,384 bytes. Combined estimate=331,627,616 bytes (81,243,232 bytes / 32.4% above the observed delta).",
+      "log": "logs/memory-measurement.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS. No diagnostics.",
+      "log": "logs/vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "cgroupMemoryMaxBytes": 17179869184,
+    "actionsStartedOrRetried": false
+  },
+  "sourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/server.go",
+    "internal/studio/export_jobs_test.go",
+    "internal/studio/export_memory_linux_test.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md"
+  ],
+  "sourceSha256": {
+    "internal/studio/export.go": "76682075a67831da9ab3b51a81a2793568e87136a53d4c998553236c0ae5d4b4",
+    "internal/studio/server.go": "5e98b2ec400541302be1e8e6902fc450d64aab8a47406828d8f91847941e2c3b",
+    "internal/studio/export_jobs_test.go": "b923a75107695479578ec4ad8f60ddc2e52eefc9b83028cdfd2087f720ef9ebc",
+    "internal/studio/export_memory_linux_test.go": "a306b2126d5ab7b70222aeeb7ecfa7c4a0db86ba18ae1954287708d0ea59407c",
+    "docs/REMAINING-WORK.ko.md": "c447eae4665eb51858fe29e90cdcccdcb6108d1733b5568da9ea1632d0dd703e",
+    "docs/ROADMAP.ko.md": "ac85dbcee4bd05cd162203c17d06d0305f4fe5d79ce7c2d1c4df67d4a4f25401",
+    "docs/CLOUD-HANDOFF.ko.md": "0f6ebef1997f0b93814d67e34e33ac73d51acf158d1a011aac1528965f9b0fb4"
+  },
+  "limitations": [
+    "The fixture exercised the maximum configured level/object structure, but its valid JSON request was 10,363,363 bytes rather than the full 32 MiB limit. It does not prove the same multiplier for every possible asset-heavy project.",
+    "RSS is a sampled process value on Cloud Linux. The estimate is not a hard memory cap and does not bound baseline RSS, page cache, other concurrent Studio work, or multiple Studio server instances.",
+    "The guard covers Browser Studio /api/export only. Native desktop export now writes to a capped temporary file but does not share this in-process admission counter.",
+    "macOS/Windows, GUI, GPU/device, package/signing, and provider credential/service acceptance require their actual environments and remain open.",
+    "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
+  ],
+  "reviewStatus": "At PR head 3f1b79e1739b36e8bdde4be24cf7744fc08706e7, independent code R5 and evidence R5 report no actionable findings (#issuecomment-7681106613, #issuecomment-7681150101). Exact-head workflow #336 completed successfully; documentation guard 7/7, product Mac/Linux-full/Windows jobs skipped, combined status contexts 0 (#issuecomment-7681159033).",
+  "pullRequest": {
+    "number": 271,
+    "url": "https://github.com/zxcv859500/vibereal/pull/271",
+    "createdAt": "2026-12-13T21:33:40Z",
+    "baseSha": "3439572da353ab306002f6723f32bb304faa9a61",
+    "creationHeadSha": "7110e83f0367e5ec6e6c8da58eb11b150c9f190c",
+    "headShaAtCapture": "3f1b79e1739b36e8bdde4be24cf7744fc08706e7",
+    "stateAtCapture": "open",
+    "conversationComments": 15,
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "codeR1Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680840410",
+    "evidenceR1Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680851240",
+    "evidenceR1FixComment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680874269",
+    "codeR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680879979",
+    "evidenceR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680888121",
+    "workflowR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680904734",
+    "codeR3Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680934714",
+    "evidenceR3Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680966233",
+    "codeR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681009899",
+    "evidenceR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681043112",
+    "workflowR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681012109",
+    "codeR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681106613",
+    "evidenceR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681150101",
+    "workflowR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681159033"
+  },
+  "workflowSnapshots": [
+    "logs/workflow-run-332-snapshot.json",
+    "logs/workflow-run-333-summary.json",
+    "logs/workflow-run-334-summary.json",
+    "logs/workflow-run-335-summary.json",
+    "logs/workflow-run-336-summary.json"
+  ]
+}
