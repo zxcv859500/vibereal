@@ -92,18 +92,19 @@
       "merged": false,
       "state_final": "open",
       "mergeable_at_observation": true,
-      "current_reviewed_head_sha": null
+      "current_reviewed_head_sha": null,
+      "current_head_sha": "cd5ecfa4b70e199c2718ea85f5e2ad4e7bbe3792"
     },
-    "workflow_snapshot_head_sha": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
+    "workflow_snapshot_head_sha": "cd5ecfa4b70e199c2718ea85f5e2ad4e7bbe3792",
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false,
     "workflow_runs": [
       {
-        "id": 49066336495,
-        "run_number": 280,
+        "id": 49066520613,
+        "run_number": 281,
         "name": "Cloud native QA",
-        "head_sha": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
-        "status_at_observation": "in_progress",
+        "head_sha": "cd5ecfa4b70e199c2718ea85f5e2ad4e7bbe3792",
+        "status_at_observation": "pending",
         "conclusion": null
       }
     ],
@@ -132,8 +133,28 @@
         },
         "review_submissions": [],
         "inline_review_threads": []
+      },
+      {
+        "head_sha": "cd5ecfa4b70e199c2718ea85f5e2ad4e7bbe3792",
+        "workflow_runs": [
+          {
+            "id": 49066520613,
+            "run_number": 281,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combined_status": {
+          "state": "pending",
+          "total_count": 0,
+          "statuses": []
+        },
+        "review_submissions": [],
+        "inline_review_threads": [],
+        "conversation_comments": []
       }
     ],
-    "review_rounds": []
+    "review_rounds": [],
+    "conversation_comments": []
   }
 }
