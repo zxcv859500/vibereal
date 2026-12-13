@@ -3,7 +3,6 @@
   "recorded_at_utc": "2026-12-13T06:54:00Z",
   "base": "main@22c61b3",
   "branch": "codex/ui02-browser-game-ui-composite-operator-arguments-20261213",
-  "commit": "8b62da553d8fd89e62055939ff45317599d7afdc",
   "environment": {
     "provider": "Codex Cloud",
     "os": "Linux amd64",
@@ -60,11 +59,19 @@
     "pull_request": {
       "number": 252,
       "url": "https://github.com/zxcv859500/vibereal/pull/252",
-      "state": "open",
       "base_sha": "22c61b34b3283ec79f1c8b5fa411f72feca6bbb0",
-      "head_sha": "8b62da553d8fd89e62055939ff45317599d7afdc"
+      "state_at_review_round_1": "open",
+      "head_sha_at_review_round_1": "2550eb1a3d0bd56b8e12cb6473c1b4968d13cb59"
     },
-    "review_rounds": [],
+    "review_rounds": [
+      {
+        "reviewer": "independent plan/evidence review",
+        "round": 1,
+        "reviewed_head_sha": "2550eb1a3d0bd56b8e12cb6473c1b4968d13cb59",
+        "finding": "P2: the summary and progress docs mislabeled the tested implementation commit 8b62da553d8fd89e62055939ff45317599d7afdc as the PR head; the actual R1 head was 2550eb1a3d0bd56b8e12cb6473c1b4968d13cb59",
+        "resolution": "Separate the tested product code commit from the PR head observed at review round 1; re-query current PR metadata before final merge."
+      }
+    ],
     "merge": null
   },
   "source_sha256": {
@@ -81,8 +88,8 @@
     "tests/game-ui-execution-context.test.cjs": "2849efa853d97629ef6fac000789fd0a4fd20e817a37a7a6687ba6483673d2c1",
     "tests/browser-game-ui-authoring.cjs": "c40e6a9d2d9d7a70201d6479ddf9155164d6acda7f294e0c77fb30480d29bad3",
     "tests/browser-game-ui.cjs": "b3fe8c5f48dc37f5598fd1db3dc13405cc5960459f02cd5f37d308b5845c948c",
-    "docs/REMAINING-WORK.ko.md": "bbfe42f7eb0fd99e218a92c86e5643d0e9d997ed80ea943b0fe72ffaa79b84a6",
-    "docs/ROADMAP.ko.md": "7ac4130a31afb5f57f6bfed5c10d52554924aa95a878094b0e5963ea90e32ae7"
+    "docs/REMAINING-WORK.ko.md": "bb2e3e57d387bc2452d808724b20766b590f156e7667107f9f0732779f9b92e0",
+    "docs/ROADMAP.ko.md": "8792c3c32273f74a899de2a9cb3208bafb7c1af03b6000f1508a1e4250a6353e"
   },
   "evidence_sha256": {
     "studio-tests.log": "5199cb88277fc2818e3be37ee1a679a3cf437c1368408ecf56f1162e03fb68ab",
@@ -90,6 +97,7 @@
     "node-tests.log": "ac1f75056eb1f1aeb01478eced81c266f4772a0985904017c058f9f166d0e032",
     "browser-authoring.log": "133d3a53097d145543b1b79be31139709eb8ed04bb3503ce60deea27a2136745",
     "browser-exported-html.log": "815d692845eda639f9d6b0bcba3d0b2fe16b6340e51a5350dde4b05df5171244",
-    "static-checks.log": "7a4852ddf90046428d45bf902104e71f4abdeca8605c5cc19e481391298aeeac"
-  }
+    "static-checks.log": "489d096fedcfa9fbc3d3530f9369f0ba91ac6b6f58b7cd3018893d4ff1c8c9c9"
+  },
+  "tested_product_code_commit": "8b62da553d8fd89e62055939ff45317599d7afdc"
 }
