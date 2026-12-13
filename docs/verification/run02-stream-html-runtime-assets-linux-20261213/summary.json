@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 stream embedded HTML runtime resources one at a time",
+  "capturedAt": "2026-12-13T19:20:14Z",
+  "baseCommit": "3e36d566c665f2694d174cc3f821b132f4a019f5",
+  "branch": "feature/run02-stream-html-runtime-resources-20261213",
+  "scope": {
+    "userFlow": [
+      "Standalone HTML assembly opens each embedded runtime resource only when its template token is reached and copies it to the output writer before continuing.",
+      "Repeated resource tokens, values containing other token spellings, empty replacements, and normal HTML generation retain single-pass template replacement behavior.",
+      "The Browser Studio HTTP route begins writing the staged HTML before opening later resources and cancellation still removes the temporary file without returning a partial response."
+    ],
+    "memoryBoundary": "This removes the list of whole embedded runtime resource strings retained during template assembly. Resource content is copied through the existing 64 KiB chunked context writer. It does not bound parsed project data, marshalled project/UI JSON, the native string-returning HTML result, or aggregate process RSS."
+  },
+  "limits": {
+    "htmlWriterChunkBytes": 65536,
+    "runtimeResourcePolicy": "open, copy, and close each embedded file when its token is emitted",
+    "maximumSimultaneouslyRetainedRuntimeResourceStrings": 0
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^Test(ExportRoute.*|HTMLExport.*|HTMLToken.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
+      "result": "PASS; focused export and replacement tests, including byte parity with single-pass replacement, streaming before opening the next runtime resource, cancellation cleanup, HTTP error/queue paths, and existing release HTML cases.",
+      "log": "logs/go-html-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^Test(ExportRoute.*|HTMLExport.*|HTMLToken.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
+      "result": "PASS; the same focused cases passed with Go race detection.",
+      "log": "logs/go-html-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS; no diagnostics.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "actionsStartedOrRetried": false
+  },
+  "sourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/export_jobs_test.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha",
+  "limitations": [
+    "Project parsing and JSON marshaling still materialize project/runtime/UI values in memory; native string-returning HTML APIs still retain the complete result string.",
+    "This change reduces retained embedded-asset copies but does not establish an aggregate memory or RSS ceiling and does not quantify heap reduction.",
+    "A repeated template token opens and streams its source resource again; embedded resources are immutable in this build and repeated-token output is covered by the helper test.",
+    "macOS/Windows GUI, GPU/device/package/signing and provider-credential/service acceptance were not run on Cloud Linux.",
+    "Local Linux results are evidence for this source only and are not GitHub status checks. No Actions run was manually started or retried."
+  ],
+  "verificationNotes": [
+    "A focused helper test compares output with strings.NewReplacer for duplicate tokens, a replacement value containing another token spelling, and an empty replacement.",
+    "A blocked filesystem test observes a non-empty staged HTML prefix before a later runtime resource is opened, then cancels and checks response and temporary-file cleanup."
+  ],
+  "sourceSha256ManifestDigest": "55bca14e4fc0b413f9ef1c6126cbb9d054e80e6b918f989edc72fb56a16f3d0f",
+  "reviewStatus": "pending PR review",
+  "logSha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "3d94acfca268bb12d0fdb561b4dac15c42e5846df3fcbbd454f6741db00925ef",
+    "logs/go-html-normal.log": "c06efe99a1945ff6942d014c58fc2817c7fa6d6ca4173c9bd0f909aa6df37a1e",
+    "logs/go-html-race.log": "0e240dca4357490840688a934da0c8cbb7da604ff66f63e20cf268a73ee6ef48",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/source.sha": "55bca14e4fc0b413f9ef1c6126cbb9d054e80e6b918f989edc72fb56a16f3d0f"
+  }
+}

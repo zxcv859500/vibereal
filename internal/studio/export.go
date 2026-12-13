@@ -448,7 +448,12 @@ func (a *studio) playerHTMLWithGameUIToContext(ctx context.Context, name string,
 		// attribute as well so this rendering boundary never emits markup.
 		favicon = `<link rel="icon" type="image/png" href="data:image/png;base64,` + html.EscapeString(icon.PNG) + `">`
 	}
-	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", dataText, "@@GAME_UI@@", uiText, "@@GAME_ICON@@", favicon}
+	tokens := []htmlTokenReplacement{
+		{token: "@@NAME@@", value: html.EscapeString(name)},
+		{token: "@@DATA@@", value: dataText},
+		{token: "@@GAME_UI@@", value: uiText},
+		{token: "@@GAME_ICON@@", value: favicon},
+	}
 	for _, pair := range [][2]string{
 		{"@@GAME_UI_LAYOUT@@", "game-ui/layout.js"}, {"@@GAME_UI_RUNTIME@@", "game-ui/runtime.js"},
 		{"@@GAME_UI_LAYOUT_PLAYER@@", "game-ui/layout.js"},
@@ -464,17 +469,7 @@ func (a *studio) playerHTMLWithGameUIToContext(ctx context.Context, name string,
 		{"@@SIMULATION@@", "runtime/simulation.js"}, {"@@RUNTIME_CLIENT@@", "runtime/client.js"}, {"@@RUNTIME_WORKER@@", "runtime/worker.js"},
 		{"@@SCENE_FORMAT@@", "scene/format.js"}, {"@@LEVELS@@", "runtime/levels.js"}, {"@@RENDER_ART@@", "render/art.js"},
 	} {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		content, err := fs.ReadFile(a.files, pair[1])
-		if err != nil {
-			return err
-		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		tokens = append(tokens, pair[0], string(content))
+		tokens = append(tokens, htmlTokenReplacement{token: pair[0], path: pair[1]})
 	}
 	var notices []string
 	for _, n := range []string{"vendor/three-LICENSE.txt", "vendor/cannon-LICENSE.txt"} {
@@ -490,11 +485,17 @@ func (a *studio) playerHTMLWithGameUIToContext(ctx context.Context, name string,
 		}
 		notices = append(notices, string(content))
 	}
-	tokens = append(tokens, "@@LICENSE@@", html.EscapeString(strings.Join(notices, "\n\n")))
-	return replaceHTMLTokensToContext(ctx, templateText, tokens, dst)
+	tokens = append(tokens, htmlTokenReplacement{token: "@@LICENSE@@", value: html.EscapeString(strings.Join(notices, "\n\n"))})
+	return replaceHTMLTokenSourcesToContext(ctx, templateText, tokens, a.files, dst)
 }
 
 const htmlExportWriteChunkBytes = 64 << 10
+
+type htmlTokenReplacement struct {
+	token string
+	value string
+	path  string
+}
 
 type htmlExportContextWriter struct {
 	ctx context.Context
@@ -561,6 +562,64 @@ func replaceHTMLTokensToContext(ctx context.Context, template string, tokens []s
 	}
 	writer := htmlExportContextWriter{ctx: ctx, dst: dst}
 	if _, err := strings.NewReplacer(tokens...).WriteString(writer, template); err != nil {
+		return err
+	}
+	return ctx.Err()
+}
+
+func replaceHTMLTokenSourcesToContext(ctx context.Context, template string, replacements []htmlTokenReplacement, files fs.FS, dst io.Writer) error {
+	writer := htmlExportContextWriter{ctx: ctx, dst: dst}
+	for _, replacement := range replacements {
+		if replacement.token == "" {
+			return errors.New("HTML 템플릿 토큰이 비어 있습니다.")
+		}
+	}
+	position := 0
+	for position < len(template) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		next, replacementIndex := -1, -1
+		for index, replacement := range replacements {
+			if offset := strings.Index(template[position:], replacement.token); offset >= 0 && (next < 0 || offset < next) {
+				next, replacementIndex = offset, index
+			}
+		}
+		if next < 0 {
+			if _, err := writer.WriteString(template[position:]); err != nil {
+				return err
+			}
+			return ctx.Err()
+		}
+		match := position + next
+		if match > position {
+			if _, err := writer.WriteString(template[position:match]); err != nil {
+				return err
+			}
+		}
+		replacement := replacements[replacementIndex]
+		if replacement.path != "" {
+			if err := writeHTMLRuntimeResource(ctx, writer, files, replacement.path); err != nil {
+				return err
+			}
+		} else if _, err := writer.WriteString(replacement.value); err != nil {
+			return err
+		}
+		position = match + len(replacement.token)
+	}
+	return ctx.Err()
+}
+
+func writeHTMLRuntimeResource(ctx context.Context, dst io.Writer, files fs.FS, path string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	resource, err := files.Open(path)
+	if err != nil {
+		return err
+	}
+	defer resource.Close()
+	if _, err := io.Copy(dst, resource); err != nil {
 		return err
 	}
 	return ctx.Err()
