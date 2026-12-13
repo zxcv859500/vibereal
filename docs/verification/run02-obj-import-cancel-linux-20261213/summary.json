@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio OBJ import cancellation and child cleanup",
   "date": "2026-12-13",
-  "capturedAt": "2026-12-13T15:21:50Z",
+  "capturedAt": "2026-12-13T15:23:29Z",
   "baseCommit": "a70e460f8d1b8141cea42b086959267a55c0fa91",
   "scope": {
     "userFlow": [
@@ -75,17 +75,18 @@
     "docs/ROADMAP.ko.md"
   ],
   "sourceSha256Manifest": "logs/source.sha256",
-  "sourceSha256ManifestDigest": "7c01a3591fccb217b10c1c2f5d3717a35d6b1963dbbe80aa8f584d6a391df57f",
+  "sourceSha256ManifestDigest": "c103c688e88679a773f661c5d17706ee7983511bd3da79ed2ba0cd1f494f90d8",
   "logSha256": {
     "logs/browser-runtime-jobs.log": "bd5a2b41fc89c0f1bc5f085d06cb18399cebd354157a1ed9e360bfc034e0cde0",
     "logs/diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/environment.log": "c77526388098506a021d41d5f938f278957097788d756f4785e65e94da5db581",
+    "logs/github-pr-snapshot.json": "f5b798107bb38bbb2f38568cefd7e1760eea2ce4f3def6c0b2183d5a890bcbd9",
     "logs/go-studio-jobs-race.log": "f8ed726945ea7d9f5185e170390ed391c0470cd551dd0017634bb1a6aaf1a6b8",
     "logs/go-studio-jobs.log": "04d7a9c8da4da67abf724a807e60fb7f283810ab8f8e8e23bc70875733d2360c",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/live-http-child-cancel.log": "fe3da1c7b347dd235489cd95315c548d4f412dfaeb214804b76719962bb64cfa",
     "logs/node-tests.log": "942a24d3f2623e6adfd20954a50d4e29bfd55082f6e9272734904511b694e68e",
-    "logs/source.sha256": "7c01a3591fccb217b10c1c2f5d3717a35d6b1963dbbe80aa8f584d6a391df57f",
+    "logs/source.sha256": "c103c688e88679a773f661c5d17706ee7983511bd3da79ed2ba0cd1f494f90d8",
     "logs/syntax.log": "9004b9f2178ba8b0e659bb1e4ad8366d2931d57372553a61011f9ca9f25fd2ac"
   },
   "limitations": [
@@ -95,9 +96,31 @@
     "Local results are quota-free evidence and were not published as GitHub status checks; no Actions run was manually started or retried."
   ],
   "github": {
-    "featureBranch": "feature/run02-obj-import-cancel-20261213",
-    "pullRequest": "not-created-at-capture",
+    "pullRequest": {
+      "number": 261,
+      "url": "https://github.com/zxcv859500/vibereal/pull/261",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "headSha": "4675f196c468f25045b4687f7f1a8c2d54e5b64a",
+      "baseSha": "a70e460f8d1b8141cea42b086959267a55c0fa91"
+    },
+    "workflowRuns": [
+      {
+        "id": 49127380968,
+        "runNumber": 307,
+        "name": "Cloud native QA",
+        "status": "in_progress",
+        "conclusion": null,
+        "headSha": "4675f196c468f25045b4687f7f1a8c2d54e5b64a"
+      }
+    ],
+    "combinedStatusContexts": 0,
+    "conversationComments": 0,
+    "reviewSubmissions": 0,
+    "inlineReviewThreads": 0,
     "actionsManuallyStartedOrRetried": false,
-    "localResultsPublishedAsStatusChecks": false
+    "localResultsPublishedAsStatusChecks": false,
+    "metadataObservedAt": "2026-12-13T15:23:29Z"
   }
 }
