@@ -121,7 +121,42 @@ func TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation(t *testin
 	}
 }
 
-func TestExportRouteKeepsProjectBodyLimitLargerThanEngineJobPayload(t *testing.T) {
+func TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody(t *testing.T) {
+	for _, test := range []struct {
+		name          string
+		contentLength int64
+	}{
+		{name: "known project at normal queue budget", contentLength: maxQueuedNormalJobBytes},
+		{name: "known project above normal queue budget", contentLength: maxQueuedNormalJobBytes + 1},
+		{name: "known maximum HTML project", contentLength: maxGameFileBytes},
+		{name: "unknown project length reserves maximum HTML input", contentLength: -1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app := &studio{jobSlots: make(chan struct{}, 1)}
+			app.jobSlots <- struct{}{}
+			defer func() { app.jobs.releaseSlot(app.jobSlots)() }()
+			body := &observedJobRequestBody{reader: strings.NewReader(`{}`)}
+			request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(`{}`))
+			request.Body = body
+			request.ContentLength = test.contentLength
+			request.Header.Set("Content-Type", "application/json")
+			request.Header.Set("X-Vibe-Job-ID", "browser_export_budget")
+			response := httptest.NewRecorder()
+			app.exportRoute(response, request)
+			if response.Code != http.StatusTooManyRequests || response.Header().Get("Retry-After") != "1" {
+				t.Fatalf("unreservable queued export = %d Retry-After=%q body=%s", response.Code, response.Header().Get("Retry-After"), response.Body.String())
+			}
+			if body.reads != 0 {
+				t.Fatal("unreservable export body was read before queue admission")
+			}
+			if _, ok := app.jobs.status("browser_export_budget", app.jobSlots); ok {
+				t.Fatal("rejected export retained a tracked status")
+			}
+		})
+	}
+}
+
+func TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree(t *testing.T) {
 	app := &studio{files: os.DirFS("../../web"), jobSlots: make(chan struct{}, 1)}
 	scene, err := json.Marshal(sample())
 	if err != nil {
@@ -130,7 +165,7 @@ func TestExportRouteKeepsProjectBodyLimitLargerThanEngineJobPayload(t *testing.T
 	if len(scene) > maxHTTPJobPayloadBytes {
 		t.Fatal("fixture unexpectedly exceeds the engine job payload limit")
 	}
-	raw := append(scene, strings.Repeat(" ", maxHTTPJobPayloadBytes+1-len(scene))...)
+	raw := append(scene, strings.Repeat(" ", maxQueuedNormalJobBytes+1-len(scene))...)
 	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(string(raw)))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("X-Vibe-Job-ID", "browser_export_large")

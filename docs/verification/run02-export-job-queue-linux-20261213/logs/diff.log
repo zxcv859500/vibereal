@@ -1,2 +1,1 @@
-$ git diff --cached --check origin/main
-PASS (exit 0)
+PASS git diff --check origin/main

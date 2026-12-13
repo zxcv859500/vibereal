@@ -1,1 +1,1 @@
-PASS go vet ./internal/studio (exit 0; no diagnostics)
+PASS go vet ./internal/studio (no diagnostics)

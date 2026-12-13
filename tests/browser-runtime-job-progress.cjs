@@ -28,6 +28,7 @@ async function run() {
     const requestIDs = [];
     const statusCounts = new Map();
     let operation = 'plan';
+    let exportPollDuringBody = false;
     let queuedShown, runningShown, queuedShownResolve, runningShownResolve;
     const resetProgress = () => {
       queuedShown = new Promise(resolve => { queuedShownResolve = resolve; });
@@ -53,6 +54,10 @@ async function run() {
         if (kind === 'export') return text.includes('게임 HTML을 준비하고 있습니다');
         return kind === 'plan' ? text.includes('엔진 실행 1/1') : /OBJ 메시를 변환하고 있습니다.*엔진 실행 1\/1/.test(text);
       },{kind:operation,phase:status.phase});
+      if (operation === 'export' && count > 0) {
+        const bodyFinished = await page.evaluate(() => window.__exportBodyFinished);
+        if (!bodyFinished) exportPollDuringBody = true;
+      }
       if (status.phase === 'queued') {
         queuedShownResolve();
       } else {
@@ -120,21 +125,41 @@ async function run() {
 
     operation = 'export';
     resetProgress();
-    await page.route('**/api/export', async route => {
-      requestIDs.push(route.request().headers()['x-vibe-job-id'] || '');
-      await Promise.all([queuedShown, runningShown]);
-      await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:'<!doctype html><title>fixture game</title>'});
+    await page.evaluate(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.__exportBodyFinished = false;
+      window.fetch = (input,init={}) => {
+        if (input === '/api/export') {
+          window.__exportJobId = init.headers?.['X-Vibe-Job-ID'] || '';
+          return Promise.resolve(new Response(new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('<!doctype html><title>fixture game</title>'));
+              window.setTimeout(() => {
+                window.__exportBodyFinished = true;
+                controller.close();
+              },1200);
+            }
+          }),{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}}));
+        }
+        return originalFetch(input,init);
+      };
     });
     const downloadEvent = page.waitForEvent('download');
     await page.locator('#export').click();
+    await page.waitForFunction(() => Boolean(window.__exportJobId) && !window.__exportBodyFinished);
+    const exportID = await page.evaluate(() => window.__exportJobId);
+    assert.match(exportID, /^[A-Za-z0-9_-]{1,64}$/);
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.__exportBodyFinished),false);
+    assert((statusCounts.get(exportID)||0)>=2,'status polling continues while the HTML response body is still downloading');
+    assert(exportPollDuringBody,'a running status was observed during response body consumption');
     const download = await downloadEvent;
     assert.match(download.suggestedFilename(), /\.html$/);
     await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.'));
-    assert.match(requestIDs[3], /^[A-Za-z0-9_-]{1,64}$/);
 
     assert(statusCounts.size === 4 && [...statusCounts.values()].every(count => count >= 2), 'local and remote plans, OBJ import, and HTML export each reported queued/running status');
     assert.deepEqual(errors, []);
-    console.log('PASS local and remote AI plans, OBJ import, and HTML export report queued/running phases; plans switch to review status and export downloads HTML');
+    console.log('PASS local and remote AI plans plus OBJ import report queued/running; HTML export keeps status through a delayed response body and downloads HTML');
   } finally {
     await browser.close();
   }

@@ -1,1 +1,2 @@
-PASS node --check web/editor.js && node --check tests/browser-runtime-job-progress.cjs
+PASS node --check web/editor.js
+PASS node --check tests/browser-runtime-job-progress.cjs
