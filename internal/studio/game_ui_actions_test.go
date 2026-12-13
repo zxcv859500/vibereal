@@ -409,6 +409,31 @@ func TestGameUIProjectFunctionArgumentsCanUseMatchingCompositeVariables(t *testi
 	}
 }
 
+func TestGameUIRejectsCompositeArgumentsToLevelFunctions(t *testing.T) {
+	stringType := LogicValueType{Kind: "string"}
+	arraySchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "array", Items: &stringType}}
+	p := uiActionProject(t)
+	p.UI.Screens[0].Levels = []string{"a", "b"}
+	for levelIndex := range p.Levels {
+		logic := p.Levels[levelIndex].Scene.Logic
+		logic.Version = 8
+		logic.Variables = append(logic.Variables, LogicVariable{
+			ID: "levelTasks", Name: "Level tasks", Scope: "level", Type: "array", TypeSchema: &arraySchema, Initial: json.RawMessage(`[]`),
+		})
+		logic.Functions = append(logic.Functions, LogicFunction{
+			ID: "localComposite", Name: "Local composite", Parameters: []LogicParameter{{ID: "tasks", Name: "Tasks", Type: "array", TypeSchema: &arraySchema}},
+			Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "return"}},
+		})
+	}
+	uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{
+		Type: "call", Scope: "level", Function: "localComposite",
+		Arguments: []LogicArgument{{Parameter: "tasks", Value: json.RawMessage(`{"kind":"variable","variable":"level:levelTasks"}`)}},
+	}}}
+	if err := validateGameUI(p); err == nil {
+		t.Fatal("UI must reject composite arguments to level-local functions before saving")
+	}
+}
+
 func TestGameUIActionsSharedBudgetsAndDeepClone(t *testing.T) {
 	message := LogicAction{Type: "message", Text: json.RawMessage(`"hello"`)}
 	for _, count := range []int{0, 1, 16, 17} {

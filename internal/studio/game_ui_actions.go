@@ -24,17 +24,27 @@ func validateGameUIOnClickShape(click GameUIOnClick) error {
 	return json.Unmarshal(raw, &checked)
 }
 
-func validateGameUICompositeArguments(action LogicAction, variables map[string]LogicVariable, projectFunctions map[string]LogicFunction) error {
+func validateGameUICompositeArguments(action LogicAction, variables map[string]LogicVariable, levelFunctions, projectFunctions map[string]LogicFunction) error {
 	if action.Type != "call" && action.Type != "startTask" {
 		return nil
 	}
-	function, ok := projectFunctions[action.Function]
-	if action.Scope != "project" || !ok {
+	var function LogicFunction
+	var ok bool
+	switch action.Scope {
+	case "project":
+		function, ok = projectFunctions[action.Function]
+	case "level":
+		function, ok = levelFunctions[action.Function]
+	}
+	if !ok {
 		return nil
 	}
 	for _, parameter := range function.Parameters {
 		if parameter.TypeSchema == nil {
 			continue
+		}
+		if action.Scope != "project" {
+			return errors.New("UI 복합 함수 인자는 프로젝트 함수 직접 호출에서만 지원합니다.")
 		}
 		if action.Type != "call" {
 			return errors.New("복합 함수 인자는 UI 직접 호출에서만 지원합니다.")
@@ -169,7 +179,7 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen, game map[s
 			// budget has been validated. UI has no implicit event or local scope.
 			logic := &GameplayLogic{Rules: []LogicRule{{Actions: click.Actions}}}
 			if err := walkLogicActions(logic, func(action LogicAction) error {
-				if err := validateGameUICompositeArguments(action, values.Variables, shared); err != nil {
+				if err := validateGameUICompositeArguments(action, values.Variables, functions, shared); err != nil {
 					return err
 				}
 				checkSignal := func(name string) error {
