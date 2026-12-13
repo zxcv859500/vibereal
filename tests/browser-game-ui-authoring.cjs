@@ -381,6 +381,12 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'비교 타입 · 활성화'}).locator('select').selectOption('boolean');
     await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 활성화 · 피연산자 1'}).locator('select').selectOption('variable');
     await page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 활성화 · 피연산자 1'}).locator('select').selectOption('game:canUse');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 활성화 · 피연산자 1'}).locator('select').selectOption('property');
+    const booleanProperty=page.locator('#game-ui-node-fields label').filter({hasText:'액터 속성 · 활성화 · 피연산자 1'}).locator('select');
+    assert.equal(await booleanProperty.locator('option[value="actor.exists"]').count(),0,'lifecycle-only actor.exists must not be offered to static Game UI actions');
+    assert.equal(await booleanProperty.locator('option[value="actor.active"]').count(),0,'lifecycle-only actor.active must not be offered to static Game UI actions');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 활성화 · 피연산자 1'}).locator('select').selectOption('variable');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 활성화 · 피연산자 1'}).locator('select').selectOption('game:canUse');
     await page.locator('#game-ui-node-fields label').filter({hasText:'수식 값 · 활성화 · 피연산자 2'}).locator('input[type="checkbox"]').check();
     await page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · 설명'}).locator('select').selectOption('expression');
     await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 설명 · 피연산자 1'}).locator('select').selectOption('property');

@@ -209,7 +209,6 @@
       var catalog=window.VibeComponents;
       if(!catalog||!Array.isArray(catalog.properties)||typeof catalog.capabilities!=='function')return [];
       var candidates=catalog.properties.filter(function(item){return item.type===type;});
-      if(type==='boolean')candidates=candidates.concat([{id:'actor.exists',type:'boolean',requires:''},{id:'actor.active',type:'boolean',requires:''}]);
       return candidates.map(function(item){
         var required=item.requires?{requires:[item.requires]}:{};
         return {id:item.id,type:item.type,actors:buttonActionActors(required)};
