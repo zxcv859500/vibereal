@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "feature": "DOC-02 contextual WAV authoring help",
+  "capturedAt": "2026-12-13T22:36:00Z",
+  "pullRequest": {
+    "number": 272,
+    "url": "https://github.com/zxcv859500/vibereal/pull/272",
+    "state": "merged",
+    "baseSha": "87816707436acb48391674af1df85814a3f19cae",
+    "reviewedHeadSha": "fc65c0e3ebb41020080b08323878b4f8c7e0138f",
+    "mergeMethod": "squash",
+    "mergeCommitSha": "90d2445ebab735afc5fcdb7b0543f42557a54943",
+    "mergedAt": "2026-12-13T22:32:53Z",
+    "reviewRounds": [
+      {
+        "round": "R1",
+        "scope": "independent code review",
+        "result": "no actionable findings",
+        "conversationCommentId": 7681596874,
+        "url": "https://github.com/zxcv859500/vibereal/pull/272#issuecomment-7681596874"
+      },
+      {
+        "round": "R1",
+        "scope": "independent plan/evidence review",
+        "result": "no actionable findings",
+        "conversationCommentId": 7681650667,
+        "url": "https://github.com/zxcv859500/vibereal/pull/272#issuecomment-7681650667"
+      }
+    ],
+    "workflowCommentId": 7681732524,
+    "workflowCommentUrl": "https://github.com/zxcv859500/vibereal/pull/272#issuecomment-7681732524",
+    "formalReviews": 0,
+    "unresolvedReviewThreads": 0
+  },
+  "localVerification": {
+    "summary": "docs/verification/doc02-wav-authoring-help-linux-20261213/summary.json",
+    "scope": [
+      "Cloud Linux Chromium contextual help, focus restoration and audio-dialog preservation",
+      "Existing browser WAV authoring regression",
+      "Node audio tests 11/11",
+      "JavaScript syntax and git diff checks"
+    ],
+    "platformLimits": [
+      "No macOS or Windows native GUI acceptance",
+      "No physical audio-device playback acceptance",
+      "No GPU, package/signing, provider credential or service acceptance"
+    ]
+  },
+  "githubWorkflow": {
+    "runNumber": 338,
+    "runId": 49171894556,
+    "event": "pull_request",
+    "headSha": "fc65c0e3ebb41020080b08323878b4f8c7e0138f",
+    "status": "completed",
+    "conclusion": "failure",
+    "failedJob": "Build current native package and verify Mac CPU paths",
+    "failedStep": "Build genuine helpers, templates and editors in an isolated copy",
+    "failure": "package-release failed while tools/build_windows_desktop.py linked the Windows player: ld.lld reported undefined CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator.",
+    "artifact": {
+      "id": 16700403641,
+      "name": "native-macos-evidence-fc65c0e3ebb41020080b08323878b4f8c7e0138f",
+      "sizeBytes": 104644,
+      "sha256": "3c0c56fd7ee7f408c0f8ffa0d818a1f28d8297bd9fed7cf873d448f0e3ee15cf",
+      "retainsRawLogs": true
+    },
+    "diffRelation": "The PR changed no files under native/desktop/windows; the linker failure is outside this PR's diff and remains an open repository build issue.",
+    "skippedJobs": [
+      "Linux full regression",
+      "Windows x64 execution"
+    ],
+    "combinedStatusContextCount": 0,
+    "manuallyStartedOrRerun": false
+  },
+  "branchCleanup": {
+    "localDeleted": true,
+    "remoteDeleted": true,
+    "verifiedAt": "2026-12-13T22:35:30Z"
+  },
+  "nextAction": "Continue DOC-02 product guidance and resolve the Windows helper link failure as a separate build feature before claiming native package acceptance."
+}
