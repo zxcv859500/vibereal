@@ -29,21 +29,30 @@ async function run() {
     const statusCounts = new Map();
     let operation = 'plan';
     let exportPollDuringBody = false;
-    let queuedShown, runningShown, queuedShownResolve, runningShownResolve;
+    let queuedShown, runningShown, objProgressShown, queuedShownResolve, runningShownResolve, objProgressShownResolve;
     const resetProgress = () => {
       queuedShown = new Promise(resolve => { queuedShownResolve = resolve; });
       runningShown = new Promise(resolve => { runningShownResolve = resolve; });
+      objProgressShown = new Promise(resolve => { objProgressShownResolve = resolve; });
     };
     resetProgress();
     await page.route('**/api/runtime/job/status?id=*', async route => {
       const id = new URL(route.request().url()).searchParams.get('id');
       const count = statusCounts.get(id) || 0;
       statusCounts.set(id,count+1);
+      const objStages = [
+        {stage:'parse',completed:64,total:128},
+        {stage:'normalize',completed:64,total:128},
+        {stage:'mesh',completed:64,total:192},
+      ];
       const status = count === 0
         ? {phase:'queued',position:1,active:1,capacity:1,queued:1}
-        : {phase:'running',active:1,capacity:1,queued:0};
+        : {phase:'running',active:1,capacity:1,queued:0,...(operation === 'obj' ? {progress:objStages[Math.min(count-1,objStages.length-1)]} : {})};
+      const expectedText = operation === 'obj'
+        ? ({parse:'OBJ 행 읽기',normalize:'정점 크기 정규화',mesh:'메시 삼각분할'})[status.progress?.stage]
+        : '';
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(status)});
-      await page.waitForFunction(({kind,phase}) => {
+      await page.waitForFunction(({kind,phase,expectedText}) => {
         const target = kind === 'plan' || kind === 'remote-plan'
           ? document.querySelector('#chat-log .message.assistant:last-child .message-body')
           : document.querySelector('#toast');
@@ -52,8 +61,8 @@ async function run() {
           : kind === 'export' ? text.includes('내보내기 작업 대기 중') : text.includes('엔진 작업 대기 중');
         if (kind === 'remote-plan') return text.includes('AI 제공자에게 변경안을 요청하고 있습니다');
         if (kind === 'export') return text.includes('게임 HTML을 준비하고 있습니다');
-        return kind === 'plan' ? text.includes('엔진 실행 1/1') : /OBJ 메시를 변환하고 있습니다.*엔진 실행 1\/1/.test(text);
-      },{kind:operation,phase:status.phase});
+        return kind === 'plan' ? text.includes('엔진 실행 1/1') : text.includes(expectedText);
+      },{kind:operation,phase:status.phase,expectedText});
       if (operation === 'export' && count > 0) {
         const bodyFinished = await page.evaluate(() => window.__exportBodyFinished);
         if (!bodyFinished) exportPollDuringBody = true;
@@ -62,6 +71,7 @@ async function run() {
         queuedShownResolve();
       } else {
         runningShownResolve();
+        if (operation === 'obj' && count >= 3) objProgressShownResolve();
       }
     });
     await page.route('**/api/runtime/job', async route => {
@@ -71,7 +81,7 @@ async function run() {
       const result = input.kind === 'plan'
         ? plan(input.prompt,input.scene,input.selection)
         : {name:input.name,vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]};
-      await Promise.all([queuedShown, runningShown]);
+      await Promise.all(operation === 'obj' ? [queuedShown,runningShown,objProgressShown] : [queuedShown,runningShown]);
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});
     });
 
@@ -91,6 +101,7 @@ async function run() {
     await page.locator('#model-file').setInputFiles({name:'progress.obj',mimeType:'text/plain',buffer:Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3')});
     await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('모델 외형을 교체했습니다.'));
     assert.match(await page.locator('#toast').textContent(), /모델 외형을 교체했습니다/);
+    assert((statusCounts.get(requestIDs[1])||0)>=3,'OBJ import reports multiple worker stages before returning the mesh');
     assert.match(requestIDs[1], /^[A-Za-z0-9_-]{1,64}$/);
     await page.route('**/api/settings', async route => {
       if (route.request().method() !== 'PUT') return route.fallback();

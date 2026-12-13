@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -22,12 +23,85 @@ func TestBoundedJobProcess(t *testing.T) {
 		return
 	}
 	_, _ = io.Copy(io.Discard, os.Stdin)
+	if mode == "progress" || mode == "bad-progress" || mode == "incomplete-error" {
+		if mode == "incomplete-error" {
+			_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"parse","completed":0,"total":1}`+"\n")
+			_, _ = io.WriteString(os.Stdout, `{"version":13,"type":"jobResult","id":"job_progress","error":"OBJ fixture failure"}`)
+			os.Exit(0)
+		}
+		_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"parse","completed":0,"total":1}`+"\n")
+		completed := 1
+		if mode == "bad-progress" {
+			completed = 0
+		}
+		_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"parse","completed":`+strconv.Itoa(completed)+`,"total":1}`+"\n")
+		if mode == "progress" {
+			for _, stage := range []string{"normalize", "mesh"} {
+				_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"`+stage+`","completed":0,"total":1}`+"\n")
+				_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"`+stage+`","completed":1,"total":1}`+"\n")
+			}
+		}
+		_, _ = io.WriteString(os.Stdout, "result")
+		return
+	}
 	if mode == "flood" {
 		for i := 0; i < enginewire.MaxJobResponseBytes/1024+2; i++ {
 			_, _ = io.WriteString(os.Stdout, strings.Repeat("x", 1024))
 		}
 	}
 	time.Sleep(time.Hour)
+}
+
+func TestJobProgressPipeValidatesAndStreamsEvents(t *testing.T) {
+	for _, mode := range []string{"progress", "bad-progress"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestBoundedJobProcess$")
+			cmd.Env = append(os.Environ(), "VIBEREAL_JOB_FIXTURE="+mode)
+			var got []enginewire.JobProgress
+			result, err := runEngineJobWithProgress(ctx, cancel, cmd, []byte(`{}`), "job_progress", func(progress enginewire.JobProgress) {
+				got = append(got, progress)
+			})
+			if mode == "bad-progress" {
+				if err == nil || cmd.ProcessState == nil || len(got) != 1 {
+					t.Fatalf("invalid progress was accepted: result=%q events=%+v err=%v", result, got, err)
+				}
+				return
+			}
+			if err != nil || !strings.HasPrefix(string(result), "result") || len(got) != 6 || got[5].Stage != "mesh" || got[5].Completed != 1 {
+				t.Fatalf("progress = %+v, result=%q, err=%v", got, result, err)
+			}
+		})
+	}
+}
+
+func TestJobProgressDoesNotHideOBJParserErrors(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestBoundedJobProcess$")
+	cmd.Env = append(os.Environ(), "VIBEREAL_JOB_FIXTURE=incomplete-error")
+	result, err := runEngineJobWithProgress(ctx, cancel, cmd, []byte(`{}`), "job_progress", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := enginewire.ParseJobResult(result, "job_progress")
+	if err != nil || response.Error != "OBJ fixture failure" {
+		t.Fatalf("parser failure was not preserved: %#v, %v", response, err)
+	}
+}
+
+func TestJobProgressStateBoundsEventCount(t *testing.T) {
+	state := jobProgressState{}
+	for completed := 0; completed < enginewire.MaxJobProgressEvents; completed++ {
+		progress := enginewire.JobProgress{Stage: "parse", Completed: completed, Total: enginewire.MaxJobProgressEvents + 1}
+		if err := state.accept(progress); err != nil {
+			t.Fatalf("progress event %d rejected: %v", completed+1, err)
+		}
+	}
+	if err := state.accept(enginewire.JobProgress{Stage: "parse", Completed: enginewire.MaxJobProgressEvents, Total: enginewire.MaxJobProgressEvents + 1}); err == nil {
+		t.Fatal("accepted more than the bounded event count")
+	}
 }
 
 func TestJobOutputOverflowAndCancellationReapChild(t *testing.T) {
@@ -287,7 +361,7 @@ func TestEngineJobQueueStatusPositionMatchesFairnessDispatch(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			group := jobGroup{
 				queue:       append([]*queuedEngineJob(nil), queue...),
-				statuses:    map[string]string{"urgent-a": "queued", "urgent-b": "queued", "normal-a": "queued"},
+				statuses:    map[string]engineJobStatus{"urgent-a": {Phase: "queued"}, "urgent-b": {Phase: "queued"}, "normal-a": {Phase: "queued"}},
 				urgentBurst: test.urgentBurst,
 			}
 			slots := make(chan struct{}, 1)
@@ -502,6 +576,35 @@ func TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup(t *testing.T) {
 	a.jobStatusRoute(response, request)
 	if response.Code != http.StatusNotFound {
 		t.Fatalf("completed job status endpoint = %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestTrackedEngineJobStatusPublishesSanitizedWorkerProgress(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	app := &studio{jobSlots: slots}
+	ctx, done, err := app.jobs.beginTracked(t.Context(), "browser_obj_progress")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	release, err := app.jobs.acquireTracked(ctx, slots, engineJobPriorityNormal, 1, "browser_obj_progress")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	app.jobs.updateProgress("browser_obj_progress", enginewire.JobProgress{Version: enginewire.Version, Type: "jobProgress", ID: "private-child-id", Stage: "mesh", Completed: 64, Total: 192})
+	request := httptest.NewRequest("GET", "/api/runtime/job/status?id=browser_obj_progress", nil)
+	response := httptest.NewRecorder()
+	app.jobStatusRoute(response, request)
+	var status engineJobStatus
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &status) != nil {
+		t.Fatalf("status endpoint = %d %s", response.Code, response.Body.String())
+	}
+	if status.Progress == nil || status.Progress.Stage != "mesh" || status.Progress.Completed != 64 || status.Progress.Total != 192 {
+		t.Fatalf("progress status = %+v", status)
+	}
+	if strings.Contains(response.Body.String(), "private-child-id") || strings.Contains(response.Body.String(), "\"version\"") || strings.Contains(response.Body.String(), "\"id\"") {
+		t.Fatalf("internal progress envelope leaked through status API: %s", response.Body.String())
 	}
 }
 

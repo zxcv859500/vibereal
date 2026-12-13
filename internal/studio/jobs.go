@@ -1,6 +1,7 @@
 package studioapp
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -43,11 +44,18 @@ type queuedEngineJob struct {
 }
 
 type engineJobStatus struct {
-	Phase    string `json:"phase"`
-	Position int    `json:"position,omitempty"`
-	Active   int    `json:"active"`
-	Capacity int    `json:"capacity"`
-	Queued   int    `json:"queued"`
+	Phase    string                   `json:"phase"`
+	Position int                      `json:"position,omitempty"`
+	Active   int                      `json:"active"`
+	Capacity int                      `json:"capacity"`
+	Queued   int                      `json:"queued"`
+	Progress *engineJobProgressStatus `json:"progress,omitempty"`
+}
+
+type engineJobProgressStatus struct {
+	Stage     string `json:"stage"`
+	Completed int    `json:"completed"`
+	Total     int    `json:"total"`
 }
 
 type jobGroup struct {
@@ -57,7 +65,7 @@ type jobGroup struct {
 	next        uint64
 	cancel      map[uint64]context.CancelFunc
 	queue       []*queuedEngineJob
-	statuses    map[string]string
+	statuses    map[string]engineJobStatus
 	queuedBytes int
 	normalJobs  int
 	normalBytes int
@@ -79,12 +87,12 @@ func (g *jobGroup) beginTracked(parent context.Context, tracking string) (contex
 	}
 	if tracking != "" {
 		if g.statuses == nil {
-			g.statuses = make(map[string]string)
+			g.statuses = make(map[string]engineJobStatus)
 		}
 		if _, exists := g.statuses[tracking]; exists {
 			return nil, nil, errors.New("엔진 작업 ID가 이미 사용 중입니다.")
 		}
-		g.statuses[tracking] = "admitting"
+		g.statuses[tracking] = engineJobStatus{Phase: "admitting"}
 	}
 	ctx, cancel := context.WithCancel(parent)
 	if g.cancel == nil {
@@ -151,6 +159,10 @@ func (a *studio) admitTrackedJob(parent context.Context, priority, budget int, t
 }
 
 func (a *studio) runAdmittedJob(ctx context.Context, request any, result any) error {
+	return a.runAdmittedJobTracked(ctx, request, result, "")
+}
+
+func (a *studio) runAdmittedJobTracked(ctx context.Context, request any, result any, tracking string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -170,7 +182,11 @@ func (a *studio) runAdmittedJob(ctx context.Context, request any, result any) er
 	ctx, cancel := context.WithTimeout(ctx, engineJobTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, "--engine-job")
-	wire, err := runEngineJob(ctx, cancel, cmd, body)
+	var onProgress func(enginewire.JobProgress)
+	if tracking != "" {
+		onProgress = func(progress enginewire.JobProgress) { a.jobs.updateProgress(tracking, progress) }
+	}
+	wire, err := runEngineJobWithProgress(ctx, cancel, cmd, body, id, onProgress)
 	if err != nil {
 		return err
 	}
@@ -259,19 +275,35 @@ func (g *jobGroup) acquireTracked(ctx context.Context, slots chan struct{}, prio
 
 func (g *jobGroup) setStatusLocked(tracking, phase string) {
 	if tracking != "" {
-		g.statuses[tracking] = phase
+		status := g.statuses[tracking]
+		status.Phase = phase
+		g.statuses[tracking] = status
 	}
+}
+
+func (g *jobGroup) updateProgress(tracking string, progress enginewire.JobProgress) {
+	if tracking == "" {
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	status, ok := g.statuses[tracking]
+	if !ok || status.Phase != "running" {
+		return
+	}
+	status.Progress = &engineJobProgressStatus{Stage: progress.Stage, Completed: progress.Completed, Total: progress.Total}
+	g.statuses[tracking] = status
 }
 
 func (g *jobGroup) status(tracking string, slots chan struct{}) (engineJobStatus, bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	phase, ok := g.statuses[tracking]
+	status, ok := g.statuses[tracking]
 	if !ok {
 		return engineJobStatus{}, false
 	}
-	status := engineJobStatus{Phase: phase, Active: len(slots), Capacity: cap(slots), Queued: len(g.queue)}
-	if phase == "queued" {
+	status.Active, status.Capacity, status.Queued = len(slots), cap(slots), len(g.queue)
+	if status.Phase == "queued" {
 		status.Position = g.queuedPositionLocked(tracking)
 	}
 	return status, true
@@ -363,11 +395,98 @@ func (g *jobGroup) removeQueuedLocked(waiter *queuedEngineJob) {
 }
 
 func runEngineJob(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd, body []byte) ([]byte, error) {
+	return runEngineJobWithProgress(ctx, cancel, cmd, body, "", nil)
+}
+
+type jobProgressState struct {
+	stage     int
+	completed int
+	total     int
+	events    int
+	seen      bool
+}
+
+func (s *jobProgressState) accept(progress enginewire.JobProgress) error {
+	s.events++
+	if s.events > enginewire.MaxJobProgressEvents {
+		return errors.New("엔진 작업 진행 이벤트 한도를 초과했습니다.")
+	}
+	var stage int
+	switch progress.Stage {
+	case "parse":
+		stage = 0
+	case "normalize":
+		stage = 1
+	case "mesh":
+		stage = 2
+	default:
+		return errors.New("엔진 작업 진행 단계가 올바르지 않습니다.")
+	}
+	if !s.seen {
+		if stage != 0 || progress.Completed != 0 {
+			return errors.New("엔진 작업 진행 단계의 순서를 확인하세요.")
+		}
+		s.stage, s.completed, s.total, s.seen = stage, progress.Completed, progress.Total, true
+		return nil
+	}
+	if stage == s.stage {
+		if progress.Total != s.total || progress.Completed <= s.completed {
+			return errors.New("엔진 작업 진행 횟수의 순서를 확인하세요.")
+		}
+	} else if stage != s.stage+1 || s.completed != s.total || progress.Completed != 0 {
+		return errors.New("엔진 작업 진행 단계의 순서를 확인하세요.")
+	}
+	s.stage, s.completed, s.total = stage, progress.Completed, progress.Total
+	return nil
+}
+
+func runEngineJobWithProgress(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd, body []byte, id string, onProgress func(enginewire.JobProgress)) ([]byte, error) {
 	cmd.Stdin = bytes.NewReader(body)
 	output := &enginewire.Buffer{Limit: enginewire.MaxJobResponseBytes, Cancel: cancel}
 	cmd.Stdout = output
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		return nil, errors.New("엔진 작업을 시작하지 못했습니다.")
+	}
 	cmd.WaitDelay = 2 * time.Second
-	err := cmd.Run()
+	if err = cmd.Start(); err != nil {
+		return nil, errors.New("엔진 작업을 시작하지 못했습니다.")
+	}
+	reader := bufio.NewReaderSize(stderr, 256)
+	progressState := jobProgressState{}
+	var progressErr error
+	for {
+		line, readErr := enginewire.ReadLine(reader, enginewire.MaxJobProgressBytes)
+		if errors.Is(readErr, io.EOF) {
+			break
+		}
+		if readErr != nil {
+			progressErr = readErr
+			cancel()
+			_, _ = io.Copy(io.Discard, stderr)
+			break
+		}
+		progress, parseErr := enginewire.ParseJobProgress(line, id)
+		if parseErr == nil && id == "" {
+			parseErr = errors.New("추적되지 않은 작업에서 진행 메시지를 받았습니다.")
+		}
+		if parseErr == nil {
+			parseErr = progressState.accept(progress)
+		}
+		if parseErr != nil {
+			progressErr = parseErr
+			cancel()
+			_, _ = io.Copy(io.Discard, stderr)
+			break
+		}
+		if onProgress != nil {
+			onProgress(progress)
+		}
+	}
+	err = cmd.Wait()
+	if progressErr != nil {
+		return nil, errors.New("엔진 작업 진행 상태를 확인할 수 없습니다.")
+	}
 	if output.Overflow {
 		return nil, errors.New("엔진 작업 응답 크기 한도를 초과했습니다.")
 	}
@@ -376,6 +495,12 @@ func runEngineJob(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 	}
 	if err != nil {
 		return nil, errors.New("엔진 작업이 종료되었습니다. 다시 시도하세요.")
+	}
+	if progressState.seen && (progressState.stage != 2 || progressState.completed != progressState.total) {
+		response, parseErr := enginewire.ParseJobResult(output.Bytes(), id)
+		if parseErr != nil || response.Error == "" {
+			return nil, errors.New("엔진 작업 진행이 완료되기 전에 종료되었습니다.")
+		}
 	}
 	return output.Bytes(), nil
 }
@@ -394,7 +519,7 @@ func (a *studio) jobRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var result json.RawMessage
-	if err = a.runAdmittedJob(ctx, json.RawMessage(data), &result); err != nil {
+	if err = a.runAdmittedJobTracked(ctx, json.RawMessage(data), &result, r.Header.Get("X-Vibe-Job-ID")); err != nil {
 		failure(w, 422, err)
 		return
 	}

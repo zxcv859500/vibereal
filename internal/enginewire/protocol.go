@@ -33,6 +33,8 @@ const (
 	MaxUIAckBytes            = 8 << 10
 	MaxJobRequestBytes       = 14 << 20
 	MaxJobResponseBytes      = 32 << 20
+	MaxJobProgressBytes      = 1024
+	MaxJobProgressEvents     = 10000
 	MaxMessageBytes          = 4096
 	MaxSequence              = 1<<53 - 2 // reserve one safe integer for the terminal diagnostic
 )
@@ -168,6 +170,14 @@ type JobResult struct {
 	ID      string          `json:"id"`
 	Result  json.RawMessage `json:"result,omitempty"`
 	Error   string          `json:"error,omitempty"`
+}
+type JobProgress struct {
+	Version   int    `json:"version"`
+	Type      string `json:"type"`
+	ID        string `json:"id"`
+	Stage     string `json:"stage"`
+	Completed int    `json:"completed"`
+	Total     int    `json:"total"`
 }
 
 var idPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)

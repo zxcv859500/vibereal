@@ -19,7 +19,7 @@ func main() {
 		case "--engine-child":
 			err = enginechild.Run(files, os.Stdin, os.Stdout)
 		case "--engine-job":
-			err = enginechild.Job(files, os.Stdin, os.Stdout)
+			err = enginechild.JobWithProgress(files, os.Stdin, os.Stdout, os.Stderr)
 		default:
 			applicationMain(files)
 			return

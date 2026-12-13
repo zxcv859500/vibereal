@@ -38,6 +38,42 @@ func TestJobEnvelopeAndSingleDocument(t *testing.T) {
 	}
 }
 
+func TestOBJJobProgressUsesBoundedSeparatePipe(t *testing.T) {
+	request := enginewire.JobRequest{Version: Version, Type: "job", ID: "obj_progress", Request: json.RawMessage(`{"kind":"obj","name":"sample","text":"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3"}`)}
+	data, err := enginewire.Marshal(request, enginewire.MaxJobRequestBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result, progress bytes.Buffer
+	if err := JobWithProgress(os.DirFS("../../web"), bytes.NewReader(data), &result, &progress); err != nil {
+		t.Fatal(err)
+	}
+	response, err := enginewire.ParseJobResult(result.Bytes(), request.ID)
+	if err != nil || response.Error != "" {
+		t.Fatalf("OBJ job result: %#v, %v", response, err)
+	}
+	reader := bufio.NewReader(&progress)
+	var last enginewire.JobProgress
+	count := 0
+	for {
+		line, err := enginewire.ReadLine(reader, enginewire.MaxJobProgressBytes)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		last, err = enginewire.ParseJobProgress(line, request.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		count++
+	}
+	if count < 6 || last.Stage != "mesh" || last.Completed != last.Total {
+		t.Fatalf("OBJ progress events = %d, last = %+v", count, last)
+	}
+}
+
 func TestChildReadyFramesInputErrorAndEOF(t *testing.T) {
 	for _, invalid := range []bool{false, true} {
 		t.Run(map[bool]string{false: "EOF", true: "bad input"}[invalid], func(t *testing.T) {

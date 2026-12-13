@@ -50,6 +50,10 @@ func function(vm *goja.Runtime, code string) (goja.Callable, error) {
 }
 
 func runJob(ctx context.Context, files fs.FS, raw json.RawMessage, kind string) (json.RawMessage, error) {
+	return runJobWithProgress(ctx, files, raw, kind, nil)
+}
+
+func runJobWithProgress(ctx context.Context, files fs.FS, raw json.RawMessage, kind string, progress func(string, int, int) bool) (json.RawMessage, error) {
 	scripts := []string{"scene/transforms.js", "scene/value_types.js", "scene/components.js", "scene/format.js"}
 	var expr string
 	switch kind {
@@ -63,7 +67,7 @@ func runJob(ctx context.Context, files fs.FS, raw json.RawMessage, kind string) 
 		expr = `r => VibeCommands.plan(r.prompt,r.scene,r.selection,r.projectFunctions,r.authoring)`
 	case "obj":
 		scripts = append(scripts, "vendor/three.min.js")
-		expr = `r => VibeEngine.importOBJ(r.text,r.name)`
+		expr = `r => VibeEngine.importOBJ(r.text,r.name,reportOBJProgress)`
 	case "starter":
 		expr = `r => VibeEngine.starter(r.template)`
 	case "mesh":
@@ -81,11 +85,27 @@ func runJob(ctx context.Context, files fs.FS, raw json.RawMessage, kind string) 
 	}
 	// Convert typed vertex buffers directly instead of serializing arrays of numbers.
 	bindMeshEncoder(vm)
+	var progressErr error
+	if err = vm.Set("reportOBJProgress", func(stage string, completed, total int) bool {
+		if progress == nil {
+			return true
+		}
+		if !progress(stage, completed, total) {
+			progressErr = errors.New("엔진 작업 진행 상태를 전달할 수 없습니다.")
+			return false
+		}
+		return true
+	}); err != nil {
+		return nil, err
+	}
 	f, err := function(vm, "s => JSON.stringify(("+expr+")(JSON.parse(s)))")
 	if err != nil {
 		return nil, err
 	}
 	result, err := f(goja.Undefined(), vm.ToValue(string(raw)))
+	if progressErr != nil {
+		return nil, progressErr
+	}
 	if err != nil {
 		return nil, err
 	}
