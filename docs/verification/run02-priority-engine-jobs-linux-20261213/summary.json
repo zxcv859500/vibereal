@@ -1,0 +1,107 @@
+{
+  "feature": "RUN-02 interactive priority and bounded engine-job queue",
+  "verified_at_utc": "2026-12-13T11:10:41Z",
+  "environment": {
+    "os": "Cloud Linux",
+    "execution": "repository root at /workspace/vibereal",
+    "go_cache": "/dev/shm/vibereal-shared-gocache",
+    "temporary_files": "/dev/shm/vibereal-run02-tmp",
+    "github_actions_started_retried_or_cancelled": false,
+    "local_results_are_github_status_checks": false
+  },
+  "scope": {
+    "implemented": [
+      "Engine jobs waiting for the four child-process slots use a stable priority queue, capped at 8 waiting jobs and 32 MiB of reserved request memory.",
+      "Normal jobs are capped at 7 waiting jobs and 16 MiB, reserving one queue position and up to 16 MiB for urgent interactive work.",
+      "After three consecutive urgent admissions, the oldest waiting normal job runs before the next urgent job, preventing starvation while retaining FIFO order within a priority.",
+      "Interactive runtime-mesh preparation and Game UI projection receive urgent priority; existing engine jobs remain normal priority.",
+      "Queued cancellation removes reserved count and memory; app shutdown cancels active and queued jobs and rejects new work.",
+      "The runtime-job HTTP route reserves queue capacity before reading the bounded request body; a saturated queue returns HTTP 429 with Retry-After: 1."
+    ],
+    "not_completed": [
+      "This is the first RUN-02 feature slice, not the full RUN-02 objective.",
+      "Progress reporting, measured end-to-end memory/resource use, remote AI-provider requests, native export workflows, and broader import/export scheduling remain for later feature PRs.",
+      "macOS/Windows native builds, GPU/device acceptance, and provider credentials/services were not available in Cloud Linux."
+    ]
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^(TestEngineJobQueue.*|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission|TestJobOutputOverflowAndCancellationReapChild|TestGameUIProjectionStudioUsesActualIsolatedJob|TestGameUIAuthoring13ActualPlanAndMeshJobsKeepScene12)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^(TestEngineJobQueue.*|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission|TestJobOutputOverflowAndCancellationReapChild|TestGameUIProjectionStudioUsesActualIsolatedJob|TestGameUIAuthoring13ActualPlanAndMeshJobsKeepScene12)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "go test ./internal/studio -count=1 -skip '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$'",
+      "result": "PASS: vibereal.studio/editor/internal/studio in 119.194s; all other Studio tests executed.",
+      "log": "logs/go-studio-baseline-exclusions.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$' -count=1 (base commit e4931056f77309a99ee51e0269719603ef17096e)",
+      "result": "FAIL as on the feature branch: all 13 excluded test groups reproduce on the base commit; the Mac/Windows template failures require platform artifacts unavailable in this Linux checkout.",
+      "log": "logs/baseline-confirmed-tests.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "baseline_failures_excluded_from_broad_suite": [
+    "TestExpressionsAIApplyAndReferenceSchema",
+    "TestExpressionsProviderRequestAndValidatedRetry",
+    "TestFunctionsProviderSchemaAndValidatedRetry",
+    "TestGenericGameplayRecipeExamplesRoundTrip",
+    "TestPrefabExportsCompileAuthoringWithoutChangingSource",
+    "TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker",
+    "TestProjectFunctionsProviderThemeOnlyPreservesLibrary",
+    "TestPropertiesProviderGrammarAndValidatedSharedUpgrade",
+    "TestSavegameWorldCheckpointActualCompiledGoja",
+    "TestTimelineSchemasAndMockProviderUpgrade",
+    "TestPrefabWAVActionsRetainRuntimeAsset",
+    "TestAuthoringLifecycleStateCatalogAndUsage",
+    "TestNativeReleaseAllTargetsSettingsAndPayload"
+  ],
+  "github": {
+    "pull_request": null,
+    "workflow_runs": [],
+    "combined_status_contexts": [],
+    "reviews": []
+  },
+  "review_rounds": [],
+  "source_sha256": {
+    "internal/studio/jobs.go": "fe5c958c86cba151a2fcad98aaf146f6348031c19f926757872aec2dce9a9d58",
+    "internal/studio/jobs_test.go": "dc7a39c3a3b5553a124e494d0f106c3c7502b852c186b3a255c294e02c38f6e3",
+    "internal/studio/desktop_runtime.go": "58eab7eba0f76f6e8f31cdb3661ea24fa4cd1672ca1e883e37f7fd327d551e69",
+    "internal/studio/game_ui_projection.go": "25bb0e0ba8065ce0666f928589d8bdc9fd2b464ece772683b15c6287b62e8215",
+    "docs/REMAINING-WORK.ko.md": "7e194a5616c983c88bc0eb23f7faca0d0f1ca555b4c332f0b7a9ce1e65369ff8",
+    "docs/ROADMAP.ko.md": "9c1aecb66f6efd6b3709d79ffe22e5415717a28e750d4a2484b73aab3c2d2822",
+    "docs/verification/ui03-html-rtl-localization-linux-20261213/summary.json": "3170b1a242bae578811d26a849e7e482471a1288ee32473a3a9d71d04e4c236b"
+  },
+  "evidence_sha256": {
+    "logs/baseline-confirmed-tests.log": "9e11a1fe755e4b0d65b299fac42986b4376498413a04958e3026e5505d1882e1",
+    "logs/baseline-existing-failures.log": "71bbf8b2d225fb9e6ad152d4276a47a0da97215b8fbe4edd3edd5b0180c1654b",
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-race.log": "9207c5d3ff529c8340a57d20ef24d440da4bfc17d7070b0f7bd2cde77aeddd3c",
+    "logs/go-studio-baseline-exclusions.log": "698013130873e1e6a4f7f201ffb2b8eaeded2111d6b22d38d5a0191cfaf2f464",
+    "logs/go-targeted.log": "91ff3504e91ca1696227886125d9a3b29d1ac53f21b9be0e5d99ec9a7d28c50d",
+    "logs/go-version.log": "3008ffc50874cac169bf0446997798346d244c5c1ff94af771a02191f465a4b1",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/host.log": "58176b1a7fa959535b9e1517f2d572f4c12124f4da8c80a530e16220cc04a0e4"
+  },
+  "superseded_attempts": [
+    {
+      "log": "logs/go-studio.log",
+      "note": "An earlier unfiltered full-package run, before HTTP request-body pre-admission was added. Its failures are recorded as base failures; the final broad package run excludes exactly those baseline-confirmed test names."
+    }
+  ]
+}

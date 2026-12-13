@@ -18,14 +18,40 @@ import (
 	"vibereal.studio/editor/internal/enginewire"
 )
 
-const engineJobTimeout = 40 * time.Second
+const (
+	engineJobTimeout        = 40 * time.Second
+	maxQueuedEngineJobs     = 8
+	maxQueuedEngineJobBytes = 32 << 20
+	maxQueuedNormalJobs     = maxQueuedEngineJobs - 1
+	maxQueuedNormalJobBytes = 16 << 20
+	maxUrgentJobBurst       = 3
+	engineJobPriorityNormal = 0
+	engineJobPriorityUrgent = 1
+	maxHTTPJobPayloadBytes  = enginechild.MaxJobBytes - 256
+)
+
+var errEngineJobQueueFull = errors.New("엔진 작업 대기열이 가득 찼습니다. 잠시 후 다시 시도하세요.")
+
+type queuedEngineJob struct {
+	ctx      context.Context
+	priority int
+	size     int
+	ready    chan struct{}
+	queued   bool
+	granted  bool
+}
 
 type jobGroup struct {
-	mu     sync.Mutex
-	closed bool
-	wait   sync.WaitGroup
-	next   uint64
-	cancel map[uint64]context.CancelFunc
+	mu          sync.Mutex
+	closed      bool
+	wait        sync.WaitGroup
+	next        uint64
+	cancel      map[uint64]context.CancelFunc
+	queue       []*queuedEngineJob
+	queuedBytes int
+	normalJobs  int
+	normalBytes int
+	urgentBurst int
 }
 
 func (g *jobGroup) begin(parent context.Context) (context.Context, func(), error) {
@@ -58,17 +84,37 @@ func (a *studio) closeJobs() {
 }
 
 func (a *studio) job(ctx context.Context, request any, result any) error {
-	ctx, done, err := a.jobs.begin(ctx)
+	return a.jobWithPriorityAndBudget(ctx, request, result, engineJobPriorityNormal, enginewire.MaxJobRequestBytes)
+}
+
+func (a *studio) jobWithPriority(ctx context.Context, request any, result any, priority int) error {
+	return a.jobWithPriorityAndBudget(ctx, request, result, priority, enginewire.MaxJobRequestBytes)
+}
+
+func (a *studio) jobWithPriorityAndBudget(ctx context.Context, request any, result any, priority, budget int) error {
+	ctx, done, release, err := a.admitJob(ctx, priority, budget)
 	if err != nil {
 		return err
 	}
 	defer done()
-	select {
-	case a.jobSlots <- struct{}{}:
-	case <-ctx.Done():
-		return ctx.Err()
+	defer release()
+	return a.runAdmittedJob(ctx, request, result)
+}
+
+func (a *studio) admitJob(parent context.Context, priority, budget int) (context.Context, func(), func(), error) {
+	ctx, done, err := a.jobs.begin(parent)
+	if err != nil {
+		return nil, nil, nil, err
 	}
-	defer func() { <-a.jobSlots }()
+	release, err := a.jobs.acquire(ctx, a.jobSlots, priority, budget)
+	if err != nil {
+		done()
+		return nil, nil, nil, err
+	}
+	return ctx, done, release, nil
+}
+
+func (a *studio) runAdmittedJob(ctx context.Context, request any, result any) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -102,6 +148,128 @@ func (a *studio) job(ctx context.Context, request any, result any) error {
 	return json.Unmarshal(response.Result, result)
 }
 
+func (g *jobGroup) acquire(ctx context.Context, slots chan struct{}, priority, size int) (func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if slots == nil || cap(slots) == 0 {
+		return nil, errors.New("엔진 작업 슬롯을 사용할 수 없습니다.")
+	}
+	g.mu.Lock()
+	if g.closed {
+		g.mu.Unlock()
+		return nil, errors.New("엔진 작업 연결이 종료되었습니다.")
+	}
+	if len(g.queue) == 0 {
+		select {
+		case slots <- struct{}{}:
+			if err := ctx.Err(); err != nil {
+				<-slots
+				g.mu.Unlock()
+				return nil, err
+			}
+			g.mu.Unlock()
+			return g.releaseSlot(slots), nil
+		default:
+		}
+	}
+	normal := priority < engineJobPriorityUrgent
+	if len(g.queue) >= maxQueuedEngineJobs || size < 0 || size > maxQueuedEngineJobBytes-g.queuedBytes ||
+		normal && (g.normalJobs >= maxQueuedNormalJobs || size > maxQueuedNormalJobBytes-g.normalBytes) {
+		g.mu.Unlock()
+		return nil, errEngineJobQueueFull
+	}
+	waiter := &queuedEngineJob{ctx: ctx, priority: priority, size: size, ready: make(chan struct{}), queued: true}
+	index := len(g.queue)
+	for index > 0 && g.queue[index-1].priority < priority {
+		index--
+	}
+	g.queue = append(g.queue, nil)
+	copy(g.queue[index+1:], g.queue[index:])
+	g.queue[index] = waiter
+	g.queuedBytes += size
+	if normal {
+		g.normalJobs++
+		g.normalBytes += size
+	}
+	g.mu.Unlock()
+
+	select {
+	case <-waiter.ready:
+		if err := ctx.Err(); err != nil {
+			g.releaseSlot(slots)()
+			return nil, err
+		}
+		return g.releaseSlot(slots), nil
+	case <-ctx.Done():
+		g.mu.Lock()
+		granted := waiter.granted
+		if waiter.queued {
+			g.removeQueuedLocked(waiter)
+		}
+		g.mu.Unlock()
+		if granted {
+			g.releaseSlot(slots)()
+		}
+		return nil, ctx.Err()
+	}
+}
+
+func (g *jobGroup) releaseSlot(slots chan struct{}) func() {
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			g.mu.Lock()
+			defer g.mu.Unlock()
+			for len(g.queue) > 0 {
+				index := 0
+				if g.urgentBurst >= maxUrgentJobBurst {
+					for i, queued := range g.queue {
+						if queued.priority < engineJobPriorityUrgent {
+							index = i
+							break
+						}
+					}
+				}
+				waiter := g.queue[index]
+				g.removeQueuedLocked(waiter)
+				if waiter.ctx.Err() != nil {
+					continue
+				}
+				if waiter.priority >= engineJobPriorityUrgent {
+					if g.urgentBurst < maxUrgentJobBurst {
+						g.urgentBurst++
+					}
+				} else {
+					g.urgentBurst = 0
+				}
+				waiter.granted = true
+				close(waiter.ready)
+				return
+			}
+			<-slots
+		})
+	}
+}
+
+func (g *jobGroup) removeQueuedLocked(waiter *queuedEngineJob) {
+	for index, queued := range g.queue {
+		if queued != waiter {
+			continue
+		}
+		copy(g.queue[index:], g.queue[index+1:])
+		g.queue[len(g.queue)-1] = nil
+		g.queue = g.queue[:len(g.queue)-1]
+		g.queuedBytes -= waiter.size
+		if waiter.priority < engineJobPriorityUrgent {
+			g.normalJobs--
+			g.normalBytes -= waiter.size
+		}
+		waiter.queued = false
+		return
+	}
+}
+
 func runEngineJob(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd, body []byte) ([]byte, error) {
 	cmd.Stdin = bytes.NewReader(body)
 	output := &enginewire.Buffer{Limit: enginewire.MaxJobResponseBytes, Cancel: cancel}
@@ -125,14 +293,34 @@ func (a *studio) jobRoute(w http.ResponseWriter, r *http.Request) {
 		failure(w, 415, errors.New("JSON 요청이 필요합니다."))
 		return
 	}
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, enginechild.MaxJobBytes))
+	if r.ContentLength > maxHTTPJobPayloadBytes {
+		failure(w, 400, errors.New("작업의 크기나 종류를 확인하세요."))
+		return
+	}
+	budget := enginewire.MaxJobRequestBytes
+	if r.ContentLength >= 0 {
+		budget = int(r.ContentLength) + 256
+	}
+	ctx, done, release, err := a.admitJob(r.Context(), engineJobPriorityNormal, budget)
+	if err != nil {
+		if errors.Is(err, errEngineJobQueueFull) {
+			w.Header().Set("Retry-After", "1")
+			failure(w, http.StatusTooManyRequests, err)
+			return
+		}
+		failure(w, 422, err)
+		return
+	}
+	defer done()
+	defer release()
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxHTTPJobPayloadBytes))
 	var envelope struct{ Kind string }
 	if err != nil || json.Unmarshal(data, &envelope) != nil || (envelope.Kind != "obj" && envelope.Kind != "plan") {
 		failure(w, 400, errors.New("작업의 크기나 종류를 확인하세요."))
 		return
 	}
 	var result json.RawMessage
-	if err = a.job(r.Context(), json.RawMessage(data), &result); err != nil {
+	if err = a.runAdmittedJob(ctx, json.RawMessage(data), &result); err != nil {
 		failure(w, 422, err)
 		return
 	}
