@@ -1,0 +1,87 @@
+{
+  "feature": "UI-02 Browser Studio project-function scalar expression arguments",
+  "goal": "Let creators compose boolean, number, and string project-function arguments from type-safe scalar literals, shared game variables, and bounded operations.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-expression-arguments-20261213",
+  "base_sha": "ffdf132",
+  "implementation_commit": "572f0a744e5eb01535962256b91a4ecba8f9a39b",
+  "documentation_commit": "5947b54e4b57c4d3afb81c6240f7b0d5c1c06d7a",
+  "scope": {
+    "included": [
+      "Edit project-function boolean, number, and string arguments as direct values, same-type game variables, or nested typed scalar operations.",
+      "Offer scalar operations add/subtract/multiply/divide/modulo/min/max/negate/abs/clamp, not/and/or, eq/ne/lt/lte/gt/gte, and concat.",
+      "Offer only public game variables of the required type that are declared on every level where the screen applies.",
+      "Enforce the existing expression depth-eight, 64-node, numeric range, and Unicode string limits in the editor before preserving an action as editable.",
+      "Preserve unsupported existing actor/property/event/level/composite expressions without rewriting them.",
+      "Verify nested number, boolean comparison, and string concatenation expressions in Browser Studio authoring and Go-exported standalone HTML execution."
+    ],
+    "excluded": [
+      "Actor/property/event/level/composite expression operands and level-function references.",
+      "AI and native action forms.",
+      "Native UI, GPU, packaged-player, macOS, Windows, or physical-device acceptance."
+    ]
+  },
+  "environment": {
+    "os": "Linux x86_64 Cloud computer",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79 built on Debian GNU/Linux 13 (trixie)"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests, 0 failed, 0 skipped."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_BROWSER_HTML_OUT=/dev/shm/vibereal-ui02-expression-go/game.html go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: targeted Studio tests including the Go-exported Game UI HTML fixture, 11.778s."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-expression-tmp-r3 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-expression-instance-r3/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio created, edited, and saved nested multiply/add, boolean equality, and string concatenation function arguments; unsupported actor-property expressions remained unchanged and uneditable."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-expression-html-tmp-r2 CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS: Go-exported HTML executed nested numeric, boolean equality, and string concatenation function arguments in Chromium; the HUD showed score 18 and label 완료!."
+    },
+    {
+      "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && gofmt -d internal/studio/export_release_html_test.go && git diff --check",
+      "result": "PASS: JavaScript syntax, gofmt, and diff checks clean."
+    }
+  ],
+  "verification_notes": [
+    "The first Browser Studio rerun timed out because the test attempted to select a hidden node list after save closed the dialog. The test now reopens Game UI before editing; fresh isolated app data/TMPDIR runs passed.",
+    "The first exported-HTML assertion exercised number and boolean expressions successfully but the second echo call still used a direct label variable. The fixture was changed to pass its string concatenation expression through the echo function; the full Chromium run then passed."
+  ],
+  "platform_limitations": [
+    "macOS/Windows native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
+    "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices.",
+    "Local Linux verification is not a GitHub status check."
+  ],
+  "source_snapshot_commit": "572f0a744e5eb01535962256b91a4ecba8f9a39b",
+  "documentation_snapshot_commit": "572f0a744e5eb01535962256b91a4ecba8f9a39b",
+  "progress_documentation_snapshot_commit": "88a744d8ef668c41e4f456ff44ab00980b443870",
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "bdb97b4b1c43fb199a92f4822ab7bac3004727a219d1909c66265c734196dcc1",
+    "internal/studio/export_release_html_test.go": "2b9a7cc0009ae331c6883166830c18af1317004d82442b35ac023285cd79ee3b",
+    "tests/browser-game-ui-authoring.cjs": "e2395a1e13c980f26b83a92fe61fae64625c5217714a3a950a2a39630ff7fca2",
+    "tests/browser-game-ui.cjs": "811f33b8427f35436f6b5231793fd3c5540b713c56a697c943107aa0a02cb089",
+    "web/game-ui/designer-dialog.js": "a7904905cb4724461f75e8d19783d1d100f6fd26d25d93f93bca51968ad95905"
+  },
+  "progress_documentation_sha256": {
+    "docs/REMAINING-WORK.ko.md": "eb044e42eda84b8e3d98a2b3f86c9c1e1654cf18157342d3ddfadf5c80af68d7",
+    "docs/ROADMAP.ko.md": "2b7fdb2ef38e5179208b35ac14283a113e8f1c52d055a961be8c0cf1838ace2d"
+  },
+  "github": {
+    "pull_request": {
+      "number": 247,
+      "url": "https://github.com/zxcv859500/vibereal/pull/247"
+    },
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false
+  }
+}

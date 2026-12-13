@@ -240,12 +240,106 @@
     function validSignalPayload(value,type) {
       return type==='boolean'?typeof value==='boolean':type==='number'?typeof value==='number'&&Number.isFinite(value)&&value>=-1000000&&value<=1000000:type==='string'?typeof value==='string'&&Array.from(value).length<=160:false;
     }
+    var buttonActionExpressionOperators={
+      add:{label:'더하기',inputs:['number','number'],result:'number'},subtract:{label:'빼기',inputs:['number','number'],result:'number'},
+      multiply:{label:'곱하기',inputs:['number','number'],result:'number'},divide:{label:'나누기',inputs:['number','number'],result:'number'},
+      modulo:{label:'나머지',inputs:['number','number'],result:'number'},min:{label:'작은 값',inputs:['number','number'],result:'number'},
+      max:{label:'큰 값',inputs:['number','number'],result:'number'},negate:{label:'부호 반전',inputs:['number'],result:'number'},
+      abs:{label:'절댓값',inputs:['number'],result:'number'},clamp:{label:'범위 제한',inputs:['number','number','number'],result:'number'},
+      not:{label:'아님',inputs:['boolean'],result:'boolean'},and:{label:'그리고',inputs:['boolean','boolean'],result:'boolean'},
+      or:{label:'또는',inputs:['boolean','boolean'],result:'boolean'},eq:{label:'같음',inputs:['scalar','same'],result:'boolean'},
+      ne:{label:'다름',inputs:['scalar','same'],result:'boolean'},lt:{label:'보다 작음',inputs:['number','number'],result:'boolean'},
+      lte:{label:'작거나 같음',inputs:['number','number'],result:'boolean'},gt:{label:'보다 큼',inputs:['number','number'],result:'boolean'},
+      gte:{label:'크거나 같음',inputs:['number','number'],result:'boolean'},concat:{label:'문자 이어 붙이기',inputs:['string','string'],result:'string'}
+    };
+    function functionExpressionType(value,variables,state,depth) {
+      state=state||{nodes:0};depth=depth||1;state.nodes++;
+      if(depth>8||state.nodes>64)return null;
+      if(value===null||typeof value==='boolean'||typeof value==='string'||typeof value==='number'){
+        var literalType=typeof value;return validSignalPayload(value,literalType)?literalType:null;
+      }
+      if(!value||typeof value!=='object'||Array.isArray(value)||(Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null))return null;
+      var keys=Object.keys(value);
+      if(value.kind==='literal'&&keys.length===2&&keys.includes('kind')&&keys.includes('value'))return functionExpressionType(value.value,variables,state,depth+1);
+      if(value.kind==='variable'&&keys.length===2&&keys.includes('kind')&&keys.includes('variable')&&typeof value.variable==='string'){
+        var variable=variables.find(function(item){return item.id===value.variable;});return variable?variable.type:null;
+      }
+      if(value.kind!=='operation'||keys.length!==3||!keys.includes('kind')||!keys.includes('op')||!keys.includes('args')||!Array.isArray(value.args))return null;
+      if(!Object.hasOwn(buttonActionExpressionOperators,value.op))return null;
+      var spec=buttonActionExpressionOperators[value.op];
+      if(value.args.length!==spec.inputs.length)return null;
+      var types=value.args.map(function(argument){return functionExpressionType(argument,variables,state,depth+1);});
+      if(types.some(function(type){return !type;}))return null;
+      for(var index=0;index<types.length;index++){
+        var expected=spec.inputs[index];
+        if(expected==='scalar'&&!['boolean','number','string'].includes(types[index]))return null;
+        if(expected==='same'&&types[index]!==types[0])return null;
+        if(expected!=='scalar'&&expected!=='same'&&types[index]!==expected)return null;
+      }
+      return spec.result;
+    }
     function validFunctionArgument(value,type,variables,actors) {
-      if(validSignalPayload(value,type))return true;
       if(type==='actor')return !!value&&typeof value==='object'&&!Array.isArray(value)&&value.kind==='actor'&&typeof value.actor==='string'
         &&Object.keys(value).length===2&&actors.some(function(item){return item.id===value.actor;});
-      if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='variable'||typeof value.variable!=='string'||Object.keys(value).length!==2)return false;
-      return variables.some(function(item){return item.id===value.variable&&item.type===type;});
+      return functionExpressionType(value,variables)===type;
+    }
+    function expressionInputKind(value) { return value&&typeof value==='object'&&!Array.isArray(value)?value.kind==='variable'?'variable':value.kind==='operation'?'expression':'literal':'literal'; }
+    function expressionLiteralValue(value) { return value&&typeof value==='object'&&!Array.isArray(value)&&value.kind==='literal'?value.value:value; }
+    function functionExpressionOperators(type) { return Object.keys(buttonActionExpressionOperators).filter(function(op){return buttonActionExpressionOperators[op].result===type;}).map(function(op){return{value:op,label:buttonActionExpressionOperators[op].label};}); }
+    function defaultExpressionForOperator(op,comparisonType) {
+      var spec=buttonActionExpressionOperators[op],sameType=comparisonType||'number';
+      return {kind:'operation',op:op,args:spec.inputs.map(function(type){return defaultSignalPayload(type==='scalar'||type==='same'?sameType:type);})};
+    }
+    function functionExpressionNodeCount(value) {
+      if(!value||typeof value!=='object'||Array.isArray(value))return 1;
+      if(value.kind==='operation'&&Array.isArray(value.args))return 1+value.args.reduce(function(total,item){return total+functionExpressionNodeCount(item);},0);
+      return value.kind==='literal'&&Object.hasOwn(value,'value')?1+functionExpressionNodeCount(value.value):1;
+    }
+    function functionExpressionCandidateFits(root,current,candidate) { return functionExpressionNodeCount(root)-functionExpressionNodeCount(current)+functionExpressionNodeCount(candidate)<=64; }
+    function defaultFunctionExpression(type) { return defaultExpressionForOperator(type==='number'?'add':type==='boolean'?'not':'concat'); }
+    function expressionComparisonType(expression,variables) {
+      var candidate=expression?.op==='eq'||expression?.op==='ne'?functionExpressionType(expression.args?.[0],variables):null;
+      return ['boolean','number','string'].includes(candidate)?candidate:'number';
+    }
+    function expressionOperatorInputs(op,expression,variables) {
+      var inputs=buttonActionExpressionOperators[op]?.inputs||[];
+      if(op==='eq'||op==='ne')return inputs.map(function(){return expressionComparisonType(expression,variables);});
+      return inputs;
+    }
+    function renderFunctionArgumentValue(fields,value,type,caption,change,depth,rootValue) {
+      depth=depth||0;
+      rootValue=rootValue===undefined?value:rootValue;
+      var variables=buttonActionVariables().filter(function(item){return item.type===type;}),source=expressionInputKind(value);
+      var sourceOptions=[{value:'literal',label:'직접 값'}];
+      if(variables.length)sourceOptions.push({value:'variable',label:'게임 변수'});
+      var defaultExpression=defaultFunctionExpression(type);
+      if(depth<7&&functionExpressionCandidateFits(rootValue,value,defaultExpression)||source==='expression')sourceOptions.push({value:'expression',label:'수식'});
+      appendProperty(fields,(depth===0?'인자 입력 · ':'수식 입력 · ')+caption,selectControl(source,sourceOptions,function(next){
+        change(next==='variable'?{kind:'variable',variable:variables[0].id}:next==='expression'?defaultExpression:defaultSignalPayload(type));
+      }),true);
+      if(source==='variable'){
+        appendProperty(fields,'게임 변수 · '+caption,selectControl(value.variable,variables.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};}),function(next){change({kind:'variable',variable:next});}),true);
+        return;
+      }
+      if(source==='literal'){
+        var literal=expressionLiteralValue(value);
+        if(type==='boolean')appendProperty(fields,'수식 값 · '+caption,checkControl(literal,change),true);
+        else if(type==='number')appendProperty(fields,'수식 값 · '+caption,numberControl(literal,-1000000,1000000,.1,change),true);
+        else appendProperty(fields,'수식 값 · '+caption,textControl(literal,160,change),true);
+        return;
+      }
+      var comparison=expressionComparisonType(value,buttonActionVariables());
+      var operatorChoices=functionExpressionOperators(type).filter(function(item){return functionExpressionCandidateFits(rootValue,value,defaultExpressionForOperator(item.value,comparison));});
+      appendProperty(fields,'수식 연산 · '+caption,selectControl(value.op,operatorChoices,function(op){change(defaultExpressionForOperator(op,comparison));}),true);
+      if(value.op==='eq'||value.op==='ne'){
+        appendProperty(fields,'비교 타입 · '+caption,selectControl(comparison,[{value:'boolean',label:'참/거짓'},{value:'number',label:'숫자'},{value:'string',label:'문자열'}],function(next){change(defaultExpressionForOperator(value.op,next));}),true);
+      }
+      var inputs=expressionOperatorInputs(value.op,value,buttonActionVariables());
+      inputs.forEach(function(inputType,index){
+        renderFunctionArgumentValue(fields,value.args[index],inputType,caption+' · 피연산자 '+(index+1),function(next){
+          var args=value.args.slice();args[index]=next;change({kind:'operation',op:value.op,args:args});
+        },depth+1,rootValue);
+      });
     }
     function defaultFunctionArguments(fn) { return fn.parameters.map(function(parameter){
       var actor=parameter.type==='actor'?buttonActionActors(parameter)[0]:null;
@@ -487,17 +581,7 @@
                   }),true);
                   return;
                 }
-                var variableEntries=buttonActionVariables().filter(function(item){return item.type===parameter.type;}),isVariable=argument.value?.kind==='variable';
-                var caption='인자 · '+parameter.name;
-                if(variableEntries.length)appendProperty(fields,'인자 입력 · '+parameter.name,selectControl(isVariable?'variable':'literal',[{value:'literal',label:'직접 값'},{value:'variable',label:'게임 변수'}],function(value){
-                  changeArgument(value==='variable'?{kind:'variable',variable:variableEntries[0].id}:defaultSignalPayload(parameter.type));
-                }),true);
-                if(isVariable)appendProperty(fields,'게임 변수 · '+parameter.name,selectControl(argument.value.variable,variableEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};}),function(value){
-                  changeArgument({kind:'variable',variable:value});
-                }),true);
-                else if(parameter.type==='boolean')appendProperty(fields,caption,checkControl(argument.value,changeArgument),true);
-                else if(parameter.type==='number')appendProperty(fields,caption,numberControl(argument.value,-1000000,1000000,.1,changeArgument),true);
-                else appendProperty(fields,caption,textControl(argument.value,160,changeArgument),true);
+                renderFunctionArgumentValue(fields,argument.value,parameter.type,parameter.name,changeArgument,0);
               });
               if(currentFunction.returnType!=='void') {
                 var resultEntries=functionResultVariables(currentFunction);
@@ -544,7 +628,7 @@
             setButtonActions(currentButtonActions.concat([actionDraft(type,defaultVariable.id,type==='toggle'?undefined:type==='add'?1:defaultVariable.initial)]));
           });
           appendProperty(fields,'추가할 행동',addActionType,true);appendProperty(fields,'',addActionButton,true);
-          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 boolean·number·string 직접 값 또는 같은 타입 game 변수로, actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
+          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. 수식은 적용 레벨에 공통 선언된 game 변수와 기본 연산을 사용하며, actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
         }
       }
       if(selected.type==='image') {
