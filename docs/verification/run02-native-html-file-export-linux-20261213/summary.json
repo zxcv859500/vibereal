@@ -62,7 +62,7 @@
     "GPU/device/package/signing and provider credential/service acceptance remain external platform or credential work.",
     "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
   ],
-  "reviewStatus": "Code R3 reported no actionable findings. The R2 roadmap/workflow findings are resolved. Evidence R3 found one stale reviewStatus sentence; this update corrects it, with final R4 re-review pending.",
+  "reviewStatus": "Independent code and evidence reviews are clean at final reviewed head 61a17ce4ed66b74609cd97d86c15881811c21831; PR #270 merged at 2026-12-13T21:06:02Z as 069dfd5de9937ccd073080f66fad6fa3d0e1a121.",
   "pullRequest": {
     "number": 270,
     "url": "https://github.com/zxcv859500/vibereal/pull/270",
@@ -79,7 +79,35 @@
     "updatedAtAfterR1Fix": "2026-12-13T20:51:26Z",
     "conversationCommentsAfterR1": 2,
     "headAtR2Review": "f3989c0bf361188b598f75305f69373ae4111f2a",
-    "conversationCommentsAtR2Review": 6
+    "conversationCommentsAtR2Review": 6,
+    "stateAtCloseout": "closed and merged",
+    "finalConversationComments": 13,
+    "finalSubmittedReviews": 0,
+    "finalInlineReviewThreads": 0,
+    "mergedAt": "2026-12-13T21:06:02Z",
+    "mergeCommitSha": "069dfd5de9937ccd073080f66fad6fa3d0e1a121",
+    "finalReviewedHeadSha": "61a17ce4ed66b74609cd97d86c15881811c21831",
+    "localFeatureBranchDeleted": true,
+    "remoteFeatureBranchDeletePushSucceeded": true,
+    "finalWorkflowSnapshot": {
+      "runNumber": 330,
+      "runId": 49163303130,
+      "headSha": "61a17ce4ed66b74609cd97d86c15881811c21831",
+      "status": "completed",
+      "conclusion": "success",
+      "combinedStatusContexts": 0,
+      "guardOutput": {
+        "run_native": false,
+        "reason": "verified documentation-only synchronize"
+      },
+      "skippedJobs": [
+        "Build current native package and verify Mac CPU paths",
+        "Linux full regression against the same native package",
+        "Actual Windows x64 host and savegame checks"
+      ],
+      "actionsManuallyStartedOrRetried": false,
+      "interpretation": "Documentation-only guard passed; product jobs were skipped."
+    }
   },
   "logSha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -93,7 +121,9 @@
     "logs/workflow-run-327-summary.json": "c36a71a4ad242afcbd4989b5cdd1c60a90825b2708e4442ef90e19f79ec0a181",
     "logs/pr270-r2-current-source.sha": "5eaf1babaf3b895669efe6c6a8f86acacad3319717bd76ad180961a8ed8937b9",
     "logs/workflow-run-328-summary.json": "98fd1f087fcac25498a288fe462c4ae6399db19555db1edfdcb6f311aeaa6562",
-    "logs/pr270-r3-current-source.sha": "7da3b81cc053fd8d3d8694b9f0bb2490389a6eb2ec2beb2b592a855d153d3632"
+    "logs/pr270-r3-current-source.sha": "7da3b81cc053fd8d3d8694b9f0bb2490389a6eb2ec2beb2b592a855d153d3632",
+    "logs/workflow-run-330-summary.json": "ac227a5a68dd4b1d57cb05bc7a4baed07b8ac7b471345b29734024f98b7b9985",
+    "logs/post-merge-source.sha": "3e1b08f5696c50a841913f0ab9ca45eb573ea276ec4be1fabdc505a83ac9f183"
   },
   "sourceSha256Manifest": "logs/source.sha",
   "sourceSha256ManifestDigest": "9e824e5b97f304aed3f2ef0237b1b579eccebf01f395ccdea5b98b17bae9bf99",
@@ -142,6 +172,18 @@
       "finding": "P3: reviewStatus still said the two R2 findings were being applied, although both were committed and verified.",
       "resolution": "Replace the stale status with resolved R2 findings, code R3 clean, and evidence R3 status correction/final re-review pending.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680277981"
+    },
+    {
+      "round": "code R4",
+      "head": "61a17ce4ed66b74609cd97d86c15881811c21831",
+      "finding": "No actionable code findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680349631"
+    },
+    {
+      "round": "evidence R4",
+      "head": "61a17ce4ed66b74609cd97d86c15881811c21831",
+      "finding": "No actionable plan/evidence findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680352956"
     }
   ],
   "workflowSnapshots": [
@@ -231,6 +273,38 @@
       ],
       "actionsManuallyStartedOrRetried": false,
       "interpretation": "Only the documentation-only guard passed; product CI jobs were skipped."
+    },
+    {
+      "capturedAt": "2026-12-13T21:06:02Z",
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/49163303130",
+      "runNumber": 330,
+      "runId": 49163303130,
+      "headSha": "61a17ce4ed66b74609cd97d86c15881811c21831",
+      "status": "completed",
+      "conclusion": "success",
+      "combinedStatusContexts": 0,
+      "job": {
+        "id": 151236989969,
+        "name": "Check whether this push changes native QA inputs",
+        "conclusion": "success",
+        "successfulSteps": [
+          "Verify documentation-only change guard",
+          "Compare exact pushed commits"
+        ],
+        "guardOutput": {
+          "run_native": false,
+          "reason": "verified documentation-only synchronize",
+          "before": "11f490c8f413077a3f49989e171d487ceca88def",
+          "head": "61a17ce4ed66b74609cd97d86c15881811c21831"
+        }
+      },
+      "skippedJobs": [
+        "Build current native package and verify Mac CPU paths",
+        "Linux full regression against the same native package",
+        "Actual Windows x64 host and savegame checks"
+      ],
+      "actionsManuallyStartedOrRetried": false,
+      "interpretation": "Documentation-only guard passed; native package, Linux full regression, and Windows jobs were skipped. This is not product CI success."
     }
   ],
   "latestHeadSourceSha256Manifest": "logs/pr270-r3-current-source.sha",
@@ -245,5 +319,21 @@
     "reviewedHead": "11f490c8f413077a3f49989e171d487ceca88def",
     "finding": "P3 stale reviewStatus wording",
     "resolution": "Review status now states R2 findings resolved, code R3 clean, and evidence R3 correction followed by final re-review."
-  }
+  },
+  "postMergeCloseout": {
+    "capturedAt": "2026-12-13T21:06:02Z",
+    "pullRequest": 270,
+    "mergedAt": "2026-12-13T21:06:02Z",
+    "finalReviewedHeadSha": "61a17ce4ed66b74609cd97d86c15881811c21831",
+    "mergeCommitSha": "069dfd5de9937ccd073080f66fad6fa3d0e1a121",
+    "branchCleanup": {
+      "localFeatureBranchDeleted": true,
+      "remoteFeatureBranchDeletePushSucceeded": true
+    },
+    "nextFeature": "Measure native/browser HTML export peak and concurrent intermediate payload memory, then implement a measured aggregate admission limit."
+  },
+  "postMergeSourceSha256Manifest": "logs/post-merge-source.sha",
+  "postMergeSourceSha256ManifestDigest": "3e1b08f5696c50a841913f0ab9ca45eb573ea276ec4be1fabdc505a83ac9f183",
+  "finalReviewedHeadSourceManifest": "logs/pr270-r3-current-source.sha",
+  "finalReviewedHeadSourceManifestDigest": "7da3b81cc053fd8d3d8694b9f0bb2490389a6eb2ec2beb2b592a855d153d3632"
 }
