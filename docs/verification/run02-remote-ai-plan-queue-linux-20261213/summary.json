@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio remote AI plan queue status",
+  "date": "2026-12-13",
+  "baseCommit": "ba3a74da98f737268d0769fbea4b95495b31ac8d",
+  "scope": {
+    "userFlow": [
+      "Remote AI plan requests join the same bounded, tracked queue as local engine jobs and OBJ imports.",
+      "Browser Studio reports the remote request's queued position and provider execution phase.",
+      "After the provider response arrives, the assistant row switches to plan review instead of continuing to show a running phase.",
+      "A queued plan request is visible through the tracked status endpoint; canceling it removes its queue ticket before reading its body.",
+      "A full queue rejects before reading the plan request body and returns HTTP 429 with Retry-After: 1."
+    ],
+    "providerCredentials": "The browser fixture intercepts settings and plan requests. Its fake key is not sent to the application server or any provider.",
+    "queueBudget": "Remote plan requests use the existing normal-priority queue and HTTP payload budget."
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^(TestPlanRouteReturnsUsageWhenModelOutputIsRejected|TestPlanRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestPlanRoutePublishesTrackedQueueStatusBeforeBodyReadAndCleansUp|TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestEngineJobQueue.*)$' -count=1",
+      "result": "PASS",
+      "log": "logs/target.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-run02-remote-plan-race-cache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestPlanRouteReturnsUsageWhenModelOutputIsRejected|TestPlanRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestPlanRoutePublishesTrackedQueueStatusBeforeBodyReadAndCleansUp|TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestEngineJobQueue.*)$' -count=1",
+      "result": "PASS",
+      "log": "logs/race.log"
+    },
+    {
+      "command": "npm ci --ignore-scripts",
+      "result": "PASS; installed lockfile dependencies with lifecycle scripts disabled.",
+      "log": "logs/npm-ci.log"
+    },
+    {
+      "command": "npm ls playwright --depth=0",
+      "result": "PASS; playwright@1.65.2 matches package-lock.json.",
+      "log": "logs/npm-dependency.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS; exit 0 with no diagnostics",
+      "log": "logs/vet.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-run02-remote-ai-plan-lockfile-data/instance.json VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser:runtime-jobs",
+      "result": "PASS; local plan, mocked remote AI plan, and OBJ import displayed queued/running phases; completed plans switched to review status.",
+      "runtime": "Cloud Linux Studio server, Playwright browser test, Chromium; settings and POST /api/plan were intercepted for the remote provider case.",
+      "log": "logs/browser.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-runtime-job-progress.cjs",
+      "result": "PASS",
+      "log": "logs/syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "sourceSha256Manifest": "logs/source.sha256",
+    "logSha256": {
+      "logs/browser.log": "b102206dd9854ad853ffd853de679170e5abf13644fbe0ca3afada6ebc89e8b7",
+      "logs/diff.log": "1f5cd697735fa644861eb50a891f15398612e5b85bd3ce43c22bd6d105dba103",
+      "logs/environment.log": "ea382e72c9dae6446e97f83c37670dc9216b15d9fb65b3c635b092e504735438",
+      "logs/npm-ci.log": "c21e482863db12492de1b41ad5fb49d61890a79c74b582ba8b6f6e695cdbceb2",
+      "logs/npm-dependency.log": "829fa2e6274f4e830d4f7e890f447865861f4382e922b956db7dd475a1325450",
+      "logs/race.log": "4dd0c95095f181fe68e310c76f9a01ade02fcef7814f9fec3fae814250ea2e56",
+      "logs/source.sha256": "51e6d94815ac881925dc461e26885ba04ca4cf1d3bc12456c12ef3e9bc382020",
+      "logs/syntax.log": "0e8875fef7bb769e1d40f0bde6f1928c6bc5d93d5600a455659eda1527ce30cb",
+      "logs/target.log": "6cd16bfc02229ec6a18f1b9b58217dc51ff715deab3e7ed91422ef49c958c1d3",
+      "logs/vet.log": "91465840e011faf391bbdae440264a17465600ecd7f555b584162494260622dd"
+    }
+  },
+  "sourceFiles": [
+    "internal/studio/ai_jobs.go",
+    "internal/studio/jobs.go",
+    "internal/studio/jobs_test.go",
+    "internal/studio/server.go",
+    "web/editor.js",
+    "tests/browser-runtime-job-progress.cjs",
+    "package.json",
+    "package-lock.json",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha256",
+  "limitations": [
+    "The remote provider behavior is mocked; OpenAI credentials, Ollama service, network-provider latency, usage reporting, and live provider cancellation were not exercised.",
+    "Queue position and provider execution phase are shown; child percentage or model sub-step progress is not available.",
+    "Export jobs and broad resource lifetime remain outside this feature slice.",
+    "macOS/Windows native GUI, GPU, device, packaging, signing, and provider acceptance remain open."
+  ],
+  "github": {
+    "manuallyStartedOrRetriedActions": false,
+    "localResultsPublishedAsStatusChecks": false,
+    "pullRequest": null
+  },
+  "status": "Implementation and quota-free Linux verification complete; pull request and independent review pending."
+}

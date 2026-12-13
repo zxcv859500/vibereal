@@ -171,23 +171,7 @@ func (a *studio) routes() http.Handler {
 			"usage":       usage,
 		})
 	})
-	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
-		var req PlanRequest
-		if !readBody(w, r, &req) {
-			return
-		}
-		s, key, err := a.settings.forRequest()
-		if err != nil {
-			failure(w, 422, err)
-			return
-		}
-		plan, err := a.ai.plan(r.Context(), s, key, req)
-		if err != nil {
-			failureWithUsage(w, 422, err, plan.Usage)
-			return
-		}
-		reply(w, 200, plan)
-	})
+	mux.HandleFunc("POST /api/plan", a.planRoute)
 	mux.HandleFunc("GET /api/project", func(w http.ResponseWriter, r *http.Request) {
 		a.projectMu.Lock()
 		defer a.projectMu.Unlock()

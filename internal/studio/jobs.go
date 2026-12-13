@@ -381,31 +381,8 @@ func runEngineJob(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 }
 
 func (a *studio) jobRoute(w http.ResponseWriter, r *http.Request) {
-	if m, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); m != "application/json" {
-		failure(w, 415, errors.New("JSON 요청이 필요합니다."))
-		return
-	}
-	if r.ContentLength > maxHTTPJobPayloadBytes {
-		failure(w, 400, errors.New("작업의 크기나 종류를 확인하세요."))
-		return
-	}
-	tracking := r.Header.Get("X-Vibe-Job-ID")
-	if tracking != "" && !validEngineJobTrackingID(tracking) {
-		failure(w, 400, errors.New("작업 ID 형식을 확인하세요."))
-		return
-	}
-	budget := enginewire.MaxJobRequestBytes
-	if r.ContentLength >= 0 {
-		budget = int(r.ContentLength) + 256
-	}
-	ctx, done, release, err := a.admitTrackedJob(r.Context(), engineJobPriorityNormal, budget, tracking)
-	if err != nil {
-		if errors.Is(err, errEngineJobQueueFull) {
-			w.Header().Set("Retry-After", "1")
-			failure(w, http.StatusTooManyRequests, err)
-			return
-		}
-		failure(w, 422, err)
+	ctx, done, release, ok := a.admitHTTPJob(w, r)
+	if !ok {
 		return
 	}
 	defer done()
@@ -422,6 +399,37 @@ func (a *studio) jobRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, 200, result)
+}
+
+func (a *studio) admitHTTPJob(w http.ResponseWriter, r *http.Request) (context.Context, func(), func(), bool) {
+	if m, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); m != "application/json" {
+		failure(w, 415, errors.New("JSON 요청이 필요합니다."))
+		return nil, nil, nil, false
+	}
+	if r.ContentLength > maxHTTPJobPayloadBytes {
+		failure(w, 400, errors.New("작업의 크기나 종류를 확인하세요."))
+		return nil, nil, nil, false
+	}
+	tracking := r.Header.Get("X-Vibe-Job-ID")
+	if tracking != "" && !validEngineJobTrackingID(tracking) {
+		failure(w, 400, errors.New("작업 ID 형식을 확인하세요."))
+		return nil, nil, nil, false
+	}
+	budget := enginewire.MaxJobRequestBytes
+	if r.ContentLength >= 0 {
+		budget = int(r.ContentLength) + 256
+	}
+	ctx, done, release, err := a.admitTrackedJob(r.Context(), engineJobPriorityNormal, budget, tracking)
+	if err != nil {
+		if errors.Is(err, errEngineJobQueueFull) {
+			w.Header().Set("Retry-After", "1")
+			failure(w, http.StatusTooManyRequests, err)
+			return nil, nil, nil, false
+		}
+		failure(w, 422, err)
+		return nil, nil, nil, false
+	}
+	return ctx, done, release, true
 }
 
 func validEngineJobTrackingID(value string) bool {
