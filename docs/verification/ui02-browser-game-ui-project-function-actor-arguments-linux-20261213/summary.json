@@ -4,7 +4,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/ui02-browser-project-function-actor-arguments-20261212",
   "base_sha": "7bc4748fef1205339ea12ac0b2f0751eecdce562",
-  "implementation_commit": "7a4394dd2f63d62bf54ab533b7ce8e013d7162b3",
+  "implementation_commit": "d67c9c9abd40e9a29616d745caf6e81c7775df45",
   "scope": {
     "included": [
       "Offer project functions with actor parameters only when a compatible direct actor is available in the current screen-level scope.",
@@ -34,23 +34,23 @@
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
-      "result": "PASS: targeted Studio tests completed in 11.956s."
+      "result": "PASS: targeted Studio tests completed in 11.721s, including collision-requiring actor argument validation in the exported HTML fixture."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
       "result": "PASS."
     },
     {
-      "command": "go run . --serve --data-dir=/dev/shm/vibereal-ui02-actor-instance --port 0",
+      "command": "go run . --serve --data-dir=/dev/shm/vibereal-ui02-actor-instance-r3 --port 0",
       "result": "PASS: local Studio diagnostic app started and wrote instance.json for browser authoring."
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-ui02-actor-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-actor-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
-      "result": "PASS: Browser Studio authored and saved direct actor arguments, filtered actors by shared level IDs and parameter capabilities, and preserved/re-enabled an actor call across incompatible/compatible screen scopes."
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-actor-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-actor-instance-r3/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio authored and saved direct actor arguments, filtered actors by shared level IDs, requires/requiresCollision capabilities and actual collision support, and preserved/re-enabled an actor call across incompatible/compatible screen scopes. A legacy body-profile tree without a collider was excluded while a collidable entity was offered."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm/vibereal-ui02-actor-html-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
-      "result": "PASS: Go-exported standalone HTML executed a project function with {kind: actor, actor: hero} and rendered the returned actor name 탐험가."
+      "result": "PASS: Go-exported standalone HTML executed a requiresCollision project function with {kind: actor, actor: hero} and rendered the returned actor name 탐험가."
     },
     {
       "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && git diff --check",
@@ -66,12 +66,13 @@
     "docs/GAME-UI-CONTRACT.ko.md": "17b08f0a471728d96765d97aca12bc68927cb6a1cfb2f3a5f530c172b4227e05",
     "docs/REMAINING-WORK.ko.md": "a2d36b79e191add18da3a11f9eb1fbbbd8d596305767ff245f013a301e0a83b0",
     "docs/ROADMAP.ko.md": "132dc28bd8fff8aab8d41ec11f45178159f0b1e06502c21e8b8de143fc103290",
-    "internal/studio/export_release_html_test.go": "6fd37ddc2c6c122694cec4f4dbc8b7720a01f04168d585d8381f1ae2f2f43e0c",
-    "tests/browser-game-ui-authoring.cjs": "1a122fb4073a1538a6ca26c6ed66c12f1e858b196ad33fbd3e39d70d4333e2f8",
+    "internal/studio/export_release_html_test.go": "c178770f831ef2926fd1be7f41638eb6ee31f47371cf0572c9111ee7a1a11546",
+    "tests/browser-game-ui-authoring.cjs": "03a599e40cad8195a117a2c3866106771a7892ae5b0e740e8b4d684a7b59eb2d",
     "tests/browser-game-ui.cjs": "66858cae085dd7b87707d44bc5497b46f88ca6a00f188f4ce60e1a8e13b0dd4c",
-    "web/game-ui/designer-dialog.js": "6a6cd97703066b51565aa7d1b68873e5be63d561435dd5cf5ebeaccacaa96d1f"
+    "web/game-ui/designer-dialog.js": "4c7f17fde630903059f4e4c18f52156b84f2ee5fa9dd6e30ef7009cbe5e76d12"
   },
-  "verified_source_commit": "7a4394dd2f63d62bf54ab533b7ce8e013d7162b3",
+  "verified_source_commit": "d67c9c9abd40e9a29616d745caf6e81c7775df45",
+  "documentation_snapshot_commit": "d7426406dd92402e70459b2f200eac30e810f114",
   "github": {
     "pull_request": {
       "number": 246,
@@ -83,11 +84,26 @@
       "base_sha": "7bc4748fef1205339ea12ac0b2f0751eecdce562",
       "merged": false
     },
-    "workflow_snapshot": null,
-    "workflow_snapshot_head_sha": null,
+    "workflow_snapshot_head_sha": "d7426406dd92402e70459b2f200eac30e810f114",
     "workflow_runs": [],
     "combined_status_contexts": [],
-    "review_rounds": [],
+    "review_submissions": [],
+    "inline_review_threads": [],
+    "workflow_snapshot_observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662688105",
+    "review_rounds": [
+      {
+        "round": "code R1",
+        "head_sha": "d7426406dd92402e70459b2f200eac30e810f114",
+        "result": "P1: requiresCollision must also satisfy the actual collision predicate; fixed by filtering catalog.hasCollision for parameterCollision and adding a legacy-body/no-collider regression.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662729554"
+      },
+      {
+        "round": "plan/evidence R1",
+        "head_sha": "d7426406dd92402e70459b2f200eac30e810f114",
+        "result": "P3: split code and documentation snapshots and add explicit requiresCollision browser coverage; both addressed.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662730692"
+      }
+    ],
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false
   }
