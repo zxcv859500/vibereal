@@ -329,6 +329,74 @@ func TestNormalJobRequestBudgetIsReservedAcrossActiveWork(t *testing.T) {
 	}
 }
 
+func TestEngineJobResponseBudgetBoundsConcurrentChildrenAndQueuesTheNext(t *testing.T) {
+	if maxAggregateJobResponseBytes != 64<<20 || maxEngineJobResponseSlots != 2 ||
+		maxEngineJobResponseSlots*enginewire.MaxJobResponseBytes > maxAggregateJobResponseBytes {
+		t.Fatalf("response buffer ceiling = %d bytes across %d child slots of %d bytes", maxAggregateJobResponseBytes, maxEngineJobResponseSlots, enginewire.MaxJobResponseBytes)
+	}
+	slots := newEngineJobSlots()
+	if cap(slots) != maxEngineJobResponseSlots {
+		t.Fatalf("engine job capacity = %d, want %d", cap(slots), maxEngineJobResponseSlots)
+	}
+	var group jobGroup
+	group.statuses = make(map[string]engineJobStatus)
+	first, err := group.acquireTracked(t.Context(), slots, engineJobPriorityUrgent, 1, "result-1")
+	if err != nil {
+		t.Fatal("first result-buffer reservation", err)
+	}
+	second, err := group.acquireTracked(t.Context(), slots, engineJobPriorityUrgent, 1, "result-2")
+	if err != nil {
+		t.Fatal("second result-buffer reservation", err)
+	}
+	third := make(chan func(), 1)
+	go func() {
+		release, err := group.acquireTracked(t.Context(), slots, engineJobPriorityUrgent, 1, "result-3")
+		if err != nil {
+			third <- nil
+			return
+		}
+		third <- release
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		group.mu.Lock()
+		queued := len(group.queue)
+		group.mu.Unlock()
+		if queued == 1 {
+			status, ok := group.status("result-3", slots)
+			if !ok || status.Phase != "queued" || status.Position != 1 || status.Active != 2 || status.Capacity != 2 {
+				t.Fatalf("queued response-budget status = %+v, present=%v", status, ok)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			first()
+			second()
+			t.Fatal("third job did not wait behind the 64 MiB response-buffer budget")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	first()
+	var thirdRelease func()
+	select {
+	case thirdRelease = <-third:
+		if thirdRelease == nil {
+			t.Fatal("queued job failed after a result buffer was released")
+		}
+		status, ok := group.status("result-3", slots)
+		if !ok || status.Phase != "running" || status.Active != 2 || status.Capacity != 2 {
+			t.Fatalf("dispatched response-budget status = %+v, present=%v", status, ok)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("queued job was not dispatched after a result buffer was released")
+	}
+	second()
+	thirdRelease()
+	if len(slots) != 0 {
+		t.Fatalf("result-buffer slots leaked: %d", len(slots))
+	}
+}
+
 func TestEngineJobQueueReservesCountAndMemoryForUrgentWork(t *testing.T) {
 	slots := make(chan struct{}, 1)
 	slots <- struct{}{}

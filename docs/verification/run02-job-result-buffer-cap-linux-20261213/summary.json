@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 cap simultaneous engine child response payloads at 64 MiB",
+  "capturedAt": "2026-12-13T18:15:58Z",
+  "baseCommit": "f145458259d056b67889cc6232bc5309219f6ec9",
+  "branch": "feature/run02-job-result-buffer-cap-20261213",
+  "scope": {
+    "userFlow": [
+      "The Studio editor and packaged player each use a two-slot child-job capacity per process. Because each child response is capped at 32 MiB, at most 64 MiB of child response payload can be retained concurrently in one process.",
+      "A third concurrent job remains in the existing priority queue and job status reports active=2, capacity=2, queued=1; it starts when a running child releases its slot.",
+      "The existing queue count/byte limits and urgent-versus-normal dispatch fairness are unchanged."
+    ],
+    "responsePayloadBoundary": "This is a per-Studio/player-process worst-case ceiling on bytes emitted by concurrent child responses under enginewire.MaxJobResponseBytes. Separate editor/player processes have separate caps. It is not a cap on allocator capacity or total process memory.",
+    "memoryBoundary": "Request-byte reservations from PR #264 remain a separate 64 MiB active+queued bound. This change does not include bytes.Buffer capacity overhead, JSON-decoded result objects/copies, whole HTML exports, or actual RSS."
+  },
+  "limits": {
+    "maxSingleChildResponseBytes": 33554432,
+    "maxAggregateConcurrentChildResponsePayloadBytes": 67108864,
+    "maxConcurrentChildJobs": 2,
+    "previousConcurrentChildJobs": 4,
+    "queuedEngineJobCount": 8,
+    "queuedNormalJobCount": 7
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^Test(EngineJob.*|NormalJobRequestBudget.*|JobRoute.*|PlanRoute.*|ExportRoute.*|TrackedEngineJobStatus.*)$' -count=1",
+      "result": "PASS; focused engine job, queue status, request admission, route, export compatibility and cleanup regressions.",
+      "log": "logs/go-jobs-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^Test(EngineJob.*|NormalJobRequestBudget.*|JobRoute.*|PlanRoute.*|ExportRoute.*|TrackedEngineJobStatus.*)$' -count=1",
+      "result": "PASS; same focused regressions with Go race detector.",
+      "log": "logs/go-jobs-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS; no diagnostics.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "actionsStartedOrRetried": false
+  },
+  "sourceFiles": [
+    "internal/studio/jobs.go",
+    "internal/studio/jobs_test.go",
+    "internal/studio/server.go",
+    "internal/studio/player.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha",
+  "limitations": [
+    "The two-slot rule reduces concurrent child jobs from four to two per Studio/player process so the maximum child response payloads have a 64 MiB combined ceiling. Separate processes have separate caps. Actual editing throughput on macOS/Windows was not measured here.",
+    "A payload-length ceiling is not an allocator/RSS ceiling: bytes.Buffer capacity may exceed its current length, and decoded response objects or raw JSON copies are outside this bound.",
+    "The complete generated HTML export and concurrent result lifetime are not bounded by this slice; request-byte reservations are tracked separately.",
+    "macOS/Windows native GUI, GPU/device/package/signing, and live provider credentials/service acceptance were not run on Cloud Linux.",
+    "Local Linux results are evidence for this source only, not GitHub status checks. No Actions run was manually started or retried."
+  ],
+  "verificationNotes": [
+    "The new queue regression exercises the same slot factory used by the editor and packaged player, confirms the per-process two-child capacity, verifies a third job is queued with reported capacity 2, then verifies it dispatches after a slot is released.",
+    "Per-child response payloads are already rejected above enginewire.MaxJobResponseBytes by the existing bounded enginewire.Buffer; this slice bounds how many such maximum-sized child results can be collected concurrently."
+  ],
+  "sourceSha256ManifestDigest": "c24f83f631ff853f14c187fc36e193f74d9b707f9cf224e12e4c3b9d76fc414e",
+  "logSha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "fc14b135e0d0499bb0c4ec8fc8d0939d82d6baf73cf5912c88d4a7bd8ea164ef",
+    "logs/go-jobs-normal.log": "3d2dcfa07caa2259df5583f818c1edd44a1f952a5a8da0019bfe858493006a69",
+    "logs/go-jobs-race.log": "4b551496efe1e1b161b9dc281090238a366a864902f0654187e1a40b961f9c93",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/source.sha": "c24f83f631ff853f14c187fc36e193f74d9b707f9cf224e12e4c3b9d76fc414e"
+  }
+}
