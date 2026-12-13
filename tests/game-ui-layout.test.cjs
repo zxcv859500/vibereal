@@ -243,8 +243,8 @@ test('UI6 localized text keeps source copy, uses exact then parent language fall
 });
 
 test('UI6 text direction follows the locale script and lets explicit script override the language default',()=>{
-  for(const locale of ['ar-EG','fa-IR','he-IL','ur-PK','yi','az-Arab','sd-Arab','nqo'])assert.equal(textDirection(locale),'rtl',locale);
-  for(const locale of ['en-US','ko-KR','az-Latn','he-Latn','sd-Deva',''])assert.equal(textDirection(locale),'ltr',locale||'empty locale');
+  for(const locale of ['ar-EG','fa-IR','he-IL','ur-PK','yi','az-Arab','sd-Arab','nqo','ks','azb','bal','bqi','glk','khw','lrc','mfa','mzn','pnb','sdh','skr'])assert.equal(textDirection(locale),'rtl',locale);
+  for(const locale of ['en-US','ko-KR','az-Latn','he-Latn','sd-Deva','ks-Deva','pa-Guru',''])assert.equal(textDirection(locale),'ltr',locale||'empty locale');
   assert.equal(textDirection('not_a_locale'),'ltr');
 });
 

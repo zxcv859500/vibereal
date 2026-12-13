@@ -78,12 +78,15 @@
     while (parts.length > 1) { parts.pop(); result.push(parts.join('-')); }
     return result;
   }
-  var rtlLanguages = new Set(['ar','arc','ckb','dv','fa','he','nqo','ps','sam','sd','syr','ug','ur','yi']);
+  var rtlLanguages = new Set(['ar','arc','azb','bal','bcc','bgn','bqi','ckb','dv','fa','glk','he','khw','ks','lrc','mfa','mzn','nqo','pnb','ps','sam','sd','sdh','skr','syr','ug','ur','yi']);
   var rtlScripts = new Set(['adlm','arab','armi','avst','chrs','elym','hatr','hebr','hung','khar','lydi','mani','mand','mend','merc','mero','narb','nbat','nkoo','orkh','palm','phli','phlp','phnx','prti','rohg','samr','sarb','sogd','sogo','syrc','thaa']);
   function textDirection(value) {
     var normalized = normalizeLocale(value);
     if (!normalized) return 'ltr';
     var parts = normalized.split('-'), script = parts.find(function (part) { return part.length === 4; });
+    if (!script && typeof Intl !== 'undefined' && typeof Intl.Locale === 'function') {
+      try { script = new Intl.Locale(normalized).maximize().script; } catch (_) {}
+    }
     if (script) return rtlScripts.has(script.toLowerCase()) ? 'rtl' : 'ltr';
     return rtlLanguages.has(parts[0]) ? 'rtl' : 'ltr';
   }

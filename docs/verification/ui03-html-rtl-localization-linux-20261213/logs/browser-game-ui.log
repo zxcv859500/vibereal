@@ -2,5 +2,5 @@
 > vibereal-studio-dev-tests@0.0.0 test:browser:game-ui
 > node tests/browser-game-ui.cjs
 
-ok  	vibereal.studio/editor/internal/studio	0.119s
-PASS: Go-exported HTML runs localized RTL/LTR DOM direction and logical text alignment, title/dialogue and portal flows, manual slots, and ordered Game UI project-function actions in Chromium.
+ok  	vibereal.studio/editor/internal/studio	0.088s
+PASS: Go-exported HTML runs explicit-script and likely-script RTL, explicit LTR, logical text alignment, title/dialogue and portal flows, manual slots, and ordered Game UI project-function actions in Chromium.

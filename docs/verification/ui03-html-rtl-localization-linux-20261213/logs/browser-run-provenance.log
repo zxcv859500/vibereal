@@ -2,18 +2,16 @@ Repository: zxcv859500/vibereal
 Working tree: feature/ui03-html-rtl-localized-layout-20261213
 Host: Cloud Linux x86_64; Debian GNU/Linux 13; Go 1.26.11; Node 24.22.3; Chromium 156.0.8078.79.
 
-Browser Studio app launch command:
-TMPDIR=/dev/shm/vibereal-ui03-rtl-server-tmp GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-shared-gocache go run . --serve --port 45679 --data-dir /dev/shm/vibereal-ui03-rtl-instance
-go run PID: 483775
-served editor executable PID: 483817 (/dev/shm/go-build1789449646/b001/exe/editor --serve --port 45679 --data-dir /dev/shm/vibereal-ui03-rtl-instance)
-The app created /dev/shm/vibereal-ui03-rtl-instance/instance.json during its lifetime. The browser test reads the generated local URL from that file; the route token is not copied into this record. The test used a fresh Chromium context. The app was stopped after the test and its instance file was removed.
+Browser Studio app command:
+TMPDIR=/dev/shm/vibereal-ui03-rtl-r2-server-tmp GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-shared-gocache go run . --serve --port 45679 --data-dir /dev/shm/vibereal-ui03-rtl-r2-instance
+The app wrote its generated local launch URL to /dev/shm/vibereal-ui03-rtl-r2-instance/instance.json. The URL's route token is intentionally not recorded. Browser Studio ran with a fresh Chromium context; the server was stopped after the run.
 
-Browser Studio test command:
-TMPDIR=/dev/shm/vibereal-ui03-rtl-authoring-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui03-rtl-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui-authoring.cjs
-Result: PASS. The browser authored and saved an Arabic translation, switched the preview locale, and verified lang=ar, dir=rtl, computed direction=rtl, and logical text-align=start. The same run retained the existing authoring, undo/redo, action, scope, and manual-contract scenarios.
+Browser Studio regression:
+TMPDIR=/dev/shm/vibereal-ui03-rtl-r2-authoring-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui03-rtl-r2-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui-authoring.cjs
+Result: PASS. The authoring preview selected Arabic and verified lang=ar, dir=rtl, computed direction=rtl and logical text-align=start while preserving the existing authoring/undo/redo flows.
 
-Standalone HTML test command:
-TMPDIR=/dev/shm/vibereal-ui03-rtl-html-tmp CHROMIUM_BIN=/usr/bin/chromium GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm npm run test:browser:game-ui
-Result: PASS. The exported HTML player applied RTL for az-Arab and LTR for sd-Deva despite the language's default direction.
+Standalone HTML regression:
+TMPDIR=/dev/shm/vibereal-ui03-rtl-r2-html-tmp CHROMIUM_BIN=/usr/bin/chromium GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm npm run test:browser:game-ui
+Result: PASS. Go-exported HTML verified explicit-script RTL (az-Arab), likely-script RTL without a script subtag (ks), explicit-script LTR (sd-Deva), logical text alignment and existing title/dialogue, portal, save-slot and Game UI action flows.
 
-No provider credentials, GitHub Actions invocation, GPU, or native desktop application was used.
+No provider credentials, GitHub Actions invocation, GPU, or native desktop application was used. Local results are not GitHub checks.
