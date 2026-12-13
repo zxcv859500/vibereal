@@ -110,8 +110,8 @@
     "internal/studio/game_ui_ai.go": "0a704f8b297c6bc7e4e64dc39a2042e459a5d63c1e1ca0e8f7b307d988a17233",
     "internal/studio/game_ui_ai_composite_arguments_test.go": "4e9fa310963f2fd5201989513794001e1ea2193f4d6936838717db140d72833d",
     "docs/GAME-UI-CONTRACT.ko.md": "8bd1f4116d0d0be82a95e97b92d7690f8dcde3d9c5b0fab8efbe79f7cc7d6a28",
-    "docs/REMAINING-WORK.ko.md": "d1535cd771e680841b66a6f7febdcbbac0d297f9c5877b2154d6ce7e54f32df4",
-    "docs/ROADMAP.ko.md": "6d91472660c5cf2ab808a1d751160342b87be40a0973fc1e2ea4df4eb141ff51"
+    "docs/REMAINING-WORK.ko.md": "29eedc5bec6b3f7629ae3aebbef9c0bd8c964533fd565881d813920b1a9742e5",
+    "docs/ROADMAP.ko.md": "d6a74975880c73857e2a519a513c69ef0d9b90ae6d473c4efa0da1005688a0af"
   },
   "evidenceSha256": {
     "go-test-game-ui-ai-r2.log": "9130ec4274a97f79dabe5dc7822d11cd1551181fd724906a4f231cc636720eff",
@@ -133,8 +133,8 @@
     "No native macOS or Windows build, GUI, GPU, device, or packaging acceptance was performed.",
     "GitHub Actions was not started or rerun; local results are not GitHub status checks."
   ],
-  "reviewStatus": "R1 and R2 actionable findings are fixed; round findings and fix evidence are recorded in separate PR Conversation comments.",
-  "verifiedAt": "2026-12-13T08:43:30Z",
+  "reviewStatus": "R1–R3 reviewer findings were fixed; each round’s findings and outcomes are recorded in separate PR Conversation comments.",
+  "verifiedAt": "2026-12-13T08:49:29Z",
   "pullRequest": {
     "number": 253,
     "url": "https://github.com/zxcv859500/vibereal/pull/253",
@@ -178,6 +178,14 @@
       "codeComment": "https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669102042",
       "planEvidenceComment": "https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669103005",
       "codeFixCommit": "2cfdebb931e446c28761dccaf057beeb69e2f6fc"
+    },
+    {
+      "round": "R3",
+      "headSha": "f38b028f96ce921c19ca5456a75b3a1fdda31294",
+      "codeFinding": "No actionable findings; the recursive uiAction7 conditional branches preserve project-call composite-get support while regular action7 and level-call schemas remain unchanged.",
+      "planEvidenceFinding": "P3: the UI-02 progress row still showed R2 review in progress. Corrected the row to summarize resolved findings and separately recorded review outcomes.",
+      "codeComment": "https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669186313",
+      "planEvidenceComment": "https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669226604"
     }
   ],
   "githubObservedAtR2ReviewHead": {
@@ -193,5 +201,18 @@
     "statusComment": "https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669024470",
     "actionsManuallyStarted": false,
     "note": "Full-SHA lookup showed the run in progress. No waiting, polling, or rerun was performed; later head status must be queried independently."
+  },
+  "githubObservedAtR3Head": {
+    "headSha": "f38b028f96ce921c19ca5456a75b3a1fdda31294",
+    "pullRequestWorkflowRun": {
+      "runNumber": 297,
+      "runId": 49088638701,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "statusComment": "https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669167765",
+    "actionsManuallyStarted": false,
+    "note": "The workflow run was observed once at this head and was not polled, awaited, or rerun."
   }
 }
