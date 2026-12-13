@@ -426,7 +426,7 @@ func TestGameUIRejectsCompositeArgumentsToLevelFunctions(t *testing.T) {
 		})
 	}
 	uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{
-		Type: "call", Scope: "level", Function: "localComposite",
+		Type: "call", Function: "localComposite",
 		Arguments: []LogicArgument{{Parameter: "tasks", Value: json.RawMessage(`{"kind":"variable","variable":"level:levelTasks"}`)}},
 	}}}
 	if err := validateGameUI(p); err == nil {

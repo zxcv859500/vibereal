@@ -30,10 +30,9 @@ func validateGameUICompositeArguments(action LogicAction, variables map[string]L
 	}
 	var function LogicFunction
 	var ok bool
-	switch action.Scope {
-	case "project":
+	if action.Scope == "project" {
 		function, ok = projectFunctions[action.Function]
-	case "level":
+	} else if action.Scope == "" {
 		function, ok = levelFunctions[action.Function]
 	}
 	if !ok {
