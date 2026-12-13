@@ -37,7 +37,7 @@
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-ui03-rtl-html-tmp CHROMIUM_BIN=/usr/bin/chromium GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm npm run test:browser:game-ui",
-      "result": "PASS: the Go-exported standalone HTML player applied RTL for az-Arab and LTR for sd-Deva, and existing title/dialogue, portal, save-slot, and project-function action flows passed in Chromium.",
+      "result": "PASS: the Go-exported standalone HTML player applied RTL for explicit-script az-Arab and likely-script ks, LTR for explicit-script sd-Deva, and existing title/dialogue, portal, save-slot, and project-function flows passed in Chromium.",
       "log": "logs/browser-game-ui.log"
     },
     {
@@ -61,12 +61,27 @@
     "The first new unit assertion used the shared button fixture's default center alignment, so it expected start incorrectly. The test fixture was set to authored left alignment and the renderer then passed; this was a test expectation correction, not a product failure.",
     "The initial assertion output and correction are retained in logs/first-unit-assertion-failure.log.",
     "The headless Chromium test uses a Go-exported standalone HTML sample and a second DOM stage to inspect real browser computed direction/alignment after locale changes.",
-    "Browser font availability, visual glyph quality, OS IME, and native text backends were not inferred from DOM direction tests."
+    "Browser font availability, visual glyph quality, OS IME, and native text backends were not inferred from DOM direction tests.",
+    "Independent round 1 code and plan/evidence review found that accepted locales such as ks could default to RTL while the incomplete language list returned LTR. The fix uses Intl.Locale likely-script maximization when available, retains explicit-script precedence and expands the no-Intl fallback; unit and exported-HTML regressions now cover the omitted-language case."
   ],
   "github": {
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_status_checks": false,
-    "pull_request": null
+    "pull_request": {
+      "number": 255,
+      "url": "https://github.com/zxcv859500/vibereal/pull/255",
+      "state": "open"
+    },
+    "head_observations": [
+      {
+        "head_sha": "cbe1484f31782cde6df2f1ff4d69cd8d29885d2f",
+        "workflow_runs": [],
+        "combined_statuses": [],
+        "review_submissions": 0,
+        "inline_review_threads": 0,
+        "conversation_comments_before_review": 0
+      }
+    ]
   },
   "external_acceptance": [
     {
@@ -75,14 +90,26 @@
       "owner_action": "Project maintainer runs native AppKit/Win32 locale, text input, GPU and packaged-player acceptance on supported macOS and Windows hosts/devices after the existing Windows helper GUID linker issue is fixed."
     }
   ],
-  "review_rounds": [],
-  "source_snapshot_commit": "d622c66848b54ee60d92d6bf2418a7d7e232f322",
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewed_head_sha": "cbe1484f31782cde6df2f1ff4d69cd8d29885d2f",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/255#issuecomment-7670391496",
+      "plan_evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/255#issuecomment-7670392500",
+      "findings": [
+        "P2: accepted locale defaults to an RTL likely script (for example ks, azb, bqi, glk, lrc, mzn) but old hard-coded fallback returned LTR without an explicit script."
+      ],
+      "resolution_commit": "6c5945b8840381ea18cded056f26daf09f4c5e94",
+      "resolution": "Added Intl.Locale likely-script detection with a static RTL fallback, preserved explicit-script override, and added unit/Chromium regressions."
+    }
+  ],
+  "source_snapshot_commit": "6c5945b8840381ea18cded056f26daf09f4c5e94",
   "source_sha256": {
-    "web/game-ui/layout.js": "a5315a29bd93235af2d3b8ec4fb05cd7910f17c85cd1f6ad29937270185df4f6",
+    "web/game-ui/layout.js": "57f0e41b78ff4e08ae2142154d67554c0ac9628d32b2d77322c277bff9c21034",
     "web/game-ui/player.js": "fdccebd47c67d92c9b20300f124a4c17ce30e2b447f8d17687d86b0a54d8debb",
-    "tests/game-ui-layout.test.cjs": "f4b88d63d2926b3a5fd80d1380ec4bd8e01db5875f602bb9eb3d664a521e3aa1",
+    "tests/game-ui-layout.test.cjs": "e43fefc85cd37323fbeee60837197b22bfcc97b0843552fd4f3ebeaacb46fd76",
     "tests/game-ui-player.test.cjs": "82b00a113684ab4dc3be568471c02689d78a22e2a72cd2dff09c783439173b17",
-    "tests/browser-game-ui.cjs": "a9b81215799b30b0b8e559f58558d186f44f11813bff6c80c07853a0701e4993",
+    "tests/browser-game-ui.cjs": "9f5f9d7fd527ac4bfd4507ba96e456d8b8414719d9d7a910edf38f8384d47432",
     "tests/browser-game-ui-authoring.cjs": "d9b80d669989ffa3f79570953b40b4bbd458b6644c2193871addc441c26511eb",
     "web/manual.html": "94a4edea4b446ad0767664f3fed7ebbedadee17db7e412c0ba3623d3379c909c",
     "docs/GAME-UI-CONTRACT.ko.md": "0f6b008df1ee1d057cf4cee66795172f1ab6f9329c83a8d83a092fa72a05e84c",
@@ -91,17 +118,17 @@
   },
   "evidence_sha256": {
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/browser-game-ui-authoring.log": "6faea4636283c015f2ebf57c86958cc2553134d325211b372bdf0b3844ef46d5",
-    "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/browser-game-ui.log": "5c3f9a4c7abcfbeef60b9ed975814df213118db5da540ee87dbff05dc80e7ffa",
-    "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/browser-run-provenance.log": "76be4f6dfc4ad31f5907462a8bb4fea5491f7bb070c82045b5bdcaa8da56a264",
+    "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/browser-game-ui.log": "c16bcdd81f5bf2913622247f8dba53ac920df581b375ef274e95677bffd2916b",
+    "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/browser-run-provenance.log": "95a92caa45b6dc31f81cb4d82048d8f3592506ed2e55f0b61cf03815ad335811",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/chromium-version.log": "bfc2c7b1a858116fb29c798136ab51f73d6ac1e93ad21caec0f93a22a52e17ac",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/first-unit-assertion-failure.log": "58f8f5db893a4ee3a0af1584e349f9ef731d8ec3faa32e5110adf108ea8efe13",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/go-version.log": "3008ffc50874cac169bf0446997798346d244c5c1ff94af771a02191f465a4b1",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/host.log": "58176b1a7fa959535b9e1517f2d572f4c12124f4da8c80a530e16220cc04a0e4",
-    "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/node-game-ui.log": "5093c089dee3d7c4fb34a31725be04fe9526bbf9d177696715af749d7bdff81b",
+    "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/node-game-ui.log": "4ec0a8eaf1928944ad55efbaf84e8d55737d1ed0fddde90e02f7576db052454c",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/node-version.log": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/syntax-layout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/syntax-player.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/syntax-tests.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "docs/verification/ui03-html-rtl-localization-linux-20261213/logs/syntax-tests.log": "684766d6a08158200a3c5aa2baaed0890790b96dc60d3fae01b12a744cd5fd08"
   }
 }
