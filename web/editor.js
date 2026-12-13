@@ -72,11 +72,11 @@
   let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;
   let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;
   let settings = {provider: "local", model: "", endpoint: "", hasKey: false};
-  let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null;
+  let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
-  let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
+  let pending = false, playtestMode = false, planController = null, activeJobCancel = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;
   let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
   let gameUIEditor = null;
@@ -213,15 +213,15 @@
     return `${runningLabel} · ${activeLabel} ${status.active}/${status.capacity}${waiting}`;
   }
   function notice(text) {
-    $("toast").textContent = text;
-    $("toast").hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4200);
+    jobStatusNotice(text);
+    toastTimer = setTimeout(() => jobStatusNotice(""), 4200);
   }
-  function jobStatusNotice(text) {
+  function jobStatusNotice(text, onCancel = null) {
     clearTimeout(toastTimer);
     toastTimer = null;
-    $("toast").textContent = text;
+    activeJobCancel = typeof onCancel === "function" ? onCancel : null;
+    $("toast-message").textContent = text;
+    $("job-cancel").hidden = !activeJobCancel;
     $("toast").hidden = !text;
   }
   function showSave(text, error = false) {
@@ -2083,12 +2083,21 @@
     const target = modelTarget;
     modelTarget = null;
     if (!file || !target) return;
+    objImportController?.abort();
+    const controller = new AbortController();
+    objImportController = controller;
+    const updateStatus = status => {
+      if (objImportController !== controller) return;
+      if (status) jobStatusNotice(engineJobStatusText(status,"OBJ 메시를 변환하고 있습니다…"),() => controller.abort());
+      else jobStatusNotice("");
+    };
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 OBJ 파일을 선택하세요.");
       const name = [...file.name.trim()].slice(0,80).join("") || "가져온 모델";
-      const model = await runtimeJob({kind:"obj",text:await file.text(),name},undefined,status=>{
-        if (status) jobStatusNotice(engineJobStatusText(status,"OBJ 메시를 변환하고 있습니다…"));
-      });
+      jobStatusNotice("OBJ 파일을 준비하고 있습니다…",() => controller.abort());
+      const text = await file.text();
+      if (controller.signal.aborted) throw new DOMException("The operation was aborted.","AbortError");
+      const model = await runtimeJob({kind:"obj",text,name},controller.signal,updateStatus);
       // Browser single-scene files do not yet have the project-level format 19
       // envelope that protects optional per-vertex attributes from old readers.
       delete model.normals;
@@ -2100,8 +2109,17 @@
       delete object.assetId;
       apply(next,target.id);
       notice("모델 외형을 교체했습니다.");
-    } catch (error) { notice("모델을 가져올 수 없습니다. " + error.message); }
-    finally { $("model-file").value = ""; }
+    } catch (error) {
+      if (objImportController !== controller) return;
+      notice(error.name === "AbortError" ? "OBJ 가져오기를 취소했습니다." : "모델을 가져올 수 없습니다. " + error.message);
+    } finally {
+      if (objImportController === controller) {
+        objImportController = null;
+        activeJobCancel = null;
+        $("job-cancel").hidden = true;
+        $("model-file").value = "";
+      }
+    }
   }
   async function openProject(file) {
     if (!file) return;
@@ -2155,6 +2173,7 @@
       save:saveGameUIDraft
     });
     $("prompt-form").addEventListener("submit",submitPrompt);
+    $("job-cancel").addEventListener("click",() => activeJobCancel?.());
     $("prompt-mode-toggle").addEventListener("click",togglePromptMode);
     $("prompt").addEventListener("input",updatePromptState);
     $("prompt").addEventListener("keydown",(event) => {

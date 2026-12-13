@@ -14,6 +14,17 @@ async function run() {
   const browser = await chromium.launch(config);
   try {
     const page = await browser.newPage({viewport:{width:1440,height:900}});
+    let resolveJobAbort;
+    const jobAbort = new Promise(resolve => { resolveJobAbort = resolve; });
+    await page.exposeFunction('__notifyJobAbort',() => resolveJobAbort());
+    await page.addInitScript(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = (input,init={}) => {
+        if (String(input).includes('/api/runtime/job') && init.method === 'POST')
+          init.signal?.addEventListener('abort',() => window.__notifyJobAbort(),{once:true});
+        return originalFetch(input,init);
+      };
+    });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url, {waitUntil:'domcontentloaded'});
@@ -47,8 +58,8 @@ async function run() {
       ];
       const status = count === 0
         ? {phase:'queued',position:1,active:1,capacity:1,queued:1}
-        : {phase:'running',active:1,capacity:1,queued:0,...(operation === 'obj' ? {progress:objStages[Math.min(count-1,objStages.length-1)]} : {})};
-      const expectedText = operation === 'obj'
+        : {phase:'running',active:1,capacity:1,queued:0,...(operation.startsWith('obj') ? {progress:objStages[Math.min(count-1,objStages.length-1)]} : {})};
+      const expectedText = operation.startsWith('obj')
         ? ({parse:'OBJ 행 읽기',normalize:'정점 크기 정규화',mesh:'메시 삼각분할'})[status.progress?.stage]
         : '';
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(status)});
@@ -78,6 +89,11 @@ async function run() {
       const request = route.request();
       requestIDs.push(request.headers()['x-vibe-job-id'] || '');
       const input = request.postDataJSON();
+      if (operation === 'obj-cancel') {
+        await jobAbort;
+        try { await route.abort(); } catch { /* The page has already aborted the request. */ }
+        return;
+      }
       const result = input.kind === 'plan'
         ? plan(input.prompt,input.scene,input.selection)
         : {name:input.name,vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]};
@@ -94,6 +110,19 @@ async function run() {
     await page.locator('#ai-preview-dialog button[value="apply"]').click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
 
+    operation = 'obj-cancel';
+    resetProgress();
+    await page.locator('.object-row[data-id="crystal-1"]').click();
+    await page.getByRole('button',{name:'모델 가져오기'}).click();
+    await page.locator('#model-file').setInputFiles({name:'cancel.obj',mimeType:'text/plain',buffer:Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3')});
+    await runningShown;
+    await page.locator('#job-cancel').waitFor({state:'visible'});
+    await page.locator('#job-cancel').click();
+    await jobAbort;
+    await page.waitForFunction(() => document.querySelector('#toast-message').textContent.includes('OBJ 가져오기를 취소했습니다.'));
+    await page.locator('#job-cancel').waitFor({state:'hidden'});
+    assert.match(requestIDs[1], /^[A-Za-z0-9_-]{1,64}$/);
+
     operation = 'obj';
     resetProgress();
     await page.locator('.object-row[data-id="crystal-1"]').click();
@@ -101,8 +130,8 @@ async function run() {
     await page.locator('#model-file').setInputFiles({name:'progress.obj',mimeType:'text/plain',buffer:Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3')});
     await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('모델 외형을 교체했습니다.'));
     assert.match(await page.locator('#toast').textContent(), /모델 외형을 교체했습니다/);
-    assert((statusCounts.get(requestIDs[1])||0)>=3,'OBJ import reports multiple worker stages before returning the mesh');
-    assert.match(requestIDs[1], /^[A-Za-z0-9_-]{1,64}$/);
+    assert((statusCounts.get(requestIDs[2])||0)>=3,'OBJ import reports multiple worker stages before returning the mesh');
+    assert.match(requestIDs[2], /^[A-Za-z0-9_-]{1,64}$/);
     await page.route('**/api/settings', async route => {
       if (route.request().method() !== 'PUT') return route.fallback();
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
@@ -130,7 +159,7 @@ async function run() {
     await page.locator('#ai-preview-dialog').waitFor({state:'visible'});
     assert.match(await page.locator('#chat-log .message.assistant').last().innerText(), /장면 변경안을 검토하고 있습니다/);
     assert.doesNotMatch(await page.locator('#chat-log .message.assistant').last().innerText(), /AI 제공자에게 변경안을 요청하고 있습니다/);
-    assert.match(requestIDs[2], /^[A-Za-z0-9_-]{1,64}$/);
+    assert.match(requestIDs[3], /^[A-Za-z0-9_-]{1,64}$/);
     await page.locator('#ai-preview-dialog button[value="apply"]').click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
 
@@ -168,9 +197,9 @@ async function run() {
     assert.match(download.suggestedFilename(), /\.html$/);
     await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.'));
 
-    assert(statusCounts.size === 4 && [...statusCounts.values()].every(count => count >= 2), 'local and remote plans, OBJ import, and HTML export each reported queued/running status');
+    assert(statusCounts.size === 5 && [...statusCounts.values()].every(count => count >= 2), 'local and remote plans, canceled and successful OBJ imports, and HTML export each reported queued/running status');
     assert.deepEqual(errors, []);
-    console.log('PASS local and remote AI plans plus OBJ import report queued/running; HTML export keeps status through a delayed response body and downloads HTML');
+    console.log('PASS canceled OBJ import aborts its request, retry succeeds, local and remote AI plans report queued/running, and HTML export keeps status through delayed body download');
   } finally {
     await browser.close();
   }
