@@ -80,5 +80,31 @@
     "logs/go-html-race.log": "fc27a91ac832033e9334956c859102bb6a7a247ac0000750dca522c72c4fd65d",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/source.sha": "aa53f868cdac7b4daba09303d23102d1973d74e29820ebbfda1a0d14de2e582d"
+  },
+  "pullRequest": {
+    "number": 266,
+    "url": "https://github.com/zxcv859500/vibereal/pull/266",
+    "mergedAt": "2026-12-13T18:57:16Z",
+    "reviewedHeadSha": "e11138ed1dde9b7f698095a37a30372840843908",
+    "squashMergeSha": "d2d3d171946cb20aee3b38bc106b4b40ea53f74d",
+    "reviews": {
+      "codeR1": "https://github.com/zxcv859500/vibereal/pull/266#issuecomment-7678174663",
+      "evidenceR1": "https://github.com/zxcv859500/vibereal/pull/266#issuecomment-7678173476",
+      "codeR2": "https://github.com/zxcv859500/vibereal/pull/266#issuecomment-7678274266",
+      "evidenceR2": "https://github.com/zxcv859500/vibereal/pull/266#issuecomment-7678275341"
+    },
+    "mergeTimeWorkflowSnapshot": {
+      "runNumber": 319,
+      "runId": 49149782168,
+      "headSha": "e11138ed1dde9b7f698095a37a30372840843908",
+      "status": "pending",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "postMergeRunReadback": "HTTP 503 from GitHub connector; final workflow state could not be confirmed",
+      "actionsManuallyStartedOrRetried": false
+    },
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "localAndRemoteFeatureBranchDeleted": true
   }
 }
