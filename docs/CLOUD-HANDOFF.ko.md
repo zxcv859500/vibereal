@@ -153,6 +153,10 @@ UI 등록은 모든 대상 검증 후 한 번만 확정한다. 출처/본문이 
 
 다음 연결은 UI dispatch의 작성 screen/node 식별자 전달, 동적 생성 세대/삭제 참조와 호출·작업 상태, 확정 틱의 전체 checkpoint 및 새 VM 후보 복원이다. 작성 출처 표만으로 전체 저장/이어 하기를 완료 처리하지 않는다. 기존103개 상태와 GUI/GPU·지원 기기·공식 배포 인수는 유지한다.
 
+### 후속 구현 · RUN-02 child response payload cap PR #265
+
+Cloud Linux에서 editor와 packaged player 프로세스별 child engine 실행 수를 4→2로 낮춰 엔진 응답 한도 32 MiB×2의 64 MiB payload ceiling을 적용했다. 리뷰 head `51c5346305250924a0c48717983bb1c7476bd8f7`, squash merge `aa173ab1fcf75000a55fa7649a694711ce71b710`; 독립 code/evidence R1 무발견. 표적 Studio Go normal/race·vet·diff 통과 ([증거](verification/run02-job-result-buffer-cap-linux-20261213/summary.json)). Exact-head Actions run #317은 merge 시 `in_progress`, combined status context 0이며 수동 실행하지 않았다. 이것은 response payload 길이 상한이며 allocator/RSS·decoded result object·전체 HTML memory를 제한하지 않는다. local·remote branch를 정리했다. 다음은 HTML 결과 memory lifetime과 concurrent export budget이다.
+
 ## 직전 Cloud 작업 상태 · 2026-12-02
 
 개발 원본은 `/workspace/vibereal/build/workspaces/game-ui`이고 최신 main `3ed447d`를 반영했다. 사용자 Mac 사본·파일·캐시 없이 Cloud에서 의존성을 확인하고, 최초 테스트 실패를 재현·수정한 뒤 콘텐츠 지문 v1 기반을 구현했다. 현재 제품 변경 commit은 `60c3863`이며 [최종 같은 소스 QA 실행](https://github.com/zxcv859500/vibereal/actions/runs/46801037430)의 네 작업이 모두 성공했다. Linux 일반/race 각각 통과2,184·실패0·건너뜀4, gameplayer 통과2,175·실패0·건너뜀8이며 vet·Node376개·Python68개도 통과했다. 데이터 경쟁·패키지 timeout은 없었다. [최종 실행·원로그·해시](verification/cloud-native-20261202/final-run.json)를 보존한다. Mac33개와 실제 CLI34건·출시 설정8건·스트림3건·UI13 거절3건, Windows x64 세이브172개·호스트3개 검사군·CLI33건·스트림3건이 통과했다. Windows ARM64는 컴파일·정적 검증 범위다.

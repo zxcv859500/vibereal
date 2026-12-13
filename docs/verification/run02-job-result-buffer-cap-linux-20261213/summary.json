@@ -78,5 +78,34 @@
     "logs/go-jobs-race.log": "4b551496efe1e1b161b9dc281090238a366a864902f0654187e1a40b961f9c93",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/source.sha": "c24f83f631ff853f14c187fc36e193f74d9b707f9cf224e12e4c3b9d76fc414e"
+  },
+  "postMergeCloseout": {
+    "mergedAt": "2026-12-13T18:19:50Z",
+    "reviewedHead": "51c5346305250924a0c48717983bb1c7476bd8f7",
+    "mergeCommit": "aa173ab1fcf75000a55fa7649a694711ce71b710",
+    "reviewComments": {
+      "codeR1": "https://github.com/zxcv859500/vibereal/pull/265#issuecomment-7677679066",
+      "planEvidenceR1": "https://github.com/zxcv859500/vibereal/pull/265#issuecomment-7677680102"
+    },
+    "workflowSnapshot": {
+      "runNumber": 317,
+      "runId": 49145913859,
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "observedAt": "2026-12-13T18:19:50Z",
+      "manualRunOrRerun": false,
+      "snapshotMeaning": "Read-only merge-time observation; in_progress is not product PASS evidence."
+    },
+    "branchCleanup": {
+      "local": "deleted",
+      "remote": "deleted"
+    },
+    "sourceManifestNote": "logs/source.sha records the six-file source snapshot reviewed at the PR head. Post-merge closeout entries were appended to the progress documents; the reviewed-head manifest was not rewritten.",
+    "postMergeDocumentSha256": {
+      "docs/REMAINING-WORK.ko.md": "4137075547df15aa5b1de51b7335c9841e7271e041e92eef670cba0d834ef32e",
+      "docs/ROADMAP.ko.md": "7b59175d44799d631c25a555d5568f8d4912ed1a088f8944a28497699d8dea6c",
+      "docs/CLOUD-HANDOFF.ko.md": "239ff480a7868ffdc16fa03f612d74e35e5370cb6f35740c7ee03708b99c0973"
+    }
   }
 }
