@@ -62,7 +62,7 @@
     "GPU/device/package/signing and provider credential/service acceptance remain external platform or credential work.",
     "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
   ],
-  "reviewStatus": "Code R1 had no findings. Evidence R1 P3 was corrected by marking 20:43Z entries as pre-PR snapshots and adding the exact PR/workflow snapshot. Code/evidence R2 re-review pending at the updated docs head.",
+  "reviewStatus": "Code R2 has no actionable findings. Evidence R2 found two P3 items: update the RUN-02 roadmap row from pre-PR to current PR #270/R2 state, and archive exact-head Actions run #328; both fixes are being applied for R3 review.",
   "pullRequest": {
     "number": 270,
     "url": "https://github.com/zxcv859500/vibereal/pull/270",
@@ -77,7 +77,9 @@
     "evidenceR1Comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680108852",
     "headAfterR1Fix": "9886cdc27576c5f26a958ebd17d4675fb5afbf90",
     "updatedAtAfterR1Fix": "2026-12-13T20:51:26Z",
-    "conversationCommentsAfterR1": 2
+    "conversationCommentsAfterR1": 2,
+    "headAtR2Review": "f3989c0bf361188b598f75305f69373ae4111f2a",
+    "conversationCommentsAtR2Review": 6
   },
   "logSha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -89,7 +91,9 @@
     "logs/workflow-run-326-snapshot.json": "06859a95a33337c50b758a9380d0af12957e7bf9b9e012980993ab5bb7924f08",
     "logs/pr270-r1-current-source.sha": "7786d3955fb2b2d18b77c4e944e16f7d5471d80874bc3081784b474424659ffc",
     "logs/workflow-run-327-summary.json": "c36a71a4ad242afcbd4989b5cdd1c60a90825b2708e4442ef90e19f79ec0a181",
-    "logs/pr270-r2-current-source.sha": "5eaf1babaf3b895669efe6c6a8f86acacad3319717bd76ad180961a8ed8937b9"
+    "logs/pr270-r2-current-source.sha": "5eaf1babaf3b895669efe6c6a8f86acacad3319717bd76ad180961a8ed8937b9",
+    "logs/workflow-run-328-summary.json": "98fd1f087fcac25498a288fe462c4ae6399db19555db1edfdcb6f311aeaa6562",
+    "logs/pr270-r3-current-source.sha": "7da3b81cc053fd8d3d8694b9f0bb2490389a6eb2ec2beb2b592a855d153d3632"
   },
   "sourceSha256Manifest": "logs/source.sha",
   "sourceSha256ManifestDigest": "9e824e5b97f304aed3f2ef0237b1b579eccebf01f395ccdea5b98b17bae9bf99",
@@ -112,6 +116,19 @@
       "head": "9886cdc27576c5f26a958ebd17d4675fb5afbf90",
       "finding": "P3 corrected in docs; code/evidence R2 re-review pending.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680108852"
+    },
+    {
+      "round": "code R2",
+      "head": "f3989c0bf361188b598f75305f69373ae4111f2a",
+      "finding": "No actionable code findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680211743"
+    },
+    {
+      "round": "evidence R2",
+      "head": "f3989c0bf361188b598f75305f69373ae4111f2a",
+      "finding": "P3: current roadmap row still showed pre-PR state; exact-head Actions #328 was absent from summary.",
+      "resolution": "Update the roadmap status to open PR #270/R2 and archive exact run #328 job/guard results.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680214447"
     }
   ],
   "workflowSnapshots": [
@@ -157,10 +174,54 @@
       ],
       "actionsManuallyStartedOrRetried": false,
       "interpretation": "The documentation-only guard passed. Product Mac/Linux/Windows jobs were skipped; this is not product CI success."
+    },
+    {
+      "capturedAt": "2026-12-13T20:53:17Z",
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/49162434700",
+      "runNumber": 328,
+      "runId": 49162434700,
+      "headSha": "f3989c0bf361188b598f75305f69373ae4111f2a",
+      "status": "completed",
+      "conclusion": "success",
+      "combinedStatusContexts": 0,
+      "jobs": [
+        {
+          "id": 151234220120,
+          "name": "Check whether this push changes native QA inputs",
+          "conclusion": "success",
+          "successfulSteps": [
+            "Verify documentation-only change guard",
+            "Compare exact pushed commits"
+          ],
+          "guardOutput": {
+            "run_native": false,
+            "reason": "verified documentation-only synchronize",
+            "before": "9886cdc27576c5f26a958ebd17d4675fb5afbf90",
+            "head": "f3989c0bf361188b598f75305f69373ae4111f2a"
+          }
+        },
+        {
+          "id": 151234319080,
+          "name": "Build current native package and verify Mac CPU paths",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 151234319318,
+          "name": "Linux full regression against the same native package",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 151234319699,
+          "name": "Actual Windows x64 host and savegame checks",
+          "conclusion": "skipped"
+        }
+      ],
+      "actionsManuallyStartedOrRetried": false,
+      "interpretation": "Only the documentation-only guard passed; product CI jobs were skipped."
     }
   ],
-  "latestHeadSourceSha256Manifest": "logs/pr270-r2-current-source.sha",
-  "latestHeadSourceSha256ManifestDigest": "5eaf1babaf3b895669efe6c6a8f86acacad3319717bd76ad180961a8ed8937b9",
+  "latestHeadSourceSha256Manifest": "logs/pr270-r3-current-source.sha",
+  "latestHeadSourceSha256ManifestDigest": "7da3b81cc053fd8d3d8694b9f0bb2490389a6eb2ec2beb2b592a855d153d3632",
   "r1Resolution": {
     "finding": "P3 stale pre-PR status phrases after PR creation",
     "resolution": "All 20:43Z status entries are explicitly labeled pre-PR; separate PR/workflow snapshot states PR #270 open and R1 status.",
