@@ -402,11 +402,15 @@ func (a *studio) jobRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *studio) admitHTTPJob(w http.ResponseWriter, r *http.Request) (context.Context, func(), func(), bool) {
+	return a.admitHTTPJobWithPayloadLimit(w, r, int64(maxHTTPJobPayloadBytes))
+}
+
+func (a *studio) admitHTTPJobWithPayloadLimit(w http.ResponseWriter, r *http.Request, maxPayloadBytes int64) (context.Context, func(), func(), bool) {
 	if m, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); m != "application/json" {
 		failure(w, 415, errors.New("JSON 요청이 필요합니다."))
 		return nil, nil, nil, false
 	}
-	if r.ContentLength > maxHTTPJobPayloadBytes {
+	if r.ContentLength > maxPayloadBytes {
 		failure(w, 400, errors.New("작업의 크기나 종류를 확인하세요."))
 		return nil, nil, nil, false
 	}
@@ -415,7 +419,7 @@ func (a *studio) admitHTTPJob(w http.ResponseWriter, r *http.Request) (context.C
 		failure(w, 400, errors.New("작업 ID 형식을 확인하세요."))
 		return nil, nil, nil, false
 	}
-	budget := enginewire.MaxJobRequestBytes
+	budget := int(maxPayloadBytes) + 256
 	if r.ContentLength >= 0 {
 		budget = int(r.ContentLength) + 256
 	}

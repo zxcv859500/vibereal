@@ -47,8 +47,10 @@ async function run() {
           ? document.querySelector('#chat-log .message.assistant:last-child .message-body')
           : document.querySelector('#toast');
         const text = target?.textContent || '';
-        if (phase === 'queued') return kind === 'remote-plan' ? text.includes('AI 작업 대기 중') : text.includes('엔진 작업 대기 중');
+        if (phase === 'queued') return kind === 'remote-plan' ? text.includes('AI 작업 대기 중')
+          : kind === 'export' ? text.includes('내보내기 작업 대기 중') : text.includes('엔진 작업 대기 중');
         if (kind === 'remote-plan') return text.includes('AI 제공자에게 변경안을 요청하고 있습니다');
+        if (kind === 'export') return text.includes('게임 HTML을 준비하고 있습니다');
         return kind === 'plan' ? text.includes('엔진 실행 1/1') : /OBJ 메시를 변환하고 있습니다.*엔진 실행 1\/1/.test(text);
       },{kind:operation,phase:status.phase});
       if (status.phase === 'queued') {
@@ -116,9 +118,23 @@ async function run() {
     await page.locator('#ai-preview-dialog button[value="apply"]').click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
 
-    assert(statusCounts.size === 3 && [...statusCounts.values()].every(count => count >= 2), 'local plan, remote plan, and OBJ import each reported queued and running status');
+    operation = 'export';
+    resetProgress();
+    await page.route('**/api/export', async route => {
+      requestIDs.push(route.request().headers()['x-vibe-job-id'] || '');
+      await Promise.all([queuedShown, runningShown]);
+      await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:'<!doctype html><title>fixture game</title>'});
+    });
+    const downloadEvent = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const download = await downloadEvent;
+    assert.match(download.suggestedFilename(), /\.html$/);
+    await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.'));
+    assert.match(requestIDs[3], /^[A-Za-z0-9_-]{1,64}$/);
+
+    assert(statusCounts.size === 4 && [...statusCounts.values()].every(count => count >= 2), 'local and remote plans, OBJ import, and HTML export each reported queued/running status');
     assert.deepEqual(errors, []);
-    console.log('PASS local and remote AI plans plus OBJ import report queued/running phases; completed plans switch to review status');
+    console.log('PASS local and remote AI plans, OBJ import, and HTML export report queued/running phases; plans switch to review status and export downloads HTML');
   } finally {
     await browser.close();
   }

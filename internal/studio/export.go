@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"io/fs"
+	"net/http"
 	"sort"
 	"strings"
 
@@ -16,6 +17,39 @@ type htmlRuntimeLevel struct {
 	Behavior   json.RawMessage    `json:"behavior"`
 	Prototypes []runtimePrototype `json:"prototypes"`
 	AssetIDs   []string           `json:"assetIds"`
+}
+
+func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
+	ctx, done, release, ok := a.admitHTTPJobWithPayloadLimit(w, r, maxGameFileBytes)
+	if !ok {
+		return
+	}
+	defer done()
+	defer release()
+
+	var raw json.RawMessage
+	if !readSizedBody(w, r, &raw, maxGameFileBytes) {
+		return
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	p, err := parseProject(raw)
+	if err != nil {
+		failure(w, http.StatusBadRequest, err)
+		return
+	}
+	game, err := a.exportGame(p)
+	if err != nil {
+		failure(w, http.StatusInternalServerError, errors.New("게임 리소스를 읽지 못했습니다."))
+		return
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="game.html"`)
+	_, _ = w.Write([]byte(game))
 }
 
 func (a *studio) exportGame(p GameProject) (string, error) {

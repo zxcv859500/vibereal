@@ -146,7 +146,7 @@
     }
     return json;
   };
-  async function runtimeJob(body, signal, onStatus, endpoint = "/api/runtime/job") {
+  async function trackedJobRequest(endpoint, body, signal, onStatus, failureMessage = "프로그램 서버에 연결할 수 없습니다.") {
     const id = crypto.randomUUID?.() || `job_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
     let stopped = false, timer = null, polling = false, lastStatus = "";
     const poll = async () => {
@@ -169,15 +169,33 @@
         if (!stopped) timer = setTimeout(poll, 300);
       }
     };
-    const operation = backend(endpoint, "POST", body, signal, {"X-Vibe-Job-ID": id});
+    const operation = fetch(endpoint, {
+      method: "POST",
+      cache: "no-store",
+      signal,
+      headers: {"Content-Type": "application/json", "X-Vibe-Job-ID": id},
+      body: JSON.stringify(body),
+    });
     void poll();
     try {
-      return await operation;
+      const response = await operation;
+      if (!response.ok) {
+        const json = await response.json().catch(() => ({}));
+        const error = new Error(json.error || failureMessage);
+        error.status = response.status;
+        error.usage = json.usage;
+        throw error;
+      }
+      return response;
     } finally {
       stopped = true;
       clearTimeout(timer);
       onStatus?.(null);
     }
+  }
+  async function runtimeJob(body, signal, onStatus, endpoint = "/api/runtime/job") {
+    const response = await trackedJobRequest(endpoint, body, signal, onStatus);
+    return response.json();
   }
   function engineJobStatusText(status, operation) {
     return queuedWorkStatusText(status, "엔진 작업 대기 중", operation, "엔진 실행");
@@ -301,8 +319,13 @@
     const button = $("export");
     button.disabled = true;
     try {
-      const response = await fetch("/api/export", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(currentProjectDocument())});
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "게임 내보내기에 실패했습니다.");
+      const response = await trackedJobRequest("/api/export", currentProjectDocument(), undefined, status => {
+        if (!status) {
+          jobStatusNotice("");
+          return;
+        }
+        jobStatusNotice(queuedWorkStatusText(status,"내보내기 작업 대기 중","게임 HTML을 준비하고 있습니다…","내보내기"));
+      }, "게임 내보내기에 실패했습니다.");
       download(await response.blob(), fileName() + ".html");
       notice("내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.");
     } catch (error) { notice(error.message); }

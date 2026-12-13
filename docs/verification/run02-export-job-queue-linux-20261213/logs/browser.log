@@ -1,0 +1,5 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser:runtime-jobs
+> node tests/browser-runtime-job-progress.cjs
+
+PASS local and remote AI plans, OBJ import, and HTML export report queued/running phases; plans switch to review status and export downloads HTML
