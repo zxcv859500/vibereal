@@ -4,14 +4,15 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/ui02-browser-project-function-composite-variable-arguments-20261213",
   "base_sha": "be43b3be17af5e33b8402c8fd344fea3730f8d31",
-  "implementation_commit": "d8028aac53550b4c5b59e4d7cd91a87f3380051a",
+  "implementation_commit": "74d51b957867e9a28a65c2f73e0c298e566d7e7e",
   "scope": {
     "included": [
       "Offer project functions with array, map, or record parameters only when an applicable variable with an identical descriptor exists.",
       "Allow game variables on all-level screens and allow level variables only when every explicitly selected screen level declares the same ID and descriptor.",
       "Initialize and edit only direct variable-reference arguments; reject literals, expressions, scope mismatches, and descriptor mismatches.",
       "Keep composite arguments intact through the existing Game UI v7 validation path in runtime simulation and compiled UI validation.",
-      "Validate Go project action input and cover exported HTML runtime execution with an array argument."
+      "Validate Go project action input and cover exported HTML runtime execution with an array argument.",
+      "Reject unsupported array/map/record arguments to level-local functions at the Go Game UI save boundary."
     ],
     "excluded": [
       "Composite literal or operator-expression arguments and UI event values.",
@@ -33,7 +34,7 @@
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^(TestGameUI|TestWriteGameUISampleHTMLForBrowser)' -count=1",
-      "result": "PASS: targeted Game UI Studio validation tests. The HTML-export test skips in this direct invocation without VIBEREAL_BROWSER_HTML_OUT; the exported HTML browser test below invokes that Go fixture with the output environment set."
+      "result": "PASS: targeted Game UI Studio validation tests, including TestGameUIRejectsCompositeArgumentsToLevelFunctions. The HTML-export test skips in this direct invocation without VIBEREAL_BROWSER_HTML_OUT; the exported HTML browser test below invokes that Go fixture with the output environment set."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
@@ -62,7 +63,8 @@
   ],
   "verification_notes": [
     "A repeated Browser Studio run against previously used test data returned HTTP 409 during fixture setup because the project revision had changed. Fresh app data r3 and r4 passed; the final recorded authoring log uses r4.",
-    "These are local Cloud Linux results, not GitHub status checks. No GitHub Actions workflow was manually started, rerun, or cancelled."
+    "These are local Cloud Linux results, not GitHub status checks. No GitHub Actions workflow was manually started, rerun, or cancelled.",
+    "Code review R1 found that a level-local function with composite parameters could pass Go save validation but fail later in Browser/HTML validation. The Go UI boundary now rejects composite arguments to level-local functions, and TestGameUIRejectsCompositeArgumentsToLevelFunctions covers the save-time rejection; targeted Go, Node, Browser Studio, exported HTML, and vet checks passed again."
   ],
   "platform_limitations": [
     "macOS/Windows native action forms, native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
@@ -71,8 +73,8 @@
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "f39a660edc464c85283d7f8e14aca8a0b440b30c41ae3a4a836c06d5ff43841d",
     "internal/studio/export_release_html_test.go": "16756393db7efdf3b2c6db881e978312a0b214890f3e0e99b64e73de740cace5",
-    "internal/studio/game_ui_actions.go": "2894bf32dbb79eccb3034986878c6557410792a5faeeb431d63c45e8e0ee09ce",
-    "internal/studio/game_ui_actions_test.go": "30674cd18b018edd4e33ac8838e18526208396d11bc7722f6c519e0220b9560d",
+    "internal/studio/game_ui_actions.go": "4ca1c8373214099eb0787c84f77275c64ca1029b1ef7ae499c797b93de6c0a09",
+    "internal/studio/game_ui_actions_test.go": "56d34e9a33dbef86e610e078b9d8c78f6e66d3e2a8d738f61525e55ae0889b42",
     "tests/browser-game-ui-authoring.cjs": "306ea4d1aec599c4f51ca508c6c23aa1dd1b7bb682aa6ee996a43c828b25d8f1",
     "tests/browser-game-ui.cjs": "a4721c114012bc987c195753311551e5eb4fb1029e292809eb884a98662a35ae",
     "tests/game-ui-execution-context.test.cjs": "46e4cfe987e7eb25cedafa1cecd96a418fa4923a13d4e13f5336ee3b0e6e22cd",
@@ -92,18 +94,16 @@
       "merged": false,
       "state_final": "open",
       "mergeable_at_observation": true,
-      "current_reviewed_head_sha": null,
-      "current_head_sha": "cd5ecfa4b70e199c2718ea85f5e2ad4e7bbe3792"
+      "current_reviewed_head_sha": null
     },
-    "workflow_snapshot_head_sha": "cd5ecfa4b70e199c2718ea85f5e2ad4e7bbe3792",
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false,
     "workflow_runs": [
       {
-        "id": 49066520613,
-        "run_number": 281,
+        "id": 49066662446,
+        "run_number": 282,
         "name": "Cloud native QA",
-        "head_sha": "cd5ecfa4b70e199c2718ea85f5e2ad4e7bbe3792",
+        "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
         "status_at_observation": "pending",
         "conclusion": null
       }
@@ -152,9 +152,49 @@
         "review_submissions": [],
         "inline_review_threads": [],
         "conversation_comments": []
+      },
+      {
+        "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+        "workflow_runs": [
+          {
+            "id": 49066662446,
+            "run_number": 282,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combined_status": {
+          "state": "pending",
+          "total_count": 0,
+          "statuses": []
+        },
+        "review_submissions": [],
+        "inline_review_threads": [],
+        "conversation_comments": []
       }
     ],
-    "review_rounds": [],
-    "conversation_comments": []
-  }
+    "review_rounds": [
+      {
+        "round": "plan/evidence R1",
+        "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+        "result": "P3: summary labeled cd5ecfa4 as current and omitted run #282; clarify historical snapshot cutoff and record exact-head observation.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665945215",
+        "resolution": "Snapshot is explicitly bounded at head 867982be6ada3015305906aaed4200cc9ce7e8e6 and records run #282, zero combined status contexts, and empty reviews/threads at the cutoff."
+      },
+      {
+        "round": "code R1",
+        "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+        "result": "P2: Go UI validation skipped local level functions, allowing a composite local call to save even though Browser/HTML validation rejects it.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665955651",
+        "resolution": "Fixed in implementation commit 74d51b957867e9a28a65c2f73e0c298e566d7e7e: validate local function signatures and reject composite level-local calls before save; added regression test and reran targeted Go, Node, vet, Chromium authoring, and exported HTML checks."
+      }
+    ],
+    "conversation_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665945215",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665955651"
+    ],
+    "workflow_snapshot_cutoff_head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+    "workflow_snapshot_note": "The recorded workflow/status/review snapshot is historical and stops at workflow snapshot cutoff head 867982be6ada3015305906aaed4200cc9ce7e8e6. At that exact head, Cloud native QA run #282 was pending, combined status had zero contexts, and no reviews, inline threads, or Conversation comments existed before review R1. Later review rounds are recorded in this file and separate PR Conversation comments."
+  },
+  "initial_implementation_commit": "d8028aac53550b4c5b59e4d7cd91a87f3380051a"
 }
