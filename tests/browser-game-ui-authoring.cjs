@@ -30,6 +30,7 @@ async function main(){
     assert.match(manual,/AI는 동적 맵·레코드의 직접 composite literal을 생성하지 않습니다/,'the manual should state the same AI literal limitation');
     assert.match(manual,/다른 collection 연산은 이 AI 경로에서 지원하지 않습니다/,'the manual should state the same unsupported AI operations');
     assert.match(manual,/범위·타입이 맞지 않으면 AI 요청을 거절/,'the manual should explain when the AI rejects an invalid request');
+    assert.match(manual,/선택 언어와 명시 script에 맞춰 Text·Button의 쓰기 방향/,'the manual should explain locale-aware HTML text direction');
     await page.locator('#help-dialog [data-close]').click();
     await page.waitForFunction(()=>!document.querySelector('#help-dialog')?.open);
     assert.equal(await page.evaluate(()=>document.activeElement?.id),'prompt-help','closing contextual help should return focus to its shortcut');
@@ -722,10 +723,17 @@ async function main(){
     await enterTranslation;
     await page.locator('#game-ui-preview-locale').selectOption('en');
     assert.equal((await page.locator('#game-ui-preview [data-ui-node="title_text"]').textContent()).trim(),'A new adventure','the authored preview resolves the selected translation from source UI');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'번역 언어'}).locator('select').selectOption('ar');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'정렬'}).locator('select').selectOption('left');
+    const arabicTranslation=page.locator('#game-ui-node-fields label').filter({hasText:'번역 문구'}).locator('textarea');
+    await arabicTranslation.fill('مرحبا بالمغامرين');await arabicTranslation.dispatchEvent('change');
+    await page.locator('#game-ui-preview-locale').selectOption('ar');
+    const rtlPreview=await page.locator('#game-ui-preview [data-ui-node="title_text"]').evaluate(element=>({lang:element.lang,dir:element.dir,direction:getComputedStyle(element).direction,textAlign:getComputedStyle(element).textAlign,text:element.textContent.trim()}));
+    assert.deepEqual(rtlPreview,{lang:'ar',dir:'rtl',direction:'rtl',textAlign:'start',text:'مرحبا بالمغامرين'},'the authoring preview applies Arabic direction metadata and logical alignment when the locale changes');
     await page.locator('#game-ui-apply').click();
     await page.waitForFunction(async()=>{
       const project=await(await fetch('/api/project')).json(),node=project.game.ui?.screens.find(item=>item.id==='title')?.nodes.find(item=>item.id==='title_text');
-      return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.translations?.en==='A new adventure';
+      return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.align==='left'&&node?.translations?.en==='A new adventure'&&node?.translations?.ar==='مرحبا بالمغامرين';
     },null,{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
     process.stdout.write('PASS: contextual Game UI AI help navigation and Browser Studio authoring, undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, composite array/map/record literals, variables and nested descriptor-matched get results including the maximum descriptor-depth literal-key path, literal-only functions without matching variables, nested typed expressions with scoped actor-property reads, capability-filtered actor arguments, invalid-scope preservation, and UI6 translation preview.\n');
