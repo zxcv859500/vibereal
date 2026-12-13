@@ -1,7 +1,6 @@
 package studioapp
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"os"
 	"sort"
 	"strings"
 
@@ -22,7 +22,17 @@ type htmlRuntimeLevel struct {
 	AssetIDs   []string           `json:"assetIds"`
 }
 
+const maxHTMLExportBytes = 256 << 20
+
+var (
+	errHTMLExportTooLarge = errors.New("생성된 HTML 게임이 256 MiB 한도를 초과했습니다. 프로젝트 에셋을 줄여 다시 시도하세요.")
+)
+
 func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
+	a.exportRouteWithOutputLimit(w, r, maxHTMLExportBytes)
+}
+
+func (a *studio) exportRouteWithOutputLimit(w http.ResponseWriter, r *http.Request, outputLimit int64) {
 	ctx, done, release, ok := a.admitHTTPJobWithPayloadLimit(w, r, maxGameFileBytes)
 	if !ok {
 		return
@@ -38,6 +48,7 @@ func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := parseProject(raw)
+	raw = nil
 	if ctx.Err() != nil {
 		return
 	}
@@ -45,9 +56,24 @@ func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
 		failure(w, http.StatusBadRequest, err)
 		return
 	}
-	game, err := a.exportGameContext(ctx, p)
+	temporary, err := os.CreateTemp("", "vibereal-html-export-*.html")
+	if err != nil {
+		failure(w, http.StatusInternalServerError, errors.New("임시 HTML 내보내기 파일을 만들지 못했습니다."))
+		return
+	}
+	temporaryPath := temporary.Name()
+	defer func() {
+		_ = temporary.Close()
+		_ = os.Remove(temporaryPath)
+	}()
+	limited := htmlExportLimitWriter{dst: temporary, remaining: outputLimit}
+	err = a.exportGameToContext(ctx, p, &limited)
 	if err != nil {
 		if ctx.Err() != nil {
+			return
+		}
+		if errors.Is(err, errHTMLExportTooLarge) {
+			failure(w, http.StatusRequestEntityTooLarge, errHTMLExportTooLarge)
 			return
 		}
 		failure(w, http.StatusInternalServerError, errors.New("게임 리소스를 읽지 못했습니다."))
@@ -56,9 +82,49 @@ func (a *studio) exportRoute(w http.ResponseWriter, r *http.Request) {
 	if ctx.Err() != nil {
 		return
 	}
+	if _, err := temporary.Seek(0, io.SeekStart); err != nil {
+		failure(w, http.StatusInternalServerError, errors.New("임시 HTML 내보내기 파일을 읽지 못했습니다."))
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="game.html"`)
-	_, _ = (htmlExportContextWriter{ctx: ctx, dst: w}).WriteString(game)
+	_ = writeHTMLExportFile(ctx, w, temporary)
+}
+
+func writeHTMLExportFile(ctx context.Context, dst io.Writer, src io.Reader) error {
+	writer := htmlExportContextWriter{ctx: ctx, dst: dst}
+	buffer := make([]byte, htmlExportWriteChunkBytes)
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		count, err := src.Read(buffer)
+		if count > 0 {
+			if _, writeErr := writer.Write(buffer[:count]); writeErr != nil {
+				return writeErr
+			}
+		}
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+type htmlExportLimitWriter struct {
+	dst       io.Writer
+	remaining int64
+}
+
+func (w *htmlExportLimitWriter) Write(data []byte) (int, error) {
+	if int64(len(data)) > w.remaining {
+		return 0, errHTMLExportTooLarge
+	}
+	written, err := w.dst.Write(data)
+	w.remaining -= int64(written)
+	return written, err
 }
 
 func (a *studio) exportGame(p GameProject) (string, error) {
@@ -66,32 +132,40 @@ func (a *studio) exportGame(p GameProject) (string, error) {
 }
 
 func (a *studio) exportGameContext(ctx context.Context, p GameProject) (string, error) {
-	if err := ctx.Err(); err != nil {
+	var output strings.Builder
+	if err := a.exportGameToContext(ctx, p, &output); err != nil {
 		return "", err
+	}
+	return output.String(), nil
+}
+
+func (a *studio) exportGameToContext(ctx context.Context, p GameProject, dst io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if err := p.checkHTMLGameRuntime(); err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	if err := p.checkHTMLSavegameRuntime(); err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	if p.Version >= 3 || !gamerelease.IsDefault(p.Release) {
-		return a.gameProjectHTMLContext(ctx, p)
+		return a.gameProjectHTMLToContext(ctx, p, dst)
 	}
 	scene, err := p.view(p.ActiveLevelID)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
-	return a.gameHTMLContext(ctx, scene)
+	return a.gameHTMLToContext(ctx, scene, dst)
 }
 
 func (a *studio) gameHTML(s Scene) (string, error) {
@@ -99,17 +173,25 @@ func (a *studio) gameHTML(s Scene) (string, error) {
 }
 
 func (a *studio) gameHTMLContext(ctx context.Context, s Scene) (string, error) {
-	if err := ctx.Err(); err != nil {
+	var output strings.Builder
+	if err := a.gameHTMLToContext(ctx, s, &output); err != nil {
 		return "", err
 	}
+	return output.String(), nil
+}
+
+func (a *studio) gameHTMLToContext(ctx context.Context, s Scene, dst io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if s.Version >= 12 || s.Logic != nil && s.Logic.Version >= 7 {
-		return "", errors.New("장면 12는 HTML 출력에서 지원하지 않습니다. 네이티브 게임 내보내기를 사용하세요.")
+		return errors.New("장면 12는 HTML 출력에서 지원하지 않습니다. 네이티브 게임 내보내기를 사용하세요.")
 	}
 	payload := s.forPlayback()
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
-	return a.playerHTMLWithGameUIContext(ctx, s.Name, payload, nil, nil)
+	return a.playerHTMLWithGameUIToContext(ctx, s.Name, payload, nil, nil, dst)
 }
 
 func (a *studio) gameProjectHTML(p GameProject) (string, error) {
@@ -117,60 +199,68 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 }
 
 func (a *studio) gameProjectHTMLContext(ctx context.Context, p GameProject) (string, error) {
-	if err := ctx.Err(); err != nil {
+	var output strings.Builder
+	if err := a.gameProjectHTMLToContext(ctx, p, &output); err != nil {
 		return "", err
+	}
+	return output.String(), nil
+}
+
+func (a *studio) gameProjectHTMLToContext(ctx context.Context, p GameProject, dst io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if err := p.checkHTMLGameRuntime(); err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	if err := p.checkHTMLSavegameRuntime(); err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	p.promoteReleaseVersion()
 	actorReferencesEnabled, err := p.htmlUsesActorReferences()
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	if err := p.validate(); err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	release := gamerelease.Effective(p.Release, p.Name)
 	if err := gamerelease.Validate(&release); err != nil {
-		return "", fmt.Errorf("게임 배포 설정을 확인하세요. 프로젝트 이름을 그대로 사용할 수 없다면 별도 출시 이름을 입력하세요. %w", err)
+		return fmt.Errorf("게임 배포 설정을 확인하세요. 프로젝트 이름을 그대로 사용할 수 없다면 별도 출시 이름을 입력하세요. %w", err)
 	}
 	authoredProject := p
 	compiled, prefabViews, err := p.resolvePrefabProject()
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	p = compiled
 	usesDynamicActors, err := authoredProject.htmlUsesDynamicActorActions()
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	var runtimeLevels map[string]htmlRuntimeLevel
 	used := make(map[string]bool)
 	for _, level := range p.Levels {
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return err
 		}
 		usedInLevel(used, level.Scene)
 	}
@@ -178,14 +268,14 @@ func (a *studio) gameProjectHTMLContext(ctx context.Context, p GameProject) (str
 		runtimeLevels = make(map[string]htmlRuntimeLevel, len(p.Levels))
 		for _, level := range p.Levels {
 			if err := ctx.Err(); err != nil {
-				return "", err
+				return err
 			}
 			runtime, compileErr := authoredProject.compileRuntimeLevelWithResolved(level.ID, prefabViews[level.ID], nil)
 			if compileErr != nil {
-				return "", fmt.Errorf("레벨 %s의 HTML actor 실행 데이터를 준비할 수 없습니다: %w", level.ID, compileErr)
+				return fmt.Errorf("레벨 %s의 HTML actor 실행 데이터를 준비할 수 없습니다: %w", level.ID, compileErr)
 			}
 			if err := ctx.Err(); err != nil {
-				return "", err
+				return err
 			}
 			if len(runtime.Behavior) == 0 {
 				continue
@@ -193,14 +283,14 @@ func (a *studio) gameProjectHTMLContext(ctx context.Context, p GameProject) (str
 			assetIDs := make([]string, 0, len(runtime.Scene.Assets))
 			for _, asset := range runtime.Scene.Assets {
 				if err := ctx.Err(); err != nil {
-					return "", err
+					return err
 				}
 				assetIDs = append(assetIDs, asset.ID)
 				used[asset.ID] = true
 			}
 			sort.Strings(assetIDs)
 			if err := ctx.Err(); err != nil {
-				return "", err
+				return err
 			}
 			runtimeLevels[level.ID] = htmlRuntimeLevel{Behavior: runtime.Behavior, Prototypes: runtime.Prototypes, AssetIDs: assetIDs}
 		}
@@ -208,16 +298,16 @@ func (a *studio) gameProjectHTMLContext(ctx context.Context, p GameProject) (str
 	authoringVersion := p.Version
 	runtimeVersion, err := htmlRuntimeProjectVersion(p)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	p.Version = runtimeVersion
 	p.Assets = referencedAssets(p.Assets, used)
 	clearProjectAssetBundleFolders(&p)
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	// Original OBJ files are authoring data and are never part of a game build.
 	p.AssetSources = nil
@@ -228,17 +318,17 @@ func (a *studio) gameProjectHTMLContext(ctx context.Context, p GameProject) (str
 	if p.UI != nil {
 		imageSizes, err := gameUIImageMetadata(p.UI)
 		if err != nil {
-			return "", err
+			return err
 		}
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return err
 		}
 		gameUI = struct {
 			UI         *GameUI                    `json:"ui"`
 			ImageSizes map[string]gameUIImageInfo `json:"imageSizes"`
 		}{UI: cloneGameUI(p.UI), ImageSizes: imageSizes}
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return err
 		}
 		// The UI is embedded once as a validated runtime catalog, not duplicated
 		// in the simulation's core project payload.
@@ -248,17 +338,18 @@ func (a *studio) gameProjectHTMLContext(ctx context.Context, p GameProject) (str
 	p.DefaultCameraMode = ""
 	core, err := p.marshalProjectCore()
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	var payload map[string]json.RawMessage
 	if err := json.Unmarshal(core, &payload); err != nil {
-		return "", err
+		return err
 	}
+	core = nil
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	if authoringVersion >= gameComponentTypesVersion && authoringVersion <= gameProjectFormatVersion {
 		// The core payload runs as format 13, but its scenes may contain the
@@ -270,7 +361,7 @@ func (a *studio) gameProjectHTMLContext(ctx context.Context, p GameProject) (str
 	if p.Identity != nil {
 		identity, err := json.Marshal(p.Identity)
 		if err != nil {
-			return "", err
+			return err
 		}
 		payload["identity"] = identity
 	}
@@ -280,24 +371,24 @@ func (a *studio) gameProjectHTMLContext(ctx context.Context, p GameProject) (str
 	if len(runtimeLevels) > 0 {
 		payload["runtimeLevels"], err = json.Marshal(runtimeLevels)
 		if err != nil {
-			return "", err
+			return err
 		}
 	}
 	if authoredCameraMode != "" {
 		cameraMode, err := json.Marshal(authoredCameraMode)
 		if err != nil {
-			return "", err
+			return err
 		}
 		payload["defaultPlayerCameraMode"] = cameraMode
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
-	return a.playerHTMLWithGameUIContext(ctx, p.Name, json.RawMessage(data), release.Icon, gameUI)
+	return a.playerHTMLWithGameUIToContext(ctx, p.Name, json.RawMessage(data), release.Icon, gameUI, dst)
 }
 
 func (a *studio) playerHTML(name string, payload any) (string, error) {
@@ -313,37 +404,51 @@ func (a *studio) playerHTMLWithGameUI(name string, payload any, icon *gamereleas
 }
 
 func (a *studio) playerHTMLWithGameUIContext(ctx context.Context, name string, payload any, icon *gamerelease.Icon, gameUI any) (string, error) {
-	if err := ctx.Err(); err != nil {
+	var output strings.Builder
+	if err := a.playerHTMLWithGameUIToContext(ctx, name, payload, icon, gameUI, &output); err != nil {
 		return "", err
+	}
+	return output.String(), nil
+}
+
+func (a *studio) playerHTMLWithGameUIToContext(ctx context.Context, name string, payload any, icon *gamerelease.Icon, gameUI any, dst io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	tmpl, err := fs.ReadFile(a.files, "player.tmpl")
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
 	uiData, err := json.Marshal(gameUI)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return err
 	}
+	templateText := string(tmpl)
+	tmpl = nil
+	dataText := string(data)
+	data = nil
+	uiText := string(uiData)
+	uiData = nil
 	favicon := ""
 	if icon != nil {
 		// The release profile was validated before this point. Escape the
 		// attribute as well so this rendering boundary never emits markup.
 		favicon = `<link rel="icon" type="image/png" href="data:image/png;base64,` + html.EscapeString(icon.PNG) + `">`
 	}
-	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", string(data), "@@GAME_UI@@", string(uiData), "@@GAME_ICON@@", favicon}
+	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", dataText, "@@GAME_UI@@", uiText, "@@GAME_ICON@@", favicon}
 	for _, pair := range [][2]string{
 		{"@@GAME_UI_LAYOUT@@", "game-ui/layout.js"}, {"@@GAME_UI_RUNTIME@@", "game-ui/runtime.js"},
 		{"@@GAME_UI_LAYOUT_PLAYER@@", "game-ui/layout.js"},
@@ -360,33 +465,33 @@ func (a *studio) playerHTMLWithGameUIContext(ctx context.Context, name string, p
 		{"@@SCENE_FORMAT@@", "scene/format.js"}, {"@@LEVELS@@", "runtime/levels.js"}, {"@@RENDER_ART@@", "render/art.js"},
 	} {
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return err
 		}
 		content, err := fs.ReadFile(a.files, pair[1])
 		if err != nil {
-			return "", err
+			return err
 		}
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return err
 		}
 		tokens = append(tokens, pair[0], string(content))
 	}
 	var notices []string
 	for _, n := range []string{"vendor/three-LICENSE.txt", "vendor/cannon-LICENSE.txt"} {
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return err
 		}
 		content, err := fs.ReadFile(a.files, n)
 		if err != nil {
-			return "", err
+			return err
 		}
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return err
 		}
 		notices = append(notices, string(content))
 	}
 	tokens = append(tokens, "@@LICENSE@@", html.EscapeString(strings.Join(notices, "\n\n")))
-	return replaceHTMLTokensContext(ctx, string(tmpl), tokens)
+	return replaceHTMLTokensToContext(ctx, templateText, tokens, dst)
 }
 
 const htmlExportWriteChunkBytes = 64 << 10
@@ -443,16 +548,20 @@ func (w htmlExportContextWriter) WriteString(value string) (int, error) {
 }
 
 func replaceHTMLTokensContext(ctx context.Context, template string, tokens []string) (string, error) {
-	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	var output bytes.Buffer
-	writer := htmlExportContextWriter{ctx: ctx, dst: &output}
-	if _, err := strings.NewReplacer(tokens...).WriteString(writer, template); err != nil {
-		return "", err
-	}
-	if err := ctx.Err(); err != nil {
+	var output strings.Builder
+	if err := replaceHTMLTokensToContext(ctx, template, tokens, &output); err != nil {
 		return "", err
 	}
 	return output.String(), nil
+}
+
+func replaceHTMLTokensToContext(ctx context.Context, template string, tokens []string, dst io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	writer := htmlExportContextWriter{ctx: ctx, dst: dst}
+	if _, err := strings.NewReplacer(tokens...).WriteString(writer, template); err != nil {
+		return err
+	}
+	return ctx.Err()
 }
