@@ -28,7 +28,7 @@ func gameUICompileVM(t *testing.T) *goja.Runtime {
 		if(!Object.hasOwn)Object.hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);`); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"scene/transforms.js", "scene/components.js", "scene/format.js", "scene/runtime_programs.js", "vendor/cannon.min.js", "physics.js", "runtime/actors.js", "runtime/simulation_lifecycle.js", "runtime/behavior.js", "runtime/simulation.js", "game-ui/layout.js", "game-ui/runtime.js"} {
+	for _, name := range []string{"scene/transforms.js", "scene/value_types.js", "scene/components.js", "scene/format.js", "scene/runtime_programs.js", "vendor/cannon.min.js", "physics.js", "runtime/actors.js", "runtime/simulation_lifecycle.js", "runtime/behavior.js", "runtime/simulation.js", "game-ui/layout.js", "game-ui/runtime.js"} {
 		source, err := os.ReadFile("../../web/" + name)
 		if err != nil {
 			t.Fatal(err)

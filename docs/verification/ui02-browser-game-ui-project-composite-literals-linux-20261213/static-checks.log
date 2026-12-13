@@ -1,0 +1,8 @@
+PASS: node --check web/game-ui/designer-dialog.js
+PASS: node --check web/scene/runtime_programs.js
+PASS: node --check web/runtime/simulation.js
+PASS: node --check tests/browser-game-ui-authoring.cjs
+PASS: node --check tests/browser-game-ui.cjs
+PASS: node --check tests/game-ui-execution-context.test.cjs
+PASS: gofmt -d on changed Go source and test files (no diff)
+PASS: git diff --check
