@@ -251,6 +251,8 @@ Esc, 포인터 캡처 상실, 창의 초점 상실·닫기, 크기/DPI/backend/�
 
 OpenAI·Ollama의 AI 변경안은 선택적 `gameUIEdits`를 사용한다. 내장 local 명령 실행기는 기존 장면 편집을 유지하고 새 UI 제작은 제공하지 않는다. 생략/null은 기존 UI 유지다. 객체는 `uiVersion:null|2|3|4|5|6`와 `operations`를 갖고, 화면/요소 작성과 버튼 동작을 명시한 작업으로 적용한다. UI2~6 승격은 새 기능에 맞는 실제 화면 변경과 함께 명시하며, 빈 작업 목록으로 기존 UI1을 승격하지 않는다. stringList는 UI3, 화면 이동은 UI4, boolean 조건 분기는 UI5 승격이 필요하다. AI로 번역 문구를 작성하는 작업은 후속이다.
 
+AI의 버튼 project-function 호출 지침은 `array`/`map`/`record` 매개변수에 대해 매개변수 `typeSchema`와 정확히 같은 직접 literal, 같은 descriptor의 game/level 변수, 또는 descriptor가 일치하는 array/map `get` 결과를 생성하도록 안내한다. 중첩 `get`의 중간 결과도 descriptor가 있는 array/map이어야 하고 최종 composite descriptor는 매개변수와 정확히 같아야 한다. scalar `get`, 다른 collection 연산, level function, button의 event·parameter/local 문맥은 지원된다고 제안하지 않는다. API 회귀는 OpenAI와 Ollama request prompt/context 및 저장·재열기·undo/redo를 모의 structured response로 검사하며 실제 provider 응답 품질은 별도 인수다.
+
 작업은 라이브러리 초기화·기준 크기, 화면 생성/교체/삭제, 요소 생성/교체/삭제, 버튼 동작 설정/해제를 다룬다. UI 변경안은 최대128작업·JSON UTF-8 1MiB이며 기존 프로젝트/UI 한도를 추가로 적용한다. 이미지 파일 경로·원본 PNG/base64나 자격 증명을 생성하지 않고 이미 등록된 공용 이미지 ID를 참조한다. 전체 요소 교체는 보존할 바인딩과 버튼 동작을 포함해야 하므로 버튼만 바꾸는 요청은 전용 작업을 우선 사용한다. 화면 전체 작업은 그 화면의 요소 작업보다 먼저, 요소 전체 작업은 같은 버튼의 동작 작업보다 먼저 지정한다. 뒤의 전체 교체/삭제가 앞선 세부 변경을 조용히 없애는 순서는 거절한다. 요소 삭제는 루트나 자식이 남은 부모를 거절하므로 자식을 먼저 삭제/이동하거나 화면 전체 삭제를 사용한다.
 
 장면·변수·프로젝트 함수·UI 변경을 같은 후보에 먼저 모은 뒤 전체 프로젝트를 검증하고 한 번 저장한다. 같은 요청에서 만든 함수/변수를 버튼이 참조할 수 있어야 한다. 중간 작업 실패, 잘못된 참조, 충돌/오래된 응답, 저장 실패는 일부만 적용하지 않는다. 승인된 변경 묶음은 한 번에 되돌리며 현재 제공자/키 설정과 기존 AI 변경안의 호환성을 유지한다. 실제 제공자 응답의 품질·속도·비용 검증은 모의 응답/CPU 검사와 별도다.

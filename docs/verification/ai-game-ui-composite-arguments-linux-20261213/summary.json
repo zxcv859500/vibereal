@@ -1,0 +1,68 @@
+{
+  "feature": "UI-02 AI Game UI nested descriptor-matching composite project-function arguments",
+  "repository": "zxcv859500/vibereal",
+  "baseCommit": "137262d4b9deef4335c0323b66cf2864453e6696",
+  "sourceCommit": "74b23737b9f39a1a9938044369dc0b070756fbec",
+  "branch": "feature/ai-game-ui-composite-arguments",
+  "environment": {
+    "provider": "Codex Cloud",
+    "environmentId": "ccarenv_b64_Y2NhcmVudl9hZDZjOGYwODgyODg4MTkxODdiMzk4YjQxMDIwZmQ2Yg",
+    "platform": "Linux amd64",
+    "kernel": "Linux 6.18.64",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3"
+  },
+  "implementation": [
+    "AI Game UI instructions explain that project-scope button calls may pass a direct literal, same-descriptor game/level variable, or descriptor-matching composite get result to array/map/record parameters.",
+    "The prompt includes a nested map→map→array get example and requires descriptor-backed array/map intermediate results plus an exact final parameter descriptor match.",
+    "Scalar get, other collection operators, level-function calls, and implicit button event/parameter/local references are explicitly excluded from this path.",
+    "OpenAI and Ollama mocked structured-output request tests verify prompt and project typeSchema context; the generated edit is validated, committed atomically, saved/reopened, and undo/redo restores the full UI+function change."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run '^(TestGameUIAI|TestGameUIAction|TestGameUIComposite)' -count=1",
+      "result": "PASS",
+      "log": "go-test-game-ui-ai.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^(TestGameUIAIAuthorsNestedCompositeProjectFunctionArgument|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen|TestGameUIAIAtomicFailuresStalePlaybackAndDisk)$' -count=1",
+      "result": "PASS",
+      "log": "go-test-race-ai.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-studio.log"
+    },
+    {
+      "command": "node --test tests/game-ui-*.test.cjs tests/value-types.test.cjs",
+      "result": "PASS 95/95",
+      "log": "node-game-ui.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": null
+    }
+  ],
+  "sourceSha256": {
+    "internal/studio/game_ui_ai.go": "5afa895637e30f7dcfa33dff57407956021d7319950aa0e1f1171a8e13acb32c",
+    "internal/studio/game_ui_ai_composite_arguments_test.go": "46143ca0198f735964155e5bf79ae09a9f828c30f9d207e7c31caf681fbe8b6c",
+    "docs/GAME-UI-CONTRACT.ko.md": "613b816ceb1cada4bdb34611d7cb83fbbf57fd3a2948dba9a0aabb8721dbfd94",
+    "docs/REMAINING-WORK.ko.md": "e48ce79dc66c7c0b930ad69e6b2c302a6b8627d8ed7944b7d7d2a3a0f46d4f31",
+    "docs/ROADMAP.ko.md": "4062e2f03aeef690150689c7746b58a7ddce8d4056f1f58c4cbf1c08602c65c1"
+  },
+  "evidenceSha256": {
+    "go-test-game-ui-ai.log": "167ab397cfab9ae3b95d0af1ce8b714d9daff7275e61fe3dbe2cef1d97ab6d0d",
+    "go-test-race-ai.log": "44a98662883f5ca0b822bcc28797fddd8b013e9eed7a202e068da3047f4f93b9",
+    "go-vet-studio.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node-game-ui.log": "3a68d17282cd5c8d5fc1c8570333afa48a7bdeaf389736f3ab4d7309676bff40"
+  },
+  "externalAcceptance": [
+    "No live OpenAI or Ollama provider call was made; prompt quality, provider availability, latency, and cost remain unverified.",
+    "No native macOS or Windows build, GUI, GPU, device, or packaging acceptance was performed.",
+    "GitHub Actions was not started or rerun; local results are not GitHub status checks."
+  ],
+  "reviewStatus": "Independent PR code and plan/evidence review pending PR creation.",
+  "verifiedAt": "2026-12-13T08:09:11Z"
+}
