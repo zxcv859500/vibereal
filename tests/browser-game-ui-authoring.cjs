@@ -21,6 +21,7 @@ async function main(){
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.locator('#prompt-help').click();
     await page.locator('#help-dialog[open]').waitFor();
+    assert.equal(await page.locator('#help-dialog').getAttribute('aria-labelledby'),'help-title','the help dialog should expose its visible title to assistive technology');
     assert.equal(await page.evaluate(()=>document.activeElement?.id),'help-game-ui-ai','the prompt help shortcut should focus the relevant Game UI AI guidance');
     const helpGuidance=await page.locator('#help-game-ui-ai + p').innerText();
     assert.match(helpGuidance,/descriptor/,'the contextual help should explain descriptor matching');
@@ -28,6 +29,7 @@ async function main(){
     const manual=await page.evaluate(async()=>await(await fetch('/manual.html')).text());
     assert.match(manual,/AI는 동적 맵·레코드의 직접 composite literal을 생성하지 않습니다/,'the manual should state the same AI literal limitation');
     assert.match(manual,/다른 collection 연산은 이 AI 경로에서 지원하지 않습니다/,'the manual should state the same unsupported AI operations');
+    assert.match(manual,/범위·타입이 맞지 않으면 AI 요청을 거절/,'the manual should explain when the AI rejects an invalid request');
     await page.locator('#help-dialog [data-close]').click();
     await page.waitForFunction(()=>!document.querySelector('#help-dialog')?.open);
     assert.equal(await page.evaluate(()=>document.activeElement?.id),'prompt-help','closing contextual help should return focus to its shortcut');

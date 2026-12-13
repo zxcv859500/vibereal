@@ -1,2 +1,2 @@
-web/index.html: parsed; unique ids=174; prompt-help controls help-dialog
-web/manual.html: unique ids=26; internal anchors=26 all resolve; Game UI AI contract markers=5
+web/index.html: parsed; unique ids=175; prompt-help controls help-dialog; help-dialog is labelled by help-title
+web/manual.html: unique ids=26; internal anchors=26 all resolve; Game UI AI contract markers=5, including the corrected AI-request rejection timing
