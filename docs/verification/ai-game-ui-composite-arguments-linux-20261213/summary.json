@@ -2,7 +2,7 @@
   "feature": "UI-02 AI Game UI nested descriptor-matching composite project-function arguments",
   "repository": "zxcv859500/vibereal",
   "baseCommit": "137262d4b9deef4335c0323b66cf2864453e6696",
-  "sourceCommit": "74b23737b9f39a1a9938044369dc0b070756fbec",
+  "sourceCommit": "54e16472b8b510b5845660d94bfd73fc8be1cae3",
   "branch": "feature/ai-game-ui-composite-arguments",
   "environment": {
     "provider": "Codex Cloud",
@@ -13,49 +13,91 @@
     "node": "v24.22.3"
   },
   "implementation": [
-    "AI Game UI instructions explain that project-scope button calls may pass a direct literal, same-descriptor game/level variable, or descriptor-matching composite get result to array/map/record parameters.",
-    "The prompt includes a nested map→map→array get example and requires descriptor-backed array/map intermediate results plus an exact final parameter descriptor match.",
-    "Scalar get, other collection operators, level-function calls, and implicit button event/parameter/local references are explicitly excluded from this path.",
-    "OpenAI and Ollama mocked structured-output request tests verify prompt and project typeSchema context; the generated edit is validated, committed atomically, saved/reopened, and undo/redo restores the full UI+function change."
+    "The Game UI AI prompt guides project 13 composite parameters to use a descriptor-matching game/level variable or composite get result, with a nested map→map→array example.",
+    "The strict response schema exposes recursive get expressions only in project-scope Game UI button call arguments; ordinary level calls and action7 remain unchanged. Descriptor/type/scope checks stay authoritative in the Go project validator.",
+    "The generated AI path does not offer arbitrary composite literals because dynamic map/record descriptors cannot be represented in this strict response schema. Browser Studio direct composite literal editing remains supported.",
+    "Scalar get, other collection operators, level-function calls, and implicit button event/parameter/local references are excluded.",
+    "Mocked OpenAI and Ollama request tests verify prompt and typeSchema context, then validate, atomically commit, save/reopen, and undo/redo the nested argument."
   ],
   "verification": [
     {
+      "stage": "R1 baseline before schema review finding",
       "command": "go test ./internal/studio -run '^(TestGameUIAI|TestGameUIAction|TestGameUIComposite)' -count=1",
       "result": "PASS",
       "log": "go-test-game-ui-ai.log"
     },
     {
+      "stage": "R1 baseline before schema review finding",
       "command": "go test -race ./internal/studio -run '^(TestGameUIAIAuthorsNestedCompositeProjectFunctionArgument|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen|TestGameUIAIAtomicFailuresStalePlaybackAndDisk)$' -count=1",
       "result": "PASS",
       "log": "go-test-race-ai.log"
     },
     {
+      "stage": "R1 baseline before schema review finding",
       "command": "go vet ./internal/studio",
       "result": "PASS",
       "log": "go-vet-studio.log"
     },
     {
+      "stage": "R1 baseline before schema review finding",
       "command": "node --test tests/game-ui-*.test.cjs tests/value-types.test.cjs",
       "result": "PASS 95/95",
       "log": "node-game-ui.log"
     },
     {
-      "command": "git diff --check",
+      "stage": "R2 schema-fix iteration",
+      "command": "go test ./internal/studio -run '^(TestGameUIAI|TestGameUIAction|TestGameUIComposite)' -count=1",
+      "result": "Initial test-only assertion failure; the new assertion incorrectly assumed non-project calls also use an anyOf schema. It was corrected to preserve/check the legacy lifecycleValue ref.",
+      "log": "go-test-game-ui-ai-schema-initial-failure.log"
+    },
+    {
+      "stage": "R2 schema-fix final",
+      "command": "go test ./internal/studio -run '^(TestGameUIAI|TestGameUIAction|TestGameUIComposite)' -count=1",
+      "result": "PASS, including strict schema scope/version/recursive-get assertions",
+      "log": "go-test-game-ui-ai-r2.log"
+    },
+    {
+      "stage": "R2 schema-fix final",
+      "command": "go test -race ./internal/studio -run '^(TestGameUIAIAuthorsNestedCompositeProjectFunctionArgument|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen|TestGameUIAIAtomicFailuresStalePlaybackAndDisk|TestGameUIAICompositeGetSchemaIsLimitedToProjectCalls)$' -count=1",
+      "result": "PASS",
+      "log": "go-test-race-ai-r2.log"
+    },
+    {
+      "stage": "R2 schema-fix final",
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-studio-r2.log"
+    },
+    {
+      "stage": "R2 schema-fix final",
+      "command": "node --test tests/game-ui-*.test.cjs tests/value-types.test.cjs",
+      "result": "PASS 95/95",
+      "log": "node-game-ui-r2.log"
+    },
+    {
+      "stage": "R2 schema-fix final",
+      "command": "python3 -m json.tool docs/verification/ai-game-ui-composite-arguments-linux-20261213/summary.json; git diff --check",
       "result": "PASS",
       "log": null
     }
   ],
   "sourceSha256": {
-    "internal/studio/game_ui_ai.go": "5afa895637e30f7dcfa33dff57407956021d7319950aa0e1f1171a8e13acb32c",
-    "internal/studio/game_ui_ai_composite_arguments_test.go": "46143ca0198f735964155e5bf79ae09a9f828c30f9d207e7c31caf681fbe8b6c",
-    "docs/GAME-UI-CONTRACT.ko.md": "613b816ceb1cada4bdb34611d7cb83fbbf57fd3a2948dba9a0aabb8721dbfd94",
-    "docs/REMAINING-WORK.ko.md": "88a31b7313e1839ac8819d68ec5c5aa68e355d9ac9055c1be2a578c4126486af",
-    "docs/ROADMAP.ko.md": "a1b596ecb65f44c408d4ebc61274244024269278786be5121a6cab06f9c25f6a"
+    "internal/studio/ai.go": "c94ad8e1dddfdb4e07ba9909b65fcfa4618d356b0084200f5dca7b5b9c442c47",
+    "internal/studio/game_ui_ai.go": "a70ede406584ce303c7e1df63910e895651881cd169689905cf610d4691a8289",
+    "internal/studio/game_ui_ai_composite_arguments_test.go": "05a1284bb4fffb5e8c08f8b5d4c283a66ea60b70102fac7b17a299b296bb2c90",
+    "docs/GAME-UI-CONTRACT.ko.md": "438ca5ce8283bdbecc9aeb990887a9fc7d2c4a24a12de3962d93e2e945a2c5ac",
+    "docs/REMAINING-WORK.ko.md": "e679b702084872d0e6f224eb4fd2258eb5ce4591c382e560cb3f63f6ab6b0175",
+    "docs/ROADMAP.ko.md": "bece2b5fd27499bd144238b442e92735e0aea30d12565a2c6d82f908e91712bb"
   },
   "evidenceSha256": {
+    "go-test-game-ui-ai-r2.log": "9130ec4274a97f79dabe5dc7822d11cd1551181fd724906a4f231cc636720eff",
+    "go-test-game-ui-ai-schema-initial-failure.log": "4482ae3e2d4511e874a2420b574afdac621e57c44f1015ca080c2fcb7fb57f07",
     "go-test-game-ui-ai.log": "167ab397cfab9ae3b95d0af1ce8b714d9daff7275e61fe3dbe2cef1d97ab6d0d",
+    "go-test-race-ai-r2.log": "82e8f7b12ba32c32c7cf9c74ac6301cc70806b6c7941bc136b51855e4c0f2304",
     "go-test-race-ai.log": "44a98662883f5ca0b822bcc28797fddd8b013e9eed7a202e068da3047f4f93b9",
+    "go-vet-studio-r2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "go-vet-studio.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node-game-ui-r2.log": "21903e2455ba1ac1d268222dba5c3c76b415a7ca5d7701c8bdd8a65b6e981cbc",
     "node-game-ui.log": "3a68d17282cd5c8d5fc1c8570333afa48a7bdeaf389736f3ab4d7309676bff40"
   },
   "externalAcceptance": [
@@ -63,8 +105,8 @@
     "No native macOS or Windows build, GUI, GPU, device, or packaging acceptance was performed.",
     "GitHub Actions was not started or rerun; local results are not GitHub status checks."
   ],
-  "reviewStatus": "PR #253 is open; independent code and plan/evidence reviews are beginning.",
-  "verifiedAt": "2026-12-13T08:09:11Z",
+  "reviewStatus": "R1 code P1 fixed; plan/evidence R1 clean; post-fix code and plan/evidence R2 re-review pending.",
+  "verifiedAt": "2026-12-13T08:31:56Z",
   "pullRequest": {
     "number": 253,
     "url": "https://github.com/zxcv859500/vibereal/pull/253",
@@ -83,6 +125,27 @@
     },
     "combinedStatusContexts": 0,
     "actionsManuallyStarted": false,
-    "note": "A later documentation-only push may create a new workflow run; no polling or rerun was performed."
-  }
+    "note": "Run #294 was in progress on the initial PR head at open. The subsequent pushed docs-only head had no run or combined statuses when queried; no polling or rerun was performed. Post-R1-fix head will be queried once after push."
+  },
+  "implementationCommits": [
+    "74b23737b9f39a1a9938044369dc0b070756fbec",
+    "54e16472b8b510b5845660d94bfd73fc8be1cae3"
+  ],
+  "reviewRounds": [
+    {
+      "round": "R1",
+      "headSha": "a68e7ae32ccdf1dea95a2163d987c4bb7bc14a08",
+      "codeFinding": "P1: OpenAI strict schema action7 used lifecycleValue v7 and excluded collection get; mocked response test did not inspect schema. Fixed by PR #253 schema-specific project-call argument path and structural regression.",
+      "planEvidenceFinding": "No actionable findings.",
+      "codeComment": "https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7668838500",
+      "planEvidenceComment": "https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7668839338",
+      "fixCommit": "54e16472b8b510b5845660d94bfd73fc8be1cae3"
+    },
+    {
+      "round": "R2",
+      "headSha": "pending push of the R1 fix and evidence",
+      "codeFinding": "pending",
+      "planEvidenceFinding": "pending"
+    }
+  ]
 }
