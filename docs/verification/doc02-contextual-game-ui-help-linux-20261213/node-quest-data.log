@@ -1,0 +1,140 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ quest editor exposes only supported shared declarations and maps string-list descriptors (1.805338ms)
+✔ quest data apply synchronizes every level while preserving local and unsupported variables (2.076171ms)
+✔ quest data history restores game declarations and format versions across levels without replacing local data (4.787207ms)
+✔ quest data validation rejects duplicate IDs, wrong values, oversize lists, and collisions with preserved variables (0.810126ms)
+✖ browser project menu persists quest data with revision protection and keeps a repairable draft on rejection (3.982139ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 147.636997
+
+✖ failing tests:
+
+test at tests/quest-data.test.cjs:115:1
+✖ browser project menu persists quest data with revision protection and keeps a repairable draft on rejection (3.982139ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /src="\/quest-data\.js"><\/script><script src="\/engine\.js"/. Input:
+  
+  '<!doctype html>\n' +
+    '<html lang="ko">\n' +
+    '<head>\n' +
+    '  <meta charset="utf-8">\n' +
+    '  <meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+    '  <meta name="theme-color" content="#22251e">\n' +
+    `  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23ccf574'/%3E%3Cpath d='M6 10h8l6 14 6-14h8L22 33h-5z' fill='%23242620'/%3E%3C/svg%3E">\n` +
+    '  <link rel="stylesheet" href="/editor.css">\n' +
+    '  <title>Vibereal Studio</title>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<header class="app-header">\n' +
+    '  <div class="brand" aria-label="Vibereal Studio"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><span>Vibereal <strong>Studio</strong></span></div>\n' +
+    '  <div class="header-divider"></div>\n' +
+    '  <div class="project-menu-wrap">\n' +
+    '    <button id="project-menu-button" class="header-text" aria-haspopup="menu" aria-expanded="false"><i data-icon="folder"></i>프로젝트<i data-icon="chevron-down" class="tiny"></i></button>\n' +
+    '    <div id="project-menu" class="popup-menu" role="menu" hidden>\n' +
+    '      <button role="menuitem" data-action="new"><i data-icon="file-plus"></i>새 프로젝트</button>\n' +
+    '      <button role="menuitem" data-action="open"><i data-icon="folder"></i>프로젝트 열기</button>\n' +
+    '      <button role="menuitem" data-action="camera-settings"><i data-icon="scene"></i>게임 기본 카메라 시점</button>\n' +
+    '      <button role="menuitem" data-action="game-ui" hidden><i data-icon="screen"></i>게임 화면 편집</button>\n' +
+    '      <button role="menuitem" data-action="quest-data" hidden><i data-icon="list"></i>퀘스트·보상 데이터</button>\n' +
+    '      <button role="menuitem" data-action="audio-assets"><i data-icon="music"></i>WAV 오디오 에셋</button>\n' +
+    '      <button role="menuitem" data-action="save"><i data-icon="save"></i>프로젝트 파일 저장</button>\n' +
+    '    </div>\n' +
+    '  </div>\n' +
+    '  <div id="level-control" class="level-control" hidden>\n' +
+    '    <label for="level-select">편집 레벨</label>\n' +
+    '    <select id="level-select" aria-label="편집 중인 레벨"></select>\n' +
+    '  </div>\n' +
+    '  <div class="header-spacer"></div>\n' +
+    '  <div class="undo-group">\n' +
+    '    <button id="undo" class="icon-button header-icon" aria-label="실행 취소" title="실행 취소 (Ctrl/⌘+Z)"><i data-icon="undo"></i></button>\n' +
+    '    <button id="redo" class="icon-button header-icon" aria-label="다시 실행" title="다시 실행 (Ctrl/⌘+Shift+Z)"><i data-icon="redo"></i></button>\n' +
+    '  </div>\n' +
+    '  <div class="header-divider"></div>\n' +
+    '  <button id="settings-button" class="icon-button header-icon" title="스튜디오 설정" aria-label="스튜디오 설정"><i data-icon="settings"></i></button>\n' +
+    '  <button id="help-button" class="icon-button header-icon" title="사용법" aria-label="사용법"><i data-icon="help"></i></button>\n' +
+    '  <button id="export" class="button export-button"><i data-icon="export"></i>게임 내보내기</button>\n' +
+    '</header>\n' +
+    '<main class="studio">\n' +
+    '  <div class="project-heading">\n' +
+    '    <div class="project-heading-text"><div class="breadcrumb"><i data-icon="grid"></i>워크스페이스<span>/</span>장면 편집기</div><h1 id="project-title">장면 편집기</h1></div>\n' +
+    '    <div class="heading-actions"><span id="save-state" class="save-state"><i data-icon="check-circle"></i><span>로컬 자동 저장</span></span><button id="play" class="button play-button"><i data-icon="play"></i><span>플레이</span></button></div>\n' +
+    '  </div>\n' +
+    '  <div class="workspace">\n' +
+    '    <section id="hierarchy" class="panel hierarchy" aria-labelledby="hierarchy-title">\n' +
+    '      <div class="panel-head"><h2 id="hierarchy-title"><i data-icon="layers"></i>장면 계층</h2><button id="add-object" class="icon-button subtle" aria-label="오브젝트 추가" title="오브젝트 추가"><i data-icon="plus"></i></button></div>\n' +
+    '      <label class="filter-box"><i data-icon="search"></i><input id="object-search" aria-label="오브젝트 검색" placeholder="오브젝트 검색" type="search"></label>\n' +
+    '      <div class="hierarchy-actions" role="group" aria-label="선택 오브젝트 복사와 복제">\n' +
+    '        <button type="button" id="copy-selection" title="선택과 하위 계층 복사 · Ctrl/⌘+C">복사</button>\n' +
+    '        <button type="button" id="paste-selection" title="편집기 내부 복사본 붙여넣기 · Ctrl/⌘+V">붙여넣기</button>\n' +
+    '        <button type="button" id="duplicate-selection" title="선택과 하위 계층 복제 · Ctrl/⌘+D">복제</button>\n' +
+    '      </div>\n' +
+    '      <div class="scene-tree" role="group" aria-label="장면 오브젝트">\n' +
+    '        <button id="scene-root" class="scene-root"><i data-icon="scene"></i><span>현재 장면</span><small id="object-count"></small></button>\n' +
+    '        <div id="objects" role="list" aria-label="장면 오브젝트"></div>\n' +
+    '      </div>\n' +
+    '      <div class="hierarchy-footer" title="같은 부모 행의 위나 아래에 놓거나 Alt+위/아래 화살표를 누르면 순서가 바뀝니다. 검색 중에는 순서를 바꾸려면 검색을 먼저 지우세요. 행 가운데에 놓으면 부모가 바뀌고, 현재 장면에 놓으면 부모 연결이 해제됩니다."><i data-icon="mouse"></i>드래그 · Alt+↑/↓ 순서</div>\n' +
+    '    </section>\n' +
+    '    <div class="center-column">\n' +
+    '      <section class="panel viewport-panel" id="viewport-panel" aria-label="3D 뷰포트">\n' +
+    '        <div class="panel-head viewport-head"><h2><i data-icon="box"></i>뷰포트</h2><div class="view-controls"><button id="hierarchy-toggle" class="icon-button" title="장면 계층 열기" aria-label="장면 계층 열기"><i data-icon="layers"></i></button><label class="view-select"><i data-icon="view"></i><select id="camera-view" aria-label="시점 선택"><option value="iso">사선 시점</option><option value="top">위에서</option><option value="front">정면</option></select></label><span class="small-divider"></span><button id="native-preview" class="icon-button" title="현재 프레임을 네이티브 뷰포트로 열기" aria-label="현재 프레임을 네이티브 뷰포트로 열기"><i data-icon="monitor"></i></button><button id="expand" class="icon-button" aria-label="뷰포트 확대" title="뷰포트 확대"><i data-icon="expand"></i></button></div></div>\n' +
+    '        <div class="stage-frame">\n' +
+    '          <div id="stage" tabindex="0" aria-label="3D 장면"></div>\n' +
+    '          <div id="transform-tools" class="transform-tools" role="group" aria-label="오브젝트 변환 도구" hidden>\n' +
+    '            <button type="button" data-transform-mode="translate" aria-pressed="true" title="이동 도구">이동</button>\n' +
+    '            <button type="button" data-transform-mode="rotate" aria-pressed="false" title="회전 도구">회전</button>\n' +
+    '            <button type="button" data-transform-mode="scale" aria-pressed="false" title="크기 도구">크기</button>\n' +
+    '            <span class="transform-divider" aria-hidden="true"></span>\n' +
+    '            <label class="transform-space">축<select id="transform-space" aria-label="변환 좌표계"><option value="world">세계</option><option value="local">로컬</option></select></label>\n' +
+    '            <label class="transform-pivot">피벗<select id="transform-pivot" aria-label="다중 선택 피벗"><option value="shared">공유 중심</option><option value="active">활성 오브젝트</option></select></label>\n' +
+    '            <label class="transform-snap"><input id="transform-snap" type="checkbox"><span>스냅</span></label>\n' +
+    '          </div>\n' +
+    '          <div id="game-hud" hidden><i data-icon="crystal"></i><span id="game-count"></span><span id="game-message"></span></div>\n' +
+    '          <div id="win-card" hidden><i data-icon="flag"></i><h2>목표 달성!</h2><p>관문에 도착했습니다.</p><div><button id="replay" class="button play-button">다시 플레이</button><button id="leave-game" class="button neutral">편집으로</button></div></div>\n' +
+    '        </div>\n' +
+    '        <div class="viewport-footer"><span class="mode-indicator" id="mode-indicator"><b></b><span>편집 모드</span></span><span id="stage-hint">드래그 회전 · 휠 확대</span></div>\n' +
+    '      </section>\n' +
+    '      <section class="panel inspector" aria-labelledby="inspector-title"><div class="panel-head"><h2 id="inspector-title"><i data-icon="sliders"></i>속성</h2><div id="inspector-actions"></div></div><div id="inspector-content" class="inspector-content"></div></section>\n' +
+    '    </div>\n' +
+    '    <section class="panel composer-panel" aria-labelledby="composer-title">\n' +
+    '      <div class="panel-head composer-head"><h2 id="composer-title"><span class="spark-icon"><i data-icon="spark"></i></span>바이브 콘솔</h2><button id="connection-badge" class="provider-badge" title="AI 연결 설정"><b></b><span>로컬 모드</span><i data-icon="chevron-down"></i></button></div>\n' +
+    '      <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" id="chat-log"></div>\n' +
+    '      <form id="prompt-form" class="prompt-form"><label class="context-line" id="context-label" for="prompt"><i data-icon="link"></i><span>현재 장면</span></label><textarea id="prompt" rows="3" maxlength="4000" aria-label="장면 변경 요청" placeholder="만들고 싶은 장면을 설명하세요…"></textarea><div class="prompt-bottom"><div class="prompt-tools"><button id="prompt-mode-toggle" type="button" class="mode-toggle" aria-pressed="false">자동 플레이 검사</button><small id="prompt-hint">Enter로 적용 · Shift+Enter 줄바꿈</small></div><button id="send-prompt" type="submit" class="send-button" aria-label="명령 적용" title="명령 적용"><i data-icon="arrow-up"></i></button></div></form>\n' +
+    '    </section>\n' +
+    '  </div>\n' +
+    '</main>\n' +
+    '<input id="model-file" type="file" accept=".obj" hidden>\n' +
+    '<input id="audio-file" type="file" accept=".wav,audio/wav,audio/x-wav" hidden>\n' +
+    '<input id="project-file" type="file" accept=".json,.vibereal,application/json" hidden>\n' +
+    '<dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">\n' +
+    '  <div class="dialog-heading"><h2 id="settings-title"><i data-icon="settings"></i>스튜디오 설정</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>\n' +
+    '  <div id="settings-tabs" class="settings-tabs" role="tablist" aria-label="설정 항목">\n' +
+    '    <button id="tab-ai" type="button" role="tab" aria-controls="settings-form" aria-selected="true">AI 연결</button>\n' +
+    '    <button id="tab-graphics" type="button" role="tab" aria-controls="graphics-form" aria-selected="false" tabindex="-1">그래픽</button>\n' +
+    '  </div>\n' +
+    '  <form id="settings-form" role="tabpanel" aria-labelledby="tab-ai">\n' +
+    '    <div class="dialog-content"><label class="field">명령 처리 방식<select id="provider"><option value="local">로컬 명령</option><option value="openai">OpenAI API</option><option value="ollama">Ollama</option></select></label>\n' +
+    '    <p id="provider-help" class="field-note"></p>\n' +
+    '    <div id="provider-profile-fields" hidden><label class="field">저장된 프로필<select id="profile-select"></select></label>\n' +
+    '      <label class="field">프로필 이름<input id="profile-name" type="text" autocomplete="off" maxlength="40" placeholder="예: 빠른 테스트"></label>\n' +
+    '      <div class="key-meta"><span>공급자마다 최대 20개까지 저장합니다.</span><button id="delete-profile" type="button" class="inline-action" disabled>'... 16638 more characters
+  
+      at TestContext.<anonymous> (/workspace/vibereal/tests/quest-data.test.cjs:119:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!doctype html>\n<html lang="ko">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta name="theme-color" content="#22251e">\n  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23ccf574'/%3E%3Cpath d='M6 10h8l6 14 6-14h8L22 33h-5z' fill='%23242620'/%3E%3C/svg%3E">\n  <link rel="stylesheet" href="/editor.css">\n  <title>Vibereal Studio</title>\n</head>\n<body>\n<header class="app-header">\n  <div class="brand" aria-label="Vibereal Studio"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><span>Vibereal <strong>Studio</strong></span></div>\n  <div class="header-divider"></div>\n  <div class="project-menu-wrap">\n    <button id="project-menu-button" class="header-text" aria-haspopup="menu" aria-expanded="false"><i data-icon="folder"></i>프로젝트<i data-icon="chevron-down" class="tiny"></i></button>\n    <div id="project-menu" class="popup-menu" role="menu" hidden>\n      <button role="menuitem" data-action="new"><i data-icon="file-plus"></i>새 프로젝트</button>\n      <button role="menuitem" data-action="open"><i data-icon="folder"></i>프로젝트 열기</button>\n      <button role="menuitem" data-action="camera-settings"><i data-icon="scene"></i>게임 기본 카메라 시점</button>\n      <button role="menuitem" data-action="game-ui" hidden><i data-icon="screen"></i>게임 화면 편집</button>\n      <button role="menuitem" data-action="quest-data" hidden><i data-icon="list"></i>퀘스트·보상 데이터</button>\n      <button role="menuitem" data-action="audio-assets"><i data-icon="music"></i>WAV 오디오 에셋</button>\n      <button role="menuitem" data-action="save"><i data-icon="save"></i>프로젝트 파일 저장</button>\n    </div>\n  </div>\n  <div id="level-control" class="level-control" hidden>\n    <label for="level-select">편집 레벨</label>\n    <select id="level-select" aria-label="편집 중인 레벨"></select>\n  </div>\n  <div class="header-spacer"></div>\n  <div class="undo-group">\n    <button id="undo" class="icon-button header-icon" aria-label="실행 취소" title="실행 취소 (Ctrl/⌘+Z)"><i data-icon="undo"></i></button>\n    <button id="redo" class="icon-button header-icon" aria-label="다시 실행" title="다시 실행 (Ctrl/⌘+Shift+Z)"><i data-icon="redo"></i></button>\n  </div>\n  <div class="header-divider"></div>\n  <button id="settings-button" class="icon-button header-icon" title="스튜디오 설정" aria-label="스튜디오 설정"><i data-icon="settings"></i></button>\n  <button id="help-button" class="icon-button header-icon" title="사용법" aria-label="사용법"><i data-icon="help"></i></button>\n  <button id="export" class="button export-button"><i data-icon="export"></i>게임 내보내기</button>\n</header>\n<main class="studio">\n  <div class="project-heading">\n    <div class="project-heading-text"><div class="breadcrumb"><i data-icon="grid"></i>워크스페이스<span>/</span>장면 편집기</div><h1 id="project-title">장면 편집기</h1></div>\n    <div class="heading-actions"><span id="save-state" class="save-state"><i data-icon="check-circle"></i><span>로컬 자동 저장</span></span><button id="play" class="button play-button"><i data-icon="play"></i><span>플레이</span></button></div>\n  </div>\n  <div class="workspace">\n    <section id="hierarchy" class="panel hierarchy" aria-labelledby="hierarchy-title">\n      <div class="panel-head"><h2 id="hierarchy-title"><i data-icon="layers"></i>장면 계층</h2><button id="add-object" class="icon-button subtle" aria-label="오브젝트 추가" title="오브젝트 추가"><i data-icon="plus"></i></button></div>\n      <label class="filter-box"><i data-icon="search"></i><input id="object-search" aria-label="오브젝트 검색" placeholder="오브젝트 검색" type="search"></label>\n      <div class="hierarchy-actions" role="group" aria-label="선택 오브젝트 복사와 복제">\n        <button type="button" id="copy-selection" title="선택과 하위 계층 복사 · Ctrl/⌘+C">복사</button>\n        <button type="button" id="paste-selection" title="편집기 내부 복사본 붙여넣기 · Ctrl/⌘+V">붙여넣기</button>\n        <button type="button" id="duplicate-selection" title="선택과 하위 계층 복제 · Ctrl/⌘+D">복제</button>\n      </div>\n      <div class="scene-tree" role="group" aria-label="장면 오브젝트">\n        <button id="scene-root" class="scene-root"><i data-icon="scene"></i><span>현재 장면</span><small id="object-count"></small></button>\n        <div id="objects" role="list" aria-label="장면 오브젝트"></div>\n      </div>\n      <div class="hierarchy-footer" title="같은 부모 행의 위나 아래에 놓거나 Alt+위/아래 화살표를 누르면 순서가 바뀝니다. 검색 중에는 순서를 바꾸려면 검색을 먼저 지우세요. 행 가운데에 놓으면 부모가 바뀌고, 현재 장면에 놓으면 부모 연결이 해제됩니다."><i data-icon="mouse"></i>드래그 · Alt+↑/↓ 순서</div>\n    </section>\n    <div class="center-column">\n      <section class="panel viewport-panel" id="viewport-panel" aria-label="3D 뷰포트">\n        <div class="panel-head viewport-head"><h2><i data-icon="box"></i>뷰포트</h2><div class="view-controls"><button id="hierarchy-toggle" class="icon-button" title="장면 계층 열기" aria-label="장면 계층 열기"><i data-icon="layers"></i></button><label class="view-select"><i data-icon="view"></i><select id="camera-view" aria-label="시점 선택"><option value="iso">사선 시점</option><option value="top">위에서</option><option value="front">정면</option></select></label><span class="small-divider"></span><button id="native-preview" class="icon-button" title="현재 프레임을 네이티브 뷰포트로 열기" aria-label="현재 프레임을 네이티브 뷰포트로 열기"><i data-icon="monitor"></i></button><button id="expand" class="icon-button" aria-label="뷰포트 확대" title="뷰포트 확대"><i data-icon="expand"></i></button></div></div>\n        <div class="stage-frame">\n          <div id="stage" tabindex="0" aria-label="3D 장면"></div>\n          <div id="transform-tools" class="transform-tools" role="group" aria-label="오브젝트 변환 도구" hidden>\n            <button type="button" data-transform-mode="translate" aria-pressed="true" title="이동 도구">이동</button>\n            <button type="button" data-transform-mode="rotate" aria-pressed="false" title="회전 도구">회전</button>\n            <button type="button" data-transform-mode="scale" aria-pressed="false" title="크기 도구">크기</button>\n            <span class="transform-divider" aria-hidden="true"></span>\n            <label class="transform-space">축<select id="transform-space" aria-label="변환 좌표계"><option value="world">세계</option><option value="local">로컬</option></select></label>\n            <label class="transform-pivot">피벗<select id="transform-pivot" aria-label="다중 선택 피벗"><option value="shared">공유 중심</option><option value="active">활성 오브젝트</option></select></label>\n            <label class="transform-snap"><input id="transform-snap" type="checkbox"><span>스냅</span></label>\n          </div>\n          <div id="game-hud" hidden><i data-icon="crystal"></i><span id="game-count"></span><span id="game-message"></span></div>\n          <div id="win-card" hidden><i data-icon="flag"></i><h2>목표 달성!</h2><p>관문에 도착했습니다.</p><div><button id="replay" class="button play-button">다시 플레이</button><button id="leave-game" class="button neutral">편집으로</button></div></div>\n        </div>\n        <div class="viewport-footer"><span class="mode-indicator" id="mode-indicator"><b></b><span>편집 모드</span></span><span id="stage-hint">드래그 회전 · 휠 확대</span></div>\n      </section>\n      <section class="panel inspector" aria-labelledby="inspector-title"><div class="panel-head"><h2 id="inspector-title"><i data-icon="sliders"></i>속성</h2><div id="inspector-actions"></div></div><div id="inspector-content" class="inspector-content"></div></section>\n    </div>\n    <section class="panel composer-panel" aria-labelledby="composer-title">\n      <div class="panel-head composer-head"><h2 id="composer-title"><span class="spark-icon"><i data-icon="spark"></i></span>바이브 콘솔</h2><button id="connection-badge" class="provider-badge" title="AI 연결 설정"><b></b><span>로컬 모드</span><i data-icon="chevron-down"></i></button></div>\n      <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" id="chat-log"></div>\n      <form id="prompt-form" class="prompt-form"><label class="context-line" id="context-label" for="prompt"><i data-icon="link"></i><span>현재 장면</span></label><textarea id="prompt" rows="3" maxlength="4000" aria-label="장면 변경 요청" placeholder="만들고 싶은 장면을 설명하세요…"></textarea><div class="prompt-bottom"><div class="prompt-tools"><button id="prompt-mode-toggle" type="button" class="mode-toggle" aria-pressed="false">자동 플레이 검사</button><small id="prompt-hint">Enter로 적용 · Shift+Enter 줄바꿈</small></div><button id="send-prompt" type="submit" class="send-button" aria-label="명령 적용" title="명령 적용"><i data-icon="arrow-up"></i></button></div></form>\n    </section>\n  </div>\n</main>\n<input id="model-file" type="file" accept=".obj" hidden>\n<input id="audio-file" type="file" accept=".wav,audio/wav,audio/x-wav" hidden>\n<input id="project-file" type="file" accept=".json,.vibereal,application/json" hidden>\n<dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">\n  <div class="dialog-heading"><h2 id="settings-title"><i data-icon="settings"></i>스튜디오 설정</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>\n  <div id="settings-tabs" class="settings-tabs" role="tablist" aria-label="설정 항목">\n    <button id="tab-ai" type="button" role="tab" aria-controls="settings-form" aria-selected="true">AI 연결</button>\n    <button id="tab-graphics" type="button" role="tab" aria-controls="graphics-form" aria-selected="false" tabindex="-1">그래픽</button>\n  </div>\n  <form id="settings-form" role="tabpanel" aria-labelledby="tab-ai">\n    <div class="dialog-content"><label class="field">명령 처리 방식<select id="provider"><option value="local">로컬 명령</option><option value="openai">OpenAI API</option><option value="ollama">Ollama</option></select></label>\n    <p id="provider-help" class="field-note"></p>\n    <div id="provider-profile-fields" hidden><label class="field">저장된 프로필<select id="profile-select"></select></label>\n      <label class="field">프로필 이름<input id="profile-name" type="text" autocomplete="off" maxlength="40" placeholder="예: 빠른 테스트"></label>\n      <div class="key-meta"><span>공급자마다 최대 20개까지 저장합니다.</span><button id="delete-profile" type="button" class="inline-action" disabled>`... 16638 more characters,
+    expected: /src="\/quest-data\.js"><\/script><script src="\/engine\.js"/,
+    operator: 'match',
+    diff: 'simple'
+  }
