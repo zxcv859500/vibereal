@@ -159,7 +159,10 @@
       if(typeof node==='string')return [...node].length<=160?{type:'string',constant:node}:null;
       if(!node||typeof node!=='object'||Array.isArray(node)||![Object.prototype,null].includes(Object.getPrototypeOf(node)))return null;
       const names=Object.keys(node);
-      if(node.kind==='literal'&&names.length===2&&names.includes('kind')&&names.includes('value'))return walk(node.value,depth);
+      if(node.kind==='literal'&&names.length===2&&names.includes('kind')&&names.includes('value')){
+        if(node.value===null||!['boolean','number','string'].includes(typeof node.value))return null;
+        return walk(node.value,depth);
+      }
       if(node.kind==='variable'&&names.length===2&&names.includes('kind')&&names.includes('variable')&&typeof node.variable==='string'){
         const variable=lookup(node.variable);if(!variable)return null;
         if(['boolean','number','string'].includes(variable.type)&&variable.typeSchema===undefined)return {type:variable.type};

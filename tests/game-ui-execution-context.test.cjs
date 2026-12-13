@@ -68,9 +68,12 @@ test('UI project calls pass descriptor-matching nested composite get results at 
   const matrixMapSchema={version:1,root:{kind:'map',values:{kind:'array',items:{kind:'array',items:{kind:'number'}}}}};
   const entityMatrixSchema={version:1,root:{kind:'map',values:{kind:'array',items:rowSchema.root}}};
   const scalarSchema={version:1,root:{kind:'array',items:{kind:'string'}}};
+  const arrayMatrixSchema={version:1,root:{kind:'array',items:{kind:'array',items:{kind:'number'}}}};
   const s=scene(8);s.version=13;
   s.logic.variables.push(
     {id:'matrixMap',name:'matrixMap',scope:'game',type:'map',typeSchema:matrixMapSchema,initial:{selected:[[5,50],[7,70]]}},
+    {id:'arrayMatrix',name:'arrayMatrix',scope:'game',type:'array',typeSchema:arrayMatrixSchema,initial:[[1,2],[3,4]]},
+    {id:'index',name:'index',scope:'game',type:'number',initial:0},
     {id:'entityMatrix',name:'entityMatrix',scope:'entity',owner:'hero',type:'map',typeSchema:entityMatrixSchema,initial:{selected:[[8,80],[9,90]]}},
     {id:'scalarItems',name:'scalarItems',scope:'game',type:'array',typeSchema:scalarSchema,initial:['one']},
     {id:'rowValue',name:'rowValue',scope:'game',type:'number',initial:0}
@@ -92,6 +95,8 @@ test('UI project calls pass descriptor-matching nested composite get results at 
     assert.throws(()=>w.validateActions([read(op('get',{kind:'variable',variable:'game:matrixMap'},'selected'))]),/get 결과 descriptor/,'the returned nested array has a different descriptor');
     assert.throws(()=>w.validateActions([read(op('get',{kind:'variable',variable:'game:scalarItems'},0))]),/get 결과 descriptor|복합 get 결과/,'scalar get results must remain unavailable');
     assert.throws(()=>w.validateActions([read(op('append',{kind:'variable',variable:'game:matrixMap'},'x'))]),/get 결과 descriptor|복합 get 결과/,'collection mutations must not become composite argument expressions');
+    const wrappedExpressionIndex=op('get',{kind:'variable',variable:'game:arrayMatrix'},{kind:'literal',value:{kind:'variable',variable:'game:index'}});
+    assert.throws(()=>w.validateActions([read(wrappedExpressionIndex)]),/get 결과 descriptor|복합 get 결과/,'literal keys must not smuggle an unevaluated expression into a composite get');
     assert.equal(w.snapshot().logic.variables['game:rowValue'],80,'rejected composite expressions must not mutate the world');
   }finally{w.dispose();}
 });

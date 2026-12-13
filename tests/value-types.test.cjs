@@ -69,6 +69,7 @@ test('composite get expressions infer exact nested array, map, and record descri
   assert.equal(types.compositeExpressionSchema(get(variable('rows'),variable('wrongKey')),variables),null,'map get key variables must be strings');
   assert.equal(types.compositeExpressionSchema(get(variable('matrix'),-1),variables),null,'array get literals must be non-negative integers');
   assert.equal(types.compositeExpressionSchema(get(variable('rows'),'   '),variables),null,'map get literals must be valid keys');
+  assert.equal(types.compositeExpressionSchema(get(variable('matrix'),{kind:'literal',value:{kind:'variable',variable:'index'}}),variables),null,'a literal key must contain a scalar value, not a nested expression');
   assert.equal(types.compositeExpressionSchema({kind:'operation',op:'append',args:[variable('matrix'),variable('matrix')]},variables),null,'only get may yield a composite argument');
 
   let deepSchemaRoot=record,deepExpression=variable('game:deep');
@@ -78,6 +79,9 @@ test('composite get expressions infer exact nested array, map, and record descri
   }
   const deepSchema={version:1,root:deepSchemaRoot};
   const deepVariables=new Map([['game:deep',{id:'deep',type:'map',typeSchema:deepSchema}],['entity:door:rows',{id:'rows',owner:'door',scope:'entity',type:'map',typeSchema:rows}]]);
-  assert.deepEqual(types.compositeExpressionSchema(deepExpression,deepVariables),{version:1,root:record},'the maximum descriptor-depth literal-key get path must fit the editor limit');
+  assert.deepEqual(types.compositeExpressionSchema(deepExpression,deepVariables),{version:1,root:record},'the maximum valid descriptor-depth literal-key get path must fit the editor limit');
+  let invalidDeepRoot=record;
+  for(let index=0;index<7;index++)invalidDeepRoot={kind:'map',values:invalidDeepRoot};
+  assert.throws(()=>types.descriptor({version:1,root:invalidDeepRoot}),/depth|노드/,'seven map gets ending in a record would place its required field descriptor beyond the depth limit');
   assert.deepEqual(types.compositeExpressionSchema(get(get(variable('entity:door:rows'),'current'),0),deepVariables),{version:1,root:record},'entity variables use owner-qualified references');
 });
