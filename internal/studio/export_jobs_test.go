@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -368,6 +369,99 @@ func TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource(t *testing.
 	}
 }
 
+func TestExportGameReleasesProjectBeforeOpeningRuntimeResource(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		version int
+	}{
+		{name: "legacy_single_scene", version: 1},
+		{name: "compiled_project_and_game_ui", version: 13},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			files := &blockingOpenFS{
+				FS:      os.DirFS("../../web"),
+				name:    "game-ui/layout.js",
+				entered: make(chan struct{}),
+				release: make(chan struct{}),
+			}
+			var releaseOnce sync.Once
+			resume := func() { releaseOnce.Do(func() { close(files.release) }) }
+			defer resume()
+
+			app := &studio{files: files}
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			project := releaseProjectFixture(t, test.version)
+			var output bytes.Buffer
+			done := make(chan error, 1)
+			go func() { done <- app.exportGameToContext(ctx, &project, &output) }()
+			select {
+			case <-files.entered:
+			case <-time.After(10 * time.Second):
+				t.Fatal("export did not reach the embedded runtime resource")
+			}
+			if !reflect.DeepEqual(project, GameProject{}) {
+				t.Fatal("export retained the project source graph while streaming runtime resources")
+			}
+			if output.Len() == 0 {
+				t.Fatal("HTML prefix was not written before opening the runtime resource")
+			}
+			cancel()
+			resume()
+			select {
+			case err := <-done:
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("cancelled export error = %v", err)
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatal("cancelled runtime resource export did not return")
+			}
+		})
+	}
+}
+
+func TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource(t *testing.T) {
+	files := &blockingOpenFS{
+		FS:      os.DirFS("../../web"),
+		name:    "game-ui/layout.js",
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var releaseOnce sync.Once
+	resume := func() { releaseOnce.Do(func() { close(files.release) }) }
+	defer resume()
+
+	app := &studio{files: files}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	project := releaseProjectFixture(t, 1)
+	scene := project.Levels[0].Scene
+	var output bytes.Buffer
+	done := make(chan error, 1)
+	go func() { done <- app.gameHTMLToContext(ctx, &scene, &output) }()
+	select {
+	case <-files.entered:
+	case <-time.After(10 * time.Second):
+		t.Fatal("export did not reach the embedded runtime resource")
+	}
+	if !reflect.DeepEqual(scene, Scene{}) {
+		t.Fatal("export retained the source scene while streaming runtime resources")
+	}
+	if output.Len() == 0 {
+		t.Fatal("HTML prefix was not written before opening the runtime resource")
+	}
+	cancel()
+	resume()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancelled export error = %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("cancelled runtime resource export did not return")
+	}
+}
+
 func TestHTMLTokenSourceReplacementMatchesSinglePassReplacement(t *testing.T) {
 	files := fstest.MapFS{
 		"runtime.js": &fstest.MapFile{Data: []byte("runtime: @@NAME@@")},
@@ -476,9 +570,13 @@ func TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile(t *testing.T) {
 	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
 	app := &studio{files: os.DirFS("../../web"), jobSlots: newEngineJobSlots()}
 	project := releaseProjectFixture(t, 13)
+	original := project
 	want, err := app.exportGame(project)
 	if err != nil {
 		t.Fatal("string export fixture", err)
+	}
+	if !reflect.DeepEqual(project, original) {
+		t.Fatal("string export mutated its caller's project")
 	}
 	raw, err := project.portable()
 	if err != nil {
