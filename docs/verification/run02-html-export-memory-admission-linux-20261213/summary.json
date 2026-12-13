@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio aggregate HTML export memory admission",
-  "capturedAt": "2026-12-13T21:45:16Z",
+  "capturedAt": "2026-12-13T21:50:14Z",
   "baseCommit": "3439572da353ab306002f6723f32bb304faa9a61",
   "branch": "run02-export-memory-admission",
   "scope": {
@@ -68,9 +68,9 @@
     "internal/studio/server.go": "5e98b2ec400541302be1e8e6902fc450d64aab8a47406828d8f91847941e2c3b",
     "internal/studio/export_jobs_test.go": "b923a75107695479578ec4ad8f60ddc2e52eefc9b83028cdfd2087f720ef9ebc",
     "internal/studio/export_memory_linux_test.go": "a306b2126d5ab7b70222aeeb7ecfa7c4a0db86ba18ae1954287708d0ea59407c",
-    "docs/REMAINING-WORK.ko.md": "cdac5b5bae4d26570c38de5c415c5a30fb913cd47f567f2db7079871d6098b32",
-    "docs/ROADMAP.ko.md": "993350bffcea4c80416d623ee1a54b3f73740d2a47e7c1ba564d6aecd24abc97",
-    "docs/CLOUD-HANDOFF.ko.md": "aa2ea4f666de0e9afb4fe5ee877718e2c719e389dcef5e097ba13c585ab905c6"
+    "docs/REMAINING-WORK.ko.md": "e28ce1504c98c49f9460e1d16e173c450858f9d3aab965e42f6f32b6dda8b21a",
+    "docs/ROADMAP.ko.md": "f9f67e061c36fef510f8165dbea70de09b9f1199ffdbd96ad61f04d3ab568003",
+    "docs/CLOUD-HANDOFF.ko.md": "abe905313ebc1c2d136d951ec27a3c870a365750b869da3d47e308f5f149334f"
   },
   "limitations": [
     "The fixture exercised the maximum configured level/object structure, but its valid JSON request was 10,363,363 bytes rather than the full 32 MiB limit. It does not prove the same multiplier for every possible asset-heavy project.",
@@ -79,16 +79,16 @@
     "macOS/Windows, GUI, GPU/device, package/signing, and provider credential/service acceptance require their actual environments and remain open.",
     "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
   ],
-  "reviewStatus": "At head 4b72f7f70a4964ff2253d257abe96505b62e9100, code R3 reported no actionable findings (#issuecomment-7680934714). Evidence R3 reported a P3 stale RUN-02 status row (#issuecomment-7680966233); correction and re-review are pending.",
+  "reviewStatus": "At PR head 340b0b95242b92f3bffb13e9491b9473acce80d4, code R4 reported no actionable findings (#issuecomment-7681009899). Evidence R4 reported a P3 to label the old RUN-02 head status as dated history (#issuecomment-7681043112); correction and re-review are pending.",
   "pullRequest": {
     "number": 271,
     "url": "https://github.com/zxcv859500/vibereal/pull/271",
     "createdAt": "2026-12-13T21:33:40Z",
     "baseSha": "3439572da353ab306002f6723f32bb304faa9a61",
     "creationHeadSha": "7110e83f0367e5ec6e6c8da58eb11b150c9f190c",
-    "headShaAtCapture": "4b72f7f70a4964ff2253d257abe96505b62e9100",
+    "headShaAtCapture": "340b0b95242b92f3bffb13e9491b9473acce80d4",
     "stateAtCapture": "open",
-    "conversationComments": 8,
+    "conversationComments": 11,
     "submittedReviews": 0,
     "inlineReviewThreads": 0,
     "codeR1Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680840410",
@@ -98,11 +98,15 @@
     "evidenceR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680888121",
     "workflowR2Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680904734",
     "codeR3Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680934714",
-    "evidenceR3Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680966233"
+    "evidenceR3Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680966233",
+    "codeR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681009899",
+    "evidenceR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681043112",
+    "workflowR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681012109"
   },
   "workflowSnapshots": [
     "logs/workflow-run-332-snapshot.json",
     "logs/workflow-run-333-summary.json",
-    "logs/workflow-run-334-summary.json"
+    "logs/workflow-run-334-summary.json",
+    "logs/workflow-run-335-summary.json"
   ]
 }
