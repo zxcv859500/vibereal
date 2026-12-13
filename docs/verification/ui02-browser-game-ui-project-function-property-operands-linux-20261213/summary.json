@@ -1,0 +1,73 @@
+{
+  "feature": "UI-02 Browser Studio project-function actor-property expression operands",
+  "goal": "Allow scalar project-function call arguments and nested scalar expressions in Browser Studio to read typed actor properties from actors shared by every explicitly applied screen level.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-actor-property-expressions-20261213",
+  "base_sha": "8618107",
+  "scope": {
+    "included": [
+      "Expose existing scalar property catalog entries as typed project-function expression operands and retain nested operator editing.",
+      "Limit property choices to actors with the required capabilities that share the same ID across every explicitly selected screen level.",
+      "Keep all-level screens from selecting actor properties and preserve invalid existing calls as uneditable until their scope becomes valid again.",
+      "Validate the public Game UI action path with existing Go expression/property validation and execute a property argument through a Go-exported standalone HTML game."
+    ],
+    "excluded": [
+      "UI event values and composite collection operands; these remain separate expression slices.",
+      "Direct actor function parameters, implemented in PR #246.",
+      "AI/native action forms and native UI/GPU/player acceptance.",
+      "macOS, Windows, provider credentials, and physical-device acceptance."
+    ]
+  },
+  "environment": {
+    "os": "Debian GNU/Linux 13 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests, 0 failed, 0 skipped."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestGameUI(ProjectFunctionArgumentsCanReadScopedActorProperties|ActionsExistingTypedLanguageAndApplicableLevels)$' -count=1",
+      "result": "PASS: targeted Studio validation tests, including shared actor property type, all-level rejection, missing actor rejection, and capability rejection."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-property-authoring-tmp-r6 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-property-instance-r6/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio created, edited, saved, and reopened typed actor-property operands; filtered body-required properties to body-capable actors; retained the call when changing to an invalid or all-level scope; restored editing under its compatible scope."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm/vibereal-ui02-property-html-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS: Go-exported standalone HTML evaluated actor.name inside a scalar function argument and displayed `탐험가!`; existing action sequences, portal flows, and manual save slots also passed in Chromium."
+    },
+    {
+      "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && gofmt -d internal/studio/game_ui_actions_test.go internal/studio/export_release_html_test.go && git diff --check",
+      "result": "PASS: JavaScript syntax, gofmt, and diff checks clean."
+    }
+  ],
+  "verification_notes": [
+    "An initial authoring run stopped at a stale inline scope explanation; the product copy and test expectation were synchronized, and a fresh app instance passed the full scenario.",
+    "The capability test initially assumed a tree without a collider lacked body capability; the assertion now checks the actual body requirement, excluding the render-only hero while retaining body-capable tree actors. A fresh authoring run passed.",
+    "All Linux results are local quota-free verification and are not GitHub status checks. No GitHub Actions workflow was manually started or retried."
+  ],
+  "platform_limitations": [
+    "macOS/Windows native action forms, native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
+    "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices."
+  ],
+  "source_snapshot_commit": "fbbeb7789838a8694121383b63e78b64b9ffef0a",
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "181dcf6fd7faa728bda54d903459c97120a7b84d2818e23ee489eff84cfcd0e8",
+    "docs/REMAINING-WORK.ko.md": "108ab945c57c3076dbe8d636d865370910865ad14a92b8f7c4297e818e398ee5",
+    "docs/ROADMAP.ko.md": "bfaf71bce7e2d9ad37fc9fece7d41b6bf85b132f0840b3e7e22373d7da172a7d",
+    "internal/studio/export_release_html_test.go": "3d2bedb9a2dd6c659e29412ef8babcc7ffbf33cfd4e42647a9325f8f5df8d590",
+    "internal/studio/game_ui_actions_test.go": "bfc43a844ffd1311838fb6e7f62156d71727f32e70db0308262723aad0ab429f",
+    "tests/browser-game-ui-authoring.cjs": "b645d02e2152bb32eb2078e7af31b52bfcd12f22a751bbb80487569f718b9df0",
+    "tests/browser-game-ui.cjs": "2ca93e2cb76b413be655ebf09da2874abf759e3d42b05a6aefdffd9e7394b0a0",
+    "web/game-ui/designer-dialog.js": "2fa53a204ef2f517f8a8c45ae907bdf2c42e6cd713ed170d96bd09b85046b368"
+  }
+}
