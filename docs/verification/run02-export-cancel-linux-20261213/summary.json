@@ -98,5 +98,6 @@
   },
   "verificationNotes": [
     "During implementation, an initial browser run used a stale embedded Studio binary; the subsequent rebuilt run exposed a request-ID index error in the test fixture, which was corrected. After a later status-poll change, one browser harness status wait timed out; no product code changed after that timeout, and two later independent runs passed. Development failures and outcomes are retained in logs/browser-runtime-jobs-development-failures.log."
-  ]
+  ],
+  "implementationCommit": "4fbb9388d018b58edb371a077d94e2615d924b11"
 }
