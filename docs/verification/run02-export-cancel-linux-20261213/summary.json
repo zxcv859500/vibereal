@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio HTML export cancellation and partial-download discard",
   "date": "2026-12-13",
-  "capturedAt": "2026-12-13T16:46:01Z",
+  "capturedAt": "2026-12-13T16:49:25Z",
   "baseCommit": "7feadc7ab71cee4b63c3875c0f87e11598c380f1",
   "branch": "feature/run02-export-cancel-20261213",
   "scope": {
@@ -71,17 +71,18 @@
     "docs/ROADMAP.ko.md"
   ],
   "sourceSha256Manifest": "logs/source.sha256",
-  "sourceSha256ManifestDigest": "b239c62957351060a883ad524ef8256b5624749634bca2bca3069efe680eff1d",
+  "sourceSha256ManifestDigest": "1fd6259d071381522f2740571bdc9da76894a3db9eda4fd249c806fa9d6cebd8",
   "logSha256": {
     "logs/browser-runtime-jobs-development-failures.log": "627e741c287cae36c57a77dd75f73de27ec35387b3a63163e9aa2cef43fd052e",
     "logs/browser-runtime-jobs-repeat.log": "5d20affcf7b25d4dc0ce804732ed657b5619f9ab558474c0fafbe42bd557546f",
     "logs/browser-runtime-jobs.log": "5d20affcf7b25d4dc0ce804732ed657b5619f9ab558474c0fafbe42bd557546f",
     "logs/environment.log": "3f8906ecbcb966841d9567abc5e787deb989bf9dd33f39b8a245e44bd529814d",
+    "logs/github-pr-open-snapshot.json": "b2dde50153a270b5598153cb1cf8e7b5d2ba71bfe2a0cd28790faf9ea35ded2c",
     "logs/go-export-normal.log": "958f817f6e0bea4cd751f652485e46dc01c64873fbb84d92069e517c4d9e521d",
     "logs/go-export-race.log": "95efdf65e56dd3a9c9804a01e78356971d92c984ff762af85d47be0cf1eb3661",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/node-tests.log": "2fb6e99729543a2f98d7e460d30d39d7e1386559fdab4373f58769a4bfa809c2",
-    "logs/source.sha256": "b239c62957351060a883ad524ef8256b5624749634bca2bca3069efe680eff1d",
+    "logs/source.sha256": "1fd6259d071381522f2740571bdc9da76894a3db9eda4fd249c806fa9d6cebd8",
     "logs/studio-server.log": "9cbcafd804e275d09b5a0c7930d36d6e726e1e6e2e23991ce73c276d91bd3eba",
     "logs/syntax-diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
@@ -92,12 +93,40 @@
     "Local results are quota-free evidence and were not published as GitHub status checks; no Actions run was manually started or retried."
   ],
   "github": {
-    "pullRequest": null,
+    "pullRequest": {
+      "number": 262,
+      "url": "https://github.com/zxcv859500/vibereal/pull/262",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "headSha": "5682d9d389acbb43cb712264adc8c5936941b849",
+      "base": "main",
+      "baseSha": "7feadc7ab71cee4b63c3875c0f87e11598c380f1",
+      "mergeable": true,
+      "apiMergeCommitShaField": "328c43d8c2627833799f037528e34bb00cd5de49",
+      "observedAt": "2026-12-13T16:49:25Z"
+    },
+    "workflowRuns": [
+      {
+        "id": 49136264061,
+        "runNumber": 310,
+        "name": "Cloud native QA",
+        "status": "in_progress",
+        "conclusion": null,
+        "headSha": "5682d9d389acbb43cb712264adc8c5936941b849"
+      }
+    ],
+    "combinedStatusContexts": 0,
+    "conversationComments": 0,
+    "reviewSubmissions": 0,
+    "inlineReviewThreads": 0,
+    "snapshot": "logs/github-pr-open-snapshot.json",
     "actionsManuallyStartedOrRetried": false,
     "localResultsPublishedAsStatusChecks": false
   },
   "verificationNotes": [
-    "During implementation, an initial browser run used a stale embedded Studio binary; the subsequent rebuilt run exposed a request-ID index error in the test fixture, which was corrected. After a later status-poll change, one browser harness status wait timed out; no product code changed after that timeout, and two later independent runs passed. Development failures and outcomes are retained in logs/browser-runtime-jobs-development-failures.log."
+    "During implementation, an initial browser run used a stale embedded Studio binary; the subsequent rebuilt run exposed a request-ID index error in the test fixture, which was corrected. After a later status-poll change, one browser harness status wait timed out; no product code changed after that timeout, and two later independent runs passed. Development failures and outcomes are retained in logs/browser-runtime-jobs-development-failures.log.",
+    "PR #262 was created at 2026-12-13T16:47:14Z. At the 16:49:25Z snapshot, exact-head Actions run #310 was in_progress with 0 combined status contexts; no manual run/retry was started, and the workflow was not awaited. Independent R1 code and plan/evidence reviews both reported no findings at that head; the evidence reviewer requested that the PR and exact-head CI snapshot be recorded, which is now done."
   ],
   "implementationCommit": "4fbb9388d018b58edb371a077d94e2615d924b11"
 }
