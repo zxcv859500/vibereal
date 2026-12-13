@@ -10,14 +10,14 @@
       "DATA and Game UI JSON are emitted from byte slices through the chunked context writer; completed replacement buffers are released once every corresponding template token has been written.",
       "HTTP staging, cancellation, HTML output content, and native string-returning wrappers retain their existing external behavior."
     ],
-    "memoryBoundary": "Project runtime JSON is encoded once rather than through the redundant outer-marshal/RawMessage-marshal chain, and the resulting JSON bytes are not copied into Go strings. The encoded payload bytes are released after their template tokens are emitted. Parsed project/map values, the single json.Marshal output buffer before emission, the complete result returned by native string APIs, and aggregate RSS are not bounded."
+    "memoryBoundary": "The final assembled runtime payload map is JSON encoded once rather than marshalled to a full buffer, passed as json.RawMessage, and re-marshalled into another full buffer. The resulting JSON bytes are not copied into Go strings. This metric excludes p.marshalProjectCore and optional identity/runtimeLevels/camera fragment serialization. Parsed project/map values, the one final json.Marshal output buffer before emission, the complete result returned by native string APIs, and aggregate RSS are not bounded."
   },
   "limits": {
-    "projectJSONMarshalPasses": 1,
     "gameUIJSONMarshalPasses": 1,
     "fullJSONStringCopiesOfPayload": 0,
     "payloadSourceSliceReleasedAfterLastToken": true,
-    "htmlWriterChunkBytes": 65536
+    "htmlWriterChunkBytes": 65536,
+    "assembledRuntimePayloadMarshalPasses": 1
   },
   "commands": [
     {
@@ -56,13 +56,14 @@
     "docs/CLOUD-HANDOFF.ko.md"
   ],
   "sourceSha256Manifest": "logs/source.sha",
-  "sourceSha256ManifestDigest": "5478459b0a512b1aeaa3450283017674ca087b56fad118f060a44c23a6a00a31",
+  "sourceSha256ManifestDigest": "f89323bfeb0502fd41601694595e556218a9e479d5a6ed464c0ff2757632a3f4",
   "limitations": [
     "This does not shorten the lifetime of the parsed GameProject or the RawMessage values stored in the assembled map while the outer caller is still active.",
     "The final json.Marshal output buffer for project and UI data exists until its token is emitted; encoding/json is not a streaming encoder here.",
     "The complete HTML string returned by native wrappers and aggregate project/process RSS remain unbounded by this change.",
     "macOS/Windows GUI, GPU/device/package/signing, and provider-credential/service acceptance were not run on Cloud Linux.",
-    "Local Linux results are evidence for this source only and are not GitHub checks. No Actions run was manually started or retried."
+    "Local Linux results are evidence for this source only and are not GitHub checks. No Actions run was manually started or retried.",
+    "p.marshalProjectCore and optional identity/runtimeLevels/camera fragments still serialize separately; assembledRuntimePayloadMarshalPasses counts only the final assembled map encoding."
   ],
   "verificationNotes": [
     "The HTML token helper test compares JSON bytes with strings.NewReplacer single-pass behavior, including repeated token occurrences and token-like text inside inserted bytes, then checks the source byte slice was released.",
@@ -74,7 +75,16 @@
     "logs/go-html-normal.log": "05d292d715a95db773c5bea1efdebc9f7d27b1da1d819d077febf87b1eb83629",
     "logs/go-html-race.log": "b3624ab094a0340e659dd7972894e0a03aa8b1be66d68618c4f3af328afb7d7b",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/source.sha": "5478459b0a512b1aeaa3450283017674ca087b56fad118f060a44c23a6a00a31"
+    "logs/source.sha": "f89323bfeb0502fd41601694595e556218a9e479d5a6ed464c0ff2757632a3f4"
   },
-  "reviewStatus": "awaiting independent PR review"
+  "reviewStatus": "awaiting R2 review after evidence wording correction",
+  "reviewRounds": [
+    {
+      "round": "evidence R1",
+      "head": "659de957089df5b5dc08b3f1b9ca64638b8ffef7",
+      "finding": "P3 clarity: projectJSONMarshalPasses could be read as counting p.marshalProjectCore and optional fragments.",
+      "resolution": "Rename to assembledRuntimePayloadMarshalPasses and explicitly exclude core/optional fragment serialization.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/268#issuecomment-7679117108"
+    }
+  ]
 }

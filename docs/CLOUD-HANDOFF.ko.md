@@ -12,7 +12,7 @@ PR #267은 `playerHTMLWithGameUIToContext`의 token 치환 중 embedded runtime 
 
 ### 진행 중 · HTML JSON buffer lifetime
 
-`feature/run02-remove-duplicate-html-json-20261213`은 Browser Studio project export가 assembled runtime map을 JSON으로 serialize하고 `json.RawMessage` 경계에서 전체 JSON을 다시 serialize해 string으로 복사하던 경로를 없앤다. 이제 project payload map은 HTML builder에 직접 전달되어 한 번만 serialize된다. DATA/Game UI payload bytes를 `htmlTokenReplacement`로 전달하고 token occurrence가 모두 기록된 직후 slice 참조를 해제한다. HTTP path는 다음 runtime assets를 임시 HTML writer로 복사할 때 JSON source slice를 더 붙들지 않는다. 표적 normal/race, Studio vet와 diff 검사는 기록 중이다([검증 폴더](verification/run02-html-json-buffer-lifetime-linux-20261213/)). 전체 parsed project/map 수명, JSON encoder의 단일 출력 buffer, native full-HTML string, aggregate memory/RSS, platform/provider acceptance는 이 단계 밖이다.
+`feature/run02-remove-duplicate-html-json-20261213`은 Browser Studio project export에서 `p.marshalProjectCore()` 이후 조립된 runtime map의 최종 JSON을 한 번 생성하고 `json.RawMessage`로 다시 인코딩해 문자열 복사하던 경로를 없앤다. 이 변경은 final assembled runtime map의 encode pass를 한 번으로 줄이며, core JSON 작성과 선택 identity/runtimeLevels/camera fragment의 marshal은 별도다. DATA/Game UI payload bytes를 `htmlTokenReplacement`로 전달하고 token occurrence가 모두 기록된 직후 slice 참조를 해제한다. HTTP path는 다음 runtime assets를 임시 HTML writer로 복사할 때 JSON source slice를 더 붙들지 않는다. 표적 normal/race, Studio vet와 diff 검사는 기록 중이다([검증 폴더](verification/run02-html-json-buffer-lifetime-linux-20261213/)). 전체 parsed project/map 수명, JSON encoder의 단일 출력 buffer, native full-HTML string, aggregate memory/RSS, platform/provider acceptance는 이 단계 밖이다.
 
 ### 앞선 RUN-02 request·result payload 상한
 
