@@ -1,0 +1,2 @@
+node --check web/editor.js: PASS
+node --check tests/browser-audio-asset-help.cjs: PASS

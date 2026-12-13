@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "feature": "DOC-02 contextual guidance for Browser Studio WAV authoring",
+  "capturedAt": "2026-12-13T22:20:34Z",
+  "repository": "zxcv859500/vibereal",
+  "baseCommit": "87816707436acb48391674af1df85814a3f19cae",
+  "branch": "feature/doc02-wav-authoring-help",
+  "environment": {
+    "platform": "Cloud Linux x86_64",
+    "go": "see logs/environment.log",
+    "node": "see logs/environment.log",
+    "chromium": "see logs/environment.log",
+    "appCommand": "TMPDIR=/dev/shm/vibereal-doc02-wav-help-r3-tmp go run . --serve --port 45682 --data-dir /dev/shm/vibereal-doc02-wav-help-r3-data",
+    "instanceFile": "/dev/shm/vibereal-doc02-wav-help-r3-data/instance.json"
+  },
+  "userFlow": [
+    "Open project menu → WAV 오디오 에셋.",
+    "Activate WAV 형식·제한·복구 도움말.",
+    "The Studio help dialog scrolls to and focuses WAV guidance while the audio asset dialog remains open.",
+    "Close the help dialog and keyboard focus returns to its opener; the audio dialog remains open."
+  ],
+  "guidanceContract": {
+    "format": "Uncompressed PCM RIFF/WAVE; mono/stereo; 8–48 kHz; 8/16-bit; 1 ms–120 seconds.",
+    "limits": "8 MiB per file; up to 32 assets and 16 MiB base64 data per project.",
+    "recovery": "For preview errors, check format, duration, file size, and browser audio support. Relinking preserves the asset ID; deletion is disabled while a level action references the WAV.",
+    "packaging": "Standalone HTML includes only WAV assets referenced by actions. The library does not edit audio actions or output-device settings.",
+    "manualParity": "web/manual.html documents the same format, limits, recovery, ID, and reference protection."
+  },
+  "verification": [
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-doc02-wav-help-r3-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-audio-asset-help.cjs",
+      "result": "PASS; contextual help, focus restoration, audio dialog preservation, manual parity, and no page errors.",
+      "log": "logs/browser-help.log"
+    },
+    {
+      "command": "node --test tests/audio-assets.test.cjs tests/html-audio.test.cjs",
+      "result": "PASS; 11/11 tests.",
+      "log": "logs/audio-unit-tests.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-audio-asset-help.cjs",
+      "result": "PASS.",
+      "log": "logs/environment.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-doc02-wav-help-r4-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-audio-assets.cjs",
+      "result": "PASS on a fresh isolated server; the existing WAV import/preview/rename/ID-preserving replacement/bundle/reference protection/undo-redo regression passed.",
+      "log": "logs/existing-audio-authoring-regression.log"
+    }
+  ],
+  "exploratoryCheckNote": "One earlier run of the existing broader browser-audio-assets scenario returned HTTP 409 stale revision at its existing actionSaved API injection before the added help flow ran. Two later runs on fresh isolated server instances passed without source changes; the cause of the one-off conflict was not determined. The dedicated new contextual-help test passes on the final source.",
+  "limits": [
+    "Linux Chromium validates browser guidance and focus behavior, not actual macOS/Windows native audio-device playback.",
+    "No macOS/Windows GUI, GPU, package/signing, or physical output-device acceptance was performed.",
+    "No live OpenAI credential or Ollama service was used.",
+    "No Actions workflow was manually started; local results are not GitHub status checks."
+  ],
+  "sourceFiles": [
+    "web/index.html",
+    "web/editor.js",
+    "web/manual.html",
+    "web/scene/audio_assets.js",
+    "tests/browser-audio-asset-help.cjs",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md",
+    "docs/ASSET-02-AUDIO-WAV.ko.md"
+  ],
+  "sourceSha256": {
+    "web/index.html": "37b9fce855a1704b2516b92e3c4cbf813f252a6d997fdfc0189ec3224b4bc926",
+    "web/editor.js": "2e967e452ded95b1a8123a7921d920abc8195dff276fd23492652992e778327b",
+    "web/manual.html": "e95fe259a21e3fcfda7c47e7ca48e77845ac4e828283e5e28f7351a840bfe912",
+    "web/scene/audio_assets.js": "41f2191769617612f9e4d000c6c58a6b219f1ce1eb5143aa36a3005b7ab4bdc6",
+    "tests/browser-audio-asset-help.cjs": "5458a683bcf58591a6b781daa05359789564e1957c6f0327e0a6cb47cb9fa69a",
+    "docs/REMAINING-WORK.ko.md": "ce9a361522d6f02e2c4fd6c4e5ed497057f5979e79735176184bb1d657be705a",
+    "docs/ROADMAP.ko.md": "421629b22c19d1d59af68c6bc8ff23854ece991c88e7d52b19dd1a91f1eb78d8",
+    "docs/CLOUD-HANDOFF.ko.md": "1ae54b7649c40fafa5eac8a6559a112be16d029352e229d52f04645350ee0f97",
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "a329600a6907a4077e024a82e177a43492350b65d448a2b97c865cdd97caca5c"
+  },
+  "logFiles": [
+    "logs/browser-help.log",
+    "logs/audio-unit-tests.log",
+    "logs/diff-check.log",
+    "logs/environment.log",
+    "logs/existing-audio-authoring-regression.log",
+    "logs/static-checks.log"
+  ],
+  "pullRequest": {
+    "stateAtCapture": "not created",
+    "number": null,
+    "url": null
+  }
+}
