@@ -34,14 +34,14 @@
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
-      "result": "PASS: targeted Studio tests completed in 11.721s, including collision-requiring actor argument validation in the exported HTML fixture."
+      "result": "PASS: targeted Studio tests completed in 11.721s. TestWriteGameUISampleHTMLForBrowser skips in this direct command unless VIBEREAL_BROWSER_HTML_OUT is set; the exported fixture and collision-requiring actor call are verified separately by the following Chromium command."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
       "result": "PASS."
     },
     {
-      "command": "go run . --serve --data-dir=/dev/shm/vibereal-ui02-actor-instance-r3 --port 0",
+      "command": "go run . --serve --data-dir=/dev/shm/vibereal-ui02-actor-instance-r5 --port 0",
       "result": "PASS: local Studio diagnostic app started and wrote instance.json for browser authoring."
     },
     {
@@ -117,6 +117,14 @@
         "review_submissions": [],
         "inline_review_threads": [],
         "observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662992241"
+      },
+      {
+        "head_sha": "6af7f913b1934c6d58fb9e04c5018e34cdbfeb14",
+        "workflow_runs": [],
+        "combined_status_contexts": [],
+        "review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663003418"
       }
     ],
     "review_rounds": [
@@ -146,6 +154,18 @@
         "head_sha": "5ede7e2dd4b90032e98441e602955769fe91d745",
         "result": "no actionable findings",
         "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662892938"
+      },
+      {
+        "round": "code R3",
+        "head_sha": "6af7f913b1934c6d58fb9e04c5018e34cdbfeb14",
+        "result": "no actionable findings",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663030787"
+      },
+      {
+        "round": "plan/evidence R3",
+        "head_sha": "6af7f913b1934c6d58fb9e04c5018e34cdbfeb14",
+        "result": "P3: align the recorded app instance path with the successful r5 run and correct the targeted Go test result because the HTML fixture skips without its output environment. Both fixed.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663038045"
       }
     ],
     "actions_manually_started_retried_or_cancelled": false,
