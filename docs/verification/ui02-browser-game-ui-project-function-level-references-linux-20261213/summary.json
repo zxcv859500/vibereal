@@ -54,7 +54,8 @@
   ],
   "verification_notes": [
     "An authoring run in fresh app data r7 hit an existing 409 scene-revision conflict during fixture setup before reaching the changed flow. Rerunning with fresh app data r8 and a fresh TMPDIR passed the complete authoring scenario.",
-    "The initial HTML export Go test invocation lacked its output directory and failed to create the fixture. After creating the directory, the targeted Go command passed."
+    "The initial HTML export Go test invocation lacked its output directory and failed to create the fixture. After creating the directory, the targeted Go command passed.",
+    "Automatic GitHub workflow run #269 failed during the unchanged Windows helper packaging step: ld.lld could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator; the package evidence artifact is linked in github.workflow_observations. Runs #270 and #271 succeeded only in their documentation-change guards; the native package, Windows, and Linux jobs were skipped. These are GitHub Actions results, separate from the passing Cloud Linux local verification."
   ],
   "platform_limitations": [
     "macOS/Windows native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
@@ -89,11 +90,32 @@
             "id": 49054666058,
             "run_number": 269,
             "name": "Cloud native QA",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "failure"
           }
         ],
         "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "failure",
+            "failed_step": "Build genuine helpers, templates and editors in an isolated copy"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "failure_details": "package-release failed in tools/build_windows_desktop.py for both amd64 and arm64 because ld.lld could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator. These native Windows files are outside the PR diff; dependent native acceptance jobs were skipped.",
+        "evidence_artifact": "https://github.com/zxcv859500/vibereal/actions/runs/49054666058/artifacts/16650824890",
         "formal_review_submissions": [],
         "inline_review_threads": [],
         "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123"
@@ -105,14 +127,68 @@
             "id": 49055145566,
             "run_number": 270,
             "name": "Cloud native QA",
-            "status": "pending",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           }
         ],
         "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only change guard"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
         "formal_review_submissions": [],
         "inline_review_threads": [],
         "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664205952"
+      },
+      {
+        "head_sha": "57f307b46cf50c6a1d4a013618df838308e1eb12",
+        "workflow_runs": [
+          {
+            "id": 49055248551,
+            "run_number": 271,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; 7 tests passed"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664265116"
       }
     ],
     "formal_review_submissions_at_snapshot": [],
@@ -121,11 +197,12 @@
     "local_results_are_github_checks": false,
     "initial_status_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123",
     "note": "Snapshot captured at the initial implementation head; later head/status/review observations must be appended during review.",
-    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664205952"
+    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664265116",
+    "latest_observed_head_sha": "57f307b46cf50c6a1d4a013618df838308e1eb12"
   },
   "progress_documentation_sha256": {
-    "docs/REMAINING-WORK.ko.md": "e7abab3845bc99180668165f37abed8f0a39a339e68c1689941c3b976beabe43",
-    "docs/ROADMAP.ko.md": "9e45daae5193828644d57e38eda5ab978349179d420c0dff2aa64fd3c4c1880b"
+    "docs/REMAINING-WORK.ko.md": "e011e8e1beb34b6c0ce0bed71da1699d0c362870703ac17f5b42d4a0e4d9fd3d",
+    "docs/ROADMAP.ko.md": "6163d6f065a6d94fdd76f5256ca9ca4ca63cfaf3ff2edd14d650e565065f4d83"
   },
-  "progress_documentation_snapshot": "PR #248 head 80baf307aeea92a94541e4fbcd8a74f875561c83; final merge closeout will refresh the PR outcome and branch cleanup fields."
+  "progress_documentation_snapshot": "PR #248 status observations through head 57f307b46cf50c6a1d4a013618df838308e1eb12; final merge closeout will refresh PR outcome and branch cleanup fields."
 }
