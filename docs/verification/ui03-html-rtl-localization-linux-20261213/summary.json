@@ -76,7 +76,7 @@
     }
   ],
   "review_rounds": [],
-  "source_snapshot_commit": "pending",
+  "source_snapshot_commit": "d622c66848b54ee60d92d6bf2418a7d7e232f322",
   "source_sha256": {
     "web/game-ui/layout.js": "a5315a29bd93235af2d3b8ec4fb05cd7910f17c85cd1f6ad29937270185df4f6",
     "web/game-ui/player.js": "fdccebd47c67d92c9b20300f124a4c17ce30e2b447f8d17687d86b0a54d8debb",
