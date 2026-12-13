@@ -45,8 +45,8 @@
       "result": "PASS: local Studio diagnostic app started and wrote instance.json for browser authoring."
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-ui02-actor-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-actor-instance-r3/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
-      "result": "PASS: Browser Studio authored and saved direct actor arguments, filtered actors by shared level IDs, requires/requiresCollision capabilities and actual collision support, and preserved/re-enabled an actor call across incompatible/compatible screen scopes. A legacy body-profile tree without a collider was excluded while a collidable entity was offered."
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-actor-tmp-r5 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-actor-instance-r5/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio authored and saved direct actor arguments, filtered actors by shared level IDs, requires/requiresCollision capabilities and actual collision support, and preserved/re-enabled an actor call across incompatible/compatible screen scopes. It saved and checked all eight ordered actions and four project functions, including the collision-requiring actor call. A legacy body-profile tree without a collider was excluded while a collidable entity was offered."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm/vibereal-ui02-actor-html-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
@@ -62,16 +62,19 @@
     "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices.",
     "Local Linux verification is not a GitHub status check."
   ],
+  "verification_notes": [
+    "An authoring run using a previously reused TMPDIR received a 409 scene revision conflict during setup. The rerun used a fresh app data directory and TMPDIR r5 and passed."
+  ],
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "17b08f0a471728d96765d97aca12bc68927cb6a1cfb2f3a5f530c172b4227e05",
     "docs/REMAINING-WORK.ko.md": "a2d36b79e191add18da3a11f9eb1fbbbd8d596305767ff245f013a301e0a83b0",
     "docs/ROADMAP.ko.md": "132dc28bd8fff8aab8d41ec11f45178159f0b1e06502c21e8b8de143fc103290",
     "internal/studio/export_release_html_test.go": "c178770f831ef2926fd1be7f41638eb6ee31f47371cf0572c9111ee7a1a11546",
-    "tests/browser-game-ui-authoring.cjs": "03a599e40cad8195a117a2c3866106771a7892ae5b0e740e8b4d684a7b59eb2d",
+    "tests/browser-game-ui-authoring.cjs": "82a464e2e02936e42fb21c7910a44f91344847d0303b1f5bdc090d5bbbf1df55",
     "tests/browser-game-ui.cjs": "66858cae085dd7b87707d44bc5497b46f88ca6a00f188f4ce60e1a8e13b0dd4c",
     "web/game-ui/designer-dialog.js": "4c7f17fde630903059f4e4c18f52156b84f2ee5fa9dd6e30ef7009cbe5e76d12"
   },
-  "verified_source_commit": "d67c9c9abd40e9a29616d745caf6e81c7775df45",
+  "verified_source_commit": "baecdb78e822919380b6349072b5151eed7e3608",
   "documentation_snapshot_commit": "d7426406dd92402e70459b2f200eac30e810f114",
   "github": {
     "pull_request": {
@@ -90,18 +93,51 @@
     "review_submissions": [],
     "inline_review_threads": [],
     "workflow_snapshot_observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662688105",
+    "workflow_observations": [
+      {
+        "head_sha": "d7426406dd92402e70459b2f200eac30e810f114",
+        "workflow_runs": [],
+        "combined_status_contexts": [],
+        "review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662688105"
+      },
+      {
+        "head_sha": "5ede7e2dd4b90032e98441e602955769fe91d745",
+        "workflow_runs": [],
+        "combined_status_contexts": [],
+        "review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662874423"
+      }
+    ],
     "review_rounds": [
       {
         "round": "code R1",
         "head_sha": "d7426406dd92402e70459b2f200eac30e810f114",
         "result": "P1: requiresCollision must also satisfy the actual collision predicate; fixed by filtering catalog.hasCollision for parameterCollision and adding a legacy-body/no-collider regression.",
-        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662729554"
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662729554",
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662873307"
       },
       {
         "round": "plan/evidence R1",
         "head_sha": "d7426406dd92402e70459b2f200eac30e810f114",
         "result": "P3: split code and documentation snapshots and add explicit requiresCollision browser coverage; both addressed.",
-        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662730692"
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662730692",
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662872263"
+      },
+      {
+        "round": "code R2",
+        "head_sha": "5ede7e2dd4b90032e98441e602955769fe91d745",
+        "result": "P1: update the authoring test's stale action/function counts and indices after adding the collision-requiring call; corrected and rerun on fresh isolated Linux app data.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662939358",
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662979251"
+      },
+      {
+        "round": "plan/evidence R2",
+        "head_sha": "5ede7e2dd4b90032e98441e602955769fe91d745",
+        "result": "no actionable findings",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7662892938"
       }
     ],
     "actions_manually_started_retried_or_cancelled": false,
