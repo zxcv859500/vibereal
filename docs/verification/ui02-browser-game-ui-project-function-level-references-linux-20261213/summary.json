@@ -1,0 +1,112 @@
+{
+  "feature": "UI-02 Browser Studio project-function level-variable arguments",
+  "goal": "Allow scalar project-function arguments and nested scalar expressions to read public level variables when the Game UI screen explicitly names every applicable level and all of them declare a same-ID, same-type variable.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-level-references-20261213",
+  "base_sha": "ce37c28ef7245c7f0b2c9d7023b385c2a77d6e79",
+  "implementation_commit": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
+  "scope": {
+    "included": [
+      "Offer public scalar level variables in project-function direct-variable and nested-expression argument editors only when every explicitly selected level declares the same variable ID and type.",
+      "Keep empty screen levels as all-level scope; level variables are excluded from argument and expression choices there.",
+      "Preserve unavailable existing calls as uneditable while a draft scope does not satisfy their references, and restore editing when the compatible scope returns.",
+      "Keep project-function return targets restricted to compatible game variables.",
+      "Verify the per-level reference through Browser Studio authoring and a Go-exported standalone HTML function call."
+    ],
+    "excluded": [
+      "Actor, property, event, composite, and level-function expression operands.",
+      "AI and native action forms.",
+      "Native UI, GPU, packaged-player, macOS, Windows, or physical-device acceptance."
+    ]
+  },
+  "environment": {
+    "os": "Debian GNU/Linux 13 Cloud Linux x86_64",
+    "kernel": "Linux 6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests, 0 failed, 0 skipped."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_BROWSER_HTML_OUT=/dev/shm/vibereal-ui02-levelref-go/game.html go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: targeted Studio tests, including export of the standalone Game UI fixture, 12.385s."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-levelref-browser-tmp-r8 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-levelref-instance-r8/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio authored and saved direct and nested level-variable function arguments, limited choices to shared declarations, preserved a reference as uneditable in an all-level draft and when its declaring level was removed, and restored editing when the compatible level scope returned."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-levelref-html-tmp CHROMIUM_BIN=/usr/bin/chromium GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm npm run test:browser:game-ui",
+      "result": "PASS: Go-exported standalone HTML executed the nested boolean function argument using a per-level boolean variable; ordered actions, return values, title/dialogue and portal-save flows also passed in Chromium."
+    },
+    {
+      "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && gofmt -d internal/studio/export_release_html_test.go && git diff --check",
+      "result": "PASS: JavaScript syntax, gofmt, and diff checks clean."
+    }
+  ],
+  "verification_notes": [
+    "An authoring run in fresh app data r7 hit an existing 409 scene-revision conflict during fixture setup before reaching the changed flow. Rerunning with fresh app data r8 and a fresh TMPDIR passed the complete authoring scenario.",
+    "The initial HTML export Go test invocation lacked its output directory and failed to create the fixture. After creating the directory, the targeted Go command passed."
+  ],
+  "platform_limitations": [
+    "macOS/Windows native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
+    "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices.",
+    "Local Linux verification is not a GitHub status check."
+  ],
+  "source_snapshot_commit": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "4251e303beaa192485a37e67f130335ab43d427bcbc24f425a6991ade4cffd91",
+    "internal/studio/export_release_html_test.go": "6a29762a80385ee80923ee889b354364922534839c95038da8b2db3beb1f9e6b",
+    "tests/browser-game-ui-authoring.cjs": "5b5f45c3c3d34c4286ce05558fce4a9880a3aabc832a68f07582b94fcdc16a89",
+    "web/game-ui/designer-dialog.js": "b07a62a3c813410ce3748a0948f73486d69ede323d8ee765805f115211f4ed09"
+  },
+  "github": {
+    "pull_request": {
+      "number": 248,
+      "url": "https://github.com/zxcv859500/vibereal/pull/248",
+      "state_at_snapshot": "open",
+      "created_at": "2026-12-13T02:07:13Z",
+      "base": "main",
+      "base_sha": "ce37c28ef7245c7f0b2c9d7023b385c2a77d6e79",
+      "head_sha_at_snapshot": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
+      "merged": false
+    },
+    "workflow_observations": [
+      {
+        "head_sha": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
+        "workflow_runs": [
+          {
+            "id": 49054666058,
+            "run_number": 269,
+            "name": "Cloud native QA",
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "combined_status_contexts": [],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123"
+      }
+    ],
+    "formal_review_submissions_at_snapshot": [],
+    "inline_review_threads_at_snapshot": [],
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false,
+    "initial_status_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123",
+    "note": "Snapshot captured at the initial implementation head; later head/status/review observations must be appended during review."
+  },
+  "progress_documentation_sha256": {
+    "docs/REMAINING-WORK.ko.md": "e7abab3845bc99180668165f37abed8f0a39a339e68c1689941c3b976beabe43",
+    "docs/ROADMAP.ko.md": "9e45daae5193828644d57e38eda5ab978349179d420c0dff2aa64fd3c4c1880b"
+  },
+  "progress_documentation_snapshot": "The hashes identify the PR #248 preparation snapshot; the final merge closeout will refresh the PR outcome and branch cleanup fields."
+}
