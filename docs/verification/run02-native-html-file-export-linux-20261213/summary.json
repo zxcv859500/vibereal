@@ -62,15 +62,19 @@
     "GPU/device/package/signing and provider credential/service acceptance remain external platform or credential work.",
     "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
   ],
-  "reviewStatus": "Independent code and plan/evidence review pending.",
+  "reviewStatus": "Code R1 has no findings. Evidence R1 found a P3 stale pre-PR status phrase; the documents are being timestamped as pre-PR and the active PR snapshot is recorded below.",
   "pullRequest": {
-    "number": null,
-    "url": null,
-    "headSha": "11c423f",
+    "number": 270,
+    "url": "https://github.com/zxcv859500/vibereal/pull/270",
+    "createdAt": "2026-12-13T20:46:43Z",
+    "baseSha": "ad51b96552a14793cdcb07353d0a28b25572563c",
+    "headShaAtCapture": "7c3f2c2962aba446bb3fa2c6fb9387fac932cdc7",
+    "stateAtCapture": "open",
     "submittedReviews": 0,
     "inlineReviewThreads": 0,
-    "conversationComments": 0,
-    "status": "not created at this evidence snapshot"
+    "conversationComments": 2,
+    "codeR1Comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680106387",
+    "evidenceR1Comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680108852"
   },
   "logSha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -78,8 +82,40 @@
     "logs/normal.log": "697a6f9b1ae21557a9e2f2e629827e612d27a54867572adf1404e05a1ad99d3c",
     "logs/race.log": "24a67d4e0b60345ef5e3e769da08fc58fd6002f61c51b5256b3d64c832a278cb",
     "logs/vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/source.sha": "9e824e5b97f304aed3f2ef0237b1b579eccebf01f395ccdea5b98b17bae9bf99"
+    "logs/source.sha": "9e824e5b97f304aed3f2ef0237b1b579eccebf01f395ccdea5b98b17bae9bf99",
+    "logs/workflow-run-326-snapshot.json": "06859a95a33337c50b758a9380d0af12957e7bf9b9e012980993ab5bb7924f08",
+    "logs/pr270-r1-current-source.sha": "7786d3955fb2b2d18b77c4e944e16f7d5471d80874bc3081784b474424659ffc"
   },
   "sourceSha256Manifest": "logs/source.sha",
-  "sourceSha256ManifestDigest": "9e824e5b97f304aed3f2ef0237b1b579eccebf01f395ccdea5b98b17bae9bf99"
+  "sourceSha256ManifestDigest": "9e824e5b97f304aed3f2ef0237b1b579eccebf01f395ccdea5b98b17bae9bf99",
+  "reviewRounds": [
+    {
+      "round": "code R1",
+      "head": "7c3f2c2962aba446bb3fa2c6fb9387fac932cdc7",
+      "finding": "No actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680106387"
+    },
+    {
+      "round": "evidence R1",
+      "head": "7c3f2c2962aba446bb3fa2c6fb9387fac932cdc7",
+      "finding": "P3: pre-PR status phrases in the 20:43Z evidence/docs read as current after PR #270 was opened at 20:46Z.",
+      "resolution": "Label the 20:43Z entry as a pre-PR snapshot and add a separate timestamped PR/workflow/review snapshot.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/270#issuecomment-7680108852"
+    }
+  ],
+  "workflowSnapshots": [
+    {
+      "capturedAt": "2026-12-13T20:46:43Z",
+      "runNumber": 326,
+      "runId": 49161757699,
+      "headSha": "7c3f2c2962aba446bb3fa2c6fb9387fac932cdc7",
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "actionsManuallyStartedOrRetried": false,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/49161757699"
+    }
+  ],
+  "latestHeadSourceSha256Manifest": "logs/pr270-r1-current-source.sha",
+  "latestHeadSourceSha256ManifestDigest": "7786d3955fb2b2d18b77c4e944e16f7d5471d80874bc3081784b474424659ffc"
 }
