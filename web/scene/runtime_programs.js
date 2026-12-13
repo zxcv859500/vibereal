@@ -77,6 +77,43 @@
     for(let i=0;i<program.nodes.length;i++)if(depth(i)>32)fail('프로그램 계층 깊이는 32까지입니다.');
     return program.nodes.map((node,index)=>({...clone(prototypes.get(node.prototypeId).object),id:node.id,parentId:index?program.nodes[node.parentIndex].id:'@external'}));
   }
+  function uiActionFunctionSignatures(functions,allowCompositeParameters=false){
+    return (Array.isArray(functions)?functions:[]).filter(fn=>
+      ['void','boolean','number','string','actor'].includes(fn.returnType)&&fn.returnSchema===undefined&&Array.isArray(fn.parameters)&&fn.parameters.every(p=>
+        ['boolean','number','string','actor'].includes(p.type)&&p.typeSchema===undefined||allowCompositeParameters&&['array','map','record'].includes(p.type)&&p.typeSchema?.root?.kind===p.type
+      )
+    ).map(fn=>({
+      id:fn.id,name:fn.name,
+      parameters:fn.parameters.map(p=>({id:p.id,name:p.name,type:['array','map','record'].includes(p.type)?'string':p.type,...(Object.hasOwn(p,'requiresCollision')?{requiresCollision:p.requiresCollision}:{}),...(Object.hasOwn(p,'requires')?{requires:p.requires}:{})})),
+      locals:[],returnType:fn.returnType,
+      actions:fn.returnType==='void'?[{type:'message',text:'UI call signature'}]:[{type:'return',value:fn.returnType==='actor'?null:fn.returnType==='boolean'?false:fn.returnType==='number'?0:''}]
+    }));
+  }
+  function uiActionValidationCopy(actions,logic,shared){
+    const normalized=JSON.parse(JSON.stringify(actions));
+    const functions=new Map((Array.isArray(shared)?shared:[]).map(fn=>[fn.id,fn]));
+    const variables=new Map((logic.variables||[]).map(variable=>[variable.scope+':'+variable.id,variable]));
+    function visit(items){
+      if(!Array.isArray(items))return;
+      for(const action of items){
+        if(action?.type==='call'&&action.scope==='project'){
+          const fn=functions.get(action.function);
+          for(const parameter of fn?.parameters||[]){
+            if(!['array','map','record'].includes(parameter.type)||!parameter.typeSchema)continue;
+            const argument=(Array.isArray(action.arguments)?action.arguments:[]).find(item=>item?.parameter===parameter.id),value=argument?.value;
+            if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='variable'||typeof value.variable!=='string'||Object.keys(value).length!==2)
+              throw new Error('UI 복합 함수 인자는 직접 game 또는 level 변수 참조여야 합니다: '+parameter.id);
+            const variable=variables.get(value.variable);
+            if(!variable||!['game','level'].includes(variable.scope)||variable.type!==parameter.type||!variable.typeSchema||JSON.stringify(variable.typeSchema)!==JSON.stringify(parameter.typeSchema))
+              throw new Error('UI 복합 함수 인자와 현재 레벨의 변수 descriptor가 다릅니다: '+parameter.id);
+            argument.value='';
+          }
+        }
+        visit(action?.then);visit(action?.else);visit(action?.actions);
+      }
+    }
+    visit(normalized);return normalized;
+  }
   function uiActions(value,logic,objects,shared,prototypes,programs){
     fields(value,['version','actionVersion','entries']);
     if(value.version!==1||value.actionVersion!==7)fail('UI 행동 표는 형식 1·행동 7이어야 합니다.');
@@ -92,9 +129,8 @@
     // action validator without changing either the world or the UI node limit.
     for(let offset=0;offset<value.entries.length;offset+=128){
       const batch=value.entries.slice(offset,offset+128);
-      const checked=VibeComponents.runtimeLogic({version:7,variables:logic.variables,signals:logic.signals||[],functions:logic.functions||[],
-        rules:batch.map((entry,index)=>({id:'ui_'+(offset+index),name:'UI',event:{type:'start'},conditions:[],actions:entry.actions,once:false}))},objects,shared,prototypes,{programs});
-      batch.forEach((entry,index)=>{entry.actions=checked.logic.rules[index].actions;});
+      VibeComponents.runtimeLogic({version:7,variables:logic.variables.filter(value=>!['array','map','record'].includes(value.type)&&value.typeSchema===undefined),signals:logic.signals||[],functions:uiActionFunctionSignatures(logic.functions),
+        rules:batch.map((entry,index)=>({id:'ui_'+(offset+index),name:'UI',event:{type:'start'},conditions:[],actions:uiActionValidationCopy(entry.actions,logic,shared),once:false}))},objects,uiActionFunctionSignatures(shared,true),prototypes,{programs});
     }
     return value;
   }

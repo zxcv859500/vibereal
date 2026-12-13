@@ -324,6 +324,91 @@ func TestGameUIProjectFunctionArgumentsCanReadScopedActorProperties(t *testing.T
 	}
 }
 
+func TestGameUIProjectFunctionArgumentsCanUseMatchingCompositeVariables(t *testing.T) {
+	stringType := LogicValueType{Kind: "string"}
+	numberType := LogicValueType{Kind: "number"}
+	arraySchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "array", Items: &stringType}}
+	mapSchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "map", Values: &numberType}}
+	recordSchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "record", Fields: []LogicValueField{{Name: "score", Type: numberType}}}}
+	p := uiActionProject(t)
+	p.UI.Screens[0].Levels = []string{"a", "b"}
+	p.ProjectFunctions = []LogicFunction{{
+		ID: "consumeComposites", Name: "Consume composites",
+		Parameters: []LogicParameter{
+			{ID: "tasks", Name: "Tasks", Type: "array", TypeSchema: &arraySchema},
+			{ID: "scores", Name: "Scores", Type: "map", TypeSchema: &mapSchema},
+			{ID: "profile", Name: "Profile", Type: "record", TypeSchema: &recordSchema},
+		},
+		Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "message", Text: json.RawMessage(`"ok"`)}},
+	}}
+	for levelIndex := range p.Levels {
+		logic := p.Levels[levelIndex].Scene.Logic
+		logic.Version = 8
+		logic.Variables = append(logic.Variables,
+			LogicVariable{ID: "tasks", Name: "Tasks", Scope: "game", Type: "array", TypeSchema: &arraySchema, Initial: json.RawMessage(`[]`)},
+			LogicVariable{ID: "scores", Name: "Scores", Scope: "game", Type: "map", TypeSchema: &mapSchema, Initial: json.RawMessage(`{}`)},
+			LogicVariable{ID: "profile", Name: "Profile", Scope: "game", Type: "record", TypeSchema: &recordSchema, Initial: json.RawMessage(`{"score":1}`)},
+			LogicVariable{ID: "profile", Name: "Profile", Scope: "level", Type: "record", TypeSchema: &recordSchema, Initial: json.RawMessage(`{"score":1}`)},
+		)
+	}
+	call := LogicAction{Type: "call", Scope: "project", Function: "consumeComposites", Arguments: []LogicArgument{
+		{Parameter: "tasks", Value: json.RawMessage(`{"kind":"variable","variable":"game:tasks"}`)},
+		{Parameter: "scores", Value: json.RawMessage(`{"kind":"variable","variable":"game:scores"}`)},
+		{Parameter: "profile", Value: json.RawMessage(`{"kind":"variable","variable":"level:profile"}`)},
+	}}
+	cloneProject := func() GameProject {
+		cloned, err := parseProject(gameUITestJSON(t, p))
+		if err != nil {
+			t.Fatal("clone composite argument fixture", err)
+		}
+		return cloned
+	}
+	uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{call}}
+	if err := validateGameUI(p); err != nil {
+		t.Fatal("matching array, map, game record and explicit-level record variables should validate", err)
+	}
+
+	allLevels := cloneProject()
+	allLevels.UI.Screens[0].Levels = []string{}
+	allCall := call
+	allCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	allCall.Arguments[2].Value = json.RawMessage(`{"kind":"variable","variable":"game:profile"}`)
+	uiActionButton(t, &allLevels.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{allCall}}
+	if err := validateGameUI(allLevels); err != nil {
+		t.Fatal("matching game composites should be available when a screen applies to every level", err)
+	}
+	allCall.Arguments[2].Value = json.RawMessage(`{"kind":"variable","variable":"level:profile"}`)
+	uiActionButton(t, &allLevels.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{allCall}}
+	if err := validateGameUI(allLevels); err == nil {
+		t.Fatal("level composite variables must be unavailable to an all-level screen")
+	}
+
+	literalComposite := cloneProject()
+	literalCall := call
+	literalCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	literalCall.Arguments[0].Value = json.RawMessage(`{"kind":"literal","value":["one"]}`)
+	uiActionButton(t, &literalComposite.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{literalCall}}
+	if err := validateGameUI(literalComposite); err == nil {
+		t.Fatal("composite literals must remain unsupported in UI project function arguments")
+	}
+
+	wrongDescriptor := cloneProject()
+	wrongSchema := recordSchema
+	wrongSchema.Root.Fields = []LogicValueField{{Name: "score", Type: LogicValueType{Kind: "string"}}}
+	for levelIndex := range wrongDescriptor.Levels {
+		wrongDescriptor.Levels[levelIndex].Scene.Logic.Variables = append(wrongDescriptor.Levels[levelIndex].Scene.Logic.Variables,
+			LogicVariable{ID: "otherProfile", Name: "Other profile", Scope: "level", Type: "record", TypeSchema: &wrongSchema, Initial: json.RawMessage(`{"score":"one"}`)},
+		)
+	}
+	wrongCall := call
+	wrongCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	wrongCall.Arguments[2].Value = json.RawMessage(`{"kind":"variable","variable":"level:otherProfile"}`)
+	uiActionButton(t, &wrongDescriptor.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{wrongCall}}
+	if err := validateGameUI(wrongDescriptor); err == nil {
+		t.Fatal("same-root composite variable with a different descriptor must be rejected")
+	}
+}
+
 func TestGameUIActionsSharedBudgetsAndDeepClone(t *testing.T) {
 	message := LogicAction{Type: "message", Text: json.RawMessage(`"hello"`)}
 	for _, count := range []int{0, 1, 16, 17} {

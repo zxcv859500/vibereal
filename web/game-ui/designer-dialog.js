@@ -183,9 +183,26 @@
         return {id:scope+':'+first.id,name:first.name,type:first.type,initial:initial,options:values};
       }).filter(Boolean).sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0;});
     }
-    function buttonActionArgumentVariables() {
-      var variables=buttonActionVariables('game'),current=screen();
-      if(current?.levels?.length)variables=variables.concat(buttonActionVariables('level'));
+    function buttonActionCompositeVariables(scope,typeSchema) {
+      scope=scope||'game';
+      var project=options.getProject(),current=screen(),catalog=window.VibeValueTypes;
+      if(!project||!current||!Array.isArray(project.levels)||!catalog||typeof catalog.descriptor!=='function')return [];
+      var root,expectedSchema;
+      try{root=catalog.descriptor(typeSchema);expectedSchema=JSON.stringify(typeSchema);}catch{return [];}
+      if(!root||!['array','map','record'].includes(root.kind))return [];
+      var applicable=current.levels?.length?project.levels.filter(function(level){return current.levels.includes(level.id);}):project.levels;
+      if(!applicable.length||current.levels?.length&&applicable.length!==current.levels.length)return [];
+      var declarations=applicable.map(function(level){return (level.scene?.logic?.variables||[]).filter(function(item){
+        if(item.scope!==scope||item.type!==root.kind||!item.typeSchema||item.typeSchema.root?.kind!==item.type||JSON.stringify(item.typeSchema)!==expectedSchema)return false;
+        try{catalog.descriptor(item.typeSchema);return true;}catch{return false;}
+      });});
+      return declarations[0].filter(function(first){return declarations.every(function(list){return list.some(function(item){return item.id===first.id&&item.type===first.type&&JSON.stringify(item.typeSchema)===expectedSchema;});});})
+        .map(function(first){return{id:scope+':'+first.id,name:first.name,type:first.type,typeSchema:first.typeSchema};})
+        .sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0;});
+    }
+    function buttonActionArgumentVariables(typeSchema) {
+      var current=screen(),variables=typeSchema?buttonActionCompositeVariables('game',typeSchema):buttonActionVariables('game');
+      if(current?.levels?.length)variables=variables.concat(typeSchema?buttonActionCompositeVariables('level',typeSchema):buttonActionVariables('level'));
       return variables.sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0;});
     }
     function buttonActionActors(parameter) {
@@ -229,11 +246,19 @@
     function buttonActionFunctions() {
       var project=options.getProject();
       return (project?.projectFunctions||[]).filter(function(item){
+        var catalog=window.VibeValueTypes;
         return item&&typeof item.id==='string'&&typeof item.name==='string'
           &&['void','boolean','number','string'].includes(item.returnType)&&!item.returnSchema
           &&Array.isArray(item.parameters)&&item.parameters.length<=8
-          &&item.parameters.every(function(parameter){return parameter&&typeof parameter.id==='string'&&typeof parameter.name==='string'&&!parameter.typeSchema
-            &&(['boolean','number','string'].includes(parameter.type)||parameter.type==='actor'&&buttonActionActors(parameter).length>0);});
+          &&item.parameters.every(function(parameter){
+            if(!parameter||typeof parameter.id!=='string'||typeof parameter.name!=='string')return false;
+            if(parameter.typeSchema){
+              try{return ['array','map','record'].includes(parameter.type)&&parameter.typeSchema.root?.kind===parameter.type
+                &&!!catalog&&catalog.descriptor(parameter.typeSchema).kind===parameter.type&&buttonActionArgumentVariables(parameter.typeSchema).some(function(variable){return variable.type===parameter.type;});}
+              catch{return false;}
+            }
+            return parameter.type==='actor'?buttonActionActors(parameter).length>0:['boolean','number','string'].includes(parameter.type);
+          });
       }).sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0;});
     }
     function literalActionValue(value,type) {
@@ -303,7 +328,12 @@
       }
       return spec.result;
     }
-    function validFunctionArgument(value,type,variables,actors) {
+    function validFunctionArgument(value,type,variables,actors,typeSchema) {
+      if(typeSchema){
+        if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='variable'||typeof value.variable!=='string'||Object.keys(value).length!==2)return false;
+        var composite=variables.find(function(item){return item.id===value.variable;});
+        return !!composite&&composite.type===type&&composite.typeSchema&&JSON.stringify(composite.typeSchema)===JSON.stringify(typeSchema);
+      }
       if(type==='actor')return !!value&&typeof value==='object'&&!Array.isArray(value)&&value.kind==='actor'&&typeof value.actor==='string'
         &&Object.keys(value).length===2&&actors.some(function(item){return item.id===value.actor;});
       return functionExpressionType(value,variables)===type;
@@ -332,7 +362,22 @@
       if(op==='eq'||op==='ne')return inputs.map(function(){return expressionComparisonType(expression,variables);});
       return inputs;
     }
-    function renderFunctionArgumentValue(fields,value,type,caption,change,depth,rootValue) {
+    function renderFunctionArgumentValue(fields,value,type,caption,change,depth,rootValue,typeSchema) {
+      if(typeSchema){
+        var compositeVariables=buttonActionArgumentVariables(typeSchema),gameCompositeVariables=compositeVariables.filter(function(item){return item.id.startsWith('game:');}),levelCompositeVariables=compositeVariables.filter(function(item){return item.id.startsWith('level:');});
+        var compositeSource=expressionInputKind(value),compositeSources=[];
+        if(gameCompositeVariables.length)compositeSources.push({value:'variable',label:'게임 변수'});
+        if(levelCompositeVariables.length)compositeSources.push({value:'levelVariable',label:'레벨 변수'});
+        appendProperty(fields,'인자 입력 · '+caption,selectControl(compositeSource,compositeSources,function(next){
+          var selected=next==='levelVariable'?levelCompositeVariables:gameCompositeVariables;
+          if(selected.length)change({kind:'variable',variable:selected[0].id});
+        }),true);
+        var selectedCompositeVariables=compositeSource==='levelVariable'?levelCompositeVariables:gameCompositeVariables;
+        appendProperty(fields,(compositeSource==='levelVariable'?'레벨 변수 · ':'게임 변수 · ')+caption,selectControl(value.variable,selectedCompositeVariables.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};}),function(next){
+          if(selectedCompositeVariables.some(function(item){return item.id===next;}))change({kind:'variable',variable:next});
+        }),true);
+        return;
+      }
       depth=depth||0;
       rootValue=rootValue===undefined?value:rootValue;
       var variables=buttonActionArgumentVariables().filter(function(item){return item.type===type;}),source=expressionInputKind(value);
@@ -389,7 +434,8 @@
     }
     function defaultFunctionArguments(fn) { return fn.parameters.map(function(parameter){
       var actor=parameter.type==='actor'?buttonActionActors(parameter)[0]:null;
-      return{parameter:parameter.id,value:actor?{kind:'actor',actor:actor.id}:defaultSignalPayload(parameter.type)};
+      var composite=parameter.typeSchema?buttonActionArgumentVariables(parameter.typeSchema)[0]:null;
+      return{parameter:parameter.id,value:actor?{kind:'actor',actor:actor.id}:composite?{kind:'variable',variable:composite.id}:defaultSignalPayload(parameter.type)};
     }); }
     function functionResultVariables(fn) { return actionVariableList('set').filter(function(item){return item.type===fn.returnType;}); }
     function buttonActionAvailable(type) { return type==='emit'?buttonActionSignals().length>0:type==='call'?buttonActionFunctions().length>0:actionVariableList(type).length>0; }
@@ -404,13 +450,12 @@
           if(action.scope!=='project'||!fn||!Array.isArray(action.arguments)||action.arguments.length!==fn.parameters.length)return null;
           if(fn.returnType==='void'?Object.hasOwn(action,'result'):Object.hasOwn(action,'result')&&(typeof action.result!=='string'||!action.result||!functionResultVariables(fn).some(function(item){return item.id===action.result;})))return null;
           var args=new Map();
-          var argumentVariables=buttonActionArgumentVariables();
           for(var argIndex=0;argIndex<action.arguments.length;argIndex++) {
             var argument=action.arguments[argIndex];
             if(!argument||typeof argument.parameter!=='string'||args.has(argument.parameter)||!Object.hasOwn(argument,'value')||!fn.parameters.some(function(parameter){return parameter.id===argument.parameter;}))return null;
             args.set(argument.parameter,argument.value);
           }
-          if(!fn.parameters.every(function(parameter){return args.has(parameter.id)&&validFunctionArgument(args.get(parameter.id),parameter.type,argumentVariables,buttonActionActors(parameter));}))return null;
+          if(!fn.parameters.every(function(parameter){return args.has(parameter.id)&&validFunctionArgument(args.get(parameter.id),parameter.type,buttonActionArgumentVariables(parameter.typeSchema),buttonActionActors(parameter),parameter.typeSchema);}))return null;
           editable.push(actionDraft('call',fn.id,{arguments:fn.parameters.map(function(parameter){return{parameter:parameter.id,value:args.get(parameter.id)};}),result:action.result||''}));
           continue;
         }
@@ -627,7 +672,7 @@
                   }),true);
                   return;
                 }
-                renderFunctionArgumentValue(fields,argument.value,parameter.type,parameter.name,changeArgument,0);
+                renderFunctionArgumentValue(fields,argument.value,parameter.type,parameter.name,changeArgument,0,undefined,parameter.typeSchema);
               });
               if(currentFunction.returnType!=='void') {
                 var resultEntries=functionResultVariables(currentFunction);
@@ -674,7 +719,7 @@
             setButtonActions(currentButtonActions.concat([actionDraft(type,defaultVariable.id,type==='toggle'?undefined:type==='add'?1:defaultVariable.initial)]));
           });
           appendProperty(fields,'추가할 행동',addActionType,true);appendProperty(fields,'',addActionButton,true);
-          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수, 기본 연산 및 모든 적용 레벨에 공통으로 있는 액터의 속성 읽기를 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
+          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수, 동일 descriptor의 복합 game/명시적 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수, 기본 연산 및 모든 적용 레벨에 공통으로 있는 액터의 속성 읽기를 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
         }
       }
       if(selected.type==='image') {

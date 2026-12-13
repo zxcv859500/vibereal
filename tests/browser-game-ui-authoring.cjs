@@ -23,7 +23,11 @@ async function main(){
       delete fixture.ui;fixture.version=12;
       const first=fixture.levels.find(level=>level.id==='a');
       const second=fixture.levels.find(level=>level.id==='b');
-      second.scene.logic.version=Math.max(second.scene.logic.version||1,7);
+      const taskListSchema={version:1,root:{kind:'array',items:{kind:'string'}}};
+      const profileSchema={version:1,root:{kind:'record',fields:[{name:'label',type:{kind:'string'}},{name:'score',type:{kind:'number'}}]}};
+      const scoreMapSchema={version:1,root:{kind:'map',values:{kind:'number'}}};
+      first.scene.logic.version=Math.max(first.scene.logic.version||1,8);
+      second.scene.logic.version=Math.max(second.scene.logic.version||1,8);
       const actor=(id,name,render)=>({ ...structuredClone(first.scene.objects[0]),id,name,
         components:render?structuredClone(first.scene.objects[0].components):{} });
       const tree=(id,name,collision)=>{
@@ -38,11 +42,15 @@ async function main(){
       second.scene.objects.push(tree('treeNoCollision','충돌 없는 트리',false),tree('treeWithCollider','충돌 트리',true));
       first.scene.logic.variables.push({id:'levelScore',name:'레벨 점수',scope:'level',type:'number',initial:3},{id:'onlyLevelA',name:'첫 레벨 한정 수치',scope:'level',type:'number',initial:5});
       second.scene.logic.variables.push({id:'levelScore',name:'레벨 점수',scope:'level',type:'number',initial:7});
+      first.scene.logic.variables.push({id:'taskList',name:'공유 작업 목록',scope:'game',type:'array',typeSchema:taskListSchema,initial:['열쇠','지도']},{id:'scores',name:'공유 점수 맵',scope:'game',type:'map',typeSchema:scoreMapSchema,initial:{first:3}},{id:'profile',name:'레벨 프로필',scope:'level',type:'record',typeSchema:profileSchema,initial:{label:'첫 레벨',score:3}});
+      second.scene.logic.variables.push({id:'taskList',name:'공유 작업 목록',scope:'game',type:'array',typeSchema:structuredClone(taskListSchema),initial:['수정']},{id:'scores',name:'공유 점수 맵',scope:'game',type:'map',typeSchema:structuredClone(scoreMapSchema),initial:{second:7}},{id:'profile',name:'레벨 프로필',scope:'level',type:'record',typeSchema:structuredClone(profileSchema),initial:{label:'두 번째 레벨',score:7}});
       fixture.projectFunctions=[
         {id:'browserBonus',name:'보너스 계산',parameters:[{id:'amount',name:'보너스',type:'number'},{id:'enabled',name:'활성화',type:'boolean'},{id:'label',name:'설명',type:'string'}],locals:[],returnType:'number',actions:[{type:'return',value:{kind:'operation',op:'add',args:[{kind:'parameter',parameter:'amount'},2]}}]},
         {id:'browserNotice',name:'알림',parameters:[],locals:[],returnType:'void',actions:[{type:'message',text:'알림'}]},
         {id:'actorOnly',name:'액터 이름 조회',parameters:[{id:'target',name:'대상',type:'actor',requires:['render']}],locals:[],returnType:'string',actions:[{type:'return',value:{kind:'property',property:'actor.name',target:{kind:'parameter',parameter:'target'}}}]},
         {id:'collisionActorOnly',name:'충돌 액터 이름 조회',parameters:[{id:'target',name:'충돌 대상',type:'actor',requiresCollision:true}],locals:[],returnType:'string',actions:[{type:'return',value:{kind:'property',property:'actor.name',target:{kind:'parameter',parameter:'target'}}}]},
+        {id:'browserTaskCount',name:'작업 개수',parameters:[{id:'items',name:'작업 목록',type:'array',typeSchema:taskListSchema}],locals:[],returnType:'number',actions:[{type:'return',value:{kind:'operation',op:'length',args:[{kind:'parameter',parameter:'items'}]}}]},
+        {id:'browserProfileNotice',name:'프로필 확인',parameters:[{id:'profile',name:'프로필',type:'record',typeSchema:profileSchema},{id:'scores',name:'점수',type:'map',typeSchema:scoreMapSchema}],locals:[],returnType:'void',actions:[{type:'return'}]},
       ];
       first.scene.logic.variables.push({id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'},{id:'onlyA',name:'첫 레벨 전용 수치',scope:'game',type:'number',initial:4});
       second.scene.logic.variables.push({id:'coins',name:'보유 코인',scope:'game',type:'number',initial:0},{id:'canUse',name:'사용 가능',scope:'game',type:'boolean',initial:true},{id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'});
@@ -279,7 +287,7 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').fill('선택됨');
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').dispatchEvent('change');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'실행 범위'}).locator('p').textContent(),
-      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수, 기본 연산 및 모든 적용 레벨에 공통으로 있는 액터의 속성 읽기를 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
+      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수, 동일 descriptor의 복합 game/명시적 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수, 기본 연산 및 모든 적용 레벨에 공통으로 있는 액터의 속성 읽기를 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -317,7 +325,7 @@ async function main(){
         &&hud&&hud.nodes.some(node=>node.id===toggleButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='toggle'&&node.onClick.actions[0].variable==='game:canUse')
         &&hud&&hud.nodes.some(node=>node.id===setButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='set'&&node.onClick.actions[0].variable==='game:canUse'&&node.onClick.actions[0].value===false)
         &&hud&&hud.nodes.some(node=>node.id===setStringButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='set'&&node.onClick.actions[0].variable==='game:actionLabel'&&node.onClick.actions[0].value==='선택됨')
-        &&project.projectFunctions?.length===4&&project.projectFunctions.some(fn=>fn.id==='browserBonus'&&fn.parameters?.length===3&&fn.actions?.[0]?.value?.args?.[0]?.parameter==='amount')&&project.projectFunctions.some(fn=>fn.id==='browserNotice'&&fn.returnType==='void')&&project.projectFunctions.some(fn=>fn.id==='actorOnly'&&fn.parameters?.[0]?.type==='actor')&&project.projectFunctions.some(fn=>fn.id==='collisionActorOnly'&&fn.parameters?.[0]?.requiresCollision===true));
+        &&project.projectFunctions?.length===6&&project.projectFunctions.some(fn=>fn.id==='browserBonus'&&fn.parameters?.length===3&&fn.actions?.[0]?.value?.args?.[0]?.parameter==='amount')&&project.projectFunctions.some(fn=>fn.id==='browserNotice'&&fn.returnType==='void')&&project.projectFunctions.some(fn=>fn.id==='actorOnly'&&fn.parameters?.[0]?.type==='actor')&&project.projectFunctions.some(fn=>fn.id==='collisionActorOnly'&&fn.parameters?.[0]?.requiresCollision===true)&&project.projectFunctions.some(fn=>fn.id==='browserTaskCount'&&fn.parameters?.[0]?.typeSchema?.root?.kind==='array')&&project.projectFunctions.some(fn=>fn.id==='browserProfileNotice'&&fn.parameters?.[0]?.typeSchema?.root?.kind==='record'));
     },{pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID,addCoinsButtonID,toggleButtonID,setButtonID,setStringButtonID},{timeout:15000});
     await page.evaluate(async({hudID,toggleButtonID})=>{
       const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
@@ -405,6 +413,40 @@ async function main(){
       return amount?.op==='multiply'&&amount.args?.[0]?.op==='add'&&amount.args[0].args?.[0]?.kind==='variable'&&amount.args[0].args[0].variable==='game:coins'&&amount.args[0].args[1]===1&&amount.args[1]===2
         &&enabled?.op==='eq'&&enabled.args?.[0]?.kind==='variable'&&enabled.args[0].variable==='game:canUse'&&enabled.args?.[1]===true
         &&label?.op==='concat'&&label.args?.[0]?.kind==='property'&&label.args[0].property==='actor.name'&&label.args[0].target?.kind==='actor'&&label.args[0].target.actor==='hero'&&label.args?.[1]==='!'&&action.result==='game:coins';
+    },{hudID,setButtonID},{timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(setButtonID);
+    await page.locator('#game-ui-node-fields label').filter({hasText:/^프로젝트 함수/}).locator('select').selectOption('browserTaskCount');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · 작업 목록'}).locator('select').inputValue(),'variable','an array parameter should default to a matching composite variable');
+    const taskVariable=page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 작업 목록'}).locator('select');
+    assert.equal(await taskVariable.locator('option[value="game:taskList"]').count(),1,'same-descriptor composite game variables should be selectable');
+    await taskVariable.selectOption('game:taskList');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'반환값 저장'}).locator('select').selectOption('game:coins');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,setButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),action=project.game.ui?.screens.find(item=>item.id===hudID)?.nodes.find(item=>item.id===setButtonID)?.onClick?.actions?.[0];
+      return action?.function==='browserTaskCount'&&action.arguments?.[0]?.value?.kind==='variable'&&action.arguments[0].value.variable==='game:taskList'&&action.result==='game:coins';
+    },{hudID,setButtonID},{timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(setButtonID);
+    await page.locator('#game-ui-node-fields label').filter({hasText:/^프로젝트 함수/}).locator('select').selectOption('browserProfileNotice');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · 프로필'}).locator('select').inputValue(),'levelVariable','record parameters should use a descriptor-matched level variable');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'레벨 변수 · 프로필'}).locator('select').inputValue(),'level:profile');
+    const profileMap=page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 점수'}).locator('select');
+    assert.equal(await profileMap.locator('option[value="game:scores"]').count(),1,'same-descriptor game maps should be selectable for project function parameters');
+    assert.equal(await profileMap.inputValue(),'game:scores');
+    await page.locator('#game-ui-screen-levels').selectOption([]);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'__keep','all-level scope must preserve but lock a composite level argument');
+    await page.locator('#game-ui-screen-levels').selectOption(['a','b']);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'variable:call','restoring explicit common levels should unlock the composite level argument');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,setButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),action=hud?.nodes.find(item=>item.id===setButtonID)?.onClick?.actions?.[0];
+      return hud?.levels?.length===2&&action?.function==='browserProfileNotice'&&action.arguments?.[0]?.value?.kind==='variable'&&action.arguments[0].value.variable==='level:profile'&&action.arguments?.[1]?.value?.kind==='variable'&&action.arguments[1].value.variable==='game:scores'&&!Object.hasOwn(action,'result');
     },{hudID,setButtonID},{timeout:15000});
     await page.evaluate(async({hudID,toggleButtonID})=>{
       const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
@@ -578,7 +620,7 @@ async function main(){
       return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.translations?.en==='A new adventure';
     },null,{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, same-type primitive function variables, nested typed expressions with scoped actor-property reads, capability-filtered actor arguments, invalid-scope preservation, and UI6 translation preview.\n');
+    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, same-type primitive and array/map/record function variables, nested typed expressions with scoped actor-property reads, capability-filtered actor arguments, invalid-scope preservation, and UI6 translation preview.\n');
   }finally{await browser.close();}
 }
 
