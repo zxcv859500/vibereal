@@ -1,0 +1,38 @@
+{
+  "observedAt": "2026-12-13T16:52:32Z",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": {
+    "number": 262,
+    "url": "https://github.com/zxcv859500/vibereal/pull/262",
+    "title": "feat: cancel Browser Studio HTML exports",
+    "state": "open",
+    "merged": false,
+    "draft": false,
+    "base": "main",
+    "baseSha": "7feadc7ab71cee4b63c3875c0f87e11598c380f1",
+    "head": "feature/run02-export-cancel-20261213",
+    "headSha": "d181efb7024d5add1783c30a7b4dc25e4306e42c",
+    "mergeable": true,
+    "apiMergeCommitShaField": "10eb28c515d2c35ffba506476098a8621a69b858",
+    "createdAt": "2026-12-13T16:47:14Z",
+    "updatedAt": "2026-12-13T16:50:26Z",
+    "commits": 3,
+    "changedFiles": 20
+  },
+  "pullRequestWorkflowRuns": [
+    {
+      "id": 49136600278,
+      "runNumber": 311,
+      "name": "Cloud native QA",
+      "status": "in_progress",
+      "conclusion": null,
+      "headSha": "d181efb7024d5add1783c30a7b4dc25e4306e42c"
+    }
+  ],
+  "combinedStatusContexts": [],
+  "conversationComments": 0,
+  "reviewSubmissions": 0,
+  "inlineReviewThreads": 0,
+  "actionsManuallyStartedOrRetried": false,
+  "localResultsPublishedAsStatusChecks": false
+}
