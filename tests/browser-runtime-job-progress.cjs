@@ -12,8 +12,28 @@ if (process.env.VIBEREAL_CHROME) config.executablePath = process.env.VIBEREAL_CH
 async function run() {
   const {url} = JSON.parse(await fs.readFile(instanceFile, 'utf8'));
   const browser = await chromium.launch(config);
+  let page;
   try {
-    const page = await browser.newPage({viewport:{width:1440,height:900}});
+    page = await browser.newPage({viewport:{width:1440,height:900}});
+    const abortedJobIDs = new Set(), abortWaiters = new Map();
+    const waitForJobAbort = id => {
+      if (abortedJobIDs.has(id)) return Promise.resolve();
+      return new Promise(resolve => abortWaiters.set(id,resolve));
+    };
+    await page.exposeFunction('__notifyJobAbort',id => {
+      abortedJobIDs.add(id);
+      abortWaiters.get(id)?.();
+    });
+    await page.addInitScript(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = (input,init={}) => {
+        if (String(input).includes('/api/runtime/job') && init.method === 'POST') {
+          const id=init.headers?.['X-Vibe-Job-ID'] || '';
+          init.signal?.addEventListener('abort',() => window.__notifyJobAbort(id),{once:true});
+        }
+        return originalFetch(input,init);
+      };
+    });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url, {waitUntil:'domcontentloaded'});
@@ -47,15 +67,15 @@ async function run() {
       ];
       const status = count === 0
         ? {phase:'queued',position:1,active:1,capacity:1,queued:1}
-        : {phase:'running',active:1,capacity:1,queued:0,...(operation === 'obj' ? {progress:objStages[Math.min(count-1,objStages.length-1)]} : {})};
-      const expectedText = operation === 'obj'
+        : {phase:'running',active:1,capacity:1,queued:0,...(operation.startsWith('obj') ? {progress:objStages[Math.min(count-1,objStages.length-1)]} : {})};
+      const expectedText = operation.startsWith('obj')
         ? ({parse:'OBJ 행 읽기',normalize:'정점 크기 정규화',mesh:'메시 삼각분할'})[status.progress?.stage]
         : '';
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(status)});
       await page.waitForFunction(({kind,phase,expectedText}) => {
         const target = kind === 'plan' || kind === 'remote-plan'
           ? document.querySelector('#chat-log .message.assistant:last-child .message-body')
-          : document.querySelector('#toast');
+          : kind.startsWith('obj') ? document.querySelector('#obj-import-status') : document.querySelector('#toast');
         const text = target?.textContent || '';
         if (phase === 'queued') return kind === 'remote-plan' ? text.includes('AI 작업 대기 중')
           : kind === 'export' ? text.includes('내보내기 작업 대기 중') : text.includes('엔진 작업 대기 중');
@@ -78,10 +98,18 @@ async function run() {
       const request = route.request();
       requestIDs.push(request.headers()['x-vibe-job-id'] || '');
       const input = request.postDataJSON();
+      const startedAs = operation;
+      const queued = queuedShown, running = runningShown, objProgress = objProgressShown;
+      if (startedAs === 'obj-cancel') {
+        await Promise.all([queued,running]);
+        await waitForJobAbort(requestIDs.at(-1));
+        try { await route.abort(); } catch { /* The page has already aborted the request. */ }
+        return;
+      }
       const result = input.kind === 'plan'
         ? plan(input.prompt,input.scene,input.selection)
         : {name:input.name,vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]};
-      await Promise.all(operation === 'obj' ? [queuedShown,runningShown,objProgressShown] : [queuedShown,runningShown]);
+      await Promise.all(startedAs === 'obj' ? [queued,running,objProgress] : [queued,running]);
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});
     });
 
@@ -94,6 +122,57 @@ async function run() {
     await page.locator('#ai-preview-dialog button[value="apply"]').click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
 
+    operation = 'obj-cancel';
+    resetProgress();
+    await page.locator('.object-row[data-id="crystal-1"]').click();
+    await page.getByRole('button',{name:'모델 가져오기'}).click();
+    await page.locator('#model-file').setInputFiles({name:'cancel.obj',mimeType:'text/plain',buffer:Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3')});
+    await runningShown;
+    await page.locator('#obj-import-cancel').waitFor({state:'visible'});
+    assert.match(requestIDs[1], /^[A-Za-z0-9_-]{1,64}$/);
+
+    operation = 'export';
+    resetProgress();
+    await page.evaluate(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.__exportBodyFinished = false;
+      window.fetch = (input,init={}) => {
+        if (input === '/api/export') {
+          window.__exportJobId = init.headers?.['X-Vibe-Job-ID'] || '';
+          return Promise.resolve(new Response(new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('<!doctype html><title>fixture game</title>'));
+              window.setTimeout(() => {
+                window.__exportBodyFinished = true;
+                controller.close();
+              },1200);
+            }
+          }),{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}}));
+        }
+        return originalFetch(input,init);
+      };
+    });
+    const downloadEvent = page.waitForEvent('download');
+    await page.locator('#export').click();
+    await page.waitForFunction(() => Boolean(window.__exportJobId) && document.querySelector('#toast').textContent.includes('게임 HTML을 준비하고 있습니다'));
+    const exportID = await page.evaluate(() => window.__exportJobId);
+    assert.match(exportID, /^[A-Za-z0-9_-]{1,64}$/);
+    assert.equal(await page.locator('#obj-import-cancel').isVisible(),true,'the OBJ cancel action remains available while export status is shown');
+    const cancelMessage = await page.evaluate(() => {
+      document.querySelector('#obj-import-cancel').click();
+      return document.querySelector('#obj-import-status-message').textContent;
+    });
+    assert.equal(cancelMessage,'OBJ 가져오기를 취소하는 중…');
+    await waitForJobAbort(requestIDs[1]);
+    await page.locator('#obj-import-status').waitFor({state:'hidden'});
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.__exportBodyFinished),false,'export body download remains active during OBJ cancellation');
+    assert((statusCounts.get(exportID)||0)>=2,'HTML export continues status polling while the response body is downloading');
+    assert(exportPollDuringBody,'the test observed an export poll during the response body download');
+    const download = await downloadEvent;
+    assert.match(download.suggestedFilename(), /.html$/);
+    await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.'));
+
     operation = 'obj';
     resetProgress();
     await page.locator('.object-row[data-id="crystal-1"]').click();
@@ -101,8 +180,8 @@ async function run() {
     await page.locator('#model-file').setInputFiles({name:'progress.obj',mimeType:'text/plain',buffer:Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3')});
     await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('모델 외형을 교체했습니다.'));
     assert.match(await page.locator('#toast').textContent(), /모델 외형을 교체했습니다/);
-    assert((statusCounts.get(requestIDs[1])||0)>=3,'OBJ import reports multiple worker stages before returning the mesh');
-    assert.match(requestIDs[1], /^[A-Za-z0-9_-]{1,64}$/);
+    assert((statusCounts.get(requestIDs[2])||0)>=3,'OBJ import reports multiple worker stages before returning the mesh');
+    assert.match(requestIDs[2], /^[A-Za-z0-9_-]{1,64}$/);
     await page.route('**/api/settings', async route => {
       if (route.request().method() !== 'PUT') return route.fallback();
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
@@ -130,48 +209,15 @@ async function run() {
     await page.locator('#ai-preview-dialog').waitFor({state:'visible'});
     assert.match(await page.locator('#chat-log .message.assistant').last().innerText(), /장면 변경안을 검토하고 있습니다/);
     assert.doesNotMatch(await page.locator('#chat-log .message.assistant').last().innerText(), /AI 제공자에게 변경안을 요청하고 있습니다/);
-    assert.match(requestIDs[2], /^[A-Za-z0-9_-]{1,64}$/);
+    assert.match(requestIDs[3], /^[A-Za-z0-9_-]{1,64}$/);
     await page.locator('#ai-preview-dialog button[value="apply"]').click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
 
-    operation = 'export';
-    resetProgress();
-    await page.evaluate(() => {
-      const originalFetch = window.fetch.bind(window);
-      window.__exportBodyFinished = false;
-      window.fetch = (input,init={}) => {
-        if (input === '/api/export') {
-          window.__exportJobId = init.headers?.['X-Vibe-Job-ID'] || '';
-          return Promise.resolve(new Response(new ReadableStream({
-            start(controller) {
-              controller.enqueue(new TextEncoder().encode('<!doctype html><title>fixture game</title>'));
-              window.setTimeout(() => {
-                window.__exportBodyFinished = true;
-                controller.close();
-              },1200);
-            }
-          }),{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}}));
-        }
-        return originalFetch(input,init);
-      };
-    });
-    const downloadEvent = page.waitForEvent('download');
-    await page.locator('#export').click();
-    await page.waitForFunction(() => Boolean(window.__exportJobId) && !window.__exportBodyFinished);
-    const exportID = await page.evaluate(() => window.__exportJobId);
-    assert.match(exportID, /^[A-Za-z0-9_-]{1,64}$/);
-    await page.waitForTimeout(500);
-    assert.equal(await page.evaluate(() => window.__exportBodyFinished),false);
-    assert((statusCounts.get(exportID)||0)>=2,'status polling continues while the HTML response body is still downloading');
-    assert(exportPollDuringBody,'a running status was observed during response body consumption');
-    const download = await downloadEvent;
-    assert.match(download.suggestedFilename(), /\.html$/);
-    await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.'));
-
-    assert(statusCounts.size === 4 && [...statusCounts.values()].every(count => count >= 2), 'local and remote plans, OBJ import, and HTML export each reported queued/running status');
+    assert(statusCounts.size === 5 && [...statusCounts.values()].every(count => count >= 2), 'local and remote plans, canceled and successful OBJ imports, and HTML export each reported queued/running status');
     assert.deepEqual(errors, []);
-    console.log('PASS local and remote AI plans plus OBJ import report queued/running; HTML export keeps status through a delayed response body and downloads HTML');
+    console.log('PASS canceled OBJ import aborts its request, retry succeeds, local and remote AI plans report queued/running, and HTML export keeps status through delayed body download');
   } finally {
+    if (page) await page.unrouteAll({behavior:'ignoreErrors'});
     await browser.close();
   }
 }

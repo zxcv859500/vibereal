@@ -1,0 +1,6 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:obj-progress:live
+> node tests/obj-progress-live-smoke.cjs
+
+PASS real Studio HTTP job and child stderr IPC exposed parse, normalize, mesh across 97 status samples
+PASS canceled real HTTP OBJ request reaped its child, removed tracked state, and released the worker slot for a successful retry

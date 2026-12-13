@@ -42,6 +42,47 @@ async function run() {
   assert.equal(result.body.indices.length,8192*3);
   assert.deepEqual([...stages].sort(),['mesh','normalize','parse']);
   console.log(`PASS real Studio HTTP job and child stderr IPC exposed ${[...stages].join(', ')} across ${statusSamples} status samples`);
+
+  const cancelID = `obj_cancel_${Date.now()}`;
+  const controller = new AbortController();
+  let cancelDone = false;
+  const canceledJob = fetch(new URL('/api/runtime/job',base),{
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-Vibe-Job-ID':cancelID,Cookie:cookie},
+    body:JSON.stringify({kind:'obj',name:'cancel.obj',text}),
+    signal:controller.signal,
+  }).finally(()=>{cancelDone=true;});
+  let sawProgress=false;
+  const cancelDeadline=Date.now()+20000;
+  while(!cancelDone&&Date.now()<cancelDeadline){
+    const response=await fetch(new URL(`/api/runtime/job/status?id=${encodeURIComponent(cancelID)}`,base),{headers:{Cookie:cookie}});
+    if(response.ok){
+      const status=await response.json();
+      if(status.phase==='running'&&status.progress){sawProgress=true;controller.abort();break;}
+    }else if(response.status!==404){throw new Error(`cancel status returned HTTP ${response.status}`);}
+    await new Promise(resolve=>setTimeout(resolve,2));
+  }
+  assert(sawProgress,'the real child should publish progress before cancellation');
+  try { await canceledJob; assert.fail('the aborted HTTP request unexpectedly completed'); }
+  catch(error){ assert.equal(error.name,'AbortError'); }
+  const cleanupDeadline=Date.now()+5000;
+  while(Date.now()<cleanupDeadline){
+    const response=await fetch(new URL(`/api/runtime/job/status?id=${encodeURIComponent(cancelID)}`,base),{headers:{Cookie:cookie}});
+    if(response.status===404)break;
+    await new Promise(resolve=>setTimeout(resolve,5));
+  }
+  const cleaned=await fetch(new URL(`/api/runtime/job/status?id=${encodeURIComponent(cancelID)}`,base),{headers:{Cookie:cookie}});
+  assert.equal(cleaned.status,404,'canceled child status should be removed after reaping');
+
+  const retryID=`obj_retry_${Date.now()}`;
+  const retry=await fetch(new URL('/api/runtime/job',base),{
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-Vibe-Job-ID':retryID,Cookie:cookie},
+    body:JSON.stringify({kind:'obj',name:'retry.obj',text:'v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3'}),
+  });
+  assert.equal(retry.status,200,'a new OBJ job should run after cancellation and slot cleanup');
+  assert.equal((await retry.json()).indices.length,3);
+  console.log('PASS canceled real HTTP OBJ request reaped its child, removed tracked state, and released the worker slot for a successful retry');
 }
 
 run().catch(error=>{console.error(error);process.exitCode=1;});

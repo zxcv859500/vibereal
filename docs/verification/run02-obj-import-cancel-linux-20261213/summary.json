@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio OBJ import cancellation and child cleanup",
+  "date": "2026-12-13",
+  "capturedAt": "2026-12-13T15:38:12Z",
+  "baseCommit": "a70e460f8d1b8141cea42b086959267a55c0fa91",
+  "scope": {
+    "userFlow": [
+      "While Browser Studio imports an OBJ, the progress toast provides a cancel button, including while the bounded file read is being prepared.",
+      "Cancel aborts the tracked HTTP request; the Studio request context cancels and reaps the isolated engine child, then removes tracked status and releases its queue slot.",
+      "A canceled or superseded request does not apply a partial or stale model; a new import can run successfully after cleanup.",
+      "The editor only shows cancellation controls for OBJ import; AI and HTML export status behavior is unchanged.",
+      "OBJ progress and its cancel action use a dedicated status banner; starting a concurrent HTML export does not replace or hide the active import cancellation control."
+    ],
+    "requestCancellation": "The existing tracked POST request context drives server-side child cancellation. No new public cancel endpoint or child IPC message is introduced.",
+    "resultHandling": "AbortError is reported as an explicit cancellation. The selected model remains unchanged; the next request can reuse the worker slot."
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^(TestJobOutputOverflowAndCancellationReapChild|TestEngineJobQueue.*|TestJobRoute.*|TestTrackedEngineJobStatus.*|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-studio-jobs.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestJobOutputOverflowAndCancellationReapChild|TestEngineJobQueue.*|TestJobRoute.*|TestTrackedEngineJobStatus.*|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-studio-jobs-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS; no diagnostics",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "npm test",
+      "result": "PASS on isolated rerun; 803 tests, 0 failures, 0 skipped. The preceding full-suite invocation had one unrelated viewport-selection assertion failure (802/803); both logs are retained.",
+      "log": "logs/node-tests-retry.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-run02-cancel-data/instance.json VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser:runtime-jobs",
+      "result": "PASS; the browser kept the OBJ cancel action visible while an HTML export ran, canceled the actual tracked request, then completed the HTML response body/download; a later OBJ import retry also succeeded.",
+      "log": "logs/browser-runtime-jobs.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-run02-cancel-data/instance.json npm run test:obj-progress:live",
+      "result": "PASS; actual Studio HTTP request cancellation reaped the child, removed tracked status, released the slot, and allowed a successful retry.",
+      "log": "logs/live-http-child-cancel.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-runtime-job-progress.cjs && node --check tests/obj-progress-live-smoke.cjs",
+      "result": "PASS",
+      "log": "logs/syntax.log"
+    },
+    {
+      "command": "git diff --check a70e460",
+      "result": "PASS",
+      "log": "logs/diff.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "chromium": "156.0.8078.79",
+    "playwright": "1.65.2"
+  },
+  "sourceFiles": [
+    "tests/browser-runtime-job-progress.cjs",
+    "tests/obj-progress-live-smoke.cjs",
+    "web/editor.css",
+    "web/editor.js",
+    "web/index.html",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha256",
+  "sourceSha256ManifestDigest": "1c519cdbff91b23a9c55fdd314eb852094a232ad311ee8fac4f2fd36eef1abb7",
+  "logSha256": {
+    "logs/browser-runtime-jobs.log": "bd5a2b41fc89c0f1bc5f085d06cb18399cebd354157a1ed9e360bfc034e0cde0",
+    "logs/diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "c77526388098506a021d41d5f938f278957097788d756f4785e65e94da5db581",
+    "logs/github-pr-snapshot.json": "f5b798107bb38bbb2f38568cefd7e1760eea2ce4f3def6c0b2183d5a890bcbd9",
+    "logs/go-studio-jobs-race.log": "b91967963cf61bc471bc6a484b8d11fab8a335ab6ef1395a4b53033d018dee97",
+    "logs/go-studio-jobs.log": "7ab3de1a44b2dded8b67214622a85fb691a47c2ea0a3cb657fc5a218322b56a9",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/live-http-child-cancel.log": "bb93a8c578132eea36c876452e002cb49253067a4ff14d6d6aaaf06e2f21ff38",
+    "logs/node-tests-retry.log": "f016a168756f2b1dc5346efafd8081e02aa23ccbe425d1f4a981d0e2b7e8f915",
+    "logs/node-tests.log": "d7d7b32677e4a3c95f5b423375d26ff268548843089799e6e9b4beef9738d1f4",
+    "logs/review-r1.json": "cb74cd3da1a9213a5b541fd8ff474dffe0a74245f26d5765ce57bf57ea62d55e",
+    "logs/source.sha256": "1c519cdbff91b23a9c55fdd314eb852094a232ad311ee8fac4f2fd36eef1abb7",
+    "logs/syntax.log": "9004b9f2178ba8b0e659bb1e4ad8366d2931d57372553a61011f9ca9f25fd2ac"
+  },
+  "limitations": [
+    "File.text() itself is not interruptible; if canceled during the read, its maximum 2 MiB read finishes before the request is skipped.",
+    "This feature does not add aggregate active-process memory accounting or cancellation controls for AI and export work.",
+    "macOS/Windows GUI, packaging/signing, GPU/device and provider credentials/service acceptance were not run on Cloud Linux.",
+    "Local results are quota-free evidence and were not published as GitHub status checks; no Actions run was manually started or retried."
+  ],
+  "github": {
+    "pullRequest": {
+      "number": 261,
+      "url": "https://github.com/zxcv859500/vibereal/pull/261",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "headSha": "4675f196c468f25045b4687f7f1a8c2d54e5b64a",
+      "baseSha": "a70e460f8d1b8141cea42b086959267a55c0fa91"
+    },
+    "workflowRuns": [
+      {
+        "id": 49127380968,
+        "runNumber": 307,
+        "name": "Cloud native QA",
+        "status": "in_progress",
+        "conclusion": null,
+        "headSha": "4675f196c468f25045b4687f7f1a8c2d54e5b64a"
+      }
+    ],
+    "combinedStatusContexts": 0,
+    "conversationComments": 0,
+    "reviewSubmissions": 0,
+    "inlineReviewThreads": 0,
+    "actionsManuallyStartedOrRetried": false,
+    "localResultsPublishedAsStatusChecks": false,
+    "metadataObservedAt": "2026-12-13T15:23:29Z"
+  },
+  "reviews": {
+    "reviewedHeadSha": "3aee35bd0bc908642a2916fe1ee00bc9023c67a2",
+    "codeR1": {
+      "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675015246",
+      "finding": "P2: a concurrent HTML export could replace the shared toast and temporarily remove the OBJ cancel action.",
+      "action": "Moved OBJ progress/cancel to a dedicated status banner and added a browser regression that starts export during the active import, keeps the cancel control available, cancels the OBJ request, and completes the export."
+    },
+    "planEvidenceR1": {
+      "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675017826",
+      "finding": "No actionable findings; verified the 7 source and 11 log hashes at the reviewed head and confirmed the dependency/limit descriptions."
+    }
+  },
+  "verificationNotes": [
+    "The first full npm test invocation on this revision reported one viewport-selection assertion failure (802/803, actual picked id null); this is outside the changed files. An isolated immediate rerun passed 803/803. Both raw test logs are retained; trailing whitespace in captured terminal output was stripped from the log copies."
+  ]
+}
