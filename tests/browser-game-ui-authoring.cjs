@@ -288,17 +288,34 @@ async function main(){
     await page.waitForFunction(async({pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID,addCoinsButtonID,toggleButtonID,setButtonID,setStringButtonID})=>{
       const project=await(await fetch('/api/project')).json(),ui=project.game.ui,pause=ui?.screens.find(item=>item.id===pauseID),hud=ui?.screens.find(item=>item.id===hudID);
       const sequence=hud?.nodes.find(node=>node.id===addCoinsButtonID)?.onClick?.actions;
+      const actionSequenceValid=sequence?.length===8
+        &&sequence[0].type==='set'&&sequence[0].variable==='game:coins'&&sequence[0].value===5
+        &&sequence[1].type==='add'&&sequence[1].variable==='game:coins'&&sequence[1].value===2
+        &&sequence[2].type==='emit'&&sequence[2].name==='buttonNotice'&&sequence[2].payload===3
+        &&sequence[3].type==='emit'&&sequence[3].name==='buttonFlag'&&sequence[3].payload===true
+        &&sequence[4].type==='emit'&&sequence[4].name==='buttonText'&&sequence[4].payload==='완료'
+        &&sequence[5].type==='call'&&sequence[5].scope==='project'&&sequence[5].function==='collisionActorOnly'
+        &&sequence[5].arguments?.length===1&&sequence[5].arguments[0].parameter==='target'
+        &&sequence[5].arguments[0].value?.kind==='actor'&&sequence[5].arguments[0].value.actor==='treeWithCollider'
+        &&sequence[6].type==='call'&&sequence[6].scope==='project'&&sequence[6].function==='browserBonus'
+        &&sequence[6].arguments?.length===3&&sequence[6].arguments[0].parameter==='amount'
+        &&sequence[6].arguments[0].value?.kind==='variable'&&sequence[6].arguments[0].value.variable==='game:coins'
+        &&sequence[6].arguments[1].parameter==='enabled'&&sequence[6].arguments[1].value?.kind==='variable'
+        &&sequence[6].arguments[1].value.variable==='game:canUse'&&sequence[6].arguments[2].parameter==='label'
+        &&sequence[6].arguments[2].value?.kind==='variable'&&sequence[6].arguments[2].value.variable==='game:actionLabel'
+        &&sequence[6].result==='game:coins'&&sequence[7].type==='call'&&sequence[7].scope==='project'
+        &&sequence[7].function==='browserNotice'&&!Object.hasOwn(sequence[7],'result');
       return Boolean(project.game.version===13&&ui?.version===4&&pause&&pause.role==='pause'&&pause.modal
         &&pause.nodes.some(node=>node.type==='button'&&node.text==='계속하기'&&node.onClick?.intent==='resume')
         &&hud&&hud.nodes.some(node=>node.id===scoreNodeID&&node.type==='text'&&node.text==='점수'&&node.bindings?.text?.variable==='game:coins'&&node.bindings?.text?.type==='number'&&node.bindings?.text?.fallback===0)
         &&hud&&hud.nodes.some(node=>node.id===questNodeID&&node.type==='text'&&node.bindings?.text?.variable==='game:longQuestLog'&&node.bindings?.text?.type==='stringList'&&node.bindings?.text?.fallback?.length===8&&node.bindings?.text?.fallback.every(line=>Array.from(line).length===120))
         &&hud&&hud.nodes.some(node=>node.id===pauseButtonID&&node.type==='button'&&node.text==='일시 정지 메뉴'&&node.onClick?.kind==='screen'&&node.onClick?.screenId===pauseID)
         &&hud&&hud.levels?.length===2&&hud.levels.includes('a')&&hud.levels.includes('b')
-        &&hud&&hud.nodes.some(node=>node.id===addCoinsButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&sequence?.length===7&&sequence[0].type==='set'&&sequence[0].variable==='game:coins'&&sequence[0].value===5&&sequence[1].type==='add'&&sequence[1].variable==='game:coins'&&sequence[1].value===2&&sequence[2].type==='emit'&&sequence[2].name==='buttonNotice'&&sequence[2].payload===3&&sequence[3].type==='emit'&&sequence[3].name==='buttonFlag'&&sequence[3].payload===true&&sequence[4].type==='emit'&&sequence[4].name==='buttonText'&&sequence[4].payload==='완료'&&sequence[5].type==='call'&&sequence[5].scope==='project'&&sequence[5].function==='browserBonus'&&sequence[5].arguments?.length===3&&sequence[5].arguments[0].parameter==='amount'&&sequence[5].arguments[0].value?.kind==='variable'&&sequence[5].arguments[0].value.variable==='game:coins'&&sequence[5].arguments[1].parameter==='enabled'&&sequence[5].arguments[1].value?.kind==='variable'&&sequence[5].arguments[1].value.variable==='game:canUse'&&sequence[5].arguments[2].parameter==='label'&&sequence[5].arguments[2].value?.kind==='variable'&&sequence[5].arguments[2].value.variable==='game:actionLabel'&&sequence[5].result==='game:coins'&&sequence[6].type==='call'&&sequence[6].scope==='project'&&sequence[6].function==='browserNotice'&&!Object.hasOwn(sequence[6],'result'))
+        &&hud&&hud.nodes.some(node=>node.id===addCoinsButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&actionSequenceValid)
         &&hud&&hud.nodes.some(node=>node.id===toggleButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='toggle'&&node.onClick.actions[0].variable==='game:canUse')
         &&hud&&hud.nodes.some(node=>node.id===setButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='set'&&node.onClick.actions[0].variable==='game:canUse'&&node.onClick.actions[0].value===false)
         &&hud&&hud.nodes.some(node=>node.id===setStringButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='set'&&node.onClick.actions[0].variable==='game:actionLabel'&&node.onClick.actions[0].value==='선택됨')
-        &&project.projectFunctions?.length===3&&project.projectFunctions.some(fn=>fn.id==='browserBonus'&&fn.parameters?.length===3&&fn.actions?.[0]?.value?.args?.[0]?.parameter==='amount')&&project.projectFunctions.some(fn=>fn.id==='browserNotice'&&fn.returnType==='void')&&project.projectFunctions.some(fn=>fn.id==='actorOnly'&&fn.parameters?.[0]?.type==='actor'));
+        &&project.projectFunctions?.length===4&&project.projectFunctions.some(fn=>fn.id==='browserBonus'&&fn.parameters?.length===3&&fn.actions?.[0]?.value?.args?.[0]?.parameter==='amount')&&project.projectFunctions.some(fn=>fn.id==='browserNotice'&&fn.returnType==='void')&&project.projectFunctions.some(fn=>fn.id==='actorOnly'&&fn.parameters?.[0]?.type==='actor')&&project.projectFunctions.some(fn=>fn.id==='collisionActorOnly'&&fn.parameters?.[0]?.requiresCollision===true));
     },{pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID,addCoinsButtonID,toggleButtonID,setButtonID,setStringButtonID},{timeout:15000});
     await page.evaluate(async({hudID,toggleButtonID})=>{
       const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
