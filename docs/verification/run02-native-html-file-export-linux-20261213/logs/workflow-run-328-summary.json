@@ -1,0 +1,45 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 270,
+  "url": "https://github.com/zxcv859500/vibereal/actions/runs/49162434700",
+  "runNumber": 328,
+  "runId": 49162434700,
+  "headSha": "f3989c0bf361188b598f75305f69373ae4111f2a",
+  "status": "completed",
+  "conclusion": "success",
+  "combinedStatusContexts": 0,
+  "jobs": [
+    {
+      "id": 151234220120,
+      "name": "Check whether this push changes native QA inputs",
+      "conclusion": "success",
+      "successfulSteps": [
+        "Verify documentation-only change guard",
+        "Compare exact pushed commits"
+      ],
+      "guardOutput": {
+        "run_native": false,
+        "reason": "verified documentation-only synchronize",
+        "before": "9886cdc27576c5f26a958ebd17d4675fb5afbf90",
+        "head": "f3989c0bf361188b598f75305f69373ae4111f2a"
+      }
+    },
+    {
+      "id": 151234319080,
+      "name": "Build current native package and verify Mac CPU paths",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 151234319318,
+      "name": "Linux full regression against the same native package",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 151234319699,
+      "name": "Actual Windows x64 host and savegame checks",
+      "conclusion": "skipped"
+    }
+  ],
+  "actionsManuallyStartedOrRetried": false,
+  "interpretation": "Only the documentation-only guard passed; product CI jobs were skipped."
+}

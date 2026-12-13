@@ -961,11 +961,10 @@ func (d *desktop) handle(op desktopInput) error {
 			}
 			return nil
 		}
-		html, err := d.app.exportGame(d.project)
-		if err != nil {
-			return err
-		}
-		if err = writeAtomicFile(op.Path, []byte(html)); err != nil {
+		project := d.project
+		if err := writeAtomicHTMLExport(op.Path, maxHTMLExportBytes, func(dst io.Writer) error {
+			return d.app.exportGameToContext(context.Background(), &project, dst)
+		}); err != nil {
 			return err
 		}
 		d.notice("게임을 내보냈습니다.")

@@ -127,6 +127,13 @@ func (w *htmlExportLimitWriter) Write(data []byte) (int, error) {
 	return written, err
 }
 
+func writeAtomicHTMLExport(path string, outputLimit int64, write func(io.Writer) error) error {
+	return writeAtomicFileFromWriter(path, func(dst io.Writer) error {
+		limited := htmlExportLimitWriter{dst: dst, remaining: outputLimit}
+		return write(&limited)
+	})
+}
+
 func (a *studio) exportGame(p GameProject) (string, error) {
 	return a.exportGameContext(context.Background(), &p)
 }
