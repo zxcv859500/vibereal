@@ -2,7 +2,11 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-13
 
-Cloud Linux 루트 체크아웃에서 RUN-02 active+queued engine request-byte reservation을 구현해 PR #264로 열고 독립 코드·계획/근거 R1 무발견 뒤 병합했다. 검증 head `e250808d7ec15b29c3e21f0a1828096a37931e21`, squash merge `0ac4a74c01427580a852408ed465950535fa5044`; 표적 Studio Go normal/race, `go vet ./internal/studio`, `git diff --check`가 통과했다. [증거와 원로그](verification/run02-active-request-budget-linux-20261213/summary.json). PR 생성으로 자동 시작된 run #316은 병합 시 queued였으며 combined status context는 0개다. Actions는 수동 실행하지 않았고 local 검증을 GitHub check로 게시하지 않았다. 현재 local branch는 `main`이며 완료한 local·remote feature branch를 삭제했다. 다음 RUN-02 slice는 child result buffers와 전체 HTML result lifetime의 측정 기반 memory budget이다. 이 Linux 작업은 macOS/Windows GUI·GPU/device/package/signing 또는 실제 provider acceptance를 증명하지 않는다.
+Cloud Linux 루트 체크아웃에서 RUN-02 Browser Studio HTML export streaming을 구현해 PR #266으로 열었다. HTTP 경로는 전체 HTML을 Go 문자열에 보관하지 않고 64 KiB 단위로 한시적 0600 임시 파일에 작성한 뒤 생성 성공 후 전송한다. 최대 출력은 256 MiB이고, 인스턴스당 내보내기는 하나만 처리하며 겹친 요청은 본문을 읽기 전에 `429`/`Retry-After: 1`을 받는다. 취소·성공 시 임시 파일 정리와 문자열 반환 경로 대비 HTTP 바이트 동일성을 확인했다. Cloud Linux focused Studio Go normal/race, `go vet ./internal/studio`, `git diff --check`가 통과했다. [요약·로그·해시](verification/run02-stream-html-export-linux-20261213/summary.json). 이 변경은 생성 결과와 임시 디스크 공간만 제한한다. 파싱된 프로젝트·JSON·개별 리소스 메모리와 native desktop string 반환 경로는 제한하지 않는다. PR 자동 run은 별도 확인 대상으로 두며 Actions를 수동 시작·재실행하지 않고 로컬 결과를 GitHub check로 표현하지 않는다. macOS/Windows GUI·GPU/device/package/signing, 실제 provider 및 지원 기기 인수는 Linux에서 확인하지 않는다.
+
+### 앞선 RUN-02 request·result payload 상한
+
+이전 완료 단계에서 active+queued engine request-byte reservation을 구현해 PR #264로 열고 독립 코드·계획/근거 R1 무발견 뒤 병합했다. 검증 head `e250808d7ec15b29c3e21f0a1828096a37931e21`, squash merge `0ac4a74c01427580a852408ed465950535fa5044`; 표적 Studio Go normal/race, `go vet ./internal/studio`, `git diff --check`가 통과했다. [증거와 원로그](verification/run02-active-request-budget-linux-20261213/summary.json). PR 생성으로 자동 시작된 run #316은 병합 시 queued였으며 combined status context는 0개다. Actions는 수동 실행하지 않았고 local 검증을 GitHub check로 게시하지 않았다. 다음에는 child result buffer 상한 PR #265를 별도 구현·검토·병합했으며, 상세와 검증 범위는 아래 작업 기록을 따른다.
 
 > **2026-12-07 · 프로젝트 개발 위치:** 최신 제품 소스는 저장소 루트다. 이전 `build/workspaces/game-ui` 경로는 아래 과거 실행·인계 기록의 당시 작업 위치이며, 해당 로그와 QA 결과는 그대로 보존한다. 새 의존성 확인·구현·검증은 루트 기준으로 진행한다.
 

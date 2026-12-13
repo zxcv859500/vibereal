@@ -36,6 +36,15 @@ type cancelAfterContextChecks struct {
 	checkCount int
 }
 
+func useTemporaryHTMLExportDirectory(t *testing.T) string {
+	t.Helper()
+	directory := t.TempDir()
+	for _, key := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(key, directory)
+	}
+	return directory
+}
+
 func (c *cancelAfterContextChecks) Err() error {
 	c.checkCount++
 	if c.checkCount == c.cancelAt {
@@ -98,6 +107,27 @@ func TestExportRouteReturnsRetryableWhenQueueIsFullBeforeReadingBody(t *testing.
 	}
 }
 
+func TestExportRouteRejectsConcurrentExportBeforeReadingBody(t *testing.T) {
+	app := &studio{}
+	releaseExport, acquired := app.acquireHTMLExport()
+	if !acquired {
+		t.Fatal("failed to reserve the first HTML export")
+	}
+	defer releaseExport()
+	body := &observedJobRequestBody{reader: strings.NewReader(`{}`)}
+	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(`{}`))
+	request.Body = body
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.exportRoute(response, request)
+	if response.Code != http.StatusTooManyRequests || response.Header().Get("Retry-After") != "1" {
+		t.Fatalf("concurrent export response = %d Retry-After=%q body=%s", response.Code, response.Header().Get("Retry-After"), response.Body.String())
+	}
+	if body.reads != 0 {
+		t.Fatal("concurrent export body was read before an export slot was available")
+	}
+}
+
 func TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation(t *testing.T) {
 	app := &studio{}
 	app.jobSlots = make(chan struct{}, 1)
@@ -154,6 +184,7 @@ func TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation(t *testin
 }
 
 func TestExportRouteStopsAssemblyAfterRequestCancellation(t *testing.T) {
+	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	files := &cancelOnOpenFS{
 		FS:       os.DirFS("../../web"),
@@ -184,6 +215,9 @@ func TestExportRouteStopsAssemblyAfterRequestCancellation(t *testing.T) {
 	if _, ok := app.jobs.status("browser_export_cancelled", app.jobSlots); ok {
 		t.Fatal("cancelled export retained its tracked job status")
 	}
+	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
+		t.Fatalf("cancelled export left temporary files: %v, err=%v", entries, err)
+	}
 }
 
 func TestHTMLExportTemplateReplacementStopsAtCancellation(t *testing.T) {
@@ -197,6 +231,44 @@ func TestHTMLExportTemplateReplacementStopsAtCancellation(t *testing.T) {
 	}
 	if captured.Len() != 2*htmlExportWriteChunkBytes {
 		t.Fatalf("template replacement wrote %d bytes after cancellation; want two chunks (%d)", captured.Len(), 2*htmlExportWriteChunkBytes)
+	}
+}
+
+func TestHTMLExportLimitWriterDoesNotWritePastLimit(t *testing.T) {
+	var captured bytes.Buffer
+	writer := htmlExportLimitWriter{dst: &captured, remaining: 5}
+	if count, err := writer.Write([]byte("1234")); err != nil || count != 4 {
+		t.Fatalf("write below HTML limit = %d, %v", count, err)
+	}
+	if count, err := writer.Write([]byte("56")); count != 0 || !errors.Is(err, errHTMLExportTooLarge) {
+		t.Fatalf("write above HTML limit = %d, %v", count, err)
+	}
+	if captured.String() != "1234" || writer.remaining != 1 {
+		t.Fatalf("limited output = %q with %d bytes left", captured.String(), writer.remaining)
+	}
+}
+
+func TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile(t *testing.T) {
+	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
+	app := &studio{files: os.DirFS("../../web"), jobSlots: newEngineJobSlots()}
+	project := releaseProjectFixture(t, 13)
+	want, err := app.exportGame(project)
+	if err != nil {
+		t.Fatal("string export fixture", err)
+	}
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("portable export fixture", err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(string(raw)))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.exportRoute(response, request)
+	if response.Code != http.StatusOK || response.Body.String() != want {
+		t.Fatalf("streamed export = %d bytes=%d, want 200 and %d bytes", response.Code, response.Body.Len(), len(want))
+	}
+	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
+		t.Fatalf("successful export left temporary files: %v, err=%v", entries, err)
 	}
 }
 
