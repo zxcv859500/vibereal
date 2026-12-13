@@ -52,7 +52,7 @@
       "log": "logs/syntax.log"
     },
     {
-      "command": "git diff --check",
+      "command": "git diff --cached --check origin/main",
       "result": "PASS",
       "log": "logs/diff.log"
     }
@@ -62,12 +62,12 @@
     "sourceSha256Manifest": "logs/source.sha256",
     "logSha256": {
       "logs/browser.log": "b102206dd9854ad853ffd853de679170e5abf13644fbe0ca3afada6ebc89e8b7",
-      "logs/diff.log": "bddb48559bdae6406a4ab34c69783ec76705e9dd7fdd920cd6508b36d88f0d48",
+      "logs/diff.log": "6aecf4f20f48a2ac598d973c35baa53c0518b00b6612b2e1a9a8b73118441c4b",
       "logs/environment.log": "ea382e72c9dae6446e97f83c37670dc9216b15d9fb65b3c635b092e504735438",
       "logs/npm-ci.log": "c21e482863db12492de1b41ad5fb49d61890a79c74b582ba8b6f6e695cdbceb2",
       "logs/npm-dependency.log": "08532da960e9a48ae05ed6a2bc26104e13d8f0459a4a1a7ab624aca8d2e9dee2",
       "logs/race.log": "4dd0c95095f181fe68e310c76f9a01ade02fcef7814f9fec3fae814250ea2e56",
-      "logs/source.sha256": "72dcf6279958185b324658eba7cdb96ab7a0ea2f963f1e5b97f6bbd6adf83451",
+      "logs/source.sha256": "5dfa7e579df0036e3dee5f137bfc59f9a6dd87b48aab8417bad1032b38642748",
       "logs/syntax.log": "0e8875fef7bb769e1d40f0bde6f1928c6bc5d93d5600a455659eda1527ce30cb",
       "logs/target.log": "6cd16bfc02229ec6a18f1b9b58217dc51ff715deab3e7ed91422ef49c958c1d3",
       "logs/vet.log": "91465840e011faf391bbdae440264a17465600ecd7f555b584162494260622dd"
@@ -118,6 +118,15 @@
         "submittedReviews": 0,
         "inlineReviewThreads": 0,
         "topLevelComments": 2
+      },
+      {
+        "capturedAt": "2026-12-13T13:28:25Z",
+        "headSha": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
+        "pullRequestWorkflowRuns": [],
+        "combinedStatusContexts": 0,
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "topLevelComments": 4
       }
     ],
     "reviewRounds": [
@@ -134,8 +143,65 @@
         "reviewedHead": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
         "actionableFindings": 3,
         "conversationCommentId": 7672990608
+      },
+      {
+        "kind": "code",
+        "round": 2,
+        "reviewedHead": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
+        "actionableFindings": 0,
+        "conversationCommentId": 7673082767
+      },
+      {
+        "kind": "plan-and-evidence",
+        "round": 2,
+        "reviewedHead": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
+        "actionableFindings": 2,
+        "conversationCommentId": 7673155040
+      }
+    ],
+    "terminalWorkflowResults": [
+      {
+        "runId": 49113923212,
+        "runNumber": 302,
+        "headSha": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
+        "trigger": "pull_request (automatic on PR creation)",
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "failure",
+            "failingStep": "Build genuine helpers, templates and editors in an isolated copy",
+            "cause": "Windows helper link failed with undefined CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator symbols."
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "artifact": {
+          "id": 16677015116,
+          "name": "native-macos-evidence-440e601c7d9ba6beecab5877dfa242e3adfd5765",
+          "sha256": "759d87ad3136fc15043d77a4555854429dc70cd9b141a88f8061298f77469342",
+          "localArchive": "github-run-302-macos-evidence.zip",
+          "localArchiveDigestVerified": true
+        },
+        "localResultsPublishedAsStatusChecks": false,
+        "manuallyRerun": false
       }
     ]
   },
-  "status": "R1 findings are addressed locally; the full staged PR diff check passes. Commit/push and R2 independent reviews are pending."
+  "statusSnapshot": {
+    "capturedAt": "2026-12-13T13:28:25Z",
+    "headSha": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
+    "status": "PR #258 is open. Code R2 found no new issue; plan/evidence R2 recorded two P3 documentation findings. Corrections are pending."
+  }
 }
