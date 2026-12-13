@@ -1,0 +1,57 @@
+{
+  "feature": "UI-02 AI Game UI composite project-function arguments",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": {
+    "number": 253,
+    "url": "https://github.com/zxcv859500/vibereal/pull/253",
+    "state": "closed",
+    "merged": true,
+    "base": "main",
+    "branch": "feature/ai-game-ui-composite-arguments",
+    "reviewedHeadSha": "8200aac5b0c1881204bdfd65d15d3c2acb305de9",
+    "mergeSha": "2ce592ad1849b69ffc55ec6f98173ba9b39d45b4",
+    "mergedAt": "2026-12-13T08:53:12Z",
+    "mergeMethod": "squash"
+  },
+  "independentReviews": {
+    "rounds": [
+      {"round":"R1","finding":"P1 strict OpenAI action7 schema excluded composite get; fixed in project-call-specific schema.","codeComment":"https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7668838500","planEvidenceComment":"https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7668839338"},
+      {"round":"R2","findings":"P2 composite get was not enabled inside if branches; P2 review-status evidence was stale; P3 duplicate evidence link. All fixed.","codeComment":"https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669102042","planEvidenceComment":"https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669103005"},
+      {"round":"R3","finding":"P3 stale UI-02 progress row; fixed before final review.","codeComment":"https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669186313","planEvidenceComment":"https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669226604"},
+      {"round":"R4","result":"No actionable code or plan/evidence findings.","codeComment":"https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669270675","planEvidenceComment":"https://github.com/zxcv859500/vibereal/pull/253#issuecomment-7669271662"}
+    ],
+    "formalReviewSubmissions": 0,
+    "unresolvedInlineThreads": 0
+  },
+  "quotaFreeLinuxVerification": {
+    "environment": "Codex Cloud Linux amd64",
+    "sourceCommit": "2cfdebb931e446c28761dccaf057beeb69e2f6fc",
+    "evidence": "../ai-game-ui-composite-arguments-linux-20261213/summary.json",
+    "results": [
+      "go test ./internal/studio -run '^(TestGameUIAI|TestGameUIAction|TestGameUIComposite)' -count=1: PASS",
+      "go test -race ./internal/studio -run '^(TestGameUIAIAuthorsNestedCompositeProjectFunctionArgument|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen|TestGameUIAIAtomicFailuresStalePlaybackAndDisk|TestGameUIAICompositeGetSchemaIsLimitedToProjectCalls)$' -count=1: PASS",
+      "go vet ./internal/studio: PASS",
+      "node --test tests/game-ui-*.test.cjs tests/value-types.test.cjs: PASS 95/95",
+      "JSON validity, source/evidence SHA-256 maps, and git diff --check: PASS"
+    ],
+    "githubActionsManuallyStarted": false,
+    "localResultsAreGitHubStatusChecks": false
+  },
+  "finalHeadGitHubWorkflow": {
+    "headSha": "8200aac5b0c1881204bdfd65d15d3c2acb305de9",
+    "runNumber": 298,
+    "runId": 49089201274,
+    "status": "completed",
+    "conclusion": "success",
+    "successfulJob": "Check whether this push changes native QA inputs; documentation-only change guard succeeded",
+    "nativeQAInputDecision": {"runNative": false,"reason":"verified documentation-only synchronize"},
+    "skippedJobs": ["Actual Windows x64 host and savegame checks","Build current native package and verify Mac CPU paths","Linux full regression against the same native package"],
+    "combinedStatusContexts": 0,
+    "manualAction": false
+  },
+  "branchCleanup": {"remoteBranchDeleted": true,"localBranchDeleted": true,"localMainHead": "2ce592ad1849b69ffc55ec6f98173ba9b39d45b4"},
+  "externalAcceptance": [
+    {"item":"Live OpenAI/Ollama response quality, latency, and provider availability","blocker":"No provider credential or Ollama service is configured in this Linux task environment.","ownerAction":"Repository maintainer supplies an authorized provider credential or reachable Ollama service and runs representative Game UI project-call scenarios."},
+    {"item":"Native macOS/Windows Game UI, GPU, package, and device acceptance","blocker":"This task runs Linux without Xcode/Apple SDK, Windows GUI/device, or target GPUs. Run #293 also exposed unresolved Windows helper GUID link symbols CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator before dependent native jobs could run.","ownerAction":"Repository maintainer fixes Windows helper GUID link inputs, then runs native package, host, GUI/GPU, and device acceptance on supported macOS and Windows toolchains/devices."}
+  ]
+}

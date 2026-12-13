@@ -2114,6 +2114,12 @@
     $("test-capabilities").addEventListener("click",testStructuredOutput);
     $("export").addEventListener("click",exportGame);
     $("help-button").addEventListener("click",() => $("help-dialog").showModal());
+    $("prompt-help").addEventListener("click",() => {
+      const dialog = $("help-dialog"), section = $("help-game-ui-ai");
+      dialog.showModal();
+      section.scrollIntoView({block:"nearest"});
+      section.focus();
+    });
     $("scene-root").addEventListener("click",() => selectObject(null));
     $("copy-selection").addEventListener("click",copySelection);
     $("paste-selection").addEventListener("click",() => pasteSelection(false));

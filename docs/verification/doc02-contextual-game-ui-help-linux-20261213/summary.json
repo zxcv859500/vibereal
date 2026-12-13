@@ -1,0 +1,83 @@
+{
+  "feature": "DOC-02 contextual help for AI Game UI function arguments",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feature/doc02-contextual-game-ui-help",
+  "baseCommit": "2ce592ad1849b69ffc55ec6f98173ba9b39d45b4",
+  "environment": {
+    "name": "Codex Cloud Linux",
+    "platform": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "userFlow": [
+    "The 바이브 콘솔 has an AI 함수 인자 도움말 shortcut.",
+    "Activating it opens the Studio help dialog at the relevant Game UI AI section and moves keyboard focus to that section.",
+    "Closing the dialog restores focus to the shortcut.",
+    "The contextual guidance and web manual describe the same composite argument support, restrictions, example, and recovery hint."
+  ],
+  "scope": {
+    "supported": "Format 13 button calls to project functions may pass descriptor-matching array/map/record values from variables or nested descriptor-backed get expressions, including conditional branches.",
+    "limits": "The AI path does not create dynamic composite literals or offer level-function calls, scalar get, or other collection operations.",
+    "manual": "Direct construction guidance remains in the Browser Studio button action editor."
+  },
+  "verification": [
+    {
+      "command": "VIBEREAL_INSTANCE=<temporary Linux app instance>/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui-authoring.cjs",
+      "result": "PASS; contextual help opens at its target, focuses the section, explains descriptor matching and recovery, checks matching manual limits, restores focus on close, and the existing Browser Studio authoring scenario completes.",
+      "log": "browser-authoring.log"
+    },
+    {
+      "command": "node --test tests/game-ui-*.test.cjs tests/value-types.test.cjs",
+      "result": "PASS; 95/95 tests.",
+      "log": "node-game-ui.log"
+    },
+    {
+      "command": "HTML parse and internal-link/contract check",
+      "result": "PASS; web/index.html has 174 unique IDs and prompt-help points to help-dialog; web/manual.html has 26 unique IDs, 26 valid internal anchors, and five checked contract markers.",
+      "log": "manual-contract-check.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-game-ui-authoring.cjs && git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "unrelatedBaselineFailure": {
+    "command": "node --test tests/quest-data.test.cjs",
+    "result": "4/5 pass; one existing source-order assertion fails at tests/quest-data.test.cjs:119.",
+    "cause": "The test expects /quest-data.js to be immediately followed by /engine.js, while the current base has Game UI modules between them. tests/quest-data.test.cjs and the web/index.html script inclusion sequence are unchanged from origin/main; this feature changes no script tags.",
+    "classificationLog": "quest-data-baseline-classification.log",
+    "rawLog": "node-quest-data.log"
+  },
+  "testIterationNote": "The first browser-test attempt inspected the h3 label instead of its explanatory paragraph; the locator was corrected and the final browser run passed. The initial log is preserved.",
+  "githubActionsManuallyStarted": false,
+  "localResultsAreGitHubStatusChecks": false,
+  "platformLimits": [
+    "This Linux browser check does not validate macOS/Windows native GUI, GPU, device, or package acceptance.",
+    "No live OpenAI credential or Ollama service was used; provider behavior is not asserted."
+  ],
+  "relatedMerge": {
+    "pullRequest": 253,
+    "mergeSha": "2ce592ad1849b69ffc55ec6f98173ba9b39d45b4",
+    "mergedAt": "2026-12-13T08:53:12Z",
+    "evidence": "../ui02-ai-composite-arguments-merge-closeout-20261213/summary.json"
+  },
+  "sourceSha256": {
+    "web/index.html": "eac268a8ca4d631366a3858bc983eeed3b9e8f1ea1541c1911a4adeb81f7a3d0",
+    "web/editor.js": "b1251064b6a2a612662785ace519936c6a514e3b73834f1dc3591327d6b2825e",
+    "web/editor.css": "dc242ee3981c93c950d494dd8190a64381a64282dec788d17f6583f1a98a0a75",
+    "web/manual.html": "a373927c5ea10b0754d91930150b5028e97e7ad41fe0cdbcd09a3274cedc65c9",
+    "tests/browser-game-ui-authoring.cjs": "946beb0a1818a83f6b875525c78f9d2c81b41692c75ade99238431c1157fae18",
+    "docs/REMAINING-WORK.ko.md": "9b0d37c48d22c7396452a5c39ad563d886f336566177acc091e973bac57f0334",
+    "docs/ROADMAP.ko.md": "e72c2738986ca806efd1f3f2424977f04eae10b844a75998ac510c9bcd9ff654",
+    "docs/verification/ui02-ai-composite-arguments-merge-closeout-20261213/summary.json": "e10fb09f4d1b76fac315e6cf43ee1e7273ffc4a6114bfb627450acb37663f672"
+  },
+  "logSha256": {
+    "browser-authoring.log": "6faea4636283c015f2ebf57c86958cc2553134d325211b372bdf0b3844ef46d5",
+    "browser-authoring-initial-assertion.log": "3b745f8dba6b81967f6c86bee770581b147b51769cf1ab39db7b9595ead818ef",
+    "node-game-ui.log": "6a075a9d572841ba3c54f87a52c629149de0d44557078e466b331cab5fefe0aa",
+    "node-quest-data.log": "10be5d2c76f1739ba85ae916d5cc2546069f10d3e55bd63e6b6895ca9ca0b774",
+    "manual-contract-check.log": "56edacece2a04fe7f0444f9659764fd5face58b71a4d921fea65466748843a6d",
+    "quest-data-baseline-classification.log": "8efe1cb8439a30f6a3568568fe483795dd7cc05aa401d1f946a44ddceafdad53"
+  }
+}

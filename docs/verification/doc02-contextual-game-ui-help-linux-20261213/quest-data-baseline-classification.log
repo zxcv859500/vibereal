@@ -1,0 +1,4 @@
+Command: node --test tests/quest-data.test.cjs
+Result: 4 passed, 1 failed at tests/quest-data.test.cjs:119.
+The failing pre-existing assertion expects /quest-data.js to be immediately followed by /engine.js. The unchanged base script sequence places the Game UI layout/player/designer scripts between them. tests/quest-data.test.cjs is byte-identical to origin/main, and the full script inclusion line is byte-identical to origin/main (SHA-256 65a6cf23637e8de89ffc2126c756c121bdef09ec8e0d7a1e930cffd3bc845672). This change does not alter script tags.
+This is a baseline test/fixture mismatch, not a failure of contextual-help behavior. The browser authoring scenario for this change passed separately.

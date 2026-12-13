@@ -19,6 +19,18 @@ async function main(){
     page.on('pageerror',error=>errors.push(error.message));
     page.on('request',request=>{if(request.url().endsWith('/api/project')&&request.method()==='PUT'){try{projectWrites.push(request.postDataJSON());}catch{}}});
     await page.goto(url,{waitUntil:'domcontentloaded'});
+    await page.locator('#prompt-help').click();
+    await page.locator('#help-dialog[open]').waitFor();
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'help-game-ui-ai','the prompt help shortcut should focus the relevant Game UI AI guidance');
+    const helpGuidance=await page.locator('#help-game-ui-ai + p').innerText();
+    assert.match(helpGuidance,/descriptor/,'the contextual help should explain descriptor matching');
+    assert.match(helpGuidance,/거절되면/,'the contextual help should explain a recovery step');
+    const manual=await page.evaluate(async()=>await(await fetch('/manual.html')).text());
+    assert.match(manual,/AI는 동적 맵·레코드의 직접 composite literal을 생성하지 않습니다/,'the manual should state the same AI literal limitation');
+    assert.match(manual,/다른 collection 연산은 이 AI 경로에서 지원하지 않습니다/,'the manual should state the same unsupported AI operations');
+    await page.locator('#help-dialog [data-close]').click();
+    await page.waitForFunction(()=>!document.querySelector('#help-dialog')?.open);
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'prompt-help','closing contextual help should return focus to its shortcut');
     await page.evaluate(async(fixture)=>{
       const current=await(await fetch('/api/project')).json();
       delete fixture.ui;fixture.version=12;
@@ -714,7 +726,7 @@ async function main(){
       return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.translations?.en==='A new adventure';
     },null,{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, composite array/map/record literals, variables and nested descriptor-matched get results including the maximum descriptor-depth literal-key path, literal-only functions without matching variables, nested typed expressions with scoped actor-property reads, capability-filtered actor arguments, invalid-scope preservation, and UI6 translation preview.\n');
+    process.stdout.write('PASS: contextual Game UI AI help navigation and Browser Studio authoring, undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, composite array/map/record literals, variables and nested descriptor-matched get results including the maximum descriptor-depth literal-key path, literal-only functions without matching variables, nested typed expressions with scoped actor-property reads, capability-filtered actor arguments, invalid-scope preservation, and UI6 translation preview.\n');
   }finally{await browser.close();}
 }
 
