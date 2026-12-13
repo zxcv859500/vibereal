@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio remote AI plan queue status",
+  "date": "2026-12-13",
+  "baseCommit": "ba3a74da98f737268d0769fbea4b95495b31ac8d",
+  "scope": {
+    "userFlow": [
+      "Remote AI plan requests join the same bounded, tracked queue as local engine jobs and OBJ imports.",
+      "Browser Studio reports the remote request's queued position and provider execution phase.",
+      "After the provider response arrives, the assistant row switches to plan review instead of continuing to show a running phase.",
+      "A queued plan request is visible through the tracked status endpoint; canceling it removes its queue ticket before reading its body.",
+      "A full queue rejects before reading the plan request body and returns HTTP 429 with Retry-After: 1."
+    ],
+    "providerCredentials": "The browser fixture intercepts settings and plan requests. Its fake key is not sent to the application server or any provider.",
+    "queueBudget": "Remote plan requests use the existing normal-priority queue and HTTP payload budget."
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^(TestPlanRouteReturnsUsageWhenModelOutputIsRejected|TestPlanRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestPlanRoutePublishesTrackedQueueStatusBeforeBodyReadAndCleansUp|TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestEngineJobQueue.*)$' -count=1",
+      "result": "PASS",
+      "log": "logs/target.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-run02-remote-plan-race-cache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestPlanRouteReturnsUsageWhenModelOutputIsRejected|TestPlanRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestPlanRoutePublishesTrackedQueueStatusBeforeBodyReadAndCleansUp|TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestEngineJobQueue.*)$' -count=1",
+      "result": "PASS",
+      "log": "logs/race.log"
+    },
+    {
+      "command": "npm ci --ignore-scripts",
+      "result": "PASS; installed lockfile dependencies with lifecycle scripts disabled.",
+      "log": "logs/npm-ci.log"
+    },
+    {
+      "command": "npm ls playwright --depth=0",
+      "result": "PASS; playwright@1.65.2 matches package-lock.json.",
+      "log": "logs/npm-dependency.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS; exit 0 with no diagnostics",
+      "log": "logs/vet.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-run02-remote-ai-plan-lockfile-data/instance.json VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser:runtime-jobs",
+      "result": "PASS; local plan, mocked remote AI plan, and OBJ import displayed queued/running phases; completed plans switched to review status.",
+      "runtime": "Cloud Linux Studio server, Playwright browser test, Chromium; settings and POST /api/plan were intercepted for the remote provider case.",
+      "log": "logs/browser.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-runtime-job-progress.cjs",
+      "result": "PASS",
+      "log": "logs/syntax.log"
+    },
+    {
+      "command": "git diff --cached --check origin/main",
+      "result": "PASS",
+      "log": "logs/diff.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "sourceSha256Manifest": "logs/source.sha256",
+    "logSha256": {
+      "logs/browser.log": "b102206dd9854ad853ffd853de679170e5abf13644fbe0ca3afada6ebc89e8b7",
+      "logs/diff.log": "6aecf4f20f48a2ac598d973c35baa53c0518b00b6612b2e1a9a8b73118441c4b",
+      "logs/environment.log": "ea382e72c9dae6446e97f83c37670dc9216b15d9fb65b3c635b092e504735438",
+      "logs/npm-ci.log": "c21e482863db12492de1b41ad5fb49d61890a79c74b582ba8b6f6e695cdbceb2",
+      "logs/npm-dependency.log": "08532da960e9a48ae05ed6a2bc26104e13d8f0459a4a1a7ab624aca8d2e9dee2",
+      "logs/race.log": "4dd0c95095f181fe68e310c76f9a01ade02fcef7814f9fec3fae814250ea2e56",
+      "logs/source.sha256": "5dfa7e579df0036e3dee5f137bfc59f9a6dd87b48aab8417bad1032b38642748",
+      "logs/syntax.log": "0e8875fef7bb769e1d40f0bde6f1928c6bc5d93d5600a455659eda1527ce30cb",
+      "logs/target.log": "6cd16bfc02229ec6a18f1b9b58217dc51ff715deab3e7ed91422ef49c958c1d3",
+      "logs/vet.log": "91465840e011faf391bbdae440264a17465600ecd7f555b584162494260622dd"
+    }
+  },
+  "sourceFiles": [
+    "internal/studio/ai_jobs.go",
+    "internal/studio/jobs.go",
+    "internal/studio/jobs_test.go",
+    "internal/studio/server.go",
+    "web/editor.js",
+    "tests/browser-runtime-job-progress.cjs",
+    "package.json",
+    "package-lock.json",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha256",
+  "limitations": [
+    "The remote provider behavior is mocked; OpenAI credentials, Ollama service, network-provider latency, usage reporting, and live provider cancellation were not exercised.",
+    "Queue position and provider execution phase are shown; child percentage or model sub-step progress is not available.",
+    "Export jobs and broad resource lifetime remain outside this feature slice.",
+    "macOS/Windows native GUI, GPU, device, packaging, signing, and provider acceptance remain open."
+  ],
+  "github": {
+    "manuallyStartedOrRetriedActions": false,
+    "localResultsPublishedAsStatusChecks": false,
+    "automaticallyTriggeredOnPRCreation": true,
+    "pullRequest": {
+      "number": 258,
+      "url": "https://github.com/zxcv859500/vibereal/pull/258",
+      "state": "open",
+      "bodyStatusNote": "PR creation triggered Actions automatically; no workflow was manually started or rerun and no local result was published as a GitHub check."
+    },
+    "headSnapshots": [
+      {
+        "capturedAt": "2026-12-13T13:18:05Z",
+        "headSha": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
+        "pullRequestWorkflowRuns": [
+          {
+            "id": 49113923212,
+            "runNumber": 302,
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "topLevelComments": 2
+      },
+      {
+        "capturedAt": "2026-12-13T13:28:25Z",
+        "headSha": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
+        "pullRequestWorkflowRuns": [],
+        "combinedStatusContexts": 0,
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "topLevelComments": 4
+      }
+    ],
+    "reviewRounds": [
+      {
+        "kind": "code",
+        "round": 1,
+        "reviewedHead": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
+        "actionableFindings": 0,
+        "conversationCommentId": 7672989481
+      },
+      {
+        "kind": "plan-and-evidence",
+        "round": 1,
+        "reviewedHead": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
+        "actionableFindings": 3,
+        "conversationCommentId": 7672990608
+      },
+      {
+        "kind": "code",
+        "round": 2,
+        "reviewedHead": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
+        "actionableFindings": 0,
+        "conversationCommentId": 7673082767
+      },
+      {
+        "kind": "plan-and-evidence",
+        "round": 2,
+        "reviewedHead": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
+        "actionableFindings": 2,
+        "conversationCommentId": 7673155040
+      }
+    ],
+    "terminalWorkflowResults": [
+      {
+        "runId": 49113923212,
+        "runNumber": 302,
+        "headSha": "440e601c7d9ba6beecab5877dfa242e3adfd5765",
+        "trigger": "pull_request (automatic on PR creation)",
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "failure",
+            "failingStep": "Build genuine helpers, templates and editors in an isolated copy",
+            "cause": "Windows helper link failed with undefined CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator symbols."
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "artifact": {
+          "id": 16677015116,
+          "name": "native-macos-evidence-440e601c7d9ba6beecab5877dfa242e3adfd5765",
+          "sha256": "759d87ad3136fc15043d77a4555854429dc70cd9b141a88f8061298f77469342",
+          "localArchive": "github-run-302-macos-evidence.zip",
+          "localArchiveDigestVerified": true
+        },
+        "localResultsPublishedAsStatusChecks": false,
+        "manuallyRerun": false
+      }
+    ]
+  },
+  "statusSnapshot": {
+    "capturedAt": "2026-12-13T13:28:25Z",
+    "headSha": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
+    "status": "PR #258 is open. Code R2 found no new issue; plan/evidence R2 recorded two P3 documentation findings. Corrections are pending."
+  }
+}

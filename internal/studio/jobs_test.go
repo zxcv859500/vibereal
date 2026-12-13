@@ -344,6 +344,105 @@ func TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull(t *testing.T) {
 	app.jobs.releaseSlot(slots)()
 }
 
+func TestPlanRouteReturnsRetryableStatusWhenQueueBudgetIsFull(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	app := &studio{jobSlots: slots}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		_, err := app.jobs.acquire(ctx, slots, engineJobPriorityUrgent, maxQueuedEngineJobBytes)
+		done <- err
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		app.jobs.mu.Lock()
+		queued := len(app.jobs.queue)
+		app.jobs.mu.Unlock()
+		if queued == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("blocking job was not queued")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	body := &observedJobRequestBody{reader: strings.NewReader(`{"prompt":"속도를 바꿔 줘"}`)}
+	request := httptest.NewRequest("POST", "/api/plan", strings.NewReader(`{"prompt":"속도를 바꿔 줘"}`))
+	request.Body = body
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Vibe-Job-ID", "browser_plan_1")
+	response := httptest.NewRecorder()
+	app.planRoute(response, request)
+	if response.Code != http.StatusTooManyRequests || response.Header().Get("Retry-After") != "1" {
+		t.Fatalf("full queue response = %d Retry-After=%q body=%s", response.Code, response.Header().Get("Retry-After"), response.Body.String())
+	}
+	if body.reads != 0 {
+		t.Fatal("rejected plan body was read before queue admission")
+	}
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled blocking job = %v", err)
+	}
+	app.jobs.releaseSlot(slots)()
+}
+
+func TestPlanRoutePublishesTrackedQueueStatusBeforeBodyReadAndCleansUp(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	app := &studio{jobSlots: slots}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	body := &observedJobRequestBody{reader: strings.NewReader(`{"prompt":"속도를 바꿔 줘"}`)}
+	request := httptest.NewRequest("POST", "/api/plan", strings.NewReader(`{"prompt":"속도를 바꿔 줘"}`)).WithContext(ctx)
+	request.Body = body
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Vibe-Job-ID", "browser_plan_queued")
+	response := httptest.NewRecorder()
+	finished := make(chan struct{})
+	go func() {
+		app.planRoute(response, request)
+		close(finished)
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		status, ok := app.jobs.status("browser_plan_queued", slots)
+		if ok && status.Phase == "queued" && status.Position == 1 {
+			if status.Active != 1 || status.Capacity != 1 || status.Queued != 1 {
+				t.Fatalf("queued plan status = %+v", status)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("plan request did not enter the tracked queue: %+v, %t", status, ok)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	statusRequest := httptest.NewRequest("GET", "/api/runtime/job/status?id=browser_plan_queued", nil)
+	statusResponse := httptest.NewRecorder()
+	app.jobStatusRoute(statusResponse, statusRequest)
+	var tracked engineJobStatus
+	if statusResponse.Code != http.StatusOK || json.Unmarshal(statusResponse.Body.Bytes(), &tracked) != nil || tracked.Phase != "queued" || tracked.Position != 1 {
+		t.Fatalf("plan status endpoint = %d %s", statusResponse.Code, statusResponse.Body.String())
+	}
+	if body.reads != 0 {
+		t.Fatal("queued plan body was read before admission")
+	}
+	cancel()
+	select {
+	case <-finished:
+	case <-time.After(time.Second):
+		t.Fatal("cancelled plan request did not finish")
+	}
+	if response.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("cancelled plan response = %d %s", response.Code, response.Body.String())
+	}
+	if _, ok := app.jobs.status("browser_plan_queued", slots); ok {
+		t.Fatal("cancelled plan left a tracked queue status")
+	}
+	app.jobs.releaseSlot(slots)()
+}
+
 func TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup(t *testing.T) {
 	slots := make(chan struct{}, 1)
 	slots <- struct{}{}

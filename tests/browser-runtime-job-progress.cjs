@@ -43,11 +43,12 @@ async function run() {
         : {phase:'running',active:1,capacity:1,queued:0};
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(status)});
       await page.waitForFunction(({kind,phase}) => {
-        const target = kind === 'plan'
+        const target = kind === 'plan' || kind === 'remote-plan'
           ? document.querySelector('#chat-log .message.assistant:last-child .message-body')
           : document.querySelector('#toast');
         const text = target?.textContent || '';
-        if (phase === 'queued') return text.includes('엔진 작업 대기 중');
+        if (phase === 'queued') return kind === 'remote-plan' ? text.includes('AI 작업 대기 중') : text.includes('엔진 작업 대기 중');
+        if (kind === 'remote-plan') return text.includes('AI 제공자에게 변경안을 요청하고 있습니다');
         return kind === 'plan' ? text.includes('엔진 실행 1/1') : /OBJ 메시를 변환하고 있습니다.*엔진 실행 1\/1/.test(text);
       },{kind:operation,phase:status.phase});
       if (status.phase === 'queued') {
@@ -84,9 +85,40 @@ async function run() {
     await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('모델 외형을 교체했습니다.'));
     assert.match(await page.locator('#toast').textContent(), /모델 외형을 교체했습니다/);
     assert.match(requestIDs[1], /^[A-Za-z0-9_-]{1,64}$/);
-    assert(statusCounts.size === 2 && [...statusCounts.values()].every(count => count >= 2), 'both jobs reported queued and running status');
+    await page.route('**/api/settings', async route => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+        provider:'openai',model:'fixture',endpoint:'https://api.openai.com/v1',apiProtocol:'responses',
+        contextScope:'current',agentMode:false,hasKey:true,profiles:{},namedProfiles:{},activeProfiles:{}
+      })});
+    });
+    await page.route('**/api/plan', async route => {
+      const request = route.request();
+      requestIDs.push(request.headers()['x-vibe-job-id'] || '');
+      const input = request.postDataJSON();
+      await Promise.all([queuedShown, runningShown]);
+      await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(plan(input.prompt,input.scene,input.selectedId))});
+    });
+    await page.locator('#connection-badge').click();
+    await page.locator('#provider').selectOption('openai');
+    await page.locator('#api-key').fill('fixture-key-not-sent');
+    await page.locator('#save-settings').click();
+    await page.locator('#settings-dialog').waitFor({state:'hidden'});
+
+    operation = 'remote-plan';
+    resetProgress();
+    await page.locator('#prompt').fill('장면을 겨울 분위기로 바꿔 줘');
+    await page.locator('#send-prompt').click();
+    await page.locator('#ai-preview-dialog').waitFor({state:'visible'});
+    assert.match(await page.locator('#chat-log .message.assistant').last().innerText(), /장면 변경안을 검토하고 있습니다/);
+    assert.doesNotMatch(await page.locator('#chat-log .message.assistant').last().innerText(), /AI 제공자에게 변경안을 요청하고 있습니다/);
+    assert.match(requestIDs[2], /^[A-Za-z0-9_-]{1,64}$/);
+    await page.locator('#ai-preview-dialog button[value="apply"]').click();
+    await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
+
+    assert(statusCounts.size === 3 && [...statusCounts.values()].every(count => count >= 2), 'local plan, remote plan, and OBJ import each reported queued and running status');
     assert.deepEqual(errors, []);
-    console.log('PASS local plan and OBJ import report queued and running engine phases before completing');
+    console.log('PASS local and remote AI plans plus OBJ import report queued/running phases; completed plans switch to review status');
   } finally {
     await browser.close();
   }

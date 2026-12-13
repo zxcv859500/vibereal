@@ -146,7 +146,7 @@
     }
     return json;
   };
-  async function runtimeJob(body, signal, onStatus) {
+  async function runtimeJob(body, signal, onStatus, endpoint = "/api/runtime/job") {
     const id = crypto.randomUUID?.() || `job_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
     let stopped = false, timer = null, polling = false, lastStatus = "";
     const poll = async () => {
@@ -169,7 +169,7 @@
         if (!stopped) timer = setTimeout(poll, 300);
       }
     };
-    const operation = backend("/api/runtime/job", "POST", body, signal, {"X-Vibe-Job-ID": id});
+    const operation = backend(endpoint, "POST", body, signal, {"X-Vibe-Job-ID": id});
     void poll();
     try {
       return await operation;
@@ -180,12 +180,15 @@
     }
   }
   function engineJobStatusText(status, operation) {
+    return queuedWorkStatusText(status, "엔진 작업 대기 중", operation, "엔진 실행");
+  }
+  function queuedWorkStatusText(status, queuedLabel, runningLabel, activeLabel) {
     if (status.phase === "queued") {
       const position = status.position > 0 ? `${status.position}번째` : "대기 중";
-      return `엔진 작업 대기 중 · ${position} / 대기 ${status.queued}개 · 실행 ${status.active}/${status.capacity}`;
+      return `${queuedLabel} · ${position} / 대기 ${status.queued}개 · 실행 ${status.active}/${status.capacity}`;
     }
     const waiting = status.queued ? ` · 대기 ${status.queued}개` : "";
-    return `${operation} · 엔진 실행 ${status.active}/${status.capacity}${waiting}`;
+    return `${runningLabel} · ${activeLabel} ${status.active}/${status.capacity}${waiting}`;
   }
   function notice(text) {
     $("toast").textContent = text;
@@ -1493,7 +1496,13 @@
           }
           waiting.querySelector(".message-body").textContent = engineJobStatusText(status,"로컬 엔진에서 장면 변경을 계산하고 있습니다…");
         })
-        : await backend("/api/plan","POST",request,planController.signal);
+        : await runtimeJob(request,planController.signal,status=>{
+          if (!status) {
+            waiting.querySelector(".message-body").textContent = "장면 변경안을 검토하고 있습니다…";
+            return;
+          }
+          waiting.querySelector(".message-body").textContent = queuedWorkStatusText(status,"AI 작업 대기 중","AI 제공자에게 변경안을 요청하고 있습니다","요청 실행");
+        },"/api/plan");
       assertPlanIsCurrent(baseRevision);
       if (!result || !result.scene) throw new Error("변경할 장면 데이터를 받지 못했습니다.");
       const candidate = validateCandidate(result.scene);
