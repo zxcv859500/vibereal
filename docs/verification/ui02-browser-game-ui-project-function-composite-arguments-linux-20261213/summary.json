@@ -4,7 +4,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/ui02-browser-project-function-composite-variable-arguments-20261213",
   "base_sha": "be43b3be17af5e33b8402c8fd344fea3730f8d31",
-  "implementation_commit": "74d51b957867e9a28a65c2f73e0c298e566d7e7e",
+  "implementation_commit": "78ce969d847c7513ff5cf2aa5ac668bf88728941",
   "scope": {
     "included": [
       "Offer project functions with array, map, or record parameters only when an applicable variable with an identical descriptor exists.",
@@ -12,7 +12,8 @@
       "Initialize and edit only direct variable-reference arguments; reject literals, expressions, scope mismatches, and descriptor mismatches.",
       "Keep composite arguments intact through the existing Game UI v7 validation path in runtime simulation and compiled UI validation.",
       "Validate Go project action input and cover exported HTML runtime execution with an array argument.",
-      "Reject unsupported array/map/record arguments to level-local functions at the Go Game UI save boundary."
+      "Reject unsupported array/map/record arguments to level-local functions at the Go Game UI save boundary.",
+      "Treat an omitted local call scope as a level-function lookup and reject local composite parameters before a Game UI action can be saved."
     ],
     "excluded": [
       "Composite literal or operator-expression arguments and UI event values.",
@@ -64,7 +65,8 @@
   "verification_notes": [
     "A repeated Browser Studio run against previously used test data returned HTTP 409 during fixture setup because the project revision had changed. Fresh app data r3 and r4 passed; the final recorded authoring log uses r4.",
     "These are local Cloud Linux results, not GitHub status checks. No GitHub Actions workflow was manually started, rerun, or cancelled.",
-    "Code review R1 found that a level-local function with composite parameters could pass Go save validation but fail later in Browser/HTML validation. The Go UI boundary now rejects composite arguments to level-local functions, and TestGameUIRejectsCompositeArgumentsToLevelFunctions covers the save-time rejection; targeted Go, Node, Browser Studio, exported HTML, and vet checks passed again."
+    "Code review R1 found that a level-local function with composite parameters could pass Go save validation but fail later in Browser/HTML validation. The Go UI boundary now rejects composite arguments to level-local functions, and TestGameUIRejectsCompositeArgumentsToLevelFunctions covers the save-time rejection; targeted Go, Node, Browser Studio, exported HTML, and vet checks passed again.",
+    "Code review R2 found that the first regression used explicit scope level, which the generic action validator rejects before the composite helper. The existing valid level-local form omits scope; the helper now resolves an omitted scope through level functions, and the regression omits Scope so it exercises the save-time boundary."
   ],
   "platform_limitations": [
     "macOS/Windows native action forms, native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
@@ -73,8 +75,8 @@
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "f39a660edc464c85283d7f8e14aca8a0b440b30c41ae3a4a836c06d5ff43841d",
     "internal/studio/export_release_html_test.go": "16756393db7efdf3b2c6db881e978312a0b214890f3e0e99b64e73de740cace5",
-    "internal/studio/game_ui_actions.go": "4ca1c8373214099eb0787c84f77275c64ca1029b1ef7ae499c797b93de6c0a09",
-    "internal/studio/game_ui_actions_test.go": "56d34e9a33dbef86e610e078b9d8c78f6e66d3e2a8d738f61525e55ae0889b42",
+    "internal/studio/game_ui_actions.go": "59861cbf30b73eaa3eadb3fd43466fea990a5c48f0b9ecab19e4afca09f3c1f1",
+    "internal/studio/game_ui_actions_test.go": "18502bd1b5ad1a510692d526ee52307bd10a8bd36382d5df0f218393e0ee769c",
     "tests/browser-game-ui-authoring.cjs": "306ea4d1aec599c4f51ca508c6c23aa1dd1b7bb682aa6ee996a43c828b25d8f1",
     "tests/browser-game-ui.cjs": "a4721c114012bc987c195753311551e5eb4fb1029e292809eb884a98662a35ae",
     "tests/game-ui-execution-context.test.cjs": "46e4cfe987e7eb25cedafa1cecd96a418fa4923a13d4e13f5336ee3b0e6e22cd",
@@ -104,8 +106,13 @@
         "run_number": 282,
         "name": "Cloud native QA",
         "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
-        "status_at_observation": "pending",
-        "conclusion": null
+        "status_observations": [
+          "pending (initial run-list response)",
+          "in_progress (independent exact-head read)",
+          "completed/success (REST run detail, checked 2026-12-13T04:40:02Z; updated_at 2026-12-13T04:28:43Z)"
+        ],
+        "latest_status": "completed",
+        "latest_conclusion": "success"
       }
     ],
     "combined_status": {
@@ -159,8 +166,13 @@
           {
             "id": 49066662446,
             "run_number": 282,
-            "status": "pending",
-            "conclusion": null
+            "status_observations": [
+              "pending (initial run-list response)",
+              "in_progress (independent exact-head read)",
+              "completed/success (REST run detail, checked 2026-12-13T04:40:02Z)"
+            ],
+            "latest_status": "completed",
+            "latest_conclusion": "success"
           }
         ],
         "combined_status": {
@@ -187,14 +199,34 @@
         "result": "P2: Go UI validation skipped local level functions, allowing a composite local call to save even though Browser/HTML validation rejects it.",
         "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665955651",
         "resolution": "Fixed in implementation commit 74d51b957867e9a28a65c2f73e0c298e566d7e7e: validate local function signatures and reject composite level-local calls before save; added regression test and reran targeted Go, Node, vet, Chromium authoring, and exported HTML checks."
+      },
+      {
+        "round": "plan/evidence R2",
+        "head_sha": "cbf9160c7c94032afc53c4833456322ed45fb18a",
+        "result": "P3: run #282 status pending was ambiguous because an independent exact-head read observed in_progress; run status and combined status must be reported separately.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666076101",
+        "resolution": "Summary now records the observed run-status sequence and latest completed/success REST detail separately from combined status pending with zero contexts."
+      },
+      {
+        "round": "code R2",
+        "head_sha": "cbf9160c7c94032afc53c4833456322ed45fb18a",
+        "result": "P2: valid local call actions omit Scope; R1 test used explicit level scope and was rejected before the new validation helper.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666042146",
+        "resolution": "Fixed in implementation commit 78ce969d847c7513ff5cf2aa5ac668bf88728941: omitted scope resolves through levelFunctions and the regression omits Scope to reach the helper."
       }
     ],
     "conversation_comments": [
       "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665945215",
-      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665955651"
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665955651",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666042146",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666076101"
     ],
     "workflow_snapshot_cutoff_head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
-    "workflow_snapshot_note": "The recorded workflow/status/review snapshot is historical and stops at workflow snapshot cutoff head 867982be6ada3015305906aaed4200cc9ce7e8e6. At that exact head, Cloud native QA run #282 was pending, combined status had zero contexts, and no reviews, inline threads, or Conversation comments existed before review R1. Later review rounds are recorded in this file and separate PR Conversation comments."
+    "workflow_snapshot_note": "The recorded workflow/status/review snapshot is historical and stops at workflow snapshot cutoff head 867982be6ada3015305906aaed4200cc9ce7e8e6. The first run-list response reported run #282 pending; a later independent exact-head read observed in_progress; the latest REST run read at 2026-12-13T04:40:02Z reported completed/success (updated_at 2026-12-13T04:28:43Z). Combined status is a separate endpoint and remained pending with zero contexts. Before review R1 comments were posted, this cutoff had no formal reviews, inline threads, or Conversation comments."
   },
-  "initial_implementation_commit": "d8028aac53550b4c5b59e4d7cd91a87f3380051a"
+  "initial_implementation_commit": "d8028aac53550b4c5b59e4d7cd91a87f3380051a",
+  "review_fix_commits": [
+    "74d51b957867e9a28a65c2f73e0c298e566d7e7e",
+    "78ce969d847c7513ff5cf2aa5ac668bf88728941"
+  ]
 }
