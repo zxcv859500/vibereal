@@ -134,9 +134,19 @@ func TestGameUIAICompositeGetSchemaIsLimitedToProjectCalls(t *testing.T) {
 	}
 
 	uiActions := defs["uiAction7"].(schema)["anyOf"].([]schema)
-	projectCalls, localCalls := 0, 0
+	projectCalls, localCalls, conditionalActions := 0, 0, 0
 	for _, action := range uiActions {
 		props := action["properties"].(schema)
+		if schemaStringEnumContains(props["type"], "if") {
+			conditionalActions++
+			for _, branchName := range []string{"then", "else"} {
+				branch := props[branchName].(schema)
+				items := branch["items"].(schema)
+				if items["$ref"] != "#/$defs/uiAction7" {
+					t.Fatalf("conditional %s branch references %v instead of the composite-aware UI action schema", branchName, items["$ref"])
+				}
+			}
+		}
 		if !schemaStringEnumContains(props["type"], "call") {
 			continue
 		}
@@ -163,8 +173,21 @@ func TestGameUIAICompositeGetSchemaIsLimitedToProjectCalls(t *testing.T) {
 			}
 		}
 	}
-	if projectCalls != 2 || localCalls != 2 {
-		t.Fatalf("unexpected scoped/unscoped call schema variants: project=%d local=%d", projectCalls, localCalls)
+	if projectCalls != 2 || localCalls != 2 || conditionalActions != 1 {
+		t.Fatalf("unexpected scoped/unscoped call or conditional schema variants: project=%d local=%d if=%d", projectCalls, localCalls, conditionalActions)
+	}
+	baseActions := defs["action7"].(schema)["anyOf"].([]schema)
+	for _, action := range baseActions {
+		props := action["properties"].(schema)
+		if !schemaStringEnumContains(props["type"], "if") {
+			continue
+		}
+		for _, branchName := range []string{"then", "else"} {
+			branch := props[branchName].(schema)
+			if branch["items"].(schema)["$ref"] != "#/$defs/action7" {
+				t.Fatalf("ordinary action7 %s branch was changed by the UI schema", branchName)
+			}
+		}
 	}
 
 	get := defs["uiCompositeGet"].(schema)

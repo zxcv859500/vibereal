@@ -430,7 +430,47 @@ func gameUIAIActionSchema(action7 schema) schema {
 	copy := make([]schema, len(variants))
 	for i, action := range variants {
 		props, ok := action["properties"].(schema)
-		if !ok || !schemaStringEnumContains(props["type"], "call") {
+		if !ok {
+			copy[i] = action
+			continue
+		}
+		if schemaStringEnumContains(props["type"], "if") {
+			// UI actions use a separate recursive schema so project calls inside
+			// conditional branches get the same composite-get argument support.
+			projectProps := make(schema, len(props))
+			for key, value := range props {
+				projectProps[key] = value
+			}
+			for _, branchName := range []string{"then", "else"} {
+				branch, ok := props[branchName].(schema)
+				if !ok {
+					continue
+				}
+				branchCopy := make(schema, len(branch))
+				for key, value := range branch {
+					branchCopy[key] = value
+				}
+				items, ok := branch["items"].(schema)
+				if !ok {
+					continue
+				}
+				itemsCopy := make(schema, len(items))
+				for key, value := range items {
+					itemsCopy[key] = value
+				}
+				itemsCopy["$ref"] = "#/$defs/uiAction7"
+				branchCopy["items"] = itemsCopy
+				projectProps[branchName] = branchCopy
+			}
+			projectAction := make(schema, len(action))
+			for key, value := range action {
+				projectAction[key] = value
+			}
+			projectAction["properties"] = projectProps
+			copy[i] = projectAction
+			continue
+		}
+		if !schemaStringEnumContains(props["type"], "call") {
 			copy[i] = action
 			continue
 		}
