@@ -277,7 +277,7 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').fill('선택됨');
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').dispatchEvent('change');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'실행 범위'}).locator('p').textContent(),
-      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 boolean·number·string 직접 값 또는 같은 타입 game 변수로, actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
+      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. 수식은 적용 레벨에 공통 선언된 game 변수와 기본 연산을 사용하며, actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -360,11 +360,44 @@ async function main(){
       const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),button=hud?.nodes.find(item=>item.id===setButtonID),action=button?.onClick?.actions?.[0];
       return hud?.name==='HUD 기존 함수 보존'&&action?.type==='call'&&action.scope==='project'&&action.function==='browserBonus'&&action.arguments?.length===3&&action.arguments[0].value?.kind==='variable'&&action.arguments[0].value.variable==='game:coins'&&action.arguments[1].value===true&&action.arguments[2].value==='보존'&&action.result==='game:coins';
     },{hudID,setButtonID},{timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(setButtonID);
+    await page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · 보너스'}).locator('select').selectOption('expression');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 연산 · 보너스'}).locator('select').selectOption('multiply');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 보너스 · 피연산자 1'}).locator('select').selectOption('expression');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 연산 · 보너스 · 피연산자 1'}).locator('select').selectOption('add');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 보너스 · 피연산자 1 · 피연산자 1'}).locator('select').selectOption('variable');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 보너스 · 피연산자 1 · 피연산자 1'}).locator('select').selectOption('game:coins');
+    const nestedRight=page.locator('#game-ui-node-fields label').filter({hasText:'수식 값 · 보너스 · 피연산자 1 · 피연산자 2'}).locator('input[type="number"]');
+    await nestedRight.fill('1');await nestedRight.dispatchEvent('change');
+    const outerRight=page.locator('#game-ui-node-fields label').filter({hasText:'수식 값 · 보너스 · 피연산자 2'}).locator('input[type="number"]');
+    await outerRight.fill('2');await outerRight.dispatchEvent('change');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · 활성화'}).locator('select').selectOption('expression');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 연산 · 활성화'}).locator('select').selectOption('eq');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'비교 타입 · 활성화'}).locator('select').selectOption('boolean');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 활성화 · 피연산자 1'}).locator('select').selectOption('variable');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 활성화 · 피연산자 1'}).locator('select').selectOption('game:canUse');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 값 · 활성화 · 피연산자 2'}).locator('input[type="checkbox"]').check();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · 설명'}).locator('select').selectOption('expression');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 설명 · 피연산자 1'}).locator('select').selectOption('variable');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 설명 · 피연산자 1'}).locator('select').selectOption('game:actionLabel');
+    const expressionSuffix=page.locator('#game-ui-node-fields label').filter({hasText:'수식 값 · 설명 · 피연산자 2'}).locator('input[type="text"]');
+    await expressionSuffix.fill('!');await expressionSuffix.dispatchEvent('change');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,setButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),action=hud?.nodes.find(item=>item.id===setButtonID)?.onClick?.actions?.[0],args=action?.arguments||[];
+      const amount=args[0]?.value,enabled=args[1]?.value,label=args[2]?.value;
+      return amount?.op==='multiply'&&amount.args?.[0]?.op==='add'&&amount.args[0].args?.[0]?.kind==='variable'&&amount.args[0].args[0].variable==='game:coins'&&amount.args[0].args[1]===1&&amount.args[1]===2
+        &&enabled?.op==='eq'&&enabled.args?.[0]?.kind==='variable'&&enabled.args[0].variable==='game:canUse'&&enabled.args?.[1]===true
+        &&label?.op==='concat'&&label.args?.[0]?.kind==='variable'&&label.args[0].variable==='game:actionLabel'&&label.args?.[1]==='!'&&action.result==='game:coins';
+    },{hudID,setButtonID},{timeout:15000});
     await page.evaluate(async({hudID,toggleButtonID})=>{
       const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
-      button.onClick={kind:'actions',actions:[{type:'call',scope:'project',function:'browserBonus',arguments:[{parameter:'amount',value:{kind:'operation',op:'add',args:[{kind:'variable',variable:'game:coins'},1]}},{parameter:'enabled',value:true},{parameter:'label',value:'보존'}],result:'game:coins'}]};
+      button.onClick={kind:'actions',actions:[{type:'call',scope:'project',function:'browserBonus',arguments:[{parameter:'amount',value:{kind:'operation',op:'add',args:[{kind:'property',property:'transform.world.position.x',target:{kind:'actor',actor:'hero'}},1]}},{parameter:'enabled',value:true},{parameter:'label',value:'보존'}],result:'game:coins'}]};
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:current.game,baseRevision:current.revision})});
-      if(!response.ok)throw new Error('Could not seed an unsupported function expression: '+response.status+' '+await response.text());
+      if(!response.ok)throw new Error('Could not seed an unsupported actor-property function expression: '+response.status+' '+await response.text());
     },{hudID,toggleButtonID});
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
@@ -372,13 +405,13 @@ async function main(){
     await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-screen').selectOption(hudID);
     await page.locator('#game-ui-node').selectOption(toggleButtonID);
-    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'__keep','unsupported function expressions must remain preserved and uneditable');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'__keep','unsupported actor-property expressions must remain preserved and uneditable');
     await page.locator('#game-ui-screen-name').fill('HUD 기존 표현식 보존');
     await page.locator('#game-ui-screen-name').dispatchEvent('change');
     await page.locator('#game-ui-apply').click();
     await page.waitForFunction(async({hudID,toggleButtonID})=>{
       const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),action=hud?.nodes.find(item=>item.id===toggleButtonID)?.onClick?.actions?.[0],value=action?.arguments?.[0]?.value;
-      return hud?.name==='HUD 기존 표현식 보존'&&action?.type==='call'&&value?.kind==='operation'&&value.op==='add'&&value.args?.[0]?.kind==='variable'&&value.args[0].variable==='game:coins';
+      return hud?.name==='HUD 기존 표현식 보존'&&action?.type==='call'&&value?.kind==='operation'&&value.op==='add'&&value.args?.[0]?.kind==='property'&&value.args[0].property==='transform.world.position.x'&&value.args[0].target?.kind==='actor'&&value.args[0].target.actor==='hero';
     },{hudID,toggleButtonID},{timeout:15000});
     await page.evaluate(async({hudID,toggleButtonID})=>{
       const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
@@ -463,7 +496,7 @@ async function main(){
       return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.translations?.en==='A new adventure';
     },null,{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, same-type primitive function variables, capability-filtered actor arguments with scope-preservation, unsupported-expression preservation, and UI6 translation preview.\n');
+    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, same-type primitive function variables, nested typed function expressions, capability-filtered actor arguments with scope-preservation, unsupported-expression preservation, and UI6 translation preview.\n');
   }finally{await browser.close();}
 }
 
