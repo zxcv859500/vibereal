@@ -99,8 +99,12 @@
     "pullRequest": {
       "number": 258,
       "url": "https://github.com/zxcv859500/vibereal/pull/258",
-      "state": "open",
-      "bodyStatusNote": "PR creation triggered Actions automatically; no workflow was manually started or rerun and no local result was published as a GitHub check."
+      "state": "closed",
+      "bodyStatusNote": "PR creation triggered Actions automatically; no workflow was manually started or rerun and no local result was published as a GitHub check.",
+      "merged": true,
+      "mergedAt": "2026-12-13T13:38:46Z",
+      "mergeCommitSha": "09bcdcc36627de0fe2ab9ce061f17500eb825bf8",
+      "finalReviewedHead": "115d8fdcdf02d0387831a9efc0370e11b052931b"
     },
     "headSnapshots": [
       {
@@ -127,6 +131,17 @@
         "submittedReviews": 0,
         "inlineReviewThreads": 0,
         "topLevelComments": 4
+      },
+      {
+        "capturedAt": "2026-12-13T13:40:11Z",
+        "headSha": "115d8fdcdf02d0387831a9efc0370e11b052931b",
+        "pullRequestWorkflowRuns": [],
+        "combinedStatusContexts": 0,
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "topLevelComments": 6,
+        "pullRequestState": "closed/merged",
+        "mergeCommitSha": "09bcdcc36627de0fe2ab9ce061f17500eb825bf8"
       }
     ],
     "reviewRounds": [
@@ -157,6 +172,20 @@
         "reviewedHead": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
         "actionableFindings": 2,
         "conversationCommentId": 7673155040
+      },
+      {
+        "kind": "code",
+        "round": 3,
+        "reviewedHead": "115d8fdcdf02d0387831a9efc0370e11b052931b",
+        "actionableFindings": 0,
+        "conversationCommentId": 7673259600
+      },
+      {
+        "kind": "plan-and-evidence",
+        "round": 3,
+        "reviewedHead": "115d8fdcdf02d0387831a9efc0370e11b052931b",
+        "actionableFindings": 0,
+        "conversationCommentId": 7673304949
       }
     ],
     "terminalWorkflowResults": [
@@ -197,11 +226,34 @@
         "localResultsPublishedAsStatusChecks": false,
         "manuallyRerun": false
       }
-    ]
+    ],
+    "postMergeBranchCleanup": {
+      "localFeatureBranch": "feature/run02-provider-plan-queue-20261213",
+      "localDeleted": true,
+      "remoteDeleted": true,
+      "verifiedAt": "2026-12-13T13:39:37Z",
+      "workingTree": "clean on main at merge commit"
+    }
   },
   "statusSnapshot": {
     "capturedAt": "2026-12-13T13:28:25Z",
     "headSha": "73a9d4aa55f12f5442f44e9ced0e0fd349580547",
     "status": "PR #258 is open. Code R2 found no new issue; plan/evidence R2 recorded two P3 documentation findings. Corrections are pending."
+  },
+  "verifiedSourceHead": "115d8fdcdf02d0387831a9efc0370e11b052931b",
+  "mergeCloseout": {
+    "recordedAt": "2026-12-13T13:40:11Z",
+    "result": "merged",
+    "mergeCommitSha": "09bcdcc36627de0fe2ab9ce061f17500eb825bf8",
+    "mergeMethod": "squash",
+    "nextRun02Feature": "integrate export jobs into the bounded queue",
+    "stillOpen": [
+      "OpenAI/Ollama credential and live-provider acceptance",
+      "provider cancellation acceptance",
+      "macOS/Windows GUI, GPU, device, packaging and signing acceptance",
+      "export queue integration",
+      "child stage/percentage progress",
+      "broader resource lifetime and aggregate memory accounting"
+    ]
   }
 }
