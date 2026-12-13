@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio aggregate HTML export memory admission",
-  "capturedAt": "2026-12-13T22:05:00Z",
+  "capturedAt": "2026-12-13T22:09:20Z",
   "baseCommit": "3439572da353ab306002f6723f32bb304faa9a61",
   "branch": "run02-export-memory-admission",
   "scope": {
