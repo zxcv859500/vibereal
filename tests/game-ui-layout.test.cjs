@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {projectScreen, hitTest, resolveText} = require('../web/game-ui/layout.js');
+const {projectScreen, hitTest, resolveText, textDirection} = require('../web/game-ui/layout.js');
 const sharedProject = JSON.parse(fs.readFileSync(path.join(__dirname, '../internal/studio/testdata/game-ui-v1.json'), 'utf8'));
 const sharedSizes = {logo: {width: 2, height: 1, fileBytes: 74, rgbaBytes: 8}};
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -240,6 +240,12 @@ test('UI6 localized text keeps source copy, uses exact then parent language fall
   assert.throws(()=>project(bad),/canonical BCP 47/);
   const over=structuredClone(data);over.screens[0].nodes[1].translations=Object.fromEntries(Array.from({length:9},(_,i)=>[['en','fr','de','es','ja','ko','ru','ar','pt'][i],'x']));
   assert.throws(()=>project(over),/1 to 8 locale entries/);
+});
+
+test('UI6 text direction follows the locale script and lets explicit script override the language default',()=>{
+  for(const locale of ['ar-EG','fa-IR','he-IL','ur-PK','yi','az-Arab','sd-Arab','nqo'])assert.equal(textDirection(locale),'rtl',locale);
+  for(const locale of ['en-US','ko-KR','az-Latn','he-Latn','sd-Deva',''])assert.equal(textDirection(locale),'ltr',locale||'empty locale');
+  assert.equal(textDirection('not_a_locale'),'ltr');
 });
 
 test('UI6 limits localized UTF-8 text per screen before an oversized save',()=>{

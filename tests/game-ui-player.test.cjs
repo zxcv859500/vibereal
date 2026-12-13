@@ -159,3 +159,28 @@ test('HTML DOM renderer switches localized button copy and its accessible name w
     renderer.dispose();
   }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
 });
+
+test('HTML DOM renderer applies script-aware locale direction and logical text alignment live',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  global.document={createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const data=ui();data.version=6;data.screens[0].nodes[1].align='left';data.screens[0].nodes[1].translations={ar:'مرحبًا', 'az-Arab':'سلام', 'sd-Deva':'नमस्ते'};
+    const container=new Element('main'),renderer=player.create(container,data),projection=layout.projectScreen(data,'hud',100,100,{},{});
+    const frame={version:1,visitEpoch:'html:A:1',resourceRevision:1,frame:8,viewportRevision:2,processedSeq:3,blocksGameplay:false,projections:[projection],width:100,height:100};
+    renderer.setLocale('ar');renderer.render(frame,()=>{});
+    const stage=container.children[0],button=stage.children.find(value=>value.dataset.uiNode==='button');
+    assert.equal(stage.lang,'ar');assert.equal(stage.dir,'rtl');assert.equal(button.lang,'ar');assert.equal(button.dir,'rtl');
+    assert.equal(button.textContent,'مرحبًا');assert.equal(button.style.textAlign,'start');
+    renderer.setLocale('az-Arab');
+    assert.equal(stage.dir,'rtl','Arabic script uses RTL direction even when the language default is left-to-right');
+    assert.equal(button.lang,'az-Arab');assert.equal(button.dir,'rtl');
+    projection.nodes.find(value=>value.id==='button').align='right';renderer.render(frame,()=>{});
+    assert.equal(button.style.textAlign,'end','authored right alignment becomes the logical end in RTL');
+    projection.nodes.find(value=>value.id==='button').align='center';renderer.render(frame,()=>{});
+    assert.equal(button.style.textAlign,'center','center alignment remains centered in RTL');
+    renderer.setLocale('sd-Deva');
+    assert.equal(stage.dir,'ltr','explicit left-to-right script overrides the language default');
+    assert.equal(button.lang,'sd-Deva');assert.equal(button.dir,'ltr');
+    renderer.dispose();
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});

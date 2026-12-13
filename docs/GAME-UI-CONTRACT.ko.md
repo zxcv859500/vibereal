@@ -45,7 +45,7 @@ UI5는 `{kind:"branch",variable:"game:questAccepted",trueScreenId:"accepted",fal
 
 ## 언어별 문구 v6
 
-UI6는 UI5 기능을 보존하면서 text/button에 `translations`를 저장한다. 작성 창은 언어별 문구를 편집하고 현재 문구 선택과 별도로 미리보기 언어를 전환한다. standalone HTML은 등록된 locale 중 브라우저 언어와 일치하는 언어를 선택하고, 게임 설정에서 바꾼 언어를 이 브라우저에 게임별로 저장한다. Native preview/player는 아직 locale 선택을 연결하지 않아 기본 문구를 표시한다. CoreText/DirectWrite 글리프 fallback과 shaping, native/device 언어 선택 인수는 열린 항목이다.
+UI6는 UI5 기능을 보존하면서 text/button에 `translations`를 저장한다. 작성 창은 언어별 문구를 편집하고 현재 문구 선택과 별도로 미리보기 언어를 전환한다. standalone HTML은 등록된 locale 중 브라우저 언어와 일치하는 언어를 선택하고, 게임 설정에서 바꾼 언어를 이 브라우저에 게임별로 저장한다. HTML 게임은 선택 locale의 언어와 명시 script에 따라 각 Text/Button의 `lang`·`dir`을 설정하고, 왼쪽/오른쪽 정렬을 읽기 방향의 시작/끝으로 배치한다. 명시 script는 언어 기본 방향보다 우선한다. 글리프 선택과 문자 shaping은 브라우저/OS에 맡기며 폰트를 프로젝트에 포함하지 않는다. Native preview/player는 아직 locale 선택을 연결하지 않아 기본 문구를 표시한다. CoreText/DirectWrite 글리프 fallback과 shaping, native/device 언어 선택 인수는 열린 항목이다.
 
 ## 형식13 standalone HTML Game UI 실행 범위
 

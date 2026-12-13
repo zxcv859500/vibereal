@@ -40,6 +40,20 @@ async function main(){
     const button=id=>page.locator('button[data-ui-node="'+id+'"]');
     try{await button('new_game').waitFor({state:'visible',timeout:15000});}
     catch(error){const diagnostic=await page.evaluate(()=>({state:document.querySelector('#state')?.textContent,ui:document.querySelector('#world')?.innerText,languageRow:document.querySelector('#game-language-row')?.hidden,layout:typeof window.VibeGameUI,player:typeof window.VibeGameUIPlayer}));throw new Error('localized title button did not render: '+JSON.stringify({diagnostic,errors})+'; '+error.message);}
+    const directionResult=await page.evaluate(()=>{
+      const container=document.createElement('div');container.style.cssText='position:relative;width:100px;height:40px';document.body.appendChild(container);
+      const data={images:[],screens:[{id:'direction',nodes:[{id:'greeting',name:'Greeting',type:'button',text:'Hello',fontSize:16,color:'#ffffffff',align:'left',wrap:false,background:'#000000ff',translations:{en:'Hello','az-Arab':'سلام','sd-Deva':'नमस्ते'}}]}]};
+      const renderer=VibeGameUIPlayer.create(container,data),frame={processedSeq:0,blocksGameplay:false,width:100,height:40,projections:[{screenId:'direction',nodes:[{id:'greeting',type:'button',text:'Hello',rect:[0,0,100,40],clip:[0,0,100,40],visible:true,enabled:true,hitTest:'auto',fontSize:16,color:'#ffffffff',align:'left',wrap:false,background:'#000000ff'}]}]};
+      renderer.setLocale('az-Arab');renderer.render(frame,()=>{});
+      const button=container.querySelector('button'),rtl={stageLang:container.firstChild.lang,stageDir:container.firstChild.dir,lang:button.lang,dir:button.dir,computedDirection:getComputedStyle(button).direction,textAlign:getComputedStyle(button).textAlign,text:button.textContent};
+      renderer.setLocale('sd-Deva');
+      const ltr={stageLang:container.firstChild.lang,stageDir:container.firstChild.dir,lang:button.lang,dir:button.dir,computedDirection:getComputedStyle(button).direction,text:button.textContent};
+      renderer.dispose();container.remove();return{rtl,ltr};
+    });
+    if(directionResult.rtl.stageDir!=='rtl'||directionResult.rtl.dir!=='rtl'||directionResult.rtl.computedDirection!=='rtl'||directionResult.rtl.lang!=='az-Arab'||directionResult.rtl.textAlign!=='start'||directionResult.rtl.text!=='سلام')
+      throw new Error('Arabic-script locale did not establish RTL text metadata/alignment: '+JSON.stringify(directionResult.rtl));
+    if(directionResult.ltr.stageDir!=='ltr'||directionResult.ltr.dir!=='ltr'||directionResult.ltr.computedDirection!=='ltr'||directionResult.ltr.lang!=='sd-Deva'||directionResult.ltr.text!=='नमस्ते')
+      throw new Error('explicit Devanagari script did not override the Sindhi RTL default: '+JSON.stringify(directionResult.ltr));
     await page.locator('#input-settings').click();
     await page.locator('#game-language-row').waitFor({state:'visible'});
     const gameLanguage=page.locator('#game-language');
@@ -191,7 +205,7 @@ async function main(){
     await page.locator('#clear-save-slots').click();
     await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='모든 수동 저장 슬롯을 삭제했습니다.');
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported HTML runs title/dialogue and portal flows, saves manual slots, and executes ordered Game UI actions with nested scalar expressions, live actor-property arguments, and descriptor-validated literal plus game/entity nested get composite arguments passed to project functions in Chromium.\n');
+    process.stdout.write('PASS: Go-exported HTML runs localized RTL/LTR DOM direction and logical text alignment, title/dialogue and portal flows, manual slots, and ordered Game UI project-function actions in Chromium.\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));

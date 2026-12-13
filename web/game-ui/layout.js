@@ -78,6 +78,15 @@
     while (parts.length > 1) { parts.pop(); result.push(parts.join('-')); }
     return result;
   }
+  var rtlLanguages = new Set(['ar','arc','ckb','dv','fa','he','nqo','ps','sam','sd','syr','ug','ur','yi']);
+  var rtlScripts = new Set(['adlm','arab','armi','avst','chrs','elym','hatr','hebr','hung','khar','lydi','mani','mand','mend','merc','mero','narb','nbat','nkoo','orkh','palm','phli','phlp','phnx','prti','rohg','samr','sarb','sogd','sogo','syrc','thaa']);
+  function textDirection(value) {
+    var normalized = normalizeLocale(value);
+    if (!normalized) return 'ltr';
+    var parts = normalized.split('-'), script = parts.find(function (part) { return part.length === 4; });
+    if (script) return rtlScripts.has(script.toLowerCase()) ? 'rtl' : 'ltr';
+    return rtlLanguages.has(parts[0]) ? 'rtl' : 'ltr';
+  }
   function resolveText(node, locale) {
     if (node.bindings && has(node.bindings, 'text') && has(node, 'resolvedText')) return node.resolvedText;
     var translations = node.translations;
@@ -509,5 +518,5 @@
     return {projectScreen:function(screenId,width,height,variables){return projectValidated(data,checked,screenId,width,height,variables===undefined?{}:variables);}};
   }
   return {projectScreen: projectScreen, hitTest: hitTest, createProjector:createProjector, validateUI: function (ui, imageSizes) { validate(ui, imageSizes); },
-    normalizeLocale:normalizeLocale,localeCandidates:localeCandidates,resolveText:resolveText};
+    normalizeLocale:normalizeLocale,localeCandidates:localeCandidates,textDirection:textDirection,resolveText:resolveText};
 }));

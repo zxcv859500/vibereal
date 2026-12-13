@@ -44,7 +44,7 @@
     var preferred = typeof navigator !== 'undefined' ? (navigator.languages || [navigator.language || '']) : [];
     for (var language of preferred) { locale = matchingLocale(language); if (locale) break; }
     stage.lang = locale || 'ko';
-    stage.dir = locale.split('-')[0] === 'ar' ? 'rtl' : 'ltr';
+    stage.dir = layout.textDirection(locale || 'ko');
 
     function tintFilter(color) {
       var key = color.toLowerCase(), existing = filters.get(key);
@@ -116,12 +116,15 @@
       } else {
         var authored = authoredNodes.get(node.screenId + ':' + node.id);
         var renderedText=layout.resolveText(Object.assign({},node,{translations:authored?.translations}), locale);
+        var direction=layout.textDirection(locale || 'ko'), alignment=node.align || 'left';
         element.textContent = renderedText;
+        element.lang = locale || 'ko';
+        element.dir = direction;
         if(node.type==='button')element.setAttribute('aria-label',renderedText);
         element.style.color = node.color;
         element.style.backgroundColor = node.background || 'transparent';
         element.style.fontSize = (node.fontSize * scale) + 'px';
-        element.style.textAlign = node.align || 'left';
+        element.style.textAlign = alignment === 'center' ? 'center' : alignment === 'right' ? 'end' : 'start';
         element.style.whiteSpace = node.wrap ? 'pre-wrap' : 'pre';
         element.style.overflowWrap = node.wrap ? 'anywhere' : 'normal';
         element.style.alignItems = 'center';
@@ -159,7 +162,7 @@
       if (value !== '' && !locales.includes(value)) return false;
       locale = value;
       stage.lang = locale || 'ko';
-      stage.dir = locale.split('-')[0] === 'ar' ? 'rtl' : 'ltr';
+      stage.dir = layout.textDirection(locale || 'ko');
       if (frame) render(frame, send);
       return true;
     }
