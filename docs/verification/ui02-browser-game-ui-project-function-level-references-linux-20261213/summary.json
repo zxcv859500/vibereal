@@ -1,0 +1,413 @@
+{
+  "feature": "UI-02 Browser Studio project-function level-variable arguments",
+  "goal": "Allow scalar project-function arguments and nested scalar expressions to read public level variables when the Game UI screen explicitly names every applicable level and all of them declare a same-ID, same-type variable.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-level-references-20261213",
+  "base_sha": "ce37c28ef7245c7f0b2c9d7023b385c2a77d6e79",
+  "implementation_commit": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
+  "scope": {
+    "included": [
+      "Offer public scalar level variables in project-function direct-variable and nested-expression argument editors only when every explicitly selected level declares the same variable ID and type.",
+      "Keep empty screen levels as all-level scope; level variables are excluded from argument and expression choices there.",
+      "Preserve unavailable existing calls as uneditable while a draft scope does not satisfy their references, and restore editing when the compatible scope returns.",
+      "Keep project-function return targets restricted to compatible game variables.",
+      "Verify the per-level reference through Browser Studio authoring and a Go-exported standalone HTML function call."
+    ],
+    "excluded": [
+      "Actor, property, event, composite, and level-function expression operands.",
+      "AI and native action forms.",
+      "Native UI, GPU, packaged-player, macOS, Windows, or physical-device acceptance."
+    ]
+  },
+  "environment": {
+    "os": "Debian GNU/Linux 13 Cloud Linux x86_64",
+    "kernel": "Linux 6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests, 0 failed, 0 skipped."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_BROWSER_HTML_OUT=/dev/shm/vibereal-ui02-levelref-go/game.html go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: targeted Studio tests, including export of the standalone Game UI fixture, 12.385s."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-levelref-browser-tmp-r8 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-levelref-instance-r8/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio authored and saved direct and nested level-variable function arguments, limited choices to shared declarations, preserved a reference as uneditable in an all-level draft and when its declaring level was removed, and restored editing when the compatible level scope returned."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-levelref-html-tmp CHROMIUM_BIN=/usr/bin/chromium GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm npm run test:browser:game-ui",
+      "result": "PASS: Go-exported standalone HTML executed the nested boolean function argument using a per-level boolean variable; ordered actions, return values, title/dialogue and portal-save flows also passed in Chromium."
+    },
+    {
+      "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && gofmt -d internal/studio/export_release_html_test.go && git diff --check",
+      "result": "PASS: JavaScript syntax, gofmt, and diff checks clean."
+    }
+  ],
+  "verification_notes": [
+    "An authoring run in fresh app data r7 hit an existing 409 scene-revision conflict during fixture setup before reaching the changed flow. Rerunning with fresh app data r8 and a fresh TMPDIR passed the complete authoring scenario.",
+    "The initial HTML export Go test invocation lacked its output directory and failed to create the fixture. After creating the directory, the targeted Go command passed.",
+    "Automatic GitHub workflow run #269 failed during the unchanged Windows helper packaging step: ld.lld could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator; the package evidence artifact is linked in github.workflow_observations. Runs #270 and #271 succeeded only in their documentation-change guards; the native package, Windows, and Linux jobs were skipped. These are GitHub Actions results, separate from the passing Cloud Linux local verification.",
+    "Exact docs/evidence head 74501e640e23cc568e20f4fd0ea0696a0770c5dd had no pull_request workflow run and no combined status contexts at the recorded observation; formal reviews and inline threads were empty. See the linked PR conversation snapshot.",
+    "Plan/evidence R1 found that the evidence snapshot stopped at 74501e6; the later exact-head run #273 was omitted. Corrected the record with run #273: the seven-test documentation guard passed and all product QA jobs were skipped. The older no-run observation was true at its timestamp; the later docs-only synchronize produced run #273.",
+    "Plan/evidence R2 found later docs-only run #274 for head 62fa575. It completed successfully only because the seven-test documentation guard passed; Mac package, Windows and Linux product QA jobs were skipped. This terminal result is now recorded in the workflow history and progress docs."
+  ],
+  "platform_limitations": [
+    "macOS/Windows native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
+    "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices.",
+    "Local Linux verification is not a GitHub status check."
+  ],
+  "source_snapshot_commit": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "4251e303beaa192485a37e67f130335ab43d427bcbc24f425a6991ade4cffd91",
+    "internal/studio/export_release_html_test.go": "6a29762a80385ee80923ee889b354364922534839c95038da8b2db3beb1f9e6b",
+    "tests/browser-game-ui-authoring.cjs": "5b5f45c3c3d34c4286ce05558fce4a9880a3aabc832a68f07582b94fcdc16a89",
+    "web/game-ui/designer-dialog.js": "b07a62a3c813410ce3748a0948f73486d69ede323d8ee765805f115211f4ed09"
+  },
+  "github": {
+    "pull_request": {
+      "number": 248,
+      "url": "https://github.com/zxcv859500/vibereal/pull/248",
+      "state_at_snapshot": "open",
+      "created_at": "2026-12-13T02:07:13Z",
+      "base": "main",
+      "base_sha": "ce37c28ef7245c7f0b2c9d7023b385c2a77d6e79",
+      "head_sha_at_snapshot": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
+      "merged": false,
+      "latest_observed_head_sha": "80baf307aeea92a94541e4fbcd8a74f875561c83",
+      "state_at_last_observation": "open"
+    },
+    "workflow_observations": [
+      {
+        "head_sha": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
+        "workflow_runs": [
+          {
+            "id": 49054666058,
+            "run_number": 269,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "failure"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "failure",
+            "failed_step": "Build genuine helpers, templates and editors in an isolated copy"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "failure_details": "package-release failed in tools/build_windows_desktop.py for both amd64 and arm64 because ld.lld could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator. These native Windows files are outside the PR diff; dependent native acceptance jobs were skipped.",
+        "evidence_artifact": "https://github.com/zxcv859500/vibereal/actions/runs/49054666058/artifacts/16650824890",
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123"
+      },
+      {
+        "head_sha": "80baf307aeea92a94541e4fbcd8a74f875561c83",
+        "workflow_runs": [
+          {
+            "id": 49055145566,
+            "run_number": 270,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only change guard"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664205952"
+      },
+      {
+        "head_sha": "57f307b46cf50c6a1d4a013618df838308e1eb12",
+        "workflow_runs": [
+          {
+            "id": 49055248551,
+            "run_number": 271,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; 7 tests passed"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664265116"
+      },
+      {
+        "head_sha": "74501e640e23cc568e20f4fd0ea0696a0770c5dd",
+        "workflow_runs": [],
+        "combined_status_contexts": [],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664273520"
+      },
+      {
+        "head_sha": "e4cb746fdf0fcf7ee766bd98730bce0b8ff3c65d",
+        "workflow_runs": [
+          {
+            "id": 49055655892,
+            "run_number": 273,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; seven guard tests passed"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664315438"
+      },
+      {
+        "head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
+        "workflow_runs": [
+          {
+            "id": 49056001860,
+            "run_number": 274,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; seven guard tests passed"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664369708"
+      },
+      {
+        "head_sha": "d6eb123d7881a2c3408f94df37ae96cf938e3e25",
+        "workflow_runs": [
+          {
+            "id": 49056367987,
+            "run_number": 275,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; seven guard tests passed; run_native=false"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664456084",
+        "detail": "Run log: .github/scripts/test_qa_change_guard.py ran 7 tests successfully; qa_change_guard.py returned {\"run_native\": false, \"reason\": \"verified documentation-only synchronize\"}. This is a guard-only success, not feature QA."
+      },
+      {
+        "head_sha": "683107c43ed340b9cef125b5d62b010bf00c27d4",
+        "workflow_runs": [
+          {
+            "id": 49056970593,
+            "run_number": 276,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; seven guard tests passed; run_native=false"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664493323",
+        "detail": "Run log: .github/scripts/test_qa_change_guard.py ran 7 tests successfully; qa_change_guard.py returned {\"run_native\": false, \"reason\": \"verified documentation-only synchronize\"}. This is a guard-only success, not feature QA."
+      }
+    ],
+    "formal_review_submissions_at_snapshot": [],
+    "inline_review_threads_at_snapshot": [],
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false,
+    "initial_status_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123",
+    "note": "Snapshot captured at the initial implementation head; later head/status/review observations must be appended during review.",
+    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664493323",
+    "latest_observed_head_sha": "683107c43ed340b9cef125b5d62b010bf00c27d4",
+    "review_rounds": [
+      {
+        "round": "code R1",
+        "head_sha": "e4cb746fdf0fcf7ee766bd98730bce0b8ff3c65d",
+        "result": "no actionable findings",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664285095"
+      },
+      {
+        "round": "plan/evidence R1",
+        "head_sha": "e4cb746fdf0fcf7ee766bd98730bce0b8ff3c65d",
+        "result": "P3: evidence snapshot omitted docs-only run #273; recorded and re-review requested.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664315438"
+      },
+      {
+        "round": "code R2",
+        "head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
+        "result": "no actionable findings; code and tests unchanged since R1.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664349234"
+      },
+      {
+        "round": "plan/evidence R2",
+        "head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
+        "result": "P3: a later docs-only run #274 was missing; record and re-review.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664369708"
+      },
+      {
+        "round": "code R3",
+        "head_sha": "d6eb123d7881a2c3408f94df37ae96cf938e3e25",
+        "result": "no actionable findings; implementation/tests unchanged since R2.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664391757"
+      },
+      {
+        "round": "plan/evidence R3",
+        "head_sha": "d6eb123d7881a2c3408f94df37ae96cf938e3e25",
+        "result": "P3: docs-only run #275 was omitted; corrected in evidence/progress docs and separate status comment; re-review pending.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664409110"
+      },
+      {
+        "round": "code R4",
+        "head_sha": "683107c43ed340b9cef125b5d62b010bf00c27d4",
+        "result": "no actionable findings; only documentation/evidence changed since R3.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664495717"
+      },
+      {
+        "round": "plan/evidence R4",
+        "head_sha": "683107c43ed340b9cef125b5d62b010bf00c27d4",
+        "result": "P3: docs-only run #276 was missing at review; recorded in summary/progress docs and status comment; re-review pending.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664493323"
+      }
+    ],
+    "state_at_last_observation": "open",
+    "progress_snapshot_note": "At head 683107c, run #276 was docs-guard-only success; product QA jobs skipped. Observation in comment 7664493323. Code review R4 clean; plan/evidence re-review pending."
+  },
+  "progress_documentation_sha256": {
+    "docs/REMAINING-WORK.ko.md": "be79d36388767f226a2a6e090deb1911535263b6efe42313ad92e96f8064825e",
+    "docs/ROADMAP.ko.md": "6e56de84f00ae06b37d66b8c54add54ecb9f189fe991f523e4652433c6980b34"
+  },
+  "progress_documentation_snapshot": "The evidence snapshot records PR #248 through head 683107c and docs-only run #276. Later docs-guard-only events are reported in PR Conversation; they do not represent feature QA."
+}
