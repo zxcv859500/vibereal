@@ -918,7 +918,7 @@ Mac Universal 앱·Windows x64/ARM64 EXE 내보내기는 공식 1.13에 있다. 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | DOC-01 | P1 | PR #227 병합 · Linux 문서·fixture 검증 완료 · macOS/Windows 실제 GUI 인수 미확인 | 제품 흐름과 짧은 개요·실행 안내를 연결하고, 열쇠·룬·퀘스트 예제를 편집·저장·HTML 배포까지 재현한다. README 길이·링크 검사는 [기존 근거](verification/doc01-readme-overview-linux-20261208/summary.json), 완주 절차·형식 13 범위·Linux fixture와 리뷰 수정은 [새 근거](verification/doc01-first-game-guide-linux-20261212/summary.json). |
-| DOC-02 | P1 | 진행 중 · 바이브 콘솔에서 AI 함수 인자 도움말로 관련 안내를 바로 열고 Game UI composite 인자 범위·예·제한을 확인 | 개발 사용 설명서와 Studio 도움말은 같은 UI-02 계약을 설명한다. 남음: 제품 화면별 기본값·제약·실패 이유·복구 방법을 더 일관되게 연결한다. [Cloud Linux 검증 근거](verification/doc02-contextual-game-ui-help-linux-20261213/summary.json)
+| DOC-02 | P1 | 진행 중 · 바이브 콘솔에서 AI 함수 인자 도움말로 관련 안내를 바로 열고 Game UI composite 인자 범위·예·제한을 확인 | 개발 사용 설명서와 Studio 도움말은 같은 UI-02 계약을 설명한다. 남음: 제품 화면별 기본값·제약·실패 이유·복구 방법을 더 일관되게 연결한다. Browser Studio WAV 에셋 화면에서 형식·제한·미리 듣기 복구·ID 보존 재연결·참조 보호 삭제·HTML 포함 범위를 바로 여는 도움말을 추가했고 사용 설명서와 계약을 맞췄다. [AI Game UI 도움말](verification/doc02-contextual-game-ui-help-linux-20261213/summary.json) · [WAV 도움말 Cloud Linux 검증](verification/doc02-wav-authoring-help-linux-20261213/summary.json)
 | DOC-03 | P1 | 진행 중 | 새 행동·컴포넌트·AI 도구의 기술 계약·작성 예제를 실제 자동 검사와 연결. |
 | DOC-04 | P2 | 대기 | 버전별 변경·마이그레이션·배포 체크리스트·에셋 권리 안내와 이전 프로젝트 보존. |
 

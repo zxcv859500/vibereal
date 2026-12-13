@@ -2260,12 +2260,14 @@
     $("export").addEventListener("click",exportGame);
     $("export-cancel").addEventListener("click",cancelExport);
     $("help-button").addEventListener("click",() => $("help-dialog").showModal());
-    $("prompt-help").addEventListener("click",() => {
-      const dialog = $("help-dialog"), section = $("help-game-ui-ai");
+    const openHelpSection = sectionID => {
+      const dialog = $("help-dialog"), section = $(sectionID);
       dialog.showModal();
       section.scrollIntoView({block:"nearest"});
       section.focus();
-    });
+    };
+    $("prompt-help").addEventListener("click",() => openHelpSection("help-game-ui-ai"));
+    $("audio-assets-help").addEventListener("click",() => openHelpSection("help-audio-assets"));
     $("scene-root").addEventListener("click",() => selectObject(null));
     $("copy-selection").addEventListener("click",copySelection);
     $("paste-selection").addEventListener("click",() => pasteSelection(false));
