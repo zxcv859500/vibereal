@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -269,6 +270,38 @@ func TestEngineJobQueuePreventsNormalWorkStarvation(t *testing.T) {
 	}
 }
 
+func TestEngineJobQueueStatusPositionMatchesFairnessDispatch(t *testing.T) {
+	queue := []*queuedEngineJob{
+		{ctx: t.Context(), priority: engineJobPriorityUrgent, tracking: "urgent-a"},
+		{ctx: t.Context(), priority: engineJobPriorityUrgent, tracking: "urgent-b"},
+		{ctx: t.Context(), priority: engineJobPriorityNormal, tracking: "normal-a"},
+	}
+	for _, test := range []struct {
+		name        string
+		urgentBurst int
+		want        map[string]int
+	}{
+		{name: "urgent burst not exhausted", urgentBurst: 0, want: map[string]int{"urgent-a": 1, "urgent-b": 2, "normal-a": 3}},
+		{name: "normal work is next after burst", urgentBurst: maxUrgentJobBurst, want: map[string]int{"normal-a": 1, "urgent-a": 2, "urgent-b": 3}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			group := jobGroup{
+				queue:       append([]*queuedEngineJob(nil), queue...),
+				statuses:    map[string]string{"urgent-a": "queued", "urgent-b": "queued", "normal-a": "queued"},
+				urgentBurst: test.urgentBurst,
+			}
+			slots := make(chan struct{}, 1)
+			slots <- struct{}{}
+			for tracking, want := range test.want {
+				status, ok := group.status(tracking, slots)
+				if !ok || status.Position != want {
+					t.Errorf("%s status = %+v, ok=%t; want position %d", tracking, status, ok, want)
+				}
+			}
+		})
+	}
+}
+
 func TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull(t *testing.T) {
 	slots := make(chan struct{}, 1)
 	slots <- struct{}{}
@@ -309,6 +342,126 @@ func TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull(t *testing.T) {
 		t.Fatalf("cancelled queued job = %v", err)
 	}
 	app.jobs.releaseSlot(slots)()
+}
+
+func TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	a := &studio{jobSlots: slots}
+	type admission struct {
+		release func()
+		done    func()
+		err     error
+	}
+	started := make(chan admission, 1)
+	go func() {
+		_, done, release, err := a.admitTrackedJob(t.Context(), engineJobPriorityNormal, 1, "browser_job_1")
+		started <- admission{release: release, done: done, err: err}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		status, ok := a.jobs.status("browser_job_1", slots)
+		if ok && status.Phase == "queued" && status.Position == 1 {
+			if status.Active != 1 || status.Capacity != 1 || status.Queued != 1 {
+				t.Fatalf("queued status = %+v", status)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("job did not become queued: %+v, %v", status, ok)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	request := httptest.NewRequest("GET", "/api/runtime/job/status?id=browser_job_1", nil)
+	response := httptest.NewRecorder()
+	a.jobStatusRoute(response, request)
+	var queued engineJobStatus
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &queued) != nil || queued.Phase != "queued" || queued.Position != 1 {
+		t.Fatalf("queued status endpoint = %d %s", response.Code, response.Body.String())
+	}
+	a.jobs.releaseSlot(slots)()
+	var job admission
+	select {
+	case job = <-started:
+	case <-time.After(time.Second):
+		t.Fatal("queued job was not admitted")
+	}
+	if job.err != nil || job.release == nil || job.done == nil {
+		t.Fatalf("admission = %+v", job)
+	}
+	if status, ok := a.jobs.status("browser_job_1", slots); !ok || status.Phase != "running" || status.Queued != 0 {
+		t.Fatalf("running status = %+v, %v", status, ok)
+	}
+	job.release()
+	job.done()
+	if status, ok := a.jobs.status("browser_job_1", slots); ok {
+		t.Fatalf("completed job status was retained: %+v", status)
+	}
+
+	request = httptest.NewRequest("GET", "/api/runtime/job/status?id=browser_job_1", nil)
+	response = httptest.NewRecorder()
+	a.jobStatusRoute(response, request)
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("completed job status endpoint = %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestEngineJobTrackingIDValidation(t *testing.T) {
+	for _, test := range []struct {
+		value string
+		valid bool
+	}{{"browser_job-1", true}, {"", false}, {"../job", false}, {"job id", false}, {strings.Repeat("a", 65), false}} {
+		if got := validEngineJobTrackingID(test.value); got != test.valid {
+			t.Errorf("validEngineJobTrackingID(%q) = %v, want %v", test.value, got, test.valid)
+		}
+	}
+}
+
+func TestJobRoutePublishesTrackedQueueStatusBeforeReadingBody(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	a := &studio{jobSlots: slots}
+	ctx, cancel := context.WithCancel(t.Context())
+	body := &observedJobRequestBody{reader: strings.NewReader(`{"kind":"obj"}`)}
+	request := httptest.NewRequest("POST", "/api/runtime/job", nil).WithContext(ctx)
+	request.Body = body
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Vibe-Job-ID", "browser_job_2")
+	response := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() {
+		a.jobRoute(response, request)
+		close(done)
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		if status, ok := a.jobs.status("browser_job_2", slots); ok && status.Phase == "queued" {
+			if status.Position != 1 || status.Queued != 1 || status.Active != 1 {
+				t.Fatalf("tracked route status = %+v", status)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("tracked route did not publish its queued status")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if body.reads != 0 {
+		t.Fatal("queued request body was read before a slot became available")
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("canceled queued request did not return")
+	}
+	if response.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("canceled job response = %d %s", response.Code, response.Body.String())
+	}
+	if status, ok := a.jobs.status("browser_job_2", slots); ok {
+		t.Fatalf("canceled job status was retained: %+v", status)
+	}
+	a.jobs.releaseSlot(slots)()
 }
 
 type observedJobRequestBody struct {

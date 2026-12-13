@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio engine-job queue status",
+  "date": "2026-12-13",
+  "baseCommit": "c1d08d8cb7228573af0d997b44e61a600fb0cadf",
+  "scope": {
+    "userFlow": [
+      "Local AI scene planning shows the request's queued position and running engine phase.",
+      "OBJ model import shows the request's queued position and running engine phase.",
+      "The job-status endpoint reports while the request is queued or running and removes the ticket on completion or cancellation."
+    ],
+    "progressMeaning": "Queue position and running phase only; isolated engine-child jobs do not emit percentage or sub-step progress.",
+    "boundedAdmissionPreserved": "The POST request body is still read only after queue admission; a full queue returns 429 with Retry-After."
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^(TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup|TestEngineJobTrackingIDValidation|TestJobRoutePublishesTrackedQueueStatusBeforeReadingBody|TestEngineJobQueue.*|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission|TestJobOutputOverflowAndCancellationReapChild|TestGameUIProjectionStudioUsesActualIsolatedJob|TestGameUIAuthoring13ActualPlanAndMeshJobsKeepScene12)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^(TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup|TestEngineJobTrackingIDValidation|TestJobRoutePublishesTrackedQueueStatusBeforeReadingBody|TestEngineJobQueue.*|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS; exit 0 with no diagnostics",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "go test ./internal/studio -count=1 -skip '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$'",
+      "result": "PASS in 118.316s. The 13 excluded groups were separately run against the exact PR base commit c1d08d8cb7228573af0d997b44e61a600fb0cadf; all 13 reproduce failures there.",
+      "log": "logs/go-studio-regression.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-run02-base-tests-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$' -count=1",
+      "workingDirectory": "/dev/shm/vibereal-base-c1d08d8",
+      "runAtCommit": "c1d08d8cb7228573af0d997b44e61a600fb0cadf",
+      "runAtTree": "2ca85026e0336a11731edd81e80d7fcb78a139f6",
+      "sourceMaterialization": "git archive c1d08d8cb7228573af0d997b44e61a600fb0cadf | tar -x -C /dev/shm/vibereal-base-c1d08d8",
+      "result": "Expected baseline failure: all 13 excluded groups reproduced failures on the exact PR base; this records existing-base behavior, not a PR implementation failure.",
+      "log": "logs/go-studio-excluded-base.log"
+    },
+    {
+      "command": "npm run test:browser:runtime-jobs",
+      "result": "PASS; local AI planning and OBJ import each displayed queued/running phases; after the local plan job completed the chat row changed to review state and no longer showed engine execution.",
+      "runtime": "Fresh Linux Studio instance; Playwright with Chromium 156.0.8078.79. The browser test supplies queued/running status replies; Go tests above exercise the real queue status handler.",
+      "log": "logs/browser-runtime-jobs.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-runtime-job-progress.cjs",
+      "result": "PASS",
+      "log": "logs/node-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "sourceSha256": {
+    "internal/studio/jobs.go": "dc65222a2aee548ae0507709236ab356a20b8443fcff26f25e1b6e93bc9578b9",
+    "internal/studio/jobs_test.go": "da51727507d613ff8d6965559628a43672f82f946780515c0b73d4063592e0e9",
+    "internal/studio/server.go": "59fc694a468e96ea4b2dd3dce5d5a56984fa5794c2805e3a003218c4875a029f",
+    "web/editor.js": "6cfd7fa31d8a4c5840f20eb46ffbf3bcea877ca2d48cbc161f0bb7f3320888dc",
+    "tests/browser-runtime-job-progress.cjs": "05e21200dd87c28a16ee59c488022575a5191e4fc0d1a61f0847bbdd7fe48316",
+    "package.json": "14e52228e25339fdb8eb8535d7f54baa3dd21dc5b25651ca04181796b68bdb6d",
+    "docs/REMAINING-WORK.ko.md": "c20ca4afc300ce4481979fcde17ddd7d289312d603fa9987aa01bc6b56808070",
+    "docs/ROADMAP.ko.md": "a662aac85e3af47bd257d7733ef4d9237270434f1f9faa96f3a9ebb998d75ad1"
+  },
+  "logSha256": {
+    "logs/browser-runtime-jobs.log": "01ee99130e89f3f26d59d7578343c192836766c5bce4624cf85d27096f4a7da3",
+    "logs/diff-check.log": "ff0e778ab7ec385f207484eeb939e8461d75498a2c0d95837d31f379b4edadb7",
+    "logs/go-race.log": "871e0f2ed18bd88cd6ff43f27720c4e35226a7d28855ca75676d279b6c462524",
+    "logs/go-studio-regression.log": "769016cf45381768e7971844623ea54b105ffe6b5d89dc672e9514500719eaa5",
+    "logs/go-targeted.log": "7cebbab8b3b216e399c1d0d6b74b5d2bd39786aad81840d024b225b3d9eecd10",
+    "logs/go-vet.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+    "logs/node-syntax.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+    "logs/go-studio-excluded-base.log": "ed717f1016be65e3cee71d756113f51554f701f402f683448626adc360308034"
+  },
+  "limitations": [
+    "The UI reports queue wait and execution phase, not engine-child percentage progress or individual compute steps.",
+    "Remote AI provider credentials/Ollama service and AI/export job queue integration were not exercised.",
+    "macOS/Windows native GUI, GPU, device, packaging, signing, and provider acceptance remain open."
+  ],
+  "githubActions": {
+    "manuallyStartedOrRetried": false,
+    "localResultsPublishedAsStatusChecks": false,
+    "pullRequest": {
+      "number": 257,
+      "url": "https://github.com/zxcv859500/vibereal/pull/257",
+      "state": "open",
+      "snapshotHead": "24d7d27d0e024c6218365884532f87101d3a0dc7",
+      "pullRequestWorkflowRuns": 0,
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "topLevelCommentsAtSnapshot": 2
+    },
+    "prStatus": "At the exact-head snapshot 24d7d27d0e024c6218365884532f87101d3a0dc7 the PR was open, with no pull_request workflow runs or combined status contexts. The two independent R1 comments were present; GitHub-submitted reviews and inline threads were absent. R2 code and plan/evidence reviews were requested on this head. Local Linux results are not GitHub status checks.",
+    "independentReviewRounds": [
+      {
+        "review": "code",
+        "round": 1,
+        "reviewedHead": "59df519d9cc8aa7cbcab47bdd7f4ce4250c50993",
+        "findings": 2,
+        "conversationCommentId": 7671834818
+      },
+      {
+        "review": "plan-and-evidence",
+        "round": 1,
+        "reviewedHead": "59df519d9cc8aa7cbcab47bdd7f4ce4250c50993",
+        "findings": 2,
+        "conversationCommentId": 7671835981
+      }
+    ],
+    "pullRequestDescriptionNote": "The PR description still records the initial successful Studio regression duration of 119.468s. The R1 follow-up rerun recorded in this summary completed in 118.316s; the description value refers to the earlier run and is not the latest duration."
+  }
+}
