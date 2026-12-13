@@ -99,5 +99,34 @@
   "verificationNotes": [
     "The HTTP cancellation regression cancels from a controlled runtime-resource filesystem read, verifies no later runtime asset is opened or response emitted, and checks tracked job status cleanup. The replacement regression cancels between fixed 64 KiB writes and verifies no later chunk is written.",
     "The first narrow focused race link attempt failed due to a full shared tmpfs; after idle non-shared caches and temporary build output were removed, the exact same command passed in 4.319s (both command and output are in go-export-race-first-attempt.log and go-export-race-retry.log). The final source was then checked with the broader focused export route/HTML race command in go-export-race.log, which also passed."
-  ]
+  ],
+  "postMergeCloseout": {
+    "mergedAt": "2026-12-13T17:30:47Z",
+    "reviewedHead": "59e82b943937b6fd4e8a6eb0d111104085676ad3",
+    "mergeCommit": "7d8493785297229413cf35459a25b9cf0d4bccd3",
+    "reviewComments": {
+      "codeR1": "https://github.com/zxcv859500/vibereal/pull/263#issuecomment-7676858241",
+      "evidenceR1": "https://github.com/zxcv859500/vibereal/pull/263#issuecomment-7676901315",
+      "codeR2": "https://github.com/zxcv859500/vibereal/pull/263#issuecomment-7676904012",
+      "evidenceR2": "https://github.com/zxcv859500/vibereal/pull/263#issuecomment-7676909929"
+    },
+    "workflowSnapshot": {
+      "runNumber": 315,
+      "runId": 49140699398,
+      "status": "pending",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "manualRunOrRerun": false,
+      "snapshotMeaning": "Read-only observation at closeout; this pending state is not product PASS evidence."
+    },
+    "branchCleanup": {
+      "local": "deleted",
+      "remote": "deleted"
+    },
+    "sourceManifestNote": "source.sha records the six-file source snapshot reviewed at PR head e7fb307. Product code/tests did not change at the evidence-only follow-up head 59e82b9. The docs closeout entries were appended on main after merge, so the original reviewed-snapshot manifest is intentionally preserved rather than rewritten as if it represented post-merge main.",
+    "postMergeDocumentSha256": {
+      "docs/REMAINING-WORK.ko.md": "39d85ae52e407b6227349189233925443f90d4f892ae0fb7665b78f2a08b8af4",
+      "docs/ROADMAP.ko.md": "b26c6f7e9d64dab66a007802106ecbdc3628bf04a33afe3e8ee2a4c0263de033"
+    }
+  }
 }
