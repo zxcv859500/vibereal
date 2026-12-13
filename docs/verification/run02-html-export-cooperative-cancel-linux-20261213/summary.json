@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio HTML export cancellation stops subsequent server work",
-  "capturedAt": "2026-12-13T17:22:48Z",
+  "capturedAt": "2026-12-13T17:28:46Z",
   "baseCommit": "fe86c197e1866941af8f5f3a3c203424e59fd915",
   "branch": "feature/run02-html-export-cancel-work-20261213",
   "scope": {
@@ -18,6 +18,16 @@
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestExportRoute|TestHTMLExportTemplateReplacementStopsAtCancellation|TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding' -count=1",
       "result": "PASS",
       "log": "logs/go-export-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestExportRouteStopsAssemblyAfterRequestCancellation|TestHTMLExportTemplateReplacementStopsAtCancellation|TestExportRouteReturnsRetryableWhenQueueIsFullBeforeReadingBody|TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation' -count=1",
+      "result": "Initial attempt failed before test execution because the linker could not create the output file: /dev/shm had no space left.",
+      "log": "logs/go-race-first-attempt.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestExportRouteStopsAssemblyAfterRequestCancellation|TestHTMLExportTemplateReplacementStopsAtCancellation|TestExportRouteReturnsRetryableWhenQueueIsFullBeforeReadingBody|TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation' -count=1",
+      "result": "PASS after idle non-shared caches and temporary build output were removed; package finished in 4.319s.",
+      "log": "logs/go-export-race-retry.log"
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestExportRoute|TestHTMLExportTemplateReplacementStopsAtCancellation|TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding' -count=1",
@@ -72,7 +82,7 @@
     "logs/environment.log": "18b0d6de094579c046d020dae09f1d148a5104eff6fac6e66878c3d1a02ed63f",
     "logs/go-all-html-export-known-platform-failure.log": "fac0695bfd7c36475de065e27ce96d7b23b9cfbad006354c124bfb6ff3ee52c5",
     "logs/go-export-normal.log": "b8a00799453c4654cb7a84157d30d7f27dfd3408babfba9787dca005058d4963",
-    "logs/go-export-race-retry.log": "cc29bfe2f4f7dc9596773556c3aa4cb0fa49eb8ef402f3a1a61b7fb60637fbab",
+    "logs/go-export-race-retry.log": "6bc9659906c85d27cdb127128e66029090e962b00496bb88811a74bec044a99a",
     "logs/go-export-race.log": "c35412b55a627d995ad45ac4e5008f6d8c7820b2f285e44e7e201df522c4db2a",
     "logs/go-race-first-attempt.log": "d448f6692fc6a03320f193cb15c48704832b2916aedfe4db93cd164a163dd875",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -87,7 +97,7 @@
     "The broad HTML/export test filter also runs Windows native prefab build fixtures that require an unavailable Windows engine version resource; this unrelated environment failure is retained as a separate log."
   ],
   "verificationNotes": [
-    "The first focused race link attempt failed because the shared tmpfs was full. No Go build or test process remained; idle task-specific caches and temporary build output were removed, after which the same focused race suite passed. The first error transcript is retained.",
-    "The HTTP cancellation regression cancels from a controlled runtime-resource filesystem read, verifies no later runtime asset is opened or response emitted, and checks tracked job status cleanup. The replacement regression cancels between fixed 64 KiB writes and verifies no later chunk is written."
+    "The HTTP cancellation regression cancels from a controlled runtime-resource filesystem read, verifies no later runtime asset is opened or response emitted, and checks tracked job status cleanup. The replacement regression cancels between fixed 64 KiB writes and verifies no later chunk is written.",
+    "The first narrow focused race link attempt failed due to a full shared tmpfs; after idle non-shared caches and temporary build output were removed, the exact same command passed in 4.319s (both command and output are in go-export-race-first-attempt.log and go-export-race-retry.log). The final source was then checked with the broader focused export route/HTML race command in go-export-race.log, which also passed."
   ]
 }
