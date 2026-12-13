@@ -36,9 +36,18 @@ type queuedEngineJob struct {
 	ctx      context.Context
 	priority int
 	size     int
+	tracking string
 	ready    chan struct{}
 	queued   bool
 	granted  bool
+}
+
+type engineJobStatus struct {
+	Phase    string `json:"phase"`
+	Position int    `json:"position,omitempty"`
+	Active   int    `json:"active"`
+	Capacity int    `json:"capacity"`
+	Queued   int    `json:"queued"`
 }
 
 type jobGroup struct {
@@ -48,6 +57,7 @@ type jobGroup struct {
 	next        uint64
 	cancel      map[uint64]context.CancelFunc
 	queue       []*queuedEngineJob
+	statuses    map[string]string
 	queuedBytes int
 	normalJobs  int
 	normalBytes int
@@ -55,6 +65,10 @@ type jobGroup struct {
 }
 
 func (g *jobGroup) begin(parent context.Context) (context.Context, func(), error) {
+	return g.beginTracked(parent, "")
+}
+
+func (g *jobGroup) beginTracked(parent context.Context, tracking string) (context.Context, func(), error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.closed {
@@ -62,6 +76,15 @@ func (g *jobGroup) begin(parent context.Context) (context.Context, func(), error
 	}
 	if err := parent.Err(); err != nil {
 		return nil, nil, err
+	}
+	if tracking != "" {
+		if g.statuses == nil {
+			g.statuses = make(map[string]string)
+		}
+		if _, exists := g.statuses[tracking]; exists {
+			return nil, nil, errors.New("엔진 작업 ID가 이미 사용 중입니다.")
+		}
+		g.statuses[tracking] = "admitting"
 	}
 	ctx, cancel := context.WithCancel(parent)
 	if g.cancel == nil {
@@ -71,7 +94,16 @@ func (g *jobGroup) begin(parent context.Context) (context.Context, func(), error
 	id := g.next
 	g.cancel[id] = cancel
 	g.wait.Add(1)
-	return ctx, func() { cancel(); g.mu.Lock(); delete(g.cancel, id); g.mu.Unlock(); g.wait.Done() }, nil
+	return ctx, func() {
+		cancel()
+		g.mu.Lock()
+		delete(g.cancel, id)
+		if tracking != "" {
+			delete(g.statuses, tracking)
+		}
+		g.mu.Unlock()
+		g.wait.Done()
+	}, nil
 }
 func (a *studio) closeJobs() {
 	a.jobs.mu.Lock()
@@ -102,11 +134,15 @@ func (a *studio) jobWithPriorityAndBudget(ctx context.Context, request any, resu
 }
 
 func (a *studio) admitJob(parent context.Context, priority, budget int) (context.Context, func(), func(), error) {
-	ctx, done, err := a.jobs.begin(parent)
+	return a.admitTrackedJob(parent, priority, budget, "")
+}
+
+func (a *studio) admitTrackedJob(parent context.Context, priority, budget int, tracking string) (context.Context, func(), func(), error) {
+	ctx, done, err := a.jobs.beginTracked(parent, tracking)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	release, err := a.jobs.acquire(ctx, a.jobSlots, priority, budget)
+	release, err := a.jobs.acquireTracked(ctx, a.jobSlots, priority, budget, tracking)
 	if err != nil {
 		done()
 		return nil, nil, nil, err
@@ -149,6 +185,10 @@ func (a *studio) runAdmittedJob(ctx context.Context, request any, result any) er
 }
 
 func (g *jobGroup) acquire(ctx context.Context, slots chan struct{}, priority, size int) (func(), error) {
+	return g.acquireTracked(ctx, slots, priority, size, "")
+}
+
+func (g *jobGroup) acquireTracked(ctx context.Context, slots chan struct{}, priority, size int, tracking string) (func(), error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -168,6 +208,7 @@ func (g *jobGroup) acquire(ctx context.Context, slots chan struct{}, priority, s
 				g.mu.Unlock()
 				return nil, err
 			}
+			g.setStatusLocked(tracking, "running")
 			g.mu.Unlock()
 			return g.releaseSlot(slots), nil
 		default:
@@ -179,7 +220,7 @@ func (g *jobGroup) acquire(ctx context.Context, slots chan struct{}, priority, s
 		g.mu.Unlock()
 		return nil, errEngineJobQueueFull
 	}
-	waiter := &queuedEngineJob{ctx: ctx, priority: priority, size: size, ready: make(chan struct{}), queued: true}
+	waiter := &queuedEngineJob{ctx: ctx, priority: priority, size: size, tracking: tracking, ready: make(chan struct{}), queued: true}
 	index := len(g.queue)
 	for index > 0 && g.queue[index-1].priority < priority {
 		index--
@@ -187,6 +228,7 @@ func (g *jobGroup) acquire(ctx context.Context, slots chan struct{}, priority, s
 	g.queue = append(g.queue, nil)
 	copy(g.queue[index+1:], g.queue[index:])
 	g.queue[index] = waiter
+	g.setStatusLocked(tracking, "queued")
 	g.queuedBytes += size
 	if normal {
 		g.normalJobs++
@@ -213,6 +255,31 @@ func (g *jobGroup) acquire(ctx context.Context, slots chan struct{}, priority, s
 		}
 		return nil, ctx.Err()
 	}
+}
+
+func (g *jobGroup) setStatusLocked(tracking, phase string) {
+	if tracking != "" {
+		g.statuses[tracking] = phase
+	}
+}
+
+func (g *jobGroup) status(tracking string, slots chan struct{}) (engineJobStatus, bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	phase, ok := g.statuses[tracking]
+	if !ok {
+		return engineJobStatus{}, false
+	}
+	status := engineJobStatus{Phase: phase, Active: len(slots), Capacity: cap(slots), Queued: len(g.queue)}
+	if phase == "queued" {
+		for index, waiter := range g.queue {
+			if waiter.tracking == tracking {
+				status.Position = index + 1
+				break
+			}
+		}
+	}
+	return status, true
 }
 
 func (g *jobGroup) releaseSlot(slots chan struct{}) func() {
@@ -244,6 +311,7 @@ func (g *jobGroup) releaseSlot(slots chan struct{}) func() {
 					g.urgentBurst = 0
 				}
 				waiter.granted = true
+				g.setStatusLocked(waiter.tracking, "running")
 				close(waiter.ready)
 				return
 			}
@@ -297,11 +365,16 @@ func (a *studio) jobRoute(w http.ResponseWriter, r *http.Request) {
 		failure(w, 400, errors.New("작업의 크기나 종류를 확인하세요."))
 		return
 	}
+	tracking := r.Header.Get("X-Vibe-Job-ID")
+	if tracking != "" && !validEngineJobTrackingID(tracking) {
+		failure(w, 400, errors.New("작업 ID 형식을 확인하세요."))
+		return
+	}
 	budget := enginewire.MaxJobRequestBytes
 	if r.ContentLength >= 0 {
 		budget = int(r.ContentLength) + 256
 	}
-	ctx, done, release, err := a.admitJob(r.Context(), engineJobPriorityNormal, budget)
+	ctx, done, release, err := a.admitTrackedJob(r.Context(), engineJobPriorityNormal, budget, tracking)
 	if err != nil {
 		if errors.Is(err, errEngineJobQueueFull) {
 			w.Header().Set("Retry-After", "1")
@@ -325,4 +398,30 @@ func (a *studio) jobRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, 200, result)
+}
+
+func validEngineJobTrackingID(value string) bool {
+	if len(value) == 0 || len(value) > 64 {
+		return false
+	}
+	for _, c := range value {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+func (a *studio) jobStatusRoute(w http.ResponseWriter, r *http.Request) {
+	tracking := r.URL.Query().Get("id")
+	if !validEngineJobTrackingID(tracking) {
+		failure(w, 400, errors.New("작업 ID 형식을 확인하세요."))
+		return
+	}
+	status, ok := a.jobs.status(tracking, a.jobSlots)
+	if !ok {
+		failure(w, http.StatusNotFound, errors.New("작업 상태를 찾을 수 없습니다."))
+		return
+	}
+	reply(w, http.StatusOK, status)
 }

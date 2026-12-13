@@ -128,11 +128,13 @@
       && !project.identity && !project.release);
   }
   const providerName = () => ({local: "로컬 명령", openai: "OpenAI", ollama: "Ollama"})[settings.provider] || "로컬 명령";
-  const backend = async (path, method = "GET", body, signal) => {
+  const backend = async (path, method = "GET", body, signal, headers = {}) => {
     const options = {method, cache: "no-store", signal};
     if (body !== undefined) {
-      options.headers = {"Content-Type": "application/json"};
+      options.headers = {"Content-Type": "application/json", ...headers};
       options.body = JSON.stringify(body);
+    } else if (Object.keys(headers).length) {
+      options.headers = headers;
     }
     const response = await fetch(path, options);
     const json = await response.json().catch(() => ({}));
@@ -144,11 +146,58 @@
     }
     return json;
   };
+  async function runtimeJob(body, signal, onStatus) {
+    const id = crypto.randomUUID?.() || `job_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
+    let stopped = false, timer = null, polling = false, lastStatus = "";
+    const poll = async () => {
+      if (stopped || polling) return;
+      polling = true;
+      try {
+        const status = await backend(`/api/runtime/job/status?id=${encodeURIComponent(id)}`, "GET", undefined, signal);
+        if (!stopped && (status.phase === "queued" || status.phase === "running")) {
+          const key = `${status.phase}:${status.position}:${status.queued}:${status.active}:${status.capacity}`;
+          if (key !== lastStatus) {
+            lastStatus = key;
+            onStatus?.(status);
+          }
+        }
+      } catch {
+        // The job status can briefly be absent before admission or disappear
+        // as its POST finishes. The POST response remains authoritative.
+      } finally {
+        polling = false;
+        if (!stopped) timer = setTimeout(poll, 300);
+      }
+    };
+    const operation = backend("/api/runtime/job", "POST", body, signal, {"X-Vibe-Job-ID": id});
+    void poll();
+    try {
+      return await operation;
+    } finally {
+      stopped = true;
+      clearTimeout(timer);
+      onStatus?.(null);
+    }
+  }
+  function engineJobStatusText(status, operation) {
+    if (status.phase === "queued") {
+      const position = status.position > 0 ? `${status.position}번째` : "대기 중";
+      return `엔진 작업 대기 중 · ${position} / 대기 ${status.queued}개 · 실행 ${status.active}/${status.capacity}`;
+    }
+    const waiting = status.queued ? ` · 대기 ${status.queued}개` : "";
+    return `${operation} · 엔진 실행 ${status.active}/${status.capacity}${waiting}`;
+  }
   function notice(text) {
     $("toast").textContent = text;
     $("toast").hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4200);
+  }
+  function jobStatusNotice(text) {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    $("toast").textContent = text;
+    $("toast").hidden = !text;
   }
   function showSave(text, error = false) {
     $("save-state").lastElementChild.textContent = text;
@@ -1437,7 +1486,10 @@
     try {
       const request = {prompt, scene: context, selectedId: selection, history};
       const result = provider === "local"
-        ? await backend("/api/runtime/job","POST",{kind:"plan",prompt,scene:context,selection},planController.signal)
+        ? await runtimeJob({kind:"plan",prompt,scene:context,selection},planController.signal,status=>{
+          if (!status) return;
+          waiting.querySelector(".message-body").textContent = engineJobStatusText(status,"로컬 엔진에서 장면 변경을 계산하고 있습니다…");
+        })
         : await backend("/api/plan","POST",request,planController.signal);
       assertPlanIsCurrent(baseRevision);
       if (!result || !result.scene) throw new Error("변경할 장면 데이터를 받지 못했습니다.");
@@ -1995,7 +2047,9 @@
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 OBJ 파일을 선택하세요.");
       const name = [...file.name.trim()].slice(0,80).join("") || "가져온 모델";
-      const model = await backend("/api/runtime/job","POST",{kind:"obj",text:await file.text(),name});
+      const model = await runtimeJob({kind:"obj",text:await file.text(),name},undefined,status=>{
+        if (status) jobStatusNotice(engineJobStatusText(status,"OBJ 메시를 변환하고 있습니다…"));
+      });
       // Browser single-scene files do not yet have the project-level format 19
       // envelope that protects optional per-vertex attributes from old readers.
       delete model.normals;

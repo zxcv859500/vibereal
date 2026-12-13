@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio engine-job queue status",
+  "date": "2026-12-13",
+  "baseCommit": "c1d08d8cb7228573af0d997b44e61a600fb0cadf",
+  "scope": {
+    "userFlow": [
+      "Local AI scene planning shows the request's queued position and running engine phase.",
+      "OBJ model import shows the request's queued position and running engine phase.",
+      "The job-status endpoint reports while the request is queued or running and removes the ticket on completion or cancellation."
+    ],
+    "progressMeaning": "Queue position and running phase only; isolated engine-child jobs do not emit percentage or sub-step progress.",
+    "boundedAdmissionPreserved": "The POST request body is still read only after queue admission; a full queue returns 429 with Retry-After."
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^(TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup|TestEngineJobTrackingIDValidation|TestJobRoutePublishesTrackedQueueStatusBeforeReadingBody|TestEngineJobQueue.*|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission|TestJobOutputOverflowAndCancellationReapChild|TestGameUIProjectionStudioUsesActualIsolatedJob|TestGameUIAuthoring13ActualPlanAndMeshJobsKeepScene12)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^(TestTrackedEngineJobStatusFollowsQueueAdmissionAndCleanup|TestEngineJobTrackingIDValidation|TestJobRoutePublishesTrackedQueueStatusBeforeReadingBody|TestEngineJobQueue.*|TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS; exit 0 with no diagnostics",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "go test ./internal/studio -count=1 -skip '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$'",
+      "result": "PASS in 119.468s. The 13 excluded test groups were confirmed as base-commit failures in the preceding RUN-02 queue slice evidence.",
+      "log": "logs/go-studio-regression.log"
+    },
+    {
+      "command": "npm run test:browser:runtime-jobs",
+      "result": "PASS; local plan and OBJ import each displayed queued and running states before completing.",
+      "runtime": "Fresh Linux Studio instance; Playwright with Chromium 156.0.8078.79. The browser test supplies queued/running status replies; Go tests above exercise the real queue status handler.",
+      "log": "logs/browser-runtime-jobs.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-runtime-job-progress.cjs",
+      "result": "PASS",
+      "log": "logs/node-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "sourceSha256": {
+    "internal/studio/jobs.go": "ea6997b55d0fc3fc082345c60a47d8a6311f487e457bc7dbae1e840fdd48f39b",
+    "internal/studio/jobs_test.go": "7abb9ffdaf3d421aeb88cd3e3c6e1d7182706eeb4c806f758b50d96ca48a44b4",
+    "internal/studio/server.go": "59fc694a468e96ea4b2dd3dce5d5a56984fa5794c2805e3a003218c4875a029f",
+    "web/editor.js": "a6ba993af09b98ba6707eb0c5c0f63356d54b7c9f196640cb33ae4a582092eec",
+    "tests/browser-runtime-job-progress.cjs": "db5087c21c142f3a1e8daf9e84688f8f47071e6755ab7452f82a4c28ce84202f",
+    "package.json": "14e52228e25339fdb8eb8535d7f54baa3dd21dc5b25651ca04181796b68bdb6d",
+    "docs/REMAINING-WORK.ko.md": "87300bd462855e6478bb44a5c313c6d2aa2b74e63ae8b5753b328385af00577d",
+    "docs/ROADMAP.ko.md": "7b13f6b6f472be29d35cba58a814d97263ed64816a20fd729484b9a3aefbd450"
+  },
+  "logSha256": {
+    "logs/browser-runtime-jobs.log": "00e5370b4d0f3d2da41adfa08bdf91f52a5ae2674bf990fc6725ec23b8aba2c9",
+    "logs/diff-check.log": "ac3e43b729ff4ab4f131791709f7eba8821ed073b68fee749eab75dcfb0e55de",
+    "logs/go-race.log": "0da0bd42133bf3854759295f773597e5dfa0df85ee46ac382a19da4395511b47",
+    "logs/go-studio-regression.log": "4efcb3cc5e47438125aae980c435b73ac1f5d1a3c2bedf5c363066a58b579a61",
+    "logs/go-targeted.log": "8cf54341f71698248d3724b82faf64c3f76f0a760b4822b96c6e6e4cb7cbbdc9",
+    "logs/go-vet.log": "230194168efc15a05172fc8b3bf3caba2ecf5d53a975c439c5d3e5ef24f1d5d0",
+    "logs/node-syntax.log": "4efb429059dc62a795e207dd5439ee0f620d846214c71d2bce9381cab84bced0"
+  },
+  "limitations": [
+    "The UI reports queue wait and execution phase, not engine-child percentage progress or individual compute steps.",
+    "Remote AI provider credentials/Ollama service and AI/export job queue integration were not exercised.",
+    "macOS/Windows native GUI, GPU, device, packaging, signing, and provider acceptance remain open."
+  ],
+  "githubActions": {
+    "manuallyStartedOrRetried": false,
+    "localResultsPublishedAsStatusChecks": false,
+    "prStatus": "This feature branch has not been pushed as a PR yet."
+  }
+}
