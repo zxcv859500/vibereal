@@ -70,7 +70,8 @@ async function run() {
     await page.locator('#prompt').fill('나무 세 그루와 바위 두 개를 추가해 줘');
     await page.locator('#send-prompt').click();
     await page.locator('#ai-preview-dialog').waitFor({state:'visible'});
-    assert.match(await page.locator('#chat-log .message.assistant').last().innerText(), /엔진 실행 1\/1/);
+    assert.match(await page.locator('#chat-log .message.assistant').last().innerText(), /장면 변경안을 검토하고 있습니다/);
+    assert.doesNotMatch(await page.locator('#chat-log .message.assistant').last().innerText(), /엔진 실행 1\/1/);
     assert.match(requestIDs[0], /^[A-Za-z0-9_-]{1,64}$/);
     await page.locator('#ai-preview-dialog button[value="apply"]').click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);

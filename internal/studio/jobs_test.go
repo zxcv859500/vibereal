@@ -270,6 +270,38 @@ func TestEngineJobQueuePreventsNormalWorkStarvation(t *testing.T) {
 	}
 }
 
+func TestEngineJobQueueStatusPositionMatchesFairnessDispatch(t *testing.T) {
+	queue := []*queuedEngineJob{
+		{ctx: t.Context(), priority: engineJobPriorityUrgent, tracking: "urgent-a"},
+		{ctx: t.Context(), priority: engineJobPriorityUrgent, tracking: "urgent-b"},
+		{ctx: t.Context(), priority: engineJobPriorityNormal, tracking: "normal-a"},
+	}
+	for _, test := range []struct {
+		name        string
+		urgentBurst int
+		want        map[string]int
+	}{
+		{name: "urgent burst not exhausted", urgentBurst: 0, want: map[string]int{"urgent-a": 1, "urgent-b": 2, "normal-a": 3}},
+		{name: "normal work is next after burst", urgentBurst: maxUrgentJobBurst, want: map[string]int{"normal-a": 1, "urgent-a": 2, "urgent-b": 3}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			group := jobGroup{
+				queue:       append([]*queuedEngineJob(nil), queue...),
+				statuses:    map[string]string{"urgent-a": "queued", "urgent-b": "queued", "normal-a": "queued"},
+				urgentBurst: test.urgentBurst,
+			}
+			slots := make(chan struct{}, 1)
+			slots <- struct{}{}
+			for tracking, want := range test.want {
+				status, ok := group.status(tracking, slots)
+				if !ok || status.Position != want {
+					t.Errorf("%s status = %+v, ok=%t; want position %d", tracking, status, ok, want)
+				}
+			}
+		})
+	}
+}
+
 func TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull(t *testing.T) {
 	slots := make(chan struct{}, 1)
 	slots <- struct{}{}

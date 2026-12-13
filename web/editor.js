@@ -1487,7 +1487,10 @@
       const request = {prompt, scene: context, selectedId: selection, history};
       const result = provider === "local"
         ? await runtimeJob({kind:"plan",prompt,scene:context,selection},planController.signal,status=>{
-          if (!status) return;
+          if (!status) {
+            waiting.querySelector(".message-body").textContent = "장면 변경안을 검토하고 있습니다…";
+            return;
+          }
           waiting.querySelector(".message-body").textContent = engineJobStatusText(status,"로컬 엔진에서 장면 변경을 계산하고 있습니다…");
         })
         : await backend("/api/plan","POST",request,planController.signal);

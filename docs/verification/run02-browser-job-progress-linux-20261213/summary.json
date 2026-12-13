@@ -30,12 +30,17 @@
     },
     {
       "command": "go test ./internal/studio -count=1 -skip '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$'",
-      "result": "PASS in 119.468s. The 13 excluded test groups were confirmed as base-commit failures in the preceding RUN-02 queue slice evidence.",
+      "result": "PASS in 118.316s. The 13 excluded groups were separately run against the exact PR base commit c1d08d8cb7228573af0d997b44e61a600fb0cadf; all 13 reproduce failures there.",
       "log": "logs/go-studio-regression.log"
     },
     {
+      "command": "go test ./internal/studio -run '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$' -count=1 (exact PR base c1d08d8cb7228573af0d997b44e61a600fb0cadf)",
+      "result": "Expected baseline failure: all 13 excluded groups reproduced failures on the exact PR base; this records existing-base behavior, not a PR implementation failure.",
+      "log": "logs/go-studio-excluded-base.log"
+    },
+    {
       "command": "npm run test:browser:runtime-jobs",
-      "result": "PASS; local plan and OBJ import each displayed queued and running states before completing.",
+      "result": "PASS; local AI planning and OBJ import each displayed queued/running phases; after the local plan job completed the chat row changed to review state and no longer showed engine execution.",
       "runtime": "Fresh Linux Studio instance; Playwright with Chromium 156.0.8078.79. The browser test supplies queued/running status replies; Go tests above exercise the real queue status handler.",
       "log": "logs/browser-runtime-jobs.log"
     },
@@ -51,23 +56,24 @@
     }
   ],
   "sourceSha256": {
-    "internal/studio/jobs.go": "ea6997b55d0fc3fc082345c60a47d8a6311f487e457bc7dbae1e840fdd48f39b",
-    "internal/studio/jobs_test.go": "7abb9ffdaf3d421aeb88cd3e3c6e1d7182706eeb4c806f758b50d96ca48a44b4",
+    "internal/studio/jobs.go": "dc65222a2aee548ae0507709236ab356a20b8443fcff26f25e1b6e93bc9578b9",
+    "internal/studio/jobs_test.go": "da51727507d613ff8d6965559628a43672f82f946780515c0b73d4063592e0e9",
     "internal/studio/server.go": "59fc694a468e96ea4b2dd3dce5d5a56984fa5794c2805e3a003218c4875a029f",
-    "web/editor.js": "a6ba993af09b98ba6707eb0c5c0f63356d54b7c9f196640cb33ae4a582092eec",
-    "tests/browser-runtime-job-progress.cjs": "db5087c21c142f3a1e8daf9e84688f8f47071e6755ab7452f82a4c28ce84202f",
+    "web/editor.js": "6cfd7fa31d8a4c5840f20eb46ffbf3bcea877ca2d48cbc161f0bb7f3320888dc",
+    "tests/browser-runtime-job-progress.cjs": "05e21200dd87c28a16ee59c488022575a5191e4fc0d1a61f0847bbdd7fe48316",
     "package.json": "14e52228e25339fdb8eb8535d7f54baa3dd21dc5b25651ca04181796b68bdb6d",
-    "docs/REMAINING-WORK.ko.md": "a2d21ce4708d8b083ebbb7715aab06af2ad2bf908f1d9e5f200786c58e52c8df",
-    "docs/ROADMAP.ko.md": "b6cf5ea90b21f6f83b6c4cfbb829c122908da570779ac67acbf131eccfeadd76"
+    "docs/REMAINING-WORK.ko.md": "c20ca4afc300ce4481979fcde17ddd7d289312d603fa9987aa01bc6b56808070",
+    "docs/ROADMAP.ko.md": "a662aac85e3af47bd257d7733ef4d9237270434f1f9faa96f3a9ebb998d75ad1"
   },
   "logSha256": {
-    "logs/browser-runtime-jobs.log": "00e5370b4d0f3d2da41adfa08bdf91f52a5ae2674bf990fc6725ec23b8aba2c9",
-    "logs/diff-check.log": "ac3e43b729ff4ab4f131791709f7eba8821ed073b68fee749eab75dcfb0e55de",
-    "logs/go-race.log": "0da0bd42133bf3854759295f773597e5dfa0df85ee46ac382a19da4395511b47",
-    "logs/go-studio-regression.log": "4efcb3cc5e47438125aae980c435b73ac1f5d1a3c2bedf5c363066a58b579a61",
-    "logs/go-targeted.log": "8cf54341f71698248d3724b82faf64c3f76f0a760b4822b96c6e6e4cb7cbbdc9",
-    "logs/go-vet.log": "230194168efc15a05172fc8b3bf3caba2ecf5d53a975c439c5d3e5ef24f1d5d0",
-    "logs/node-syntax.log": "4efb429059dc62a795e207dd5439ee0f620d846214c71d2bce9381cab84bced0"
+    "logs/browser-runtime-jobs.log": "01ee99130e89f3f26d59d7578343c192836766c5bce4624cf85d27096f4a7da3",
+    "logs/diff-check.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+    "logs/go-race.log": "871e0f2ed18bd88cd6ff43f27720c4e35226a7d28855ca75676d279b6c462524",
+    "logs/go-studio-regression.log": "769016cf45381768e7971844623ea54b105ffe6b5d89dc672e9514500719eaa5",
+    "logs/go-targeted.log": "7cebbab8b3b216e399c1d0d6b74b5d2bd39786aad81840d024b225b3d9eecd10",
+    "logs/go-vet.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+    "logs/node-syntax.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+    "logs/go-studio-excluded-base.log": "6ea23985fe39ab2c2a2b9eca60827c444f359263e7d02ba32376bd11c50f6318"
   },
   "limitations": [
     "The UI reports queue wait and execution phase, not engine-child percentage progress or individual compute steps.",
@@ -81,12 +87,29 @@
       "number": 257,
       "url": "https://github.com/zxcv859500/vibereal/pull/257",
       "state": "open",
-      "reviewHead": "3acd7d104d1981c9e226f6ee74555ade82b4599f",
+      "snapshotHead": "59df519d9cc8aa7cbcab47bdd7f4ce4250c50993",
       "pullRequestWorkflowRuns": 0,
       "combinedStatusContexts": 0,
       "submittedReviews": 0,
-      "inlineReviewThreads": 0
+      "inlineReviewThreads": 0,
+      "topLevelCommentsAtSnapshot": 0
     },
-    "prStatus": "No Actions run or combined status contexts were associated with the exact PR head when queried. Independent subagent reviews are in progress; no GitHub review comments have been posted yet."
+    "prStatus": "The recorded GitHub status is an exact-head snapshot taken before the R1 top-level comments: no pull_request runs, combined status contexts, submitted reviews, inline threads, or conversation comments were present. The two R1 review comments were posted afterward. The evidence/code follow-up will advance the PR head; query the new exact head before the R2 review and merge.",
+    "independentReviewRounds": [
+      {
+        "review": "code",
+        "round": 1,
+        "reviewedHead": "59df519d9cc8aa7cbcab47bdd7f4ce4250c50993",
+        "findings": 2,
+        "conversationCommentId": 7671834818
+      },
+      {
+        "review": "plan-and-evidence",
+        "round": 1,
+        "reviewedHead": "59df519d9cc8aa7cbcab47bdd7f4ce4250c50993",
+        "findings": 2,
+        "conversationCommentId": 7671835981
+      }
+    ]
   }
 }

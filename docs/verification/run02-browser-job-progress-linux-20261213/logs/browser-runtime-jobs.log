@@ -3,3 +3,4 @@
 > node tests/browser-runtime-job-progress.cjs
 
 PASS local plan and OBJ import report queued and running engine phases before completing
+exit_code=0

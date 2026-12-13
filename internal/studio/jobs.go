@@ -272,14 +272,46 @@ func (g *jobGroup) status(tracking string, slots chan struct{}) (engineJobStatus
 	}
 	status := engineJobStatus{Phase: phase, Active: len(slots), Capacity: cap(slots), Queued: len(g.queue)}
 	if phase == "queued" {
-		for index, waiter := range g.queue {
-			if waiter.tracking == tracking {
-				status.Position = index + 1
-				break
+		status.Position = g.queuedPositionLocked(tracking)
+	}
+	return status, true
+}
+
+func (g *jobGroup) queuedPositionLocked(tracking string) int {
+	queue := append([]*queuedEngineJob(nil), g.queue...)
+	urgentBurst := g.urgentBurst
+	position := 0
+	for len(queue) > 0 {
+		index := engineJobDispatchIndex(queue, urgentBurst)
+		waiter := queue[index]
+		queue = append(queue[:index], queue[index+1:]...)
+		if waiter.ctx.Err() != nil {
+			continue
+		}
+		position++
+		if waiter.tracking == tracking {
+			return position
+		}
+		if waiter.priority >= engineJobPriorityUrgent {
+			if urgentBurst < maxUrgentJobBurst {
+				urgentBurst++
+			}
+		} else {
+			urgentBurst = 0
+		}
+	}
+	return 0
+}
+
+func engineJobDispatchIndex(queue []*queuedEngineJob, urgentBurst int) int {
+	if urgentBurst >= maxUrgentJobBurst {
+		for index, queued := range queue {
+			if queued.priority < engineJobPriorityUrgent {
+				return index
 			}
 		}
 	}
-	return status, true
+	return 0
 }
 
 func (g *jobGroup) releaseSlot(slots chan struct{}) func() {
@@ -289,15 +321,7 @@ func (g *jobGroup) releaseSlot(slots chan struct{}) func() {
 			g.mu.Lock()
 			defer g.mu.Unlock()
 			for len(g.queue) > 0 {
-				index := 0
-				if g.urgentBurst >= maxUrgentJobBurst {
-					for i, queued := range g.queue {
-						if queued.priority < engineJobPriorityUrgent {
-							index = i
-							break
-						}
-					}
-				}
+				index := engineJobDispatchIndex(g.queue, g.urgentBurst)
 				waiter := g.queue[index]
 				g.removeQueuedLocked(waiter)
 				if waiter.ctx.Err() != nil {
