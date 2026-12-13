@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio OBJ worker progress",
+  "date": "2026-12-13",
+  "capturedAt": "2026-12-13T15:01:37Z",
+  "baseCommit": "8bfc983b244ec2bbca2e80374f5ee5a393db588a",
+  "scope": {
+    "userFlow": [
+      "Browser Studio OBJ import receives bounded progress from the isolated engine child for parse, vertex normalization, and mesh construction/triangulation.",
+      "Each stage reports real completed/total line, vertex, or mesh-work counters; the editor displays stage labels and the current counters while the HTTP job is running.",
+      "The parent validates the private stderr JSON protocol, matching child job ID, stage order, monotonic counters, and per-stage totals before exposing sanitized counters through the existing tracked status endpoint.",
+      "OBJ parser diagnostics remain authoritative when parsing rejects input before progress reaches its final count."
+    ],
+    "progressProtocol": "Each stderr JSON line is limited to 1 KiB and each job to 10,000 events. The accepted stages are parse, normalize, and mesh. Status responses contain only stage/completed/total and do not expose the child job ID, input text, or wire envelope.",
+    "resultHandling": "The OBJ mesh shape and existing validation remain unchanged. Queue admission, cancellation, and other job kinds retain their existing behavior."
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/enginewire ./internal/enginechild -count=1",
+      "result": "PASS",
+      "log": "logs/go-enginewire-child.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestBoundedJobProcess|TestJobProgress.*|TestJobOutputOverflowAndCancellationReapChild|TestEngineJobQueue.*|TestJobRoute.*|TestPlanRoute.*|TestTrackedEngineJobStatus.*|TestEngineJobTrackingIDValidation|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-studio-jobs.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestBoundedJobProcess|TestJobProgress.*|TestJobOutputOverflowAndCancellationReapChild|TestEngineJobQueue.*|TestJobRoute.*|TestPlanRoute.*|TestTrackedEngineJobStatus.*|TestEngineJobTrackingIDValidation|TestJobShutdownCancelsQueuedWorkAndRejectsNewAdmission)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-studio-jobs-race.log"
+    },
+    {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/studio",
+      "result": "PASS; no diagnostics",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "npm test",
+      "result": "PASS; 803 tests, 0 failures, 0 skipped",
+      "log": "logs/node-tests.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-run02-obj-progress-data/instance.json VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser:runtime-jobs",
+      "result": "PASS; Browser Studio displays queued/running states and the three OBJ progress labels before replacing the model; HTML export delayed-body polling/download regression remains green.",
+      "runtime": "Cloud Linux Studio server, Chromium 156, Playwright 1.65.2. Browser route interception supplies queue/progress status fixtures and mock job/provider responses.",
+      "log": "logs/browser-runtime-jobs.log"
+    },
+    {
+      "command": "go run . --serve --data-dir /dev/shm/vibereal-run02-obj-progress-data --port 3199; VIBEREAL_INSTANCE=/dev/shm/vibereal-run02-obj-progress-data/instance.json npm run test:obj-progress:live",
+      "result": "PASS; real Studio HTTP request and isolated child stderr IPC exposed parse, normalize, and mesh across 97 status samples for a 1,715,560-byte OBJ with 8,192 triangles.",
+      "log": "logs/live-http-child-progress.log"
+    },
+    {
+      "command": "node --check web/scene/format.js && node --check web/editor.js && node --check tests/engine.test.cjs && node --check tests/quest-data.test.cjs && node --check tests/browser-runtime-job-progress.cjs && node --check tests/obj-progress-live-smoke.cjs",
+      "result": "PASS; all changed JavaScript files parse",
+      "log": "logs/syntax.log"
+    },
+    {
+      "command": "git diff --check origin/main",
+      "result": "PASS",
+      "log": "logs/diff.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "chromium": "156.0.8078.79",
+    "playwright": "1.65.2"
+  },
+  "sourceFiles": [
+    "internal/enginechild/pipe.go",
+    "internal/enginechild/pipe_test.go",
+    "internal/enginechild/vm.go",
+    "internal/enginewire/protocol.go",
+    "internal/enginewire/protocol_test.go",
+    "internal/enginewire/validate.go",
+    "internal/studio/jobs.go",
+    "internal/studio/jobs_test.go",
+    "main.go",
+    "package.json",
+    "tests/browser-runtime-job-progress.cjs",
+    "tests/engine.test.cjs",
+    "tests/obj-progress-live-smoke.cjs",
+    "tests/quest-data.test.cjs",
+    "web/editor.js",
+    "web/scene/format.js",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha256",
+  "sourceSha256ManifestDigest": "3e75690b940c9fb73c3c0fe6a8c1846ac3516c6ab0623f44bba6563ca6d4baee",
+  "logSha256": {
+    "logs/browser-runtime-jobs.log": "9a09a813159bda4ea6255b4288c9937032ff7ee4787b97d2bf30b1f7b183e00f",
+    "logs/diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "79502919b89232d784800fbc4b073852f74d57ad72e078339fada97fadaa8b8f",
+    "logs/go-enginewire-child.log": "8f8e95cf3f0073b4f1518a36ab2f80ee4ffcd0bf238629fa67600f9597811767",
+    "logs/go-studio-jobs-race.log": "9b1d9bb5c707b6f1428fb2ea983cec0b5280038f15469f606c8a181050003195",
+    "logs/go-studio-jobs.log": "19ea9ed44ee4fe52e655d474dcd415481b141711a87d08dde6e35bced0e4d476",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/live-http-child-progress.log": "d4edd0687dd7b6718a1f66aacb25b6403b2846902c71131d64df9421ac912e7e",
+    "logs/node-tests.log": "d522ec7e2000aa52b2b7a11163505e411174a2bbabcc332414339ec839bf1305",
+    "logs/source.sha256": "3e75690b940c9fb73c3c0fe6a8c1846ac3516c6ab0623f44bba6563ca6d4baee",
+    "logs/syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "limitations": [
+    "The displayed counters are real units within each parser stage; this change does not claim an overall percentage or remaining-time estimate.",
+    "The Chromium UI test uses intercepted status/job responses. The separate live smoke test exercises the actual HTTP handler, engine child process, stderr progress IPC, and status API on Cloud Linux.",
+    "This slice does not change queue budgets or measure aggregate active-process memory/resource lifetime; that broader RUN-02 work remains open.",
+    "macOS/Windows GUI, packaging/signing, GPU/device acceptance, and real OpenAI/Ollama credentials/services were not available or tested."
+  ],
+  "github": {
+    "pullRequest": {
+      "number": 260,
+      "url": "https://github.com/zxcv859500/vibereal/pull/260",
+      "state": "open",
+      "headShaAtObservation": "5819b83ca4d26c4b832f0e5037b0db46f97bb041",
+      "observedAt": "2026-12-13T15:01:37Z",
+      "workflowRuns": [
+        {
+          "id": 49124922022,
+          "runNumber": 305,
+          "headSha": "5819b83ca4d26c4b832f0e5037b0db46f97bb041",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "combinedStatuses": 0,
+      "reviewSubmissions": 0,
+      "inlineReviewThreads": 0,
+      "conversationComments": 0
+    },
+    "actionsManuallyStartedOrRetried": false,
+    "localResultsPublishedAsStatusChecks": false
+  }
+}

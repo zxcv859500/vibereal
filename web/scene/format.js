@@ -74,19 +74,24 @@
     return result;
   }
 
-  function importOBJ(text,name) {
+  function importOBJ(text,name,onProgress) {
     if (typeof text!=='string' || !text.trim()) throw new Error('OBJ 파일이 비어 있습니다.');
     if (text.length>2*1024*1024 || new TextEncoder().encode(text).length>2*1024*1024) {
       throw new Error('OBJ 파일은 2 MiB 이하로 선택하세요.');
     }
     const positions=[], texcoords=[], normals=[], polygons=[];
     let triangleCount=0, peak=0;
+    const report=(stage,completed,total)=>{if(typeof onProgress==='function'&&onProgress(stage,completed,total)===false)throw new Error('OBJ 변환 진행 상태를 전달하지 못했습니다.');};
     const ignored=new Set(['vp','g','o','s','usemtl','mtllib']);
     const lines=text.replace(/^\uFEFF/,'').replace(/\\[ \t]*\r?\n/g,' ').split(/\r\n|\n|\r/);
+    report('parse',0,lines.length);
     for(const [index,line] of lines.entries()){
       const tokens=line.split('#',1)[0].trim().split(/\s+/);
       const tag=tokens.shift();
-      if(!tag || ignored.has(tag)) continue;
+      if(!tag || ignored.has(tag)) {
+        if((index+1)%256===0||index+1===lines.length)report('parse',index+1,lines.length);
+        continue;
+      }
       const fail=msg=>{throw new Error('OBJ '+(index+1)+'행 · '+msg);};
       if(tag==='v'){
         if(positions.length>=4096) fail('정점은 최대 4,096개입니다.');
@@ -137,13 +142,18 @@
         if(triangleCount>8192) fail('삼각형으로 나눈 결과가 8,192개를 초과합니다.');
         polygons.push({face,line:index+1});
       } else fail(tag+' 요소는 지원하지 않습니다. 다각형 메쉬로 내보내세요.');
+      if((index+1)%256===0||index+1===lines.length)report('parse',index+1,lines.length);
     }
     if(!polygons.length || positions.length<3) throw new Error('OBJ에서 정점(v)과 표면(f)을 찾을 수 없습니다.');
     // Pre-scale very large/small input coordinates before calculating extents.
     const min=[Infinity,Infinity,Infinity], max=[-Infinity,-Infinity,-Infinity];
-    for(const xyz of positions) for(let k=0;k<3;k++){
-      xyz[k]/=peak || 1;
-      min[k]=Math.min(min[k],xyz[k]);max[k]=Math.max(max[k],xyz[k]);
+    report('normalize',0,positions.length);
+    for(const [index,xyz] of positions.entries()) {
+      for(let k=0;k<3;k++){
+        xyz[k]/=peak || 1;
+        min[k]=Math.min(min[k],xyz[k]);max[k]=Math.max(max[k],xyz[k]);
+      }
+      if((index+1)%64===0||index+1===positions.length)report('normalize',index+1,positions.length);
     }
     const span=Math.max(...max.map((n,k)=>n-min[k]));
     if(!span) throw new Error('모든 정점이 같은 위치에 있습니다.');
@@ -151,14 +161,29 @@
     const vertices=[],indices=[],outNormals=[],outUV=[],remap=new Map();
     const hasNormals=polygons.some(({face})=>face.some(ref=>ref.vn>=0));
     const hasUV=polygons.some(({face})=>face.some(ref=>ref.vt>=0));
-    const sourceVertices=positions.map(xyz=>xyz.map((n,k)=>Math.round((n-origin[k])/span*2e6)/1e6 || 0));
+    const referenceCount=polygons.reduce((total,{face})=>total+face.length,0);
+    const meshTotal=positions.length*2+referenceCount+polygons.length;
+    let meshDone=0;
+    report('mesh',0,meshTotal);
+    const sourceVertices=[];
+    for(const [index,xyz] of positions.entries()){
+      sourceVertices.push(xyz.map((n,k)=>Math.round((n-origin[k])/span*2e6)/1e6 || 0));
+      meshDone++;
+      if(meshDone%64===0||index+1===positions.length)report('mesh',meshDone,meshTotal);
+    }
     const firstRefs=Array(positions.length).fill(null);
-    for(const {face} of polygons) for(const ref of face) if(!firstRefs[ref.v]) firstRefs[ref.v]=ref;
+    for(const {face} of polygons) for(const ref of face) {
+      if(!firstRefs[ref.v]) firstRefs[ref.v]=ref;
+      meshDone++;
+      if(meshDone%64===0)report('mesh',meshDone,meshTotal);
+    }
     for(let position=0;position<positions.length;position++){
       const ref=firstRefs[position]||{v:position,vt:-1,vn:-1},key=ref.v+'/'+ref.vt+'/'+ref.vn;
       remap.set(key,position);vertices.push(...sourceVertices[position]);
       if(hasNormals) outNormals.push(...(ref.vn>=0?normals[ref.vn]:[0,0,0]));
       if(hasUV) outUV.push(...(ref.vt>=0?texcoords[ref.vt]:[0,0]));
+      meshDone++;
+      if(meshDone%64===0||position+1===positions.length)report('mesh',meshDone,meshTotal);
     }
     function addTriangle(a,b,c,line){
       const points=[a,b,c].map(ref=>sourceVertices[ref.v]);
@@ -178,9 +203,14 @@
         indices.push(index);
       }
     }
-    for(const {face,line} of polygons){
+    for(const [faceIndex,{face,line}] of polygons.entries()){
       if(face.some(ref=>ref.v>=positions.length||ref.vt>=texcoords.length&&ref.vt>=0||ref.vn>=normals.length&&ref.vn>=0)) throw new Error('OBJ '+line+'행 · 존재하지 않는 정점·UV·법선 인덱스입니다.');
-      if(face.length===3){addTriangle(...face,line);continue;}
+      if(face.length===3){
+        addTriangle(...face,line);
+        meshDone++;
+        if(meshDone%16===0||faceIndex+1===polygons.length)report('mesh',meshDone,meshTotal);
+        continue;
+      }
       // Project onto the dominant plane to tessellate convex and concave faces.
       const normal=[0,0,0];
       face.forEach((ref,j)=>{
@@ -197,6 +227,8 @@
         if(orientation*normal[axis]>=0) addTriangle(face[a],face[b],face[c],line);
         else addTriangle(face[a],face[c],face[b],line);
       }
+      meshDone++;
+      if(meshDone%16===0||faceIndex+1===polygons.length)report('mesh',meshDone,meshTotal);
     }
     if(!indices.length) throw new Error('면적이 있는 삼각형을 찾을 수 없습니다.');
     return checkedModel({name,vertices,indices,...(hasNormals?{normals:outNormals}:{}),...(hasUV?{texcoords:outUV}:{})});

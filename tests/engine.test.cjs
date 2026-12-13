@@ -40,6 +40,20 @@ test('OBJ normalizes coordinates and triangulates a concave negative-index face'
   assert.equal(engine.importOBJ('f 1/1 2/2 3/3\r\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1', 'Forward').indices.length, 3);
 });
 
+test('OBJ import reports ordered bounded progress without changing its mesh result', () => {
+  const progress=[];
+  const reported=engine.importOBJ(concaveObj,'진행률.obj',(stage,completed,total)=>{progress.push({stage,completed,total});return true;});
+  assert.deepEqual(reported,engine.importOBJ(concaveObj,'진행률.obj'));
+  assert.deepEqual([...new Set(progress.map(item=>item.stage))],['parse','normalize','mesh']);
+  for(const stage of ['parse','normalize','mesh']){
+    const events=progress.filter(item=>item.stage===stage);
+    assert.equal(events[0].completed,0);
+    assert.equal(events.at(-1).completed,events.at(-1).total);
+    assert(events.every(item=>Number.isInteger(item.completed)&&Number.isInteger(item.total)&&item.total>0&&item.completed<=item.total));
+    assert(events.every((item,index)=>index===0||item.completed>events[index-1].completed));
+  }
+});
+
 test('OBJ preserves UV and normal seams as per-vertex mesh attributes', () => {
   const source=[
     'v 0 0 0','v 1 0 0','v 0 1 0',

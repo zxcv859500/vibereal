@@ -155,7 +155,8 @@
       try {
         const status = await backend(`/api/runtime/job/status?id=${encodeURIComponent(id)}`, "GET", undefined, signal);
         if (!stopped && (status.phase === "queued" || status.phase === "running")) {
-          const key = `${status.phase}:${status.position}:${status.queued}:${status.active}:${status.capacity}`;
+          const progress = status.progress || {};
+          const key = `${status.phase}:${status.position}:${status.queued}:${status.active}:${status.capacity}:${progress.stage}:${progress.completed}:${progress.total}`;
           if (key !== lastStatus) {
             lastStatus = key;
             onStatus?.(status);
@@ -197,6 +198,10 @@
     return trackedJobRequest(endpoint, body, signal, onStatus, undefined, response => response.json());
   }
   function engineJobStatusText(status, operation) {
+    if (status.phase === "running" && status.progress) {
+      const stage = {parse:"OBJ 행 읽기",normalize:"정점 크기 정규화",mesh:"메시 삼각분할"}[status.progress.stage];
+      if (stage) return `${stage} · ${status.progress.completed.toLocaleString()}/${status.progress.total.toLocaleString()} · ${status.active}/${status.capacity} 실행`;
+    }
     return queuedWorkStatusText(status, "엔진 작업 대기 중", operation, "엔진 실행");
   }
   function queuedWorkStatusText(status, queuedLabel, runningLabel, activeLabel) {

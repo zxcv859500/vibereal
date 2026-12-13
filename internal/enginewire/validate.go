@@ -1210,3 +1210,24 @@ func ParseJobResult(data []byte, id string) (JobResult, error) {
 	}
 	return result, nil
 }
+
+func ParseJobProgress(data []byte, id string) (JobProgress, error) {
+	var progress JobProgress
+	if len(data) > MaxJobProgressBytes {
+		return progress, errors.New("엔진 작업 진행 메시지 크기 한도를 초과했습니다.")
+	}
+	fields, err := Object(data, "version type id stage completed total", "version type id stage completed total")
+	if err != nil {
+		return progress, err
+	}
+	if err := json.Unmarshal(data, &progress); err != nil || len(fields) != 6 || progress.Version != Version || progress.Type != "jobProgress" || progress.ID != id || !ValidID(progress.ID) {
+		return progress, errors.New("엔진 작업 진행 메시지의 버전·식별자·형식을 확인하세요.")
+	}
+	if progress.Stage != "parse" && progress.Stage != "normalize" && progress.Stage != "mesh" {
+		return progress, errors.New("엔진 작업 진행 단계가 올바르지 않습니다.")
+	}
+	if progress.Total <= 0 || progress.Total > MaxJobRequestBytes || progress.Completed < 0 || progress.Completed > progress.Total {
+		return progress, errors.New("엔진 작업 진행 횟수가 올바르지 않습니다.")
+	}
+	return progress, nil
+}

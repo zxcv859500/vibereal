@@ -108,6 +108,20 @@ func TestHandshakeInputAndJobContracts(t *testing.T) {
 	if _, err := ParseJobResult([]byte(`{"version":2,"type":"jobResult","id":"one","result":{},"error":"bad"}`), "one"); err == nil {
 		t.Fatal("result and error")
 	}
+	progress, _ := json.Marshal(JobProgress{Version: Version, Type: "jobProgress", ID: "one", Stage: "parse", Completed: 0, Total: 4})
+	if _, err := ParseJobProgress(progress, "one"); err != nil {
+		t.Fatal("valid progress", err)
+	}
+	for _, bad := range [][]byte{
+		[]byte(`{"version":13,"type":"jobProgress","id":"two","stage":"parse","completed":0,"total":4}`),
+		[]byte(`{"version":13,"type":"jobProgress","id":"one","stage":"unknown","completed":0,"total":4}`),
+		[]byte(`{"version":13,"type":"jobProgress","id":"one","stage":"parse","completed":5,"total":4}`),
+		[]byte(`{"version":13,"type":"jobProgress","id":"one","stage":"parse","completed":0,"total":4,"private":"secret"}`),
+	} {
+		if _, err := ParseJobProgress(bad, "one"); err == nil {
+			t.Fatalf("accepted invalid progress: %s", bad)
+		}
+	}
 }
 
 func TestStartAndFrameValidation(t *testing.T) {

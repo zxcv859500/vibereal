@@ -116,7 +116,7 @@ test('browser project menu persists quest data with revision protection and keep
   const html=fs.readFileSync('web/index.html','utf8'),editor=fs.readFileSync('web/editor.js','utf8'),manual=fs.readFileSync('web/manual.html','utf8');
   assert.match(html,/data-action="quest-data" hidden/);
   assert.match(html,/id="quest-data-dialog"/);
-  assert.match(html,/src="\/quest-data\.js"><\/script><script src="\/engine\.js"/);
+  assert(html.indexOf('src="/quest-data.js"')>=0&&html.indexOf('src="/quest-data.js"')<html.indexOf('src="/engine.js"'),'quest data loads before the engine after its prerequisite scripts');
   assert.match(editor,/button\.dataset\.action === "quest-data"\) openQuestDataDialog\(\)/);
   assert.match(editor,/function projectAuthoring\(project\)[\s\S]*?return authoring/);
   assert.match(editor,/VibeEngine\.validate\(next,sourceProject\?\.projectFunctions \|\| \[\],projectAuthoring\(sourceProject\)\)/);

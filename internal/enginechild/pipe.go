@@ -18,6 +18,10 @@ const Version = enginewire.Version
 const MaxJobBytes = enginewire.MaxJobRequestBytes
 
 func Job(files fs.FS, in io.Reader, out io.Writer) error {
+	return JobWithProgress(files, in, out, nil)
+}
+
+func JobWithProgress(files fs.FS, in io.Reader, out io.Writer, progressOut io.Writer) error {
 	data, err := enginewire.ReadDocument(in, MaxJobBytes)
 	var request enginewire.JobRequest
 	if err == nil {
@@ -29,7 +33,22 @@ func Job(files fs.FS, in io.Reader, out io.Writer) error {
 		defer cancel()
 		var job struct{ Kind string }
 		_ = json.Unmarshal(request.Request, &job)
-		response.Result, err = runJob(ctx, files, request.Request, job.Kind)
+		var report func(string, int, int) bool
+		var progressErr error
+		if job.Kind == "obj" && progressOut != nil {
+			report = func(stage string, completed, total int) bool {
+				message := enginewire.JobProgress{Version: Version, Type: "jobProgress", ID: request.ID, Stage: stage, Completed: completed, Total: total}
+				if writeErr := enginewire.Write(progressOut, message, enginewire.MaxJobProgressBytes); writeErr != nil {
+					progressErr = writeErr
+					return false
+				}
+				return true
+			}
+		}
+		response.Result, err = runJobWithProgress(ctx, files, request.Request, job.Kind, report)
+		if progressErr != nil {
+			err = progressErr
+		}
 	}
 	if err != nil {
 		response.Error = enginewire.Message(errors.New(message(err)))
