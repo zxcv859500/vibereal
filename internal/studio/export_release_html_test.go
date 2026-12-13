@@ -553,6 +553,7 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 		logic := project.Levels[levelIndex].Scene.Logic
 		logic.Variables = append(logic.Variables,
 			LogicVariable{ID: "browserActionFlag", Name: "Browser action flag", Scope: "game", Type: "boolean", Initial: json.RawMessage(`false`)},
+			LogicVariable{ID: "browserActionLevelReady", Name: "Browser action level ready", Scope: "level", Type: "boolean", Initial: json.RawMessage(`true`)},
 			LogicVariable{ID: "browserActionLabel", Name: "Browser action label", Scope: "game", Type: "string", Initial: json.RawMessage(`"기본"`)},
 			LogicVariable{ID: "browserActionActorName", Name: "Browser action actor name", Scope: "game", Type: "string", Initial: json.RawMessage(`"아직 선택하지 않음"`)},
 			LogicVariable{ID: "browserActionSignalCount", Name: "Browser action signal count", Scope: "game", Type: "number", Initial: json.RawMessage(`0`)},
@@ -625,7 +626,7 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 			Rect: GameUIRect{Position: GameUIVec2{900, 564}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "auto",
 			Text: &functionButtonText, FontSize: &fontSize, Color: "#ffffffff", Align: "center", Wrap: &noWrap, Background: "#426b54ff",
 			OnClick: &GameUIOnClick{Kind: "actions", Actions: []LogicAction{
-				{Type: "call", Scope: "project", Function: "browser_bonus", Arguments: []LogicArgument{{Parameter: "amount", Value: json.RawMessage(`{"kind":"operation","op":"multiply","args":[{"kind":"operation","op":"add","args":[{"kind":"variable","variable":"game:coins"},1]},2]}`)}, {Parameter: "enabled", Value: json.RawMessage(`{"kind":"operation","op":"eq","args":[{"kind":"variable","variable":"game:browserActionFlag"},true]}`)}, {Parameter: "label", Value: json.RawMessage(`{"kind":"operation","op":"concat","args":[{"kind":"variable","variable":"game:browserActionSignalLabel"},"!"]}`)}}, Result: "game:coins"},
+				{Type: "call", Scope: "project", Function: "browser_bonus", Arguments: []LogicArgument{{Parameter: "amount", Value: json.RawMessage(`{"kind":"operation","op":"multiply","args":[{"kind":"operation","op":"add","args":[{"kind":"variable","variable":"game:coins"},1]},2]}`)}, {Parameter: "enabled", Value: json.RawMessage(`{"kind":"operation","op":"and","args":[{"kind":"variable","variable":"game:browserActionFlag"},{"kind":"variable","variable":"level:browserActionLevelReady"}]}`)}, {Parameter: "label", Value: json.RawMessage(`{"kind":"operation","op":"concat","args":[{"kind":"variable","variable":"game:browserActionSignalLabel"},"!"]}`)}}, Result: "game:coins"},
 				{Type: "call", Scope: "project", Function: "browser_echo", Arguments: []LogicArgument{{Parameter: "enabled", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionFlag"}`)}, {Parameter: "label", Value: json.RawMessage(`{"kind":"operation","op":"concat","args":[{"kind":"variable","variable":"game:browserActionSignalLabel"},"!"]}`)}}, Result: "game:browserActionLabel"},
 				{Type: "call", Scope: "project", Function: "browser_actor_name", Arguments: []LogicArgument{{Parameter: "target", Value: json.RawMessage(`{"kind":"actor","actor":"hero"}`)}}, Result: "game:browserActionActorName"},
 			}}},

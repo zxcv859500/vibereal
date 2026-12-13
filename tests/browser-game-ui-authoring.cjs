@@ -36,6 +36,8 @@ async function main(){
       first.scene.objects.push(tree('treeNoCollision','충돌 없는 트리',false),tree('treeWithCollider','충돌 트리',true));
       second.scene.objects.push(actor('hero','두 번째 레벨 영웅',true),actor('capabilityMismatch','기능 불일치 액터',false));
       second.scene.objects.push(tree('treeNoCollision','충돌 없는 트리',false),tree('treeWithCollider','충돌 트리',true));
+      first.scene.logic.variables.push({id:'levelScore',name:'레벨 점수',scope:'level',type:'number',initial:3},{id:'onlyLevelA',name:'첫 레벨 한정 수치',scope:'level',type:'number',initial:5});
+      second.scene.logic.variables.push({id:'levelScore',name:'레벨 점수',scope:'level',type:'number',initial:7});
       fixture.projectFunctions=[
         {id:'browserBonus',name:'보너스 계산',parameters:[{id:'amount',name:'보너스',type:'number'},{id:'enabled',name:'활성화',type:'boolean'},{id:'label',name:'설명',type:'string'}],locals:[],returnType:'number',actions:[{type:'return',value:{kind:'operation',op:'add',args:[{kind:'parameter',parameter:'amount'},2]}}]},
         {id:'browserNotice',name:'알림',parameters:[],locals:[],returnType:'void',actions:[{type:'message',text:'알림'}]},
@@ -277,7 +279,7 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').fill('선택됨');
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').dispatchEvent('change');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'실행 범위'}).locator('p').textContent(),
-      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. 수식은 적용 레벨에 공통 선언된 game 변수와 기본 연산을 사용하며, actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
+      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수 및 기본 연산을 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -437,6 +439,58 @@ async function main(){
     await page.waitForFunction(async({hudID,toggleButtonID})=>{
       const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),button=hud?.nodes.find(item=>item.id===toggleButtonID),value=button?.onClick?.actions?.[0]?.arguments?.[0]?.value;
       return hud?.levels?.length===1&&hud.levels[0]==='a'&&value?.kind==='variable'&&value.variable==='game:onlyA';
+    },{hudID,toggleButtonID},{timeout:15000});
+    await page.evaluate(async({hudID,toggleButtonID})=>{
+      const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
+      hud.levels=['a','b'];
+      button.onClick={kind:'actions',actions:[{type:'call',scope:'project',function:'browserBonus',arguments:[
+        {parameter:'amount',value:{kind:'operation',op:'add',args:[{kind:'variable',variable:'level:levelScore'},1]}},
+        {parameter:'enabled',value:true},{parameter:'label',value:'레벨 참조'}
+      ],result:'game:coins'}]};
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:current.game,baseRevision:current.revision})});
+      if(!response.ok)throw new Error('Could not seed a shared level variable function expression: '+response.status+' '+await response.text());
+    },{hudID,toggleButtonID});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(toggleButtonID);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'variable:call','shared level-scoped function arguments must be editable on explicitly selected levels');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · 보너스'}).locator('select').inputValue(),'expression');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'수식 입력 · 보너스 · 피연산자 1'}).locator('select').inputValue(),'levelVariable');
+    const sharedLevelVariable=page.locator('#game-ui-node-fields label').filter({hasText:'레벨 변수 · 보너스 · 피연산자 1'}).locator('select');
+    assert.equal(await sharedLevelVariable.inputValue(),'level:levelScore');
+    assert.deepEqual(await sharedLevelVariable.locator('option').evaluateAll(options=>options.map(option=>option.value)),['level:levelScore'],'only same-type level variables declared on every explicitly selected level are offered');
+    await page.locator('#game-ui-screen-levels').selectOption([]);
+    assert.deepEqual(await page.locator('#game-ui-screen-levels').evaluate(el=>Array.from(el.selectedOptions).map(option=>option.value)),[],'the all-level scope must have no selected levels');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'__keep','level references must be preserved but not editable while the draft applies to all levels');
+    await page.locator('#game-ui-screen-levels').selectOption(['a','b']);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'variable:call','restoring the explicit levels must make common level references editable again');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'레벨 변수 · 보너스 · 피연산자 1'}).locator('select').inputValue(),'level:levelScore');
+    await page.locator('#game-ui-screen-levels').selectOption(['a']);
+    await page.locator('#game-ui-node-fields label').filter({hasText:'인자 입력 · 보너스'}).locator('select').selectOption('levelVariable');
+    const oneLevelVariable=page.locator('#game-ui-node-fields label').filter({hasText:'레벨 변수 · 보너스'}).locator('select');
+    assert.deepEqual(await oneLevelVariable.locator('option').evaluateAll(options=>options.map(option=>option.value)),['level:levelScore','level:onlyLevelA'],'a one-level screen may use its local level variables');
+    await oneLevelVariable.selectOption('level:onlyLevelA');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,toggleButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),action=hud?.nodes.find(item=>item.id===toggleButtonID)?.onClick?.actions?.[0],value=action?.arguments?.[0]?.value;
+      return hud?.levels?.length===1&&hud.levels[0]==='a'&&value?.kind==='variable'&&value.variable==='level:onlyLevelA';
+    },{hudID,toggleButtonID},{timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(toggleButtonID);
+    await page.locator('#game-ui-screen-levels').selectOption(['b']);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'__keep','a level-only function argument must be preserved when its declaring level is removed');
+    await page.locator('#game-ui-screen-levels').selectOption(['a']);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'variable:call','restoring the declaring level must make its function argument editable again');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'레벨 변수 · 보너스'}).locator('select').inputValue(),'level:onlyLevelA');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,toggleButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),action=hud?.nodes.find(item=>item.id===toggleButtonID)?.onClick?.actions?.[0],value=action?.arguments?.[0]?.value;
+      return hud?.levels?.length===1&&hud.levels[0]==='a'&&value?.kind==='variable'&&value.variable==='level:onlyLevelA';
     },{hudID,toggleButtonID},{timeout:15000});
     await page.evaluate(async({hudID,toggleButtonID})=>{
       const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
