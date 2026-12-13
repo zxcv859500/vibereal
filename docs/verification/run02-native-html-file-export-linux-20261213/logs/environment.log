@@ -1,0 +1,4 @@
+go version go1.26.11 linux/amd64
+Linux 6.18.64 x86_64
+Base commit ad51b96552a14793cdcb07353d0a28b25572563c
+Branch feature/run02-native-html-file-export-20261213

@@ -227,7 +227,9 @@ func TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission(t *testing.T) {
 				if err := d.handle(desktopInput{Type: "export", Path: pagePath}); err != nil {
 					t.Fatal("desktop rejected supported format13 HTML export", err)
 				}
-				if page, err := os.ReadFile(pagePath); err != nil || !bytes.Contains(page, []byte(`"version":13`)) {
+				page, err := os.ReadFile(pagePath)
+				want, wantErr := d.app.exportGame(d.project)
+				if err != nil || wantErr != nil || !bytes.Equal(page, []byte(want)) || !bytes.Contains(page, []byte(`"version":13`)) {
 					t.Fatal("desktop did not write format13 core HTML", err)
 				}
 			} else {
@@ -235,7 +237,9 @@ func TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission(t *testing.T) {
 				if err := d.handle(desktopInput{Type: "export", Path: file}); err != nil {
 					t.Fatal("desktop rejected standalone HTML Game UI export", err)
 				}
-				if page, err := os.ReadFile(file); err != nil || !bytes.Contains(page, []byte(`"screens"`)) {
+				page, err := os.ReadFile(file)
+				want, wantErr := d.app.exportGame(d.project)
+				if err != nil || wantErr != nil || !bytes.Equal(page, []byte(want)) || !bytes.Contains(page, []byte(`"screens"`)) {
 					t.Fatal("desktop did not write the standalone HTML Game UI", err)
 				}
 			}
