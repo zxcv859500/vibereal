@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 release HTML project and scene source graphs before embedded runtime asset streaming",
-  "capturedAt": "2026-12-13T20:20:49Z",
+  "capturedAt": "2026-12-13T20:24:54Z",
   "baseCommit": "59b1cd5c58a931d6126ff826415b5c5123133bbc",
   "implementationCommit": "de77dc838bd1c0254727356977ce4e735bd92050",
   "branch": "feature/run02-release-project-before-html-assets-20261213",
@@ -69,7 +69,7 @@
     "Aggregate concurrent process memory, provider credentials/service acceptance, and macOS/Windows GUI, GPU, device, package, and signing acceptance were not tested on Cloud Linux.",
     "Local Linux results are evidence for this source only, not GitHub status checks. No Actions run was started or retried."
   ],
-  "reviewStatus": "code R1 found no actionable issues; evidence R1 P2 fixture coverage and P3 timestamp findings are fixed on the follow-up head; R2 reviews pending",
+  "reviewStatus": "code R2 found no actionable issues; evidence R2 confirmed the R1 P2/P3 fixes and found one P3 stale current-state snapshot, which is corrected in this update; R3 reviews pending",
   "reviewRounds": [
     {
       "round": "code R1",
@@ -83,11 +83,25 @@
       "finding": "P2: the format 13 source-release fixture lacked Game UI and dynamic runtimeLevels data; P3: the Cloud Handoff timestamp preceded PR creation while saying review was underway.",
       "resolution": "Add a non-empty UI and dynamic actor project function to the blocked-open fixture and verify both payloads survive; state explicitly that the 20:06Z entry predates PR #269 creation.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679592177"
+    },
+    {
+      "round": "code R2",
+      "head": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
+      "finding": "No actionable findings after the test fixture update.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679701096"
+    },
+    {
+      "round": "evidence R2",
+      "head": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
+      "finding": "R1 P2/P3 resolved. P3: currentState incorrectly said R1 findings were still being fixed while the new head had those fixes.",
+      "resolution": "Record the current review head and workflow snapshot separately from the initial pre-fix snapshot, and update currentState.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679731280"
     }
   ],
   "pullRequest": {
     "number": 269,
     "url": "https://github.com/zxcv859500/vibereal/pull/269",
+    "currentReviewHeadSha": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
     "initialReviewHeadSha": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
     "createdAt": "2026-12-13T20:09:38Z",
     "initialWorkflowSnapshot": {
@@ -102,7 +116,19 @@
     "initialSubmittedReviews": 0,
     "initialInlineReviewThreads": 0,
     "initialConversationComments": 0,
-    "currentState": "open; R1 comments recorded; R1 findings being fixed"
+    "latestWorkflowSnapshot": {
+      "runNumber": 324,
+      "runId": 49159053271,
+      "headSha": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "actionsManuallyStartedOrRetried": false
+    },
+    "currentConversationComments": 4,
+    "currentSubmittedReviews": 0,
+    "currentInlineReviewThreads": 0,
+    "currentState": "open; R1 P2/P3 fixes are on head c3d9a217; R2 code/evidence comments are recorded; this update corrects the stale current-state wording"
   },
   "logSha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
