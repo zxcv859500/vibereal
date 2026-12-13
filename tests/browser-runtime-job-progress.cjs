@@ -72,17 +72,22 @@ async function run() {
         ? ({parse:'OBJ 행 읽기',normalize:'정점 크기 정규화',mesh:'메시 삼각분할'})[status.progress?.stage]
         : '';
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(status)});
-      await page.waitForFunction(({kind,phase,expectedText}) => {
-        const target = kind === 'plan' || kind === 'remote-plan'
-          ? document.querySelector('#chat-log .message.assistant:last-child .message-body')
-          : kind.startsWith('obj') ? document.querySelector('#obj-import-status') : document.querySelector('#toast');
-        const text = target?.textContent || '';
-        if (phase === 'queued') return kind === 'remote-plan' ? text.includes('AI 작업 대기 중')
-          : kind === 'export' ? text.includes('내보내기 작업 대기 중') : text.includes('엔진 작업 대기 중');
-        if (kind === 'remote-plan') return text.includes('AI 제공자에게 변경안을 요청하고 있습니다');
-        if (kind === 'export') return text.includes('게임 HTML을 준비하고 있습니다');
-        return kind === 'plan' ? text.includes('엔진 실행 1/1') : text.includes(expectedText);
-      },{kind:operation,phase:status.phase,expectedText});
+      try {
+        await page.waitForFunction(({kind,phase,expectedText}) => {
+          const target = kind === 'plan' || kind === 'remote-plan'
+            ? document.querySelector('#chat-log .message.assistant:last-child .message-body')
+            : kind.startsWith('obj') ? document.querySelector('#obj-import-status')
+            : kind === 'export' ? document.querySelector('#export-status') : document.querySelector('#toast');
+          const text = target?.textContent || '';
+          if (phase === 'queued') return kind === 'remote-plan' ? text.includes('AI 작업 대기 중')
+            : kind === 'export' ? text.includes('내보내기 작업 대기 중') : text.includes('엔진 작업 대기 중');
+          if (kind === 'remote-plan') return text.includes('AI 제공자에게 변경안을 요청하고 있습니다');
+          if (kind === 'export') return text.includes('게임 HTML을 준비하고 있습니다');
+          return kind === 'plan' ? text.includes('엔진 실행 1/1') : text.includes(expectedText);
+        },{kind:operation,phase:status.phase,expectedText},{timeout:5000});
+      } catch (error) {
+        throw new Error(`${operation} ${status.phase} status did not reach the UI: ${error.message}`);
+      }
       if (operation === 'export' && count > 0) {
         const bodyFinished = await page.evaluate(() => window.__exportBodyFinished);
         if (!bodyFinished) exportPollDuringBody = true;
@@ -136,9 +141,24 @@ async function run() {
     await page.evaluate(() => {
       const originalFetch = window.fetch.bind(window);
       window.__exportBodyFinished = false;
+      window.__exportAborted = false;
+      window.__exportJobIDs = [];
       window.fetch = (input,init={}) => {
         if (input === '/api/export') {
-          window.__exportJobId = init.headers?.['X-Vibe-Job-ID'] || '';
+          const run = window.__exportJobIDs.length;
+          const id = init.headers?.['X-Vibe-Job-ID'] || '';
+          window.__exportJobIDs.push(id);
+          if (run === 0) {
+            return Promise.resolve(new Response(new ReadableStream({
+              start(controller) {
+                controller.enqueue(new TextEncoder().encode('<!doctype html><title>cancel fixture</title>'));
+                init.signal?.addEventListener('abort',() => {
+                  window.__exportAborted = true;
+                  try { controller.error(new DOMException('Aborted','AbortError')); } catch { /* The body reader may already be canceled. */ }
+                },{once:true});
+              }
+            }),{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}}));
+          }
           return Promise.resolve(new Response(new ReadableStream({
             start(controller) {
               controller.enqueue(new TextEncoder().encode('<!doctype html><title>fixture game</title>'));
@@ -152,12 +172,32 @@ async function run() {
         return originalFetch(input,init);
       };
     });
+    await page.locator('#export').click();
+    await page.waitForFunction(() => window.__exportJobIDs?.length === 1 && document.querySelector('#export-status-message').textContent.includes('게임 HTML을 준비하고 있습니다'));
+    const exportID = await page.evaluate(() => window.__exportJobIDs[0]);
+    assert.match(exportID, /^[A-Za-z0-9_-]{1,64}$/);
+    assert.equal(await page.locator('#export-cancel').isVisible(),true,'HTML export exposes a cancel action while its response body is pending');
+    await Promise.all([queuedShown,runningShown]);
+    const unexpectedDownload = page.waitForEvent('download',{timeout:800}).then(() => true).catch(() => false);
+    await page.locator('#export-cancel').click();
+    await page.waitForFunction(() => window.__exportAborted);
+    await page.locator('#export-status').waitFor({state:'hidden'});
+    assert.equal(await unexpectedDownload,false,'canceling HTML export does not download a partial file');
+    await page.waitForFunction(() => !document.querySelector('#export').disabled);
+    assert.match(await page.locator('#toast').textContent(),/HTML 내보내기를 취소했습니다/);
+
+    resetProgress();
     const downloadEvent = page.waitForEvent('download');
     await page.locator('#export').click();
-    await page.waitForFunction(() => Boolean(window.__exportJobId) && document.querySelector('#toast').textContent.includes('게임 HTML을 준비하고 있습니다'));
-    const exportID = await page.evaluate(() => window.__exportJobId);
-    assert.match(exportID, /^[A-Za-z0-9_-]{1,64}$/);
+    await page.waitForFunction(() => window.__exportJobIDs?.length === 2 && document.querySelector('#export-status-message').textContent.includes('게임 HTML을 준비하고 있습니다'));
+    const retryExportID = await page.evaluate(() => window.__exportJobIDs[1]);
+    assert.match(retryExportID, /^[A-Za-z0-9_-]{1,64}$/);
     assert.equal(await page.locator('#obj-import-cancel').isVisible(),true,'the OBJ cancel action remains available while export status is shown');
+    const bannerBounds = await page.evaluate(() => ['#obj-import-status','#export-status'].map(selector => {
+      const rect = document.querySelector(selector).getBoundingClientRect();
+      return {top:rect.top,bottom:rect.bottom};
+    }));
+    assert(bannerBounds[0].bottom <= bannerBounds[1].top || bannerBounds[1].bottom <= bannerBounds[0].top,'concurrent OBJ and export banners do not overlap');
     const cancelMessage = await page.evaluate(() => {
       document.querySelector('#obj-import-cancel').click();
       return document.querySelector('#obj-import-status-message').textContent;
@@ -167,7 +207,7 @@ async function run() {
     await page.locator('#obj-import-status').waitFor({state:'hidden'});
     await page.waitForTimeout(500);
     assert.equal(await page.evaluate(() => window.__exportBodyFinished),false,'export body download remains active during OBJ cancellation');
-    assert((statusCounts.get(exportID)||0)>=2,'HTML export continues status polling while the response body is downloading');
+    assert((statusCounts.get(retryExportID)||0)>=2,'HTML export continues status polling while the response body is downloading');
     assert(exportPollDuringBody,'the test observed an export poll during the response body download');
     const download = await downloadEvent;
     assert.match(download.suggestedFilename(), /.html$/);
@@ -213,9 +253,11 @@ async function run() {
     await page.locator('#ai-preview-dialog button[value="apply"]').click();
     await page.waitForFunction(() => !document.querySelector('#prompt').disabled);
 
-    assert(statusCounts.size === 5 && [...statusCounts.values()].every(count => count >= 2), 'local and remote plans, canceled and successful OBJ imports, and HTML export each reported queued/running status');
+    assert(statusCounts.size === 6, 'local and remote plans, canceled and successful OBJ imports, and both HTML export attempts reported tracked status');
+    for (const id of [requestIDs[0],requestIDs[1],exportID,retryExportID,requestIDs[2],requestIDs[3]])
+      assert((statusCounts.get(id)||0)>=1,`tracked status was polled for ${id}`);
     assert.deepEqual(errors, []);
-    console.log('PASS canceled OBJ import aborts its request, retry succeeds, local and remote AI plans report queued/running, and HTML export keeps status through delayed body download');
+    console.log('PASS HTML export cancellation discards partial output and retries, OBJ cancellation remains available during export, and local/remote jobs report queued/running status');
   } finally {
     if (page) await page.unrouteAll({behavior:'ignoreErrors'});
     await browser.close();

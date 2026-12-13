@@ -76,7 +76,7 @@
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
-  let pending = false, playtestMode = false, planController = null, objImportCancel = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
+  let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;
   let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
   let gameUIEditor = null;
@@ -167,7 +167,7 @@
         // as its POST finishes. The POST response remains authoritative.
       } finally {
         polling = false;
-        if (!stopped) timer = setTimeout(poll, 300);
+        if (!stopped && !signal?.aborted) timer = setTimeout(poll, 300);
       }
     };
     const operation = fetch(endpoint, {
@@ -228,6 +228,18 @@
     $("obj-import-cancel").hidden = !objImportCancel;
     $("obj-import-status").hidden = !text;
     document.body.classList.toggle("obj-import-active",Boolean(text));
+  }
+  function exportStatusNotice(text, onCancel = null) {
+    $("export-status-message").textContent = text;
+    $("export-cancel").hidden = typeof onCancel !== "function";
+    $("export-cancel").disabled = typeof onCancel !== "function";
+    $("export-status").hidden = !text;
+    document.body.classList.toggle("export-active",Boolean(text));
+  }
+  function cancelExport() {
+    if (!exportController || exportController.signal.aborted) return;
+    exportStatusNotice("HTML 내보내기를 취소하는 중…");
+    exportController.abort();
   }
   function showSave(text, error = false) {
     $("save-state").lastElementChild.textContent = text;
@@ -325,20 +337,29 @@
     } catch (error) { notice(error.message); }
   }
   async function exportGame() {
+    if (exportController) return;
     const button = $("export");
+    const controller = new AbortController();
+    exportController = controller;
     button.disabled = true;
+    exportStatusNotice("HTML 내보내기를 준비하고 있습니다…",cancelExport);
     try {
-      const blob = await trackedJobRequest("/api/export", currentProjectDocument(), undefined, status => {
+      const blob = await trackedJobRequest("/api/export", currentProjectDocument(), controller.signal, status => {
         if (!status) {
-          jobStatusNotice("");
+          exportStatusNotice("");
           return;
         }
-        jobStatusNotice(queuedWorkStatusText(status,"내보내기 작업 대기 중","게임 HTML을 준비하고 있습니다…","내보내기"));
+        exportStatusNotice(queuedWorkStatusText(status,"내보내기 작업 대기 중","게임 HTML을 준비하고 있습니다…","내보내기"),cancelExport);
       }, "게임 내보내기에 실패했습니다.", response => response.blob());
       download(blob, fileName() + ".html");
       notice("내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.");
-    } catch (error) { notice(error.message); }
-    finally { button.disabled = false; }
+    } catch (error) {
+      notice(controller.signal.aborted ? "HTML 내보내기를 취소했습니다." : error.message);
+    } finally {
+      if (exportController === controller) exportController = null;
+      exportStatusNotice("");
+      button.disabled = false;
+    }
   }
   function snapshot(projectGameData = null, projectUIState = null) {
     return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData, projectUIState};
@@ -2237,6 +2258,7 @@
     $("test-connection").addEventListener("click",testConnection);
     $("test-capabilities").addEventListener("click",testStructuredOutput);
     $("export").addEventListener("click",exportGame);
+    $("export-cancel").addEventListener("click",cancelExport);
     $("help-button").addEventListener("click",() => $("help-dialog").showModal());
     $("prompt-help").addEventListener("click",() => {
       const dialog = $("help-dialog"), section = $("help-game-ui-ai");
