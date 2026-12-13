@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio HTML export cancellation and partial-download discard",
+  "date": "2026-12-13",
+  "capturedAt": "2026-12-13T16:46:01Z",
+  "baseCommit": "7feadc7ab71cee4b63c3875c0f87e11598c380f1",
+  "branch": "feature/run02-export-cancel-20261213",
+  "scope": {
+    "userFlow": [
+      "The Browser Studio export status banner offers a cancel button while the tracked /api/export request is waiting or returning its HTML body.",
+      "Cancel aborts the request, stops status polling, and prevents download() from receiving or saving a partial HTML file; the user can retry.",
+      "The HTML export banner remains separate from OBJ import status, and concurrent banners are stacked without covering either cancel action."
+    ],
+    "requestCancellation": "The existing tracked job ID and HTTP request context are reused; no public cancel endpoint or engine IPC protocol is added.",
+    "serverBoundary": "Queued export requests observe request-context cancellation and release their queue ticket. If synchronous HTML generation has already started, its CPU work may continue until exportGame returns; the canceled response is then not delivered to the browser.",
+    "resultHandling": "An aborted export is reported as canceled, does not produce a download, and leaves the export button enabled for retry."
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^TestExportRoute' -count=1",
+      "result": "PASS",
+      "log": "logs/go-export-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^TestExportRoute' -count=1",
+      "result": "PASS",
+      "log": "logs/go-export-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS; no diagnostics",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "npm test",
+      "result": "PASS; 803 tests, 0 failures, 0 skipped.",
+      "log": "logs/node-tests.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-export-cancel-verification-final-20261213/instance.json VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser:runtime-jobs",
+      "result": "PASS; canceled HTML export discarded the partial response and retry completed a download; active OBJ cancellation stayed available; simultaneous status banners did not overlap.",
+      "log": "logs/browser-runtime-jobs.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-runtime-job-progress.cjs && git diff --check",
+      "result": "PASS",
+      "log": "logs/syntax-diff.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-export-cancel-verification-final-20261213/instance.json VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser:runtime-jobs",
+      "result": "PASS on an independent repeat; same cancellation, partial-output discard, retry and overlapping-banner scenario.",
+      "log": "logs/browser-runtime-jobs-repeat.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "chromium": "156.0.8078.79",
+    "playwright": "1.65.2"
+  },
+  "sourceFiles": [
+    "tests/browser-runtime-job-progress.cjs",
+    "web/editor.css",
+    "web/editor.js",
+    "web/index.html",
+    "web/manual.html",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha256",
+  "sourceSha256ManifestDigest": "b239c62957351060a883ad524ef8256b5624749634bca2bca3069efe680eff1d",
+  "logSha256": {
+    "logs/browser-runtime-jobs-development-failures.log": "627e741c287cae36c57a77dd75f73de27ec35387b3a63163e9aa2cef43fd052e",
+    "logs/browser-runtime-jobs-repeat.log": "5d20affcf7b25d4dc0ce804732ed657b5619f9ab558474c0fafbe42bd557546f",
+    "logs/browser-runtime-jobs.log": "5d20affcf7b25d4dc0ce804732ed657b5619f9ab558474c0fafbe42bd557546f",
+    "logs/environment.log": "3f8906ecbcb966841d9567abc5e787deb989bf9dd33f39b8a245e44bd529814d",
+    "logs/go-export-normal.log": "958f817f6e0bea4cd751f652485e46dc01c64873fbb84d92069e517c4d9e521d",
+    "logs/go-export-race.log": "95efdf65e56dd3a9c9804a01e78356971d92c984ff762af85d47be0cf1eb3661",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-tests.log": "2fb6e99729543a2f98d7e460d30d39d7e1386559fdab4373f58769a4bfa809c2",
+    "logs/source.sha256": "b239c62957351060a883ad524ef8256b5624749634bca2bca3069efe680eff1d",
+    "logs/studio-server.log": "9cbcafd804e275d09b5a0c7930d36d6e726e1e6e2e23991ce73c276d91bd3eba",
+    "logs/syntax-diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "limitations": [
+    "Browser test intercepts the export response to deterministically exercise fetch/body abort and retry; it does not claim to interrupt synchronous server-side HTML generation already in progress.",
+    "Queued route cancellation and queue cleanup are covered by the existing TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation test in normal and race modes.",
+    "macOS/Windows GUI, GPU/device/package/signing and provider credentials/service acceptance were not run on Cloud Linux.",
+    "Local results are quota-free evidence and were not published as GitHub status checks; no Actions run was manually started or retried."
+  ],
+  "github": {
+    "pullRequest": null,
+    "actionsManuallyStartedOrRetried": false,
+    "localResultsPublishedAsStatusChecks": false
+  },
+  "verificationNotes": [
+    "During implementation, an initial browser run used a stale embedded Studio binary; the subsequent rebuilt run exposed a request-ID index error in the test fixture, which was corrected. After a later status-poll change, one browser harness status wait timed out; no product code changed after that timeout, and two later independent runs passed. Development failures and outcomes are retained in logs/browser-runtime-jobs-development-failures.log."
+  ]
+}
