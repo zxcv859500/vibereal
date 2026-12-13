@@ -55,7 +55,7 @@
     "docs/ROADMAP.ko.md",
     "docs/CLOUD-HANDOFF.ko.md"
   ],
-  "sourceSha256Manifest": "logs/source.sha",
+  "sourceSha256Manifest": "logs/reviewed-head-source.sha",
   "sourceSha256ManifestDigest": "f89323bfeb0502fd41601694595e556218a9e479d5a6ed464c0ff2757632a3f4",
   "limitations": [
     "This does not shorten the lifetime of the parsed GameProject or the RawMessage values stored in the assembled map while the outer caller is still active.",
@@ -75,16 +75,57 @@
     "logs/go-html-normal.log": "05d292d715a95db773c5bea1efdebc9f7d27b1da1d819d077febf87b1eb83629",
     "logs/go-html-race.log": "b3624ab094a0340e659dd7972894e0a03aa8b1be66d68618c4f3af328afb7d7b",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/source.sha": "f89323bfeb0502fd41601694595e556218a9e479d5a6ed464c0ff2757632a3f4"
+    "logs/reviewed-head-source.sha": "f89323bfeb0502fd41601694595e556218a9e479d5a6ed464c0ff2757632a3f4",
+    "logs/source.sha": "185e8979a3ed79ca66b9846d207b1b4e1b9b37c1246c1d189469bab8813d9fff"
   },
-  "reviewStatus": "awaiting R2 review after evidence wording correction",
+  "reviewStatus": "merged at independently reviewed head; evidence R1 P3 wording finding resolved in R2",
   "reviewRounds": [
+    {
+      "round": "code R1",
+      "head": "659de957089df5b5dc08b3f1b9ca64638b8ffef7",
+      "finding": "No actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/268#issuecomment-7679079273"
+    },
     {
       "round": "evidence R1",
       "head": "659de957089df5b5dc08b3f1b9ca64638b8ffef7",
-      "finding": "P3 clarity: projectJSONMarshalPasses could be read as counting p.marshalProjectCore and optional fragments.",
-      "resolution": "Rename to assembledRuntimePayloadMarshalPasses and explicitly exclude core/optional fragment serialization.",
+      "finding": "P3 clarity: projectJSONMarshalPasses could imply all project serialization passes.",
+      "resolution": "Renamed to assembledRuntimePayloadMarshalPasses and explicitly excluded p.marshalProjectCore and optional metadata fragment serialization.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/268#issuecomment-7679117108"
+    },
+    {
+      "round": "code R2",
+      "head": "584df7b0975c2a39a2a7f520aa682f2d99fdecdd",
+      "finding": "No actionable findings; code unchanged from R1.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/268#issuecomment-7679142259"
+    },
+    {
+      "round": "evidence R2",
+      "head": "584df7b0975c2a39a2a7f520aa682f2d99fdecdd",
+      "finding": "R1 clarity finding resolved; no further actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/268#issuecomment-7679146328"
     }
-  ]
+  ],
+  "postMergeSourceSha256Manifest": "logs/source.sha",
+  "postMergeSourceSha256ManifestDigest": "185e8979a3ed79ca66b9846d207b1b4e1b9b37c1246c1d189469bab8813d9fff",
+  "pullRequest": {
+    "number": 268,
+    "url": "https://github.com/zxcv859500/vibereal/pull/268",
+    "mergedAt": "2026-12-13T19:47:05Z",
+    "reviewedHeadSha": "584df7b0975c2a39a2a7f520aa682f2d99fdecdd",
+    "squashMergeSha": "8e505080f50d02aea9596091335b1c6e44898a69",
+    "mergeTimeWorkflowSnapshot": {
+      "runNumber": 322,
+      "runId": 49155269194,
+      "headSha": "584df7b0975c2a39a2a7f520aa682f2d99fdecdd",
+      "status": "in_progress",
+      "conclusion": null,
+      "observedAt": "2026-12-13T19:47:05Z",
+      "combinedStatusContexts": 0,
+      "actionsManuallyStartedOrRetried": false
+    },
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "localAndRemoteFeatureBranchDeleted": true
+  }
 }
