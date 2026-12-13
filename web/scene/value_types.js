@@ -146,7 +146,47 @@
     return equal(a,b);
   }
 
-  const api=Object.freeze({descriptor,validate,validateInitial,remapActors,equals,sameType,limits:Object.freeze({maxDepth:MAX_DEPTH,maxNodes:MAX_NODES,maxFields:MAX_FIELDS,maxElements:MAX_ELEMENTS,maxKeyLength:MAX_KEY_LENGTH,maxValueBytes:MAX_VALUE_BYTES})});
+  function compositeExpressionSchema(value,variables){
+    let nodes=0;
+    function lookup(key){
+      if(variables instanceof Map)return variables.get(key);
+      return Array.isArray(variables)?variables.find(item=>item?.id===key):null;
+    }
+    function walk(node,depth){
+      nodes++;if(depth>8||nodes>64)return null;
+      if(typeof node==='boolean')return {type:'boolean',constant:node};
+      if(typeof node==='number')return Number.isFinite(node)&&node>=-1e6&&node<=1e6?{type:'number',constant:node}:null;
+      if(typeof node==='string')return [...node].length<=160?{type:'string',constant:node}:null;
+      if(!node||typeof node!=='object'||Array.isArray(node)||![Object.prototype,null].includes(Object.getPrototypeOf(node)))return null;
+      const names=Object.keys(node);
+      if(node.kind==='literal'&&names.length===2&&names.includes('kind')&&names.includes('value')){
+        if(node.value===null||!['boolean','number','string'].includes(typeof node.value))return null;
+        return walk(node.value,depth);
+      }
+      if(node.kind==='variable'&&names.length===2&&names.includes('kind')&&names.includes('variable')&&typeof node.variable==='string'){
+        const variable=lookup(node.variable);if(!variable)return null;
+        if(['boolean','number','string'].includes(variable.type)&&variable.typeSchema===undefined)return {type:variable.type};
+        try{
+          const root=descriptor(variable.typeSchema);
+          return root.kind===variable.type?{type:variable.type,schema:variable.typeSchema}:null;
+        }catch{return null;}
+      }
+      if(node.kind!=='operation'||names.length!==3||!names.includes('kind')||!names.includes('op')||!names.includes('args')||node.op!=='get'||!Array.isArray(node.args)||node.args.length!==2)return null;
+      const collection=walk(node.args[0],depth+1),key=walk(node.args[1],depth);
+      if(!collection?.schema||!['array','map'].includes(collection.type))return null;
+      const root=descriptor(collection.schema),expected=root.kind==='array'?'number':'string';
+      if(key?.type!==expected)return null;
+      if(expected==='number'&&Object.hasOwn(key,'constant')&&(!Number.isSafeInteger(key.constant)||key.constant<0))return null;
+      if(expected==='string'&&Object.hasOwn(key,'constant')&&(!key.constant.trim()||[...key.constant].length>MAX_KEY_LENGTH))return null;
+      const child=root.kind==='array'?root.items:root.values;
+      if(!child||!['array','map','record'].includes(child.kind))return null;
+      return {type:child.kind,schema:{version:SCHEMA_VERSION,root:child}};
+    }
+    const result=walk(value,1);
+    return result?.schema??null;
+  }
+
+  const api=Object.freeze({descriptor,validate,validateInitial,remapActors,equals,sameType,compositeExpressionSchema,limits:Object.freeze({maxDepth:MAX_DEPTH,maxNodes:MAX_NODES,maxFields:MAX_FIELDS,maxElements:MAX_ELEMENTS,maxKeyLength:MAX_KEY_LENGTH,maxValueBytes:MAX_VALUE_BYTES})});
   globalThis.VibeValueTypes=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();

@@ -1,0 +1,9 @@
+PASS: go version — go version go1.26.11 linux/amd64
+PASS: node version — v24.22.3
+PASS: chromium version — Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+PASS: node --check web/scene/value_types.js
+PASS: node --check tests/value-types.test.cjs
+PASS: node --check tests/game-ui-execution-context.test.cjs
+PASS: evidence JSON parses
+PASS: git diff --check
+PASS: source hashes and evidence hashes match summary.json (15 sources, 6 evidence files)

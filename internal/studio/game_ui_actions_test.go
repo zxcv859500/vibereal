@@ -330,6 +330,8 @@ func TestGameUIProjectFunctionArgumentsSupportCompositeVariablesAndLiterals(t *t
 	arraySchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "array", Items: &stringType}}
 	mapSchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "map", Values: &numberType}}
 	recordSchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "record", Fields: []LogicValueField{{Name: "score", Type: numberType}}}}
+	profilesSchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "map", Values: &LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "record", Fields: recordSchema.Root.Fields}}}}
+	wrongProfilesSchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "map", Values: &LogicValueType{Kind: "record", Fields: []LogicValueField{{Name: "score", Type: stringType}}}}}
 	p := uiActionProject(t)
 	p.UI.Screens[0].Levels = []string{"a", "b"}
 	p.ProjectFunctions = []LogicFunction{{
@@ -349,6 +351,9 @@ func TestGameUIProjectFunctionArgumentsSupportCompositeVariablesAndLiterals(t *t
 			LogicVariable{ID: "scores", Name: "Scores", Scope: "game", Type: "map", TypeSchema: &mapSchema, Initial: json.RawMessage(`{}`)},
 			LogicVariable{ID: "profile", Name: "Profile", Scope: "game", Type: "record", TypeSchema: &recordSchema, Initial: json.RawMessage(`{"score":1}`)},
 			LogicVariable{ID: "profile", Name: "Profile", Scope: "level", Type: "record", TypeSchema: &recordSchema, Initial: json.RawMessage(`{"score":1}`)},
+			LogicVariable{ID: "profiles", Name: "Profiles", Scope: "game", Type: "map", TypeSchema: &profilesSchema, Initial: json.RawMessage(`{"active":[{"score":2}]}`)},
+			LogicVariable{ID: "profiles", Name: "Entity profiles", Scope: "entity", Owner: "marker", Type: "map", TypeSchema: &profilesSchema, Initial: json.RawMessage(`{"active":[{"score":2}]}`)},
+			LogicVariable{ID: "wrongProfiles", Name: "Wrong profiles", Scope: "game", Type: "map", TypeSchema: &wrongProfilesSchema, Initial: json.RawMessage(`{"active":{"score":"two"}}`)},
 		)
 	}
 	call := LogicAction{Type: "call", Scope: "project", Function: "consumeComposites", Arguments: []LogicArgument{
@@ -366,6 +371,40 @@ func TestGameUIProjectFunctionArgumentsSupportCompositeVariablesAndLiterals(t *t
 	uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{call}}
 	if err := validateGameUI(p); err != nil {
 		t.Fatal("matching array, map, game record and explicit-level record variables should validate", err)
+	}
+
+	getResult := cloneProject()
+	getCall := call
+	getCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	getCall.Arguments[2].Value = json.RawMessage(`{"kind":"operation","op":"get","args":[{"kind":"operation","op":"get","args":[{"kind":"variable","variable":"game:profiles"},"active"]},0]}`)
+	uiActionButton(t, &getResult.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{getCall}}
+	if err := validateGameUI(getResult); err != nil {
+		t.Fatal("nested map/array get with the exact record descriptor should validate", err)
+	}
+	entityGetResult := cloneProject()
+	entityGetCall := call
+	entityGetCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	entityGetCall.Arguments[2].Value = json.RawMessage(`{"kind":"operation","op":"get","args":[{"kind":"operation","op":"get","args":[{"kind":"variable","variable":"entity:marker:profiles"},"active"]},0]}`)
+	uiActionButton(t, &entityGetResult.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{entityGetCall}}
+	if err := validateGameUI(entityGetResult); err != nil {
+		t.Fatal("nested get from an explicit-level entity variable should validate with its owner-qualified key", err)
+	}
+
+	wrongGet := cloneProject()
+	wrongGetCall := call
+	wrongGetCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	wrongGetCall.Arguments[2].Value = json.RawMessage(`{"kind":"operation","op":"get","args":[{"kind":"variable","variable":"game:wrongProfiles"},"active"]}`)
+	uiActionButton(t, &wrongGet.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{wrongGetCall}}
+	if err := validateGameUI(wrongGet); err == nil {
+		t.Fatal("composite get results with a mismatched child descriptor must be rejected")
+	}
+	primitiveGet := cloneProject()
+	primitiveGetCall := call
+	primitiveGetCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	primitiveGetCall.Arguments[2].Value = json.RawMessage(`{"kind":"operation","op":"get","args":[{"kind":"variable","variable":"game:scores"},"missing"]}`)
+	uiActionButton(t, &primitiveGet.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{primitiveGetCall}}
+	if err := validateGameUI(primitiveGet); err == nil {
+		t.Fatal("scalar get results must remain unavailable to composite UI parameters")
 	}
 
 	allLevels := cloneProject()

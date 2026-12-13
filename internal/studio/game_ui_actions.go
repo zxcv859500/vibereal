@@ -24,7 +24,7 @@ func validateGameUIOnClickShape(click GameUIOnClick) error {
 	return json.Unmarshal(raw, &checked)
 }
 
-func validateGameUICompositeArguments(action LogicAction, variables map[string]LogicVariable, levelFunctions, projectFunctions map[string]LogicFunction) error {
+func validateGameUICompositeArguments(action LogicAction, values expressionContext, levelFunctions, projectFunctions map[string]LogicFunction) error {
 	if action.Type != "call" && action.Type != "startTask" {
 		return nil
 	}
@@ -59,19 +59,39 @@ func validateGameUICompositeArguments(action LogicAction, variables map[string]L
 			continue // The shared action validator reports the missing argument.
 		}
 		props, err := objectFields(argument.Value)
-		if err != nil || len(props) != 2 || props["kind"] == nil {
-			return fmt.Errorf("복합 함수 인자 %s는 올바른 literal 또는 변수 참조여야 합니다.", parameter.ID)
+		if err != nil || props["kind"] == nil {
+			return fmt.Errorf("복합 함수 인자 %s는 올바른 literal·변수 또는 복합 get 결과여야 합니다.", parameter.ID)
 		}
 		var kind string
 		if json.Unmarshal(props["kind"], &kind) != nil {
 			return fmt.Errorf("복합 함수 인자 %s의 종류를 확인하세요.", parameter.ID)
 		}
 		if kind == "literal" {
+			if len(props) != 2 {
+				return fmt.Errorf("복합 함수 인자 %s literal에는 kind와 value만 지정하세요.", parameter.ID)
+			}
 			if props["value"] == nil {
 				return fmt.Errorf("복합 함수 인자 %s의 literal 값을 지정하세요.", parameter.ID)
 			}
 			if err := parameter.TypeSchema.ValidateValue(props["value"]); err != nil {
 				return fmt.Errorf("복합 함수 인자 %s: %w", parameter.ID, err)
+			}
+			continue
+		}
+		if kind == "operation" {
+			if len(props) != 3 {
+				return fmt.Errorf("복합 함수 인자 %s 연산 형식을 확인하세요.", parameter.ID)
+			}
+			var operation string
+			if json.Unmarshal(props["op"], &operation) != nil || operation != "get" {
+				return fmt.Errorf("복합 함수 인자 %s에는 복합 값을 반환하는 get 연산만 사용할 수 있습니다.", parameter.ID)
+			}
+			result, err := values.infer(argument.Value)
+			if err != nil {
+				return fmt.Errorf("복합 함수 인자 %s: %w", parameter.ID, err)
+			}
+			if result.Kind != parameter.Type || !reflect.DeepEqual(result.TypeSchema, parameter.TypeSchema) {
+				return fmt.Errorf("복합 함수 인자 %s의 get 결과 descriptor가 매개변수와 다릅니다.", parameter.ID)
 			}
 			continue
 		}
@@ -82,7 +102,7 @@ func validateGameUICompositeArguments(action LogicAction, variables map[string]L
 		if json.Unmarshal(props["variable"], &key) != nil {
 			return fmt.Errorf("복합 함수 인자 %s의 변수 참조를 확인하세요.", parameter.ID)
 		}
-		variable, exists := variables[key]
+		variable, exists := values.Variables[key]
 		if !exists || (variable.Scope != "game" && variable.Scope != "level") || variable.Type != parameter.Type || !reflect.DeepEqual(variable.TypeSchema, parameter.TypeSchema) {
 			return fmt.Errorf("복합 함수 인자 %s는 같은 descriptor의 적용 가능한 game 또는 level 변수여야 합니다.", parameter.ID)
 		}
@@ -164,7 +184,7 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen, game map[s
 			if len(screen.Levels) != 0 && !slices.Contains(screen.Levels, level.ID) {
 				continue
 			}
-			values := expressionContext{Version: 7, Variables: map[string]LogicVariable{}, Signals: map[string]string{}, Objects: map[string]Object{}, AudioAssets: projectAudioAssetIDs(project.Assets), Authoring: project.authoringContext()}
+			values := expressionContext{Version: 7, AllowCompositeGetResult: true, Variables: map[string]LogicVariable{}, Signals: map[string]string{}, Objects: map[string]Object{}, AudioAssets: projectAudioAssetIDs(project.Assets), Authoring: project.authoringContext()}
 			functions := map[string]LogicFunction{}
 			if level.Scene.Logic != nil {
 				for _, variable := range level.Scene.Logic.Variables {
@@ -194,7 +214,7 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen, game map[s
 			// budget has been validated. UI has no implicit event or local scope.
 			logic := &GameplayLogic{Rules: []LogicRule{{Actions: click.Actions}}}
 			if err := walkLogicActions(logic, func(action LogicAction) error {
-				if err := validateGameUICompositeArguments(action, values.Variables, functions, shared); err != nil {
+				if err := validateGameUICompositeArguments(action, values, functions, shared); err != nil {
 					return err
 				}
 				checkSignal := func(name string) error {

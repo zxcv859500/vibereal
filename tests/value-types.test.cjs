@@ -45,3 +45,43 @@ test('composite equality compares typed arrays, maps, and records by value',()=>
   assert.equal(types.equals(first,differentOrder,schema),false);
   assert.throws(()=>types.equals(first,{items:['key'],scores:{east:'2'}},schema));
 });
+
+test('composite get expressions infer exact nested array, map, and record descriptors',()=>{
+  const record={kind:'record',fields:[{name:'score',type:{kind:'number'}}]};
+  const row={kind:'array',items:{kind:'number'}};
+  const rows={version:1,root:{kind:'map',values:{kind:'array',items:record}}};
+  const variables=[
+    {id:'rows',type:'map',typeSchema:rows},
+    {id:'matrix',type:'array',typeSchema:{version:1,root:{kind:'array',items:row}}},
+    {id:'scalarRows',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}}},
+    {id:'key',type:'string'},
+    {id:'index',type:'number'},
+    {id:'wrongKey',type:'number'}
+  ];
+  const variable=id=>({kind:'variable',variable:id}),get=(source,key)=>({kind:'operation',op:'get',args:[source,key]});
+  const profile=get(get(variable('rows'),'current'),0),nestedRow=get(variable('matrix'),1);
+  assert.deepEqual(types.compositeExpressionSchema(profile,variables),{version:1,root:record});
+  assert.deepEqual(types.compositeExpressionSchema(nestedRow,variables),{version:1,root:row});
+  assert.deepEqual(types.compositeExpressionSchema(get(variable('rows'),variable('key')),variables),{version:1,root:{kind:'array',items:record}});
+  assert.deepEqual(types.compositeExpressionSchema(get(variable('matrix'),variable('index')),variables),{version:1,root:row});
+  assert.equal(types.compositeExpressionSchema(get(variable('scalarRows'),0),variables),null,'scalar get results must not be treated as composite expressions');
+  assert.equal(types.compositeExpressionSchema(get(variable('rows'),0),variables),null,'map get requires a string key');
+  assert.equal(types.compositeExpressionSchema(get(variable('rows'),variable('wrongKey')),variables),null,'map get key variables must be strings');
+  assert.equal(types.compositeExpressionSchema(get(variable('matrix'),-1),variables),null,'array get literals must be non-negative integers');
+  assert.equal(types.compositeExpressionSchema(get(variable('rows'),'   '),variables),null,'map get literals must be valid keys');
+  assert.equal(types.compositeExpressionSchema(get(variable('matrix'),{kind:'literal',value:{kind:'variable',variable:'index'}}),variables),null,'a literal key must contain a scalar value, not a nested expression');
+  assert.equal(types.compositeExpressionSchema({kind:'operation',op:'append',args:[variable('matrix'),variable('matrix')]},variables),null,'only get may yield a composite argument');
+
+  let deepSchemaRoot=record,deepExpression=variable('game:deep');
+  for(let index=0;index<6;index++){
+    deepSchemaRoot={kind:'map',values:deepSchemaRoot};
+    deepExpression=get(deepExpression,{kind:'literal',value:'key'});
+  }
+  const deepSchema={version:1,root:deepSchemaRoot};
+  const deepVariables=new Map([['game:deep',{id:'deep',type:'map',typeSchema:deepSchema}],['entity:door:rows',{id:'rows',owner:'door',scope:'entity',type:'map',typeSchema:rows}]]);
+  assert.deepEqual(types.compositeExpressionSchema(deepExpression,deepVariables),{version:1,root:record},'the maximum valid descriptor-depth literal-key get path must fit the editor limit');
+  let invalidDeepRoot=record;
+  for(let index=0;index<7;index++)invalidDeepRoot={kind:'map',values:invalidDeepRoot};
+  assert.throws(()=>types.descriptor({version:1,root:invalidDeepRoot}),/depth|노드/,'seven map gets ending in a record would place its required field descriptor beyond the depth limit');
+  assert.deepEqual(types.compositeExpressionSchema(get(get(variable('entity:door:rows'),'current'),0),deepVariables),{version:1,root:record},'entity variables use owner-qualified references');
+});
