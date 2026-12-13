@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 release HTML project and scene source graphs before embedded runtime asset streaming",
+  "capturedAt": "2026-12-13T20:24:54Z",
+  "baseCommit": "59b1cd5c58a931d6126ff826415b5c5123133bbc",
+  "implementationCommit": "de77dc838bd1c0254727356977ce4e735bd92050",
+  "branch": "feature/run02-release-project-before-html-assets-20261213",
+  "scope": {
+    "userFlow": [
+      "Browser Studio project HTML export serializes the compiled runtime project and Game UI to byte slices, then clears the working project, authored project, prefab views, runtime-level map, payload map, and UI clone before any embedded runtime asset is opened.",
+      "The legacy single-scene HTML export clears the decoded project and scene values after building the playback JSON; the shared encoder clears its source payload values after JSON encoding.",
+      "The string-returning Go wrappers preserve caller-owned project values; Browser Studio HTTP export keeps its existing temporary-file streaming, cancellation, output limit, and token replacement behavior."
+    ],
+    "memoryBoundary": "The source project/scene/UI references are explicitly cleared before the first embedded runtime asset is opened. This is a reference-lifetime guarantee in the tested control flow; it does not claim that the garbage collector has reclaimed those objects or that process RSS decreased. JSON output byte slices remain until their tokens are emitted, and native string-returning wrappers still retain the complete HTML result."
+  },
+  "limits": {
+    "projectSourceValueZeroBeforeRuntimeAssetOpen": true,
+    "legacySceneSourceValueZeroBeforeRuntimeAssetOpen": true,
+    "gameUIAndRuntimeMapReferencesClearedBeforeRuntimeAssetOpen": true,
+    "htmlWriterChunkBytes": 65536,
+    "browserHTTPOutputLimitBytes": 268435456,
+    "rssMeasurementPerformed": false
+  },
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^Test(ExportGameReleasesProjectBeforeOpeningRuntimeResource|GameHTMLReleasesSceneBeforeOpeningRuntimeResource|ExportRoute.*|HTMLExport.*|HTMLToken.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
+      "result": "PASS. Focused HTML export route, streaming, cancellation, token replacement, release HTML, legacy scene, and format 13 project tests passed.",
+      "log": "logs/normal.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^Test(ExportGameReleasesProjectBeforeOpeningRuntimeResource|GameHTMLReleasesSceneBeforeOpeningRuntimeResource|ExportRoute.*|HTMLExport.*|HTMLToken.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
+      "result": "PASS. The same focused HTML export and source-release cases passed with race detection.",
+      "log": "logs/race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS. No diagnostics.",
+      "log": "logs/vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "actionsStartedOrRetried": false
+  },
+  "sourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/export_jobs_test.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/reviewed-head-source.sha",
+  "sourceSha256ManifestDigest": "165b5d4969d37563a1fd74c44606f80170d39a8124c776174d294d2040becf9b",
+  "verificationNotes": [
+    "A blocking fs.FS pauses at game-ui/layout.js. The tests verify that the source GameProject or Scene equals its zero value and that an HTML prefix has been written before the resource open proceeds; the scene test then cancels and verifies context.Canceled.",
+    "The format 13 blocked-open fixture includes a non-empty Game UI and a dynamic actor project function; after unblocking it checks that both Game UI JSON and runtimeLevels are still present in the completed HTML. The legacy single-scene path is tested separately.",
+    "The route parity regression verifies that the value-taking export wrapper does not mutate its caller's project."
+  ],
+  "limitations": [
+    "No heap profile or RSS benchmark was run; clearing references does not prove immediate garbage collection or a particular RSS reduction.",
+    "The final project/UI JSON byte buffers remain live until emitted, and the full HTML result returned by native string APIs remains unbounded by this change.",
+    "Aggregate concurrent process memory, provider credentials/service acceptance, and macOS/Windows GUI, GPU, device, package, and signing acceptance were not tested on Cloud Linux.",
+    "Local Linux results are evidence for this source only, not GitHub status checks. No Actions run was started or retried."
+  ],
+  "reviewStatus": "code R2 found no actionable issues; evidence R2 confirmed the R1 P2/P3 fixes and found one P3 stale current-state snapshot, which is corrected in this update; R3 reviews pending",
+  "reviewRounds": [
+    {
+      "round": "code R1",
+      "head": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
+      "finding": "No actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679586910"
+    },
+    {
+      "round": "evidence R1",
+      "head": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
+      "finding": "P2: the format 13 source-release fixture lacked Game UI and dynamic runtimeLevels data; P3: the Cloud Handoff timestamp preceded PR creation while saying review was underway.",
+      "resolution": "Add a non-empty UI and dynamic actor project function to the blocked-open fixture and verify both payloads survive; state explicitly that the 20:06Z entry predates PR #269 creation.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679592177"
+    },
+    {
+      "round": "code R2",
+      "head": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
+      "finding": "No actionable findings after the test fixture update.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679701096"
+    },
+    {
+      "round": "evidence R2",
+      "head": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
+      "finding": "R1 P2/P3 resolved. P3: currentState incorrectly said R1 findings were still being fixed while the new head had those fixes.",
+      "resolution": "Record the current review head and workflow snapshot separately from the initial pre-fix snapshot, and update currentState.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679731280"
+    }
+  ],
+  "pullRequest": {
+    "number": 269,
+    "url": "https://github.com/zxcv859500/vibereal/pull/269",
+    "currentReviewHeadSha": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
+    "initialReviewHeadSha": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
+    "createdAt": "2026-12-13T20:09:38Z",
+    "initialWorkflowSnapshot": {
+      "runNumber": 323,
+      "runId": 49157778666,
+      "headSha": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "actionsManuallyStartedOrRetried": false
+    },
+    "initialSubmittedReviews": 0,
+    "initialInlineReviewThreads": 0,
+    "initialConversationComments": 0,
+    "latestWorkflowSnapshot": {
+      "runNumber": 324,
+      "runId": 49159053271,
+      "headSha": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "actionsManuallyStartedOrRetried": false
+    },
+    "currentConversationComments": 4,
+    "currentSubmittedReviews": 0,
+    "currentInlineReviewThreads": 0,
+    "currentState": "open; R1 P2/P3 fixes are on head c3d9a217; R2 code/evidence comments are recorded; this update corrects the stale current-state wording"
+  },
+  "logSha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "c7ebf66513894f2785ba6e1df7c1895c8b03aa16b52f00ff70f330808e20bb01",
+    "logs/normal.log": "1e7a1d0a997dcfb0380d4d825124870b75cd75145a89c5ca82307335cf45342a",
+    "logs/race.log": "4387de753481171c609e291e12652d5bd238fc1faaa51ed3a2e43664e13788f7",
+    "logs/reviewed-head-source.sha": "165b5d4969d37563a1fd74c44606f80170d39a8124c776174d294d2040becf9b",
+    "logs/source.sha": "165b5d4969d37563a1fd74c44606f80170d39a8124c776174d294d2040becf9b",
+    "logs/vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
