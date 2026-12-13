@@ -2,7 +2,14 @@
   "feature": "UI-02 Browser Studio project-function composite variable arguments",
   "goal": "Allow Browser Studio Game UI calls to pass a direct array, map, or record variable to a project-function parameter with the exact same descriptor.",
   "repository": "zxcv859500/vibereal",
-  "branch": "codex/ui02-browser-project-function-composite-variable-arguments-20261213",
+  "branch": {
+    "name": "codex/ui02-browser-project-function-composite-variable-arguments-20261213",
+    "deleted_local": true,
+    "deleted_remote": true,
+    "remaining_local_remote_branches": [
+      "main"
+    ]
+  },
   "base_sha": "be43b3be17af5e33b8402c8fd344fea3730f8d31",
   "implementation_commit": "78ce969d847c7513ff5cf2aa5ac668bf88728941",
   "scope": {
@@ -66,11 +73,15 @@
     "A repeated Browser Studio run against previously used test data returned HTTP 409 during fixture setup because the project revision had changed. Fresh app data r3 and r4 passed; the final recorded authoring log uses r4.",
     "These are local Cloud Linux results, not GitHub status checks. No GitHub Actions workflow was manually started, rerun, or cancelled.",
     "Code review R1 found that a level-local function with composite parameters could pass Go save validation but fail later in Browser/HTML validation. The Go UI boundary now rejects composite arguments to level-local functions, and TestGameUIRejectsCompositeArgumentsToLevelFunctions covers the save-time rejection; targeted Go, Node, Browser Studio, exported HTML, and vet checks passed again.",
-    "Code review R2 found that the first regression used explicit scope level, which the generic action validator rejects before the composite helper. The existing valid level-local form omits scope; the helper now resolves an omitted scope through level functions, and the regression omits Scope so it exercises the save-time boundary."
+    "Code review R2 found that the first regression used explicit scope level, which the generic action validator rejects before the composite helper. The existing valid level-local form omits scope; the helper now resolves an omitted scope through level functions, and the regression omits Scope so it exercises the save-time boundary.",
+    "PR #250 final reviewed head 0cdd1021e2822d834029f4c572b7ffd3f7d8d50a was squash merged as a6ca1f808980bfc7d62fca8eb80dd4bfd318a9dd at 2026-12-13T04:49:45Z after independent code and plan/evidence R3 found no actionable findings. The feature branch was deleted locally and remotely.",
+    "Exact-head GitHub run #284 completed/failure due to missing CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator linker symbols in unchanged tools/build_windows_desktop.py; native package/CPU acceptance failed and dependent Linux/Windows checks were skipped. The combined status endpoint had zero contexts. This external platform failure remains open; Cloud Linux results are separate and are not GitHub checks."
   ],
   "platform_limitations": [
     "macOS/Windows native action forms, native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
-    "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices."
+    "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices.",
+    "Exact PR #250 head run #284 failed at package-release because unchanged tools/build_windows_desktop.py did not link CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator; macOS native export/CPU acceptance and dependent Linux/Windows jobs were skipped. Repository maintainer action: fix the helper GUID link inputs and rerun macOS/Windows host and device acceptance.",
+    "PR #250 was merged after clean independent reviews and Cloud Linux feature verification; this merge does not complete macOS/Windows native GUI, GPU, input/device, or packaged-player acceptance."
   ],
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "f39a660edc464c85283d7f8e14aca8a0b440b30c41ae3a4a836c06d5ff43841d",
@@ -93,10 +104,18 @@
       "head_sha_at_creation": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
       "base": "main",
       "base_sha": "be43b3be17af5e33b8402c8fd344fea3730f8d31",
-      "merged": false,
-      "state_final": "open",
+      "merged": true,
+      "state_final": "closed",
       "mergeable_at_observation": true,
-      "current_reviewed_head_sha": null
+      "current_reviewed_head_sha": "0cdd1021e2822d834029f4c572b7ffd3f7d8d50a",
+      "final_reviewed_head_sha": "0cdd1021e2822d834029f4c572b7ffd3f7d8d50a",
+      "merge_commit_sha": "a6ca1f808980bfc7d62fca8eb80dd4bfd318a9dd",
+      "merged_at": "2026-12-13T04:49:45Z",
+      "merge_method": "squash",
+      "local_and_remote_feature_branch_deleted": true,
+      "remaining_local_remote_branches": [
+        "main"
+      ]
     },
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false,
@@ -113,12 +132,62 @@
         ],
         "latest_status": "completed",
         "latest_conclusion": "success"
+      },
+      {
+        "id": 49067440591,
+        "run_number": 283,
+        "name": "Cloud native QA",
+        "head_sha": "cbf9160c7c94032afc53c4833456322ed45fb18a",
+        "status": "completed",
+        "conclusion": "failure",
+        "completed_at": "2026-12-13T04:42:02Z",
+        "note": "Prior head; package-release failed and dependent native/Linux/Windows acceptance was skipped."
+      },
+      {
+        "id": 49067943609,
+        "run_number": 284,
+        "name": "Cloud native QA",
+        "head_sha": "0cdd1021e2822d834029f4c572b7ffd3f7d8d50a",
+        "status": "completed",
+        "conclusion": "failure",
+        "observed_at": "2026-12-13T04:49:45Z",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "status": "completed",
+            "conclusion": "failure",
+            "failed_step": "Build genuine helpers, templates and editors in an isolated copy"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "status": "completed",
+            "conclusion": "skipped"
+          }
+        ],
+        "failure_detail": "tools/build_windows_desktop.py failed to link undefined CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator in package/logs/15-helpers-windows.log.",
+        "artifact": {
+          "name": "native-macos-evidence-0cdd1021e2822d834029f4c572b7ffd3f7d8d50a",
+          "id": 16657360749,
+          "sha256": "7e6491369d1af510ef12df244f42dbe1900bfe39a6b3a28385ea008103356a02"
+        },
+        "platform_acceptance": "macOS native exports/CPU acceptance and dependent Linux/Windows checks skipped; this Windows helper link input was outside the PR diff."
       }
     ],
     "combined_status": {
       "state": "pending",
       "total_count": 0,
-      "statuses": []
+      "statuses": [],
+      "observed_at": "2026-12-13T04:49:45Z"
     },
     "review_submissions": [],
     "inline_review_threads": [],
@@ -218,11 +287,41 @@
     "conversation_comments": [
       "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665945215",
       "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665955651",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666025571",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666028884",
       "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666042146",
-      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666076101"
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666076101",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666108089",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666110727",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666122014",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666164030",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666173831",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666194925"
     ],
     "workflow_snapshot_cutoff_head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
-    "workflow_snapshot_note": "The recorded workflow/status/review snapshot is historical and stops at workflow snapshot cutoff head 867982be6ada3015305906aaed4200cc9ce7e8e6. The first run-list response reported run #282 pending; a later independent exact-head read observed in_progress; the latest REST run read at 2026-12-13T04:40:02Z reported completed/success (updated_at 2026-12-13T04:28:43Z). Combined status is a separate endpoint and remained pending with zero contexts. Before review R1 comments were posted, this cutoff had no formal reviews, inline threads, or Conversation comments."
+    "workflow_snapshot_note": "The review snapshot at cutoff head 867982... was historical. Exact final reviewed head 0cdd1021e2822d834029f4c572b7ffd3f7d8d50a was independently reviewed with no actionable findings and no inline threads, then merged at 2026-12-13T04:49:45Z. Run #284 completed/failure; combined status endpoint had zero contexts. Actions were not manually started, retried, or cancelled.",
+    "final_review_rounds": [
+      {
+        "round": "code R3",
+        "head_sha": "0cdd1021e2822d834029f4c572b7ffd3f7d8d50a",
+        "result": "No actionable findings.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666122014"
+      },
+      {
+        "round": "plan/evidence R3",
+        "head_sha": "0cdd1021e2822d834029f4c572b7ffd3f7d8d50a",
+        "result": "No actionable findings.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666173831"
+      },
+      {
+        "round": "workflow terminal update",
+        "head_sha": "0cdd1021e2822d834029f4c572b7ffd3f7d8d50a",
+        "result": "Run #284 completed/failure; linker symbols missing; downstream platform jobs skipped.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666194925"
+      }
+    ],
+    "conversation_comment_count_observed": 12,
+    "latest_conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666194925"
   },
   "initial_implementation_commit": "d8028aac53550b4c5b59e4d7cd91a87f3380051a",
   "review_fix_commits": [
