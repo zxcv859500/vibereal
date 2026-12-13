@@ -381,14 +381,10 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p GameProject, ds
 		}
 		payload["defaultPlayerCameraMode"] = cameraMode
 	}
-	data, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return a.playerHTMLWithGameUIToContext(ctx, p.Name, json.RawMessage(data), release.Icon, gameUI, dst)
+	return a.playerHTMLWithGameUIToContext(ctx, p.Name, payload, release.Icon, gameUI, dst)
 }
 
 func (a *studio) playerHTML(name string, payload any) (string, error) {
@@ -438,10 +434,6 @@ func (a *studio) playerHTMLWithGameUIToContext(ctx context.Context, name string,
 	}
 	templateText := string(tmpl)
 	tmpl = nil
-	dataText := string(data)
-	data = nil
-	uiText := string(uiData)
-	uiData = nil
 	favicon := ""
 	if icon != nil {
 		// The release profile was validated before this point. Escape the
@@ -450,10 +442,12 @@ func (a *studio) playerHTMLWithGameUIToContext(ctx context.Context, name string,
 	}
 	tokens := []htmlTokenReplacement{
 		{token: "@@NAME@@", value: html.EscapeString(name)},
-		{token: "@@DATA@@", value: dataText},
-		{token: "@@GAME_UI@@", value: uiText},
+		{token: "@@DATA@@", content: data},
+		{token: "@@GAME_UI@@", content: uiData},
 		{token: "@@GAME_ICON@@", value: favicon},
 	}
+	data = nil
+	uiData = nil
 	for _, pair := range [][2]string{
 		{"@@GAME_UI_LAYOUT@@", "game-ui/layout.js"}, {"@@GAME_UI_RUNTIME@@", "game-ui/runtime.js"},
 		{"@@GAME_UI_LAYOUT_PLAYER@@", "game-ui/layout.js"},
@@ -492,9 +486,10 @@ func (a *studio) playerHTMLWithGameUIToContext(ctx context.Context, name string,
 const htmlExportWriteChunkBytes = 64 << 10
 
 type htmlTokenReplacement struct {
-	token string
-	value string
-	path  string
+	token   string
+	value   string
+	path    string
+	content []byte
 }
 
 type htmlExportContextWriter struct {
@@ -574,6 +569,17 @@ func replaceHTMLTokenSourcesToContext(ctx context.Context, template string, repl
 			return errors.New("HTML 템플릿 토큰이 비어 있습니다.")
 		}
 	}
+	defer func() {
+		for index := range replacements {
+			replacements[index].content = nil
+		}
+	}()
+	remainingContentTokens := make([]int, len(replacements))
+	for index, replacement := range replacements {
+		if replacement.content != nil {
+			remainingContentTokens[index] = strings.Count(template, replacement.token)
+		}
+	}
 	position := 0
 	for position < len(template) {
 		if err := ctx.Err(); err != nil {
@@ -601,6 +607,14 @@ func replaceHTMLTokenSourcesToContext(ctx context.Context, template string, repl
 		if replacement.path != "" {
 			if err := writeHTMLRuntimeResource(ctx, writer, files, replacement.path); err != nil {
 				return err
+			}
+		} else if replacement.content != nil {
+			if _, err := writer.Write(replacement.content); err != nil {
+				return err
+			}
+			remainingContentTokens[replacementIndex]--
+			if remainingContentTokens[replacementIndex] == 0 {
+				replacements[replacementIndex].content = nil
 			}
 		} else if _, err := writer.WriteString(replacement.value); err != nil {
 			return err

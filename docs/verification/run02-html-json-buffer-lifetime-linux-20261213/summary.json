@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 remove duplicate JSON serialization and string copies in HTML export assembly",
+  "capturedAt": "2026-12-13T19:37:29Z",
+  "baseCommit": "c1050b8c0f514e650c2e613278733e38249c58db",
+  "branch": "feature/run02-remove-duplicate-html-json-20261213",
+  "scope": {
+    "userFlow": [
+      "Browser Studio project HTML export passes the assembled runtime payload map directly to the existing HTML JSON encoding step instead of marshaling it into RawMessage and marshaling that full JSON again.",
+      "DATA and Game UI JSON are emitted from byte slices through the chunked context writer; completed replacement buffers are released once every corresponding template token has been written.",
+      "HTTP staging, cancellation, HTML output content, and native string-returning wrappers retain their existing external behavior."
+    ],
+    "memoryBoundary": "Project runtime JSON is encoded once rather than through the redundant outer-marshal/RawMessage-marshal chain, and the resulting JSON bytes are not copied into Go strings. The encoded payload bytes are released after their template tokens are emitted. Parsed project/map values, the single json.Marshal output buffer before emission, the complete result returned by native string APIs, and aggregate RSS are not bounded."
+  },
+  "limits": {
+    "projectJSONMarshalPasses": 1,
+    "gameUIJSONMarshalPasses": 1,
+    "fullJSONStringCopiesOfPayload": 0,
+    "payloadSourceSliceReleasedAfterLastToken": true,
+    "htmlWriterChunkBytes": 65536
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^Test(ExportRoute.*|HTMLExport.*|HTMLToken.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
+      "result": "PASS; focused export, HTML replacement, and release HTML regression tests. Includes duplicate token/single-pass parity, payload slice release before runtime asset streaming, cancellation cleanup, and existing route limits.",
+      "log": "logs/go-html-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^Test(ExportRoute.*|HTMLExport.*|HTMLToken.*|GameReleaseHTML.*|Game.*HTML.*|PlayerHTML.*)$' -count=1",
+      "result": "PASS; the same focused cases passed with race detection.",
+      "log": "logs/go-html-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS; no diagnostics.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "actionsStartedOrRetried": false
+  },
+  "sourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/export_jobs_test.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha",
+  "sourceSha256ManifestDigest": "5478459b0a512b1aeaa3450283017674ca087b56fad118f060a44c23a6a00a31",
+  "limitations": [
+    "This does not shorten the lifetime of the parsed GameProject or the RawMessage values stored in the assembled map while the outer caller is still active.",
+    "The final json.Marshal output buffer for project and UI data exists until its token is emitted; encoding/json is not a streaming encoder here.",
+    "The complete HTML string returned by native wrappers and aggregate project/process RSS remain unbounded by this change.",
+    "macOS/Windows GUI, GPU/device/package/signing, and provider-credential/service acceptance were not run on Cloud Linux.",
+    "Local Linux results are evidence for this source only and are not GitHub checks. No Actions run was manually started or retried."
+  ],
+  "verificationNotes": [
+    "The HTML token helper test compares JSON bytes with strings.NewReplacer single-pass behavior, including repeated token occurrences and token-like text inside inserted bytes, then checks the source byte slice was released.",
+    "A blocking runtime-resource fixture verifies JSON bytes are released and written before later assets are opened; cancellation still exits cleanly."
+  ],
+  "logSha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "e6b0d84952033bd9ac09818028fa92d10de3d99b862744f99f0403b8b0d1b421",
+    "logs/go-html-normal.log": "05d292d715a95db773c5bea1efdebc9f7d27b1da1d819d077febf87b1eb83629",
+    "logs/go-html-race.log": "b3624ab094a0340e659dd7972894e0a03aa8b1be66d68618c4f3af328afb7d7b",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/source.sha": "5478459b0a512b1aeaa3450283017674ca087b56fad118f060a44c23a6a00a31"
+  },
+  "reviewStatus": "awaiting independent PR review"
+}
