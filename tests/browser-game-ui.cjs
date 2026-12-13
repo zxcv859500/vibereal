@@ -75,6 +75,7 @@ async function main(){
     await button('browser_action_function').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='0',null,{timeout:5000});
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_label"]')?.textContent.trim()==='비활성',null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_actor_name"]')?.textContent.trim()==='탐험가',null,{timeout:5000});
     await button('browser_action_sequence').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='7',null,{timeout:5000});
     await button('browser_action_set_flag').click();

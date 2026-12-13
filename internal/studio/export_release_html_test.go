@@ -554,6 +554,7 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 		logic.Variables = append(logic.Variables,
 			LogicVariable{ID: "browserActionFlag", Name: "Browser action flag", Scope: "game", Type: "boolean", Initial: json.RawMessage(`false`)},
 			LogicVariable{ID: "browserActionLabel", Name: "Browser action label", Scope: "game", Type: "string", Initial: json.RawMessage(`"기본"`)},
+			LogicVariable{ID: "browserActionActorName", Name: "Browser action actor name", Scope: "game", Type: "string", Initial: json.RawMessage(`"아직 선택하지 않음"`)},
 			LogicVariable{ID: "browserActionSignalCount", Name: "Browser action signal count", Scope: "game", Type: "number", Initial: json.RawMessage(`0`)},
 			LogicVariable{ID: "browserActionSignalFlag", Name: "Browser action signal flag", Scope: "game", Type: "boolean", Initial: json.RawMessage(`false`)},
 			LogicVariable{ID: "browserActionSignalLabel", Name: "Browser action signal label", Scope: "game", Type: "string", Initial: json.RawMessage(`"기본"`)},
@@ -585,7 +586,14 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 		Locals:     []LogicLocal{}, ReturnType: "string",
 		Actions: []LogicAction{{Type: "if", Condition: json.RawMessage(`{"kind":"parameter","parameter":"enabled"}`), Then: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"parameter","parameter":"label"}`)}}, Else: []LogicAction{{Type: "return", Value: json.RawMessage(`"비활성"`)}}}},
 	})
-	label, buttonText, flagLabel, setFlagText, toggleFlagText, actionLabel, setLabelText, signalCountLabel, signalFlagLabel, signalTextLabel, functionButtonText := "Coins", "+1", "Flag", "Set true", "Toggle", "Label", "Set text", "Signal count", "Signal flag", "Signal text", "Call function"
+	requiresCollision := true
+	project.ProjectFunctions = append(project.ProjectFunctions, LogicFunction{
+		ID: "browser_actor_name", Name: "Browser actor name",
+		Parameters: []LogicParameter{{ID: "target", Name: "Target actor", Type: "actor", RequiresCollision: &requiresCollision, Requires: []string{"render"}}},
+		Locals:     []LogicLocal{}, ReturnType: "string",
+		Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"property","property":"actor.name","target":{"kind":"parameter","parameter":"target"}}`)}},
+	})
+	label, buttonText, flagLabel, setFlagText, toggleFlagText, actionLabel, setLabelText, signalCountLabel, signalFlagLabel, signalTextLabel, functionButtonText, actorNameLabel := "Coins", "+1", "Flag", "Set true", "Toggle", "Label", "Set text", "Signal count", "Signal flag", "Signal text", "Call function", "Actor name"
 	fontSize := 20
 	noWrap := false
 	hud.Nodes = append(hud.Nodes,
@@ -619,6 +627,7 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 			OnClick: &GameUIOnClick{Kind: "actions", Actions: []LogicAction{
 				{Type: "call", Scope: "project", Function: "browser_bonus", Arguments: []LogicArgument{{Parameter: "amount", Value: json.RawMessage(`{"kind":"variable","variable":"game:coins"}`)}, {Parameter: "enabled", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionFlag"}`)}, {Parameter: "label", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionSignalLabel"}`)}}, Result: "game:coins"},
 				{Type: "call", Scope: "project", Function: "browser_echo", Arguments: []LogicArgument{{Parameter: "enabled", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionFlag"}`)}, {Parameter: "label", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionSignalLabel"}`)}}, Result: "game:browserActionLabel"},
+				{Type: "call", Scope: "project", Function: "browser_actor_name", Arguments: []LogicArgument{{Parameter: "target", Value: json.RawMessage(`{"kind":"actor","actor":"hero"}`)}}, Result: "game:browserActionActorName"},
 			}}},
 		GameUINode{ID: "browser_action_flag", Name: "불리언 표시", Type: "text", Parent: hud.Root,
 			Rect: GameUIRect{Position: GameUIVec2{900, 140}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
@@ -636,6 +645,10 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 			Rect: GameUIRect{Position: GameUIVec2{900, 288}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
 			Text: &actionLabel, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,
 			Bindings: &GameUIBindings{Text: &GameUIBinding{Variable: "game:browserActionLabel", Type: "string", Fallback: json.RawMessage(`"기본"`)}}},
+		GameUINode{ID: "browser_action_actor_name", Name: "함수 액터 인자", Type: "text", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 608}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
+			Text: &actorNameLabel, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,
+			Bindings: &GameUIBindings{Text: &GameUIBinding{Variable: "game:browserActionActorName", Type: "string", Fallback: json.RawMessage(`"아직 선택하지 않음"`)}}},
 		GameUINode{ID: "browser_action_set_label", Name: "문자 설정", Type: "button", Parent: hud.Root,
 			Rect: GameUIRect{Position: GameUIVec2{900, 332}, Size: GameUIVec2{160, 44}}, Visible: true, Enabled: true, HitTest: "auto",
 			Text: &setLabelText, FontSize: &fontSize, Color: "#ffffffff", Align: "center", Wrap: &noWrap, Background: "#426b54ff",
