@@ -1,0 +1,12 @@
+/workspace/vibereal/native/bin/windows-amd64/studio.exe: 6400512 bytes sha256=652d109ae6b918b092a7a0d34863ec0b7e7bd071ada20fe520d4936068e99fba
+/workspace/vibereal/native/bin/windows-amd64/studio.exe: PE32+ executable for MS Windows 6.00 (GUI), x86-64, 7 sections
+File: /workspace/vibereal/native/bin/windows-amd64/studio.exe
+Format: COFF-x86-64
+Arch: x86_64
+  Machine: IMAGE_FILE_MACHINE_AMD64 (0x8664)
+/workspace/vibereal/native/bin/windows-arm64/studio.exe: 5966336 bytes sha256=bf109974abb441ae584e4aa0282c529ea0c4de79d2d6e174db079abcd5eeeda1
+/workspace/vibereal/native/bin/windows-arm64/studio.exe: PE32+ executable for MS Windows 6.00 (GUI), ARM64, 7 sections
+File: /workspace/vibereal/native/bin/windows-arm64/studio.exe
+Format: COFF-ARM64
+Arch: aarch64
+  Machine: IMAGE_FILE_MACHINE_ARM64 (0xAA64)
