@@ -48,6 +48,8 @@
   ],
   "sourceSha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "29ec487845c779835f8fcdfc3524487d9b1dfa9a588583723b396e49307add40",
+    "docs/REMAINING-WORK.ko.md": "08243d6902bd3367b7a3a5ff4b8928106038b29e0f025270c91536d1088b6217",
+    "docs/ROADMAP.ko.md": "713ab3274af1e199c0fcae3d5223410f0e1276d3cd97f33663f85727b307803e",
     "internal/studio/export_release_html_test.go": "0a0e9dd12a9a321b15c02e206dcd11b4e7fb260941d509aafe3c46ffb9fc1422",
     "internal/studio/functions.go": "9f4428f044817ff6eb738673acc9d35962b998c884d61d069c49a30be032b724",
     "internal/studio/game_ui_actions.go": "9a05cbf0bf4c318032a136a8a9e6f1df82acca8bdc4c7852964ec027d3e743a3",
@@ -63,7 +65,14 @@
   "github": {
     "actionsManuallyStarted": false,
     "localResultsAreGitHubChecks": false,
-    "pr": null
+    "pr": {
+      "number": 251,
+      "url": "https://github.com/zxcv859500/vibereal/pull/251",
+      "state": "open",
+      "baseCommit": "f9b33e827968cf77de9f21b6c2f50c0b30e5d4fd",
+      "headBranch": "codex/ui02-browser-game-ui-composite-expression-arguments-20261213",
+      "headSha": "c0974f1fa21a3fab70cb9a4815c8de2a1dc40109"
+    }
   },
   "acceptanceOpen": [
     "macOS and Windows native GUI, GPU, device, and packaging acceptance",
