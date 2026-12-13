@@ -1,0 +1,80 @@
+{
+  "feature": "UI-02 Browser Studio project-function actor arguments",
+  "goal": "Let creators choose a direct public actor for project-function parameters in ordered Browser Studio button actions, with level-scope and capability validation.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-actor-arguments-20261212",
+  "base_sha": "7bc4748fef1205339ea12ac0b2f0751eecdce562",
+  "implementation_commit": "7a4394dd2f63d62bf54ab533b7ce8e013d7162b3",
+  "scope": {
+    "included": [
+      "Offer project functions with actor parameters only when a compatible direct actor is available in the current screen-level scope.",
+      "Require the same actor ID to exist on every applied level and satisfy the parameter requires/requiresCollision capabilities on all of them.",
+      "Edit actor arguments as strict {kind: actor, actor: id} values and initialize new arguments with the first compatible actor.",
+      "Preserve an existing actor call when a changed screen-level scope makes its actor unavailable, and restore editing when the scope becomes compatible again.",
+      "Exercise the actor argument through Browser Studio authoring and a Go-exported standalone HTML button call that returns actor.name.",
+      "Update the Game UI contract, roadmap, and remaining-work scope."
+    ],
+    "excluded": [
+      "Function operation-expression authoring.",
+      "Level-reference or level-scoped function argument authoring.",
+      "AI and native action forms.",
+      "Native UI, GPU, device, packaged-player, macOS, and Windows acceptance."
+    ]
+  },
+  "environment": {
+    "os": "Debian GNU/Linux 13 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: targeted Studio tests completed in 11.956s."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "go run . --serve --data-dir=/dev/shm/vibereal-ui02-actor-instance --port 0",
+      "result": "PASS: local Studio diagnostic app started and wrote instance.json for browser authoring."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-actor-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-actor-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio authored and saved direct actor arguments, filtered actors by shared level IDs and parameter capabilities, and preserved/re-enabled an actor call across incompatible/compatible screen scopes."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm/vibereal-ui02-actor-html-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS: Go-exported standalone HTML executed a project function with {kind: actor, actor: hero} and rendered the returned actor name 탐험가."
+    },
+    {
+      "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "platform_limitations": [
+    "macOS/Windows native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
+    "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices.",
+    "Local Linux verification is not a GitHub status check."
+  ],
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "17b08f0a471728d96765d97aca12bc68927cb6a1cfb2f3a5f530c172b4227e05",
+    "docs/REMAINING-WORK.ko.md": "ef4478f3bf50b05d2b4fa96d4c7386beedf846a71360760dc56ee0ab7febf20e",
+    "docs/ROADMAP.ko.md": "a65fdff645ac55694196c07a815d1d39124d54d80a35df83a72077158192a596",
+    "internal/studio/export_release_html_test.go": "6fd37ddc2c6c122694cec4f4dbc8b7720a01f04168d585d8381f1ae2f2f43e0c",
+    "tests/browser-game-ui-authoring.cjs": "1a122fb4073a1538a6ca26c6ed66c12f1e858b196ad33fbd3e39d70d4333e2f8",
+    "tests/browser-game-ui.cjs": "66858cae085dd7b87707d44bc5497b46f88ca6a00f188f4ce60e1a8e13b0dd4c",
+    "web/game-ui/designer-dialog.js": "6a6cd97703066b51565aa7d1b68873e5be63d561435dd5cf5ebeaccacaa96d1f"
+  },
+  "verified_source_commit": "7a4394dd2f63d62bf54ab533b7ce8e013d7162b3",
+  "github": {
+    "pull_request": null,
+    "workflow_snapshot": null,
+    "review_rounds": []
+  }
+}
