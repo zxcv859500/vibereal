@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio aggregate HTML export memory admission",
-  "capturedAt": "2026-12-13T22:03:19Z",
+  "capturedAt": "2026-12-13T22:05:00Z",
   "baseCommit": "3439572da353ab306002f6723f32bb304faa9a61",
   "branch": "run02-export-memory-admission",
   "scope": {
@@ -70,7 +70,7 @@
     "internal/studio/export_memory_linux_test.go": "a306b2126d5ab7b70222aeeb7ecfa7c4a0db86ba18ae1954287708d0ea59407c",
     "docs/REMAINING-WORK.ko.md": "238d63faaa7a5ba9487cdc4a1818d5f8be0c60acd5632f086ddef2972f77c980",
     "docs/ROADMAP.ko.md": "c62c6e2d9663ab96a8f0a480bc58490cafa3916dbd028e043b19a9e74e445093",
-    "docs/CLOUD-HANDOFF.ko.md": "3c2bd540911c50b278e6352c36ee464020b5f83948889fcf7a8addb3b2d6b1c2"
+    "docs/CLOUD-HANDOFF.ko.md": "c679f575d6d6f8aa1b688c74720299600d699539d606abf58f076caaac119973"
   },
   "limitations": [
     "The fixture exercised the maximum configured level/object structure, but its valid JSON request was 10,363,363 bytes rather than the full 32 MiB limit. It does not prove the same multiplier for every possible asset-heavy project.",
