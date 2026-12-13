@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio aggregate HTML export memory admission",
-  "capturedAt": "2026-12-13T21:57:26Z",
+  "capturedAt": "2026-12-13T22:03:19Z",
   "baseCommit": "3439572da353ab306002f6723f32bb304faa9a61",
   "branch": "run02-export-memory-admission",
   "scope": {
@@ -68,9 +68,9 @@
     "internal/studio/server.go": "5e98b2ec400541302be1e8e6902fc450d64aab8a47406828d8f91847941e2c3b",
     "internal/studio/export_jobs_test.go": "b923a75107695479578ec4ad8f60ddc2e52eefc9b83028cdfd2087f720ef9ebc",
     "internal/studio/export_memory_linux_test.go": "a306b2126d5ab7b70222aeeb7ecfa7c4a0db86ba18ae1954287708d0ea59407c",
-    "docs/REMAINING-WORK.ko.md": "c447eae4665eb51858fe29e90cdcccdcb6108d1733b5568da9ea1632d0dd703e",
-    "docs/ROADMAP.ko.md": "ac85dbcee4bd05cd162203c17d06d0305f4fe5d79ce7c2d1c4df67d4a4f25401",
-    "docs/CLOUD-HANDOFF.ko.md": "0f6ebef1997f0b93814d67e34e33ac73d51acf158d1a011aac1528965f9b0fb4"
+    "docs/REMAINING-WORK.ko.md": "238d63faaa7a5ba9487cdc4a1818d5f8be0c60acd5632f086ddef2972f77c980",
+    "docs/ROADMAP.ko.md": "c62c6e2d9663ab96a8f0a480bc58490cafa3916dbd028e043b19a9e74e445093",
+    "docs/CLOUD-HANDOFF.ko.md": "3c2bd540911c50b278e6352c36ee464020b5f83948889fcf7a8addb3b2d6b1c2"
   },
   "limitations": [
     "The fixture exercised the maximum configured level/object structure, but its valid JSON request was 10,363,363 bytes rather than the full 32 MiB limit. It does not prove the same multiplier for every possible asset-heavy project.",
@@ -79,16 +79,16 @@
     "macOS/Windows, GUI, GPU/device, package/signing, and provider credential/service acceptance require their actual environments and remain open.",
     "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
   ],
-  "reviewStatus": "At PR head 3f1b79e1739b36e8bdde4be24cf7744fc08706e7, independent code R5 and evidence R5 report no actionable findings (#issuecomment-7681106613, #issuecomment-7681150101). Exact-head workflow #336 completed successfully; documentation guard 7/7, product Mac/Linux-full/Windows jobs skipped, combined status contexts 0 (#issuecomment-7681159033).",
+  "reviewStatus": "Final PR head 1dbf1e8b924a2af28b3b8d253f8821fb177a6819 has independent code/evidence R6 with no actionable findings (#issuecomment-7681221947, #issuecomment-7681218775). Exact-head workflow #337 succeeded with 7/7 docs guard tests; Mac package, Linux full regression, and Windows product jobs skipped; combined status contexts 0 (#issuecomment-7681220286). PR #271 was squash merged at 2026-12-13T22:01:42Z as 8bd7baa5f62c9d9df71924b9fca7b79f5fc5021a.",
   "pullRequest": {
     "number": 271,
     "url": "https://github.com/zxcv859500/vibereal/pull/271",
     "createdAt": "2026-12-13T21:33:40Z",
     "baseSha": "3439572da353ab306002f6723f32bb304faa9a61",
     "creationHeadSha": "7110e83f0367e5ec6e6c8da58eb11b150c9f190c",
-    "headShaAtCapture": "3f1b79e1739b36e8bdde4be24cf7744fc08706e7",
-    "stateAtCapture": "open",
-    "conversationComments": 15,
+    "headShaAtCapture": "1dbf1e8b924a2af28b3b8d253f8821fb177a6819",
+    "stateAtCapture": "merged",
+    "conversationComments": 18,
     "submittedReviews": 0,
     "inlineReviewThreads": 0,
     "codeR1Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680840410",
@@ -104,13 +104,20 @@
     "workflowR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681012109",
     "codeR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681106613",
     "evidenceR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681150101",
-    "workflowR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681159033"
+    "workflowR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681159033",
+    "mergeMethod": "squash",
+    "mergeSha": "8bd7baa5f62c9d9df71924b9fca7b79f5fc5021a",
+    "mergedAt": "2026-12-13T22:01:42Z",
+    "codeR6Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681221947",
+    "evidenceR6Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681218775",
+    "workflowR6Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681220286"
   },
   "workflowSnapshots": [
     "logs/workflow-run-332-snapshot.json",
     "logs/workflow-run-333-summary.json",
     "logs/workflow-run-334-summary.json",
     "logs/workflow-run-335-summary.json",
-    "logs/workflow-run-336-summary.json"
+    "logs/workflow-run-336-summary.json",
+    "logs/workflow-run-337-summary.json"
   ]
 }
