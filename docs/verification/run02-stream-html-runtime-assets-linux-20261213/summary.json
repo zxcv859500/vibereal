@@ -53,7 +53,7 @@
     "docs/ROADMAP.ko.md",
     "docs/CLOUD-HANDOFF.ko.md"
   ],
-  "sourceSha256Manifest": "logs/source.sha",
+  "sourceSha256Manifest": "logs/reviewed-head-source.sha",
   "limitations": [
     "Project parsing and JSON marshaling still materialize project/runtime/UI values in memory; native string-returning HTML APIs still retain the complete result string.",
     "This change reduces retained embedded-asset copies but does not establish an aggregate memory or RSS ceiling and does not quantify heap reduction.",
@@ -66,13 +66,46 @@
     "A blocked filesystem test observes a non-empty staged HTML prefix before a later runtime resource is opened, then cancels and checks response and temporary-file cleanup."
   ],
   "sourceSha256ManifestDigest": "55bca14e4fc0b413f9ef1c6126cbb9d054e80e6b918f989edc72fb56a16f3d0f",
-  "reviewStatus": "pending PR review",
+  "reviewStatus": "merged at independently reviewed head",
   "logSha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/environment.log": "3d94acfca268bb12d0fdb561b4dac15c42e5846df3fcbbd454f6741db00925ef",
     "logs/go-html-normal.log": "c06efe99a1945ff6942d014c58fc2817c7fa6d6ca4173c9bd0f909aa6df37a1e",
     "logs/go-html-race.log": "0e240dca4357490840688a934da0c8cbb7da604ff66f63e20cf268a73ee6ef48",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/source.sha": "55bca14e4fc0b413f9ef1c6126cbb9d054e80e6b918f989edc72fb56a16f3d0f"
+    "logs/reviewed-head-source.sha": "55bca14e4fc0b413f9ef1c6126cbb9d054e80e6b918f989edc72fb56a16f3d0f",
+    "logs/source.sha": "bb7f08f9475b5fd6f6809ee3bbc07581b6ca550277fae807086b8cfa6005ed48"
+  },
+  "postMergeSourceSha256Manifest": "logs/source.sha",
+  "postMergeSourceSha256ManifestDigest": "bb7f08f9475b5fd6f6809ee3bbc07581b6ca550277fae807086b8cfa6005ed48",
+  "pullRequest": {
+    "number": 267,
+    "url": "https://github.com/zxcv859500/vibereal/pull/267",
+    "mergedAt": "2026-12-13T19:25:18Z",
+    "reviewedHeadSha": "837c5e392829b3ec9efbb341c00bcdab94cb3c5c",
+    "squashMergeSha": "5e1a16241b633a40a430ea9e82a319eeeb0f722f",
+    "reviews": {
+      "codeR1": {
+        "result": "no actionable findings",
+        "url": "https://github.com/zxcv859500/vibereal/pull/267#issuecomment-7678720662"
+      },
+      "evidenceR1": {
+        "result": "no actionable findings",
+        "url": "https://github.com/zxcv859500/vibereal/pull/267#issuecomment-7678696881"
+      }
+    },
+    "mergeTimeWorkflowSnapshot": {
+      "runNumber": 320,
+      "runId": 49152598668,
+      "headSha": "837c5e392829b3ec9efbb341c00bcdab94cb3c5c",
+      "status": "in_progress",
+      "conclusion": null,
+      "observedAt": "2026-12-13T19:25:18Z",
+      "combinedStatusContexts": 0,
+      "actionsManuallyStartedOrRetried": false
+    },
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "localAndRemoteFeatureBranchDeleted": true
   }
 }
