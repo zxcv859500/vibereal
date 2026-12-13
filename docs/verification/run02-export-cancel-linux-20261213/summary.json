@@ -71,7 +71,7 @@
     "docs/ROADMAP.ko.md"
   ],
   "sourceSha256Manifest": "logs/source.sha256",
-  "sourceSha256ManifestDigest": "c73114e64fec5b1ea5291560bc0669d02b056c6e51336e8bece17c51c61161b5",
+  "sourceSha256ManifestDigest": "cd3efd164cfb7431000218ee176cca8dac475f3d479e21c26672158201c7dbd7",
   "logSha256": {
     "logs/browser-runtime-jobs-development-failures.log": "627e741c287cae36c57a77dd75f73de27ec35387b3a63163e9aa2cef43fd052e",
     "logs/browser-runtime-jobs-repeat.log": "5d20affcf7b25d4dc0ce804732ed657b5619f9ab558474c0fafbe42bd557546f",
@@ -83,7 +83,7 @@
     "logs/go-export-race.log": "95efdf65e56dd3a9c9804a01e78356971d92c984ff762af85d47be0cf1eb3661",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/node-tests.log": "2fb6e99729543a2f98d7e460d30d39d7e1386559fdab4373f58769a4bfa809c2",
-    "logs/source.sha256": "c73114e64fec5b1ea5291560bc0669d02b056c6e51336e8bece17c51c61161b5",
+    "logs/source.sha256": "cd3efd164cfb7431000218ee176cca8dac475f3d479e21c26672158201c7dbd7",
     "logs/studio-server.log": "9cbcafd804e275d09b5a0c7930d36d6e726e1e6e2e23991ce73c276d91bd3eba",
     "logs/syntax-diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
@@ -129,7 +129,8 @@
   "verificationNotes": [
     "During implementation, an initial browser run used a stale embedded Studio binary; the subsequent rebuilt run exposed a request-ID index error in the test fixture, which was corrected. After a later status-poll change, one browser harness status wait timed out; no product code changed after that timeout, and two later independent runs passed. Development failures and outcomes are retained in logs/browser-runtime-jobs-development-failures.log.",
     "PR #262 was created at 2026-12-13T16:47:14Z. At the 16:49:25Z snapshot, exact-head Actions run #310 was in_progress with 0 combined status contexts; no manual run/retry was started, and the workflow was not awaited. Independent R1 code and plan/evidence reviews both reported no findings at that head; the evidence reviewer requested that the PR and exact-head CI snapshot be recorded, which is now done.",
-    "At 2026-12-13T16:52:32Z, PR #262 was still open at head d181efb7024d5add1783c30a7b4dc25e4306e42c. Exact-head run #311 (49136600278) was in_progress with 0 combined status contexts; no formal GitHub reviews, inline threads or Conversation comments were present at the snapshot. Independent code review of d181efb found no additional issue; the evidence reviewer requested refresh of this snapshot, which is now recorded. Neither Actions nor reruns were started."
+    "At 2026-12-13T16:52:32Z, PR #262 was still open at head d181efb7024d5add1783c30a7b4dc25e4306e42c. Exact-head run #311 (49136600278) was in_progress with 0 combined status contexts; no formal GitHub reviews, inline threads or Conversation comments were present at the snapshot. Independent code review of d181efb found no additional issue; the evidence reviewer requested refresh of this snapshot, which is now recorded. Neither Actions nor reruns were started.",
+    "GitHub workflow and PR fields in github-pr-open-snapshot.json and github-pr-review-snapshot.json are time-stamped historical observations, not live check claims. Later documentation-only commits can advance the PR head; no Actions wait/retry is part of the local Linux acceptance evidence."
   ],
   "implementationCommit": "4fbb9388d018b58edb371a077d94e2615d924b11"
 }
