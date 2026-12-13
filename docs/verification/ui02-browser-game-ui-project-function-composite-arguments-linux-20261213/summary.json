@@ -79,5 +79,61 @@
     "web/game-ui/designer-dialog.js": "95c223ee776f7c1faecbae35e45f7a9ed15af3c34bc2d9513e459fc5d0370d14",
     "web/runtime/simulation.js": "1f4de46b837aa56ecdece08b0cd0afad49a0e416e76be5f75af3c6b23f6cdc84",
     "web/scene/runtime_programs.js": "f00b77c1c6cb637314aef6ec3e3f9f371ae1e2c6df99607de39278d5e35109d9"
+  },
+  "github": {
+    "pull_request": {
+      "number": 250,
+      "url": "https://github.com/zxcv859500/vibereal/pull/250",
+      "state_at_creation": "open",
+      "created_at": "2026-12-13T04:23:10Z",
+      "head_sha_at_creation": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
+      "base": "main",
+      "base_sha": "be43b3be17af5e33b8402c8fd344fea3730f8d31",
+      "merged": false,
+      "state_final": "open",
+      "mergeable_at_observation": true,
+      "current_reviewed_head_sha": null
+    },
+    "workflow_snapshot_head_sha": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false,
+    "workflow_runs": [
+      {
+        "id": 49066336495,
+        "run_number": 280,
+        "name": "Cloud native QA",
+        "head_sha": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
+        "status_at_observation": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "combined_status": {
+      "state": "pending",
+      "total_count": 0,
+      "statuses": []
+    },
+    "review_submissions": [],
+    "inline_review_threads": [],
+    "workflow_observations": [
+      {
+        "head_sha": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
+        "workflow_runs": [
+          {
+            "id": 49066336495,
+            "run_number": 280,
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "combined_status": {
+          "state": "pending",
+          "total_count": 0,
+          "statuses": []
+        },
+        "review_submissions": [],
+        "inline_review_threads": []
+      }
+    ],
+    "review_rounds": []
   }
 }
