@@ -270,6 +270,42 @@
         "formal_review_submissions": [],
         "inline_review_threads": [],
         "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664369708"
+      },
+      {
+        "head_sha": "d6eb123d7881a2c3408f94df37ae96cf938e3e25",
+        "workflow_runs": [
+          {
+            "id": 49056367987,
+            "run_number": 275,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; seven guard tests passed; run_native=false"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664456084",
+        "detail": "Run log: .github/scripts/test_qa_change_guard.py ran 7 tests successfully; qa_change_guard.py returned {\"run_native\": false, \"reason\": \"verified documentation-only synchronize\"}. This is a guard-only success, not feature QA."
       }
     ],
     "formal_review_submissions_at_snapshot": [],
@@ -278,8 +314,8 @@
     "local_results_are_github_checks": false,
     "initial_status_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123",
     "note": "Snapshot captured at the initial implementation head; later head/status/review observations must be appended during review.",
-    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664369708",
-    "latest_observed_head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
+    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664456084",
+    "latest_observed_head_sha": "d6eb123d7881a2c3408f94df37ae96cf938e3e25",
     "review_rounds": [
       {
         "round": "code R1",
@@ -304,12 +340,26 @@
         "head_sha": "62fa5759ddf588c973dcc467ae4152e61b7e936e",
         "result": "P3: a later docs-only run #274 was missing; record and re-review.",
         "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664369708"
+      },
+      {
+        "round": "code R3",
+        "head_sha": "d6eb123d7881a2c3408f94df37ae96cf938e3e25",
+        "result": "no actionable findings; implementation/tests unchanged since R2.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664391757"
+      },
+      {
+        "round": "plan/evidence R3",
+        "head_sha": "d6eb123d7881a2c3408f94df37ae96cf938e3e25",
+        "result": "P3: docs-only run #275 was omitted; corrected in evidence/progress docs and separate status comment; re-review pending.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664409110"
       }
-    ]
+    ],
+    "state_at_last_observation": "open",
+    "progress_snapshot_note": "On head d6eb123, automatic run #275 was docs-guard-only success; product QA jobs were skipped. Comment 7664456084 records the scope. Evidence review R3 finding is corrected and re-review is pending."
   },
   "progress_documentation_sha256": {
-    "docs/REMAINING-WORK.ko.md": "7ee79d6a65cba1ca020191aa89e69458cf098fdd6297b07717ddf0f9fddee403",
-    "docs/ROADMAP.ko.md": "d196f17cdee749c71daa40c05aa7c11b0be099aa506a0a79b08b919e527e62f2"
+    "docs/REMAINING-WORK.ko.md": "9d3ef3b1bc2568d184ddbc864b3b76ced81ce0406e3232a9afbadb588f6c7f54",
+    "docs/ROADMAP.ko.md": "81f3ff7c4c06e06da99ddcebf3b7edc74ca6837608834a38ea0c7e7535a11c50"
   },
-  "progress_documentation_snapshot": "PR #248 workflow/review observations through head 62fa5759ddf588c973dcc467ae4152e61b7e936e; final merge closeout will refresh PR outcome and branch cleanup fields."
+  "progress_documentation_snapshot": "PR #248 workflow/review observations through head d6eb123d7881a2c3408f94df37ae96cf938e3e25; run #275 and its docs-guard-only scope recorded; final merge closeout will refresh PR outcome and branch cleanup fields."
 }
