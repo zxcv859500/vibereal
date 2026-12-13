@@ -76,7 +76,7 @@
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
-  let pending = false, playtestMode = false, planController = null, activeJobCancel = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
+  let pending = false, playtestMode = false, planController = null, objImportCancel = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;
   let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
   let gameUIEditor = null;
@@ -216,13 +216,18 @@
     jobStatusNotice(text);
     toastTimer = setTimeout(() => jobStatusNotice(""), 4200);
   }
-  function jobStatusNotice(text, onCancel = null) {
+  function jobStatusNotice(text) {
     clearTimeout(toastTimer);
     toastTimer = null;
-    activeJobCancel = typeof onCancel === "function" ? onCancel : null;
     $("toast-message").textContent = text;
-    $("job-cancel").hidden = !activeJobCancel;
     $("toast").hidden = !text;
+  }
+  function objImportStatusNotice(text, onCancel = null) {
+    objImportCancel = typeof onCancel === "function" ? onCancel : null;
+    $("obj-import-status-message").textContent = text;
+    $("obj-import-cancel").hidden = !objImportCancel;
+    $("obj-import-status").hidden = !text;
+    document.body.classList.toggle("obj-import-active",Boolean(text));
   }
   function showSave(text, error = false) {
     $("save-state").lastElementChild.textContent = text;
@@ -2086,15 +2091,23 @@
     objImportController?.abort();
     const controller = new AbortController();
     objImportController = controller;
+    const cancelImport = () => {
+      if (controller.signal.aborted) return;
+      controller.abort();
+      if (objImportController === controller) {
+        objImportCancel = null;
+        $("obj-import-cancel").hidden = true;
+        $("obj-import-status-message").textContent = "OBJ 가져오기를 취소하는 중…";
+      }
+    };
     const updateStatus = status => {
-      if (objImportController !== controller) return;
-      if (status) jobStatusNotice(engineJobStatusText(status,"OBJ 메시를 변환하고 있습니다…"),() => controller.abort());
-      else jobStatusNotice("");
+      if (objImportController !== controller || controller.signal.aborted || !status) return;
+      objImportStatusNotice(engineJobStatusText(status,"OBJ 메시를 변환하고 있습니다…"),cancelImport);
     };
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 OBJ 파일을 선택하세요.");
       const name = [...file.name.trim()].slice(0,80).join("") || "가져온 모델";
-      jobStatusNotice("OBJ 파일을 준비하고 있습니다…",() => controller.abort());
+      objImportStatusNotice("OBJ 파일을 준비하고 있습니다…",cancelImport);
       const text = await file.text();
       if (controller.signal.aborted) throw new DOMException("The operation was aborted.","AbortError");
       const model = await runtimeJob({kind:"obj",text,name},controller.signal,updateStatus);
@@ -2115,8 +2128,7 @@
     } finally {
       if (objImportController === controller) {
         objImportController = null;
-        activeJobCancel = null;
-        $("job-cancel").hidden = true;
+        objImportStatusNotice("");
         $("model-file").value = "";
       }
     }
@@ -2173,7 +2185,7 @@
       save:saveGameUIDraft
     });
     $("prompt-form").addEventListener("submit",submitPrompt);
-    $("job-cancel").addEventListener("click",() => activeJobCancel?.());
+    $("obj-import-cancel").addEventListener("click",() => objImportCancel?.());
     $("prompt-mode-toggle").addEventListener("click",togglePromptMode);
     $("prompt").addEventListener("input",updatePromptState);
     $("prompt").addEventListener("keydown",(event) => {

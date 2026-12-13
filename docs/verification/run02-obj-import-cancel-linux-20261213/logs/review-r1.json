@@ -1,0 +1,12 @@
+{
+  "reviewedHeadSha": "3aee35bd0bc908642a2916fe1ee00bc9023c67a2",
+  "codeR1": {
+    "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675015246",
+    "finding": "P2: a concurrent HTML export could replace the shared toast and temporarily remove the OBJ cancel action.",
+    "action": "Moved OBJ progress/cancel to a dedicated status banner and added a browser regression that starts export during the active import, keeps the cancel control available, cancels the OBJ request, and completes the export."
+  },
+  "planEvidenceR1": {
+    "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675017826",
+    "finding": "No actionable findings; verified the 7 source and 11 log hashes at the reviewed head and confirmed the dependency/limit descriptions."
+  }
+}

@@ -2,14 +2,15 @@
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio OBJ import cancellation and child cleanup",
   "date": "2026-12-13",
-  "capturedAt": "2026-12-13T15:23:29Z",
+  "capturedAt": "2026-12-13T15:38:12Z",
   "baseCommit": "a70e460f8d1b8141cea42b086959267a55c0fa91",
   "scope": {
     "userFlow": [
       "While Browser Studio imports an OBJ, the progress toast provides a cancel button, including while the bounded file read is being prepared.",
       "Cancel aborts the tracked HTTP request; the Studio request context cancels and reaps the isolated engine child, then removes tracked status and releases its queue slot.",
       "A canceled or superseded request does not apply a partial or stale model; a new import can run successfully after cleanup.",
-      "The editor only shows cancellation controls for OBJ import; AI and HTML export status behavior is unchanged."
+      "The editor only shows cancellation controls for OBJ import; AI and HTML export status behavior is unchanged.",
+      "OBJ progress and its cancel action use a dedicated status banner; starting a concurrent HTML export does not replace or hide the active import cancellation control."
     ],
     "requestCancellation": "The existing tracked POST request context drives server-side child cancellation. No new public cancel endpoint or child IPC message is introduced.",
     "resultHandling": "AbortError is reported as an explicit cancellation. The selected model remains unchanged; the next request can reuse the worker slot."
@@ -32,12 +33,12 @@
     },
     {
       "command": "npm test",
-      "result": "PASS; 803 tests, 0 failures, 0 skipped",
-      "log": "logs/node-tests.log"
+      "result": "PASS on isolated rerun; 803 tests, 0 failures, 0 skipped. The preceding full-suite invocation had one unrelated viewport-selection assertion failure (802/803); both logs are retained.",
+      "log": "logs/node-tests-retry.log"
     },
     {
       "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-run02-cancel-data/instance.json VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser:runtime-jobs",
-      "result": "PASS; Browser Studio cancel action aborted the OBJ request, showed cancellation, and a later import succeeded; existing plan/export status behavior remained green.",
+      "result": "PASS; the browser kept the OBJ cancel action visible while an HTML export ran, canceled the actual tracked request, then completed the HTML response body/download; a later OBJ import retry also succeeded.",
       "log": "logs/browser-runtime-jobs.log"
     },
     {
@@ -75,18 +76,20 @@
     "docs/ROADMAP.ko.md"
   ],
   "sourceSha256Manifest": "logs/source.sha256",
-  "sourceSha256ManifestDigest": "c103c688e88679a773f661c5d17706ee7983511bd3da79ed2ba0cd1f494f90d8",
+  "sourceSha256ManifestDigest": "1c519cdbff91b23a9c55fdd314eb852094a232ad311ee8fac4f2fd36eef1abb7",
   "logSha256": {
     "logs/browser-runtime-jobs.log": "bd5a2b41fc89c0f1bc5f085d06cb18399cebd354157a1ed9e360bfc034e0cde0",
     "logs/diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/environment.log": "c77526388098506a021d41d5f938f278957097788d756f4785e65e94da5db581",
     "logs/github-pr-snapshot.json": "f5b798107bb38bbb2f38568cefd7e1760eea2ce4f3def6c0b2183d5a890bcbd9",
-    "logs/go-studio-jobs-race.log": "f8ed726945ea7d9f5185e170390ed391c0470cd551dd0017634bb1a6aaf1a6b8",
-    "logs/go-studio-jobs.log": "04d7a9c8da4da67abf724a807e60fb7f283810ab8f8e8e23bc70875733d2360c",
+    "logs/go-studio-jobs-race.log": "b91967963cf61bc471bc6a484b8d11fab8a335ab6ef1395a4b53033d018dee97",
+    "logs/go-studio-jobs.log": "7ab3de1a44b2dded8b67214622a85fb691a47c2ea0a3cb657fc5a218322b56a9",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/live-http-child-cancel.log": "fe3da1c7b347dd235489cd95315c548d4f412dfaeb214804b76719962bb64cfa",
-    "logs/node-tests.log": "942a24d3f2623e6adfd20954a50d4e29bfd55082f6e9272734904511b694e68e",
-    "logs/source.sha256": "c103c688e88679a773f661c5d17706ee7983511bd3da79ed2ba0cd1f494f90d8",
+    "logs/live-http-child-cancel.log": "bb93a8c578132eea36c876452e002cb49253067a4ff14d6d6aaaf06e2f21ff38",
+    "logs/node-tests-retry.log": "f016a168756f2b1dc5346efafd8081e02aa23ccbe425d1f4a981d0e2b7e8f915",
+    "logs/node-tests.log": "d7d7b32677e4a3c95f5b423375d26ff268548843089799e6e9b4beef9738d1f4",
+    "logs/review-r1.json": "cb74cd3da1a9213a5b541fd8ff474dffe0a74245f26d5765ce57bf57ea62d55e",
+    "logs/source.sha256": "1c519cdbff91b23a9c55fdd314eb852094a232ad311ee8fac4f2fd36eef1abb7",
     "logs/syntax.log": "9004b9f2178ba8b0e659bb1e4ad8366d2931d57372553a61011f9ca9f25fd2ac"
   },
   "limitations": [
@@ -122,5 +125,20 @@
     "actionsManuallyStartedOrRetried": false,
     "localResultsPublishedAsStatusChecks": false,
     "metadataObservedAt": "2026-12-13T15:23:29Z"
-  }
+  },
+  "reviews": {
+    "reviewedHeadSha": "3aee35bd0bc908642a2916fe1ee00bc9023c67a2",
+    "codeR1": {
+      "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675015246",
+      "finding": "P2: a concurrent HTML export could replace the shared toast and temporarily remove the OBJ cancel action.",
+      "action": "Moved OBJ progress/cancel to a dedicated status banner and added a browser regression that starts export during the active import, keeps the cancel control available, cancels the OBJ request, and completes the export."
+    },
+    "planEvidenceR1": {
+      "url": "https://github.com/zxcv859500/vibereal/pull/261#issuecomment-7675017826",
+      "finding": "No actionable findings; verified the 7 source and 11 log hashes at the reviewed head and confirmed the dependency/limit descriptions."
+    }
+  },
+  "verificationNotes": [
+    "The first full npm test invocation on this revision reported one viewport-selection assertion failure (802/803, actual picked id null); this is outside the changed files. An isolated immediate rerun passed 803/803. Both raw test logs are retained; trailing whitespace in captured terminal output was stripped from the log copies."
+  ]
 }
