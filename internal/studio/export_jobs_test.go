@@ -9,9 +9,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 )
 
@@ -305,6 +307,88 @@ func TestExportRouteStopsAssemblyAfterRequestCancellation(t *testing.T) {
 	}
 	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
 		t.Fatalf("cancelled export left temporary files: %v, err=%v", entries, err)
+	}
+}
+
+func TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource(t *testing.T) {
+	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
+	files := &blockingOpenFS{
+		FS:      os.DirFS("../../web"),
+		name:    "game-ui/layout.js",
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var releaseOnce sync.Once
+	resumeHTMLAssembly := func() { releaseOnce.Do(func() { close(files.release) }) }
+	defer resumeHTMLAssembly()
+	app := &studio{files: files, jobSlots: newEngineJobSlots()}
+	project := releaseProjectFixture(t, 13)
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("portable export fixture", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(string(raw))).WithContext(ctx)
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() {
+		app.exportRoute(response, request)
+		close(done)
+	}()
+	select {
+	case <-files.entered:
+	case <-time.After(10 * time.Second):
+		t.Fatal("export did not reach the embedded runtime resource")
+	}
+	entries, err := os.ReadDir(temporaryDirectory)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("blocked runtime resource temporary files = %v, err=%v", entries, err)
+	}
+	info, err := os.Stat(filepath.Join(temporaryDirectory, entries[0].Name()))
+	if err != nil {
+		t.Fatal("stat staged HTML prefix", err)
+	}
+	if info.Size() == 0 {
+		t.Fatal("HTML prefix was not written before opening the runtime resource")
+	}
+	cancel()
+	resumeHTMLAssembly()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("cancelled streamed resource export did not return")
+	}
+	if response.Body.Len() != 0 || response.Header().Get("Content-Type") != "" {
+		t.Fatalf("cancelled streamed resource export returned a response: headers=%v body=%d bytes", response.Header(), response.Body.Len())
+	}
+	if remaining, err := os.ReadDir(temporaryDirectory); err != nil || len(remaining) != 0 {
+		t.Fatalf("cancelled runtime resource export left temporary files: %v, err=%v", remaining, err)
+	}
+}
+
+func TestHTMLTokenSourceReplacementMatchesSinglePassReplacement(t *testing.T) {
+	files := fstest.MapFS{
+		"runtime.js": &fstest.MapFile{Data: []byte("runtime: @@NAME@@")},
+	}
+	template := "@@NAME@@|@@RUNTIME@@|@@RUNTIME@@|@@MISSING@@"
+	replacements := []htmlTokenReplacement{
+		{token: "@@NAME@@", value: "<studio>"},
+		{token: "@@RUNTIME@@", path: "runtime.js"},
+		{token: "@@MISSING@@", value: ""},
+	}
+	legacy := strings.NewReplacer(
+		"@@NAME@@", "<studio>",
+		"@@RUNTIME@@", "runtime: @@NAME@@",
+		"@@MISSING@@", "",
+	).Replace(template)
+	var streamed strings.Builder
+	if err := replaceHTMLTokenSourcesToContext(context.Background(), template, replacements, files, &streamed); err != nil {
+		t.Fatal("stream replacement:", err)
+	}
+	if streamed.String() != legacy {
+		t.Fatalf("streamed replacement = %q, want one-pass output %q", streamed.String(), legacy)
 	}
 }
 
