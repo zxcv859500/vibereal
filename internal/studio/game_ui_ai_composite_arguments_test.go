@@ -72,7 +72,7 @@ func TestGameUIAIAuthorsNestedCompositeProjectFunctionArgument(t *testing.T) {
 					messages := body["messages"].([]any)
 					prompt = messages[0].(map[string]any)["content"].(string) + "\n" + messages[1].(map[string]any)["content"].(string)
 				}
-				for _, want := range []string{"UI 버튼에서 프로젝트 공용 함수의 복합 인자", "map→map→array", "questsByChapter", `"typeSchema"`} {
+				for _, want := range []string{"UI 버튼에서 array/map/record 프로젝트 함수 매개변수", "map→map→array", "questsByChapter", `"typeSchema"`} {
 					if !strings.Contains(prompt, want) {
 						t.Fatalf("provider prompt omitted composite Game UI guidance/context %q (len=%d ui=%d nested=%d descriptor=%d)", want, len(prompt), strings.Index(prompt, "UI 버튼"), strings.Index(prompt, "map→map→array"), strings.Index(prompt, `"typeSchema"`))
 					}
@@ -108,5 +108,90 @@ func TestGameUIAIAuthorsNestedCompositeProjectFunctionArgument(t *testing.T) {
 				t.Fatal("one redo did not restore the composite Game UI change", err)
 			}
 		})
+	}
+}
+
+func TestGameUIAICompositeGetSchemaIsLimitedToProjectCalls(t *testing.T) {
+	openAISchema, projectInstructions, _ := editFormatForProject("openai", "활성 퀘스트 목록 전달", 13)
+	defs := openAISchema["$defs"].(schema)
+	if !strings.Contains(projectInstructions, "descriptor와 일치하는 복합값 get") {
+		t.Fatal("project 13 AI instructions omitted composite get guidance")
+	}
+	if defs["uiCompositeGet"] == nil || defs["uiAction7"] == nil {
+		t.Fatal("project 13 UI response schema omitted composite-get definitions")
+	}
+	uiClick := defs["uiOnClick"].(schema)
+	clickVariants := uiClick["anyOf"].([]schema)
+	var uiActionRef string
+	for _, variant := range clickVariants {
+		props := variant["properties"].(schema)
+		if schemaStringEnumContains(props["kind"], "actions") {
+			uiActionRef = props["actions"].(schema)["items"].(schema)["$ref"].(string)
+		}
+	}
+	if uiActionRef != "#/$defs/uiAction7" {
+		t.Fatalf("project 13 UI actions use %q instead of the composite-aware UI action schema", uiActionRef)
+	}
+
+	uiActions := defs["uiAction7"].(schema)["anyOf"].([]schema)
+	projectCalls, localCalls := 0, 0
+	for _, action := range uiActions {
+		props := action["properties"].(schema)
+		if !schemaStringEnumContains(props["type"], "call") {
+			continue
+		}
+		argument := props["arguments"].(schema)["items"].(schema)["properties"].(schema)["value"].(schema)
+		containsCompositeGet := false
+		if argument["$ref"] == "#/$defs/uiCompositeGet" {
+			containsCompositeGet = true
+		} else if refs, ok := argument["anyOf"].([]schema); ok {
+			for _, ref := range refs {
+				if ref["$ref"] == "#/$defs/uiCompositeGet" {
+					containsCompositeGet = true
+				}
+			}
+		}
+		if _, scoped := props["scope"]; scoped {
+			projectCalls++
+			if !containsCompositeGet {
+				t.Fatal("project call argument schema rejects the composite get expression")
+			}
+		} else {
+			localCalls++
+			if containsCompositeGet {
+				t.Fatal("level-function call schema unexpectedly accepts the UI composite get expression")
+			}
+		}
+	}
+	if projectCalls != 2 || localCalls != 2 {
+		t.Fatalf("unexpected scoped/unscoped call schema variants: project=%d local=%d", projectCalls, localCalls)
+	}
+
+	get := defs["uiCompositeGet"].(schema)
+	getProps := get["properties"].(schema)
+	op := getProps["op"].(schema)["enum"].([]string)
+	if len(op) != 1 || op[0] != "get" {
+		t.Fatalf("composite UI get schema permits unsupported operators: %v", op)
+	}
+	getArgs := getProps["args"].(schema)
+	if getArgs["minItems"] != 2 || getArgs["maxItems"] != 2 {
+		t.Fatal("composite UI get schema does not require exactly a source and key/index")
+	}
+	leaf := getArgs["items"].(schema)
+	leafVariants := leaf["anyOf"].([]schema)
+	containsNestedGet := false
+	for _, variant := range leafVariants {
+		if variant["$ref"] == "#/$defs/uiCompositeGet" {
+			containsNestedGet = true
+		}
+	}
+	if !containsNestedGet {
+		t.Fatal("composite UI get schema cannot express nested get paths")
+	}
+
+	legacySchema, legacyInstructions, _ := editFormatForProject("openai", "활성 퀘스트 목록 전달", 12)
+	legacyDefs := legacySchema["$defs"].(schema)
+	if legacyDefs["uiCompositeGet"] != nil || strings.Contains(legacyInstructions, "descriptor와 일치하는 복합값 get") {
+		t.Fatal("project 12 schema or prompt exposed project 13 composite-function instructions")
 	}
 }
