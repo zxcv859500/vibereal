@@ -342,6 +342,42 @@
         "inline_review_threads": [],
         "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664493323",
         "detail": "Run log: .github/scripts/test_qa_change_guard.py ran 7 tests successfully; qa_change_guard.py returned {\"run_native\": false, \"reason\": \"verified documentation-only synchronize\"}. This is a guard-only success, not feature QA."
+      },
+      {
+        "head_sha": "acd3141536bb0da763bdec5a1634f7960a3afee5",
+        "workflow_runs": [
+          {
+            "id": 49057281369,
+            "run_number": 277,
+            "name": "Cloud native QA",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "combined_status_contexts": [],
+        "job_observations": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "scope": "documentation-only synchronize; seven guard tests passed; run_native=false"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664534715",
+        "detail": "Run log recorded 7 passing QA change guard tests and {\"run_native\": false, \"reason\": \"verified documentation-only synchronize\"}; this was not feature QA."
       }
     ],
     "formal_review_submissions_at_snapshot": [],
@@ -350,8 +386,8 @@
     "local_results_are_github_checks": false,
     "initial_status_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123",
     "note": "Snapshot captured at the initial implementation head; later head/status/review observations must be appended during review.",
-    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664493323",
-    "latest_observed_head_sha": "683107c43ed340b9cef125b5d62b010bf00c27d4",
+    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664614816",
+    "latest_observed_head_sha": "acd3141536bb0da763bdec5a1634f7960a3afee5",
     "review_rounds": [
       {
         "round": "code R1",
@@ -399,15 +435,49 @@
         "round": "plan/evidence R4",
         "head_sha": "683107c43ed340b9cef125b5d62b010bf00c27d4",
         "result": "P3: docs-only run #276 was missing at review; recorded in summary/progress docs and status comment; re-review pending.",
-        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664493323"
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664518733"
+      },
+      {
+        "round": "code R5",
+        "head_sha": "acd3141536bb0da763bdec5a1634f7960a3afee5",
+        "result": "no actionable findings; only docs/evidence changed since R4.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664528560"
+      },
+      {
+        "round": "plan/evidence R5",
+        "head_sha": "acd3141536bb0da763bdec5a1634f7960a3afee5",
+        "result": "P3: run #277 completed after the earlier in-progress snapshot; terminal scope was posted in a separate PR comment.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664592100"
+      },
+      {
+        "round": "plan/evidence R6",
+        "head_sha": "acd3141536bb0da763bdec5a1634f7960a3afee5",
+        "result": "no remaining actionable findings; #277 is recorded in PR Conversation under the documented guard-only snapshot policy.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664546236"
       }
     ],
-    "state_at_last_observation": "open",
-    "progress_snapshot_note": "At head 683107c, run #276 was docs-guard-only success; product QA jobs skipped. Observation in comment 7664493323. Code review R4 clean; plan/evidence re-review pending."
+    "state_at_last_observation": "closed",
+    "progress_snapshot_note": "PR #248 merged at c4da540 on 2026-12-13T02:40:27Z. Run #277 docs-guard-only outcome and review rounds are recorded; local and remote feature branches were deleted. Next feature: Browser Studio project-function expression operands.",
+    "merged": true,
+    "merged_at": "2026-12-13T02:40:27Z",
+    "merge_commit_sha": "c4da54052f2309c14862699911b9477060c79329",
+    "final_review_head_sha": "acd3141536bb0da763bdec5a1634f7960a3afee5",
+    "state_at_merge_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664614816",
+    "branch_cleanup": {
+      "local_feature_branch_deleted": true,
+      "remote_feature_branch_deleted": true,
+      "verified_after_merge": true
+    },
+    "merge_commit_validation": {
+      "merge_commit_sha": "c4da54052f2309c14862699911b9477060c79329",
+      "pull_request_push_workflow_runs": [],
+      "combined_status_contexts": [],
+      "note": "No push run or combined status context was reported for the merge commit at the post-merge snapshot; feature validation is the quota-free local verification on the reviewed code head, and PR head run #277 was docs-guard-only."
+    }
   },
   "progress_documentation_sha256": {
-    "docs/REMAINING-WORK.ko.md": "be79d36388767f226a2a6e090deb1911535263b6efe42313ad92e96f8064825e",
-    "docs/ROADMAP.ko.md": "6e56de84f00ae06b37d66b8c54add54ecb9f189fe991f523e4652433c6980b34"
+    "docs/REMAINING-WORK.ko.md": "a5ee493291cef9873942a0c5fbad92062f9daf344f51fccf46b1a724338ff849",
+    "docs/ROADMAP.ko.md": "9bbec785dbcba6ddac15b17f97e34be37d1f28a10a48e008ca5eaef094fc265c"
   },
-  "progress_documentation_snapshot": "The evidence snapshot records PR #248 through head 683107c and docs-only run #276. Later docs-guard-only events are reported in PR Conversation; they do not represent feature QA."
+  "progress_documentation_snapshot": "PR #248 merge closeout and next UI-02 expression-operand feature are recorded on main."
 }
