@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "feature": "BUILD-05 Windows helper MMDevice GUID linking",
+  "pullRequest": {
+    "number": 273,
+    "url": "https://github.com/zxcv859500/vibereal/pull/273",
+    "reviewedHeadSha": "479ee75e668912fd315155f49651f4a5e65fc6f6",
+    "merged": true,
+    "mergeMethod": "squash",
+    "mergeCommitSha": "6436d862428544f5dde0919c0a0c495c398ff107",
+    "mergedAt": "2026-12-13T23:37:29Z",
+    "independentReviews": [
+      {"kind": "code", "round": 1, "commentId": 7682081148, "result": "No actionable findings"},
+      {"kind": "plan/evidence", "round": 1, "commentId": 7682101606, "result": "No actionable findings"}
+    ],
+    "workflowConclusionCommentId": 7682716766,
+    "inlineReviewThreads": 0,
+    "submittedReviewObjects": 0
+  },
+  "localVerification": {
+    "summary": "summary.json",
+    "result": "PASS",
+    "coverage": [
+      "LLVM-MinGW 20261117 minimal reproduction fails without initguid.h and links with initguid.h before mmdeviceapi.h",
+      "Actual Windows Studio helper cross-link for AMD64 and ARM64",
+      "PE32+ machine type inspection for both outputs",
+      "package_release input manifest includes runtime_audio_guids.cpp",
+      "Python AST syntax and git diff --check"
+    ],
+    "platformLimits": [
+      "No Windows runtime or native GUI acceptance",
+      "No D3D11/GPU acceptance",
+      "No physical audio-device acceptance"
+    ],
+    "localResultsAreGithubChecks": false
+  },
+  "githubActions": {
+    "runId": 49175230559,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/49175230559",
+    "headSha": "479ee75e668912fd315155f49651f4a5e65fc6f6",
+    "status": "completed",
+    "conclusion": "failure",
+    "completedAt": "2026-12-13T23:35:02Z",
+    "manuallyStartedOrRerun": false,
+    "jobs": [
+      {
+        "name": "Check whether this push changes native QA inputs",
+        "conclusion": "success"
+      },
+      {
+        "name": "Build current native package and verify Mac CPU paths",
+        "conclusion": "failure",
+        "successfulSteps": [
+          "Build genuine helpers, templates and editors in an isolated copy",
+          "Publish immutable QA package for dependent checks"
+        ],
+        "failedChecks": [
+          "macos-native-export-cli: missing Windows project footer",
+          "macos-native-release-export: missing report v1",
+          "macos-native-export-io",
+          "macos-game-ui-admission: timed out waiting for notice (last event mesh)"
+        ],
+        "evidenceArtifactId": 16702081548
+      },
+      {
+        "name": "Linux full regression against the same native package",
+        "conclusion": "failure",
+        "failedChecks": [
+          "Go normal/gameplayer/race: TestTimelineSchemasAndMockProviderUpgrade reported AI atomic shared-only upgrade",
+          "Node: tests/value-types.test.cjs could not find testdata/logic-type-cases.json in package source copy",
+          "python-native-collection-action-model: .github/scripts/native_qa.py missing from package source copy",
+          "python-native-game-ui-dialogue-branch-graph-source: .github/scripts/native_qa.py missing from package source copy",
+          "python-native-game-ui-dialogue-flow-overview-source: .github/scripts/native_qa.py missing from package source copy",
+          "python-native-game-ui-quest-data-source: .github/scripts/native_qa.py missing from package source copy"
+        ],
+        "evidenceArtifactId": 16703119736
+      },
+      {
+        "name": "Actual Windows x64 host and savegame checks",
+        "conclusion": "failure",
+        "failedChecks": [
+          "windows-levels-pipe",
+          "windows-native-export-cli: missing Windows project footer",
+          "windows-native-export-io"
+        ],
+        "evidenceArtifactId": 16702591588
+      }
+    ],
+    "checkRuns": {"success": 1, "failure": 3},
+    "combinedCommitStatus": {"state": "pending", "contexts": 0},
+    "immutablePackageArtifactId": 16702361497,
+    "localResultsAreGithubChecks": false
+  },
+  "branchCleanup": {
+    "localBranchDeleted": true,
+    "remoteBranchDeleted": true,
+    "verifiedAfterMerge": true
+  },
+  "remaining": [
+    "Investigate failing package-copy test inputs and current timeline Go regression before claiming full CI acceptance.",
+    "Run Windows runtime/GUI/GPU and physical audio-device acceptance on suitable hardware.",
+    "Continue the next actionable P1 RUN-02 task: bound aggregate memory for concurrent Browser Studio HTML exports using documented measurements."
+  ]
+}
