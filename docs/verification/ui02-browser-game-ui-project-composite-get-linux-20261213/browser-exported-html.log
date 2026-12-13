@@ -2,5 +2,5 @@
 > vibereal-studio-dev-tests@0.0.0 test:browser:game-ui
 > node tests/browser-game-ui.cjs
 
-ok  	vibereal.studio/editor/internal/studio	0.099s
+ok  	vibereal.studio/editor/internal/studio	0.106s
 PASS: Go-exported HTML runs title/dialogue and portal flows, saves manual slots, and executes ordered Game UI actions with nested scalar expressions, live actor-property arguments, and descriptor-validated literal plus game/entity nested get composite arguments passed to project functions in Chromium.

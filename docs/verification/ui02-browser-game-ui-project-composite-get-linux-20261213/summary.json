@@ -1,6 +1,6 @@
 {
   "feature": "UI-02 Browser Studio descriptor-matched composite get function arguments",
-  "recorded_at_utc": "2026-12-13T07:17:52Z",
+  "recorded_at_utc": "2026-12-13T07:34:36Z",
   "base": "main@22c61b3",
   "branch": "codex/ui02-browser-game-ui-composite-operator-arguments-20261213",
   "environment": {
@@ -13,13 +13,13 @@
   "result": "pass",
   "implementation": {
     "browser_authoring": "The editor offers nested array/map get paths whose result is an array, map, or record with exactly the project-function parameter descriptor. Each index/key can be a literal or a common number/string variable in the current game or explicit screen-level scope.",
-    "validation": "Go authoring validation, Browser Studio validation, simulation validation, and standalone HTML validation apply the same descriptor rule. UI actionVersion remains 7. Only composite-valued get results are accepted for composite function parameters; scalar get and other collection operations stay unavailable in this path. Owner-qualified entity variable references also resolve consistently in Go, browser simulation, and standalone HTML validation.",
+    "validation": "Go authoring validation, Browser Studio validation, simulation validation, and standalone HTML validation apply the same descriptor rule. UI actionVersion remains 7. Only composite-valued get results are accepted for composite function parameters; scalar get and other collection operations stay unavailable in this path. Owner-qualified entity variable references also resolve consistently in Go, browser simulation, and standalone HTML validation. Composite get key literals contain only boolean, number, or string scalars; nested expression objects are rejected before simulation or standalone execution.",
     "runtime": "The original get expression is restored after synthetic UI signature validation, then evaluated by the existing v7 UI runtime and passed into the project function."
   },
   "checks": [
     {
       "command": "go test ./internal/studio -run ^TestGameUIProjectFunctionArgumentsSupportCompositeVariablesAndLiterals$ -count=1",
-      "outcome": "PASS: nested composite get from game, level, and owner-qualified entity sources; exact descriptor required",
+      "outcome": "PASS: nested composite get from game, level, and owner-qualified entity sources; exact descriptor required; non-scalar literal key rejected",
       "log": "studio-tests.log"
     },
     {
@@ -29,12 +29,12 @@
     },
     {
       "command": "node --test tests/game-ui-*.test.cjs tests/value-types.test.cjs",
-      "outcome": "PASS: 95/95, including owner-qualified entity source validation and literal-key path depth",
+      "outcome": "PASS: 95/95, including non-scalar literal-key rejection and the maximum valid six-get path to a record result",
       "log": "node-tests.log"
     },
     {
-      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-composite-get-instance-r8/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
-      "outcome": "PASS: author, save, reopen, nested get, variable/literal keys and indices, maximum descriptor-depth literal-key path",
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-composite-get-instance-r9/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "outcome": "PASS: author, save, reopen, nested get, variable/literal keys and indices; maximum valid descriptor-depth path uses six get operations",
       "log": "browser-authoring.log"
     },
     {
@@ -62,7 +62,9 @@
       "base_sha": "22c61b34b3283ec79f1c8b5fa411f72feca6bbb0",
       "state_at_review_round_1": "open",
       "head_sha_at_review_round_1": "2550eb1a3d0bd56b8e12cb6473c1b4968d13cb59",
-      "head_sha_after_review_fixes_before_evidence_update": "7935aee9dbc82f3d09ebe321b343b9cd8763ca8a"
+      "head_sha_after_review_fixes_before_evidence_update": "7935aee9dbc82f3d09ebe321b343b9cd8763ca8a",
+      "head_sha_at_review_round_2": "345a6df17aa5869cc6f75566bb48ad9bc217f03a",
+      "head_sha_after_review_round_2_fixes": "c48877b24a8eb7ce1756d602bf69919a85264b7e"
     },
     "review_rounds": [
       {
@@ -81,6 +83,21 @@
           "P2: literal key wrappers consumed expression depth. The schema depth cap permits at most six get operations for the tested record result; the runtime now counts the collection path while treating keys as leaves. Browser save/reopen and JS tests cover the maximum valid descriptor-depth path."
         ],
         "resolution_commit": "7935aee9dbc82f3d09ebe321b343b9cd8763ca8a"
+      },
+      {
+        "reviewer": "independent plan/evidence review",
+        "round": 2,
+        "reviewed_head_sha": "345a6df17aa5869cc6f75566bb48ad9bc217f03a",
+        "finding": "P2: the summary did not snapshot the latest PR head 345a6df... run #292, which completed success for a documentation-only guard while product QA jobs were skipped and combined status contexts were empty.",
+        "resolution": "Added run #292’s timestamped job/status snapshot and distinguished it from local product verification. Also recorded run #293 at head c48877b as in progress, with its documentation guard complete and Mac CPU package build running; no GitHub conclusion or combined status context was available."
+      },
+      {
+        "reviewer": "independent code review",
+        "round": 2,
+        "reviewed_head_sha": "345a6df17aa5869cc6f75566bb48ad9bc217f03a",
+        "finding": "P2: a literal key whose payload was an expression object was recursively interpreted as AST; browser validation accepted a composite get descriptor although evaluation returned an object that is not a valid array index/map key.",
+        "resolution_commit": "c48877b24a8eb7ce1756d602bf69919a85264b7e",
+        "resolution": "Literal payloads are now restricted to scalar booleans, numbers, or strings. Added descriptor and UI simulation rejection regressions. The review’s seven-get record example is not a valid descriptor under MAX_DEPTH=8 because the required scalar record field would be at depth 9; the maximum valid record-result path has six gets and is covered."
       }
     ],
     "merge": null,
@@ -93,6 +110,60 @@
         "conclusion": null,
         "combined_status_contexts": 0,
         "observed_at_utc": "2026-12-13T07:17:52Z"
+      },
+      {
+        "head_sha": "345a6df17aa5869cc6f75566bb48ad9bc217f03a",
+        "event": "pull_request",
+        "run_number": 292,
+        "status": "completed",
+        "conclusion": "success",
+        "combined_status_contexts": 0,
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "steps": "Documentation-only change guard passed; seven guard unit tests passed; run_native=false for a verified documentation-only synchronize."
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "interpretation": "The GitHub run succeeded only for its documentation-only change guard; it did not run product QA or publish a combined status context. Local Cloud Linux product tests remain separate.",
+        "observed_at_utc": "2026-12-13T07:22:13Z"
+      },
+      {
+        "head_sha": "c48877b24a8eb7ce1756d602bf69919a85264b7e",
+        "event": "pull_request",
+        "run_number": 293,
+        "run_id": 49082138453,
+        "status": "in_progress",
+        "conclusion": null,
+        "combined_status_contexts": 0,
+        "interpretation": "The PR run is still in progress. The documentation-change guard succeeded and the Mac CPU package build was in progress at observation time; dependent Mac/Windows/Linux jobs had not completed. No conclusion was available. Cloud Linux tests here are separate local verification.",
+        "observed_at_utc": "2026-12-13T07:34:36Z",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "steps": "Documentation-change guard and exact pushed-commit comparison succeeded."
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "status": "in_progress",
+            "conclusion": null,
+            "step_in_progress": "Build genuine helpers, templates and editors in an isolated copy."
+          }
+        ]
       }
     ]
   },
@@ -103,23 +174,23 @@
     "internal/studio/game_ui_actions_test.go": "9e44ffe2cbf8d988cf9865d548564dc7bbd43546adbdf79877b71e352cecc16b",
     "internal/studio/export_release_html_test.go": "8586dd22b99126d400755798b26ee84662e84d402a9c848ab8c2b0518cd1aecd",
     "web/game-ui/designer-dialog.js": "7c5061a9e60c94e861c536195fc88c3828094c4f6d63b6d469d0820f7c01a7fd",
-    "web/scene/value_types.js": "0afc6ca3c2358454706a0e14d4d2e64aeb3d1105e3d70e8ce8dccb552a01d0b9",
+    "web/scene/value_types.js": "15e0eb95bbe4e7b27339b8ddad9ecf886793db7b73c2045a610bee185fd9bf7f",
     "web/scene/runtime_programs.js": "417866f6408258c0c0be4a2a17ad8472330ca1492a45883b79c58ff6320ec4c5",
     "web/runtime/simulation.js": "261d95cea93466c507604daa72303856ef7a6feb7565b6c0d004a370fa8a6904",
-    "tests/value-types.test.cjs": "73094d516c478f48440d247148b362f17656a5c9ca6cfb8ee8a90eaf607551d3",
-    "tests/game-ui-execution-context.test.cjs": "a7a153ae991f69e3c6e50aece811f47f62a74f096d9907059bc64761662fbf31",
+    "tests/value-types.test.cjs": "bdf1292f24e1912ec3fe09e8c82c2817c5f350bc1950fbb2259a8b971786856d",
+    "tests/game-ui-execution-context.test.cjs": "6675af910392bad93e6ac44cc034773767d043ffbd959ea632925c024e64befe",
     "tests/browser-game-ui-authoring.cjs": "80279d13bc4eac78e3f1fff98cc87e3c08c56de15fb842174f84f309d8193d10",
     "tests/browser-game-ui.cjs": "d3644495764e4de7c4811eb745a8425ad8f8be4feb45862ab605af9ec8b6356e",
-    "docs/REMAINING-WORK.ko.md": "067ebb4e50c012bd9d596a3a90b1c479a7140cc901d4e188c3118ed33adce482",
-    "docs/ROADMAP.ko.md": "e40cd11fecdaedce223577be7480bb0fecad6a6e03c10cb4520ff4bddc5b5ce6"
+    "docs/REMAINING-WORK.ko.md": "fcc2e35dc11001f9ce7568f17d1db7c7966b624fde22c0976e81014ae24ce353",
+    "docs/ROADMAP.ko.md": "9826ccc1615ff290f1bcee2dd893f1f2c1305a63d774a8bfd76f9d2d6236a88e"
   },
   "evidence_sha256": {
-    "studio-tests.log": "ae67da297a80c1850bde67b3fad7d2a644a01ca81ce3f3581bb96f26046c1f42",
+    "studio-tests.log": "8e9271937f6ceaf8e8d6690d5a92c2ccc83e5df59189e735c7055bb6b24f0eb9",
     "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "node-tests.log": "81fe804197ccb6458d3c651c04c019fc6ed256995fe74f8ffea565df9976d52a",
+    "node-tests.log": "bb757a9d37d22030b7fcfe6a7f2acb657dd6e3de1e13bf90cd19d1dc5c1f6c43",
     "browser-authoring.log": "accc618ddebd133a03b434ec9d5d3ac8a792c66cc3eb0134acb37ebe17ca739c",
-    "browser-exported-html.log": "e6ebdb174eae53c923db97787277d90c6551330288fedac8e37c8ba0aa6eb9a4",
-    "static-checks.log": "9ddcd903a09ad9d0cef78c885aa4bb3624d554226cbf2b0597f514cea713a1b2"
+    "browser-exported-html.log": "e0235f451949ebecf6399533523fdca746d18ce590798c656daff3494f9fa300",
+    "static-checks.log": "6e49e5eb007e35ef9a03bdcdddcc8461de6743b4a181bc37d1d5de14c6051186"
   },
-  "tested_product_code_commit": "7935aee9dbc82f3d09ebe321b343b9cd8763ca8a"
+  "tested_product_code_commit": "c48877b24a8eb7ce1756d602bf69919a85264b7e"
 }
