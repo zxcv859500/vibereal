@@ -1,0 +1,2 @@
+Command: x86_64-w64-mingw32-clang++ -std=c++17 with-initguid.cpp -lole32 -luuid -o with-initguid.exe
+Exit: 0

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "feature": "BUILD-05 Windows helper MMDevice GUID linking",
+  "capturedAt": "2026-12-13T22:50:35Z",
+  "repository": "zxcv859500/vibereal",
+  "baseCommit": "247bcd1a5fd0cf20a2d9cf360efff5da057d2dd6",
+  "branch": "fix/windows-helper-guid-linking",
+  "rootCause": "The LLVM-MinGW 20261117 uuid import library does not define CLSID_MMDeviceEnumerator or IID_IMMDeviceEnumerator. The MMDevice API headers declare them, so the native Studio helper link fails unless one translation unit instantiates the GUID declarations.",
+  "implementation": "Added native/desktop/windows/runtime_audio_guids.cpp with initguid.h before mmdeviceapi.h and included that translation unit in tools/build_windows_desktop.py.",
+  "sourceSha256": {
+    "tools/build_windows_desktop.py": "33cac6fb494b2fbedc3448852ef8268233c10cc0f98c685072f0fb2c16cc8765",
+    "native/desktop/windows/runtime_audio_guids.cpp": "146ac4bb9f3834104c09399b53a70154b7176f30f43e3fdcf18cf3ab36627f2b"
+  },
+  "toolchain": {
+    "release": "llvm-mingw 20261117 ucrt, Ubuntu 22.04 x86_64 host package",
+    "compiler": "clang version 23.1.6 (https://github.com/llvm/llvm-project.git 5b10d2d74929eae78912771222c9855af97496f4)",
+    "archive": "llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz",
+    "archiveSha256": "e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701"
+  },
+  "verification": [
+    {
+      "command": "minimal MMDevice program with -lole32 -luuid and no initguid.h",
+      "result": "FAIL, reproduces both undefined symbols",
+      "log": "logs/no-initguid.log",
+      "source": "diagnostics/no-initguid.cpp"
+    },
+    {
+      "command": "same minimal MMDevice program with initguid.h before mmdeviceapi.h",
+      "result": "PASS, links with the same libraries",
+      "log": "logs/with-initguid.log",
+      "source": "diagnostics/with-initguid.cpp"
+    },
+    {
+      "command": "python3 tools/build_windows_desktop.py --version 1.18.1 --build 20",
+      "result": "PASS; Windows Studio helper linked for amd64 and arm64",
+      "log": "logs/windows-helper-build.log"
+    },
+    {
+      "command": "file and llvm-readobj --file-headers on both outputs",
+      "result": "PE32+ AMD64 and PE32+ ARM64",
+      "artifacts": [
+        {
+          "target": "amd64",
+          "record": "/workspace/vibereal/native/bin/windows-amd64/studio.exe: 6400512 bytes sha256=652d109ae6b918b092a7a0d34863ec0b7e7bd071ada20fe520d4936068e99fba",
+          "file": "/workspace/vibereal/native/bin/windows-amd64/studio.exe: PE32+ executable for MS Windows 6.00 (GUI), x86-64, 7 sections",
+          "format": "Format: COFF-x86-64",
+          "arch": "Arch: x86_64",
+          "machine": "Machine: IMAGE_FILE_MACHINE_AMD64 (0x8664)"
+        },
+        {
+          "target": "arm64",
+          "record": "/workspace/vibereal/native/bin/windows-arm64/studio.exe: 5966336 bytes sha256=bf109974abb441ae584e4aa0282c529ea0c4de79d2d6e174db079abcd5eeeda1",
+          "file": "/workspace/vibereal/native/bin/windows-arm64/studio.exe: PE32+ executable for MS Windows 6.00 (GUI), ARM64, 7 sections",
+          "format": "Format: COFF-ARM64",
+          "arch": "Arch: aarch64",
+          "machine": "Machine: IMAGE_FILE_MACHINE_ARM64 (0xAA64)"
+        }
+      ],
+      "log": "logs/pe-artifacts.txt"
+    },
+    {
+      "command": "package_release.inputs(repository)",
+      "result": "PASS; GUID translation unit included: True",
+      "log": "logs/package-inputs-check.log"
+    },
+    {
+      "command": "ast.parse tools/build_windows_desktop.py; git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "ast.parse tools/build_windows_desktop.py; git diff --check",
+      "result": "PASS",
+      "log": "logs/static-checks.log"
+    }
+  ],
+  "githubActions": {
+    "previousRunNumber": 338,
+    "previousRunConclusion": "failure",
+    "previousHeadSha": "fc65c0e3ebb41020080b08323878b4f8c7e0138f",
+    "failureWasWindowsGuidLinking": true,
+    "manuallyStartedOrRerun": false,
+    "localResultsAreGithubChecks": false
+  },
+  "limitations": [
+    "This is Linux-hosted LLVM-MinGW cross compilation, not a macOS-hosted package build.",
+    "No Windows executable runtime, GUI, D3D11, GPU, or physical audio device was exercised.",
+    "The generated native/bin executable files were restored to their committed versions after artifact inspection."
+  ]
+}
