@@ -352,6 +352,7 @@ func TestGameUIProjectFunctionArgumentsSupportCompositeVariablesAndLiterals(t *t
 			LogicVariable{ID: "profile", Name: "Profile", Scope: "game", Type: "record", TypeSchema: &recordSchema, Initial: json.RawMessage(`{"score":1}`)},
 			LogicVariable{ID: "profile", Name: "Profile", Scope: "level", Type: "record", TypeSchema: &recordSchema, Initial: json.RawMessage(`{"score":1}`)},
 			LogicVariable{ID: "profiles", Name: "Profiles", Scope: "game", Type: "map", TypeSchema: &profilesSchema, Initial: json.RawMessage(`{"active":[{"score":2}]}`)},
+			LogicVariable{ID: "profiles", Name: "Entity profiles", Scope: "entity", Owner: "marker", Type: "map", TypeSchema: &profilesSchema, Initial: json.RawMessage(`{"active":[{"score":2}]}`)},
 			LogicVariable{ID: "wrongProfiles", Name: "Wrong profiles", Scope: "game", Type: "map", TypeSchema: &wrongProfilesSchema, Initial: json.RawMessage(`{"active":{"score":"two"}}`)},
 		)
 	}
@@ -379,6 +380,14 @@ func TestGameUIProjectFunctionArgumentsSupportCompositeVariablesAndLiterals(t *t
 	uiActionButton(t, &getResult.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{getCall}}
 	if err := validateGameUI(getResult); err != nil {
 		t.Fatal("nested map/array get with the exact record descriptor should validate", err)
+	}
+	entityGetResult := cloneProject()
+	entityGetCall := call
+	entityGetCall.Arguments = append([]LogicArgument(nil), call.Arguments...)
+	entityGetCall.Arguments[2].Value = json.RawMessage(`{"kind":"operation","op":"get","args":[{"kind":"operation","op":"get","args":[{"kind":"variable","variable":"entity:marker:profiles"},"active"]},0]}`)
+	uiActionButton(t, &entityGetResult.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{entityGetCall}}
+	if err := validateGameUI(entityGetResult); err != nil {
+		t.Fatal("nested get from an explicit-level entity variable should validate with its owner-qualified key", err)
 	}
 
 	wrongGet := cloneProject()

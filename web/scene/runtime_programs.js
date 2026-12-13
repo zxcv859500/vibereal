@@ -92,7 +92,7 @@
   function uiActionValidationCopy(actions,logic,shared){
     const normalized=JSON.parse(JSON.stringify(actions));
     const functions=new Map((Array.isArray(shared)?shared:[]).map(fn=>[fn.id,fn]));
-    const variables=new Map((logic.variables||[]).map(variable=>[variable.scope+':'+variable.id,variable]));
+    const variables=new Map((logic.variables||[]).map(variable=>[variable.scope==='entity'?'entity:'+variable.owner+':'+variable.id:variable.scope+':'+variable.id,variable]));
     function visit(items){
       if(!Array.isArray(items))return;
       for(const action of items){

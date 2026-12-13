@@ -66,10 +66,12 @@ test('UI project calls accept descriptor-matching composite variables and litera
 test('UI project calls pass descriptor-matching nested composite get results at runtime',()=>{
   const rowSchema={version:1,root:{kind:'array',items:{kind:'number'}}};
   const matrixMapSchema={version:1,root:{kind:'map',values:{kind:'array',items:{kind:'array',items:{kind:'number'}}}}};
+  const entityMatrixSchema={version:1,root:{kind:'map',values:{kind:'array',items:rowSchema.root}}};
   const scalarSchema={version:1,root:{kind:'array',items:{kind:'string'}}};
   const s=scene(8);s.version=13;
   s.logic.variables.push(
     {id:'matrixMap',name:'matrixMap',scope:'game',type:'map',typeSchema:matrixMapSchema,initial:{selected:[[5,50],[7,70]]}},
+    {id:'entityMatrix',name:'entityMatrix',scope:'entity',owner:'hero',type:'map',typeSchema:entityMatrixSchema,initial:{selected:[[8,80],[9,90]]}},
     {id:'scalarItems',name:'scalarItems',scope:'game',type:'array',typeSchema:scalarSchema,initial:['one']},
     {id:'rowValue',name:'rowValue',scope:'game',type:'number',initial:0}
   );
@@ -78,16 +80,19 @@ test('UI project calls pass descriptor-matching nested composite get results at 
   });
   const w=world(VibeEngine.validate(s,[],{projectVersion:13}),[projectFunction]);
   const row=op('get',op('get',{kind:'variable',variable:'game:matrixMap'},'selected'),0);
+  const entityRow=op('get',op('get',{kind:'variable',variable:'entity:hero:entityMatrix'},'selected'),0);
   const read=value=>call('readRowValue',{arguments:[{parameter:'row',value}],result:'game:rowValue'});
   try{
     const actions=[read(row)],before=clone(actions);
     send(w,actions);
     assert.deepEqual(actions,before,'UI validation must leave nested source expressions unchanged');
     assert.equal(w.snapshot().logic.variables['game:rowValue'],50,'the nested get result must reach the project function intact');
+    send(w,[read(entityRow)]);
+    assert.equal(w.snapshot().logic.variables['game:rowValue'],80,'owner-qualified entity variables must resolve as composite get sources');
     assert.throws(()=>w.validateActions([read(op('get',{kind:'variable',variable:'game:matrixMap'},'selected'))]),/get 결과 descriptor/,'the returned nested array has a different descriptor');
     assert.throws(()=>w.validateActions([read(op('get',{kind:'variable',variable:'game:scalarItems'},0))]),/get 결과 descriptor|복합 get 결과/,'scalar get results must remain unavailable');
     assert.throws(()=>w.validateActions([read(op('append',{kind:'variable',variable:'game:matrixMap'},'x'))]),/get 결과 descriptor|복합 get 결과/,'collection mutations must not become composite argument expressions');
-    assert.equal(w.snapshot().logic.variables['game:rowValue'],50,'rejected composite expressions must not mutate the world');
+    assert.equal(w.snapshot().logic.variables['game:rowValue'],80,'rejected composite expressions must not mutate the world');
   }finally{w.dispose();}
 });
 

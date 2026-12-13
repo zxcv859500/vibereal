@@ -159,7 +159,7 @@
       if(typeof node==='string')return [...node].length<=160?{type:'string',constant:node}:null;
       if(!node||typeof node!=='object'||Array.isArray(node)||![Object.prototype,null].includes(Object.getPrototypeOf(node)))return null;
       const names=Object.keys(node);
-      if(node.kind==='literal'&&names.length===2&&names.includes('kind')&&names.includes('value'))return walk(node.value,depth+1);
+      if(node.kind==='literal'&&names.length===2&&names.includes('kind')&&names.includes('value'))return walk(node.value,depth);
       if(node.kind==='variable'&&names.length===2&&names.includes('kind')&&names.includes('variable')&&typeof node.variable==='string'){
         const variable=lookup(node.variable);if(!variable)return null;
         if(['boolean','number','string'].includes(variable.type)&&variable.typeSchema===undefined)return {type:variable.type};
@@ -169,7 +169,7 @@
         }catch{return null;}
       }
       if(node.kind!=='operation'||names.length!==3||!names.includes('kind')||!names.includes('op')||!names.includes('args')||node.op!=='get'||!Array.isArray(node.args)||node.args.length!==2)return null;
-      const collection=walk(node.args[0],depth+1),key=walk(node.args[1],depth+1);
+      const collection=walk(node.args[0],depth+1),key=walk(node.args[1],depth);
       if(!collection?.schema||!['array','map'].includes(collection.type))return null;
       const root=descriptor(collection.schema),expected=root.kind==='array'?'number':'string';
       if(key?.type!==expected)return null;
