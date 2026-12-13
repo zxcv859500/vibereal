@@ -74,10 +74,10 @@
     "logs/go-html-race.log": "0e240dca4357490840688a934da0c8cbb7da604ff66f63e20cf268a73ee6ef48",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/reviewed-head-source.sha": "55bca14e4fc0b413f9ef1c6126cbb9d054e80e6b918f989edc72fb56a16f3d0f",
-    "logs/source.sha": "bb7f08f9475b5fd6f6809ee3bbc07581b6ca550277fae807086b8cfa6005ed48"
+    "logs/source.sha": "4afdd1c5a740a7ea558ea00543d09674e82d4060e0c4225074b8ef2e4d7e1175"
   },
   "postMergeSourceSha256Manifest": "logs/source.sha",
-  "postMergeSourceSha256ManifestDigest": "bb7f08f9475b5fd6f6809ee3bbc07581b6ca550277fae807086b8cfa6005ed48",
+  "postMergeSourceSha256ManifestDigest": "4afdd1c5a740a7ea558ea00543d09674e82d4060e0c4225074b8ef2e4d7e1175",
   "pullRequest": {
     "number": 267,
     "url": "https://github.com/zxcv859500/vibereal/pull/267",
