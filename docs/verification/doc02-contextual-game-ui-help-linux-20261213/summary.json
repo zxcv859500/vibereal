@@ -67,7 +67,16 @@
       "planEvidenceFindings": [
         "P2: record exact app launch/test commands, temporary instance path and app process identity."
       ],
-      "actions": "Implemented in the reviewed working tree; browser/Node/static checks rerun and pass. Updated summary and provenance. Re-review pending."
+      "fixHeadSha": "1a1c211a8aea099e0a1d896b186ed27b93df0cbe",
+      "codeComment": "https://github.com/zxcv859500/vibereal/pull/254#issuecomment-7669834298",
+      "planEvidenceComment": "https://github.com/zxcv859500/vibereal/pull/254#issuecomment-7669835295"
+    },
+    "R2": {
+      "reviewedHeadSha": "1a1c211a8aea099e0a1d896b186ed27b93df0cbe",
+      "codeResult": "No actionable findings.",
+      "planEvidenceResult": "No actionable findings; source 8 and log 7 hashes match.",
+      "codeComment": "https://github.com/zxcv859500/vibereal/pull/254#issuecomment-7669836298",
+      "planEvidenceComment": "https://github.com/zxcv859500/vibereal/pull/254#issuecomment-7669837387"
     }
   },
   "githubActionsManuallyStarted": false,
@@ -100,5 +109,12 @@
     "node-quest-data.log": "10be5d2c76f1739ba85ae916d5cc2546069f10d3e55bd63e6b6895ca9ca0b774",
     "manual-contract-check.log": "84942b6b2f3e4ffc76ba7d2241c56b04da249e42843d3a4b5cbcb69a2c01df50",
     "quest-data-baseline-classification.log": "8efe1cb8439a30f6a3568568fe483795dd7cc05aa401d1f946a44ddceafdad53"
+  },
+  "pullRequest": {
+    "number": 254,
+    "url": "https://github.com/zxcv859500/vibereal/pull/254",
+    "baseSha": "2ce592ad1849b69ffc55ec6f98173ba9b39d45b4",
+    "reviewHeadSha": "1a1c211a8aea099e0a1d896b186ed27b93df0cbe",
+    "stateAtReview": "open"
   }
 }
