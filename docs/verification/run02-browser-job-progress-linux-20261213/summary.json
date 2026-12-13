@@ -34,7 +34,11 @@
       "log": "logs/go-studio-regression.log"
     },
     {
-      "command": "go test ./internal/studio -run '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$' -count=1 (exact PR base c1d08d8cb7228573af0d997b44e61a600fb0cadf)",
+      "command": "GOTMPDIR=/dev/shm/vibereal-run02-base-tests-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$' -count=1",
+      "workingDirectory": "/dev/shm/vibereal-base-c1d08d8",
+      "runAtCommit": "c1d08d8cb7228573af0d997b44e61a600fb0cadf",
+      "runAtTree": "2ca85026e0336a11731edd81e80d7fcb78a139f6",
+      "sourceMaterialization": "git archive c1d08d8cb7228573af0d997b44e61a600fb0cadf | tar -x -C /dev/shm/vibereal-base-c1d08d8",
       "result": "Expected baseline failure: all 13 excluded groups reproduced failures on the exact PR base; this records existing-base behavior, not a PR implementation failure.",
       "log": "logs/go-studio-excluded-base.log"
     },
@@ -73,7 +77,7 @@
     "logs/go-targeted.log": "7cebbab8b3b216e399c1d0d6b74b5d2bd39786aad81840d024b225b3d9eecd10",
     "logs/go-vet.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
     "logs/node-syntax.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
-    "logs/go-studio-excluded-base.log": "6ea23985fe39ab2c2a2b9eca60827c444f359263e7d02ba32376bd11c50f6318"
+    "logs/go-studio-excluded-base.log": "a4d2ffa9444a3f73d745efa7a18c6ac694bf112052a155926984ae7759d51804"
   },
   "limitations": [
     "The UI reports queue wait and execution phase, not engine-child percentage progress or individual compute steps.",
@@ -87,14 +91,14 @@
       "number": 257,
       "url": "https://github.com/zxcv859500/vibereal/pull/257",
       "state": "open",
-      "snapshotHead": "59df519d9cc8aa7cbcab47bdd7f4ce4250c50993",
+      "snapshotHead": "f1a604d9c537bded67a0b34559a870699ce1f6dc",
       "pullRequestWorkflowRuns": 0,
       "combinedStatusContexts": 0,
       "submittedReviews": 0,
       "inlineReviewThreads": 0,
-      "topLevelCommentsAtSnapshot": 0
+      "topLevelCommentsAtSnapshot": 2
     },
-    "prStatus": "The recorded GitHub status is an exact-head snapshot taken before the R1 top-level comments: no pull_request runs, combined status contexts, submitted reviews, inline threads, or conversation comments were present. The two R1 review comments were posted afterward. The evidence/code follow-up will advance the PR head; query the new exact head before the R2 review and merge.",
+    "prStatus": "At this exact-head snapshot the PR is open, with no pull_request workflow runs or combined status contexts. The two independent R1 comments are present; GitHub-submitted reviews and inline threads are absent. R2 code and plan/evidence re-reviews were requested after pushing this commit. Local Linux results are not GitHub status checks.",
     "independentReviewRounds": [
       {
         "review": "code",

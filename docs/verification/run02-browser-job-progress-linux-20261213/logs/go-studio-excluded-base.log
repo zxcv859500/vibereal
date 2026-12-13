@@ -1,3 +1,9 @@
+source_commit=c1d08d8cb7228573af0d997b44e61a600fb0cadf
+source_tree=2ca85026e0336a11731edd81e80d7fcb78a139f6
+source_materialization=git archive c1d08d8cb7228573af0d997b44e61a600fb0cadf | tar -x -C /dev/shm/vibereal-base-c1d08d8
+working_directory=/dev/shm/vibereal-base-c1d08d8
+command=GOTMPDIR=/dev/shm/vibereal-run02-base-tests-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run '^(TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineSchemasAndMockProviderUpgrade|TestPrefabWAVActionsRetainRuntimeAsset|TestAuthoringLifecycleStateCatalogAndUsage|TestNativeReleaseAllTargetsSettingsAndPayload)$' -count=1
+--- test output ---
 --- FAIL: TestPrefabWAVActionsRetainRuntimeAsset (0.00s)
     audio_wav_test.go:251: valid prefab WAV action rejected: json: error calling MarshalJSON for type *studioapp.GameplayLogic: 행동 형식 9에는 signals·functions·stateMachines 배열이 필요합니다.
 --- FAIL: TestAuthoringLifecycleStateCatalogAndUsage (0.01s)
