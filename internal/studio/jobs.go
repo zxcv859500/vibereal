@@ -20,18 +20,21 @@ import (
 )
 
 const (
-	engineJobTimeout        = 40 * time.Second
-	maxQueuedEngineJobs     = 8
-	maxQueuedEngineJobBytes = 32 << 20
-	maxQueuedNormalJobs     = maxQueuedEngineJobs - 1
-	maxQueuedNormalJobBytes = 16 << 20
-	maxUrgentJobBurst       = 3
-	engineJobPriorityNormal = 0
-	engineJobPriorityUrgent = 1
-	maxHTTPJobPayloadBytes  = enginechild.MaxJobBytes - 256
+	engineJobTimeout          = 40 * time.Second
+	maxQueuedEngineJobs       = 8
+	maxQueuedEngineJobBytes   = 32 << 20
+	maxQueuedNormalJobs       = maxQueuedEngineJobs - 1
+	maxQueuedNormalJobBytes   = 16 << 20
+	maxAdmittedEngineJobBytes = maxQueuedEngineJobBytes + maxGameFileBytes
+	maxAdmittedNormalJobBytes = maxQueuedNormalJobBytes + maxGameFileBytes
+	maxUrgentJobBurst         = 3
+	engineJobPriorityNormal   = 0
+	engineJobPriorityUrgent   = 1
+	engineJobEnvelopeBudget   = 256
+	maxHTTPJobPayloadBytes    = enginechild.MaxJobBytes - engineJobEnvelopeBudget
 )
 
-var errEngineJobQueueFull = errors.New("엔진 작업 대기열이 가득 찼습니다. 잠시 후 다시 시도하세요.")
+var errEngineJobQueueFull = errors.New("엔진 작업 대기열이 가득 찼거나 요청량 한도에 도달했습니다. 잠시 후 다시 시도하세요.")
 
 type queuedEngineJob struct {
 	ctx      context.Context
@@ -69,7 +72,12 @@ type jobGroup struct {
 	queuedBytes int
 	normalJobs  int
 	normalBytes int
-	urgentBurst int
+	// Request-byte budgets stay reserved from admission through response write,
+	// so queued work cannot add another full queue-sized payload behind active jobs.
+	activeBytes         int
+	admittedBytes       int
+	normalAdmittedBytes int
+	urgentBurst         int
 }
 
 func (g *jobGroup) begin(parent context.Context) (context.Context, func(), error) {
@@ -124,21 +132,27 @@ func (a *studio) closeJobs() {
 }
 
 func (a *studio) job(ctx context.Context, request any, result any) error {
-	return a.jobWithPriorityAndBudget(ctx, request, result, engineJobPriorityNormal, enginewire.MaxJobRequestBytes)
+	return a.jobWithPriority(ctx, request, result, engineJobPriorityNormal)
 }
 
 func (a *studio) jobWithPriority(ctx context.Context, request any, result any, priority int) error {
-	return a.jobWithPriorityAndBudget(ctx, request, result, priority, enginewire.MaxJobRequestBytes)
-}
-
-func (a *studio) jobWithPriorityAndBudget(ctx context.Context, request any, result any, priority, budget int) error {
-	ctx, done, release, err := a.admitJob(ctx, priority, budget)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	requestJSON, err := json.Marshal(request)
+	if err != nil {
+		return err
+	}
+	if len(requestJSON) > maxHTTPJobPayloadBytes {
+		return errors.New("엔진 작업 요청 크기 한도를 초과했습니다.")
+	}
+	ctx, done, release, err := a.admitJob(ctx, priority, len(requestJSON)+engineJobEnvelopeBudget)
 	if err != nil {
 		return err
 	}
 	defer done()
 	defer release()
-	return a.runAdmittedJob(ctx, request, result)
+	return a.runAdmittedJobJSON(ctx, requestJSON, result, "")
 }
 
 func (a *studio) admitJob(parent context.Context, priority, budget int) (context.Context, func(), func(), error) {
@@ -158,20 +172,12 @@ func (a *studio) admitTrackedJob(parent context.Context, priority, budget int, t
 	return ctx, done, release, nil
 }
 
-func (a *studio) runAdmittedJob(ctx context.Context, request any, result any) error {
-	return a.runAdmittedJobTracked(ctx, request, result, "")
-}
-
-func (a *studio) runAdmittedJobTracked(ctx context.Context, request any, result any, tracking string) error {
+func (a *studio) runAdmittedJobJSON(ctx context.Context, requestJSON []byte, result any, tracking string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	body, err := json.Marshal(request)
-	if err != nil {
-		return err
-	}
 	id := rand.Text()
-	body, err = enginewire.Marshal(enginewire.JobRequest{Version: enginewire.Version, Type: "job", ID: id, Request: body}, enginewire.MaxJobRequestBytes)
+	body, err := enginewire.Marshal(enginewire.JobRequest{Version: enginewire.Version, Type: "job", ID: id, Request: requestJSON}, enginewire.MaxJobRequestBytes)
 	if err != nil {
 		return err
 	}
@@ -216,7 +222,8 @@ func (g *jobGroup) acquireTracked(ctx context.Context, slots chan struct{}, prio
 		g.mu.Unlock()
 		return nil, errors.New("엔진 작업 연결이 종료되었습니다.")
 	}
-	if len(g.queue) == 0 {
+	normal := priority < engineJobPriorityUrgent
+	if len(g.queue) == 0 && g.canReserveLocked(size, normal) {
 		select {
 		case slots <- struct{}{}:
 			if err := ctx.Err(); err != nil {
@@ -224,15 +231,17 @@ func (g *jobGroup) acquireTracked(ctx context.Context, slots chan struct{}, prio
 				g.mu.Unlock()
 				return nil, err
 			}
+			g.reserveLocked(size, normal)
+			g.activeBytes += size
 			g.setStatusLocked(tracking, "running")
 			g.mu.Unlock()
-			return g.releaseSlot(slots), nil
+			return g.releaseActiveSlot(slots, size, normal), nil
 		default:
 		}
 	}
-	normal := priority < engineJobPriorityUrgent
 	if len(g.queue) >= maxQueuedEngineJobs || size < 0 || size > maxQueuedEngineJobBytes-g.queuedBytes ||
-		normal && (g.normalJobs >= maxQueuedNormalJobs || size > maxQueuedNormalJobBytes-g.normalBytes) {
+		normal && (g.normalJobs >= maxQueuedNormalJobs || size > maxQueuedNormalJobBytes-g.normalBytes) ||
+		!g.canReserveLocked(size, normal) {
 		g.mu.Unlock()
 		return nil, errEngineJobQueueFull
 	}
@@ -250,26 +259,49 @@ func (g *jobGroup) acquireTracked(ctx context.Context, slots chan struct{}, prio
 		g.normalJobs++
 		g.normalBytes += size
 	}
+	g.reserveLocked(size, normal)
 	g.mu.Unlock()
 
 	select {
 	case <-waiter.ready:
 		if err := ctx.Err(); err != nil {
-			g.releaseSlot(slots)()
+			g.releaseActiveSlot(slots, size, normal)()
 			return nil, err
 		}
-		return g.releaseSlot(slots), nil
+		return g.releaseActiveSlot(slots, size, normal), nil
 	case <-ctx.Done():
 		g.mu.Lock()
 		granted := waiter.granted
 		if waiter.queued {
 			g.removeQueuedLocked(waiter)
+			g.releaseReservationLocked(size, normal)
 		}
 		g.mu.Unlock()
 		if granted {
-			g.releaseSlot(slots)()
+			g.releaseActiveSlot(slots, size, normal)()
 		}
 		return nil, ctx.Err()
+	}
+}
+
+func (g *jobGroup) canReserveLocked(size int, normal bool) bool {
+	if size < 0 || size > maxAdmittedEngineJobBytes-g.admittedBytes {
+		return false
+	}
+	return !normal || size <= maxAdmittedNormalJobBytes-g.normalAdmittedBytes
+}
+
+func (g *jobGroup) reserveLocked(size int, normal bool) {
+	g.admittedBytes += size
+	if normal {
+		g.normalAdmittedBytes += size
+	}
+}
+
+func (g *jobGroup) releaseReservationLocked(size int, normal bool) {
+	g.admittedBytes -= size
+	if normal {
+		g.normalAdmittedBytes -= size
 	}
 }
 
@@ -346,34 +378,48 @@ func engineJobDispatchIndex(queue []*queuedEngineJob, urgentBurst int) int {
 	return 0
 }
 
-func (g *jobGroup) releaseSlot(slots chan struct{}) func() {
+func (g *jobGroup) releaseActiveSlot(slots chan struct{}, size int, normal bool) func() {
 	var once sync.Once
 	return func() {
 		once.Do(func() {
 			g.mu.Lock()
-			defer g.mu.Unlock()
-			for len(g.queue) > 0 {
-				index := engineJobDispatchIndex(g.queue, g.urgentBurst)
-				waiter := g.queue[index]
-				g.removeQueuedLocked(waiter)
-				if waiter.ctx.Err() != nil {
-					continue
-				}
-				if waiter.priority >= engineJobPriorityUrgent {
-					if g.urgentBurst < maxUrgentJobBurst {
-						g.urgentBurst++
-					}
-				} else {
-					g.urgentBurst = 0
-				}
-				waiter.granted = true
-				g.setStatusLocked(waiter.tracking, "running")
-				close(waiter.ready)
-				return
-			}
-			<-slots
+			g.activeBytes -= size
+			g.releaseReservationLocked(size, normal)
+			g.dispatchNextLocked(slots)
+			g.mu.Unlock()
 		})
 	}
+}
+
+func (g *jobGroup) releaseSlot(slots chan struct{}) func() {
+	return g.releaseActiveSlot(slots, 0, false)
+}
+
+// dispatchNextLocked transfers a queued request's existing reservation into
+// the running set without temporarily dropping the aggregate byte budget.
+func (g *jobGroup) dispatchNextLocked(slots chan struct{}) {
+	for len(g.queue) > 0 {
+		index := engineJobDispatchIndex(g.queue, g.urgentBurst)
+		waiter := g.queue[index]
+		g.removeQueuedLocked(waiter)
+		if waiter.ctx.Err() != nil {
+			g.releaseReservationLocked(waiter.size, waiter.priority < engineJobPriorityUrgent)
+			continue
+		}
+		if waiter.priority >= engineJobPriorityUrgent {
+			if g.urgentBurst < maxUrgentJobBurst {
+				g.urgentBurst++
+			}
+		} else {
+			g.urgentBurst = 0
+		}
+		waiter.granted = true
+		g.activeBytes += waiter.size
+		g.setStatusLocked(waiter.tracking, "running")
+		close(waiter.ready)
+		return
+	}
+	<-slots
 }
 
 func (g *jobGroup) removeQueuedLocked(waiter *queuedEngineJob) {
@@ -519,7 +565,7 @@ func (a *studio) jobRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var result json.RawMessage
-	if err = a.runAdmittedJobTracked(ctx, json.RawMessage(data), &result, r.Header.Get("X-Vibe-Job-ID")); err != nil {
+	if err = a.runAdmittedJobJSON(ctx, data, &result, r.Header.Get("X-Vibe-Job-ID")); err != nil {
 		failure(w, 422, err)
 		return
 	}

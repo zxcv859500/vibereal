@@ -216,13 +216,116 @@ func TestEngineJobQueueBoundsWaitingMemoryAndRemovesCanceledWork(t *testing.T) {
 	}
 	group.mu.Lock()
 	queued, bytes := len(group.queue), group.queuedBytes
+	reserved, active := group.admittedBytes, group.activeBytes
 	group.mu.Unlock()
-	if queued != 0 || bytes != 0 {
-		t.Fatalf("cancelled job retained queue budget: jobs=%d bytes=%d", queued, bytes)
+	if queued != 0 || bytes != 0 || reserved != 0 || active != 0 {
+		t.Fatalf("cancelled job retained admission budget: jobs=%d queuedBytes=%d reservedBytes=%d activeBytes=%d", queued, bytes, reserved, active)
 	}
 	group.releaseSlot(slots)()
 	if len(slots) != 0 {
 		t.Fatal("slot token leaked after queue cancellation")
+	}
+}
+
+func TestEngineJobRequestBudgetIncludesRunningAndQueuedWork(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	var group jobGroup
+
+	activeRelease, err := group.acquire(t.Context(), slots, engineJobPriorityUrgent, maxGameFileBytes)
+	if err != nil {
+		t.Fatal("active request admission", err)
+	}
+	type outcome struct {
+		release func()
+		err     error
+	}
+	queued := make(chan outcome, 1)
+	go func() {
+		release, err := group.acquire(t.Context(), slots, engineJobPriorityUrgent, maxQueuedEngineJobBytes)
+		queued <- outcome{release: release, err: err}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		group.mu.Lock()
+		queuedJobs, queuedBytes := len(group.queue), group.queuedBytes
+		reservedBytes, activeBytes := group.admittedBytes, group.activeBytes
+		group.mu.Unlock()
+		if queuedJobs == 1 {
+			if queuedBytes != maxQueuedEngineJobBytes || reservedBytes != maxAdmittedEngineJobBytes || activeBytes != maxGameFileBytes {
+				t.Fatalf("running + queued request reservations = queued %d/%d, reserved %d, active %d", queuedJobs, queuedBytes, reservedBytes, activeBytes)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("request did not enter the queue")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if _, err := group.acquire(t.Context(), slots, engineJobPriorityUrgent, 1); !errors.Is(err, errEngineJobQueueFull) {
+		t.Fatalf("request beyond active + queued reservation cap = %v", err)
+	}
+
+	activeRelease()
+	var queuedRelease func()
+	select {
+	case got := <-queued:
+		if got.err != nil || got.release == nil {
+			t.Fatalf("queued request was not dispatched after the active request released its budget: %+v", got)
+		}
+		queuedRelease = got.release
+	case <-time.After(time.Second):
+		t.Fatal("queued request was not dispatched")
+	}
+	group.mu.Lock()
+	queuedJobs, queuedBytes := len(group.queue), group.queuedBytes
+	reservedBytes, activeBytes := group.admittedBytes, group.activeBytes
+	group.mu.Unlock()
+	if queuedJobs != 0 || queuedBytes != 0 || reservedBytes != maxQueuedEngineJobBytes || activeBytes != maxQueuedEngineJobBytes {
+		t.Fatalf("dispatched request reservation = queued %d/%d, reserved %d, active %d", queuedJobs, queuedBytes, reservedBytes, activeBytes)
+	}
+
+	queuedRelease()
+	group.mu.Lock()
+	reservedBytes, activeBytes = group.admittedBytes, group.activeBytes
+	group.mu.Unlock()
+	if reservedBytes != 0 || activeBytes != 0 || len(slots) != 0 {
+		t.Fatalf("released request reservation leaked: reserved=%d active=%d slots=%d", reservedBytes, activeBytes, len(slots))
+	}
+}
+
+func TestNormalJobRequestBudgetIsReservedAcrossActiveWork(t *testing.T) {
+	slots := make(chan struct{}, 3)
+	var group jobGroup
+
+	normalRelease, err := group.acquire(t.Context(), slots, engineJobPriorityNormal, maxGameFileBytes)
+	if err != nil {
+		t.Fatal("normal request admission", err)
+	}
+	secondNormalRelease, err := group.acquire(t.Context(), slots, engineJobPriorityNormal, maxQueuedNormalJobBytes)
+	if err != nil {
+		t.Fatal("second normal request could not use its active + queued reserve", err)
+	}
+	if _, err := group.acquire(t.Context(), slots, engineJobPriorityNormal, 1); !errors.Is(err, errEngineJobQueueFull) {
+		t.Fatalf("normal request exceeded its active + queued reserve: %v", err)
+	}
+	urgentRelease, err := group.acquire(t.Context(), slots, engineJobPriorityUrgent, maxQueuedNormalJobBytes)
+	if err != nil {
+		t.Fatal("urgent request could not use the reserved aggregate capacity", err)
+	}
+	group.mu.Lock()
+	normalAdmitted, admitted, active := group.normalAdmittedBytes, group.admittedBytes, group.activeBytes
+	group.mu.Unlock()
+	if normalAdmitted != maxAdmittedNormalJobBytes || admitted != maxAdmittedEngineJobBytes || active != maxAdmittedEngineJobBytes {
+		t.Fatalf("active request budgets = normal %d admitted %d active %d", normalAdmitted, admitted, active)
+	}
+	normalRelease()
+	secondNormalRelease()
+	urgentRelease()
+	group.mu.Lock()
+	normalAdmitted, admitted, active = group.normalAdmittedBytes, group.admittedBytes, group.activeBytes
+	group.mu.Unlock()
+	if normalAdmitted != 0 || admitted != 0 || active != 0 || len(slots) != 0 {
+		t.Fatalf("released request budget leaked: normal %d admitted %d active %d slots %d", normalAdmitted, admitted, active, len(slots))
 	}
 }
 
@@ -281,9 +384,10 @@ func TestEngineJobQueueReservesCountAndMemoryForUrgentWork(t *testing.T) {
 	group.releaseSlot(slots)()
 	group.mu.Lock()
 	queued, bytes, normalCount, normalBytes := len(group.queue), group.queuedBytes, group.normalJobs, group.normalBytes
+	active, admitted, normalAdmitted := group.activeBytes, group.admittedBytes, group.normalAdmittedBytes
 	group.mu.Unlock()
-	if queued != 0 || bytes != 0 || normalCount != 0 || normalBytes != 0 {
-		t.Fatalf("queue budget leaked: jobs=%d bytes=%d normalJobs=%d normalBytes=%d", queued, bytes, normalCount, normalBytes)
+	if queued != 0 || bytes != 0 || normalCount != 0 || normalBytes != 0 || active != 0 || admitted != 0 || normalAdmitted != 0 {
+		t.Fatalf("queue budget leaked: jobs=%d bytes=%d normalJobs=%d normalBytes=%d active=%d admitted=%d normalAdmitted=%d", queued, bytes, normalCount, normalBytes, active, admitted, normalAdmitted)
 	}
 }
 
@@ -341,6 +445,12 @@ func TestEngineJobQueuePreventsNormalWorkStarvation(t *testing.T) {
 			t.Fatalf("next admitted job = %+v, want %q", got, name)
 		}
 		got.release()
+	}
+	group.mu.Lock()
+	active, admitted, normalAdmitted := group.activeBytes, group.admittedBytes, group.normalAdmittedBytes
+	group.mu.Unlock()
+	if active != 0 || admitted != 0 || normalAdmitted != 0 || len(slots) != 0 {
+		t.Fatalf("fairness dispatch leaked request budget: active=%d admitted=%d normal=%d slots=%d", active, admitted, normalAdmitted, len(slots))
 	}
 }
 
@@ -416,6 +526,55 @@ func TestJobRouteReturnsRetryableStatusWhenQueueBudgetIsFull(t *testing.T) {
 		t.Fatalf("cancelled queued job = %v", err)
 	}
 	app.jobs.releaseSlot(slots)()
+}
+
+func TestJobRouteRejectsPayloadWhenRunningAndQueuedBudgetIsFull(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	app := &studio{jobSlots: slots}
+	activeSize := maxGameFileBytes + engineJobEnvelopeBudget
+	activeRelease, err := app.jobs.acquire(t.Context(), slots, engineJobPriorityNormal, activeSize)
+	if err != nil {
+		t.Fatal("active request admission", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	queued := make(chan error, 1)
+	go func() {
+		_, err := app.jobs.acquire(ctx, slots, engineJobPriorityUrgent, maxAdmittedEngineJobBytes-activeSize)
+		queued <- err
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		app.jobs.mu.Lock()
+		queuedJobs, admitted := len(app.jobs.queue), app.jobs.admittedBytes
+		app.jobs.mu.Unlock()
+		if queuedJobs == 1 {
+			if admitted != maxAdmittedEngineJobBytes {
+				t.Fatalf("active + queued bytes = %d, want %d", admitted, maxAdmittedEngineJobBytes)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("urgent request did not enter the queue")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	body := &observedJobRequestBody{reader: strings.NewReader(`{"kind":"obj"}`)}
+	request := httptest.NewRequest("POST", "/api/runtime/job", strings.NewReader(`{"kind":"obj"}`))
+	request.Body = body
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.jobRoute(response, request)
+	if response.Code != http.StatusTooManyRequests || response.Header().Get("Retry-After") != "1" {
+		t.Fatalf("active payload budget response = %d Retry-After=%q body=%s", response.Code, response.Header().Get("Retry-After"), response.Body.String())
+	}
+	if body.reads != 0 {
+		t.Fatal("rejected payload was read before request-budget admission")
+	}
+	cancel()
+	if err := <-queued; !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled urgent queue wait = %v", err)
+	}
+	activeRelease()
 }
 
 func TestPlanRouteReturnsRetryableStatusWhenQueueBudgetIsFull(t *testing.T) {
