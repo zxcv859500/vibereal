@@ -66,8 +66,8 @@
     "web/editor.js": "6cfd7fa31d8a4c5840f20eb46ffbf3bcea877ca2d48cbc161f0bb7f3320888dc",
     "tests/browser-runtime-job-progress.cjs": "05e21200dd87c28a16ee59c488022575a5191e4fc0d1a61f0847bbdd7fe48316",
     "package.json": "14e52228e25339fdb8eb8535d7f54baa3dd21dc5b25651ca04181796b68bdb6d",
-    "docs/REMAINING-WORK.ko.md": "c20ca4afc300ce4481979fcde17ddd7d289312d603fa9987aa01bc6b56808070",
-    "docs/ROADMAP.ko.md": "a662aac85e3af47bd257d7733ef4d9237270434f1f9faa96f3a9ebb998d75ad1"
+    "docs/REMAINING-WORK.ko.md": "d9714ce7aef538eae7f0762b54828e0804982a2d102a3bbefa35d04f1eb4bcdb",
+    "docs/ROADMAP.ko.md": "444f5aadd48a66823fdce36d5284389e5968854d617119d60eda74227a35c748"
   },
   "logSha256": {
     "logs/browser-runtime-jobs.log": "01ee99130e89f3f26d59d7578343c192836766c5bce4624cf85d27096f4a7da3",
@@ -113,8 +113,43 @@
         "reviewedHead": "59df519d9cc8aa7cbcab47bdd7f4ce4250c50993",
         "findings": 2,
         "conversationCommentId": 7671835981
+      },
+      {
+        "review": "code",
+        "round": 2,
+        "reviewedHead": "0cc9641d5646b8c6dd420d246f79768cfe116a23",
+        "findings": 0,
+        "conversationCommentId": 7672089795
+      },
+      {
+        "review": "plan-and-evidence",
+        "round": 2,
+        "reviewedHead": "0cc9641d5646b8c6dd420d246f79768cfe116a23",
+        "findings": 0,
+        "conversationCommentId": 7672091158
       }
     ],
-    "pullRequestDescriptionNote": "The PR description still records the initial successful Studio regression duration of 119.468s. The R1 follow-up rerun recorded in this summary completed in 118.316s; the description value refers to the earlier run and is not the latest duration."
+    "pullRequestDescriptionNote": "The PR description still records the initial successful Studio regression duration of 119.468s. The R1 follow-up rerun recorded in this summary completed in 118.316s; the description value refers to the earlier run and is not the latest duration.",
+    "finalHeadAtMerge": {
+      "sha": "0cc9641d5646b8c6dd420d246f79768cfe116a23",
+      "pullRequestWorkflowRuns": 0,
+      "combinedStatusContexts": 0,
+      "topLevelComments": 4,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "mergeSha": "4f50ab3b661739dafa1630713938e17685404555"
+    }
+  },
+  "merge": {
+    "pullRequest": 257,
+    "reviewedHead": "0cc9641d5646b8c6dd420d246f79768cfe116a23",
+    "mergeMethod": "squash",
+    "mergeSha": "4f50ab3b661739dafa1630713938e17685404555",
+    "mergedAt": "2026-12-13T12:22:12Z",
+    "headPullRequestWorkflowRuns": 0,
+    "headCombinedStatusContexts": 0,
+    "remoteFeatureBranchDeleted": true,
+    "localFeatureBranchDeleted": true,
+    "staleReviewRefsPruned": true
   }
 }
