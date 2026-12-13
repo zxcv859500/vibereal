@@ -77,7 +77,9 @@
       "base": "main",
       "base_sha": "ce37c28ef7245c7f0b2c9d7023b385c2a77d6e79",
       "head_sha_at_snapshot": "9b59a4c68d5eec54db82379ee0eddf39f4106597",
-      "merged": false
+      "merged": false,
+      "latest_observed_head_sha": "80baf307aeea92a94541e4fbcd8a74f875561c83",
+      "state_at_last_observation": "open"
     },
     "workflow_observations": [
       {
@@ -95,6 +97,22 @@
         "formal_review_submissions": [],
         "inline_review_threads": [],
         "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123"
+      },
+      {
+        "head_sha": "80baf307aeea92a94541e4fbcd8a74f875561c83",
+        "workflow_runs": [
+          {
+            "id": 49055145566,
+            "run_number": 270,
+            "name": "Cloud native QA",
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combined_status_contexts": [],
+        "formal_review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664205952"
       }
     ],
     "formal_review_submissions_at_snapshot": [],
@@ -102,11 +120,12 @@
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false,
     "initial_status_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664153123",
-    "note": "Snapshot captured at the initial implementation head; later head/status/review observations must be appended during review."
+    "note": "Snapshot captured at the initial implementation head; later head/status/review observations must be appended during review.",
+    "latest_state_comment": "https://github.com/zxcv859500/vibereal/pull/248#issuecomment-7664205952"
   },
   "progress_documentation_sha256": {
     "docs/REMAINING-WORK.ko.md": "e7abab3845bc99180668165f37abed8f0a39a339e68c1689941c3b976beabe43",
     "docs/ROADMAP.ko.md": "9e45daae5193828644d57e38eda5ab978349179d420c0dff2aa64fd3c4c1880b"
   },
-  "progress_documentation_snapshot": "The hashes identify the PR #248 preparation snapshot; the final merge closeout will refresh the PR outcome and branch cleanup fields."
+  "progress_documentation_snapshot": "PR #248 head 80baf307aeea92a94541e4fbcd8a74f875561c83; final merge closeout will refresh the PR outcome and branch cleanup fields."
 }
