@@ -69,7 +69,7 @@
     "Aggregate concurrent process memory, provider credentials/service acceptance, and macOS/Windows GUI, GPU, device, package, and signing acceptance were not tested on Cloud Linux.",
     "Local Linux results are evidence for this source only, not GitHub status checks. No Actions run was started or retried."
   ],
-  "reviewStatus": "code R2 found no actionable issues; evidence R2 confirmed the R1 P2/P3 fixes and found one P3 stale current-state snapshot, which is corrected in this update; R3 reviews pending",
+  "reviewStatus": "Independent code and evidence reviews are clean at final reviewed head 1258cd19461f7e5424a48363047731669ac83bdf; merged at 2026-12-13T20:29:54Z as 36eba7dcd43d71652cdfe989bb567a5abf1943b7.",
   "reviewRounds": [
     {
       "round": "code R1",
@@ -96,12 +96,23 @@
       "finding": "R1 P2/P3 resolved. P3: currentState incorrectly said R1 findings were still being fixed while the new head had those fixes.",
       "resolution": "Record the current review head and workflow snapshot separately from the initial pre-fix snapshot, and update currentState.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679731280"
+    },
+    {
+      "round": "evidence R3",
+      "head": "1258cd19461f7e5424a48363047731669ac83bdf",
+      "finding": "No actionable findings; R1 fixture and timestamp issues and R2 stale current-state wording are corrected.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679795463"
+    },
+    {
+      "round": "code R3",
+      "head": "1258cd19461f7e5424a48363047731669ac83bdf",
+      "finding": "No actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/269#issuecomment-7679801148"
     }
   ],
   "pullRequest": {
     "number": 269,
     "url": "https://github.com/zxcv859500/vibereal/pull/269",
-    "currentReviewHeadSha": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
     "initialReviewHeadSha": "626c7ec078bd39b9de9ba1f692c2cd7ece26dc6f",
     "createdAt": "2026-12-13T20:09:38Z",
     "initialWorkflowSnapshot": {
@@ -125,10 +136,41 @@
       "combinedStatusContexts": 0,
       "actionsManuallyStartedOrRetried": false
     },
-    "currentConversationComments": 4,
-    "currentSubmittedReviews": 0,
-    "currentInlineReviewThreads": 0,
-    "currentState": "open; R1 P2/P3 fixes are on head c3d9a217; R2 code/evidence comments are recorded; this update corrects the stale current-state wording"
+    "stateAtCapture": "open at root capturedAt 2026-12-13T20:24:54Z",
+    "conversationCommentsAtCapture": 4,
+    "submittedReviewsAtCapture": 0,
+    "inlineReviewThreadsAtCapture": 0,
+    "finalReviewHeadSha": "1258cd19461f7e5424a48363047731669ac83bdf",
+    "mergedAt": "2026-12-13T20:29:54Z",
+    "mergeCommitSha": "36eba7dcd43d71652cdfe989bb567a5abf1943b7",
+    "merged": true,
+    "finalConversationComments": 6,
+    "finalSubmittedReviews": 0,
+    "finalInlineReviewThreads": 0,
+    "localFeatureBranchDeleted": true,
+    "remoteFeatureBranchDeletePushSucceeded": true,
+    "postMergeWorkflowSnapshot": {
+      "runNumber": 325,
+      "runId": 49159495633,
+      "headSha": "1258cd19461f7e5424a48363047731669ac83bdf",
+      "status": "completed",
+      "conclusion": "success",
+      "combinedStatusContexts": 0,
+      "successfulJob": "Check whether this push changes native QA inputs",
+      "successfulJobId": 151224777904,
+      "nativeQaGuard": {
+        "run_native": false,
+        "reason": "verified documentation-only synchronize"
+      },
+      "skippedJobs": [
+        "Build current native package and verify Mac CPU paths",
+        "Linux full regression against the same native package",
+        "Actual Windows x64 host and savegame checks"
+      ],
+      "actionsManuallyStartedOrRetried": false,
+      "interpretation": "Documentation-only guard success; no product CI jobs ran."
+    },
+    "reviewHeadAtCapture": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5"
   },
   "logSha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -136,7 +178,28 @@
     "logs/normal.log": "1e7a1d0a997dcfb0380d4d825124870b75cd75145a89c5ca82307335cf45342a",
     "logs/race.log": "4387de753481171c609e291e12652d5bd238fc1faaa51ed3a2e43664e13788f7",
     "logs/reviewed-head-source.sha": "165b5d4969d37563a1fd74c44606f80170d39a8124c776174d294d2040becf9b",
-    "logs/source.sha": "165b5d4969d37563a1fd74c44606f80170d39a8124c776174d294d2040becf9b",
-    "logs/vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-  }
+    "logs/source.sha": "c5adf30efc71f257f035db963836203d61ca1a0f697f56772d51242a411b6ea1",
+    "logs/vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/post-merge-source.sha": "c5adf30efc71f257f035db963836203d61ca1a0f697f56772d51242a411b6ea1",
+    "logs/workflow-run-325-summary.json": "2cf48549c07b9b885a5b7853d0f86e42db7d4baeac7caab0c98245f2079a4c77"
+  },
+  "postMergeCloseout": {
+    "capturedAt": "2026-12-13T20:29:54Z",
+    "mergeCommitSha": "36eba7dcd43d71652cdfe989bb567a5abf1943b7",
+    "finalReviewedHeadSha": "1258cd19461f7e5424a48363047731669ac83bdf",
+    "branchCleanup": {
+      "localFeatureBranchDeleted": true,
+      "remoteFeatureBranchDeletePushSucceeded": true
+    },
+    "nextFeature": "Replace the native desktop HTML export full-string result with an atomic temporary-file writer capped at 256 MiB."
+  },
+  "postMergeSourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/export_jobs_test.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md"
+  ],
+  "postMergeSourceSha256Manifest": "logs/post-merge-source.sha",
+  "postMergeSourceSha256ManifestDigest": "c5adf30efc71f257f035db963836203d61ca1a0f697f56772d51242a411b6ea1"
 }

@@ -1,0 +1,43 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 269,
+  "url": "https://github.com/zxcv859500/vibereal/actions/runs/49159495633",
+  "runId": 49159495633,
+  "runNumber": 325,
+  "event": "pull_request",
+  "headSha": "1258cd19461f7e5424a48363047731669ac83bdf",
+  "status": "completed",
+  "conclusion": "success",
+  "combinedStatusContexts": 0,
+  "jobs": [
+    {
+      "name": "Check whether this push changes native QA inputs",
+      "jobId": 151224777904,
+      "conclusion": "success",
+      "successfulSteps": [
+        "Verify documentation-only change guard",
+        "Compare exact pushed commits"
+      ],
+      "logObservedOutput": {
+        "run_native": false,
+        "reason": "verified documentation-only synchronize",
+        "before": "c3d9a2175ba07aa585a3f68dbba62c933da19cd5",
+        "head": "1258cd19461f7e5424a48363047731669ac83bdf"
+      }
+    },
+    {
+      "name": "Build current native package and verify Mac CPU paths",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Linux full regression against the same native package",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Actual Windows x64 host and savegame checks",
+      "conclusion": "skipped"
+    }
+  ],
+  "actionsManuallyStartedOrRetried": false,
+  "interpretation": "The workflow reported success because its documentation-only guard passed. It did not run native packaging, Linux full regression, or Windows checks; this is not full product CI success."
+}
