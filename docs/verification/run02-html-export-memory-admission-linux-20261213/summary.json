@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Browser Studio aggregate HTML export memory admission",
-  "capturedAt": "2026-12-13T21:50:14Z",
+  "capturedAt": "2026-12-13T21:57:26Z",
   "baseCommit": "3439572da353ab306002f6723f32bb304faa9a61",
   "branch": "run02-export-memory-admission",
   "scope": {
@@ -68,9 +68,9 @@
     "internal/studio/server.go": "5e98b2ec400541302be1e8e6902fc450d64aab8a47406828d8f91847941e2c3b",
     "internal/studio/export_jobs_test.go": "b923a75107695479578ec4ad8f60ddc2e52eefc9b83028cdfd2087f720ef9ebc",
     "internal/studio/export_memory_linux_test.go": "a306b2126d5ab7b70222aeeb7ecfa7c4a0db86ba18ae1954287708d0ea59407c",
-    "docs/REMAINING-WORK.ko.md": "e28ce1504c98c49f9460e1d16e173c450858f9d3aab965e42f6f32b6dda8b21a",
-    "docs/ROADMAP.ko.md": "f9f67e061c36fef510f8165dbea70de09b9f1199ffdbd96ad61f04d3ab568003",
-    "docs/CLOUD-HANDOFF.ko.md": "abe905313ebc1c2d136d951ec27a3c870a365750b869da3d47e308f5f149334f"
+    "docs/REMAINING-WORK.ko.md": "c447eae4665eb51858fe29e90cdcccdcb6108d1733b5568da9ea1632d0dd703e",
+    "docs/ROADMAP.ko.md": "ac85dbcee4bd05cd162203c17d06d0305f4fe5d79ce7c2d1c4df67d4a4f25401",
+    "docs/CLOUD-HANDOFF.ko.md": "0f6ebef1997f0b93814d67e34e33ac73d51acf158d1a011aac1528965f9b0fb4"
   },
   "limitations": [
     "The fixture exercised the maximum configured level/object structure, but its valid JSON request was 10,363,363 bytes rather than the full 32 MiB limit. It does not prove the same multiplier for every possible asset-heavy project.",
@@ -79,16 +79,16 @@
     "macOS/Windows, GUI, GPU/device, package/signing, and provider credential/service acceptance require their actual environments and remain open.",
     "Local Linux results are not GitHub status checks; no Actions run was manually started or retried."
   ],
-  "reviewStatus": "At PR head 340b0b95242b92f3bffb13e9491b9473acce80d4, code R4 reported no actionable findings (#issuecomment-7681009899). Evidence R4 reported a P3 to label the old RUN-02 head status as dated history (#issuecomment-7681043112); correction and re-review are pending.",
+  "reviewStatus": "At PR head 3f1b79e1739b36e8bdde4be24cf7744fc08706e7, independent code R5 and evidence R5 report no actionable findings (#issuecomment-7681106613, #issuecomment-7681150101). Exact-head workflow #336 completed successfully; documentation guard 7/7, product Mac/Linux-full/Windows jobs skipped, combined status contexts 0 (#issuecomment-7681159033).",
   "pullRequest": {
     "number": 271,
     "url": "https://github.com/zxcv859500/vibereal/pull/271",
     "createdAt": "2026-12-13T21:33:40Z",
     "baseSha": "3439572da353ab306002f6723f32bb304faa9a61",
     "creationHeadSha": "7110e83f0367e5ec6e6c8da58eb11b150c9f190c",
-    "headShaAtCapture": "340b0b95242b92f3bffb13e9491b9473acce80d4",
+    "headShaAtCapture": "3f1b79e1739b36e8bdde4be24cf7744fc08706e7",
     "stateAtCapture": "open",
-    "conversationComments": 11,
+    "conversationComments": 15,
     "submittedReviews": 0,
     "inlineReviewThreads": 0,
     "codeR1Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680840410",
@@ -101,12 +101,16 @@
     "evidenceR3Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7680966233",
     "codeR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681009899",
     "evidenceR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681043112",
-    "workflowR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681012109"
+    "workflowR4Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681012109",
+    "codeR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681106613",
+    "evidenceR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681150101",
+    "workflowR5Comment": "https://github.com/zxcv859500/vibereal/pull/271#issuecomment-7681159033"
   },
   "workflowSnapshots": [
     "logs/workflow-run-332-snapshot.json",
     "logs/workflow-run-333-summary.json",
     "logs/workflow-run-334-summary.json",
-    "logs/workflow-run-335-summary.json"
+    "logs/workflow-run-335-summary.json",
+    "logs/workflow-run-336-summary.json"
   ]
 }
