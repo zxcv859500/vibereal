@@ -1,4 +1,12 @@
 go version go1.26.11 linux/amd64
 v24.22.3
 Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
-PASS: JavaScript syntax, updated evidence JSON, and git diff checks (including review SHA fields)
+PASS: node --check web/scene/value_types.js
+PASS: node --check web/scene/runtime_programs.js
+PASS: node --check web/runtime/simulation.js
+PASS: node --check tests/value-types.test.cjs
+PASS: node --check tests/game-ui-execution-context.test.cjs
+PASS: node --check tests/browser-game-ui-authoring.cjs
+PASS: node --check tests/browser-game-ui.cjs
+PASS: git diff --check
+PASS: source and evidence hashes match summary.json
