@@ -10,6 +10,10 @@ PR #267은 `playerHTMLWithGameUIToContext`의 token 치환 중 embedded runtime 
 
 이번 변경은 per-resource string retention만 줄인다. parsed project/runtime/UI JSON, template·license 입력, string-returning HTML API의 전체 결과, aggregate memory/RSS와 platform/provider acceptance는 남는다. 다음 RUN-02 범위에서 JSON/parsed-object와 native output lifetime을 계량·제한하고 실제 RSS 근거를 만든다. Mac/Windows GUI·GPU/device/package/signing 및 provider credentials/service 인수는 각 플랫폼과 자격이 필요하다.
 
+### 진행 중 · HTML JSON buffer lifetime
+
+`feature/run02-remove-duplicate-html-json-20261213`은 Browser Studio project export에서 `p.marshalProjectCore()` 이후 조립된 runtime map의 최종 JSON을 한 번 생성하고 `json.RawMessage`로 다시 인코딩해 문자열 복사하던 경로를 없앤다. 이 변경은 final assembled runtime map의 encode pass를 한 번으로 줄이며, core JSON 작성과 선택 identity/runtimeLevels/camera fragment의 marshal은 별도다. DATA/Game UI payload bytes를 `htmlTokenReplacement`로 전달하고 token occurrence가 모두 기록된 직후 slice 참조를 해제한다. HTTP path는 다음 runtime assets를 임시 HTML writer로 복사할 때 JSON source slice를 더 붙들지 않는다. 표적 normal/race, Studio vet와 diff 검사는 기록 중이다([검증 폴더](verification/run02-html-json-buffer-lifetime-linux-20261213/)). 전체 parsed project/map 수명, JSON encoder의 단일 출력 buffer, native full-HTML string, aggregate memory/RSS, platform/provider acceptance는 이 단계 밖이다.
+
 ### 앞선 RUN-02 request·result payload 상한
 
 이전 완료 단계에서 active+queued engine request-byte reservation을 구현해 PR #264로 열고 독립 코드·계획/근거 R1 무발견 뒤 병합했다. 검증 head `e250808d7ec15b29c3e21f0a1828096a37931e21`, squash merge `0ac4a74c01427580a852408ed465950535fa5044`; 표적 Studio Go normal/race, `go vet ./internal/studio`, `git diff --check`가 통과했다. [증거와 원로그](verification/run02-active-request-budget-linux-20261213/summary.json). PR 생성으로 자동 시작된 run #316은 병합 시 queued였으며 combined status context는 0개다. Actions는 수동 실행하지 않았고 local 검증을 GitHub check로 게시하지 않았다. 다음에는 child result buffer 상한 PR #265를 별도 구현·검토·병합했으며, 상세와 검증 범위는 아래 작업 기록을 따른다.

@@ -372,15 +372,18 @@ func TestHTMLTokenSourceReplacementMatchesSinglePassReplacement(t *testing.T) {
 	files := fstest.MapFS{
 		"runtime.js": &fstest.MapFile{Data: []byte("runtime: @@NAME@@")},
 	}
-	template := "@@NAME@@|@@RUNTIME@@|@@RUNTIME@@|@@MISSING@@"
+	jsonPayload := []byte(`{"text":"@@NAME@@"}`)
+	template := "@@NAME@@|@@RUNTIME@@|@@RUNTIME@@|@@JSON@@|@@JSON@@|@@MISSING@@"
 	replacements := []htmlTokenReplacement{
 		{token: "@@NAME@@", value: "<studio>"},
 		{token: "@@RUNTIME@@", path: "runtime.js"},
+		{token: "@@JSON@@", content: jsonPayload},
 		{token: "@@MISSING@@", value: ""},
 	}
 	legacy := strings.NewReplacer(
 		"@@NAME@@", "<studio>",
 		"@@RUNTIME@@", "runtime: @@NAME@@",
+		"@@JSON@@", string(jsonPayload),
 		"@@MISSING@@", "",
 	).Replace(template)
 	var streamed strings.Builder
@@ -389,6 +392,55 @@ func TestHTMLTokenSourceReplacementMatchesSinglePassReplacement(t *testing.T) {
 	}
 	if streamed.String() != legacy {
 		t.Fatalf("streamed replacement = %q, want one-pass output %q", streamed.String(), legacy)
+	}
+	if replacements[2].content != nil {
+		t.Fatal("streamed JSON replacement retained its input buffer")
+	}
+}
+
+func TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource(t *testing.T) {
+	files := &blockingOpenFS{
+		FS:      fstest.MapFS{"runtime.js": &fstest.MapFile{Data: []byte("runtime")}},
+		name:    "runtime.js",
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var releaseOnce sync.Once
+	resume := func() { releaseOnce.Do(func() { close(files.release) }) }
+	defer resume()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	input := []byte(`{"large":"payload"}`)
+	replacements := []htmlTokenReplacement{
+		{token: "@@JSON@@", content: input},
+		{token: "@@RUNTIME@@", path: "runtime.js"},
+	}
+	input = nil
+	var output bytes.Buffer
+	done := make(chan error, 1)
+	go func() {
+		done <- replaceHTMLTokenSourcesToContext(ctx, "@@JSON@@@@RUNTIME@@", replacements, files, &output)
+	}()
+	select {
+	case <-files.entered:
+	case <-time.After(10 * time.Second):
+		t.Fatal("replacement did not reach the embedded runtime resource")
+	}
+	if replacements[0].content != nil {
+		t.Fatal("JSON replacement buffer was still retained before runtime resource streaming")
+	}
+	if output.String() != `{"large":"payload"}` {
+		t.Fatalf("written JSON prefix = %q", output.String())
+	}
+	cancel()
+	resume()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancelled replacement error = %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("cancelled replacement did not return")
 	}
 }
 
