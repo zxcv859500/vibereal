@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Browser Studio HTML export cancellation stops subsequent server work",
+  "capturedAt": "2026-12-13T17:22:48Z",
+  "baseCommit": "fe86c197e1866941af8f5f3a3c203424e59fd915",
+  "branch": "feature/run02-html-export-cancel-work-20261213",
+  "scope": {
+    "userFlow": [
+      "A user cancels Browser Studio HTML export while the server is parsing, validating, compiling, embedding player resources, replacing HTML tokens, or sending the response.",
+      "The request context is checked between export stages, each runtime resource read, each 64 KiB template replacement write, and each 64 KiB response write; cancellation suppresses the canceled response and releases tracked job state and queue capacity.",
+      "An already-running single parse, validation, compile, JSON transform, or filesystem read cannot be preempted and may finish before its caller observes cancellation."
+    ],
+    "compatibility": "Existing exportGame and HTML builder APIs remain wrappers using context.Background for non-HTTP callers.",
+    "memoryBoundary": "HTTP response writes avoid converting the complete HTML string to a second full-size []byte, but the generated HTML remains buffered in memory; aggregate result-memory budgeting is separate follow-up work."
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestExportRoute|TestHTMLExportTemplateReplacementStopsAtCancellation|TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding' -count=1",
+      "result": "PASS",
+      "log": "logs/go-export-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestExportRoute|TestHTMLExportTemplateReplacementStopsAtCancellation|TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding' -count=1",
+      "result": "PASS after cleanup of idle non-shared Go caches and temporary build output from /dev/shm",
+      "log": "logs/go-export-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS; no diagnostics",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "logs/javascript-syntax.log"
+    },
+    {
+      "command": "npm test",
+      "result": "PASS; 803 tests, 0 failures, 0 skipped.",
+      "log": "logs/node-tests.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'Test.*(HTML|Export)' -count=1",
+      "result": "FAIL in unrelated TestPrefabExportsCompileAuthoringWithoutChangingSource Windows amd64/arm64 native fixture subtests: Windows engine version resource is unavailable on Cloud Linux; focused HTML export tests above pass.",
+      "log": "logs/go-all-html-export-known-platform-failure.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "actionsStartedOrRetried": false
+  },
+  "sourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/export_jobs_test.go",
+    "web/index.html",
+    "web/manual.html",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "sourceSha256Manifest": "logs/source.sha256",
+  "sourceSha256ManifestDigest": "f2e9eebf7f2445fa3e319a7cd8cd6257633e8a378440600bc09c767f2f5feed0",
+  "logSha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "18b0d6de094579c046d020dae09f1d148a5104eff6fac6e66878c3d1a02ed63f",
+    "logs/go-all-html-export-known-platform-failure.log": "fac0695bfd7c36475de065e27ce96d7b23b9cfbad006354c124bfb6ff3ee52c5",
+    "logs/go-export-normal.log": "b8a00799453c4654cb7a84157d30d7f27dfd3408babfba9787dca005058d4963",
+    "logs/go-export-race-retry.log": "cc29bfe2f4f7dc9596773556c3aa4cb0fa49eb8ef402f3a1a61b7fb60637fbab",
+    "logs/go-export-race.log": "c35412b55a627d995ad45ac4e5008f6d8c7820b2f285e44e7e201df522c4db2a",
+    "logs/go-race-first-attempt.log": "d448f6692fc6a03320f193cb15c48704832b2916aedfe4db93cd164a163dd875",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/javascript-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-tests.log": "d2986ab80ccfa2348b89950bf099e0d21581ae7373b9ba1531d94f21363ffca9",
+    "logs/source.sha256": "f2e9eebf7f2445fa3e319a7cd8cd6257633e8a378440600bc09c767f2f5feed0"
+  },
+  "limitations": [
+    "Cancellation is cooperative: one parseProject call, a single project validation or runtime compile call, JSON marshal/unmarshal, or an individual filesystem read may run to completion before the next context check.",
+    "The complete HTML page is still constructed in memory before download. This slice removes a duplicate full-size response byte-slice conversion and stops subsequent work, but does not establish an aggregate memory budget for concurrent export/AI/import results.",
+    "macOS/Windows GUI, GPU/device/package/signing, and real provider credentials/service acceptance were not run on Cloud Linux.",
+    "The broad HTML/export test filter also runs Windows native prefab build fixtures that require an unavailable Windows engine version resource; this unrelated environment failure is retained as a separate log."
+  ],
+  "verificationNotes": [
+    "The first focused race link attempt failed because the shared tmpfs was full. No Go build or test process remained; idle task-specific caches and temporary build output were removed, after which the same focused race suite passed. The first error transcript is retained.",
+    "The HTTP cancellation regression cancels from a controlled runtime-resource filesystem read, verifies no later runtime asset is opened or response emitted, and checks tracked job status cleanup. The replacement regression cancels between fixed 64 KiB writes and verifies no later chunk is written."
+  ]
+}
