@@ -85,7 +85,28 @@
       "head_sha_at_creation": "44069c7ec860fb641d04856e3f955f429d4efdcf",
       "base": "main",
       "base_sha": "7bc4748fef1205339ea12ac0b2f0751eecdce562",
-      "merged": false
+      "merged": true,
+      "state_final": "closed",
+      "final_reviewed_head_sha": "30ac93c502d0a07a1e912a040ab29b50bec05047",
+      "merge_commit_sha": "142d50e0dade4117aba657b98854d371ff343b5b",
+      "merged_at": "2026-12-13T00:47:47Z",
+      "merge_method": "squash",
+      "final_state_observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663052501",
+      "final_workflow_runs": [],
+      "final_combined_status_contexts": [],
+      "final_review_submissions": [],
+      "final_inline_review_threads": [],
+      "branch_cleanup": {
+        "local_feature_branch_deleted": true,
+        "remote_feature_branch_deleted": true,
+        "verified_at": "2026-12-13T00:48:51Z",
+        "remaining_local_branches": [
+          "main"
+        ],
+        "remaining_remote_branches": [
+          "main"
+        ]
+      }
     },
     "workflow_snapshot_head_sha": "d7426406dd92402e70459b2f200eac30e810f114",
     "workflow_runs": [],
@@ -125,6 +146,14 @@
         "review_submissions": [],
         "inline_review_threads": [],
         "observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663003418"
+      },
+      {
+        "head_sha": "30ac93c502d0a07a1e912a040ab29b50bec05047",
+        "workflow_runs": [],
+        "combined_status_contexts": [],
+        "review_submissions": [],
+        "inline_review_threads": [],
+        "observation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663052501"
       }
     ],
     "review_rounds": [
@@ -165,7 +194,20 @@
         "round": "plan/evidence R3",
         "head_sha": "6af7f913b1934c6d58fb9e04c5018e34cdbfeb14",
         "result": "P3: align the recorded app instance path with the successful r5 run and correct the targeted Go test result because the HTML fixture skips without its output environment. Both fixed.",
-        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663038045"
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663038045",
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663054752"
+      },
+      {
+        "round": "code R4",
+        "head_sha": "30ac93c502d0a07a1e912a040ab29b50bec05047",
+        "result": "no actionable findings; implementation and tests unchanged since clean R3",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663062076"
+      },
+      {
+        "round": "plan/evidence R4",
+        "head_sha": "30ac93c502d0a07a1e912a040ab29b50bec05047",
+        "result": "no actionable findings; R3 evidence corrections, hashes, review resolutions, verification scope, dependency order, and platform limits align",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/246#issuecomment-7663083460"
       }
     ],
     "actions_manually_started_retried_or_cancelled": false,
