@@ -1,0 +1,232 @@
+{
+  "feature": "UI-02 Browser Studio project-function composite variable arguments",
+  "goal": "Allow Browser Studio Game UI calls to pass a direct array, map, or record variable to a project-function parameter with the exact same descriptor.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-composite-variable-arguments-20261213",
+  "base_sha": "be43b3be17af5e33b8402c8fd344fea3730f8d31",
+  "implementation_commit": "78ce969d847c7513ff5cf2aa5ac668bf88728941",
+  "scope": {
+    "included": [
+      "Offer project functions with array, map, or record parameters only when an applicable variable with an identical descriptor exists.",
+      "Allow game variables on all-level screens and allow level variables only when every explicitly selected screen level declares the same ID and descriptor.",
+      "Initialize and edit only direct variable-reference arguments; reject literals, expressions, scope mismatches, and descriptor mismatches.",
+      "Keep composite arguments intact through the existing Game UI v7 validation path in runtime simulation and compiled UI validation.",
+      "Validate Go project action input and cover exported HTML runtime execution with an array argument.",
+      "Reject unsupported array/map/record arguments to level-local functions at the Go Game UI save boundary.",
+      "Treat an omitted local call scope as a level-function lookup and reject local composite parameters before a Game UI action can be saved."
+    ],
+    "excluded": [
+      "Composite literal or operator-expression arguments and UI event values.",
+      "Composite parameters through deferred startTask actions.",
+      "AI/native action forms and native UI/GPU/player acceptance.",
+      "macOS, Windows, provider credentials, signing, and physical-device acceptance."
+    ]
+  },
+  "environment": {
+    "os": "Debian GNU/Linux 13 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 90/90 tests, 0 failed, 0 skipped."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^(TestGameUI|TestWriteGameUISampleHTMLForBrowser)' -count=1",
+      "result": "PASS: targeted Game UI Studio validation tests, including TestGameUIRejectsCompositeArgumentsToLevelFunctions. The HTML-export test skips in this direct invocation without VIBEREAL_BROWSER_HTML_OUT; the exported HTML browser test below invokes that Go fixture with the output environment set."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui.cjs",
+      "result": "PASS: Go-exported standalone HTML ran existing title, dialogue, portal, action, and save-slot scenarios; the new project-function call passed a same-descriptor array variable and displayed the resulting count 3."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-composite-data-r4/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: fresh Cloud Linux Studio and Chromium authored, saved, reopened, and scope-checked array, map, and record variable arguments, including explicit-level lock/unlock and all-level availability."
+    },
+    {
+      "command": "node --check web/game-ui/designer-dialog.js && node --check web/runtime/simulation.js && node --check web/scene/runtime_programs.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && gofmt -d internal/studio/game_ui_actions.go internal/studio/game_ui_actions_test.go internal/studio/export_release_html_test.go && git diff --check",
+      "result": "PASS: JavaScript syntax, gofmt, and diff checks are clean."
+    }
+  ],
+  "logs": [
+    "node-targeted.log",
+    "studio-targeted.log",
+    "studio-vet.log",
+    "browser-exported-html.log",
+    "browser-authoring.log",
+    "static-checks.log"
+  ],
+  "verification_notes": [
+    "A repeated Browser Studio run against previously used test data returned HTTP 409 during fixture setup because the project revision had changed. Fresh app data r3 and r4 passed; the final recorded authoring log uses r4.",
+    "These are local Cloud Linux results, not GitHub status checks. No GitHub Actions workflow was manually started, rerun, or cancelled.",
+    "Code review R1 found that a level-local function with composite parameters could pass Go save validation but fail later in Browser/HTML validation. The Go UI boundary now rejects composite arguments to level-local functions, and TestGameUIRejectsCompositeArgumentsToLevelFunctions covers the save-time rejection; targeted Go, Node, Browser Studio, exported HTML, and vet checks passed again.",
+    "Code review R2 found that the first regression used explicit scope level, which the generic action validator rejects before the composite helper. The existing valid level-local form omits scope; the helper now resolves an omitted scope through level functions, and the regression omits Scope so it exercises the save-time boundary."
+  ],
+  "platform_limitations": [
+    "macOS/Windows native action forms, native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
+    "Cloud Linux does not provide Xcode, Windows GUI, or supported physical devices."
+  ],
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "f39a660edc464c85283d7f8e14aca8a0b440b30c41ae3a4a836c06d5ff43841d",
+    "internal/studio/export_release_html_test.go": "16756393db7efdf3b2c6db881e978312a0b214890f3e0e99b64e73de740cace5",
+    "internal/studio/game_ui_actions.go": "59861cbf30b73eaa3eadb3fd43466fea990a5c48f0b9ecab19e4afca09f3c1f1",
+    "internal/studio/game_ui_actions_test.go": "18502bd1b5ad1a510692d526ee52307bd10a8bd36382d5df0f218393e0ee769c",
+    "tests/browser-game-ui-authoring.cjs": "306ea4d1aec599c4f51ca508c6c23aa1dd1b7bb682aa6ee996a43c828b25d8f1",
+    "tests/browser-game-ui.cjs": "a4721c114012bc987c195753311551e5eb4fb1029e292809eb884a98662a35ae",
+    "tests/game-ui-execution-context.test.cjs": "46e4cfe987e7eb25cedafa1cecd96a418fa4923a13d4e13f5336ee3b0e6e22cd",
+    "web/game-ui/designer-dialog.js": "95c223ee776f7c1faecbae35e45f7a9ed15af3c34bc2d9513e459fc5d0370d14",
+    "web/runtime/simulation.js": "1f4de46b837aa56ecdece08b0cd0afad49a0e416e76be5f75af3c6b23f6cdc84",
+    "web/scene/runtime_programs.js": "f00b77c1c6cb637314aef6ec3e3f9f371ae1e2c6df99607de39278d5e35109d9"
+  },
+  "github": {
+    "pull_request": {
+      "number": 250,
+      "url": "https://github.com/zxcv859500/vibereal/pull/250",
+      "state_at_creation": "open",
+      "created_at": "2026-12-13T04:23:10Z",
+      "head_sha_at_creation": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
+      "base": "main",
+      "base_sha": "be43b3be17af5e33b8402c8fd344fea3730f8d31",
+      "merged": false,
+      "state_final": "open",
+      "mergeable_at_observation": true,
+      "current_reviewed_head_sha": null
+    },
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false,
+    "workflow_runs": [
+      {
+        "id": 49066662446,
+        "run_number": 282,
+        "name": "Cloud native QA",
+        "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+        "status_observations": [
+          "pending (initial run-list response)",
+          "in_progress (independent exact-head read)",
+          "completed/success (REST run detail, checked 2026-12-13T04:40:02Z; updated_at 2026-12-13T04:28:43Z)"
+        ],
+        "latest_status": "completed",
+        "latest_conclusion": "success"
+      }
+    ],
+    "combined_status": {
+      "state": "pending",
+      "total_count": 0,
+      "statuses": []
+    },
+    "review_submissions": [],
+    "inline_review_threads": [],
+    "workflow_observations": [
+      {
+        "head_sha": "d46f6f7acc2d41ece70558ee0a4e4f4e641fb196",
+        "workflow_runs": [
+          {
+            "id": 49066336495,
+            "run_number": 280,
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "combined_status": {
+          "state": "pending",
+          "total_count": 0,
+          "statuses": []
+        },
+        "review_submissions": [],
+        "inline_review_threads": []
+      },
+      {
+        "head_sha": "cd5ecfa4b70e199c2718ea85f5e2ad4e7bbe3792",
+        "workflow_runs": [
+          {
+            "id": 49066520613,
+            "run_number": 281,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combined_status": {
+          "state": "pending",
+          "total_count": 0,
+          "statuses": []
+        },
+        "review_submissions": [],
+        "inline_review_threads": [],
+        "conversation_comments": []
+      },
+      {
+        "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+        "workflow_runs": [
+          {
+            "id": 49066662446,
+            "run_number": 282,
+            "status_observations": [
+              "pending (initial run-list response)",
+              "in_progress (independent exact-head read)",
+              "completed/success (REST run detail, checked 2026-12-13T04:40:02Z)"
+            ],
+            "latest_status": "completed",
+            "latest_conclusion": "success"
+          }
+        ],
+        "combined_status": {
+          "state": "pending",
+          "total_count": 0,
+          "statuses": []
+        },
+        "review_submissions": [],
+        "inline_review_threads": [],
+        "conversation_comments": []
+      }
+    ],
+    "review_rounds": [
+      {
+        "round": "plan/evidence R1",
+        "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+        "result": "P3: summary labeled cd5ecfa4 as current and omitted run #282; clarify historical snapshot cutoff and record exact-head observation.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665945215",
+        "resolution": "Snapshot is explicitly bounded at head 867982be6ada3015305906aaed4200cc9ce7e8e6 and records run #282, zero combined status contexts, and empty reviews/threads at the cutoff."
+      },
+      {
+        "round": "code R1",
+        "head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+        "result": "P2: Go UI validation skipped local level functions, allowing a composite local call to save even though Browser/HTML validation rejects it.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665955651",
+        "resolution": "Fixed in implementation commit 74d51b957867e9a28a65c2f73e0c298e566d7e7e: validate local function signatures and reject composite level-local calls before save; added regression test and reran targeted Go, Node, vet, Chromium authoring, and exported HTML checks."
+      },
+      {
+        "round": "plan/evidence R2",
+        "head_sha": "cbf9160c7c94032afc53c4833456322ed45fb18a",
+        "result": "P3: run #282 status pending was ambiguous because an independent exact-head read observed in_progress; run status and combined status must be reported separately.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666076101",
+        "resolution": "Summary now records the observed run-status sequence and latest completed/success REST detail separately from combined status pending with zero contexts."
+      },
+      {
+        "round": "code R2",
+        "head_sha": "cbf9160c7c94032afc53c4833456322ed45fb18a",
+        "result": "P2: valid local call actions omit Scope; R1 test used explicit level scope and was rejected before the new validation helper.",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666042146",
+        "resolution": "Fixed in implementation commit 78ce969d847c7513ff5cf2aa5ac668bf88728941: omitted scope resolves through levelFunctions and the regression omits Scope to reach the helper."
+      }
+    ],
+    "conversation_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665945215",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7665955651",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666042146",
+      "https://github.com/zxcv859500/vibereal/pull/250#issuecomment-7666076101"
+    ],
+    "workflow_snapshot_cutoff_head_sha": "867982be6ada3015305906aaed4200cc9ce7e8e6",
+    "workflow_snapshot_note": "The recorded workflow/status/review snapshot is historical and stops at workflow snapshot cutoff head 867982be6ada3015305906aaed4200cc9ce7e8e6. The first run-list response reported run #282 pending; a later independent exact-head read observed in_progress; the latest REST run read at 2026-12-13T04:40:02Z reported completed/success (updated_at 2026-12-13T04:28:43Z). Combined status is a separate endpoint and remained pending with zero contexts. Before review R1 comments were posted, this cutoff had no formal reviews, inline threads, or Conversation comments."
+  },
+  "initial_implementation_commit": "d8028aac53550b4c5b59e4d7cd91a87f3380051a",
+  "review_fix_commits": [
+    "74d51b957867e9a28a65c2f73e0c298e566d7e7e",
+    "78ce969d847c7513ff5cf2aa5ac668bf88728941"
+  ]
+}

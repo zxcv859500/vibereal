@@ -3,7 +3,7 @@
 // dialect must not promote the authored world's legacy rules or saved state.
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/components','scene/format','scene/runtime_programs','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/value_types','scene/components','scene/format','scene/runtime_programs','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
 const clone=structuredClone,op=(op,...args)=>({kind:'operation',op,args}),actor=actor=>({kind:'actor',actor});
 const variable=(id,type='number',initial=0)=>({id,name:id,scope:'level',type,initial});
 const rule=(id,actions,event={type:'start'})=>({id,name:id,event,conditions:[],actions,once:false});
@@ -36,6 +36,30 @@ test('UI7 direct expressions, branches and wait survive absent and legacy world 
       assert.deepEqual(s,before);assert.equal(s.logic?.version,version===null?undefined:version);
     }finally{w.dispose();}
   }
+});
+
+test('UI project calls pass matching composite variables directly without enabling composite expressions',()=>{
+  const schema={version:1,root:{kind:'array',items:{kind:'string'}}},wrongSchema={version:1,root:{kind:'array',items:{kind:'number'}}};
+  const s=scene(8);
+  s.version=13;
+  s.logic.variables.push(
+    {id:'tasks',name:'tasks',scope:'game',type:'array',typeSchema:schema,initial:['one','two','three']},
+    {id:'wrongTasks',name:'wrongTasks',scope:'game',type:'array',typeSchema:wrongSchema,initial:[1,2,3]},
+    {id:'taskCount',name:'taskCount',scope:'game',type:'number',initial:0}
+  );
+  const projectFunction=fn('countTasks',[{type:'return',value:op('length',{kind:'parameter',parameter:'tasks'})}],{
+    parameters:[{id:'tasks',name:'tasks',type:'array',typeSchema:schema}],returnType:'number'
+  });
+  const w=world(VibeEngine.validate(s,[],{projectVersion:13}),[projectFunction]);
+  const compositeCall=value=>call('countTasks',{arguments:[{parameter:'tasks',value}],result:'game:taskCount'});
+  try{
+    const actions=[compositeCall({kind:'variable',variable:'game:tasks'})];
+    send(w,actions);
+    assert.equal(w.snapshot().logic.variables['game:taskCount'],3);
+    assert.throws(()=>w.validateActions([compositeCall({kind:'variable',variable:'game:wrongTasks'})]),/descriptor가 다릅니다/);
+    assert.throws(()=>w.validateActions([compositeCall({kind:'literal',value:['one']})]),/직접 game 또는 level 변수 참조/);
+    assert.equal(w.snapshot().logic.variables['game:taskCount'],3,'rejected composite expressions must not mutate the running world');
+  }finally{w.dispose();}
 });
 
 test('UI calls retain version7 through nested project frames, local values, return and wait',()=>{

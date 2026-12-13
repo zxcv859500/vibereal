@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 )
 
@@ -21,6 +22,56 @@ func validateGameUIOnClickShape(click GameUIOnClick) error {
 	}
 	var checked GameUIOnClick
 	return json.Unmarshal(raw, &checked)
+}
+
+func validateGameUICompositeArguments(action LogicAction, variables map[string]LogicVariable, levelFunctions, projectFunctions map[string]LogicFunction) error {
+	if action.Type != "call" && action.Type != "startTask" {
+		return nil
+	}
+	var function LogicFunction
+	var ok bool
+	if action.Scope == "project" {
+		function, ok = projectFunctions[action.Function]
+	} else if action.Scope == "" {
+		function, ok = levelFunctions[action.Function]
+	}
+	if !ok {
+		return nil
+	}
+	for _, parameter := range function.Parameters {
+		if parameter.TypeSchema == nil {
+			continue
+		}
+		if action.Scope != "project" {
+			return errors.New("UI 복합 함수 인자는 프로젝트 함수 직접 호출에서만 지원합니다.")
+		}
+		if action.Type != "call" {
+			return errors.New("복합 함수 인자는 UI 직접 호출에서만 지원합니다.")
+		}
+		var argument *LogicArgument
+		for i := range action.Arguments {
+			if action.Arguments[i].Parameter == parameter.ID {
+				argument = &action.Arguments[i]
+				break
+			}
+		}
+		if argument == nil {
+			continue // The shared action validator reports the missing argument.
+		}
+		props, err := objectFields(argument.Value)
+		if err != nil || len(props) != 2 || props["kind"] == nil || props["variable"] == nil {
+			return fmt.Errorf("복합 함수 인자 %s에는 직접 변수 참조가 필요합니다.", parameter.ID)
+		}
+		var kind, key string
+		if json.Unmarshal(props["kind"], &kind) != nil || kind != "variable" || json.Unmarshal(props["variable"], &key) != nil {
+			return fmt.Errorf("복합 함수 인자 %s에는 직접 변수 참조가 필요합니다.", parameter.ID)
+		}
+		variable, exists := variables[key]
+		if !exists || (variable.Scope != "game" && variable.Scope != "level") || variable.Type != parameter.Type || !reflect.DeepEqual(variable.TypeSchema, parameter.TypeSchema) {
+			return fmt.Errorf("복합 함수 인자 %s는 같은 descriptor의 적용 가능한 game 또는 level 변수여야 합니다.", parameter.ID)
+		}
+	}
+	return nil
 }
 
 // Actions run in each applicable level's real interpreter. Unlike display
@@ -127,6 +178,9 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen, game map[s
 			// budget has been validated. UI has no implicit event or local scope.
 			logic := &GameplayLogic{Rules: []LogicRule{{Actions: click.Actions}}}
 			if err := walkLogicActions(logic, func(action LogicAction) error {
+				if err := validateGameUICompositeArguments(action, values.Variables, functions, shared); err != nil {
+					return err
+				}
 				checkSignal := func(name string) error {
 					if len(screen.Levels) == 0 || values.Signals[name] == "" {
 						return fmt.Errorf("UI 신호 %q에는 명시적 levels와 각 레벨의 공개 신호 선언이 필요합니다. 기존 행동의 미선언 신호는 UI 연결에서 지원하지 않습니다.", name)

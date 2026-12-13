@@ -1078,10 +1078,10 @@
       if(!behavior)throw new Error('UI 행동을 실행할 게임 행동 정의가 없습니다.');
       behavior.dispatch(actions,origin);syncAttached();
     }
-    function uiActionFunctionSignatures(functions){
+    function uiActionFunctionSignatures(functions,allowCompositeParameters=false){
       return (Array.isArray(functions)?functions:[]).filter(fn=>
         ['void','boolean','number','string','actor'].includes(fn.returnType)&&fn.returnSchema===undefined&&Array.isArray(fn.parameters)&&fn.parameters.every(p=>
-          ['boolean','number','string','actor'].includes(p.type)&&p.typeSchema===undefined
+          ['boolean','number','string','actor'].includes(p.type)&&p.typeSchema===undefined||allowCompositeParameters&&['array','map','record'].includes(p.type)&&p.typeSchema?.root?.kind===p.type
         )
       ).map(fn=>{
         const actions=fn.returnType==='void'
@@ -1089,10 +1089,57 @@
           :[{type:'return',value:fn.returnType==='actor'?null:fn.returnType==='boolean'?false:fn.returnType==='number'?0:''}];
         return {
           id:fn.id,name:fn.name,
-          parameters:fn.parameters.map(p=>({id:p.id,name:p.name,type:p.type,...(Object.hasOwn(p,'requiresCollision')?{requiresCollision:p.requiresCollision}:{}),...(Object.hasOwn(p,'requires')?{requires:p.requires}:{})})),
+          parameters:fn.parameters.map(p=>({id:p.id,name:p.name,type:['array','map','record'].includes(p.type)?'string':p.type,...(Object.hasOwn(p,'requiresCollision')?{requiresCollision:p.requiresCollision}:{}),...(Object.hasOwn(p,'requires')?{requires:p.requires}:{})})),
           locals:[],returnType:fn.returnType,actions
         };
       });
+    }
+    function uiActionValidationCopy(actions){
+      const normalized=JSON.parse(JSON.stringify(actions));
+      const functions=new Map((Array.isArray(projectFunctions)?projectFunctions:[]).map(fn=>[fn.id,fn]));
+      const variables=new Map((source.logic?.variables||[]).map(variable=>[variable.scope+':'+variable.id,variable]));
+      function visit(items){
+        if(!Array.isArray(items))return;
+        for(const action of items){
+          if(action?.type==='call'&&action.scope==='project'){
+            const fn=functions.get(action.function);
+            for(const parameter of fn?.parameters||[]){
+              if(!['array','map','record'].includes(parameter.type)||!parameter.typeSchema)continue;
+              const argument=(Array.isArray(action.arguments)?action.arguments:[]).find(item=>item?.parameter===parameter.id);
+              const value=argument?.value;
+              if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='variable'||typeof value.variable!=='string'||Object.keys(value).length!==2)
+                throw new Error('UI 복합 함수 인자는 직접 game 또는 level 변수 참조여야 합니다: '+parameter.id);
+              const variable=variables.get(value.variable);
+              if(!variable||!['game','level'].includes(variable.scope)||variable.type!==parameter.type||!variable.typeSchema||JSON.stringify(variable.typeSchema)!==JSON.stringify(parameter.typeSchema))
+                throw new Error('UI 복합 함수 인자와 현재 레벨의 변수 descriptor가 다릅니다: '+parameter.id);
+              argument.value='';
+            }
+          }
+          visit(action?.then);visit(action?.else);visit(action?.actions);
+        }
+      }
+      visit(normalized);
+      return normalized;
+    }
+    function restoreUICompositeArguments(original,checked){
+      const functions=new Map((Array.isArray(projectFunctions)?projectFunctions:[]).map(fn=>[fn.id,fn]));
+      function visit(sourceActions,checkedActions){
+        if(!Array.isArray(sourceActions)||!Array.isArray(checkedActions))return;
+        for(let index=0;index<sourceActions.length;index++){
+          const sourceAction=sourceActions[index],checkedAction=checkedActions[index];
+          if(sourceAction?.type==='call'&&sourceAction.scope==='project'){
+            const fn=functions.get(sourceAction.function);
+            for(const parameter of fn?.parameters||[]){
+              if(!['array','map','record'].includes(parameter.type)||!parameter.typeSchema)continue;
+              const sourceArgument=(Array.isArray(sourceAction.arguments)?sourceAction.arguments:[]).find(item=>item?.parameter===parameter.id);
+              const checkedArgument=(Array.isArray(checkedAction?.arguments)?checkedAction.arguments:[]).find(item=>item?.parameter===parameter.id);
+              if(sourceArgument&&checkedArgument)checkedArgument.value=JSON.parse(JSON.stringify(sourceArgument.value));
+            }
+          }
+          visit(sourceAction?.then,checkedAction?.then);visit(sourceAction?.else,checkedAction?.else);visit(sourceAction?.actions,checkedAction?.actions);
+        }
+      }
+      visit(original,checked);return checked;
     }
     function bindUIActions(levelId,entries){
       if(disposed||started||!behavior)throw new Error('UI 실행 출처는 시작 전 세계에 연결하세요.');
@@ -1121,12 +1168,13 @@
       // UI v7 pass needs only callable scalar signatures; revalidating v8
       // function bodies against this synthetic v7 logic can hide their typed
       // variables and reject an otherwise valid world.
-      const logic={version:7,variables:uiVariables,signals:source.logic?.signals||[],functions:uiActionFunctionSignatures(source.logic?.functions),rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions,once:false}]};
+      const uiProjectFunctions=uiActionFunctionSignatures(projectFunctions,true);
+      const logic={version:7,variables:uiVariables,signals:source.logic?.signals||[],functions:uiActionFunctionSignatures(source.logic?.functions),rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions:uiActionValidationCopy(actions),once:false}]};
       const schema=globalThis.VibeComponents;
       const checked=lifecycle
-        ?schema.runtimeLogic(logic,source.objects,projectFunctions,context.prototypes,lifecycle.programs===undefined?null:{programs:new Map(lifecycle.programs.map(p=>[p.id,p]))}).logic
-        :schema.logic(logic,source.objects,projectFunctions,{projectVersion:17,componentTypes:[]});
-      return checked.rules[0].actions;
+        ?schema.runtimeLogic(logic,source.objects,uiProjectFunctions,context.prototypes,lifecycle.programs===undefined?null:{programs:new Map(lifecycle.programs.map(p=>[p.id,p]))}).logic
+        :schema.logic(logic,source.objects,uiProjectFunctions,{projectVersion:17,componentTypes:[]});
+      return restoreUICompositeArguments(actions,checked.rules[0].actions);
     }
     function guard(fn){return function(...args){if(privateReady)cpFail('비공개 후보는 소비한 뒤 실행하세요.');if(capturing)cpFail('캡처 도중 세계를 변경할 수 없습니다.');operationDepth++;try{return fn(...args);}finally{operationDepth--;}};}
     function checkCheckpointInput(value){

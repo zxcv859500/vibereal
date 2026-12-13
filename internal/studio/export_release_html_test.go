@@ -549,9 +549,12 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 		t.Fatal("HTML language sample needs its title New Game button and HUD")
 	}
 	translated.Translations = GameUITranslations{"en": "New Game"}
+	taskListSchema := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "string"}}}
 	for levelIndex := range project.Levels {
 		logic := project.Levels[levelIndex].Scene.Logic
 		logic.Variables = append(logic.Variables,
+			LogicVariable{ID: "browserActionTasks", Name: "Browser action tasks", Scope: "game", Type: "array", TypeSchema: &taskListSchema, Initial: json.RawMessage(`["key","return","reward"]`)},
+			LogicVariable{ID: "browserActionTaskCount", Name: "Browser action task count", Scope: "game", Type: "number", Initial: json.RawMessage(`0`)},
 			LogicVariable{ID: "browserActionFlag", Name: "Browser action flag", Scope: "game", Type: "boolean", Initial: json.RawMessage(`false`)},
 			LogicVariable{ID: "browserActionLevelReady", Name: "Browser action level ready", Scope: "level", Type: "boolean", Initial: json.RawMessage(`true`)},
 			LogicVariable{ID: "browserActionLabel", Name: "Browser action label", Scope: "game", Type: "string", Initial: json.RawMessage(`"기본"`)},
@@ -594,7 +597,13 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 		Locals:     []LogicLocal{}, ReturnType: "string",
 		Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"property","property":"actor.name","target":{"kind":"parameter","parameter":"target"}}`)}},
 	})
-	label, buttonText, flagLabel, setFlagText, toggleFlagText, actionLabel, setLabelText, signalCountLabel, signalFlagLabel, signalTextLabel, functionButtonText, actorNameLabel := "Coins", "+1", "Flag", "Set true", "Toggle", "Label", "Set text", "Signal count", "Signal flag", "Signal text", "Call function", "Actor name"
+	project.ProjectFunctions = append(project.ProjectFunctions, LogicFunction{
+		ID: "browser_task_count", Name: "Browser task count",
+		Parameters: []LogicParameter{{ID: "tasks", Name: "Tasks", Type: "array", TypeSchema: &taskListSchema}},
+		Locals:     []LogicLocal{}, ReturnType: "number",
+		Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"operation","op":"length","args":[{"kind":"parameter","parameter":"tasks"}]}`)}},
+	})
+	label, buttonText, flagLabel, setFlagText, toggleFlagText, actionLabel, setLabelText, signalCountLabel, signalFlagLabel, signalTextLabel, functionButtonText, actorNameLabel, compositeCountLabel := "Coins", "+1", "Flag", "Set true", "Toggle", "Label", "Set text", "Signal count", "Signal flag", "Signal text", "Call function", "Actor name", "Task count"
 	fontSize := 20
 	noWrap := false
 	hud.Nodes = append(hud.Nodes,
@@ -629,6 +638,7 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 				{Type: "call", Scope: "project", Function: "browser_bonus", Arguments: []LogicArgument{{Parameter: "amount", Value: json.RawMessage(`{"kind":"operation","op":"multiply","args":[{"kind":"operation","op":"add","args":[{"kind":"variable","variable":"game:coins"},1]},2]}`)}, {Parameter: "enabled", Value: json.RawMessage(`{"kind":"operation","op":"and","args":[{"kind":"variable","variable":"game:browserActionFlag"},{"kind":"variable","variable":"level:browserActionLevelReady"}]}`)}, {Parameter: "label", Value: json.RawMessage(`{"kind":"operation","op":"concat","args":[{"kind":"variable","variable":"game:browserActionSignalLabel"},"!"]}`)}}, Result: "game:coins"},
 				{Type: "call", Scope: "project", Function: "browser_echo", Arguments: []LogicArgument{{Parameter: "enabled", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionFlag"}`)}, {Parameter: "label", Value: json.RawMessage(`{"kind":"operation","op":"concat","args":[{"kind":"property","property":"actor.name","target":{"kind":"actor","actor":"hero"}},"!"]}`)}}, Result: "game:browserActionLabel"},
 				{Type: "call", Scope: "project", Function: "browser_actor_name", Arguments: []LogicArgument{{Parameter: "target", Value: json.RawMessage(`{"kind":"actor","actor":"hero"}`)}}, Result: "game:browserActionActorName"},
+				{Type: "call", Scope: "project", Function: "browser_task_count", Arguments: []LogicArgument{{Parameter: "tasks", Value: json.RawMessage(`{"kind":"variable","variable":"game:browserActionTasks"}`)}}, Result: "game:browserActionTaskCount"},
 			}}},
 		GameUINode{ID: "browser_action_flag", Name: "불리언 표시", Type: "text", Parent: hud.Root,
 			Rect: GameUIRect{Position: GameUIVec2{900, 140}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
@@ -650,6 +660,10 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 			Rect: GameUIRect{Position: GameUIVec2{900, 608}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
 			Text: &actorNameLabel, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,
 			Bindings: &GameUIBindings{Text: &GameUIBinding{Variable: "game:browserActionActorName", Type: "string", Fallback: json.RawMessage(`"아직 선택하지 않음"`)}}},
+		GameUINode{ID: "browser_action_task_count", Name: "복합 함수 결과", Type: "text", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 652}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
+			Text: &compositeCountLabel, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,
+			Bindings: &GameUIBindings{Text: &GameUIBinding{Variable: "game:browserActionTaskCount", Type: "number", Fallback: json.RawMessage(`0`)}}},
 		GameUINode{ID: "browser_action_set_label", Name: "문자 설정", Type: "button", Parent: hud.Root,
 			Rect: GameUIRect{Position: GameUIVec2{900, 332}, Size: GameUIVec2{160, 44}}, Visible: true, Enabled: true, HitTest: "auto",
 			Text: &setLabelText, FontSize: &fontSize, Color: "#ffffffff", Align: "center", Wrap: &noWrap, Background: "#426b54ff",
