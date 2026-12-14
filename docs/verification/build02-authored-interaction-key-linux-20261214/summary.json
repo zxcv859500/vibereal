@@ -79,7 +79,8 @@
     "Targeted feature checks were run; the full regression suite was not run.",
     "The current Linux checkout has no contract-6 Mac/Windows player templates, so full all-target package export was not verified.",
     "AppKit/Xcode and Win32 GUI, packaged player execution, GPU/device, and supported-platform acceptance remain open.",
-    "No local result is a GitHub Actions or status check."
+    "No local result is a GitHub Actions or status check.",
+    "The recorded PR snapshots are explicitly historical and tied to exact heads; the 11:04:34Z snapshot predates the evidence-only follow-up commit."
   ],
   "storage_note": "The root overlay was full. An initial Python test temp-directory creation under /tmp failed with ENOSPC; rerunning with TMPDIR=/dev/shm passed. No unrelated workspace or cache data was removed.",
   "source_file_sha256": {
@@ -129,6 +130,79 @@
     ],
     "combined_status_contexts": 0,
     "conversation_comments": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "actions_manually_started": false,
+    "snapshot_role": "Historical initial PR snapshot at code/evidence head 2766f908977c849b9f6d69cc6dc0647981556d2c; observed after PR creation and before review comments."
+  },
+  "review_fix": {
+    "commit": "3a03346daf646b2cd3c52bb412dcf799bef40687",
+    "parent_commit": "ea718f90b148fa737ccf5acdf877ab73b0c676e5",
+    "tree": "9514b099abe0dcd54e8b1a0a6abf1798d881a1bf",
+    "verified_at_utc": "2026-12-14T11:04:34Z",
+    "changes": [
+      "Display the effective creator-selected interaction key in both native player control strips, preserve click help, and fall back to E for invalid macOS metadata.",
+      "Add source guards for dynamic interaction-key help and reserved-key fallback."
+    ],
+    "source_file_sha256": {
+      "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
+      "native/desktop/windows/player.cpp": "5ce2f4e4804a19ade5307ce7f1cf62bc577fdb35b69a46e903d9efc69a8c7357",
+      "tests/native_gameplay_pointer_interaction.py": "d0bf1dd5b090b58872faece63eaa65642f6bf2e8c27d06e1c5679c3787e75a94",
+      "tests/native_player_window_settings_source.py": "cff5c3bd35fec2c1e30317df8c2ab62cc54a057f3b59dafb54a50df97e16c7c3"
+    },
+    "checks": [
+      {
+        "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_gameplay_pointer_interaction.py",
+        "result": "passed",
+        "output": "PASS macOS and Windows pointer-to-interact routing and UI input isolation"
+      },
+      {
+        "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_player_window_settings_source.py",
+        "result": "passed",
+        "output": "PASS: macOS and Windows player window, graphics-quality, and interaction-key wiring"
+      },
+      {
+        "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 -m py_compile tests/native_gameplay_pointer_interaction.py tests/native_player_window_settings_source.py",
+        "result": "passed"
+      },
+      {
+        "command": "git diff --check",
+        "result": "passed"
+      }
+    ],
+    "platform_limits": [
+      "AppKit/macOS full compile and GUI were unavailable on this Linux runner.",
+      "Win32/Windows full compile and GUI/GPU/device acceptance were unavailable on this Linux runner."
+    ],
+    "independent_review_comments": {
+      "code_r1": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696254808",
+      "evidence_r1": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696267437"
+    }
+  },
+  "post_review_fix_pr_snapshot": {
+    "snapshot_role": "Historical code-head observation before the evidence-only follow-up commit; not a claim about the PR head after that commit.",
+    "observed_at_utc": "2026-12-14T11:04:34Z",
+    "number": 286,
+    "url": "https://github.com/zxcv859500/vibereal/pull/286",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "1e61e315c7f78c956435d46e2adbf288ff5c393b",
+    "head_sha": "3a03346daf646b2cd3c52bb412dcf799bef40687",
+    "workflow_runs": [
+      {
+        "id": 49271414715,
+        "run_number": 357,
+        "name": "Cloud native QA",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 2,
+    "conversation_comment_ids": [
+      7696254808,
+      7696267437
+    ],
     "formal_reviews": 0,
     "inline_review_threads": 0,
     "actions_manually_started": false
