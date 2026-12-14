@@ -1,0 +1,74 @@
+"""Guard macOS and Windows player wiring for per-game window sizes."""
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def require(source: str, snippet: str, label: str) -> None:
+    if snippet not in source:
+        raise AssertionError(f"{label} is missing")
+
+
+def main() -> None:
+    mac = (ROOT / "native/desktop/macos/GamePlayer.m").read_text()
+    windows = (ROOT / "native/desktop/windows/player.cpp").read_text()
+    shared = (ROOT / "native/desktop/shared/player_window_settings.hpp").read_text()
+    manual = (ROOT / "web/manual.html").read_text()
+    guide = (ROOT / "docs/PLAYER-WINDOW-SETTINGS.ko.md").read_text()
+
+    for snippet, label in (
+        ('@"vibereal.window.v1."', "macOS per-game preference namespace"),
+        ('[self configureWindowPreferencesForState:packet]', "macOS state identity refresh"),
+        ('vrPlayerWindowResolve(_windowPreset,(VRPlayerWindowSize){1120,740})', "macOS content-size mapping"),
+        ('NSWindowStyleMaskFullScreen', "macOS deferred resize while fullscreen"),
+        ('windowDidExitFullScreen:', "macOS applies the selected window size after fullscreen"),
+        ('@"창 크기 설정…"', "macOS settings menu"),
+        ('@selector(applyWindowSettings:)', "macOS apply control"),
+        ('if (item.action == @selector(showWindowSettings:)) return _windowSettingsKey.length > 0;', "macOS does not expose settings before a game identity loads"),
+        ('@{@"preset":@(_windowPreset)}', "macOS per-game persistence"),
+        ("if(note.object==_windowSettingsWindow){_windowSettingsWindow=nil;_windowSizePopup=nil;return;}", "macOS settings window can reopen after closing"),
+    ):
+        require(mac, snippet, label)
+
+    for snippet, label in (
+        ("Software\\\\Vibereal\\\\PlayerWindow\\\\", "Windows per-game preference namespace"),
+        ("loadWindowPreferences();", "Windows state identity refresh"),
+        ("stateReceived&&!connectionFailed&&!closeRequested?MF_ENABLED:MF_GRAYED", "Windows enables settings after a game state loads"),
+        ("vrPlayerWindowResolve(windowPreset,platformDefaultWindowSize)", "Windows client-size mapping"),
+        ("platformDefaultWindowSize={MulDiv(defaultClient.right-defaultClient.left,96,dpi)", "Windows retains its initial client size as the platform default"),
+        ("AdjustWindowRectEx", "Windows client-area sizing"),
+        ("monitor.rcWork.right-monitor.rcWork.left", "Windows work-area width clamp"),
+        ("if(fullscreen)return;", "Windows defers resizing while fullscreen"),
+        ("applyWindowPreset(windowPreset);", "Windows applies the saved preset after exiting fullscreen"),
+        ("if(IsZoomed(window))ShowWindow(window,SW_RESTORE);", "Windows exits maximized state before applying a window size"),
+        ("L\"창 크기 설정…\"", "Windows settings menu"),
+        ("case WindowSettings: showWindowSettings(); break;", "Windows settings action"),
+        ("IsDialogMessageW(windowSettingsWindow,&msg)", "Windows settings keyboard navigation"),
+        ("chrome::colorControl(reinterpret_cast<HDC>(wp),reinterpret_cast<HWND>(lp),message)", "Windows settings colors follow native player chrome"),
+        ("전체 화면 중 선택한 크기는 창 모드로 돌아올 때 적용됩니다.", "Windows settings explains fullscreen deferral"),
+    ):
+        require(windows, snippet, label)
+
+    for snippet, label in (
+        ("VRPlayerWindowCompact = 1", "compact preset"),
+        ("VRPlayerWindowHD = 2", "HD preset"),
+        ("VRPlayerWindowLarge = 3", "large preset"),
+        ("vrPlayerWindowNormalizedPreset", "invalid preference fallback"),
+    ):
+        require(shared, snippet, label)
+
+    require(manual, 'href="../docs/PLAYER-WINDOW-SETTINGS.ko.md"', "manual link to the player window-size guide")
+    for snippet, label in (
+        ("플레이어가 처음 열릴 때 사용하던 크기", "guide describes the platform default"),
+        ("창 모드로 돌아올 때 적용", "guide describes fullscreen deferral"),
+        ("모니터의 디스플레이 모드나 해상도를 바꾸지 않는다", "guide distinguishes display mode from window size"),
+        ("실제 macOS·Windows 빌드와 GUI 인수는 별도로 확인해야 한다", "guide preserves native acceptance as open"),
+    ):
+        require(guide, snippet, label)
+
+    print("PASS: macOS and Windows player window-size preference wiring")
+
+
+if __name__ == "__main__":
+    main()

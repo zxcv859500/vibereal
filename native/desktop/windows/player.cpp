@@ -7,6 +7,7 @@
 #include "runtime_audio.hpp"
 #include "player_branding.hpp"
 #include "savegame_slots_dialog.hpp"
+#include "../shared/player_window_settings.hpp"
 #include <windowsx.h>
 #include <commctrl.h>
 #include <algorithm>
@@ -18,17 +19,21 @@
 namespace {
 constexpr wchar_t PlayerClass[] = L"Vibereal.GamePlayer", GameViewClass[] = L"Vibereal.GameViewport",
                   DocumentClass[] = L"Vibereal.GameDocument";
-enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses, ContinueGame, NewGame, SaveCheckpoint, SaveSlots, StopGame, SoundSettings };
+enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses, ContinueGame, NewGame, SaveCheckpoint, SaveSlots, StopGame, SoundSettings, WindowSettings };
 constexpr wchar_t AudioSettingsClass[] = L"Vibereal.GameAudioSettings";
+constexpr wchar_t WindowSettingsClass[] = L"Vibereal.GameWindowSettings";
 HWND window, view, title, progress, message, restartButton, pauseButton, fullscreenButton;
 HWND documentWindow, documentText;
 HINSTANCE instance;
 HFONT font;
 HANDLE privateFont;
 int dpi = 96, jumps = 0, interacts = 0;
-bool paused = false, playing = false, active = true, fullscreen = false, smoke = false, smokeOK = false;
+bool paused = false, playing = false, active = true, fullscreen = false, smoke = false, smokeOK = false, stateReceived = false;
 bool customMode = false,lastUIBlocked=false,lastUISuspended=false;
 HWND audioSettingsWindow{}, musicSlider{}, effectsSlider{}, musicValue{}, effectsValue{};
+HWND windowSettingsWindow{}, windowSizeCombo{};
+uint32_t windowPreset = VRPlayerWindowPlatformDefault;
+VRPlayerWindowSize platformDefaultWindowSize{1100,740};
 runtimegpu::RecoveryGate graphicsRecovery;
 size_t vertices = 0, frames = 0;
 std::string backend, actor, level;
@@ -43,6 +48,7 @@ bool hostStarted = false;
 bool closeRequested = false;
 Json playerState = Json::object();
 std::string audioPreferenceIdentity;
+std::string windowPreferenceIdentity;
 std::string savegameFrameAckRequestId, savegameFrameAckVisitEpoch;
 uint64_t savegameFrameAckResourceRevision = 0;
 std::string checkpointSaveRequestId;
@@ -80,6 +86,13 @@ std::wstring audioRegistrySubkey(const std::string &identity) {
     wchar_t suffix[32]{};
     std::swprintf(suffix, sizeof(suffix)/sizeof(suffix[0]), L"%016llx", static_cast<unsigned long long>(hash));
     return std::wstring(L"Software\\Vibereal\\PlayerAudio\\") + suffix;
+}
+std::wstring windowRegistrySubkey(const std::string &identity) {
+    uint64_t hash = 14695981039346656037ull;
+    for (unsigned char byte : identity) { hash ^= byte; hash *= 1099511628211ull; }
+    wchar_t suffix[32]{};
+    std::swprintf(suffix, sizeof(suffix)/sizeof(suffix[0]), L"%016llx", static_cast<unsigned long long>(hash));
+    return std::wstring(L"Software\\Vibereal\\PlayerWindow\\") + suffix;
 }
 bool registryString(HKEY key, const wchar_t *name, std::wstring &value) {
     DWORD type=0,bytes=0;
@@ -122,6 +135,60 @@ void loadAudioPreferences() {
     if(effectsSlider)SendMessageW(effectsSlider,TBM_SETPOS,TRUE,effects);
     if(musicValue)SetWindowTextW(musicValue,(std::to_wstring(music)+L"%").c_str());
     if(effectsValue)SetWindowTextW(effectsValue,(std::to_wstring(effects)+L"%").c_str());
+}
+void saveWindowPreferences() {
+    if(windowPreferenceIdentity.empty())return;
+    HKEY key{};const auto path=windowRegistrySubkey(windowPreferenceIdentity);
+    if(RegCreateKeyExW(HKEY_CURRENT_USER,path.c_str(),0,nullptr,REG_OPTION_NON_VOLATILE,KEY_SET_VALUE|KEY_QUERY_VALUE,nullptr,&key,nullptr)!=ERROR_SUCCESS)return;
+    const auto scope=wide(windowPreferenceIdentity);const DWORD bytes=static_cast<DWORD>((scope.size()+1)*sizeof(wchar_t));
+    const DWORD preset=windowPreset;
+    RegSetValueExW(key,L"identity",0,REG_SZ,reinterpret_cast<const BYTE *>(scope.c_str()),bytes);
+    RegSetValueExW(key,L"preset",0,REG_DWORD,reinterpret_cast<const BYTE *>(&preset),sizeof(preset));
+    RegCloseKey(key);
+}
+void applyWindowPreset(uint32_t preset) {
+    windowPreset=vrPlayerWindowNormalizedPreset(preset);
+    if(!window)return;
+    if(fullscreen)return;
+    if(IsZoomed(window))ShowWindow(window,SW_RESTORE);
+    const VRPlayerWindowSize size=vrPlayerWindowResolve(windowPreset,platformDefaultWindowSize);
+    RECT bounds{0,0,px(size.width),px(size.height)};
+    const LONG_PTR style=GetWindowLongPtrW(window,GWL_STYLE),exStyle=GetWindowLongPtrW(window,GWL_EXSTYLE);
+    if(!AdjustWindowRectEx(&bounds,static_cast<DWORD>(style),GetMenu(window)!=nullptr,static_cast<DWORD>(exStyle)))return;
+    int width=bounds.right-bounds.left,height=bounds.bottom-bounds.top;
+    MONITORINFO monitor{sizeof(MONITORINFO)};
+    const bool hasMonitor=GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&monitor)!=FALSE;
+    if(hasMonitor){width=std::min(width,monitor.rcWork.right-monitor.rcWork.left);height=std::min(height,monitor.rcWork.bottom-monitor.rcWork.top);}
+    RECT old{};GetWindowRect(window,&old);
+    int x=old.left+((old.right-old.left)-width)/2,y=old.top+((old.bottom-old.top)-height)/2;
+    if(hasMonitor){
+        x=std::max(monitor.rcWork.left,std::min(x,monitor.rcWork.right-width));
+        y=std::max(monitor.rcWork.top,std::min(y,monitor.rcWork.bottom-height));
+    }
+    SetWindowPos(window,nullptr,x,y,width,height,SWP_NOZORDER|SWP_NOACTIVATE);
+    GetWindowPlacement(window,&placement);
+}
+void loadWindowPreferences() {
+    const auto identity=currentAudioPreferenceIdentity();
+    if(identity==windowPreferenceIdentity)return;
+    windowPreferenceIdentity=identity;windowPreset=VRPlayerWindowPlatformDefault;
+    HKEY key{};const auto path=windowRegistrySubkey(identity);
+    if(RegOpenKeyExW(HKEY_CURRENT_USER,path.c_str(),0,KEY_QUERY_VALUE,&key)==ERROR_SUCCESS){
+        std::wstring savedIdentity;
+        DWORD type=0,preset=VRPlayerWindowPlatformDefault,bytes=sizeof(preset);
+        if(registryString(key,L"identity",savedIdentity)&&savedIdentity==wide(identity)&&
+           RegQueryValueExW(key,L"preset",nullptr,&type,reinterpret_cast<BYTE *>(&preset),&bytes)==ERROR_SUCCESS&&
+           type==REG_DWORD&&bytes==sizeof(preset)&&vrPlayerWindowValidPreset(preset))windowPreset=preset;
+        RegCloseKey(key);
+    }
+    applyWindowPreset(windowPreset);
+    if(windowSizeCombo)SendMessageW(windowSizeCombo,CB_SETCURSEL,windowPreset,0);
+}
+void updateWindowPresetFromDialog() {
+    if(!windowSizeCombo)return;
+    const LRESULT selected=SendMessageW(windowSizeCombo,CB_GETCURSEL,0,0);
+    if(selected<0||selected>=VRPlayerWindowPresetCount)return;
+    applyWindowPreset(static_cast<uint32_t>(selected));saveWindowPreferences();
 }
 void pauseGame(bool value);
 void input();
@@ -176,6 +243,50 @@ void showAudioSettings() {
                  owner.top+(owner.bottom-owner.top-(dialog.bottom-dialog.top))/2,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_SHOWWINDOW);
     SetFocus(musicSlider);
 }
+LRESULT CALLBACK windowSettingsProc(HWND hwnd,UINT message,WPARAM wp,LPARAM lp) {
+    switch(message){
+    case WM_CTLCOLORSTATIC: case WM_CTLCOLOREDIT: case WM_CTLCOLORBTN: case WM_CTLCOLORLISTBOX:
+        return chrome::colorControl(reinterpret_cast<HDC>(wp),reinterpret_cast<HWND>(lp),message);
+    case WM_ERASEBKGND: {
+        RECT bounds{};GetClientRect(hwnd,&bounds);chrome::fill(reinterpret_cast<HDC>(wp),bounds,chrome::workspace);return 1;
+    }
+    case WM_CREATE: {
+        const auto text=[&](const wchar_t *value,int x,int y,int width,int height){HWND control=CreateWindowExW(0,L"STATIC",value,WS_CHILD|WS_VISIBLE|SS_LEFT|SS_CENTERIMAGE,px(x),px(y),px(width),px(height),hwnd,nullptr,instance,nullptr);if(control){SendMessageW(control,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);chrome::styleText(control,chrome::Surface::Panel);}return control;};
+        text(L"창 크기는 이 게임의 현재 사용자 계정에 저장됩니다. 전체 화면 중 선택한 크기는 창 모드로 돌아올 때 적용됩니다.",20,18,380,42);
+        text(L"창 크기",22,82,74,28);
+        windowSizeCombo=CreateWindowExW(0,WC_COMBOBOXW,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|CBS_DROPDOWNLIST,px(98),px(82),px(294),px(120),hwnd,reinterpret_cast<HMENU>(801),instance,nullptr);
+        if(windowSizeCombo){SendMessageW(windowSizeCombo,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);chrome::styleText(windowSizeCombo,chrome::Surface::Field);}
+        for(const wchar_t *label:{L"플랫폼 기본 크기",L"컴팩트 · 960 × 600",L"HD · 1280 × 720",L"대형 · 1600 × 900"})SendMessageW(windowSizeCombo,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
+        SendMessageW(windowSizeCombo,CB_SETCURSEL,windowPreset,0);
+        CreateWindowExW(0,L"BUTTON",L"적용",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_DEFPUSHBUTTON,px(235),px(145),px(75),px(31),hwnd,reinterpret_cast<HMENU>(802),instance,nullptr);
+        CreateWindowExW(0,L"BUTTON",L"닫기",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,px(317),px(145),px(75),px(31),hwnd,reinterpret_cast<HMENU>(803),instance,nullptr);
+        return 0;
+    }
+    case WM_COMMAND:
+        if(LOWORD(wp)==802){updateWindowPresetFromDialog();return 0;}
+        if(LOWORD(wp)==803){DestroyWindow(hwnd);return 0;}
+        break;
+    case WM_CLOSE: DestroyWindow(hwnd);return 0;
+    case WM_DESTROY:
+        windowSettingsWindow=nullptr;windowSizeCombo=nullptr;
+        if(window&&IsWindow(window)&&!closeRequested){EnableWindow(window,TRUE);ShowWindow(window,SW_SHOW);SetActiveWindow(window);SetFocus(view);}
+        return 0;
+    }
+    return DefWindowProcW(hwnd,message,wp,lp);
+}
+void showWindowSettings() {
+    if(!stateReceived)return;
+    if(windowSettingsWindow){ShowWindow(windowSettingsWindow,SW_SHOWNORMAL);SetForegroundWindow(windowSettingsWindow);return;}
+    loadWindowPreferences();keys.clear();jumps=0;interacts=0;input();EnableWindow(window,FALSE);
+    windowSettingsWindow=CreateWindowExW(WS_EX_DLGMODALFRAME,WindowSettingsClass,L"게임 창 크기",WS_CAPTION|WS_SYSMENU|WS_POPUP,
+        CW_USEDEFAULT,CW_USEDEFAULT,px(430),px(230),window,nullptr,instance,nullptr);
+    if(!windowSettingsWindow){EnableWindow(window,TRUE);SetActiveWindow(window);SetFocus(view);return;}
+    RECT owner{};GetWindowRect(window,&owner);RECT dialog{};GetWindowRect(windowSettingsWindow,&dialog);
+    chrome::darkTitle(windowSettingsWindow);
+    SetWindowPos(windowSettingsWindow,nullptr,owner.left+(owner.right-owner.left-(dialog.right-dialog.left))/2,
+                 owner.top+(owner.bottom-owner.top-(dialog.bottom-dialog.top))/2,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_SHOWWINDOW);
+    SetFocus(windowSizeCombo);
+}
 void updateGameMenu() {
     if (!window || !GetMenu(window)) return;
     HMENU gameMenu=GetSubMenu(GetMenu(window),0);
@@ -189,6 +300,7 @@ void updateGameMenu() {
     EnableMenuItem(gameMenu,SaveSlots,MF_BYCOMMAND|(slotui::available(playerState)&&!connectionFailed?MF_ENABLED:MF_GRAYED));
     EnableMenuItem(gameMenu,StopGame,MF_BYCOMMAND|(playing&&!connectionFailed?MF_ENABLED:MF_GRAYED));
     EnableMenuItem(gameMenu,SoundSettings,MF_BYCOMMAND|(!connectionFailed&&!closeRequested?MF_ENABLED:MF_GRAYED));
+    EnableMenuItem(gameMenu,WindowSettings,MF_BYCOMMAND|(stateReceived&&!connectionFailed&&!closeRequested?MF_ENABLED:MF_GRAYED));
     DrawMenuBar(window);
 }
 void frameStatus(const Json &frame) {
@@ -271,6 +383,7 @@ void toggleFullscreen() {
         SetWindowLongPtrW(window, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN);
         SetWindowPlacement(window, &placement);
         SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+        applyWindowPreset(windowPreset);
     }
     SetWindowTextW(fullscreenButton, fullscreen ? L"창 모드" : L"전체 화면");
     SetFocus(view);
@@ -347,7 +460,9 @@ void packet(Packet packet) {
         const auto previousLevel=level;
         const bool wasPlaying=playing;
         playerState=data;
+        stateReceived=true;
         loadAudioPreferences();
+        loadWindowPreferences();
         if(data.contains("savegameSlotReceipt")&&data["savegameSlotReceipt"].is_object()&&
            data["savegameSlotReceipt"].value("requestId",std::string{})==checkpointSaveRequestId)
             checkpointSaveRequestId.clear();
@@ -563,6 +678,7 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             catch(const std::exception &error){status(wide(error.what()));}
             break;
         case SoundSettings: showAudioSettings(); break;
+        case WindowSettings: showWindowSettings(); break;
         case StopGame:
             if(playing){savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;transport.send({{"type","stop"}});}
             break;
@@ -581,6 +697,7 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if(!slotui::confirmClose())return 0;
         closeRequested=true;
         if(audioSettingsWindow)DestroyWindow(audioSettingsWindow);
+        if(windowSettingsWindow)DestroyWindow(windowSettingsWindow);
         runtimeAudio.shutdownOutputDeviceNotifications();
         runtimeAudio.stop();
         if(viewport)viewport->stopRuntime();
@@ -640,7 +757,7 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     }
     initFont(); chrome::setup(dpi);
     INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_BAR_CLASSES};InitCommonControlsEx(&controls);
-    for (auto [name, procedure] : std::vector<std::pair<const wchar_t *,WNDPROC>>{{PlayerClass,playerProc},{GameViewClass,viewProc},{DocumentClass,documentProc},{AudioSettingsClass,audioSettingsProc}}) {
+    for (auto [name, procedure] : std::vector<std::pair<const wchar_t *,WNDPROC>>{{PlayerClass,playerProc},{GameViewClass,viewProc},{DocumentClass,documentProc},{AudioSettingsClass,audioSettingsProc},{WindowSettingsClass,windowSettingsProc}}) {
         WNDCLASSEXW cls{sizeof(WNDCLASSEXW)};
         cls.hInstance = app; cls.lpfnWndProc = procedure; cls.lpszClassName = name;
         cls.style = name == GameViewClass ? CS_OWNDC : 0;
@@ -659,6 +776,8 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     AppendMenuW(gameMenu,MF_STRING,SaveCheckpoint,L"현재 지점 저장");
     AppendMenuW(gameMenu,MF_STRING,SaveSlots,L"세이브 슬롯…");
     AppendMenuW(gameMenu,MF_STRING,SoundSettings,L"소리 설정…");
+    AppendMenuW(gameMenu,MF_STRING,WindowSettings,L"창 크기 설정…");
+    EnableMenuItem(gameMenu,WindowSettings,MF_BYCOMMAND|MF_GRAYED);
     AppendMenuW(gameMenu,MF_STRING,StopGame,L"메뉴로 돌아가기");
     AppendMenuW(gameMenu,MF_SEPARATOR,0,nullptr);
     AppendMenuW(gameMenu,MF_STRING,Pause,L"일시 정지 / 계속하기\tEsc");
@@ -669,6 +788,9 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     AppendMenuW(menu,MF_POPUP,(UINT_PTR)gameMenu,L"게임");
     AppendMenuW(menu,MF_POPUP,(UINT_PTR)helpMenu,L"도움말");
     SetMenu(window,menu);
+    SetWindowPos(window,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_FRAMECHANGED);
+    RECT defaultClient{};GetClientRect(window,&defaultClient);
+    platformDefaultWindowSize={MulDiv(defaultClient.right-defaultClient.left,96,dpi),MulDiv(defaultClient.bottom-defaultClient.top,96,dpi)};
     title = control(L"STATIC",L"게임 준비 중",SS_LEFT | SS_ENDELLIPSIS);
     progress = control(L"STATIC",L"",SS_RIGHT);
     message = control(L"STATIC",L"게임을 불러오고 있습니다.",SS_LEFT | SS_ENDELLIPSIS);
@@ -698,6 +820,10 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     BOOL messageResult = 0;
     while ((messageResult = GetMessageW(&msg,nullptr,0,0)) > 0) {
         if(slotui::translate(msg))continue;
+        if(windowSettingsWindow&&(msg.hwnd==windowSettingsWindow||IsChild(windowSettingsWindow,msg.hwnd))){
+            if(IsDialogMessageW(windowSettingsWindow,&msg))continue;
+            TranslateMessage(&msg);DispatchMessageW(&msg);continue;
+        }
         if(audioSettingsWindow&&(msg.hwnd==audioSettingsWindow||IsChild(audioSettingsWindow,msg.hwnd))){
             if(IsDialogMessageW(audioSettingsWindow,&msg))continue;
             TranslateMessage(&msg);DispatchMessageW(&msg);continue;
