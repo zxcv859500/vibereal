@@ -1,12 +1,14 @@
 package studioapp
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"runtime"
 	"runtime/debug"
+	"runtime/metrics"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,7 +30,7 @@ func (w *run02SinkResponse) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func run02LargeProjectJSON(t *testing.T) []byte {
+func run02LargeProjectJSON(t testing.TB) []byte {
 	t.Helper()
 	const levelCount, objectsPerLevel = 256, 256
 	template := sample()
@@ -86,6 +88,11 @@ func TestRUN02MeasureConcurrentHTMLExportWorkingSet(t *testing.T) {
 	runtime.GC()
 	debug.FreeOSMemory()
 	baseline := run02RSSBytes()
+	var heapSamples [1]metrics.Sample
+	heapSamples[0].Name = "/memory/classes/heap/objects:bytes"
+	metrics.Read(heapSamples[:])
+	heapBaseline := int64(heapSamples[0].Value.Uint64())
+	heapPeak := heapBaseline
 	app := &studio{files: os.DirFS("../../web"), jobSlots: newEngineJobSlots()}
 	start := make(chan struct{})
 	var workers sync.WaitGroup
@@ -115,10 +122,18 @@ measuring:
 			if current := run02RSSBytes(); current > peak {
 				peak = current
 			}
+			metrics.Read(heapSamples[:])
+			if current := int64(heapSamples[0].Value.Uint64()); current > heapPeak {
+				heapPeak = current
+			}
 			break measuring
 		case <-ticker.C:
 			if current := run02RSSBytes(); current > peak {
 				peak = current
+			}
+			metrics.Read(heapSamples[:])
+			if current := int64(heapSamples[0].Value.Uint64()); current > heapPeak {
+				heapPeak = current
 			}
 		}
 	}
@@ -131,11 +146,43 @@ measuring:
 	var after runtime.MemStats
 	runtime.ReadMemStats(&after)
 	reserved := 2 * htmlExportMemoryReservationBytes(int64(len(body)))
-	t.Logf("rss baseline=%d peak=%d delta=%d bytes_per_project=%d reservation=%d heap_alloc_after=%d total_alloc=%d fixture_bytes=%d", baseline, peak, peak-baseline, (peak-baseline)/2, reserved, after.HeapAlloc, after.TotalAlloc, len(body))
+	t.Logf("rss baseline=%d peak=%d delta=%d bytes_per_project=%d reservation=%d heap_objects_baseline=%d heap_objects_peak=%d heap_objects_delta=%d heap_alloc_after=%d total_alloc=%d fixture_bytes=%d", baseline, peak, peak-baseline, (peak-baseline)/2, reserved, heapBaseline, heapPeak, heapPeak-heapBaseline, after.HeapAlloc, after.TotalAlloc, len(body))
 	if baseline == 0 || peak < baseline {
 		t.Fatal("could not sample Linux process RSS")
 	}
 	if peak-baseline > reserved {
 		t.Fatalf("observed concurrent export RSS delta %d exceeded estimated reservation %d", peak-baseline, reserved)
 	}
+}
+
+func BenchmarkRUN02ProjectHeaderAllocation(b *testing.B) {
+	raw := run02LargeProjectJSON(b)
+	b.SetBytes(int64(len(raw)))
+	b.ReportAllocs()
+	b.Run("legacy RawMessage fields", func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			var header struct {
+				Version int
+				Objects json.RawMessage
+				Levels  json.RawMessage
+			}
+			if err := json.Unmarshal(raw, &header); err != nil {
+				b.Fatal(err)
+			}
+			if header.Version != gameProjectFormatVersion || len(header.Levels) == 0 {
+				b.Fatal("legacy header did not read the project level data")
+			}
+		}
+	})
+	b.Run("source spans", func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			version, hasObjects, hasLevels, err := parseProjectHeader(raw)
+			if err != nil {
+				b.Fatal(err)
+			}
+			if version != gameProjectFormatVersion || hasObjects || !hasLevels {
+				b.Fatal("span header did not read the project level data")
+			}
+		}
+	})
 }

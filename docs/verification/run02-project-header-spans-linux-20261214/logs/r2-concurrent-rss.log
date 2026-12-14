@@ -1,0 +1,11 @@
+=== RUN   TestRUN02MeasureConcurrentHTMLExportWorkingSet
+    export_memory_linux_test.go:149: rss baseline=30642176 peak=266706944 delta=236064768 bytes_per_project=118032384 reservation=331627616 heap_objects_baseline=11248848 heap_objects_peak=224855088 heap_objects_delta=213606240 heap_alloc_after=104846912 total_alloc=3872738224 fixture_bytes=10363363
+--- PASS: TestRUN02MeasureConcurrentHTMLExportWorkingSet (3.68s)
+=== RUN   TestRUN02MeasureConcurrentHTMLExportWorkingSet
+    export_memory_linux_test.go:149: rss baseline=41050112 peak=271216640 delta=230166528 bytes_per_project=115083264 reservation=331627616 heap_objects_baseline=11303328 heap_objects_peak=218829728 heap_objects_delta=207526400 heap_alloc_after=116837104 total_alloc=7744402424 fixture_bytes=10363363
+--- PASS: TestRUN02MeasureConcurrentHTMLExportWorkingSet (3.53s)
+=== RUN   TestRUN02MeasureConcurrentHTMLExportWorkingSet
+    export_memory_linux_test.go:149: rss baseline=38473728 peak=274825216 delta=236351488 bytes_per_project=118175744 reservation=331627616 heap_objects_baseline=11307024 heap_objects_peak=228809144 heap_objects_delta=217502120 heap_alloc_after=86012848 total_alloc=11602479352 fixture_bytes=10363363
+--- PASS: TestRUN02MeasureConcurrentHTMLExportWorkingSet (3.48s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	10.804s

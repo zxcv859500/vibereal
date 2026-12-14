@@ -1,6 +1,7 @@
 package studioapp
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -259,15 +260,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 }
 func parseProject(raw json.RawMessage) (GameProject, error) {
 	var p GameProject
-	var h struct {
-		Version int
-		Objects json.RawMessage
-		Levels  json.RawMessage
-	}
-	if err := json.Unmarshal(raw, &h); err != nil {
+	version, hasObjects, hasLevels, err := parseProjectHeader(raw)
+	if err != nil {
 		return p, err
 	}
-	switch h.Version {
+	switch version {
 	case gameReleaseFileVersion, gameSaveFileVersion:
 		// encoding/json trims surrounding whitespace before invoking custom
 		// unmarshalling, so the complete file budget belongs at this boundary.
@@ -288,10 +285,10 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, err
 		}
 	case 4, 5, 6, 7, 8, 9, 10, 11, 12, 13:
-		if (h.Version == 11 || h.Version == 13) && len(h.Objects) > 0 {
+		if (version == 11 || version == 13) && hasObjects {
 			return p, errors.New("프로젝트 형식 11·13은 levels와 공유 라이브러리를 포함한 프로젝트로 저장하세요.")
 		}
-		if len(h.Objects) > 0 && len(h.Levels) == 0 {
+		if hasObjects && !hasLevels {
 			var s Scene
 			if err := json.Unmarshal(raw, &s); err != nil {
 				return p, err
@@ -309,6 +306,36 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 	}
 	return p, p.validate()
 }
+
+func parseProjectHeader(raw []byte) (version int, hasObjects, hasLevels bool, err error) {
+	// Keep the large objects/levels values as slices into raw; RawMessage fields
+	// here would make a second project-sized copy before the project is decoded.
+	var versionErr error
+	_, err = scanTopLevelJSONFieldsWithVisitor(context.Background(), raw, func(key string, value []byte) {
+		// Match the prior untagged header struct, including aliases and duplicate
+		// keys, while the full project decoder continues enforcing exact schema.
+		switch {
+		case strings.EqualFold(key, "version"):
+			if versionErr == nil {
+				// Decode into the accumulated value so null preserves an earlier
+				// duplicate exactly as encoding/json does for an integer field.
+				versionErr = json.Unmarshal(value, &version)
+			}
+		case strings.EqualFold(key, "objects"):
+			hasObjects = len(value) > 0
+		case strings.EqualFold(key, "levels"):
+			hasLevels = len(value) > 0
+		}
+	})
+	if err != nil {
+		return 0, false, false, err
+	}
+	if versionErr != nil {
+		return 0, false, false, versionErr
+	}
+	return version, hasObjects, hasLevels, nil
+}
+
 func (p *GameProject) validate() error {
 	if err := gameidentity.ValidateSettings(p.Identity); err != nil {
 		return err
