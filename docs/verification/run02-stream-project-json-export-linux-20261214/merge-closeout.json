@@ -1,0 +1,53 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 274,
+  "url": "https://github.com/zxcv859500/vibereal/pull/274",
+  "title": "Stream project JSON during HTML export",
+  "state": "merged",
+  "mergedAt": "2026-12-14T00:22:40Z",
+  "reviewedHead": "94108851f08fa1924a34af3c21ed417d77239db5",
+  "mergeMethod": "squash",
+  "mergeCommit": "14f46a5394fb596dfde8da41e0a8d4f582e758d6",
+  "reviews": {
+    "formalReviewSubmissions": 0,
+    "unresolvedInlineReviewThreads": 0,
+    "codeR1": {
+      "result": "no actionable findings",
+      "commentId": 7683448856,
+      "url": "https://github.com/zxcv859500/vibereal/pull/274#issuecomment-7683448856"
+    },
+    "planEvidenceR1": {
+      "result": "no actionable findings",
+      "commentId": 7683480364,
+      "url": "https://github.com/zxcv859500/vibereal/pull/274#issuecomment-7683480364"
+    }
+  },
+  "workflowAtMergeSnapshot": {
+    "observedAt": "2026-12-14T00:23:16Z",
+    "event": "pull_request",
+    "runNumber": 340,
+    "runId": 49183905787,
+    "name": "Cloud native QA",
+    "status": "in_progress",
+    "conclusion": null,
+    "combinedStatusContexts": 0,
+    "manuallyStartedOrRerun": false
+  },
+  "localVerification": {
+    "summary": "docs/verification/run02-stream-project-json-export-linux-20261214/summary.json",
+    "result": "targeted normal and race export tests passed; go vet passed; allocation benchmark passed",
+    "githubCheck": false
+  },
+  "branchCleanup": {
+    "localFeatureBranchDeleted": true,
+    "remoteFeatureBranchDeleted": true,
+    "verifiedAt": "2026-12-14T00:24:48Z",
+    "remoteHeadsAfterCleanup": ["main"]
+  },
+  "remainingLimits": [
+    "full repository regression suite not run",
+    "allocation benchmark is B/op, not peak heap/RSS",
+    "macOS/Windows GUI, GPU, device, package, and signing acceptance not verified",
+    "provider credentials and live service acceptance not verified"
+  ]
+}
