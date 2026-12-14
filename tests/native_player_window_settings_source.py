@@ -43,6 +43,7 @@ def main() -> None:
     win_release_dialog = (ROOT / "native/desktop/windows/project_release_dialog.cpp").read_text()
     release_model = (ROOT / "native/desktop/shared/project_release_model.hpp").read_text()
     release_host = (ROOT / "internal/studio/desktop_game_release.go").read_text()
+    release_runtime = (ROOT / "internal/studio/game_runtime_project.go").read_text()
     release_export = (ROOT / "internal/studio/export_native.go").read_text()
     release_settings = (ROOT / "internal/gamerelease/settings.go").read_text()
     interaction_keys = (ROOT / "native/desktop/shared/interaction_key.hpp").read_text()
@@ -190,16 +191,19 @@ def main() -> None:
         ("vrPlayerGraphicsQualityChooseSamples", "unsupported samples have a deterministic fallback"),
     ):
         require(release_settings + graphics_quality, snippet, label)
-    if not re.search(r"MetadataVersion\s*=\s*4", release_settings):
-        raise AssertionError("interaction key must use release metadata version 4")
+    if not re.search(r"MetadataVersion\s*=\s*5", release_settings):
+        raise AssertionError("default save location must use release metadata version 5")
     if not re.search(r"InteractionKeyMetadataVersion\s*=\s*4", release_settings):
         raise AssertionError("interaction key must be version-gated")
+    if not re.search(r"SaveLocationMetadataVersion\s*=\s*5", release_settings):
+        raise AssertionError("save location must be version-gated")
     for source, checks in (
-        (mac_release_editor, (("기본 그래픽 품질", "macOS quality label"), ("updateGraphicsQuality:", "macOS sends quality changes"), ("updateInteractionKey:", "macOS sends creator interaction key changes"))),
-        (mac_release_draft, (("graphicsQuality", "macOS stores quality draft"), ("vrPlayerGraphicsQualityValid", "macOS rejects invalid quality"))),
-        (win_release_dialog, (("기본 그래픽 품질", "Windows quality label"), ("GraphicsQuality", "Windows reads the quality selection"), ("기본 상호작용 키", "Windows creator interaction key label"), ("interactionkey::choices()", "Windows uses shared allowed interaction choices"))),
-        (release_model, (("graphicsQuality", "shared model persists quality"), ("interactionkey::valid", "shared model validates creator key"), ("interactionKey", "shared model saves and receives creator key"))),
-        (release_host, (("\"graphicsQuality\": effective.GraphicsQuality", "host returns saved quality"), ("ReleaseGraphicsQuality", "host validates and persists quality"), ("\"interactionKey\": effective.InteractionKey", "host returns saved creator key"), ("ReleaseInteractionKey", "host validates and persists creator key"))),
+        (mac_release_editor, (("기본 그래픽 품질", "macOS quality label"), ("updateGraphicsQuality:", "macOS sends quality changes"), ("updateInteractionKey:", "macOS sends creator interaction key changes"), ("기본 저장 위치", "macOS exposes the save-location setting"))),
+        (mac_release_draft, (("graphicsQuality", "macOS stores quality draft"), ("vrPlayerGraphicsQualityValid", "macOS rejects invalid quality"), ("updateSaveLocation:", "macOS sends save-location changes"))),
+        (win_release_dialog, (("기본 그래픽 품질", "Windows quality label"), ("GraphicsQuality", "Windows reads the quality selection"), ("기본 상호작용 키", "Windows creator interaction key label"), ("interactionkey::choices()", "Windows uses shared allowed interaction choices"), ("기본 저장 위치", "Windows exposes the save-location setting"))),
+        (release_model, (("graphicsQuality", "shared model persists quality"), ("interactionkey::valid", "shared model validates creator key"), ("interactionKey", "shared model saves and receives creator key"), ("saveLocation", "shared model saves and receives save location"))),
+        (release_host, (("\"graphicsQuality\": effective.GraphicsQuality", "host returns saved quality"), ("ReleaseGraphicsQuality", "host validates and persists quality"), ("\"interactionKey\": effective.InteractionKey", "host returns saved creator key"), ("ReleaseInteractionKey", "host validates and persists creator key"), ("\"saveLocation\": effective.SaveLocation", "host returns saved save location"), ("ReleaseSaveLocation", "host validates and persists save location"))),
+        (release_runtime, (("SaveLocation   gamerelease.SaveLocation", "runtime envelope carries save location"), ("project.PlayerSaveLocation = file.SaveLocation", "player restores packaged save location"))),
         (release_export, (("ViberealDefaultGraphicsQuality", "Mac export embeds quality"), ("plan.release.GraphicsQuality", "Windows export receives quality"), ("ViberealDefaultInteractionKey", "Mac export embeds creator key"), ("InteractionKey: plan.release.InteractionKey", "Windows export receives creator key"))),
     ):
         for snippet, label in checks:
@@ -218,7 +222,7 @@ def main() -> None:
     ):
         require(guide, snippet, label)
 
-    print("PASS: macOS and Windows player window, graphics-quality, and interaction-key wiring")
+    print("PASS: macOS and Windows player window, graphics-quality, interaction-key, and save-location wiring")
 
 
 if __name__ == "__main__":

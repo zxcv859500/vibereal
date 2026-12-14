@@ -53,7 +53,7 @@ func (d *desktop) continueLatestPlayerSave() error {
 	if d.project.Identity == nil || !d.project.Identity.SaveEnabled {
 		return errors.New("이 게임에서는 세이브가 활성화되어 있지 않습니다.")
 	}
-	snapshot, err := inspectProjectSaveSlotsInScope(d.ctx, d.project, "continue_refresh", savegame.ScopePlayer)
+	snapshot, err := inspectProjectSaveSlotsInScopeWithOpen(d.ctx, d.project, "continue_refresh", savegame.ScopePlayer, d.openSavegameStore)
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func (d *desktop) savePlayerCheckpoint(op desktopInput) error {
 	if d.savegameSlotBusy {
 		return errors.New("다른 저장 슬롯 작업이 진행 중입니다.")
 	}
-	snapshot, err := inspectProjectSaveSlotsInScope(d.ctx, d.project, op.SaveRequestID, savegame.ScopePlayer)
+	snapshot, err := inspectProjectSaveSlotsInScopeWithOpen(d.ctx, d.project, op.SaveRequestID, savegame.ScopePlayer, d.openSavegameStore)
 	if err != nil {
 		return err
 	}
@@ -313,7 +313,7 @@ func (d *desktop) beginSavegameMigrationCommit(restore *desktopSavegameRestore) 
 			SavedAt: time.Now().UTC().Format(time.RFC3339Nano), PlayTimeMS: playTimeMS, LevelID: boundary.LevelID,
 			ContentHash: contentHash, DataVersion: project.Identity.DataVersion, RuntimeVersion: currentSavegameRuntimeVersion,
 		}
-		store, err := savegame.OpenDefault(ctx, project.Identity.GameID, d.savegameStoreScope())
+		store, err := d.openSavegameStore(ctx, project.Identity.GameID, d.savegameStoreScope())
 		if err != nil {
 			work.Err = fmt.Errorf("변환된 저장 슬롯 저장소를 열 수 없습니다: %w", err)
 			d.post(taskResult{kind: "savegameSlotMigration", savegameSlotWork: work})
@@ -324,7 +324,7 @@ func (d *desktop) beginSavegameMigrationCommit(restore *desktopSavegameRestore) 
 		if err != nil {
 			if errors.Is(err, savegame.ErrConflict) {
 				work.Err = errors.New("불러온 뒤 저장 슬롯이 변경되어 변환본을 덮어쓰지 않았습니다. 최신 슬롯을 다시 확인하세요.")
-				if snapshot, inspectErr := inspectProjectSaveSlotsInScope(ctx, project, restore.RequestID, d.savegameStoreScope()); inspectErr == nil {
+				if snapshot, inspectErr := inspectProjectSaveSlotsInScopeWithOpen(ctx, project, restore.RequestID, d.savegameStoreScope(), d.openSavegameStore); inspectErr == nil {
 					work.Snapshot = &snapshot
 				}
 			} else {
@@ -343,7 +343,7 @@ func (d *desktop) beginSavegameMigrationCommit(restore *desktopSavegameRestore) 
 		if closeErr != nil {
 			work.Receipt.Warnings = append(work.Receipt.Warnings, "store close: "+closeErr.Error())
 		}
-		snapshot, inspectErr := inspectProjectSaveSlotsInScope(ctx, project, restore.RequestID, d.savegameStoreScope())
+		snapshot, inspectErr := inspectProjectSaveSlotsInScopeWithOpen(ctx, project, restore.RequestID, d.savegameStoreScope(), d.openSavegameStore)
 		if inspectErr != nil {
 			warning := "committed migration refresh: " + inspectErr.Error()
 			work.Receipt.Warnings = append(work.Receipt.Warnings, warning)
@@ -362,6 +362,10 @@ func (d *desktop) savegameStoreScope() savegame.Scope {
 		return savegame.ScopePlayer
 	}
 	return savegame.ScopeEditor
+}
+
+func (d *desktop) inspectRuntimeSaveSlots(ctx context.Context, project GameProject, requestID string) (projectSaveSlotsSnapshot, error) {
+	return inspectProjectSaveSlotsInScopeWithOpen(ctx, project, requestID, d.savegameStoreScope(), d.openSavegameStore)
 }
 
 func cloneRawMessageMap(source map[string]json.RawMessage) map[string]json.RawMessage {
@@ -474,7 +478,7 @@ func (d *desktop) beginSavegameSlotSave(op desktopInput) error {
 			SavedAt: time.Now().UTC().Format(time.RFC3339Nano), PlayTimeMS: playTimeMS, LevelID: boundary.LevelID,
 			ContentHash: contentHash, DataVersion: dataVersion, RuntimeVersion: currentSavegameRuntimeVersion,
 		}
-		store, err := savegame.OpenDefault(ctx, project.Identity.GameID, d.savegameStoreScope())
+		store, err := d.openSavegameStore(ctx, project.Identity.GameID, d.savegameStoreScope())
 		if err != nil {
 			work.Err = fmt.Errorf("저장 슬롯 저장소를 열 수 없습니다: %w", err)
 			d.post(taskResult{kind: "savegameSlotSave", savegameSlotWork: work})
@@ -502,7 +506,7 @@ func (d *desktop) beginSavegameSlotSave(op desktopInput) error {
 			receipt.Warnings = append(receipt.Warnings, "store close: "+closeErr.Error())
 		}
 		work.Receipt = &receipt
-		snapshot, inspectErr := inspectProjectSaveSlots(ctx, project, op.SaveRequestID)
+		snapshot, inspectErr := d.inspectRuntimeSaveSlots(ctx, project, op.SaveRequestID)
 		if inspectErr != nil {
 			warning := "committed slot refresh: " + inspectErr.Error()
 			receipt.Warnings = append(receipt.Warnings, warning)
@@ -538,7 +542,7 @@ func (d *desktop) beginSavegameSlotLoad(op desktopInput) error {
 		defer d.exports.Done()
 		defer cancel()
 		work := &desktopSavegameSlotWork{Type: "savegameSlotLoad", RequestID: op.SaveRequestID, ProjectRevision: projectRevision, Generation: generation}
-		store, err := savegame.OpenDefault(ctx, project.Identity.GameID, d.savegameStoreScope())
+		store, err := d.openSavegameStore(ctx, project.Identity.GameID, d.savegameStoreScope())
 		if err != nil {
 			work.Err = fmt.Errorf("저장 슬롯 저장소를 열 수 없습니다: %w", err)
 			d.post(taskResult{kind: "savegameSlotLoad", savegameSlotWork: work})

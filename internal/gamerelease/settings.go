@@ -19,12 +19,14 @@ import (
 )
 
 const (
-	MetadataVersion                = 4
+	MetadataVersion                = 5
 	LegacyMetadataVersion          = 1
 	WindowModeMetadataVersion      = 2
 	GraphicsQualityMetadataVersion = 3
 	InteractionKeyMetadataVersion  = 4
+	SaveLocationMetadataVersion    = 5
 	DefaultInteractionKey          = "KeyE"
+	DefaultSaveLocation            = SaveLocationUserData
 	DefaultVersion                 = "1.0.0"
 	MaxTitleRunes                  = 80
 	MaxBuild                       = 9999
@@ -36,16 +38,27 @@ const (
 	MaxGraphicsQuality             = 1
 )
 
+// SaveLocation is a closed choice for player save data. UserData preserves the
+// existing per-user OS application-data root; Portable stores data beside the
+// exported game so the game folder can be moved as a unit.
+type SaveLocation string
+
+const (
+	SaveLocationUserData SaveLocation = "user-data"
+	SaveLocationPortable SaveLocation = "portable"
+)
+
 type Settings struct {
-	Version         int    `json:"version"`
-	Title           string `json:"title"` // Empty follows the project's name.
-	VersionString   string `json:"versionString"`
-	Build           int    `json:"build"`
-	WindowPreset    int    `json:"windowPreset,omitempty"`    // Native player default; 0 preserves the platform default.
-	WindowMode      int    `json:"windowMode,omitempty"`      // 0 windowed, 1 fullscreen. Added in metadata version 2.
-	GraphicsQuality int    `json:"graphicsQuality,omitempty"` // 0 standard, 1 requests smooth edges up to 4x MSAA. Added in version 3.
-	InteractionKey  string `json:"interactionKey,omitempty"`  // Native player interaction key. Added in version 4; blank defaults to KeyE.
-	Icon            *Icon  `json:"icon,omitempty"`
+	Version         int          `json:"version"`
+	Title           string       `json:"title"` // Empty follows the project's name.
+	VersionString   string       `json:"versionString"`
+	Build           int          `json:"build"`
+	WindowPreset    int          `json:"windowPreset,omitempty"`    // Native player default; 0 preserves the platform default.
+	WindowMode      int          `json:"windowMode,omitempty"`      // 0 windowed, 1 fullscreen. Added in metadata version 2.
+	GraphicsQuality int          `json:"graphicsQuality,omitempty"` // 0 standard, 1 requests smooth edges up to 4x MSAA. Added in version 3.
+	InteractionKey  string       `json:"interactionKey,omitempty"`  // Native player interaction key. Added in version 4; blank defaults to KeyE.
+	SaveLocation    SaveLocation `json:"saveLocation,omitempty"`    // Player save root. Added in version 5; blank defaults to user data.
+	Icon            *Icon        `json:"icon,omitempty"`
 }
 
 type Icon struct {
@@ -60,7 +73,7 @@ type IconInfo struct {
 }
 
 func (s *Settings) UnmarshalJSON(data []byte) error {
-	props, err := strictObject(data, "version title versionString build windowPreset windowMode graphicsQuality interactionKey icon", "version title versionString build")
+	props, err := strictObject(data, "version title versionString build windowPreset windowMode graphicsQuality interactionKey saveLocation icon", "version title versionString build")
 	if err != nil {
 		return err
 	}
@@ -85,6 +98,11 @@ func (s *Settings) UnmarshalJSON(data []byte) error {
 	if next.Version < InteractionKeyMetadataVersion {
 		if _, exists := props["interactionKey"]; exists {
 			return fmt.Errorf("이전 게임 배포 설정 형식에는 기본 상호작용 키가 없습니다.")
+		}
+	}
+	if next.Version < SaveLocationMetadataVersion {
+		if _, exists := props["saveLocation"]; exists {
+			return fmt.Errorf("이전 게임 배포 설정 형식에는 기본 저장 위치가 없습니다.")
 		}
 	}
 	*s = Settings(next)
@@ -120,13 +138,13 @@ func Clone(s *Settings) *Settings {
 }
 
 func IsDefault(s *Settings) bool {
-	return s == nil || ((s.Version >= LegacyMetadataVersion && s.Version <= MetadataVersion) && s.Title == "" && s.VersionString == DefaultVersion && s.Build == 1 && s.WindowPreset == 0 && s.WindowMode == 0 && s.GraphicsQuality == 0 && (s.InteractionKey == "" || s.InteractionKey == DefaultInteractionKey) && s.Icon == nil)
+	return s == nil || ((s.Version >= LegacyMetadataVersion && s.Version <= MetadataVersion) && s.Title == "" && s.VersionString == DefaultVersion && s.Build == 1 && s.WindowPreset == 0 && s.WindowMode == 0 && s.GraphicsQuality == 0 && (s.InteractionKey == "" || s.InteractionKey == DefaultInteractionKey) && (s.SaveLocation == "" || s.SaveLocation == DefaultSaveLocation) && s.Icon == nil)
 }
 
 // Effective returns an independent value for an export snapshot. Callers must
 // validate authored settings and project names before using this value.
 func Effective(s *Settings, projectName string) Settings {
-	next := Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, InteractionKey: DefaultInteractionKey}
+	next := Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, InteractionKey: DefaultInteractionKey, SaveLocation: DefaultSaveLocation}
 	if s != nil {
 		next = *Clone(s)
 	}
@@ -139,6 +157,9 @@ func Effective(s *Settings, projectName string) Settings {
 	}
 	if next.InteractionKey == "" {
 		next.InteractionKey = DefaultInteractionKey
+	}
+	if next.SaveLocation == "" {
+		next.SaveLocation = DefaultSaveLocation
 	}
 	return next
 }
@@ -185,6 +206,12 @@ func Validate(s *Settings) error {
 	if s.InteractionKey != "" && !ValidInteractionKey(s.InteractionKey) {
 		return fmt.Errorf("상호작용 키는 이동·점프·다시 시작 키를 제외한 문자 또는 숫자로 지정하세요.")
 	}
+	if s.SaveLocation != "" && !ValidSaveLocation(s.SaveLocation) {
+		return fmt.Errorf("게임 저장 위치는 사용자 데이터 또는 게임 폴더로 지정하세요.")
+	}
+	if s.Version < SaveLocationMetadataVersion && s.SaveLocation != "" {
+		return fmt.Errorf("기본 저장 위치에는 게임 배포 설정 형식 5가 필요합니다.")
+	}
 	if s.Icon != nil {
 		_, err := InspectIcon(s.Icon.PNG)
 		return err
@@ -204,6 +231,10 @@ func ValidInteractionKey(code string) bool {
 		return code[5] >= '0' && code[5] <= '9'
 	}
 	return false
+}
+
+func ValidSaveLocation(location SaveLocation) bool {
+	return location == SaveLocationUserData || location == SaveLocationPortable
 }
 
 func VersionParts(value string) ([3]uint16, error) {

@@ -36,7 +36,7 @@ func releaseSetOp(d *desktop) desktopInput {
 	build, windowPreset, windowMode, graphicsQuality := 7, 2, 1, 1
 	interactionKey := gamerelease.DefaultInteractionKey
 	return desktopInput{Type: "projectReleaseSet", BaseProjectRevision: d.projectRevision, ReleaseRequestID: "release_test",
-		ReleaseTitle: "출시 제목", ReleaseVersionString: "2.3.4", ReleaseBuild: &build, ReleaseWindowPreset: &windowPreset, ReleaseWindowMode: &windowMode, ReleaseGraphicsQuality: &graphicsQuality, ReleaseInteractionKey: &interactionKey, ReleaseIconAction: "keep"}
+		ReleaseTitle: "출시 제목", ReleaseVersionString: "2.3.4", ReleaseBuild: &build, ReleaseWindowPreset: &windowPreset, ReleaseWindowMode: &windowMode, ReleaseGraphicsQuality: &graphicsQuality, ReleaseInteractionKey: &interactionKey, ReleaseSaveLocation: string(gamerelease.DefaultSaveLocation), ReleaseIconAction: "keep"}
 }
 
 func releaseCommandPacket(t *testing.T, d *desktop, op desktopInput) (fields, error) {
@@ -174,6 +174,34 @@ func TestGameReleaseDesktopKeepsLegacyMetadataWhenSavingDefaultInteractionKey(t 
 	}
 }
 
+func TestGameReleaseDesktopKeepsUnchangedV4CustomInteractionKey(t *testing.T) {
+	p := releaseProjectFixture(t, 12)
+	p.Release = &gamerelease.Settings{
+		Version: gamerelease.InteractionKeyMetadataVersion, Title: "legacy", VersionString: "2.3.4", Build: 7,
+		WindowPreset: 2, WindowMode: 1, GraphicsQuality: 1, InteractionKey: "KeyQ",
+	}
+	d := projectFunctionDesktop(t, p)
+	d.geometry = &meshResult{Parts: json.RawMessage(`[]`)}
+	before := bytes.Clone(d.document)
+	op := releaseSetOp(d)
+	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild = "legacy", "2.3.4", 7
+	*op.ReleaseWindowPreset, *op.ReleaseWindowMode, *op.ReleaseGraphicsQuality = 2, 1, 1
+	*op.ReleaseInteractionKey = "KeyQ"
+	op.ReleaseSaveLocation = string(gamerelease.DefaultSaveLocation)
+	packet, err := releaseCommandPacket(t, d, op)
+	if err != nil || !bytes.Equal(d.document, before) || len(d.undo) != 0 || d.project.Release == nil ||
+		d.project.Release.Version != gamerelease.InteractionKeyMetadataVersion || d.project.Release.InteractionKey != "KeyQ" || d.project.Release.SaveLocation != "" {
+		t.Fatal("saving unchanged v4 release metadata promoted it or changed its custom key", err, d.project.Release)
+	}
+	if packet["gameRelease"].(map[string]any)["saveLocation"] != string(gamerelease.DefaultSaveLocation) {
+		t.Fatal("legacy metadata did not expose the effective user-data default", packet)
+	}
+	loaded, err := d.app.readProject()
+	if err != nil || loaded.Game == nil || loaded.Game.Release == nil || loaded.Game.Release.Version != gamerelease.InteractionKeyMetadataVersion || loaded.Game.Release.InteractionKey != "KeyQ" || loaded.Game.Release.SaveLocation != "" {
+		t.Fatal("unchanged v4 custom-key metadata did not reopen without promotion", err)
+	}
+}
+
 func TestGameReleaseDesktopWindowPresetCanBeConfiguredAlone(t *testing.T) {
 	d := releaseDesktopFixture(t, 1)
 	op := releaseSetOp(d)
@@ -282,6 +310,40 @@ func TestGameReleaseDesktopInteractionKeyPersistsAndResets(t *testing.T) {
 	packet, err = releaseCommandPacket(t, d, op)
 	if err != nil || d.project.Release != nil || packet["gameRelease"].(map[string]any)["configured"] != false {
 		t.Fatal("default interaction key did not collapse to the default release profile", err, packet)
+	}
+}
+
+func TestGameReleaseDesktopSaveLocationPersistsAndResets(t *testing.T) {
+	d := releaseDesktopFixture(t, 1)
+	op := releaseSetOp(d)
+	op.ReleaseSaveLocation = string(gamerelease.SaveLocationPortable)
+	if err := d.handle(op); err != nil {
+		t.Fatal(err)
+	}
+	if d.project.Release == nil || d.project.Release.Version != gamerelease.SaveLocationMetadataVersion || d.project.Release.SaveLocation != gamerelease.SaveLocationPortable {
+		t.Fatalf("portable save location was not persisted: %+v", d.project.Release)
+	}
+	encoded, err := d.project.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var loaded GameProject
+	err = json.Unmarshal(encoded, &loaded)
+	if err != nil || loaded.Release == nil || loaded.Release.SaveLocation != gamerelease.SaveLocationPortable {
+		t.Fatalf("portable save location did not round trip: %+v %v", loaded.Release, err)
+	}
+	op = releaseSetOp(d)
+	op.ReleaseSaveLocation = string(gamerelease.DefaultSaveLocation)
+	if err = d.handle(op); err != nil || d.project.Release == nil || d.project.Release.SaveLocation != gamerelease.DefaultSaveLocation {
+		t.Fatalf("user-data default was not restored: %+v %v", d.project.Release, err)
+	}
+	op = releaseSetOp(d)
+	op.ReleaseTitle, op.ReleaseVersionString = "", gamerelease.DefaultVersion
+	*op.ReleaseBuild, *op.ReleaseWindowPreset, *op.ReleaseWindowMode, *op.ReleaseGraphicsQuality = 1, 0, 0, 0
+	*op.ReleaseInteractionKey = gamerelease.DefaultInteractionKey
+	op.ReleaseSaveLocation = string(gamerelease.DefaultSaveLocation)
+	if err = d.handle(op); err != nil || d.project.Release != nil {
+		t.Fatalf("default save setting did not reset: %+v %v", d.project.Release, err)
 	}
 }
 

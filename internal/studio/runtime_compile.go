@@ -426,8 +426,10 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 	// Deployment owns its authored UI copy; private action lowering never leaks
 	// back into it, nor can a caller edit the source through the returned copy.
 	resolved.UI = cloneGameUI(p.UI)
-	// Saved-file14 metadata is consumed by the exporter, not by the scene or
-	// player protocol. Keep the core version and the authored source unchanged.
+	resolved.PlayerSaveLocation = gamerelease.Effective(p.Release, p.Name).SaveLocation
+	// Saved-file14 release settings stay out of the scene/core. The effective
+	// title becomes the deployed project name; save location travels separately
+	// in the runtime envelope. Keep the core version and authored source intact.
 	resolved.Name = gamerelease.Effective(p.Release, p.Name).Title
 	resolved.Release = nil
 	// Original OBJ text is authoring-only; deployed players use validated meshes.

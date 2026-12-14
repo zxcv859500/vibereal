@@ -1,0 +1,50 @@
+[go-small-packages] exit=0 duration_seconds=0.796
+$ go test ./internal/gamebundle ./internal/gamerelease ./internal/savegame -count=1
+ok  	vibereal.studio/editor/internal/gamebundle	0.073s
+ok  	vibereal.studio/editor/internal/gamerelease	0.084s
+ok  	vibereal.studio/editor/internal/savegame	0.493s
+
+[go-studio-targeted] exit=0 duration_seconds=1.405
+$ go test ./internal/studio -run '^(TestGameReleaseDesktop.*|TestGameReleaseCommandStrictnessAndErrorCorrelation|TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestGameReleaseCopiesAndAIChangesPreserveMetadata|TestPackagedReleasePreservesCoreReadersAndUIAdmission|TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata|TestPackagedRuntimeEnvelopeCarriesPortableSaveLocationAndDefaultsOlderFiles|TestPackagedRuntimeEnvelopeRejectsMalformedOrUnsupportedMetadata|TestPortableGameSaveRootAvoidsMacAppBundleAndTracksExecutableFolder|TestPortablePlayerSaveStoreUsesAuthoredRootWithoutChangingEditorDefault|TestPortableSaveRootRejectsNonAbsoluteAndMissingExecutables|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectEnvelopeVersionsAreReservedFromCoreProjects)$' -count=1
+ok  	vibereal.studio/editor/internal/studio	0.711s
+
+[go-vet] exit=0 duration_seconds=1.007
+$ go vet ./internal/gamebundle ./internal/gamerelease ./internal/savegame ./internal/studio
+
+
+[native-release-model] exit=0 duration_seconds=3.367
+$ python3 tests/native_project_release_model.py
+PASS 104 shared release draft checks
+
+[native-source-guard] exit=0 duration_seconds=0.022
+$ python3 tests/native_player_window_settings_source.py
+PASS: macOS and Windows player window, graphics-quality, interaction-key, and save-location wiring
+
+[python-syntax] exit=0 duration_seconds=0.025
+$ python3 -m py_compile tests/native_player_window_settings_source.py
+
+
+[diff-check] exit=0 duration_seconds=0.010
+$ git diff --cached --check -- . ':!docs/verification/build02-authored-save-location-linux-20261214/*.log'
+
+
+
+[go-studio-full] exit=1 duration_seconds=124.792
+$ go test -count=1 ./internal/studio
+13 test functions failed; see go-studio-full.log for complete output. Failures include behavior schema/catalog, provider fixtures, authoring lifecycle, savegame checkpoint, OBJ edit, and Mac/Windows packaged export inputs. No base-branch comparison was run, so these are not labeled pre-existing. The captured raw logs contain original trailing whitespace and are excluded from the source/document whitespace check to preserve exact output.
+
+[go-studio-full-envelope-version-experiment] exploratory design failure preserved separately; a proposed envelope file-version bump collided with project core format 17. Final implementation retains envelope file version 16 and increments runtime protocol 1 to 2.
+
+[go-studio-review-r1] exit=0 duration_seconds=1.742
+$ go test ./internal/studio -run '^(TestGameReleaseDesktop.*|TestGameReleaseCommandStrictnessAndErrorCorrelation|TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestGameReleaseCopiesAndAIChangesPreserveMetadata|TestPackagedReleasePreservesCoreReadersAndUIAdmission|TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata|TestPackagedRuntimeEnvelopeCarriesPortableSaveLocationAndDefaultsOlderFiles|TestPackagedRuntimeEnvelopeRejectsMalformedOrUnsupportedMetadata|TestPortableGameSaveRootAvoidsMacAppBundleAndTracksExecutableFolder|TestPortablePlayerSaveStoreUsesAuthoredRootWithoutChangingEditorDefault|TestPortableSaveRootRejectsNonAbsoluteAndMissingExecutables|TestRuntimeSaveSlotRefreshUsesPortablePlayerStore|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectEnvelopeVersionsAreReservedFromCoreProjects)$' -count=1
+ok  	vibereal.studio/editor/internal/studio	0.670s
+
+
+[go-vet-review-r1] exit=0 duration_seconds=1.280
+$ go vet ./internal/gamebundle ./internal/gamerelease ./internal/savegame ./internal/studio
+
+[diff-check-review-r1] exit=0 duration_seconds=0.016
+$ git diff --check -- . ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full.log' ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full-envelope-version-experiment.log'
+
+[diff-check-review-r1-final] exit=0 duration_seconds=0.015
+$ git diff --check -- . ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full.log' ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full-envelope-version-experiment.log'
