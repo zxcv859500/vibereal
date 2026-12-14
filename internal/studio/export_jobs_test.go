@@ -384,6 +384,7 @@ func TestExportGameReleasesProjectBeforeOpeningRuntimeResource(t *testing.T) {
 		{name: "compiled_project_and_game_ui", version: 13},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			temporaryDirectory := useTemporaryHTMLExportDirectory(t)
 			files := &blockingOpenFS{
 				FS:      os.DirFS("../../web"),
 				name:    "game-ui/layout.js",
@@ -398,8 +399,10 @@ func TestExportGameReleasesProjectBeforeOpeningRuntimeResource(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			project := releaseProjectFixture(t, test.version)
+			var wantUI *GameUI
 			if test.version == 13 {
 				project = gameUITestProject(t)
+				wantUI = project.UI
 				project.ProjectFunctions = []LogicFunction{{
 					ID: "remove_actor", Name: "Remove Actor",
 					Parameters: []LogicParameter{{ID: "target", Name: "Target", Type: "actor"}},
@@ -421,6 +424,32 @@ func TestExportGameReleasesProjectBeforeOpeningRuntimeResource(t *testing.T) {
 			if output.Len() == 0 {
 				t.Fatal("HTML prefix was not written before opening the runtime resource")
 			}
+			entries, err := os.ReadDir(temporaryDirectory)
+			if err != nil {
+				t.Fatal("read staged HTML files:", err)
+			}
+			if test.version == 13 {
+				foundGameUI, foundRuntimeLevels := false, false
+				for _, entry := range entries {
+					info, err := entry.Info()
+					if err != nil || info.Size() == 0 {
+						t.Fatalf("staged HTML file %q has size %v, info error = %v", entry.Name(), info, err)
+					}
+					switch {
+					case strings.HasPrefix(entry.Name(), "vibereal-game-ui-"):
+						foundGameUI = true
+					case strings.HasPrefix(entry.Name(), "vibereal-runtime-levels-"):
+						foundRuntimeLevels = true
+					default:
+						t.Fatalf("compiled project staged unexpected file %q", entry.Name())
+					}
+				}
+				if len(entries) != 2 || !foundGameUI || !foundRuntimeLevels {
+					t.Fatalf("compiled project staged files = %v, want Game UI and dynamic runtime catalogs", entries)
+				}
+			} else if len(entries) != 0 {
+				t.Fatalf("legacy project unexpectedly staged files: %v", entries)
+			}
 			resume()
 			select {
 			case err := <-done:
@@ -431,17 +460,79 @@ func TestExportGameReleasesProjectBeforeOpeningRuntimeResource(t *testing.T) {
 				t.Fatal("runtime resource export did not return")
 			}
 			if test.version == 13 {
-				if !bytes.Contains(htmlReleasePayload(t, output.String()), []byte(`"runtimeLevels"`)) {
+				payload := htmlReleasePayload(t, output.String())
+				if !bytes.Contains(payload, []byte(`"runtimeLevels"`)) {
 					t.Fatal("dynamic actor runtime data was lost while releasing source project graphs")
 				}
 				var gameUI struct {
-					UI GameUI `json:"ui"`
+					UI         *GameUI                    `json:"ui"`
+					ImageSizes map[string]gameUIImageInfo `json:"imageSizes"`
 				}
-				if err := json.Unmarshal(htmlGameUIPayload(t, output.String()), &gameUI); err != nil || len(gameUI.UI.Screens) == 0 {
+				uiPayload := htmlGameUIPayload(t, output.String())
+				if err := json.Unmarshal(uiPayload, &gameUI); err != nil || !reflect.DeepEqual(gameUI.UI, wantUI) {
 					t.Fatal("Game UI runtime data was lost while releasing source project graphs", err)
 				}
+				wantImageSizes, err := gameUIImageMetadata(wantUI)
+				if err != nil {
+					t.Fatal("measure expected Game UI image metadata:", err)
+				}
+				expectedUIPayload, err := json.Marshal(struct {
+					UI         *GameUI                    `json:"ui"`
+					ImageSizes map[string]gameUIImageInfo `json:"imageSizes"`
+				}{UI: wantUI, ImageSizes: wantImageSizes})
+				if err != nil || !bytes.Equal(uiPayload, expectedUIPayload) {
+					t.Fatalf("staged Game UI catalog differs from json.Marshal: marshal error = %v", err)
+				}
+			}
+			if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
+				t.Fatalf("completed export left staged files: %v, err=%v", entries, err)
 			}
 		})
+	}
+}
+
+func TestExportGameRemovesStagedUIWhenRuntimeTemplateIsCanceled(t *testing.T) {
+	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
+	files := &blockingOpenFS{
+		FS:      os.DirFS("../../web"),
+		name:    "game-ui/layout.js",
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var releaseOnce sync.Once
+	resume := func() { releaseOnce.Do(func() { close(files.release) }) }
+	defer resume()
+
+	app := &studio{files: files}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	project := gameUITestProject(t)
+	done := make(chan error, 1)
+	go func() {
+		var output bytes.Buffer
+		done <- app.exportGameToContext(ctx, &project, &output)
+	}()
+	select {
+	case <-files.entered:
+	case <-time.After(10 * time.Second):
+		t.Fatal("export did not reach the embedded runtime resource")
+	}
+	entries, err := os.ReadDir(temporaryDirectory)
+	if err != nil || len(entries) != 1 || !strings.HasPrefix(entries[0].Name(), "vibereal-game-ui-") {
+		t.Fatalf("staged Game UI files before cancellation = %v, err=%v", entries, err)
+	}
+	cancel()
+	resume()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("canceled HTML export error = %v, want context canceled", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("canceled Game UI export did not return")
+	}
+	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
+		t.Fatalf("canceled export left staged Game UI files: %v, err=%v", entries, err)
 	}
 }
 

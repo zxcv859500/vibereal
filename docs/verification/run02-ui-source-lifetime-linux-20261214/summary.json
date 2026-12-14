@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 Game UI/runtime catalog source lifetime and aggregate HTML export peak RSS",
+  "capturedAt": "2026-12-14T16:57:41Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "run02-export-peak-rss-admission-20261214",
+  "baseCommit": "703544764d10e518b3dc000672db460946e00937",
+  "localBaseCommit": "85c7ed57c54d9cf21926a2e528bb559b2c757243",
+  "stage": "PR #290 open at head 82748c2. Code reviews R1–R3 are clean. Evidence R1–R3 found stale current-status roadmap wording; the current table row and timestamped notes are corrected in this update, with evidence R4 pending.",
+  "scope": {
+    "userFlow": "Browser Studio /api/export includes a maximum dynamic-actor project and a large authored Game UI in one complete HTML game export. The existing per-instance 512 MiB estimate continues to admit two inputs of this size.",
+    "implementation": "After Game UI validation and image metadata collection, stage the UI catalog JSON to a temporary file and clear p.UI before serializing project core JSON. Stream the staged catalog at the Game UI HTML token. Dynamic runtime-level catalog staging remains in place. Close and remove both files on success, cancellation, or error.",
+    "admission": "Existing estimate is 16 times request bytes with an 8 MiB minimum and 512 MiB aggregate per Studio server instance. This feature does not change the admission formula.",
+    "temporaryStorage": "The added UI JSON file coexists with the dynamic runtime-level file and final HTML during assembly. UI data is bounded by validated project/UI limits, but this new staged file has no separate writer cap and its absolute maximum was not measured here. Temporary free-space capacity remains an operational requirement."
+  },
+  "fixture": {
+    "levels": 256,
+    "objectsPerLevel": 256,
+    "dynamicSpawnRulePerLevel": true,
+    "uiScreens": 16,
+    "translatedTextNodesPerScreen": 8,
+    "translationLocalesPerNode": 8,
+    "translationRunesPerLocale": 1024,
+    "referencedImage": "512x512 RGBA, deterministic pseudo-random pixels",
+    "pngBytes": 787545,
+    "projectInputBytes": 12592021
+  },
+  "measurement": {
+    "method": "Isolated Linux child process; two file-backed HTTP requests start together; sample process VmRSS/VmHWM and per-instance maximum concurrent reservation. Peak delta is VmHWM minus the child baseline VmHWM.",
+    "command": "VIBEREAL_RUN02_FULL_MEASURE=1 GOCACHE=/dev/shm/run02-normal-final-cache TMPDIR=/dev/shm go test ./internal/studio -run '^TestRUN02MeasureConcurrentFullHTMLExportPeakRSS$' -count=3 -v",
+    "result": "PASS; all six responses across three isolated runs returned HTTP 200; in every run both 201,472,336-byte reservations overlapped and their 402,944,672-byte sum fit the 536,870,912-byte aggregate budget.",
+    "peakDeltaFromBaselineHWMBytes": [
+      329179136,
+      327335936,
+      332062720
+    ],
+    "peakHWMBytes": [
+      344702976,
+      342560768,
+      347348992
+    ],
+    "baselineHWMBytes": [
+      15523840,
+      15224832,
+      15286272
+    ],
+    "maximumConcurrentReservationBytes": [
+      402944672,
+      402944672,
+      402944672
+    ],
+    "aggregateBudgetBytes": 536870912,
+    "reservationHeadroomAtLargestSampleBytes": 70881952,
+    "log": "logs/go-peak-rss-final.log"
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/run02-normal-final-cache TMPDIR=/dev/shm go test ./internal/studio -run '^(TestStageHTMLJSONValueFileWriterStreamsAndConsumesSource|TestExport|TestHTML|TestWriteHTML|TestGameReleaseHTML|TestGameReleaseInfoEmbeds)' -count=1 -v",
+      "result": "PASS. Selected export route, payload, runtime catalog, source lifetime, UI staging, cancellation, cleanup, and project release regressions passed. Two opt-in browser fixture exporters were skipped.",
+      "log": "logs/go-export-normal-final.log"
+    },
+    {
+      "command": "GOCACHE=/tmp/run02-race-only TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestExportGameRemovesStagedUIWhenRuntimeTemplateIsCanceled|TestExportRouteKeepsConcurrentExportInTrackedQueue|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestStageHTMLJSONValueFileWriterStreamsAndConsumesSource)$' -count=1 -v",
+      "result": "PASS with the race detector; staged catalog output matches json.Marshal, both UI/runtime temp files are removed after success and cancellation, and no data race was reported.",
+      "log": "logs/go-export-race-final.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS. No diagnostics.",
+      "log": "logs/go-vet-final.log"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s .github/scripts -p test_qa_change_guard.py -v",
+      "result": "PASS. 7 workflow change-guard tests.",
+      "log": "logs/qa-change-guard-tests.log"
+    },
+    {
+      "command": "gofmt -d internal/studio/export.go internal/studio/export_json_stream.go internal/studio/export_json_stream_test.go internal/studio/export_jobs_test.go internal/studio/export_memory_linux_test.go",
+      "result": "PASS. No formatting diff.",
+      "log": "logs/gofmt-check.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/diff-check-final.log"
+    }
+  ],
+  "environment": {
+    "log": "logs/environment.log",
+    "os": "Cloud Linux x86_64",
+    "go": "1.26.11",
+    "cgroupMemoryMaxBytes": 17179869184,
+    "actionsStartedOrRetried": false,
+    "localResultsAreGitHubChecks": false,
+    "historicalVerificationArtifactsDeleted": false
+  },
+  "limitations": [
+    "Peak RSS is process high-water data from three Cloud Linux runs for one valid 12,592,021-byte fixture; it does not prove a universal RSS bound for every asset-heavy project.",
+    "The 16x admission value is an estimate, not an OS-enforced RSS cap. Baseline process memory, other Studio tasks, multiple server instances, page cache, and disk-space failures remain outside this measured result.",
+    "The HTTP /api/export path was measured. Native desktop uses the shared export implementation but its process/RSS acceptance was not measured here.",
+    "macOS/Windows AppKit/Win32 build and GUI, GPU/device, package/signing, and provider credential/service acceptance require their supported platforms and credentials.",
+    "Cloud overlay storage is nearly full because historical verification copies are retained. Task-local regenerated Go caches were removed only after confirming no Go/compile/link process was using them; final test commands used /dev/shm for temporary output."
+  ],
+  "exploratoryAttempts": [
+    {
+      "log": "logs/go-targeted-expectation-failure.log",
+      "note": "The assertion was too narrow: the dynamic fixture stages both UI and runtime-level files. The assertion was fixed and final normal/race runs passed."
+    },
+    {
+      "log": "logs/go-peak-rss-ancillary-image-exploratory.log",
+      "note": "Superseded 1 MiB ancillary-chunk PNG fixture. Final measurement uses a real referenced random-pixel image."
+    },
+    {
+      "log": "logs/go-peak-rss-ancillary-image-repeats-exploratory.log",
+      "note": "Superseded exploratory samples from the ancillary-chunk PNG fixture."
+    },
+    {
+      "log": "logs/go-export-race-tmpfs-enospc-attempt.log",
+      "note": "Race linker temporary output and cache shared a nearly full tmpfs. The final race run separated GOCACHE on overlay from TMPDIR on /dev/shm and passed."
+    },
+    {
+      "log": "logs/exploratory-attempts.md",
+      "note": "Explains test-fixture corrections and storage-only failures. Final verification results are separate."
+    }
+  ],
+  "sourceFiles": [
+    "internal/studio/export.go",
+    "internal/studio/export_jobs_test.go",
+    "internal/studio/export_json_stream.go",
+    "internal/studio/export_json_stream_test.go",
+    "internal/studio/export_memory_linux_test.go",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md"
+  ],
+  "sourceSha256": {
+    "internal/studio/export.go": "5e793500071d3c14ea8353ffd0ffe0b153ef788a508b4e766aeaaf2d88607eef",
+    "internal/studio/export_jobs_test.go": "57a3efc96306d73e4d9f4d996a17552d1c882a393f6e50695be8a6803c2cc641",
+    "internal/studio/export_json_stream.go": "dcf66155cdf63277e7f960d8749ef8d1a2c55e186ee54c180e0bcd2265af81cd",
+    "internal/studio/export_json_stream_test.go": "399278188d5b4c3ef6794c36eb6b3172f6cd0396020f6dec4e5a83cace12c434",
+    "internal/studio/export_memory_linux_test.go": "de8d6ac0f1ff9c2b447538c4aebc0c67a0fc6610a1e4f6fa0d12b2800156cdf1",
+    "docs/REMAINING-WORK.ko.md": "e071a45bfeb77efd91182ab594986af9ab8b5261fa2b9f4b8b7d25fcef0a0b8f",
+    "docs/ROADMAP.ko.md": "68284edae392893a26e4a18d0caba06a438b7df15e44f9020c421a2661c806e1",
+    "docs/CLOUD-HANDOFF.ko.md": "bcc8a47bd314a08b1ca31f1e2e22a9da9817333916f48a6b7f82bff55f6aca21"
+  },
+  "sourceHashLog": "logs/source.sha256",
+  "logSha256": {
+    "logs/diff-check-before-doc-update.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/diff-check-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/environment.log": "2221af8621de24f284f9d02c3d9ddadcd5ad0fef4f6d67f13b165b99db9cb50a",
+    "logs/exploratory-attempts.md": "a1f955abe24c480b68ea6b30760205ef67932bcbdc6bd4cbf9daaf782d324268",
+    "logs/go-export-normal-exploratory.log": "5aa5941ca3bdc7d4ce4dc83a45061657a7eef48da2964a2a91aa0539654d4421",
+    "logs/go-export-normal-final.log": "96f955ebd6cc0f21bea2751149e00843ad30aa7fda1d718fcad3ace900315094",
+    "logs/go-export-race-before-final-test.log": "c13e3dd24c83a48726c1bf1735d161fe8072013378738c98bcfe11679af35702",
+    "logs/go-export-race-final.log": "bac4fe4d58310dd6882dd6549da3bfcb1888554dfd10e6eb326055fe30f74cd4",
+    "logs/go-export-race-tmpfs-enospc-attempt.log": "8f31be43990b2e73fc03303b63e0e22d3f30132f7f508fd65b77d8e726536038",
+    "logs/go-peak-rss-ancillary-image-exploratory.log": "64eb6606e6ec025913a4a08796a433541908461472e1e639dfa517630fc1b1b0",
+    "logs/go-peak-rss-ancillary-image-repeats-exploratory.log": "dc945d7d5b03c419153ca17bb15399ddf2f71f076e910131db17184e795750d1",
+    "logs/go-peak-rss-final.log": "c3529abe66fc07fd67e2a13fa3d0a6d43ac8a745d8cdc990cf8f9418a797ddb8",
+    "logs/go-targeted-before-image-fixture-update.log": "17b6c21a581ee8b9790a43bc6951a534843695e21df861bd91b2d71ebf137715",
+    "logs/go-targeted-expectation-failure.log": "5aa2740c89984e126e75a64d2fa0d2377067dce983c910737b076be43023f255",
+    "logs/go-vet-before-final-fixture.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-vet-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/qa-change-guard-tests.log": "12aef912f4f9b99eade58f548934ad87eab82ad39b0e5175a4f14409c8ac3edb",
+    "logs/source.sha256": "a903cc855fcb61776a2c98aaa1b2f0d6deb6f1dbd8e3880fd4aa34b8a4a399af"
+  },
+  "reviewStatus": "Code R1/R2/R3: no actionable findings. Evidence R1/R2/R3: each round identified stale pre-PR/current-state roadmap wording; this snapshot and docs update correct all identified current-row/history conflicts. Evidence R4 re-review is pending.",
+  "pullRequest": {
+    "number": 290,
+    "url": "https://github.com/zxcv859500/vibereal/pull/290",
+    "state": "open",
+    "mergeable": true,
+    "baseSha": "703544764d10e518b3dc000672db460946e00937",
+    "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
+    "observedAt": "2026-12-14T16:57:41Z",
+    "workflowRun": {
+      "id": 49340575602,
+      "runNumber": 377,
+      "event": "pull_request",
+      "status": "pending",
+      "conclusion": null
+    },
+    "combinedStatus": {
+      "state": "pending",
+      "contextCount": 0
+    },
+    "conversationCommentIds": [
+      7706564998,
+      7706601442,
+      7706678163,
+      7706764495,
+      7706843947,
+      7706941890
+    ],
+    "formalReviewCount": 0,
+    "inlineReviewThreadCount": 0
+  },
+  "reviewRounds": [
+    {
+      "round": 1,
+      "type": "independent code review",
+      "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
+      "result": "No actionable findings. Reviewer confirmed JSON parity, source lifetime, cleanup, admission and documented limitations.",
+      "commentId": 7706564998
+    },
+    {
+      "round": 1,
+      "type": "independent plan/evidence review",
+      "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
+      "result": "Found stale pre-PR roadmap current-state wording; hashes, RSS arithmetic and constraints matched.",
+      "finding": "Added a new PR status entry but left an old 16:31 paragraph unmarked. Corrected in later review rounds.",
+      "commentId": 7706601442
+    },
+    {
+      "round": 2,
+      "type": "independent code review",
+      "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+      "result": "No actionable findings; product code unchanged from R1.",
+      "commentId": 7706678163
+    },
+    {
+      "round": 2,
+      "type": "independent plan/evidence review",
+      "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+      "result": "Found dated 16:31 pre-PR note still read live while summary said corrected; hashes, metrics and limits matched. Historical label added in later round.",
+      "commentId": 7706764495
+    },
+    {
+      "round": 3,
+      "type": "independent code review",
+      "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
+      "result": "No actionable findings; product code unchanged from R2.",
+      "commentId": 7706843947
+    },
+    {
+      "round": 3,
+      "type": "independent plan/evidence review",
+      "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
+      "result": "Found a separate stale pre-PR current-status sentence in the RUN-02 roadmap table. Updated in this docs commit; evidence R4 pending. JSON, all hashes, measurements and limits matched.",
+      "commentId": 7706941890
+    }
+  ],
+  "priorPullRequestSnapshots": [
+    {
+      "observedAt": "2026-12-14T16:45:42Z",
+      "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
+      "workflowRun": {
+        "id": 49337718813,
+        "runNumber": 375,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatus": {
+        "state": "pending",
+        "contextCount": 0
+      },
+      "conversationCommentIds": [
+        7706564998,
+        7706601442
+      ],
+      "formalReviewCount": 0,
+      "inlineReviewThreadCount": 0
+    },
+    {
+      "observedAt": "2026-12-14T16:51:03Z",
+      "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+      "workflowRun": {
+        "id": 49339325451,
+        "runNumber": 376,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatus": {
+        "state": "pending",
+        "contextCount": 0
+      },
+      "conversationCommentIds": [
+        7706564998,
+        7706601442,
+        7706678163,
+        7706764495
+      ],
+      "formalReviewCount": 0,
+      "inlineReviewThreadCount": 0
+    }
+  ]
+}

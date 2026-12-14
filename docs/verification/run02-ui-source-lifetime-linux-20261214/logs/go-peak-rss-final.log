@@ -1,0 +1,26 @@
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:238: large authored UI image: 512x512 RGBA, 787545 PNG bytes
+    export_memory_linux_test.go:255: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:336: fixture=maximum-structure-dynamic-ui input_bytes=12592021 baseline_rss=15519744 baseline_hwm=15523840 peak_hwm=344702976 peak_delta_from_baseline_hwm=329179136 max_concurrent_reservation=402944672 aggregate_reservation=402944672
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (12.03s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (19.40s)
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:238: large authored UI image: 512x512 RGBA, 787545 PNG bytes
+    export_memory_linux_test.go:255: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:336: fixture=maximum-structure-dynamic-ui input_bytes=12592021 baseline_rss=15220736 baseline_hwm=15224832 peak_hwm=342560768 peak_delta_from_baseline_hwm=327335936 max_concurrent_reservation=402944672 aggregate_reservation=402944672
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (11.56s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (19.14s)
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:238: large authored UI image: 512x512 RGBA, 787545 PNG bytes
+    export_memory_linux_test.go:255: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:336: fixture=maximum-structure-dynamic-ui input_bytes=12592021 baseline_rss=15278080 baseline_hwm=15286272 peak_hwm=347348992 peak_delta_from_baseline_hwm=332062720 max_concurrent_reservation=402944672 aggregate_reservation=402944672
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (11.90s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (19.56s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	58.102s

@@ -1,0 +1,12 @@
+test_checkout_head_mismatch_runs (test_qa_change_guard.ChangeGuardTests.test_checkout_head_mismatch_runs) ... ok
+test_initial_reopened_and_dispatch_run_without_git (test_qa_change_guard.ChangeGuardTests.test_initial_reopened_and_dispatch_run_without_git) ... ok
+test_invalid_missing_and_mismatched_shas_run_without_fetch (test_qa_change_guard.ChangeGuardTests.test_invalid_missing_and_mismatched_shas_run_without_fetch) ... ok
+test_missing_before_is_fetched_as_validated_commit (test_qa_change_guard.ChangeGuardTests.test_missing_before_is_fetched_as_validated_commit) ... ok
+test_product_ci_and_resource_changes_always_run (test_qa_change_guard.ChangeGuardTests.test_product_ci_and_resource_changes_always_run) ... ok
+test_unknown_diff_or_git_failure_runs (test_qa_change_guard.ChangeGuardTests.test_unknown_diff_or_git_failure_runs) ... ok
+test_verified_docs_only_push_skips (test_qa_change_guard.ChangeGuardTests.test_verified_docs_only_push_skips) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK

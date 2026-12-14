@@ -276,12 +276,16 @@ func htmlJSONValueWriter(value *any) htmlJSONFieldWriter {
 }
 
 func htmlJSONRuntimeLevelsFileWriter(source io.ReadSeeker) htmlJSONFieldWriter {
+	return htmlJSONStagedFileWriter(source, "HTML 실행 레벨 임시 파일")
+}
+
+func htmlJSONStagedFileWriter(source io.ReadSeeker, description string) htmlJSONFieldWriter {
 	return func(ctx context.Context, dst io.Writer) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if source == nil {
-			return errors.New("HTML 실행 레벨 임시 파일을 찾을 수 없습니다.")
+			return errors.New(description + "을 찾을 수 없습니다.")
 		}
 		if _, err := source.Seek(0, io.SeekStart); err != nil {
 			return err

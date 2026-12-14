@@ -25,6 +25,48 @@ type htmlRuntimeLevel struct {
 
 type htmlJSONFieldWriter func(context.Context, io.Writer) error
 
+// stageHTMLJSONValueToFile releases a large JSON source value before the
+// rest of the export builds its project payload. The encoded bytes live only
+// long enough to write the bounded catalog to disk; the returned file writer
+// streams that catalog into the final HTML later.
+func stageHTMLJSONValueToFile(ctx context.Context, pattern string, value *any) (*os.File, string, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, "", err
+	}
+	file, err := os.CreateTemp("", pattern)
+	if err != nil {
+		return nil, "", err
+	}
+	path := file.Name()
+	remove := func() {
+		_ = file.Close()
+		_ = os.Remove(path)
+	}
+	var source any
+	if value != nil {
+		source, *value = *value, nil
+	}
+	encoded, err := json.Marshal(source)
+	source = nil
+	if err != nil {
+		remove()
+		return nil, "", err
+	}
+	if err := ctx.Err(); err != nil {
+		encoded = nil
+		remove()
+		return nil, "", err
+	}
+	writer := htmlExportContextWriter{ctx: ctx, dst: file}
+	_, err = writer.Write(encoded)
+	encoded = nil
+	if err != nil {
+		remove()
+		return nil, "", err
+	}
+	return file, path, nil
+}
+
 // Browser Studio HTML export reservations use a 16x estimate calibrated from
 // the measured maximum-structure fixture. The 512 MiB aggregate is per Studio
 // server instance and is not a hard process RSS limit.
@@ -335,12 +377,20 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 	}
 	var runtimeLevelsFile *os.File
 	var runtimeLevelsFilePath string
+	var gameUIFile *os.File
+	var gameUIFilePath string
 	defer func() {
 		if runtimeLevelsFile != nil {
 			_ = runtimeLevelsFile.Close()
 		}
 		if runtimeLevelsFilePath != "" {
 			_ = os.Remove(runtimeLevelsFilePath)
+		}
+		if gameUIFile != nil {
+			_ = gameUIFile.Close()
+		}
+		if gameUIFilePath != "" {
+			_ = os.Remove(gameUIFilePath)
 		}
 	}()
 	if usesDynamicActors {
@@ -396,13 +446,17 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		gameUI = struct {
 			UI         *GameUI                    `json:"ui"`
 			ImageSizes map[string]gameUIImageInfo `json:"imageSizes"`
-		}{UI: cloneGameUI(p.UI), ImageSizes: imageSizes}
+		}{UI: p.UI, ImageSizes: imageSizes}
+		p.UI = nil
+		gameUIFile, gameUIFilePath, err = stageHTMLJSONValueToFile(ctx, "vibereal-game-ui-*.json", &gameUI)
+		if err != nil {
+			return err
+		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		// The UI is embedded once as a validated runtime catalog, not duplicated
-		// in the simulation's core project payload.
-		p.UI = nil
+		// The validated UI catalog now lives in a temporary JSON file instead of
+		// overlapping its source graph with the marshaled project core.
 	}
 	p.DefaultCameraMode = ""
 	core, err := p.marshalProjectCore()
@@ -438,8 +492,6 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		fields["defaultPlayerCameraMode"] = htmlJSONValueWriter(&cameraMode)
 	}
 	name, icon := p.Name, release.Icon
-	gameUIForJSON := gameUI
-	gameUI = nil
 	*p = GameProject{}
 	templateText, err := a.readPlayerHTMLTemplate(ctx)
 	if err != nil {
@@ -452,7 +504,10 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		}()
 		return writeHTMLProjectJSONToContext(ctx, dst, core, fields)
 	}
-	uiWriter := htmlJSONValueWriter(&gameUIForJSON)
+	uiWriter := htmlJSONLiteralWriter("null")
+	if gameUIFile != nil {
+		uiWriter = htmlJSONStagedFileWriter(gameUIFile, "HTML 게임 UI 임시 파일")
+	}
 	return a.playerHTMLWithGameUIWritersToContext(ctx, name, templateText, dataWriter, uiWriter, icon, dst)
 }
 

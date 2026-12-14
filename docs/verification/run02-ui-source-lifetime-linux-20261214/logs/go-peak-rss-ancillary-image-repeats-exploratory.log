@@ -1,0 +1,23 @@
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:227: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:307: fixture=maximum-structure-dynamic-ui input_bytes=12939797 baseline_rss=16650240 baseline_hwm=16654336 peak_hwm=356560896 peak_delta_from_baseline_rss=339910656 max_concurrent_reservation=414073504 aggregate_reservation=414073504
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (11.43s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (18.59s)
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:227: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:307: fixture=maximum-structure-dynamic-ui input_bytes=12939797 baseline_rss=16580608 baseline_hwm=16584704 peak_hwm=358670336 peak_delta_from_baseline_rss=342089728 max_concurrent_reservation=414073504 aggregate_reservation=414073504
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (11.70s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (19.32s)
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:227: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:307: fixture=maximum-structure-dynamic-ui input_bytes=12939797 baseline_rss=16670720 baseline_hwm=16674816 peak_hwm=355561472 peak_delta_from_baseline_rss=338890752 max_concurrent_reservation=414073504 aggregate_reservation=414073504
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (11.42s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (19.04s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	56.956s
