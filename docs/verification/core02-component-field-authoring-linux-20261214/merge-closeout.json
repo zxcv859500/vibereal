@@ -1,0 +1,66 @@
+{
+  "feature": "CORE-02 custom component field authoring",
+  "repository": "zxcv859500/vibereal",
+  "pull_request": {
+    "number": 277,
+    "url": "https://github.com/zxcv859500/vibereal/pull/277",
+    "state": "merged",
+    "merged_at": "2026-12-14T03:17:13Z"
+  },
+  "branch": "core02-component-field-authoring-20261214",
+  "reviewed_head": "16968af4af60748c8d0436bb3da19f9ad5e305c0",
+  "merge_method": "squash",
+  "merge_commit_sha": "2cdbeea8738145b285388642f9aff233772eed5c",
+  "review_rounds": [
+    {
+      "round": 1,
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/277#issuecomment-7686016817",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/277#issuecomment-7686018143",
+      "findings_fixed": true
+    },
+    {
+      "round": 2,
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/277#issuecomment-7686234911",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/277#issuecomment-7686265679",
+      "findings_fixed": true
+    },
+    {
+      "round": 3,
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/277#issuecomment-7686371909",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/277#issuecomment-7686369813",
+      "result": "no actionable findings"
+    }
+  ],
+  "quota_free_linux_verification": [
+    "node --test tests/native-component-types-editor.test.cjs: 4/4 passed",
+    "go test ./internal/studio -run 'TestComponentType' -count=1: passed",
+    "go test -race ./internal/studio -run 'TestComponentType' -count=1: passed",
+    "go vet ./internal/studio: passed",
+    "git diff --check: passed"
+  ],
+  "github_actions": {
+    "run_348": "successful documentation-only guard, 7/7; product Mac/Linux/Windows jobs skipped",
+    "reviewed_head_pull_request_runs": [],
+    "reviewed_head_combined_status_contexts": 0,
+    "manually_started_or_rerun": false,
+    "local_checks_are_github_status_checks": false
+  },
+  "branch_cleanup": {
+    "remote_branch_deleted": true,
+    "local_branch_deleted": true,
+    "main_fast_forwarded_to_merge_sha": true
+  },
+  "remaining_acceptance": [
+    {
+      "blocker": "Cloud Linux lacks the macOS SDK/xcrun and LLVM-MinGW/Windows GUI toolchain.",
+      "owner": "repository maintainer",
+      "action": "Run AppKit build/GUI acceptance on macOS and Win32 x64/ARM64 build/GUI acceptance on Windows; record toolchain, device, and source hashes."
+    },
+    {
+      "blocker": "Live AI provider acceptance requires provider credentials and a reachable service.",
+      "owner": "repository maintainer",
+      "action": "Prepare approved provider credentials/test service and record the live acceptance result."
+    }
+  ],
+  "evidence": "summary.json"
+}

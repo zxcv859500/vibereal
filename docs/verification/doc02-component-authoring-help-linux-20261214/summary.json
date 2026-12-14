@@ -1,0 +1,87 @@
+{
+  "feature": "DOC-02 contextual help for custom component authoring",
+  "captured_at": "2026-12-14T03:29:50Z",
+  "state": "Implementation and quota-free Linux source verification complete; pre-PR snapshot; independent review pending.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "doc02-component-authoring-help-20261214",
+  "base_commit": "2cdbeea8738145b285388642f9aff233772eed5c",
+  "implementation_commit": "d8a9c71d4e1d91ad2c4915273d713d7479780af2",
+  "scope": {
+    "user_flow": "From either native User Component Definitions window, open contextual help while authoring a project-level custom record.",
+    "guidance": [
+      "boolean/number/string and scalar array/map JSON examples",
+      "field/type/collection and byte limits",
+      "nested/composite descriptors use Advanced JSON",
+      "initial values do not migrate existing component instances",
+      "atomic host validation covers all entities and prefab instances",
+      "update/remove incompatible uses before retry; reopen on stale revision"
+    ],
+    "platforms": "macOS AppKit and Windows Win32 source; the project manual and component design document describe the same limits and recovery."
+  },
+  "commands": [
+    {
+      "command": "node --test tests/native-component-types-editor.test.cjs",
+      "result": "passed",
+      "checks": 5,
+      "log": "native-source-test.log",
+      "log_sha256": "f4bebb16efb88a5d34f384856b436d2dec2c77a766720c81e962aad62a8fcb66"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --cached --check on implementation sources before implementation commit",
+      "result": "passed",
+      "log": "implementation-diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --cached --check",
+      "result": "passed",
+      "log": "staged-diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "initial_test_failures": {
+    "result": "Two source-test assertion mistakes; no product-code defects.",
+    "log": "initial-test-failure.log",
+    "log_sha256": "796d3200eb4f27a66eac6bd4c50dc6f76aa75f589e11e7ec97e2ec702260853b"
+  },
+  "source_sha256": {
+    "native/desktop/macos/ComponentTypesEditor.m": "fa2418f5b7cef21d7f20361b5e8e63645ce31ff1f1ce906fbdc013373318b7c5",
+    "native/desktop/windows/behavior_editor.cpp": "e6f80c167e5ba16ffdfbf177391ab8ab02c7917e9df9d8fabd93130565a9a767",
+    "tests/native-component-types-editor.test.cjs": "e01dd05828800e88ba19b0759ea57860b87eb1b781a02039bbc5481fa2066d3b",
+    "web/manual.html": "f95a7313fd9ada2496a7cf7385bcbb815180dc4692962c3659fe7651362671b5",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "11d7b809ac72b2514032a06e505b2cb6f4645d8d86ba718337816dbfe18ab9ca",
+    "docs/ROADMAP.ko.md": "c21b2145d6f986014a909fab2bdba15b69eb6e66f3f220db8ee4c3fa44b97c27",
+    "docs/REMAINING-WORK.ko.md": "67555484e605a51c2aefc8d5e4937915abff68372aabc535af228f299c6f4b63",
+    "docs/verification/core02-component-field-authoring-linux-20261214/merge-closeout.json": "ef76e44f4abf970a90f417fe3ace839ee7c5f11514740e0f7165f863ae3d07ba"
+  },
+  "environment": {
+    "os": "Cloud Linux x86_64",
+    "xcrun": "unavailable",
+    "clang_and_clang++": "unavailable",
+    "x86_64_and_aarch64_w64_mingw32_g++": "unavailable",
+    "llvm_mingw": "unavailable"
+  },
+  "github_actions": {
+    "pull_request": "not opened at capture time",
+    "workflow_runs": [],
+    "manually_started_or_rerun": false,
+    "skip_ci_commit_messages": true,
+    "local_results_are_github_status_checks": false
+  },
+  "review": {
+    "code": "pending independent review",
+    "plan_evidence": "pending independent review"
+  },
+  "platform_limits": [
+    "AppKit build and macOS GUI acceptance require a macOS SDK/xcrun environment.",
+    "Win32 build and Windows GUI acceptance require a Windows toolchain/device; this Cloud Linux environment has no LLVM-MinGW.",
+    "No native GUI interaction was claimed from the Linux source-contract test."
+  ],
+  "pull_request": null
+}
