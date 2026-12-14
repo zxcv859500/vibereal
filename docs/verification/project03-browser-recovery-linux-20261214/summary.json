@@ -1,11 +1,11 @@
 {
   "feature": "PROJECT-03 Browser Studio project recovery",
-  "captured_at": "2026-12-14T05:25:14Z",
-  "state": "Feature implementation and quota-free Linux verification are complete on branch project03-browser-recovery-flow-20261214. Pull request and independent reviews are pending.",
+  "captured_at": "2026-12-14T05:27:34Z",
+  "state": "PR #280 is open at exact head d6535a3f8e15e1eee90460fdfb37957cd4c55834. Initial GitHub snapshot: run #349 in_progress, no combined status contexts, formal reviews, inline threads, or conversation comments. Cloud Linux verification is complete; independent code/evidence reviews are pending.",
   "repository": "zxcv859500/vibereal",
   "branch": "project03-browser-recovery-flow-20261214",
   "base_commit": "ca23461b133f4111d671ccb74dee0775d22d3e51",
-  "implementation_commit": null,
+  "implementation_commit": "d6535a3f8e15e1eee90460fdfb37957cd4c55834",
   "user_flow": "In Browser Studio, open Project > Recovery points, review automatic generations and named checkpoints, create or remove a named checkpoint, and restore a selected compatible generation. Recovery opens even when the current project file is invalid; restore uses the exact current-file revision token and replaces the corrupt bytes.",
   "scope": [
     "Expose existing automatic generations and named checkpoints in Browser Studio with list, create, named-checkpoint delete, and restore actions.",
@@ -114,11 +114,11 @@
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "e7a7ca4f626e6f9af885d1697b4cd518745940a2baad759fb26f07d82b4cc5d9"
+      "sha256": "d443a267dd44ea7b1e6246b884b273f50fbfe2580156b3edfec7a5616886551c"
     },
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "4c1bcf619612dc6516b4f96ea8799f66e0309fff577fbb59384cd368e079cf5b"
+      "sha256": "87aa25197ca174ae411e61d7b91ec495ec2b437d986c55e6d13facaea17a7a6b"
     },
     {
       "path": "docs/verification/doc03-contract-backed-authoring-example-linux-20261214/summary.json",
@@ -137,15 +137,31 @@
       "result": "test assertion failed because it expected an internal size-limit detail, while the API intentionally returns a generic recovery-state error; assertion was corrected to the public response contract. Preserved log: build/qa-project03-browser-recovery-linux-20261214-r2/go-test.log."
     }
   ],
-  "pull_request": null,
+  "pull_request": {
+    "number": 280,
+    "url": "https://github.com/zxcv859500/vibereal/pull/280",
+    "title": "Add Browser Studio project recovery",
+    "state": "open",
+    "base": "main",
+    "base_sha": "ca23461b133f4111d671ccb74dee0775d22d3e51",
+    "head": "project03-browser-recovery-flow-20261214",
+    "head_sha": "d6535a3f8e15e1eee90460fdfb37957cd4c55834",
+    "mergeable": true,
+    "observed_at": "2026-12-14T05:27:34Z"
+  },
   "review": {
-    "code": "pending independent review",
-    "plan_evidence": "pending independent review"
+    "code": "pending independent code review at head d6535a3f8e15e1eee90460fdfb37957cd4c55834",
+    "plan_evidence": "pending independent plan/evidence review at head d6535a3f8e15e1eee90460fdfb37957cd4c55834"
   },
   "verification": {
     "actions_manually_started_or_rerun": false,
     "local_results_are_github_status_checks": false,
-    "provider_credentials_or_network_used": false
+    "provider_credentials_or_network_used": false,
+    "pull_request_workflow_run": {
+      "run_number": 349,
+      "status": "in_progress",
+      "conclusion": null
+    }
   },
   "platform_limits": [
     "macOS AppKit and Windows Win32 builds and recovery UI acceptance remain open; no corresponding SDK/device was used.",
@@ -156,5 +172,29 @@
     "../project03-generations-linux-20261206/summary.json",
     "../project03-checkpoints-linux-20261206/summary.json"
   ],
-  "write_note": "All source and log SHA-256 values were refreshed after the final source/documentation diff check; the tested Go/UI source is embedded in the recorded Linux executable."
+  "write_note": "All source and log SHA-256 values were refreshed after the final source/documentation diff check; the tested Go/UI source is embedded in the recorded Linux executable.",
+  "pull_request_observations": [
+    {
+      "observed_at": "2026-12-14T05:27:34Z",
+      "state": "open",
+      "head": "d6535a3f8e15e1eee90460fdfb37957cd4c55834",
+      "head_branch": "project03-browser-recovery-flow-20261214",
+      "pull_request_workflow_runs": [
+        {
+          "run_number": 349,
+          "name": "Cloud native QA",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0,
+      "mergeable": true,
+      "note": "Fresh exact-head snapshot after PR #280 creation. Actions were not manually started; reviews are pending."
+    }
+  ],
+  "latest_state_captured_at": "2026-12-14T05:27:34Z",
+  "status_snapshot_note": "The latest snapshot is an open PR at exact head d6535a3f8e15e1eee90460fdfb37957cd4c55834, run #349 in_progress and zero combined status contexts/formal reviews/inline threads/conversation comments. No Actions were manually started; local results are not GitHub status checks."
 }
