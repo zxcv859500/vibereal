@@ -11,6 +11,7 @@ import plistlib
 import shutil
 import subprocess
 import sys
+import windows_installer
 
 import windows_resources
 from windows_resources import identity
@@ -87,6 +88,9 @@ def main(argv=None):
         exe = RELEASE / f"Vibereal-Studio-Windows-{label}.exe"
         build("windows", arch, exe, version, build_number)
         products.append(exe)
+        installer = RELEASE / f"Vibereal-Studio-Windows-{label}-Installer.zip"
+        windows_installer.package(exe, installer)
+        products.append(installer)
     hashes = [hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name for p in products]
     (RELEASE / "SHA256SUMS.txt").write_text("\n".join(hashes) + "\n")
     print("\n".join(str(p) for p in products))

@@ -20,6 +20,7 @@ import (
 
 const editorCommandHelp = `Usage:
   Vibereal [--data-dir DIR] [--desktop-pipe | --serve [--port PORT] | --native-smoke]
+           [--open-project FILE.vibereal]
   Vibereal --export-native --project FILE --target TARGET --output NEW_DIRECTORY
 
 Native export reads one saved regular project file (up to 32 MiB), without
@@ -51,9 +52,9 @@ termination can leave a running report; it is not evidence of success.
 var errEditorHelp = flag.ErrHelp
 
 type editorOptions struct {
-	serve, pipe, smoke, exportNative bool
-	dataDir, project, target, output string
-	port                             int
+	serve, pipe, smoke, exportNative              bool
+	dataDir, project, target, output, openProject string
+	port                                          int
 }
 
 // Keep flag's familiar --flag=value syntax while rejecting accidental overrides.
@@ -85,6 +86,7 @@ func parseEditorOptions(args []string) (editorOptions, error) {
 	flags.StringVar(&options.dataDir, "data-dir", "", "project/settings directory")
 	flags.IntVar(&options.port, "port", 0, "diagnostic port")
 	flags.BoolVar(&options.smoke, "native-smoke", false, "native window check")
+	flags.StringVar(&options.openProject, "open-project", "", "open a saved .vibereal project")
 	flags.BoolVar(&options.exportNative, "export-native", false, "export without the editor")
 	flags.StringVar(&options.project, "project", "", "saved project")
 	flags.StringVar(&options.target, "target", "", "export target")
@@ -93,6 +95,14 @@ func parseEditorOptions(args []string) (editorOptions, error) {
 	flags.VisitAll(func(f *flag.Flag) { f.Value = onceFlag{f.Value, f.Name, seen} })
 	if err := flags.Parse(args); err != nil {
 		return options, err
+	}
+	if seen["open-project"] {
+		if options.openProject == "" || !strings.EqualFold(filepath.Ext(options.openProject), ".vibereal") {
+			return options, errors.New("--open-project에는 .vibereal 프로젝트 파일이 필요합니다.")
+		}
+		if options.serve || options.pipe || options.smoke || options.exportNative {
+			return options, errors.New("--open-project은 네이티브 편집기 실행과 함께 사용하세요.")
+		}
 	}
 	if flags.NArg() != 0 {
 		return options, errors.New("위치 인수는 지원하지 않습니다. --project와 --output을 사용하세요.")
@@ -104,7 +114,7 @@ func parseEditorOptions(args []string) (editorOptions, error) {
 	if !options.exportNative || options.project == "" || options.output == "" || options.target == "" {
 		return options, errors.New("--export-native --project FILE --target TARGET --output NEW_DIRECTORY가 필요합니다.")
 	}
-	for _, name := range []string{"serve", "desktop-pipe", "data-dir", "port", "native-smoke"} {
+	for _, name := range []string{"serve", "desktop-pipe", "data-dir", "port", "native-smoke", "open-project"} {
 		if seen[name] {
 			return options, fmt.Errorf("명령행 내보내기에 --%s 옵션을 함께 사용할 수 없습니다.", name)
 		}

@@ -73,7 +73,7 @@ func runPackagedPlayer(files fs.FS, executable, backend string, pipe, smoke bool
 	if pipe {
 		return app.desktop(ctx, os.Stdin, os.Stdout)
 	}
-	return app.launchNative(ctx, smoke)
+	return app.launchNative(ctx, smoke, "")
 }
 
 func parsePackagedProject(raw []byte) (GameProject, error) {

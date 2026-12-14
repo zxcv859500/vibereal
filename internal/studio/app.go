@@ -20,7 +20,7 @@ type instance struct {
 	URL string `json:"url"`
 }
 
-func run(files fs.FS, serve bool, dataDir string, port int, desktopPipe, smoke bool) error {
+func run(files fs.FS, serve bool, dataDir string, port int, desktopPipe, smoke bool, openProject string) error {
 	if dataDir == "" {
 		base, err := os.UserConfigDir()
 		if err != nil {
@@ -55,7 +55,7 @@ func run(files fs.FS, serve bool, dataDir string, port int, desktopPipe, smoke b
 		if desktopPipe {
 			return a.desktop(ctx, os.Stdin, os.Stdout)
 		}
-		return a.launchNative(ctx, smoke)
+		return a.launchNative(ctx, smoke, openProject)
 	}
 	ln, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
 	if err != nil {
@@ -96,7 +96,7 @@ func runEditorCommand(ctx context.Context, files fs.FS, args []string, stdout, s
 }
 
 func runEditorCommandWithStartup(ctx context.Context, files fs.FS, args []string, stdout, stderr io.Writer,
-	startup func(fs.FS, bool, string, int, bool, bool) error) int {
+	startup func(fs.FS, bool, string, int, bool, bool, string) error) int {
 	options, err := parseEditorOptions(args)
 	if errors.Is(err, errEditorHelp) {
 		if _, err := io.WriteString(stdout, editorCommandHelp); err != nil {
@@ -131,7 +131,7 @@ func runEditorCommandWithStartup(ctx context.Context, files fs.FS, args []string
 		defer os.RemoveAll(temp)
 		options.dataDir = temp
 	}
-	if err := startup(files, options.serve, options.dataDir, options.port, options.pipe, options.smoke); err != nil {
+	if err := startup(files, options.serve, options.dataDir, options.port, options.pipe, options.smoke, options.openProject); err != nil {
 		fmt.Fprintln(stderr, err)
 		if !options.serve && !options.pipe && !options.smoke {
 			showError(err.Error())

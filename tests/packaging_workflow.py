@@ -68,7 +68,7 @@ class PackagingWorkflow(unittest.TestCase):
                 patch.object(os, "chdir", side_effect=AssertionError("cwd changed on import")), \
                 patch.object(Path, "mkdir", side_effect=AssertionError("directory made on import")):
             for name in ("release.py", "package_release.py", "native.py", "build_windows_desktop.py",
-                         "build_game_templates.py", "windows_resources.py"):
+                         "build_game_templates.py", "windows_resources.py", "windows_installer.py"):
                 runpy.run_path(str(TOOLS / name))
 
     def test_identity_and_cli_require_explicit_valid_metadata(self):
