@@ -1,0 +1,9 @@
+Implementation iteration findings fixed before the final verification run:
+- Static save-enabled projects staged a checkpoint basis that did not match the worker's runtime actor catalog. Export now stages matching runtime levels and synthetic empty logic where required.
+- Portal entries carried an own `visit: undefined` field, which broke exact lifecycle source matching. The engine now omits absent visit/game-state values.
+- The Game UI checkpoint owner was a wrapper object rather than the worker simulation instance. The worker now supplies the same world owner to the UI checkpoint runtime.
+- Checkpoint saving could start during a world transition before the runtime was ready. Readiness now gates capture and refreshes the save control.
+- Slot delete/clear methods were implemented but not exposed by the public game object. The API now returns both methods.
+- Browser assertions were adjusted to check the resulting restore status and rebased runtime actor references.
+
+The final verification below was run after these fixes. Earlier failing iterations are not counted as passing evidence.

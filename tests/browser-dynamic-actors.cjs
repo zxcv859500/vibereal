@@ -69,27 +69,32 @@ async function main(){
     await button('activate').click();
     await page.waitForFunction(()=>window.__runtimeFrames.some(frame=>frame.registry.actors.some(actor=>actor.id==='rt_1_0'&&actor.active)),{timeout:15000});
     await page.waitForFunction(value=>window.__mapFills>=value+2,inactiveFillCount,{timeout:15000});
+    const savedPose=await page.evaluate(()=>{
+      const frame=window.__runtimeFrames.at(-1);return frame?.poses.find(value=>value.id==='rt_1_0')?.p||null;
+    });
+    if(!savedPose)throw new Error('dynamic actor pose was not available before checkpoint capture');
 
     page.on('dialog',dialog=>dialog.accept());
     await page.locator('#save-slots').click();
-    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'현재 진행 저장'}).click();
-    const key='vibereal-html-save-slots:v1:123e4567-e89b-42d3-a456-426614174000';
-    await page.waitForFunction(storageKey=>{
-      const value=JSON.parse(localStorage.getItem(storageKey)||'null');
-      return value?.slots?.some(entry=>entry.slot===1&&entry.record.visits.a.generationHistory?.generations?.some(item=>item.generation===1&&item.kind==='program'));
-    },key,{timeout:15000});
+    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'전체 체크포인트 저장'}).click();
+    await page.waitForFunction(async()=>await new Promise(resolve=>{
+      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(request.result?.checkpoint?.startsWith('VIBE-WORLD-CHECKPOINT/1\n')&&request.result?.checkpoint?.length>0);};
+    }),{timeout:15000});
 
     await page.reload();
     await button('spawn').waitFor({state:'visible',timeout:15000});
     await page.locator('#save-slots').click();
-    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'불러오기'}).click();
+    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'전체 상태 불러오기'}).click();
     await page.waitForFunction(()=>window.__runtimeFrames.some(frame=>frame.registry.actors.some(actor=>actor.id==='rt_1_0'&&actor.generation===1&&actor.active)),{timeout:15000});
+    const restoredPose=await page.evaluate(()=>window.__runtimeFrames.at(-1)?.poses.find(value=>value.id==='rt_1_0')?.p||null);
+    if(!restoredPose||savedPose.some((value,index)=>Math.abs(value-restoredPose[index])>.2))
+      throw new Error('full checkpoint did not restore the dynamic actor physics pose: '+JSON.stringify({savedPose,restoredPose}));
     await button('destroy').click();
     await page.waitForFunction(()=>window.__runtimeFrames.some(frame=>!frame.registry.actors.some(actor=>actor.id==='rt_1_0')),{timeout:15000});
     await button('spawn').click();
     await page.waitForFunction(()=>window.__runtimeFrames.some(frame=>frame.registry.actors.some(actor=>actor.id==='rt_2_0'&&actor.generation===2&&actor.active)),{timeout:15000});
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported HTML spawns, deactivates, reactivates, renders, destroys, saves/restores generation history, and continues actor IDs in Chromium\n');
+    process.stdout.write('PASS: Go-exported HTML spawns, deactivates, reactivates, renders, saves/restores generation history and physics pose, destroys, and continues actor IDs in Chromium\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));

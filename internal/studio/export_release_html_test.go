@@ -489,12 +489,30 @@ func TestGameReleaseHTMLPortalProgressIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal("format13 with browser progress identity was rejected", err)
 	}
-	if !strings.Contains(page, "VibeHTMLProgress.create(scene.identity)") || !strings.Contains(page, `"gameId":"123e4567-e89b-42d3-a456-426614174000"`) || strings.Contains(page, "@@HTML_PROGRESS@@") {
-		t.Fatal("browser progress storage or stable game identity is missing from the HTML export")
+	if !strings.Contains(page, "VibeHTMLProgress.create(scene.identity)") || !strings.Contains(page, "VibeHTMLSavegame.create(scene.identity,scene.savegameBasis.identity.contentHash)") ||
+		!strings.Contains(page, `"gameId":"123e4567-e89b-42d3-a456-426614174000"`) || strings.Contains(page, "@@HTML_PROGRESS@@") || strings.Contains(page, "@@HTML_SAVEGAME@@") ||
+		strings.Contains(page, "@@CHECKPOINT_CODEC@@") || strings.Contains(page, "@@CHECKPOINT_IDENTITY@@") || strings.Contains(page, "@@CHECKPOINT_BUNDLE@@") {
+		t.Fatal("browser progress/checkpoint storage, worker scripts, or stable game identity are missing from the HTML export")
 	}
 	var payload map[string]json.RawMessage
-	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil || payload["project"] != nil || payload["levels"] == nil || payload["identity"] == nil {
-		t.Fatal("the HTML runtime must receive a flat core project with its identity, not the saved-file envelope", err)
+	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil || payload["project"] != nil || payload["levels"] == nil || payload["identity"] == nil || payload["savegameBasis"] == nil || payload["runtimeLevels"] == nil {
+		t.Fatal("the HTML runtime must receive a flat core project with identity, checkpoint basis, and its compiled runtime catalog", err)
+	}
+	var basis savegameBasisInputs
+	var runtimeLevels map[string]htmlRuntimeLevel
+	if err := json.Unmarshal(payload["savegameBasis"], &basis); err != nil {
+		t.Fatal("decode browser checkpoint basis:", err)
+	}
+	if err := json.Unmarshal(payload["runtimeLevels"], &runtimeLevels); err != nil {
+		t.Fatal("decode browser runtime catalog:", err)
+	}
+	if len(basis.Identity.Levels) != 1 {
+		t.Fatalf("checkpoint identity levels = %d, want one", len(basis.Identity.Levels))
+	}
+	level := basis.Identity.Levels[0]
+	runtime, ok := runtimeLevels[level.LevelID]
+	if !ok || len(runtime.Behavior) == 0 || len(runtime.Prototypes) != len(level.Prototypes) {
+		t.Fatal("static save-enabled HTML level did not stage the same checkpointable prototype catalog as its basis")
 	}
 
 	unsupported := releaseProjectFixture(t, 12)

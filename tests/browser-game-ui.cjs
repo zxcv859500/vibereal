@@ -143,6 +143,16 @@ async function main(){
     await button('quest_declined_restart').click();
     await button('quest_talk').waitFor({state:'visible'});
     await page.goto(`http://127.0.0.1:${address.port}/progress.html`);
+    await page.evaluate(()=>new Promise((resolve,reject)=>{
+      const open=indexedDB.open('vibereal-html-savegame-v1',1);
+      open.onupgradeneeded=()=>{const store=open.result.createObjectStore('slots',{keyPath:['gameId','slot']});store.createIndex('gameId','gameId',{unique:false});};
+      open.onerror=()=>reject(open.error);
+      open.onsuccess=()=>{const tx=open.result.transaction('slots','readwrite');tx.objectStore('slots').clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);};
+    }));
+    await page.locator('[data-ui-node="new_game"]').waitFor({state:'visible',timeout:15000});
+    await page.locator('#save-slots').click();
+    if(await page.locator('#save-slot-list li').first().getByRole('button',{name:'전체 체크포인트 저장'}).isEnabled())throw new Error('full checkpoint save was enabled before a game runtime was ready');
+    await page.locator('#close-save-slots').click();
     await page.locator('[data-ui-node="new_game"]').click();
     try{await page.locator('#continue').waitFor({state:'visible',timeout:15000});}
     catch(error){
@@ -172,42 +182,62 @@ async function main(){
     if(await page.locator('#continue').isVisible())throw new Error('New Game did not clear the prior continue record');
     await page.waitForFunction(()=>document.querySelector('#level')?.textContent==='유적');
     page.on('dialog',dialog=>dialog.accept());
+    const readFullSlot=slot=>page.evaluate(({gameId,slot})=>new Promise((resolve,reject)=>{
+      const open=indexedDB.open('vibereal-html-savegame-v1',1);
+      open.onerror=()=>reject(open.error);
+      open.onsuccess=()=>{const database=open.result;let tx;try{tx=database.transaction('slots','readonly');}catch(error){database.close();reject(error);return;}
+        const request=tx.objectStore('slots').get([gameId,slot]);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);
+        tx.oncomplete=()=>database.close();tx.onabort=()=>{database.close();reject(tx.error);};
+      };
+    }),{gameId:'123e4567-e89b-42d3-a456-426614174000',slot});
     await page.locator('#save-slots').click();
     const firstSlot=page.locator('#save-slot-list li').nth(0);
-    await firstSlot.getByRole('button',{name:'현재 진행 저장'}).click();
-    const slotsKey='vibereal-html-save-slots:v1:123e4567-e89b-42d3-a456-426614174000';
-    await page.waitForFunction(key=>{
-      const value=JSON.parse(localStorage.getItem(key)||'null');
-      return value?.slots?.some(entry=>entry.slot===1&&entry.record.levelId==='b');
-    },slotsKey);
-    const manual=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),slotsKey);
-    const manualRecord=manual.slots.find(entry=>entry.slot===1).record;
+    try{await page.waitForFunction(()=>{const button=document.querySelector('#save-slot-list li button');return !!button&&!button.disabled;},null,{timeout:10000});}
+    catch(error){throw new Error('full checkpoint save did not become available: '+JSON.stringify(await page.evaluate(()=>({state:document.querySelector('#state')?.textContent,level:document.querySelector('#level')?.textContent,progress:document.querySelector('#progress-status')?.textContent,slotStatus:document.querySelector('#save-slots-status')?.textContent,disabled:document.querySelector('#save-slot-list li button')?.disabled})))+'; '+error.message);}
+    await firstSlot.getByRole('button',{name:'전체 체크포인트 저장'}).click();
+    const saveFeedback=await page.waitForFunction(()=>{
+      const status=document.querySelector('#save-slots-status')?.textContent.trim()||'';
+      return status?status:null;
+    },null,{timeout:15000}).then(handle=>handle.jsonValue());
+    if(saveFeedback!=='슬롯 1에 전체 체크포인트를 저장했습니다.')throw new Error('manual checkpoint save failed in Chromium: '+saveFeedback+'; '+JSON.stringify(await page.evaluate(()=>({progress:document.querySelector('#progress-status')?.textContent,errors:window.__browserTestErrors||[]}))));
+    await page.waitForFunction(async()=>await new Promise(resolve=>{
+      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(request.result?.levelId==='b');};
+    }));
+    const manualRecord=await readFullSlot(1);
+    if(!manualRecord)throw new Error('IndexedDB checkpoint record disappeared after its first read: '+JSON.stringify(await page.evaluate(()=>new Promise(resolve=>{
+      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onerror=()=>resolve({error:open.error?.message});open.onsuccess=()=>{const db=open.result;const tx=db.transaction('slots','readonly');const request=tx.objectStore('slots').getAll();request.onsuccess=()=>resolve({status:document.querySelector('#save-slots-status')?.textContent,records:request.result});request.onerror=()=>resolve({error:request.error?.message});tx.oncomplete=()=>db.close();};
+    }))));
     if(manualRecord.gameState['game:coins']!==7||manualRecord.visits.b.logic.variables['game:coins']!==7)
       throw new Error('manual slot omitted the current level logical/game variable state');
     const actorRefs=manualRecord.visits.b.logic.variables['game:actorRefs'];
     if(actorRefs?.length!==2||actorRefs.some((ref,index)=>ref?.session!=='123e4567-e89b-42d3-a456-426614174000'||ref?.levelId!==['a','b'][index]||ref?.actorId!=='player'||ref?.generation!==0))
       throw new Error('manual slot did not retain a typed reference to the authored actor: '+JSON.stringify(actorRefs));
     await page.locator('#close-save-slots').click();
-    await page.locator('#restart').click();
+    await page.reload();
+    await page.locator('[data-ui-node="new_game"]').waitFor({state:'visible',timeout:15000});
     await page.locator('#save-slots').click();
-    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'불러오기'}).click();
-    await page.waitForFunction(()=>document.querySelector('#progress-status')?.textContent==='수동 저장 슬롯에서 이어 합니다.');
+    await page.waitForFunction(()=>document.querySelector('#save-slot-list li')?.textContent.includes('전체 체크포인트 · b'),null,{timeout:10000});
+    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'전체 상태 불러오기'}).click();
+    await page.waitForFunction(()=>document.querySelector('#progress-status')?.textContent==='전체 체크포인트에서 이어 합니다.');
     if(await page.locator('#level').textContent()!=='유적')throw new Error('manual slot did not restore the saved current level');
     await page.locator('#save-slots').click();
-    await page.locator('#save-slot-list li').nth(1).getByRole('button',{name:'현재 진행 저장'}).click();
-    await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)||'null')?.slots?.some(entry=>entry.slot===2&&entry.record.visits.b.logic.variables['game:actorRefs']?.length===2),slotsKey);
-    const restoredSlot=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),slotsKey);
-    const restoredRefs=restoredSlot.slots.find(entry=>entry.slot===2).record.visits.b.logic.variables['game:actorRefs'];
-    if(JSON.stringify(restoredRefs)!==JSON.stringify(actorRefs))throw new Error('loading a manual slot did not restore the typed actor reference');
+    await page.locator('#save-slot-list li').nth(1).getByRole('button',{name:'전체 체크포인트 저장'}).click();
+    await page.waitForFunction(async()=>await new Promise(resolve=>{
+      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',2]);request.onsuccess=()=>resolve(request.result?.visits?.b?.logic?.variables?.['game:actorRefs']?.length===2);};
+    }));
+    const restoredSlot=await readFullSlot(2);
+    const restoredRefs=restoredSlot.visits.b.logic.variables['game:actorRefs'];
+    if(restoredRefs.length!==actorRefs.length||restoredRefs.some((value,index)=>value?.actorId!==actorRefs[index]?.actorId||value?.levelId!==actorRefs[index]?.levelId||value?.generation!==actorRefs[index]?.generation||value?.session!==restoredSlot.sourceSession))
+      throw new Error('loading a full checkpoint did not rebase the typed actor reference into its restored runtime session');
     await page.locator('#close-save-slots').click();
     await page.locator('#save-slots').click();
-    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'삭제'}).click();
-    await page.waitForFunction(key=>{
-      const value=JSON.parse(localStorage.getItem(key)||'null');
-      return value?.slots?.some(entry=>entry.slot===2&&entry.record.visits.b.logic.variables['game:actorRefs']?.length===2)&&!value?.slots?.some(entry=>entry.slot===1&&entry.record);
-    },slotsKey);
+    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'전체 저장 삭제'}).click();
+    await page.waitForFunction(async()=>await new Promise(resolve=>{
+      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(!request.result);};
+    }));
     await page.locator('#clear-save-slots').click();
-    await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='모든 수동 저장 슬롯을 삭제했습니다.');
+    const clearFeedback=await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent.trim()||null,null,{timeout:15000}).then(handle=>handle.jsonValue());
+    if(clearFeedback!=='모든 저장 슬롯을 삭제했습니다.')throw new Error('clearing browser save slots failed: '+clearFeedback+'; '+JSON.stringify(await page.evaluate(()=>({progress:document.querySelector('#progress-status')?.textContent,level:document.querySelector('#level')?.textContent}))));
     if(errors.length)throw new Error(errors.join('\n'));
     process.stdout.write('PASS: Go-exported HTML runs explicit-script and likely-script RTL, explicit LTR, logical text alignment, title/dialogue and portal flows, manual slots, and ordered Game UI project-function actions in Chromium.\n');
   }finally{

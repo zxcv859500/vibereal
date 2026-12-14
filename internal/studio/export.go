@@ -377,6 +377,8 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 	}
 	var runtimeLevelsFile *os.File
 	var runtimeLevelsFilePath string
+	var savegameBasisFile *os.File
+	var savegameBasisFilePath string
 	var gameUIFile *os.File
 	var gameUIFilePath string
 	defer func() {
@@ -386,6 +388,12 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		if runtimeLevelsFilePath != "" {
 			_ = os.Remove(runtimeLevelsFilePath)
 		}
+		if savegameBasisFile != nil {
+			_ = savegameBasisFile.Close()
+		}
+		if savegameBasisFilePath != "" {
+			_ = os.Remove(savegameBasisFilePath)
+		}
 		if gameUIFile != nil {
 			_ = gameUIFile.Close()
 		}
@@ -393,14 +401,43 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 			_ = os.Remove(gameUIFilePath)
 		}
 	}()
-	if usesDynamicActors {
+	if authoredProject.Identity != nil && authoredProject.Identity.SaveEnabled {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		raw, err := json.Marshal(authoredProject)
+		if err != nil {
+			return fmt.Errorf("HTML 저장 원본을 준비할 수 없습니다: %w", err)
+		}
+		levelIDs := make([]string, 0, len(authoredProject.Levels))
+		for _, level := range authoredProject.Levels {
+			levelIDs = append(levelIDs, level.ID)
+		}
+		if len(levelIDs) == 0 {
+			levelIDs = append(levelIDs, "main")
+		}
+		basis, err := compileSavegameWorldBasisInputs(raw, levelIDs)
+		raw = nil
+		if err != nil && !errors.Is(err, errSavegameRuntimeOriginsUnsupported) {
+			return fmt.Errorf("HTML 저장 체크포인트 기준 자료를 만들 수 없습니다: %w", err)
+		}
+		if basis != nil {
+			var value any = basis
+			basis = nil
+			savegameBasisFile, savegameBasisFilePath, err = stageHTMLJSONValueToFile(ctx, "vibereal-savegame-basis-*.json", &value)
+			if err != nil {
+				return fmt.Errorf("HTML 저장 체크포인트 기준 자료를 보관할 수 없습니다: %w", err)
+			}
+		}
+	}
+	if usesDynamicActors || savegameBasisFile != nil {
 		file, err := os.CreateTemp("", "vibereal-runtime-levels-*.json")
 		if err != nil {
 			return errors.New("임시 HTML 실행 데이터를 만들지 못했습니다.")
 		}
 		runtimeLevelsFile, runtimeLevelsFilePath = file, file.Name()
 		limited := htmlExportLimitWriter{dst: runtimeLevelsFile, remaining: maxHTMLExportBytes}
-		count, err := writeHTMLRuntimeLevelsJSONToContext(ctx, &limited, authoredProject, prefabViews, used)
+		count, err := writeHTMLRuntimeLevelsJSONWithCheckpointDefaults(ctx, &limited, authoredProject, prefabViews, used, savegameBasisFile != nil)
 		if err != nil {
 			return err
 		}
@@ -469,7 +506,7 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	fields := make(map[string]htmlJSONFieldWriter, 5)
+	fields := make(map[string]htmlJSONFieldWriter, 6)
 	if authoringVersion >= gameComponentTypesVersion && authoringVersion <= gameProjectFormatVersion {
 		// The core payload runs as format 13, but its scenes may contain the
 		// built-in gameplay components and WAV actions introduced in later
@@ -486,6 +523,9 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 	}
 	if runtimeLevelsFile != nil {
 		fields["runtimeLevels"] = htmlJSONRuntimeLevelsFileWriter(runtimeLevelsFile)
+	}
+	if savegameBasisFile != nil {
+		fields["savegameBasis"] = htmlJSONStagedFileWriter(savegameBasisFile, "HTML 저장 체크포인트 기준 자료 임시 파일")
 	}
 	if authoredCameraMode != "" {
 		cameraMode := any(authoredCameraMode)
@@ -587,9 +627,13 @@ func (a *studio) playerHTMLWithGameUIWritersToContext(ctx context.Context, name,
 		{"@@GAME_UI_PLAYER@@", "game-ui/player.js"},
 		{"@@RUNTIME_AUDIO@@", "runtime/audio.js"},
 		{"@@HTML_PROGRESS@@", "runtime/html-progress.js"},
+		{"@@HTML_SAVEGAME@@", "runtime/html-savegame.js"},
 		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@AUDIO_ASSETS@@", "scene/audio_assets.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
 		{"@@ACTORS@@", "runtime/actors.js"}, {"@@SIMULATION_LIFECYCLE@@", "runtime/simulation_lifecycle.js"},
+		{"@@CHECKPOINT_CODEC@@", "runtime/checkpoint_codec.js"},
+		{"@@CHECKPOINT_IDENTITY@@", "runtime/checkpoint_identity.js"},
+		{"@@CHECKPOINT_BUNDLE@@", "runtime/checkpoint_bundle.js"},
 		{"@@RUNTIME_PROGRAMS@@", "scene/runtime_programs.js"},
 		{"@@PLAYER_CONTROLS@@", "player-controls.js"},
 		{"@@THREE@@", "vendor/three.min.js"}, {"@@ENGINE@@", "engine.js"}, {"@@CANNON@@", "vendor/cannon.min.js"}, {"@@PHYSICS@@", "physics.js"},

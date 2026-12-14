@@ -86,7 +86,7 @@
     const cameraModes=new Set(['follow','firstPerson','topDown','fixed']);
     let cameraMode=cameraModes.has(options.cameraMode)?options.cameraMode:'follow',fixedCameraBoundsCache=null,cameraTransition=null,cameraObstructionDistance=null,cameraObstructionElapsed=0;
     let mode='edit', actor=null, score=0, remaining=null;
-    let runtime=null, generation=0, jumps=0,uiViewportRevision=1,uiViewportSize=null;
+    let runtime=null, runtimeReady=false, generation=0, jumps=0,uiViewportRevision=1,uiViewportSize=null;
     let previousRenderPoses=null,currentRenderPoses=null,previousRenderAt=0,currentRenderAt=0;
     let savedView=null, message='', lastTime=0, frame=0, disposed=false;
     let width=1, height=1, drag=null, shapeDrag=null;
@@ -897,6 +897,8 @@
       generation++;
       runtime?.close();
       runtime=null;
+      runtimeReady=false;
+      options.onRuntimeReadiness?.(false);
       for(const [id,entry] of records)if(entry.generation>0)removeRuntimeActor(id,entry);
       previousRenderPoses=currentRenderPoses=null;previousRenderAt=currentRenderAt=0;
       held.clear();
@@ -1045,6 +1047,7 @@
       tell('엔진 시작 중…');
       function failed(error) {
         if (run!==generation) return;
+        entry?.onFailure?.(error instanceof Error?error:new Error(String(error)));
         stop(false);
         const detail=(error?.message || '엔진 연결이 끊어졌습니다.')+' 다시 플레이할 수 있습니다.';
         tell(detail);
@@ -1052,14 +1055,18 @@
       }
       try {
         const connect=options.connectRuntime || window.VibeRuntime.desktop;
-        const playable=entry ? {...scene, arrivalGateId:entry.actorId || '', visit:entry.visit,gameState:entry.gameState} : scene;
-        let travelling=false;
+        const playable=entry?.checkpoint ? scene : entry ? {...scene, arrivalGateId:entry.actorId || '',
+          ...(entry.visit!==undefined?{visit:entry.visit}:{}),...(entry.gameState!==undefined?{gameState:entry.gameState}:{})} : scene;
+        let travelling=false,readyNotified=false;
         const gameUI=options.getGameUIConfig?.(scene,playable)??options.gameUI??null;
         const runtimeLevel=options.getRuntimeLevel?.()||null;
         const runtimePayload=runtimeLevel?{...runtimeLevel,renderBudget:runtimeRenderBudget(runtimeLevel)}:null;
+        const actorSession=entry?.actorSession||options.getActorSession?.()||options.actorSession;
         runtime=connect({scene:playable,colliders:colliderBounds(runtimeLevel),projectFunctions,...(authoring?{projectVersion:options.projectVersion}: {}),
           ...(runtimePayload?{runtimeLevel:runtimePayload}:{}),
-          ...(options.actorSession&&options.getActorLevelId?{actorSession:options.actorSession,levelId:options.getActorLevelId()}:{}),
+          ...(actorSession&&options.getActorLevelId?{actorSession,levelId:options.getActorLevelId()}:{}),
+          ...(options.savegameBasis?{savegameBasis:options.savegameBasis,checkpointPortalCatalog:options.checkpointPortalCatalog}:{}),
+          ...(entry?.checkpoint?{checkpoint:entry.checkpoint}:{}),
           ...(gameUI?{gameUI,uiViewport:syncUIViewport()}: {})}, (snapshot,ui) => {
           if (run!==generation || travelling) return;
           options.onRuntimeFrame?.(snapshot,ui);
@@ -1072,6 +1079,7 @@
               catch (error) { failed(error); }
             });
           } else applyFrame(snapshot);
+          if(!readyNotified){readyNotified=true;runtimeReady=true;options.onRuntimeReadiness?.(true);entry?.onReady?.();}
         }, failed, receipt=>{
           if(run!==generation||travelling)return;
           if(receipt?.status==='transition'&&receipt.transition)options.onUITransition?.(receipt.transition,receipt);
@@ -1098,8 +1106,13 @@
     }
 
     function captureProgressVisit(){
-      if(mode==='edit'||typeof runtime?.captureProgressVisit!=='function')throw new Error('현재 HTML 게임 진행 상태를 저장할 수 없습니다.');
+      if(!canCaptureProgressVisit())throw new Error('게임을 시작하고 런타임 준비가 끝난 뒤에 진행 상태를 저장할 수 있습니다.');
       return runtime.captureProgressVisit();
+    }
+    function canCaptureProgressVisit(){return mode==='play'&&runtimeReady&&typeof runtime?.captureProgressVisit==='function';}
+    function captureWorldCheckpoint(identityLevels=[]){
+      if(!runtimeReady||mode!=='play'||typeof runtime?.captureWorldCheckpoint!=='function')throw new Error('게임을 시작하고 런타임 준비가 끝난 뒤에 전체 상태를 저장할 수 있습니다.');
+      return runtime.captureWorldCheckpoint(identityLevels);
     }
 
     function setView(view) {
@@ -1494,7 +1507,7 @@
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,setCameraMode,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput,captureProgressVisit};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,setCameraMode,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput,canCaptureProgressVisit,captureProgressVisit,captureWorldCheckpoint};
   }
   window.VibeEngine.mount=mount;
 })();
