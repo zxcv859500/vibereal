@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-14T06:48:53Z",
+  "verified_at": "2026-12-14T06:50:50Z",
   "feature": "BUILD-02 Windows native package compile follow-up",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-player-window-resolution-win32-fix-20261214",
   "base_sha": "6f54f71c7e6577ce93cef7462ec65b88d341f087",
-  "implementation_sha": "a76262099e98af0804e3a7ffa789304664e246bb",
+  "implementation_sha": "e369807d9870a57691d09977122a29eccb63aa89",
   "previous_feature_pr": {
     "number": 281,
     "reviewed_head": "4a21fde48cf968be8c7f6178372a1f2f38917d4b",
@@ -111,6 +111,12 @@
       "command": "git diff --check origin/main...HEAD",
       "exit_code": 0,
       "status": "passed"
+    },
+    {
+      "command": "git diff --check origin/main...HEAD",
+      "exit_code": 0,
+      "status": "passed",
+      "checked_head": "e369807d9870a57691d09977122a29eccb63aa89"
     }
   ],
   "source_sha256": {
@@ -121,7 +127,7 @@
   },
   "logs": {
     "path": "docs/verification/build02-player-window-resolution-win32-fix-linux-20261214/commands.log",
-    "sha256": "69408acd97300c90d0baf788b655b244f0f7eef6ac42dadbeaa2b785fc8ffdb6"
+    "sha256": "775bf1aacc70ed1b0c71aabbbaff3815ee6764842d2caff95d71404bdf5549b0"
   },
   "limitations": [
     "The portable C++ test compiles the exact player geometry statements with LONG-compatible types and the exact JSON initializer from behavior_editor.cpp, but does not replace a full x86_64/ARM64 Win32 build.",

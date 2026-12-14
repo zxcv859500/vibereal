@@ -69,3 +69,10 @@ exit_code=0
 --- stdout ---
 --- stderr ---
 --- end ---
+
+$ git diff --check origin/main...HEAD
+checked_head=e369807d9870a57691d09977122a29eccb63aa89
+exit_code=0
+--- stdout ---
+--- stderr ---
+--- end ---
