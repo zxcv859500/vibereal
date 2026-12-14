@@ -1,0 +1,41 @@
+#pragma once
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+#define VR_PLAYER_WINDOW_SIZE(width, height) VRPlayerWindowSize{width, height}
+#else
+#define VR_PLAYER_WINDOW_SIZE(width, height) ((VRPlayerWindowSize){width, height})
+#endif
+
+typedef enum VRPlayerWindowPreset {
+    VRPlayerWindowPlatformDefault = 0,
+    VRPlayerWindowCompact = 1,
+    VRPlayerWindowHD = 2,
+    VRPlayerWindowLarge = 3,
+} VRPlayerWindowPreset;
+
+typedef struct VRPlayerWindowSize {
+    int width;
+    int height;
+} VRPlayerWindowSize;
+
+enum { VRPlayerWindowPresetCount = 4 };
+
+static inline int vrPlayerWindowValidPreset(uint32_t value) { return value < VRPlayerWindowPresetCount; }
+
+static inline uint32_t vrPlayerWindowNormalizedPreset(uint32_t value) {
+    return vrPlayerWindowValidPreset(value) ? value : (uint32_t)VRPlayerWindowPlatformDefault;
+}
+
+static inline VRPlayerWindowSize vrPlayerWindowResolve(uint32_t preset, VRPlayerWindowSize platformDefault) {
+    switch (vrPlayerWindowNormalizedPreset(preset)) {
+        case VRPlayerWindowCompact: return VR_PLAYER_WINDOW_SIZE(960, 600);
+        case VRPlayerWindowHD: return VR_PLAYER_WINDOW_SIZE(1280, 720);
+        case VRPlayerWindowLarge: return VR_PLAYER_WINDOW_SIZE(1600, 900);
+        case VRPlayerWindowPlatformDefault: return platformDefault;
+    }
+    return platformDefault;
+}
+
+#undef VR_PLAYER_WINDOW_SIZE

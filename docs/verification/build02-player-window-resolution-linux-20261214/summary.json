@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-12-14T06:29:59Z",
+  "feature": "BUILD-02 per-game native player window-size preferences",
+  "repository": "zxcv859500/vibereal",
+  "branch": "build02-player-window-resolution-20261214",
+  "base_sha": "084090f0641f880bf3658aacd4809768b74ece8c",
+  "implementation_sha": "a2c00c204b1be879d895b99206ff22ef6b02d9fe",
+  "review_fix_sha": "35f63fa4fdca9867495bbe3af6f41240724fe5d7",
+  "environment": {
+    "provider": "Cloud Linux",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "kernel": "Linux 6.18.64",
+    "architecture": "x86_64",
+    "gxx": "g++ (Debian 14.2.0-19)",
+    "cc": "cc (Debian 14.2.0-19)",
+    "python": "3.12.14",
+    "node": "v24.22.3"
+  },
+  "scope": {
+    "implemented": [
+      "Per-game, current-user native player window-size choices: platform default, 960x600, 1280x720, and 1600x900.",
+      "macOS persists the preset in NSUserDefaults; Windows persists it under HKCU with the game identity checked against the registry value.",
+      "Window sizes are constrained to the screen work area; fullscreen selections are applied after returning to windowed mode.",
+      "The manual distinguishes these player preferences from project export settings, browser viewport size, and display-mode changes."
+    ],
+    "not_claimed": [
+      "This is not the complete BUILD-02 creator setting flow for window mode, quality, input, save location, installers, uninstall, or file association.",
+      "No AppKit or Win32 application build, native GUI interaction, monitor-boundary behavior, or real per-user persistence round trip was verified."
+    ]
+  },
+  "checks": [
+    {
+      "command": "python3 tests/native_player_window_settings.py",
+      "result": "passed",
+      "details": "Compiled and ran the shared preset model as C99 and C++17 with -Wall -Wextra -Werror -pedantic-errors; preset values and invalid-value fallback passed."
+    },
+    {
+      "command": "python3 tests/native_player_window_settings_source.py",
+      "result": "passed",
+      "details": "Verified macOS/Windows menu, per-game identity and storage wiring, fullscreen behavior, window bounds, HTML manual link, and acceptance limitations."
+    },
+    {
+      "command": "python3 tests/native_audio_runtime.py",
+      "result": "passed",
+      "details": "Existing macOS/Windows native audio lifecycle source regression."
+    },
+    {
+      "command": "python3 tests/native_game_continue_source.py",
+      "result": "passed",
+      "details": "Existing native player menu and save-path source regression."
+    },
+    {
+      "command": "python3 tests/native_game_result_feedback_source.py",
+      "result": "passed",
+      "details": "Existing native player result-feedback source regression."
+    },
+    {
+      "command": "python3 tests/native_gameplay_pointer_interaction.py",
+      "result": "passed",
+      "details": "Existing macOS/Windows player pointer interaction and UI input-isolation source regression."
+    },
+    {
+      "command": "node --test tests/documented-authoring-example.test.cjs",
+      "result": "passed",
+      "details": "2 tests passed; the vendored Three.js deprecated-build warning is informational."
+    },
+    {
+      "command": "git diff --check origin/main...HEAD",
+      "result": "passed",
+      "details": "No whitespace errors in the complete proposed diff from the fetched main base."
+    }
+  ],
+  "logs": {
+    "path": "docs/verification/build02-player-window-resolution-linux-20261214/commands.log",
+    "sha256": "33c20659eee397e1306d97ee6f945efc6f92bc383b1ad3fce2b26319a4839f87"
+  },
+  "review_round_1": {
+    "reviewed_head": "9dc597a6828772b129d10ec204e7340e6cabafe8",
+    "code_comment_id": 7689777240,
+    "code_finding": "The modeless macOS settings popup could apply a previous game's selection after the state identity changed. Fixed by refreshing the selection and capturing/validating the dialog identity in review fix commit 35f63fa4fdca9867495bbe3af6f41240724fe5d7.",
+    "evidence_comment_id": 7689779264,
+    "evidence_findings": "Added combined stdout/stderr logs with exit codes and hashes, and recorded the full origin/main-to-HEAD whitespace check. Independent re-review is pending."
+  },
+  "platform_limitations": {
+    "macos": "Not built: xcrun and the Apple SDK are absent from this Cloud Linux environment. Actual AppKit window and NSUserDefaults behavior remain unverified.",
+    "windows": "Not cross-built: LLVM-MinGW target compilers are absent from this Cloud Linux environment. Actual Win32 window, registry persistence, and monitor behavior remain unverified.",
+    "github_actions": "No Actions workflow was started or rerun. These local results are not GitHub status checks."
+  },
+  "source_sha256": {
+    "native/desktop/shared/player_window_settings.hpp": "8556c022fff90a5c231f710090e6002c85f55a2f176d40878729b0dcc6def96c",
+    "native/desktop/macos/GamePlayer.m": "78f6100ff4355caad107f93c14772e2f213268c8673dce7abb73c9b8f861b6a4",
+    "native/desktop/windows/player.cpp": "7805fa3d1a9624288d5f1f5b5f2172f18b27e53101c55fd89a3c70b7bd9b07d2",
+    "tests/native_player_window_settings.cpp": "14b7b03e7345874c45083e430bdbc7e74e1d2a238a305851f6775d7f15eff1c3",
+    "tests/native_player_window_settings_c.c": "a3253a4cc8fd9ca72f5633f0283c9fded65e0a284cfcbd4e2b08768a35686c51",
+    "tests/native_player_window_settings.py": "b68afeefbe67297ffd55f2a1ed5a636163d01ad22567f8529cb43c1cb823aaa8",
+    "tests/native_player_window_settings_source.py": "a0b99987868b8eeffca8da796ba736022c5a9499d801978083565a3cf966cebf",
+    "docs/PLAYER-WINDOW-SETTINGS.ko.md": "95aec43d3e8d44fb95727ae6cfce72a76efe04d975f39cda468dc0b73ddccbc1",
+    "docs/GAME-RELEASE-CONTRACT.ko.md": "623ae07da5c22bc13df0a9594dd1c3589dcac0ceef91ac41b29c31bc925c2ac3",
+    "docs/REMAINING-WORK.ko.md": "570feda7a89bd2aaed293d5c8e059c92c9f0cf73e43f95362d6bd3a069744990",
+    "docs/ROADMAP.ko.md": "fe4579a068143c976aa7c7a28ad401233b7ec8b5593bee5b3f3040fddb15255b",
+    "web/manual.html": "cb2ad790c2f8903334c8d990f9d7927d4a31fc94a92b612d3b96ff642a98a4db"
+  },
+  "verification_history": {
+    "verified_at_before_final_evidence_review": "2026-12-14T06:29:59Z"
+  },
+  "reverified_at": "2026-12-14T06:35:15Z",
+  "reverified_head": "340b9ae5e5b76414e32eca5153f4f3db944ee1df",
+  "reverification_scope": [
+    "Confirmed all 12 recorded source SHA-256 values against the working tree.",
+    "Reran the complete base-to-head whitespace check after review-fix commit 35f63fa and logged its exact head and exit code.",
+    "No source files changed after the passing C99/C++17 and native-player regression checks recorded above.",
+    "Checked the evidence-only working-tree changes themselves for whitespace errors before committing them."
+  ]
+}

@@ -7,15 +7,22 @@
 #import "GamePlayerIcon.h"
 #import "SavegameSlotsEditor.h"
 #import "RuntimeAudio.h"
+#import "../shared/player_window_settings.hpp"
 #import <AppKit/AppKit.h>
 #import <math.h>
 
 @interface GamePlayer ()
 - (void)updateGameStatus:(NSDictionary *)status;
+- (void)applyWindowPreset:(uint32_t)preset;
+- (void)persistWindowPreset;
+- (NSString *)windowPreferenceKeyForState:(NSDictionary *)state;
+- (void)configureWindowPreferencesForState:(NSDictionary *)state;
+- (void)showWindowSettings:(id)sender;
+- (void)applyWindowSettings:(id)sender;
 @end
 
 @implementation GamePlayer {
-    NSWindow *_window, *_licensesWindow, *_audioSettingsWindow;
+    NSWindow *_window, *_licensesWindow, *_audioSettingsWindow, *_windowSettingsWindow;
     HostBridge *_host;
     VRSavegameSlotsEditor *_savegameSlotsEditor;
     VRViewport *_viewport;
@@ -23,6 +30,7 @@
     NSTextField *_title, *_level, *_score, *_status, *_controls;
     NSTextField *_audioMusicValue, *_audioEffectsValue;
     NSSlider *_audioMusicSlider, *_audioEffectsSlider;
+    NSPopUpButton *_windowSizePopup;
     VRActionButton *_pause;
     NSString *_backend, *_activeLevel, *_message, *_gameResultMode;
     NSString *_savegameFrameAckRequestID, *_savegameFrameAckVisitEpoch;
@@ -32,6 +40,9 @@
     NSMutableArray<NSMutableDictionary *> *_runtimeSounds;
     NSDictionary *_lastAudioFrame;
     NSString *_audioSettingsKey;
+    NSString *_windowSettingsKey;
+    NSString *_windowSettingsDialogKey;
+    uint32_t _windowPreset;
     NSInteger _musicVolume, _effectsVolume;
     NSString *_audioVisitEpoch;
     uint64_t _lastAudioSequence;
@@ -61,6 +72,7 @@
     game.submenu = [[NSMenu alloc] initWithTitle:@"플레이"];
     for (NSArray *entry in @[@[@"이어 하기", @"continueGame:", @""], @[@"새 게임", @"newGame:", @""], @[@"현재 지점 저장", @"saveCurrentCheckpoint:", @""], @[@"세이브 슬롯…", @"showSavegameSlots:", @""],
                              @[@"소리 설정…", @"showAudioSettings:", @""],
+                             @[@"창 크기 설정…", @"showWindowSettings:", @""],
                              @[@"메뉴로 돌아가기", @"stopGame:", @""], @[@"다시 시작", @"restart:", @"r"],
                              @[@"일시 정지 / 계속", @"pause:", @"p"], @[@"전체 화면", @"fullscreen:", @"f"]]) {
         NSMenuItem *item = [game.submenu addItemWithTitle:entry[0] action:NSSelectorFromString(entry[1]) keyEquivalent:entry[2]];
@@ -69,6 +81,7 @@
 }
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
     if (_connectionFailed || _terminating) return NO;
+    if (item.action == @selector(showWindowSettings:)) return _windowSettingsKey.length > 0;
     if (item.action == @selector(newGame:)) return !_running && !_savegameSlotsEditor;
     if (item.action == @selector(continueGame:))
         return !_running && !_savegameSlotsEditor && [_savegameSlotsState[@"savegameContinueAvailable"] boolValue];
@@ -314,6 +327,68 @@
     _audioMusicValue.stringValue=[NSString stringWithFormat:@"%ld%%",(long)_musicVolume];
     _audioEffectsValue.stringValue=[NSString stringWithFormat:@"%ld%%",(long)_effectsVolume];
     [self updateRuntimeAudioVolumes];
+}
+- (NSString *)windowPreferenceKeyForState:(NSDictionary *)state {
+    NSDictionary *saveState=[state[@"projectSave"] isKindOfClass:NSDictionary.class]?state[@"projectSave"]:@{};
+    NSString *gameID=[saveState[@"gameId"] isKindOfClass:NSString.class]?saveState[@"gameId"]:@"";
+    NSString *projectName=[state[@"projectName"] isKindOfClass:NSString.class]?state[@"projectName"]:@"Vibereal";
+    NSString *scope=gameID.length&&gameID.length<=128?[@"game:" stringByAppendingString:gameID]:[@"name:" stringByAppendingString:projectName];
+    return [@"vibereal.window.v1." stringByAppendingString:scope];
+}
+- (void)configureWindowPreferencesForState:(NSDictionary *)state {
+    NSString *key=[self windowPreferenceKeyForState:state];
+    if([_windowSettingsKey isEqual:key])return;
+    _windowSettingsKey=key;
+    NSDictionary *saved=[[NSUserDefaults standardUserDefaults] dictionaryForKey:key];
+    NSNumber *value=[saved[@"preset"] isKindOfClass:NSNumber.class]?saved[@"preset"]:nil;
+    _windowPreset=vrPlayerWindowNormalizedPreset(value.unsignedIntValue);
+    [self applyWindowPreset:_windowPreset];
+    if(_windowSettingsWindow){
+        _windowSettingsDialogKey=[key copy];
+        [_windowSizePopup selectItemAtIndex:(NSInteger)_windowPreset];
+    }
+}
+- (void)applyWindowPreset:(uint32_t)preset {
+    if(!_window)return;
+    _windowPreset=vrPlayerWindowNormalizedPreset(preset);
+    if((_window.styleMask&NSWindowStyleMaskFullScreen)!=0){return;}
+    const VRPlayerWindowSize size=vrPlayerWindowResolve(_windowPreset,(VRPlayerWindowSize){1120,740});
+    NSRect content=NSMakeRect(0,0,size.width,size.height),frame=[_window frameRectForContentRect:content],old=_window.frame;
+    NSScreen *screen=_window.screen?:NSScreen.mainScreen;NSRect visible=screen.visibleFrame;
+    frame.size.width=MIN(frame.size.width,visible.size.width);frame.size.height=MIN(frame.size.height,visible.size.height);
+    frame.origin.x=NSMidX(old)-frame.size.width/2;frame.origin.y=NSMidY(old)-frame.size.height/2;
+    frame.origin.x=MAX(visible.origin.x,MIN(frame.origin.x,NSMaxX(visible)-frame.size.width));
+    frame.origin.y=MAX(visible.origin.y,MIN(frame.origin.y,NSMaxY(visible)-frame.size.height));
+    [_window setFrame:frame display:YES animate:YES];
+}
+- (void)persistWindowPreset {
+    if(!_windowSettingsKey.length)return;
+    [[NSUserDefaults standardUserDefaults] setObject:@{@"preset":@(_windowPreset)} forKey:_windowSettingsKey];
+}
+- (void)showWindowSettings:(id)sender {
+    if(!_windowSettingsKey.length)return;
+    if(_windowSettingsWindow){[_windowSettingsWindow makeKeyAndOrderFront:nil];return;}
+    _windowSettingsDialogKey=[_windowSettingsKey copy];
+    NSWindow *window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,440,205) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
+    window.title=@"게임 창 크기";window.releasedWhenClosed=NO;window.delegate=self;window.appearance=_window.appearance;window.backgroundColor=VRColor(0x171c22);_windowSettingsWindow=window;
+    NSView *content=window.contentView;
+    NSTextField *note=[NSTextField wrappingLabelWithString:@"창 크기는 이 게임의 현재 사용자 계정에 저장됩니다. 전체 화면에서 적용하면 창 모드로 돌아올 때 선택한 크기를 사용합니다."];
+    note.frame=NSMakeRect(22,143,396,42);note.textColor=VRMuted();note.font=[NSFont systemFontOfSize:12];[content addSubview:note];
+    NSTextField *label=[NSTextField labelWithString:@"창 크기"];label.frame=NSMakeRect(24,98,84,24);label.textColor=VRColor(0xe7ecef);[content addSubview:label];
+    _windowSizePopup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(108,94,286,30) pullsDown:NO];
+    for(NSString *title in @[@"플랫폼 기본 크기",@"컴팩트 · 960 × 600",@"HD · 1280 × 720",@"대형 · 1600 × 900"])[_windowSizePopup addItemWithTitle:title];
+    [_windowSizePopup selectItemAtIndex:(NSInteger)_windowPreset];[content addSubview:_windowSizePopup];
+    NSButton *apply=[NSButton buttonWithTitle:@"적용" target:self action:@selector(applyWindowSettings:)];apply.keyEquivalent=@"\r";apply.frame=NSMakeRect(248,25,75,32);[content addSubview:apply];
+    NSButton *close=[NSButton buttonWithTitle:@"닫기" target:window action:@selector(close)];close.frame=NSMakeRect(333,25,75,32);[content addSubview:close];
+    [window center];[window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];
+}
+- (void)applyWindowSettings:(id)sender {
+    if(![_windowSettingsDialogKey isEqualToString:_windowSettingsKey])return;
+    _windowPreset=(uint32_t)MAX(0,MIN((NSInteger)VRPlayerWindowPresetCount-1,_windowSizePopup.indexOfSelectedItem));
+    [self applyWindowPreset:_windowPreset];[self persistWindowPreset];
+}
+- (void)windowDidExitFullScreen:(NSNotification *)notification {
+    if(notification.object==_window)[self applyWindowPreset:_windowPreset];
 }
 - (NSArray<NSNumber *> *)validAudioPosition:(id)value {
     if(![value isKindOfClass:NSArray.class]||[value count]!=3)return nil;
@@ -561,6 +636,7 @@
     if ([type isEqual:@"state"]) {
         _savegameSlotsState=packet;
         [self configureAudioPreferencesForState:packet];
+        [self configureWindowPreferencesForState:packet];
         NSDictionary *receipt=packet[@"savegameSlotReceipt"];
         if([receipt[@"requestId"] isEqual:_checkpointSaveRequestID])_checkpointSaveRequestID=nil;
         NSDictionary *scene = packet[@"scene"];
@@ -677,6 +753,7 @@
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }
 - (void)windowWillClose:(NSNotification *)note {
+    if(note.object==_windowSettingsWindow){_windowSettingsWindow=nil;_windowSizePopup=nil;_windowSettingsDialogKey=nil;return;}
     if (note.object == _window) [NSApp terminate:nil];
 }
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {

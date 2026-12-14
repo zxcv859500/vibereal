@@ -1,0 +1,78 @@
+$ python3 tests/native_player_window_settings.py
+exit_code=0
+--- stdout ---
+PASS: per-game player window size presets and corrupt-value fallback
+--- stderr ---
+--- end ---
+
+$ python3 tests/native_player_window_settings_source.py
+exit_code=0
+--- stdout ---
+PASS: macOS and Windows player window-size preference wiring
+--- stderr ---
+--- end ---
+
+$ python3 tests/native_audio_runtime.py
+exit_code=0
+--- stdout ---
+PASS: macOS and Windows native audio route notifications, frame-boundary recovery, event, pause/resume, and shutdown source wiring
+--- stderr ---
+--- end ---
+
+$ python3 tests/native_game_continue_source.py
+exit_code=0
+--- stdout ---
+PASS: macOS and Windows player menus route checkpoint save and Continue through the revision-checked player save path
+--- stderr ---
+--- end ---
+
+$ python3 tests/native_game_result_feedback_source.py
+exit_code=0
+--- stdout ---
+PASS: both native players show stable win/loss feedback and keep built-in progress for active play
+--- stderr ---
+--- end ---
+
+$ python3 tests/native_gameplay_pointer_interaction.py
+exit_code=0
+--- stdout ---
+PASS macOS and Windows pointer-to-interact routing and UI input isolation
+--- stderr ---
+--- end ---
+
+$ node --test tests/documented-authoring-example.test.cjs
+exit_code=0
+--- stdout ---
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ documented component, behavior and AI examples exactly match the runnable project (3.469595ms)
+✔ project validation and live behavior read actor properties independently of custom data (35.613976ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 160.944472
+--- stderr ---
+--- end ---
+
+$ git diff --check origin/main...HEAD
+exit_code=0
+--- stdout ---
+--- stderr ---
+--- end ---
+
+$ git diff --check 084090f0641f880bf3658aacd4809768b74ece8c...HEAD
+checked_head=340b9ae5e5b76414e32eca5153f4f3db944ee1df
+exit_code=0
+--- stdout ---
+--- stderr ---
+--- end ---
+
+$ git diff --check
+checked_worktree_at=2026-12-14T06:35:15Z
+exit_code=0
+--- stdout ---
+--- stderr ---
+--- end ---
