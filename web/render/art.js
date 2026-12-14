@@ -51,27 +51,47 @@
     const colors = new Map();
     const shared = new T.MeshStandardMaterial({vertexColors:true, roughness:0.96, metalness:0});
     const imported=shared.clone(); imported.side=T.DoubleSide;
-    const importedImageMaterials = new Map();
-    function importedImageMaterial(id, png, uvOrigin='bottom-left') {
-      if (!id || typeof png !== 'string' || !png) return null;
-      const key = id + ':' + uvOrigin;
-      if (importedImageMaterials.has(key)) return importedImageMaterials.get(key).material;
-      const texture = new T.TextureLoader().load('data:image/png;base64,' + png);
-      texture.flipY = uvOrigin !== 'top-left';
-      texture.colorSpace = T.SRGBColorSpace;
-      texture.wrapS = texture.wrapT = T.RepeatWrapping;
+    const importedMaterials = new Map(), importedTextures = new Map();
+    function materialKey(textureKey, roughness, metalness) {
+      return `${textureKey || 'plain'}:${roughness}:${metalness}`;
+    }
+    function importedMeshMaterial(roughness=0.96, metalness=0) {
+      if (roughness === 0.96 && metalness === 0) return imported;
+      const key = materialKey('',roughness,metalness);
+      if (importedMaterials.has(key)) return importedMaterials.get(key);
       const material = imported.clone();
+      material.roughness = roughness;
+      material.metalness = metalness;
+      material.needsUpdate = true;
+      importedMaterials.set(key,material);
+      return material;
+    }
+    function importedImageMaterial(id, png, uvOrigin='bottom-left', roughness=0.96, metalness=0) {
+      if (!id || typeof png !== 'string' || !png) return null;
+      const textureKey = id + ':' + uvOrigin;
+      const key = materialKey('image:' + textureKey,roughness,metalness);
+      if (importedMaterials.has(key)) return importedMaterials.get(key);
+      let texture = importedTextures.get(textureKey);
+      if (!texture) {
+        texture = new T.TextureLoader().load('data:image/png;base64,' + png);
+        texture.flipY = uvOrigin !== 'top-left';
+        texture.colorSpace = T.SRGBColorSpace;
+        texture.wrapS = texture.wrapT = T.RepeatWrapping;
+        importedTextures.set(textureKey,texture);
+      }
+      const material = imported.clone();
+      material.roughness = roughness;
+      material.metalness = metalness;
       material.map = texture;
       material.needsUpdate = true;
-      importedImageMaterials.set(key, {texture, material});
+      importedMaterials.set(key,material);
       return material;
     }
     function disposeImportedImages() {
-      for (const {texture, material} of importedImageMaterials.values()) {
-        material.dispose();
-        texture.dispose();
-      }
-      importedImageMaterials.clear();
+      for (const material of importedMaterials.values()) material.dispose();
+      for (const texture of importedTextures.values()) texture.dispose();
+      importedMaterials.clear();
+      importedTextures.clear();
     }
     function color(value) {
       if (!colors.has(value)) colors.set(value, new T.Color(value));
@@ -125,7 +145,7 @@
         return mesh;
       }
     }
-    return {T, Brush, tint, imported, importedImageMaterial, disposeImportedImages, dispose() {disposeImportedImages();box.dispose(); pebble.dispose(); sphere.dispose(); for (const geom of prisms.values()) geom.dispose(); shared.dispose(); imported.dispose();}};
+    return {T, Brush, tint, imported, importedImageMaterial, importedMeshMaterial, disposeImportedImages, dispose() {disposeImportedImages();box.dispose(); pebble.dispose(); sphere.dispose(); for (const geom of prisms.values()) geom.dispose(); shared.dispose(); imported.dispose();}};
   }
 
   function treeShape(b,p,rand,custom,theme) {
@@ -212,7 +232,7 @@
       else if(shape&&shape!=='model')return asset(art,{...o,type:shape,model:undefined},p,theme,undefined);
       if(shape==='box'||shape==='sphere'||!shape){const mesh=b.mesh();mesh.userData.objectId=o.id;mesh.position.set(o.x,o.y,o.z);mesh.scale.setScalar(o.scale);return mesh;}
     }
-    if(model && imageMaterial && Array.isArray(model.texcoords) && model.texcoords.length===model.vertices.length/3*2){
+    if(model && imageMaterial?.map && Array.isArray(model.texcoords) && model.texcoords.length===model.vertices.length/3*2){
       const geometry=new T.BufferGeometry();
       const pigment=new T.Color(c || '#ffffff');
       const colors=Array.from({length:model.vertices.length/3},()=>[pigment.r,pigment.g,pigment.b]).flat();
@@ -320,7 +340,7 @@
       }
     }
     const mesh=b.mesh();
-    if(model) mesh.material=art.imported;
+    if(model) mesh.material=imageMaterial || art.imported;
     mesh.userData.objectId=o.id;
     mesh.position.set(o.x,o.y,o.z); mesh.scale.setScalar(o.scale);
     if(o.type==='player') mesh.rotation.y=0.65;

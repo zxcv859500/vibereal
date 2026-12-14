@@ -1,0 +1,117 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const {chromium}=require('playwright');
+
+const instanceFile=process.env.VIBEREAL_INSTANCE;
+if(!instanceFile)throw new Error('Set VIBEREAL_INSTANCE to the test app instance.json.');
+
+async function main(){
+  const {url}=JSON.parse(await fs.readFile(instanceFile,'utf8'));
+  const config={headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']};
+  const executablePath=process.env.CHROMIUM_BIN||(await fs.stat('/usr/bin/chromium').then(()=>'/usr/bin/chromium').catch(()=>''));
+  if(executablePath)config.executablePath=executablePath;
+  const browser=await chromium.launch(config);
+  try{
+    const page=await browser.newPage({acceptDownloads:true,viewport:{width:1280,height:800}}),errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:20000});
+
+    const seeded=await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project')).json(),scene=window.VibeEngine.starter('grove');
+      const rock=scene.objects.find(item=>item.type==='rock');
+      const mesh={id:'pbr_mesh',name:'PBR mesh',kind:'mesh',model:{name:'triangle.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2]}};
+      rock.assetId=mesh.id;
+      const game={version:24,name:'PBR 브라우저 프로젝트',startLevelId:'level-pbr',activeLevelId:'level-pbr',
+        assets:[mesh],levels:[{id:'level-pbr',scene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
+      return {ok:response.ok,error:response.ok?'':await response.text()};
+    });
+    assert.deepEqual(seeded,{ok:true,error:''},'the server must accept an unmodified format 24 mesh project');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:20000});
+    const rockID=await page.evaluate(async()=>{
+      const game=(await(await fetch('/api/project')).json()).game;
+      return game.levels[0].scene.objects.find(object=>object.assetId==='pbr_mesh').id;
+    });
+    await page.locator('.object-row[data-id="'+rockID+'"]').click();
+
+    const roughness=page.getByLabel('표면 거칠기'),metalness=page.getByLabel('금속성');
+    await roughness.waitFor({timeout:10000});
+    assert.equal(await roughness.inputValue(),'0.96','default mesh roughness is visible');
+    assert.equal(await metalness.inputValue(),'0','default mesh metalness is visible');
+    await roughness.fill('0.27');
+    await roughness.press('Tab');
+    await page.waitForFunction(async()=>{
+      const asset=(await(await fetch('/api/project')).json()).game?.assets?.find(item=>item.id==='pbr_mesh');
+      return asset?.roughness===0.27;
+    },null,{timeout:15000});
+    await page.getByLabel('금속성').fill('0.73');
+    await page.getByLabel('금속성').press('Tab');
+    await page.waitForFunction(async()=>{
+      const game=(await(await fetch('/api/project')).json()).game,asset=game?.assets?.find(item=>item.id==='pbr_mesh');
+      return game?.version===25&&asset?.roughness===0.27&&asset?.metalness===0.73;
+    },null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
+
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:20000});
+    const reloadedID=await page.evaluate(async()=>{
+      const game=(await(await fetch('/api/project')).json()).game;
+      return game.levels[0].scene.objects.find(object=>object.assetId==='pbr_mesh').id;
+    });
+    await page.locator('.object-row[data-id="'+reloadedID+'"]').click();
+    assert.equal(await page.getByLabel('표면 거칠기').inputValue(),'0.27','roughness survives editor reload');
+    assert.equal(await page.getByLabel('금속성').inputValue(),'0.73','metalness survives editor reload');
+
+    const downloadPromise=page.waitForEvent('download');
+    await page.locator('#export').click();
+    const download=await downloadPromise,downloadPath=await download.path();
+    assert.equal(await download.failure(),null);
+    const html=await fs.readFile(downloadPath,'utf8'),match=html.match(/\nconst scene=(.*?);\nconst gameUI=/s);
+    assert(match,'the exported HTML contains a runtime scene payload');
+    const runtime=JSON.parse(match[1]);
+    assert.equal(runtime.version,13,'PBR authoring data is lowered only to the supported HTML runtime envelope');
+    const exported=runtime.assets.find(item=>item.id==='pbr_mesh');
+    assert.equal(exported.roughness,0.27);
+    assert.equal(exported.metalness,0.73);
+
+    const standaloneSeeded=await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project')).json(),scene=window.VibeEngine.starter('grove');
+      const rock=scene.objects.find(item=>item.type==='rock');
+      const mesh={id:'standalone_mesh',name:'Standalone mesh',model:{name:'standalone.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2]}};
+      rock.assetId=mesh.id;
+      scene.assets=[mesh];
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({scene,baseRevision:current.revision,replaceProject:true})});
+      return {ok:response.ok,error:response.ok?'':await response.text()};
+    });
+    assert.deepEqual(standaloneSeeded,{ok:true,error:''},'the server must accept a standalone mesh scene without PBR data');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:20000});
+    const standaloneRockID=await page.evaluate(async()=>{
+      const saved=(await(await fetch('/api/project')).json()).scene;
+      return saved.objects.find(object=>object.assetId==='standalone_mesh').id;
+    });
+    await page.locator('.object-row[data-id="'+standaloneRockID+'"]').click();
+    assert.equal(await page.getByLabel('표면 거칠기').count(),0,'standalone scene mode does not expose unsaveable PBR controls');
+    assert.equal(await page.getByLabel('금속성').count(),0,'standalone scene mode does not expose unsaveable PBR controls');
+    await page.getByText('단일 장면 편집에서는 메시 재질 속성을 저장할 수 없습니다.',{exact:false}).waitFor({timeout:10000});
+    await page.getByLabel('위치 X').fill('3.25');
+    await page.getByLabel('위치 X').press('Tab');
+    await page.waitForFunction(async()=>{
+      const saved=(await(await fetch('/api/project')).json()).scene;
+      return saved?.objects?.find(object=>object.assetId==='standalone_mesh')?.x===3.25;
+    },null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:20000});
+    await page.locator('.object-row[data-id="'+standaloneRockID+'"]').click();
+    assert.equal(await page.getByLabel('위치 X').inputValue(),'3.25','standalone scene edits still save and reload');
+    assert.equal(await page.getByLabel('표면 거칠기').count(),0,'standalone reload still hides unsupported PBR controls');
+    assert.deepEqual(errors,[],'the browser editor raised no exceptions during PBR material authoring');
+    console.log('Browser PBR authoring passed: project-mode format 25 save/reload/HTML export and standalone scene save/reload guard.');
+  }finally{await browser.close();}
+}
+
+main().catch(error=>{console.error(error);process.exitCode=1;});

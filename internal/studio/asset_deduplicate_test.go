@@ -71,6 +71,13 @@ func TestProjectAssetDedupHashesContentAndPreservesSources(t *testing.T) {
 		t.Fatal("different material dependencies were treated as identical")
 	}
 
+	changedPBRMaterial := project.editable()
+	metalness := 0.4
+	changedPBRMaterial.Assets[1].Metalness = &metalness
+	if changed, _ := changedPBRMaterial.projectAssetDedupSummaries(); changed["mesh-keep"].SHA256 == changed["mesh-duplicate"].SHA256 {
+		t.Fatal("different roughness/metalness settings were treated as identical")
+	}
+
 	changedSource := project.editable()
 	changedSource.AssetSources["mesh-duplicate"] += "# different source\n"
 	if changed, _ := changedSource.projectAssetDedupSummaries(); changed["mesh-keep"].SHA256 == changed["mesh-duplicate"].SHA256 {

@@ -25,6 +25,8 @@ type assetDedupContent struct {
 	AudioWAV         string    `json:"audioWav,omitempty"`
 	BaseColorImageID string    `json:"baseColorImageId,omitempty"`
 	UVOrigin         string    `json:"uvOrigin,omitempty"`
+	Roughness        *float64  `json:"roughness,omitempty"`
+	Metalness        *float64  `json:"metalness,omitempty"`
 	OBJSource        string    `json:"objSource,omitempty"`
 }
 
@@ -47,6 +49,8 @@ func (p GameProject) assetDedupFingerprint(asset Asset) ([]byte, string, error) 
 		content.Texcoords = asset.Model.Texcoords
 		content.BaseColorImageID = asset.BaseColorImageID
 		content.UVOrigin = asset.UVOrigin
+		content.Roughness = asset.Roughness
+		content.Metalness = asset.Metalness
 		content.OBJSource = p.AssetSources[asset.ID]
 	}
 	canonical, err := json.Marshal(content)
