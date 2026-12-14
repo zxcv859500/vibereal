@@ -4,7 +4,9 @@
 
 CORE-02의 일반 엔티티는 `render`·`collider`·`trigger`·`controller` 내장 컴포넌트와 재사용 가능한 사용자 데이터 타입을 저장할 수 있다. 사용자 정의 타입은 기존 bounded `LogicTypeDescriptor`의 record를 사용한다. 이 데이터는 임의 코드나 새 엔진 권한을 추가하지 않는다. 별도 내장 `gameplay` 컴포넌트는 project format 17에서 닫힌 `collectible`·`hazard`·`exit` 역할만 지정하며 기존 게임 모드 경로에 연결한다.
 
-최신 개발본에는 Go 프로젝트 모델·검증·저장, JavaScript 런타임 검증, AI의 선언된 타입 값 편집, Mac/Windows 네이티브 작성 경로와 revision-bound host IPC가 연결되어 있다. 네이티브 정의 창과 엔티티 값 창은 JSON 입력 방식이다. Linux Go/Node 회귀는 통과했으며 AppKit/Win32 빌드와 GUI 인수는 Linux에서 확인하지 않았다. 상세 결과는 [CORE-02 통합 검증](verification/core02-user-component-project17-integration-linux-20261205/summary.json)에 기록한다.
+최신 개발본에는 Go 프로젝트 모델·검증·저장, JavaScript 런타임 검증, AI의 선언된 타입 값 편집, Mac/Windows 네이티브 작성 경로와 revision-bound host IPC가 연결되어 있다. 네이티브 정의 창은 단순 record 필드를 폼으로 작성하고, 엔티티 값과 중첩 descriptor에는 JSON 입력을 제공한다. Linux Go/Node 회귀는 통과했으며 AppKit/Win32 빌드와 GUI 인수는 Linux에서 확인하지 않았다. 상세 결과는 [CORE-02 통합 검증](verification/core02-user-component-project17-integration-linux-20261205/summary.json)에 기록한다.
+
+네이티브 타입 정의 창은 필드 ID·종류·초기값을 한 줄씩 추가·수정·삭제하는 폼을 제공한다. 폼은 boolean/number/string과 이 세 scalar를 값으로 갖는 배열·맵을 작성한다. 중첩 record와 더 복잡한 descriptor가 이미 있는 타입은 고급 JSON 편집 경로에서 보존·수정한다. 새 단순 타입은 첫 string 필드로 시작하며 이름·종류·JSON 초기값을 바꿀 수 있다. 필드의 기본값은 선언 초기값에도 사용된다. 저장 요청은 기존 `componentTypesSet` revision을 사용하며 호스트가 프로젝트 전체 선언과 모든 인스턴스를 원자적으로 다시 검증한다. 기존 값과 호환되지 않는 schema 변경은 거절되므로, 타입 변경 전에 사용처를 함께 맞춰야 한다.
 
 ## 저장 형식
 
@@ -26,7 +28,7 @@ CORE-02의 일반 엔티티는 `render`·`collider`·`trigger`·`controller` 내
 
 1. **모델·저장 계약 — 구현 및 Linux 검증:** 형식 17, envelope/core 버전 경계, strict definition/value 검증, 저장·복원·프리팹·콘텐츠 fingerprint 경로를 연결했다.
 2. **JS parity — 구현 및 Node 검증:** 작성 문맥과 인스턴스를 같은 선언으로 검사하고 형식 14–16을 거부한다.
-3. **AI·작성 경로 — 소스 구현:** AI는 선언된 값만 허용한다. Mac/Windows에 project-level JSON-array 정의 편집기와 entity-level JSON value editor를 연결했다. 운영체제별 실제 컴파일·GUI 조작 인수는 별도다.
+3. **AI·작성 경로 — Linux 검증 완료, OS 인수 대기:** AI는 선언된 값만 허용한다. Mac/Windows project-level 정의 편집기는 scalar record field를 필드 단위 폼으로 작성하고, 중첩 descriptor의 고급 JSON 경로를 유지한다. entity-level 값 편집은 JSON 입력이다. 운영체제별 실제 컴파일·GUI 조작 인수는 별도다.
 4. **호환성 — Linux 코드 경계 검증:** 이전 형식은 사용자 정의 키를 허용하지 않고 유지한다. 프로젝트 정의를 삭제할 때 dangling instance를 만들지 않는다. 내장 액터 8종 및 모드 3개의 암묵적 동작을 데이터 기반 모델로 완전히 일반화하는 일은 아직 남아 있다.
 
 ## 내장 actor·mode 일반화 계획

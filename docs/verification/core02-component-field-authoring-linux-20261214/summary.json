@@ -1,0 +1,70 @@
+{
+  "feature": "CORE-02 custom component field authoring",
+  "captured_at": "2026-12-14T02:46:21Z",
+  "state": "pre-PR quota-free Linux verification",
+  "repository": "zxcv859500/vibereal",
+  "branch": "core02-component-field-authoring-20261214",
+  "base_commit": "2f7938b5860b5f729512334f31861a34051fb3c0",
+  "environment": {
+    "os": "Linux x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "macos_sdk_available": false,
+    "llvm_mingw_available": false
+  },
+  "scope": {
+    "user_flow": "Define a project-level record type and its fields in the macOS or Windows desktop editor, then add the declared data component to a general entity.",
+    "field_form": "boolean, number, string, and arrays/maps with one of those scalar leaf kinds; each field has a JSON initial value.",
+    "advanced_schema": "Existing nested record and other composite descriptors remain editable through the advanced JSON path.",
+    "commit_contract": "Both editors keep the existing revision-bound componentTypesSet transaction. The Go host validates all project and prefab uses before committing; incompatible changes are rejected atomically.",
+    "entity_values": "Entity-level custom component values remain JSON-edited."
+  },
+  "commands": [
+    {
+      "command": "node --test tests/native-component-types-editor.test.cjs",
+      "result": "passed",
+      "checks": 3,
+      "log": "native-source-test.log",
+      "log_sha256": "5d8604377d09d878c08a49a50652542f78b640e02d3790e7c70e178b0ac7d76f"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestComponentType' -count=1",
+      "result": "passed",
+      "log": "go-component-types.log",
+      "log_sha256": "ca271b73d2e4732ab0db97531bd93784bb909a8d615836c7104e8921199c9403"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestComponentType' -count=1",
+      "result": "passed",
+      "log": "go-component-types-race.log",
+      "log_sha256": "6b554d258fe57b00f6ffe85f82c5de3c300d5fdb08e4e4e85d2a35cea6e08468"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_sha256": {
+    "native/desktop/macos/ComponentTypesEditor.m": "dddc58cddc5f6d38eecf5f26dd64f9fd7e6696b050a9e7f3304ddeeb7870ad16",
+    "native/desktop/windows/behavior_editor.cpp": "530f4cc87374c81ad2d1544e221cd2363f8dd45bf780c34f13dca1c9ba0c0bfc",
+    "tests/native-component-types-editor.test.cjs": "251a71d32f988af15fe746d34a8ef9352fbf78e6f5400c49c52395c29f813bf6",
+    "web/manual.html": "c4d09472025159ae9f1d872444cca879bdf12fac1686cbd354dfe51f58abbc56",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "964f1dbe9b62c22f9ec158a24a5706f3d1a1e343c1e94cf13a16f81b6f041553"
+  },
+  "platform_limits": [
+    "This Cloud Linux environment has no xcrun/macOS SDK, so AppKit compile and GUI acceptance were not run.",
+    "LLVM-MinGW is unavailable, so Win32 x64/ARM64 compile and GUI acceptance were not run.",
+    "GPU/device and live AI provider acceptance remain separate platform or credential-dependent work."
+  ],
+  "github_actions": "No Actions workflow was manually started or rerun. This summary contains local Linux evidence only, not a GitHub status check.",
+  "review": "Independent code and evidence review pending after PR creation."
+}
