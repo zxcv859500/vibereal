@@ -1,20 +1,28 @@
-2026-12-14 Cloud Linux targeted verification
-Source base: 1cba9cf798c67819d37586692fecdec81587a12f
-Branch: build02-authored-graphics-quality-20261214
+BUILD-02 producer-authored graphics quality — exact-source Cloud Linux verification
+Repository: zxcv859500/vibereal
+Base: 1cba9cf798c67819d37586692fecdec81587a12f
+Tested implementation commit: 2306a0eeebdc00594738e2de918cc679cc611151
+Tested tree: f651432d088a974391f3511ac4cffbdf78cfb2b3
+Environment: Linux x86_64; go1.26.11; Python 3.12.14; Node v24.22.3
 
-PASS  python3 -B tests/native_player_window_settings.py
+Independent review round R1 at PR head 260451232ec6cc41422e039afc4350ab066dd8e9:
+- Code review P1: the Windows D3D11 MSAA path resolved the scene but left no output target bound before the runtime UI draw. Review Conversation comment 7694331185.
+- Evidence review P2: the first summary timestamp predated the implementation commit, and the tested source/log were not hash-pinned. Review Conversation comment 7694341274.
+- Fix: 2306a0ee rebinds the D3D backbuffer after resolve and adds a source-order regression guard. Re-ran the targeted checks below at this exact commit; the refreshed evidence pins the tested tree and source/log hashes.
+
+PASS: python3 -B tests/native_player_window_settings.py
       PASS: per-game player window defaults, graphics quality, and corrupt-value fallback
-PASS  python3 -B tests/native_project_release_model.py
+PASS: python3 -B tests/native_project_release_model.py
       PASS 95 shared release draft checks
-PASS  python3 -B tests/native_player_window_settings_source.py
-      PASS: macOS and Windows player window and graphics-quality wiring
-PASS  python3 -B tests/windows_native_compile_fragments.py
+PASS: python3 -B tests/native_player_window_settings_source.py
+      PASS: macOS and Windows player window and graphics-quality wiring; D3D resolve rebind precedes runtime UI draw
+PASS: python3 -B tests/windows_native_compile_fragments.py
       PASS: Windows window geometry and component-type C++ fragments compile
-PASS  go test ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1
+PASS: go test ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1
       PASS: all three targeted Go packages
-PASS  go test -race ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1
+PASS: go test -race ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1
       PASS: all three targeted Go packages under -race
-PASS  go vet ./internal/gamerelease ./internal/gamebundle ./internal/studio
-PASS  git diff --check
+PASS: go vet ./internal/gamerelease ./internal/gamebundle ./internal/studio
+PASS: git diff --check origin/main...HEAD
 
-Not run: full package/repository test suite; actual native release export against contract-6 templates; AppKit, Metal, macOS OpenGL, Win32, Direct3D, Windows OpenGL, physical display or GPU acceptance. The checkout's templates are stale (manifest v2/projectVersion 12; source requires template contract v6), and the Linux environment lacks Xcode/Apple SDK and a Windows C++ cross-toolchain. No GitHub Actions run was started; these local results are not GitHub checks.
+Not run: full repository test suite; actual all-target Mac/Windows native release export; AppKit, Metal, macOS OpenGL, Win32, Direct3D, Windows OpenGL build or execution; physical display/GPU acceptance. The checked-in runtime manifest is version 2/projectVersion 12 while current source requires template contract version 6. The environment has no Xcode/Apple SDK, MinGW/Windows SDK, or clang++ cross-toolchain. No GitHub Actions run was started; these local results are not GitHub checks.
