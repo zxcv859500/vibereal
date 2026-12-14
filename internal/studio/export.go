@@ -11,7 +11,6 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"sort"
 	"strings"
 	"sync"
 
@@ -327,7 +326,6 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	var runtimeLevels map[string]htmlRuntimeLevel
 	used := make(map[string]bool)
 	for _, level := range p.Levels {
 		if err := ctx.Err(); err != nil {
@@ -335,37 +333,37 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		}
 		usedInLevel(used, level.Scene)
 	}
+	var runtimeLevelsFile *os.File
+	var runtimeLevelsFilePath string
+	defer func() {
+		if runtimeLevelsFile != nil {
+			_ = runtimeLevelsFile.Close()
+		}
+		if runtimeLevelsFilePath != "" {
+			_ = os.Remove(runtimeLevelsFilePath)
+		}
+	}()
 	if usesDynamicActors {
-		runtimeLevels = make(map[string]htmlRuntimeLevel, len(p.Levels))
-		for _, level := range p.Levels {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			runtime, compileErr := authoredProject.compileRuntimeLevelWithResolved(level.ID, prefabViews[level.ID], nil)
-			if compileErr != nil {
-				return fmt.Errorf("레벨 %s의 HTML actor 실행 데이터를 준비할 수 없습니다: %w", level.ID, compileErr)
-			}
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if len(runtime.Behavior) == 0 {
-				continue
-			}
-			assetIDs := make([]string, 0, len(runtime.Scene.Assets))
-			for _, asset := range runtime.Scene.Assets {
-				if err := ctx.Err(); err != nil {
-					return err
-				}
-				assetIDs = append(assetIDs, asset.ID)
-				used[asset.ID] = true
-			}
-			sort.Strings(assetIDs)
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			runtimeLevels[level.ID] = htmlRuntimeLevel{Behavior: runtime.Behavior, Prototypes: runtime.Prototypes, AssetIDs: assetIDs}
+		file, err := os.CreateTemp("", "vibereal-runtime-levels-*.json")
+		if err != nil {
+			return errors.New("임시 HTML 실행 데이터를 만들지 못했습니다.")
+		}
+		runtimeLevelsFile, runtimeLevelsFilePath = file, file.Name()
+		limited := htmlExportLimitWriter{dst: runtimeLevelsFile, remaining: maxHTMLExportBytes}
+		count, err := writeHTMLRuntimeLevelsJSONToContext(ctx, &limited, authoredProject, prefabViews, used)
+		if err != nil {
+			return err
+		}
+		if count == 0 {
+			_ = runtimeLevelsFile.Close()
+			_ = os.Remove(runtimeLevelsFilePath)
+			runtimeLevelsFile = nil
+			runtimeLevelsFilePath = ""
 		}
 	}
+	authoredCameraMode := authoredProject.DefaultCameraMode
+	authoredProject = GameProject{}
+	prefabViews = nil
 	authoringVersion := p.Version
 	runtimeVersion, err := htmlRuntimeProjectVersion(*p)
 	if err != nil {
@@ -406,7 +404,6 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		// in the simulation's core project payload.
 		p.UI = nil
 	}
-	authoredCameraMode := authoredProject.DefaultCameraMode
 	p.DefaultCameraMode = ""
 	core, err := p.marshalProjectCore()
 	if err != nil {
@@ -433,30 +430,25 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 	if actorReferencesEnabled {
 		fields["actorReferencesEnabled"] = htmlJSONLiteralWriter("true")
 	}
-	runtimeLevelsForJSON := runtimeLevels
-	if len(runtimeLevelsForJSON) > 0 {
-		fields["runtimeLevels"] = htmlJSONRuntimeLevelsWriter(&runtimeLevelsForJSON)
+	if runtimeLevelsFile != nil {
+		fields["runtimeLevels"] = htmlJSONRuntimeLevelsFileWriter(runtimeLevelsFile)
 	}
 	if authoredCameraMode != "" {
 		cameraMode := any(authoredCameraMode)
 		fields["defaultPlayerCameraMode"] = htmlJSONValueWriter(&cameraMode)
 	}
+	name, icon := p.Name, release.Icon
+	gameUIForJSON := gameUI
+	gameUI = nil
+	*p = GameProject{}
 	templateText, err := a.readPlayerHTMLTemplate(ctx)
 	if err != nil {
 		return err
 	}
-	name, icon := p.Name, release.Icon
-	gameUIForJSON := gameUI
-	gameUI = nil
-	runtimeLevels = nil
-	prefabViews = nil
-	authoredProject = GameProject{}
-	*p = GameProject{}
 	dataWriter := func(ctx context.Context, dst io.Writer) error {
 		defer func() {
 			core = nil
 			fields = nil
-			runtimeLevels = nil
 		}()
 		return writeHTMLProjectJSONToContext(ctx, dst, core, fields)
 	}

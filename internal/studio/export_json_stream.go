@@ -275,56 +275,17 @@ func htmlJSONValueWriter(value *any) htmlJSONFieldWriter {
 	}
 }
 
-func htmlJSONRuntimeLevelsWriter(levels *map[string]htmlRuntimeLevel) htmlJSONFieldWriter {
+func htmlJSONRuntimeLevelsFileWriter(source io.ReadSeeker) htmlJSONFieldWriter {
 	return func(ctx context.Context, dst io.Writer) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		var source map[string]htmlRuntimeLevel
-		if levels != nil {
-			source, *levels = *levels, nil
+		if source == nil {
+			return errors.New("HTML 실행 레벨 임시 파일을 찾을 수 없습니다.")
 		}
-		keys := make([]string, 0, len(source))
-		for key := range source {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		writer := htmlExportContextWriter{ctx: ctx, dst: dst}
-		if _, err := writer.WriteString("{"); err != nil {
+		if _, err := source.Seek(0, io.SeekStart); err != nil {
 			return err
 		}
-		for index, key := range keys {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if index > 0 {
-				if _, err := writer.WriteString(","); err != nil {
-					return err
-				}
-			}
-			encodedKey, err := json.Marshal(key)
-			if err != nil {
-				return err
-			}
-			if _, err := writer.Write(encodedKey); err != nil {
-				return err
-			}
-			if _, err := writer.WriteString(":"); err != nil {
-				return err
-			}
-			encoded, err := json.Marshal(source[key])
-			if err != nil {
-				return err
-			}
-			if _, err := writer.Write(encoded); err != nil {
-				return err
-			}
-			encoded = nil
-		}
-		if _, err := writer.WriteString("}"); err != nil {
-			return err
-		}
-		source = nil
-		return ctx.Err()
+		return writeHTMLExportFile(ctx, dst, source)
 	}
 }
