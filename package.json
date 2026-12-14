@@ -14,6 +14,7 @@
     "test:browser:authored-camera": "node tests/browser-authored-camera.cjs",
     "test:browser:quest-data": "node tests/browser-quest-data.cjs",
     "test:browser:audio-assets": "node tests/browser-audio-assets.cjs",
+    "test:browser:project-recovery": "node tests/browser-project-recovery.cjs",
     "test:browser:runtime-jobs": "node tests/browser-runtime-job-progress.cjs",
     "test:obj-progress:live": "node tests/obj-progress-live-smoke.cjs",
     "test:browser:dynamic-actors": "node tests/browser-dynamic-actors.cjs",

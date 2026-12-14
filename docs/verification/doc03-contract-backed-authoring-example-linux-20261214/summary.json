@@ -1,7 +1,7 @@
 {
   "feature": "DOC-03 contract-backed authoring example",
   "captured_at": "2026-12-14T04:40:35Z",
-  "state": "PR #279 is open at docs status-record commit 88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e. The R3 roadmap table mismatch is fixed there; R2 code is clean and R4 evidence re-review is pending.",
+  "state": "PR #279 merged at 2026-12-14T04:43:36Z. Final reviewed head 0f824f5e4116fd5d8e204744c9793d7ecd70f16d was squash-merged as ca23461b133f4111d671ccb74dee0775d22d3e51. Code R1/R2 and plan/evidence R4 were clean; R1-R3 evidence findings were fixed and re-reviewed.",
   "repository": "zxcv859500/vibereal",
   "branch": "doc03-contract-backed-authoring-example-20261214",
   "base_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
@@ -78,7 +78,7 @@
   },
   "review": {
     "code": "R1 and R2 found no actionable code issues. R2 verified the new guide-heading/link assertion and reran Node 41/41, targeted Studio Go, and race tests (https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687647663).",
-    "plan_evidence": "R3 evidence finding on the DOC-03 roadmap table was corrected in commit 88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e. The row now matches R2 code clean, R2 freshness correction, and R3 evidence status; exact-head query at 04:40:35Z shows open/mergeable and no workflow runs, statuses, formal reviews or inline threads. Request R4 evidence re-review (R3 https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687786685)."
+    "plan_evidence": "R4 evidence review found no actionable findings at final reviewed head 0f824f5e4116fd5d8e204744c9793d7ecd70f16d (https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687846618). The final readiness comment records the exact-head query: open/mergeable before merge, with no pull_request workflow runs, combined statuses, formal review submissions, or inline threads; six top-level comments include code R1/R2 and evidence R1-R4. PR #279 merged as ca23461b133f4111d671ccb74dee0775d22d3e51 at 2026-12-14T04:43:36Z. Local checks are not GitHub status checks; no Actions were manually started."
   },
   "platform_limits": [
     "macOS AppKit build and GUI acceptance remain open without a macOS SDK/xcrun environment.",
@@ -97,15 +97,17 @@
   "pull_request": {
     "number": 279,
     "url": "https://github.com/zxcv859500/vibereal/pull/279",
-    "state": "open",
+    "state": "merged",
     "base": "main",
     "base_sha": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
     "head": "doc03-contract-backed-authoring-example-20261214",
-    "head_sha": "88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e",
+    "head_sha": "0f824f5e4116fd5d8e204744c9793d7ecd70f16d",
     "mergeable": true,
-    "observed_at": "2026-12-14T04:40:35Z"
+    "observed_at": "2026-12-14T04:43:23Z",
+    "merged_at": "2026-12-14T04:43:36Z",
+    "merge_commit": "ca23461b133f4111d671ccb74dee0775d22d3e51"
   },
-  "historical_hash_note": "The DOC-02 summary source_sha256 values refer to the exact reviewed PR #278 snapshot. This DOC-03 feature updates some of the same documentation files; the immutable PR #278 merge commit is recorded in its closeout file.",
+  "historical_hash_note": "The DOC-02 summary source_sha256 values refer to the exact reviewed PR #278 snapshot. This DOC-03 feature updates some of the same documentation files; the immutable PR #278 merge commit is recorded in its closeout file. The DOC-03 source hashes refer to the exact final reviewed PR head; later merge-closeout edits to ROADMAP.ko.md and REMAINING-WORK.ko.md do not alter that reviewed snapshot.",
   "pull_request_observations": [
     {
       "observed_at": "2026-12-14T04:24:03Z",
@@ -178,6 +180,26 @@
       "conversation_comments": 5,
       "mergeable": true,
       "note": "R3 table correction commit is pushed. No Actions manually started; R4 evidence re-review pending."
+    },
+    {
+      "observed_at": "2026-12-14T04:43:23Z",
+      "state": "open",
+      "head": "0f824f5e4116fd5d8e204744c9793d7ecd70f16d",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 6,
+      "mergeable": true,
+      "note": "Final readiness query before merge. Code R1/R2 and evidence R4 clean; R1-R3 findings fixed. Recorded in https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687856153; no Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T04:43:36Z",
+      "state": "merged",
+      "head": "0f824f5e4116fd5d8e204744c9793d7ecd70f16d",
+      "merge_commit": "ca23461b133f4111d671ccb74dee0775d22d3e51",
+      "merged_at": "2026-12-14T04:43:36Z",
+      "note": "GitHub PR metadata confirms squash merge at the final reviewed head. Feature branch deletion was checked after merge."
     }
   ],
   "review_rounds": [
@@ -227,8 +249,44 @@
       ],
       "fix_commit": "88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e",
       "revalidation": "Roadmap DOC-03 table now agrees with summary/remaining-work. `git diff --cached --check` passed. Current exact head at 04:40:35Z is open/mergeable with zero runs/status/formal reviews/threads and five comments; R4 evidence re-review pending."
+    },
+    {
+      "round": "R4 evidence",
+      "reviewed_head": "0f824f5e4116fd5d8e204744c9793d7ecd70f16d",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687846618",
+      "evidence_findings": [],
+      "fix_commit": null,
+      "revalidation": "No actionable findings. Final readiness snapshot was posted at 04:43:23Z at the exact reviewed head, with no pull_request workflow runs, combined statuses, formal reviews, or inline review threads. PR #279 merged at 04:43:36Z as ca23461b133f4111d671ccb74dee0775d22d3e51."
     }
   ],
-  "latest_state_captured_at": "2026-12-14T04:40:35Z",
-  "status_snapshot_note": "PR metadata snapshots are timestamped records. A final exact-head query and merge-readiness comment will be posted to the PR Conversation after independent review; no Actions are manually started."
+  "latest_state_captured_at": "2026-12-14T04:43:36Z",
+  "status_snapshot_note": "The historical open-head observations above are timestamped. PR #279 merged at the final reviewed head; merge closeout and the pre-merge readiness comment are recorded separately. No Actions were manually started; local Linux results are not GitHub status checks.",
+  "merge_closeout": {
+    "pr": "https://github.com/zxcv859500/vibereal/pull/279",
+    "reviewed_head": "0f824f5e4116fd5d8e204744c9793d7ecd70f16d",
+    "merge_commit": "ca23461b133f4111d671ccb74dee0775d22d3e51",
+    "merged_at": "2026-12-14T04:43:36Z",
+    "code_reviews": [
+      "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687497225",
+      "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687647663"
+    ],
+    "evidence_reviews": [
+      "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687523075",
+      "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687684448",
+      "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687786685",
+      "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687846618"
+    ],
+    "readiness_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687856153",
+    "branch_deleted": true,
+    "github_workflow_runs": 0,
+    "combined_status_contexts": 0,
+    "formal_review_submissions": 0,
+    "inline_review_threads": 0,
+    "platform_limits": [
+      "macOS/Windows GUI build and acceptance",
+      "GPU/device physics acceptance",
+      "live provider credentials/service acceptance"
+    ],
+    "owner_action": "Repository maintainer supplies macOS Xcode/xcrun and Windows toolchain/device environments; authorized provider credentials/service are required for live provider acceptance."
+  }
 }
