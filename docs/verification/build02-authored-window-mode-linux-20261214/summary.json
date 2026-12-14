@@ -100,7 +100,7 @@
       "status": "passed"
     },
     {
-      "command": "git diff --check and git diff --cached --check",
+      "command": "git diff --check",
       "exit_code": 0,
       "status": "passed"
     }
