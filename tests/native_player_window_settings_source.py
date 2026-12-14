@@ -27,7 +27,10 @@ def main() -> None:
         ('@selector(applyWindowSettings:)', "macOS apply control"),
         ('if (item.action == @selector(showWindowSettings:)) return _windowSettingsKey.length > 0;', "macOS does not expose settings before a game identity loads"),
         ('@{@"preset":@(_windowPreset)}', "macOS per-game persistence"),
-        ("if(note.object==_windowSettingsWindow){_windowSettingsWindow=nil;_windowSizePopup=nil;return;}", "macOS settings window can reopen after closing"),
+        ('_windowSettingsDialogKey=[key copy];', "macOS updates the open dialog identity when the active game changes"),
+        ('[_windowSizePopup selectItemAtIndex:(NSInteger)_windowPreset];', "macOS refreshes the open selection for the new game"),
+        ('if(![_windowSettingsDialogKey isEqualToString:_windowSettingsKey])return;', "macOS prevents stale settings from being saved to a different game"),
+        ("if(note.object==_windowSettingsWindow){_windowSettingsWindow=nil;_windowSizePopup=nil;_windowSettingsDialogKey=nil;return;}", "macOS settings window can reopen after closing"),
     ):
         require(mac, snippet, label)
 
@@ -46,7 +49,7 @@ def main() -> None:
         ("case WindowSettings: showWindowSettings(); break;", "Windows settings action"),
         ("IsDialogMessageW(windowSettingsWindow,&msg)", "Windows settings keyboard navigation"),
         ("chrome::colorControl(reinterpret_cast<HDC>(wp),reinterpret_cast<HWND>(lp),message)", "Windows settings colors follow native player chrome"),
-        ("전체 화면 중 선택한 크기는 창 모드로 돌아올 때 적용됩니다.", "Windows settings explains fullscreen deferral"),
+        ("전체 화면을 종료하면 마지막으로 저장한 창 크기를 복원합니다.", "Windows settings explains fullscreen restoration"),
     ):
         require(windows, snippet, label)
 
@@ -61,7 +64,7 @@ def main() -> None:
     require(manual, 'href="../docs/PLAYER-WINDOW-SETTINGS.ko.md"', "manual link to the player window-size guide")
     for snippet, label in (
         ("플레이어가 처음 열릴 때 사용하던 크기", "guide describes the platform default"),
-        ("창 모드로 돌아올 때 적용", "guide describes fullscreen deferral"),
+        ("전체 화면을 종료하면 마지막으로 저장된 창 크기로 돌아온다", "guide describes fullscreen restoration"),
         ("모니터의 디스플레이 모드나 해상도를 바꾸지 않는다", "guide distinguishes display mode from window size"),
         ("실제 macOS·Windows 빌드와 GUI 인수는 별도로 확인해야 한다", "guide preserves native acceptance as open"),
     ):

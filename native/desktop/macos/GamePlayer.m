@@ -41,6 +41,7 @@
     NSDictionary *_lastAudioFrame;
     NSString *_audioSettingsKey;
     NSString *_windowSettingsKey;
+    NSString *_windowSettingsDialogKey;
     uint32_t _windowPreset;
     NSInteger _musicVolume, _effectsVolume;
     NSString *_audioVisitEpoch;
@@ -342,6 +343,10 @@
     NSNumber *value=[saved[@"preset"] isKindOfClass:NSNumber.class]?saved[@"preset"]:nil;
     _windowPreset=vrPlayerWindowNormalizedPreset(value.unsignedIntValue);
     [self applyWindowPreset:_windowPreset];
+    if(_windowSettingsWindow){
+        _windowSettingsDialogKey=[key copy];
+        [_windowSizePopup selectItemAtIndex:(NSInteger)_windowPreset];
+    }
 }
 - (void)applyWindowPreset:(uint32_t)preset {
     if(!_window)return;
@@ -363,6 +368,7 @@
 - (void)showWindowSettings:(id)sender {
     if(!_windowSettingsKey.length)return;
     if(_windowSettingsWindow){[_windowSettingsWindow makeKeyAndOrderFront:nil];return;}
+    _windowSettingsDialogKey=[_windowSettingsKey copy];
     NSWindow *window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,440,205) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
     window.title=@"게임 창 크기";window.releasedWhenClosed=NO;window.delegate=self;window.appearance=_window.appearance;window.backgroundColor=VRColor(0x171c22);_windowSettingsWindow=window;
     NSView *content=window.contentView;
@@ -377,6 +383,7 @@
     [window center];[window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];
 }
 - (void)applyWindowSettings:(id)sender {
+    if(![_windowSettingsDialogKey isEqualToString:_windowSettingsKey])return;
     _windowPreset=(uint32_t)MAX(0,MIN((NSInteger)VRPlayerWindowPresetCount-1,_windowSizePopup.indexOfSelectedItem));
     [self applyWindowPreset:_windowPreset];[self persistWindowPreset];
 }
@@ -746,7 +753,7 @@
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }
 - (void)windowWillClose:(NSNotification *)note {
-    if(note.object==_windowSettingsWindow){_windowSettingsWindow=nil;_windowSizePopup=nil;return;}
+    if(note.object==_windowSettingsWindow){_windowSettingsWindow=nil;_windowSizePopup=nil;_windowSettingsDialogKey=nil;return;}
     if (note.object == _window) [NSApp terminate:nil];
 }
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {

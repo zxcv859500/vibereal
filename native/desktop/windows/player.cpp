@@ -252,7 +252,7 @@ LRESULT CALLBACK windowSettingsProc(HWND hwnd,UINT message,WPARAM wp,LPARAM lp) 
     }
     case WM_CREATE: {
         const auto text=[&](const wchar_t *value,int x,int y,int width,int height){HWND control=CreateWindowExW(0,L"STATIC",value,WS_CHILD|WS_VISIBLE|SS_LEFT|SS_CENTERIMAGE,px(x),px(y),px(width),px(height),hwnd,nullptr,instance,nullptr);if(control){SendMessageW(control,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);chrome::styleText(control,chrome::Surface::Panel);}return control;};
-        text(L"창 크기는 이 게임의 현재 사용자 계정에 저장됩니다. 전체 화면 중 선택한 크기는 창 모드로 돌아올 때 적용됩니다.",20,18,380,42);
+        text(L"창 크기는 이 게임의 현재 사용자 계정에 저장됩니다. 전체 화면을 종료하면 마지막으로 저장한 창 크기를 복원합니다.",20,18,380,42);
         text(L"창 크기",22,82,74,28);
         windowSizeCombo=CreateWindowExW(0,WC_COMBOBOXW,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|CBS_DROPDOWNLIST,px(98),px(82),px(294),px(120),hwnd,reinterpret_cast<HMENU>(801),instance,nullptr);
         if(windowSizeCombo){SendMessageW(windowSizeCombo,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);chrome::styleText(windowSizeCombo,chrome::Surface::Field);}
