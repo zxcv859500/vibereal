@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "feature": "Avoid copying large top-level project JSON values during format preflight",
   "capturedAt": "2026-12-14T00:55:41Z",
-  "updatedAt": "2026-12-14T01:17:57Z",
+  "updatedAt": "2026-12-14T01:25:52Z",
   "repository": "zxcv859500/vibereal",
   "branch": "run02-project-json-header-spans-20261214",
   "baseCommit": "7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd",
-  "stage": "PR #275 R2 evidence parity finding fixed and locally reverified; R3 independent re-review pending",
+  "stage": "PR #275 merged after clean R3 reviews; Cloud Linux targeted normal/race and vet/diff checks pass; exact-head Actions run #343 was pending at merge.",
   "scope": {
     "userFlow": "Project import and HTML export parse the format header before decoding a project. The header now indexes top-level JSON value spans into the original request bytes instead of copying large objects or levels values into RawMessage fields.",
     "behavior": "Project version dispatch, legacy single-scene detection, complete project decoding, and validation remain in place. The full export RSS measurement did not show a reliable reduction, so this change makes no claim that it lowers full-request peak RSS or changes the admission budget.",
@@ -138,6 +138,24 @@
       "finding": "P3: a later case-insensitive version:null alias must preserve the earlier integer as in the old struct decoder; existing duplicate parity test omitted this edge.",
       "resolution": "parseProjectHeader now decodes matching version spans in source order into the accumulated integer; a version:null duplicate fixture compares against the old decoder. Targeted normal/race, vet and diff checks pass on the updated local tree; R3 independent review is pending.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684400766"
+    },
+    {
+      "round": "code R3",
+      "head": "ba8dddf100b1c6f5a954b7e57d83cd7f8a8aba9b",
+      "finding": "No actionable code findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684442116"
+    },
+    {
+      "round": "evidence R3",
+      "head": "ba8dddf100b1c6f5a954b7e57d83cd7f8a8aba9b",
+      "finding": "No actionable evidence or plan findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684443449"
+    },
+    {
+      "round": "evidence R3 count correction",
+      "head": "ba8dddf100b1c6f5a954b7e57d83cd7f8a8aba9b",
+      "finding": "The R3 Conversation comment said 20 log hashes; the merged summary lists 18. All 18 listed log hashes match.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684534772"
     }
   ],
   "environment": {
@@ -173,5 +191,92 @@
     "logs/r3-targeted-race.log": "6bd63c03a01e8c314ab59fa38cb70957d0bf58158e4e61d03af5fd6b9868f815",
     "logs/r3-go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/r3-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "mergeCloseout": {
+    "pr": 275,
+    "state": "closed",
+    "merged": true,
+    "reviewedHead": "ba8dddf100b1c6f5a954b7e57d83cd7f8a8aba9b",
+    "mergeMethod": "squash",
+    "mergeCommit": "b2c0a4de58dceb6f8b0d346c61d0fb11672475d7",
+    "mergedAt": "2026-12-14T01:20:29Z",
+    "workflow": {
+      "runNumber": 343,
+      "runId": 49190814891,
+      "statusAtMerge": "pending",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "manuallyStartedOrRetried": false
+    },
+    "branches": {
+      "localDeleted": true,
+      "remoteDeleted": true
+    },
+    "reviews": [
+      {
+        "round": "code R3",
+        "head": "ba8dddf100b1c6f5a954b7e57d83cd7f8a8aba9b",
+        "finding": "No actionable code findings.",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684442116"
+      },
+      {
+        "round": "evidence R3",
+        "head": "ba8dddf100b1c6f5a954b7e57d83cd7f8a8aba9b",
+        "finding": "No actionable evidence or plan findings.",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684443449"
+      }
+    ],
+    "commentRounds": [
+      {
+        "round": "code R1",
+        "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684209312"
+      },
+      {
+        "round": "evidence R1",
+        "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684180757"
+      },
+      {
+        "round": "code R2",
+        "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684399545"
+      },
+      {
+        "round": "evidence R2",
+        "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684400766"
+      },
+      {
+        "round": "code R3",
+        "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684442116"
+      },
+      {
+        "round": "evidence R3",
+        "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684443449"
+      },
+      {
+        "round": "evidence R3 count correction",
+        "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684534772"
+      }
+    ],
+    "verification": {
+      "targetedNormal": "PASS",
+      "targetedRace": "PASS",
+      "goVetStudio": "PASS",
+      "gitDiffCheck": "PASS",
+      "headerFixtureBytes": 10363363,
+      "headerBenchmark": "legacy 10,371,472 B/op, 70.7 ms; spans 3,032 B/op, 12.3 ms; header-only measurement",
+      "concurrentExportRSSSamplesBytes": [
+        236064768,
+        230166528,
+        236351488
+      ],
+      "twoExportReservationBytes": 331627616,
+      "rssClaim": "Samples passed the existing reservation; no full-export before/after RSS reduction is claimed.",
+      "broaderRegression": "TestProjectFunctionsProviderThemeOnlyPreservesLibrary failed in OpenAI and Ollama fixtures; reproduced on unchanged base 7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd."
+    },
+    "notVerified": [
+      "Full repository regression (apart from the targeted checks listed)",
+      "macOS and Windows GUI/GPU/device acceptance",
+      "package/signing acceptance",
+      "live provider credentials/service acceptance"
+    ]
   }
 }

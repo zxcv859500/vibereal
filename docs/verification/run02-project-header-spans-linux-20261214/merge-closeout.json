@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "repository": "zxcv859500/vibereal",
+  "prNumber": 275,
+  "prUrl": "https://github.com/zxcv859500/vibereal/pull/275",
+  "branch": "run02-project-json-header-spans-20261214",
+  "baseCommit": "7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd",
+  "reviewedHead": "ba8dddf100b1c6f5a954b7e57d83cd7f8a8aba9b",
+  "state": "closed",
+  "merged": true,
+  "mergeMethod": "squash",
+  "mergeCommit": "b2c0a4de58dceb6f8b0d346c61d0fb11672475d7",
+  "mergedAt": "2026-12-14T01:20:29Z",
+  "reviewRounds": [
+    {
+      "round": "code R1",
+      "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684209312"
+    },
+    {
+      "round": "evidence R1",
+      "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684180757"
+    },
+    {
+      "round": "code R2",
+      "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684399545"
+    },
+    {
+      "round": "evidence R2",
+      "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684400766"
+    },
+    {
+      "round": "code R3",
+      "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684442116"
+    },
+    {
+      "round": "evidence R3",
+      "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684443449"
+    },
+    {
+      "round": "evidence R3 count correction",
+      "url": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684534772"
+    }
+  ],
+  "workflow": {
+    "runNumber": 343,
+    "runId": 49190814891,
+    "statusAtMerge": "pending",
+    "conclusion": null,
+    "combinedStatusContexts": 0,
+    "manuallyStartedOrRetried": false
+  },
+  "branchCleanup": {
+    "localDeleted": true,
+    "remoteDeleted": true
+  },
+  "verification": {
+    "targetedNormal": "PASS",
+    "targetedRace": "PASS",
+    "goVetStudio": "PASS",
+    "gitDiffCheck": "PASS",
+    "headerFixtureBytes": 10363363,
+    "headerBenchmark": "legacy 10,371,472 B/op, 70.7 ms; spans 3,032 B/op, 12.3 ms; header-only measurement",
+    "concurrentExportRSSSamplesBytes": [
+      236064768,
+      230166528,
+      236351488
+    ],
+    "twoExportReservationBytes": 331627616,
+    "rssClaim": "Samples passed the existing reservation; no full-export before/after RSS reduction is claimed.",
+    "broaderRegression": "TestProjectFunctionsProviderThemeOnlyPreservesLibrary failed in OpenAI and Ollama fixtures; reproduced on unchanged base 7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd."
+  },
+  "notVerified": [
+    "Full repository regression (apart from the targeted checks listed)",
+    "macOS and Windows GUI/GPU/device acceptance",
+    "package/signing acceptance",
+    "live provider credentials/service acceptance"
+  ],
+  "evidence": "summary.json",
+  "updatedAt": "2026-12-14T01:25:52Z"
+}
