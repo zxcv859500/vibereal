@@ -10,6 +10,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 installer = importlib.import_module("windows_installer")
+verify_release = importlib.import_module("verify_release")
 
 
 class WindowsInstallerPackage(unittest.TestCase):
@@ -49,6 +50,31 @@ class WindowsInstallerPackage(unittest.TestCase):
         self.assertNotIn("Remove-Item -LiteralPath $env:APPDATA", source)
         self.assertNotIn("Remove-Item -LiteralPath $env:LOCALAPPDATA", source)
         self.assertNotIn("Remove-Item -Recurse -Force $env:", source)
+
+    def test_release_verifier_accepts_only_archives_matching_current_executables_and_scripts(self):
+        with tempfile.TemporaryDirectory(prefix="vibereal-release-installer-") as temporary:
+            root = Path(temporary)
+            release = root / "release"
+            release.mkdir()
+            for source, _ in installer.INSTALLER_FILES:
+                target = root / "packaging/windows" / source.name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.read_bytes())
+            for label in ("x64", "ARM64"):
+                executable = release / f"Vibereal-Studio-Windows-{label}.exe"
+                executable.write_bytes(f"{label} editor fixture".encode())
+                installer.package(executable, release / f"Vibereal-Studio-Windows-{label}-Installer.zip")
+            verify_release.verify_windows_installers(root, release)
+
+            archive_path = release / "Vibereal-Studio-Windows-x64-Installer.zip"
+            with zipfile.ZipFile(archive_path) as archive:
+                contents = {name: archive.read(name) for name in archive.namelist()}
+            contents["Install-ViberealStudio.ps1"] = b"modified installer"
+            with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                for name, value in contents.items():
+                    archive.writestr(name, value)
+            with self.assertRaisesRegex(ValueError, "differs from its source"):
+                verify_release.verify_windows_installers(root, release)
 
 
 if __name__ == "__main__":

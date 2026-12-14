@@ -70,6 +70,16 @@ func (a *studio) launchNative(ctx context.Context, smoke bool, openProject strin
 	if err = cmd.Start(); err != nil {
 		return err
 	}
+	previousOpenPath := a.initialOpenPath
+	a.initialOpenPath = ""
+	if openProject != "" {
+		if absolute, absErr := filepath.Abs(openProject); absErr == nil {
+			a.initialOpenPath = filepath.Clean(absolute)
+		} else {
+			a.initialOpenPath = filepath.Clean(openProject)
+		}
+	}
+	defer func() { a.initialOpenPath = previousOpenPath }()
 	controllerErr := a.desktop(ctx, fromUI, toUI)
 	toUI.Close()
 	done := make(chan error, 1)

@@ -1,5 +1,7 @@
-...
+..PASS Vibereal-Studio-Windows-x64-Installer.zip contains the current executable and installer scripts
+PASS Vibereal-Studio-Windows-ARM64-Installer.zip contains the current executable and installer scripts
+..
 ----------------------------------------------------------------------
-Ran 3 tests in 0.003s
+Ran 4 tests in 0.008s
 
 OK

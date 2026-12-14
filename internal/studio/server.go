@@ -32,6 +32,8 @@ type studio struct {
 	settings         *preferences
 	ai               *remoteAI
 	files            fs.FS
+	openRequests     chan string
+	initialOpenPath  string
 	projectMu        sync.Mutex
 	playtestMu       sync.Mutex
 	graphicsMu       sync.Mutex

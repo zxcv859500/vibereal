@@ -1,0 +1,11 @@
+.............Template consumer contract: {"version": 7, "projectVersion": 13, "sceneVersion": 13, "meshVersion": 2, "desktopVersion": 1, "engineVersion": 13, "compiledBehaviorVersion": 3, "runtimeUIVersion": 1, "gameRuntimeProtocolVersion": 2, "gameReleaseVersion": 1, "savegameRuntimeVersion": 1, "windowsProjectCompressionVersion": 1}
+.Template consumer contract: {"version": 7, "projectVersion": 13, "sceneVersion": 13, "meshVersion": 2, "desktopVersion": 1, "engineVersion": 13, "compiledBehaviorVersion": 3, "runtimeUIVersion": 1, "gameRuntimeProtocolVersion": 2, "gameReleaseVersion": 1, "savegameRuntimeVersion": 1, "windowsProjectCompressionVersion": 1}
+..
+----------------------------------------------------------------------
+Ran 16 tests in 6.494s
+
+OK
+51e8165f4698406da07c9d2835275e332f6373c8f43b938e1196eab4caa414d1  macos-universal.zip
+33f07961105338784d3a9209ffbe38899c957b57bffcb8dfab651efbd6d6cf58  windows-amd64.exe.gz
+7d43b9092489281841a82a5f531ff21dcb769a4a6c514cced2618bccebd49e20  windows-arm64.exe.gz
+146716457cdad8da4eca0db6eccd369d195a75f47590739a8e202c060d963707  capabilities.json

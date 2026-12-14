@@ -16,6 +16,6 @@ test_unknown_go_embed_additions_cannot_hide_behind_allowlist (__main__.Packaging
 test_verifier_failure_cannot_publish_ready (__main__.PackagingWorkflow.test_verifier_failure_cannot_publish_ready) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 0.291s
+Ran 16 tests in 0.322s
 
 OK
