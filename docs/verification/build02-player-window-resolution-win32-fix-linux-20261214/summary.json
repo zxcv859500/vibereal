@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-14T06:50:50Z",
+  "verified_at": "2026-12-14T06:56:37Z",
   "feature": "BUILD-02 Windows native package compile follow-up",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-player-window-resolution-win32-fix-20261214",
@@ -117,6 +117,12 @@
       "exit_code": 0,
       "status": "passed",
       "checked_head": "e369807d9870a57691d09977122a29eccb63aa89"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "status": "passed",
+      "checked_worktree_at": "2026-12-14T06:56:37Z"
     }
   ],
   "source_sha256": {
@@ -127,11 +133,27 @@
   },
   "logs": {
     "path": "docs/verification/build02-player-window-resolution-win32-fix-linux-20261214/commands.log",
-    "sha256": "775bf1aacc70ed1b0c71aabbbaff3815ee6764842d2caff95d71404bdf5549b0"
+    "sha256": "035a3a0b0f8fe2cf84060125a633c1d8cd0a82564c151df1993d15a7b545cca0"
   },
   "limitations": [
     "The portable C++ test compiles the exact player geometry statements with LONG-compatible types and the exact JSON initializer from behavior_editor.cpp, but does not replace a full x86_64/ARM64 Win32 build.",
     "A complete Mac package, Win32 GUI/runtime, display-boundary behavior, and per-user registry acceptance remain unverified in this Cloud Linux environment.",
     "No workflow was manually started or rerun; recorded local checks are not GitHub status checks."
-  ]
+  ],
+  "pull_request": {
+    "number": 282,
+    "url": "https://github.com/zxcv859500/vibereal/pull/282",
+    "created_at": "2026-12-14T06:51:27Z",
+    "base_sha": "6f54f71c7e6577ce93cef7462ec65b88d341f087",
+    "initial_head_sha": "9b6855dd3b19bde1708e90cae2cad3d7cb5c27ba",
+    "initial_state": "open",
+    "workflow_runs_for_initial_head": [],
+    "combined_statuses_for_initial_head": [],
+    "reviews_and_inline_threads_at_initial_snapshot": 0,
+    "review_status": "independent code and evidence review requested after the documented head update"
+  },
+  "document_sha256": {
+    "docs/REMAINING-WORK.ko.md": "d11a768066a1d159ff6d8c1e1c52d323181bb2970ffe104af2a7392f86cb9590",
+    "docs/ROADMAP.ko.md": "5e5da36fb3888c859e9eeafd66ea8f01e71411d6645233d05ab2da117805d792"
+  }
 }
