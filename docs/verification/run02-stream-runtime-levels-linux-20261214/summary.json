@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "feature": "Compile and stage dynamic-actor runtime levels one level at a time during complete HTML export",
+  "capturedAt": "2026-12-14T01:51:45Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "run02-stream-runtime-levels-20261214",
+  "baseCommit": "d51bb987f04b7ba0a5f06bbaf8bed65a152a5c06",
+  "stage": "Feature implementation and quota-free Cloud Linux verification complete before PR creation; independent reviews and merge remain.",
+  "scope": {
+    "userFlow": "When exporting a Browser Studio project with dynamic actor actions, compile each authored level into its runtime behavior/prototype catalog and stage the final runtimeLevels JSON on disk, then stream it into the generated HTML.",
+    "behavior": "Preserves sorted level IDs, omitted levels with no behavior, runtime-reached prefab asset inclusion, and the JSON representation of the prior in-memory catalog. It retains at most one compiled level catalog and its encoded JSON at a time instead of holding all levels together.",
+    "temporaryFiles": {
+      "runtimeCatalog": "Created with os.CreateTemp, capped at maxHTMLExportBytes (256 MiB), sought back to the start for final HTML writing, and closed/removed on success, cancellation, compilation/staging error, or final HTML output-limit error.",
+      "diskUseLimit": "The runtime catalog and complete HTML can coexist while the template is written. Each is individually limited to 256 MiB; two concurrent exports could therefore stage up to about 1 GiB of temporary files before catalog cleanup. Temporary storage capacity is an operational requirement.",
+      "failureBehavior": "Catalog temp-file creation errors return the existing generic export failure; size overflow uses errHTMLExportTooLarge and is mapped to HTTP 413. Tests confirm cleanup on output-limit failure."
+    },
+    "fixture": {
+      "levels": 256,
+      "objectsPerLevel": 256,
+      "dynamicSpawnRulePerLevel": true,
+      "projectJSONBytes": 10441866
+    }
+  },
+  "measurement": {
+    "dynamicConcurrentFullHTTPExportRSS": {
+      "command": "VIBEREAL_RUN02_DYNAMIC_MEASURE=1 go test ./internal/studio -run ^TestRUN02MeasureConcurrentDynamicHTMLExportWorkingSet$ -v -count=3",
+      "samples": {
+        "beforeStreamRSSDeltaBytes": [
+          385306624
+        ],
+        "afterStreamRSSDeltaBytes": [
+          286314496,
+          294277120,
+          296235008
+        ],
+        "twoExportReservationBytes": 334139712,
+        "afterSamplesPassExistingReservationAssertion": true,
+        "afterMeanRSSDeltaBytes": 292275541,
+        "meanReductionComparedWithSingleBeforeSamplePercent": 24.14,
+        "headroomRangeBytes": [
+          37904704,
+          47825216
+        ]
+      },
+      "scope": "Process VmRSS sampled from /proc/self/status every 1 ms while two complete /api/export requests run concurrently, including JSON parsing, runtime compilation, final HTML generation, and streamed response. Before is one observed sample on the prior in-memory runtime-level implementation; after is three observed samples on this branch. This is indicative sampling, not a statistical benchmark or a hard RSS ceiling.",
+      "beforeLog": "logs/full-export-dynamic-rss-before.log",
+      "afterLogs": [
+        "logs/full-export-dynamic-rss-after-3.log"
+      ]
+    },
+    "staticConcurrentFullHTTPExportRSS": {
+      "command": "VIBEREAL_RUN02_MEASURE=1 go test ./internal/studio -run ^TestRUN02MeasureConcurrentHTMLExportWorkingSet$ -v -count=3",
+      "rssDeltaBytes": [
+        244506624,
+        242675712,
+        249454592
+      ],
+      "twoExportReservationBytes": 331627616,
+      "scope": "Three post-change samples on the existing maximum-structure fixture without dynamic actor actions. They show this fixture remains under its reservation, not a before/after reduction.",
+      "log": "logs/full-export-static-rss-after-3.log"
+    }
+  },
+  "verification": {
+    "targetedNormal": {
+      "command": "go test ./internal/studio -run \"^(TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave|TestExportRouteRejectsOversizedDynamicActorHTMLAndRemovesStagingFile|TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource|TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource|TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile|TestExportRouteRejectsOversizedHTMLWithoutStartingDownload|TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree|TestHTMLJSONRuntimeLevelsFileWriterMatchesJSONMarshal|TestWriteHTMLRuntimeLevelsJSONMatchesCompiledCatalogAndCollectsAssets)$\" -count=1",
+      "result": "PASS",
+      "log": "logs/targeted-normal-final.log"
+    },
+    "targetedRace": {
+      "command": "go test -race ./internal/studio -run \"^(TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave|TestExportRouteRejectsOversizedDynamicActorHTMLAndRemovesStagingFile|TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource|TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource|TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile|TestExportRouteRejectsOversizedHTMLWithoutStartingDownload|TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree|TestHTMLJSONRuntimeLevelsFileWriterMatchesJSONMarshal|TestWriteHTMLRuntimeLevelsJSONMatchesCompiledCatalogAndCollectsAssets)$\" -count=1",
+      "result": "PASS",
+      "log": "logs/targeted-race-final.log"
+    },
+    "vet": {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet-final.log"
+    },
+    "format": {
+      "command": "gofmt -d <all changed Go files>",
+      "result": "PASS",
+      "log": null
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    "broaderRegression": {
+      "command": "go test ./internal/studio -run \"^(TestProject.*|TestGameReleaseHTML.*|TestHTMLGame.*|TestExport.*|TestGameSaveProjectLegacyAndEnvelopeRoundTrips|TestProjectBundleKeepsLegacyJSONReadable)$\" -count=1",
+      "result": "FAIL, limited to the known provider fixture failures TestProjectFunctionsProviderThemeOnlyPreservesLibrary/openai and /ollama; reproduced on base commit 7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd for PR #275.",
+      "log": "logs/extended-normal.log",
+      "limitation": "This broader subset is not reported as passing; the prior base reproduction is recorded in docs/verification/run02-project-header-spans-linux-20261214/summary.json."
+    }
+  },
+  "sourceSha256": {
+    "internal/studio/export.go": "1ad787c19a90e914d45a54ab8e3eb522964ef281d60574ec8944a7e91147373c",
+    "internal/studio/export_dynamic_actors_test.go": "e8527bcb7c1f726b03c2bff85bb32416f1d9a203dd54fd341349e217fc782bf5",
+    "internal/studio/export_json_stream.go": "02e56026552e57b3b889e680dc5c42831a915f80686d06c75c506c194916677c",
+    "internal/studio/export_json_stream_test.go": "a889b91387c72a03e392b27109e822f2b439d4ce59831f29fe90f2a1d65752be",
+    "internal/studio/export_memory_linux_test.go": "47c5ee578db206f14467c82e4d9ed3f1eec5a861e7c10485bf0f6a21dfb13e51",
+    "internal/studio/export_runtime_levels.go": "f88026154c4cbe3c7a2f690d4ab4a531443a8cce471501664733f5ee5e46061d",
+    "internal/studio/export_runtime_levels_test.go": "37d14e93d5d8c21ada4e0c4de7ab274846be3bcc261c9334160c86ee993aad34"
+  },
+  "logSha256": {
+    "logs/extended-normal.log": "8e94123fe32542b9451fd6e88255bae154bf5ff43e1d075f139019af5d55fe07",
+    "logs/full-export-dynamic-rss-after-3.log": "6ff4befb1a2eb545e93d390b571dc31bb9ed02d553620bc8380670b66aad0b43",
+    "logs/full-export-dynamic-rss-after.log": "fd6b7c078f577716461b59286c708c3dd2fb59951728c9421bbf4e120cde1169",
+    "logs/full-export-dynamic-rss-before.log": "12ed97173390d321e62dc514eeb9f9ea1f3a3b405b6e7b4660b195985f337561",
+    "logs/full-export-static-rss-after-3.log": "680afaec784e71d818d936e3cadb36139c6f3f05733da0623d880af4d03e98db",
+    "logs/go-vet-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/targeted-normal-final.log": "0c248ac19c36fabbd64261d3ef1a362bab0877346a9e13579e02b58b249e6355",
+    "logs/targeted-normal.log": "78577d34d78da4e5d1cda5723e604f33e37e3c58b74758ec22316da5d0a92030",
+    "logs/targeted-race-final.log": "77332f9bc590c3e596046a0adf6f03ba7b817862e0149859c95e196c5a6e4ec7",
+    "logs/targeted-race.log": "8bb9ff2b27f746a83aa7235254d2b17d59ab49b6b367ff39f366184b06903d70"
+  },
+  "externalAcceptance": {
+    "githubActions": "No workflow was manually triggered. Pull request workflow status will be queried after opening the PR; local results are not GitHub checks.",
+    "notVerified": [
+      "macOS",
+      "Windows",
+      "native desktop GUI",
+      "GPU/device",
+      "package/signing",
+      "provider credentials or service acceptance"
+    ]
+  }
+}

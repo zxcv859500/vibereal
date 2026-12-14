@@ -85,6 +85,53 @@ func TestRUN02MeasureConcurrentHTMLExportWorkingSet(t *testing.T) {
 	raw := run02LargeProjectJSON(t)
 	body := string(raw)
 	raw = nil
+	run02MeasureConcurrentHTMLExportWorkingSet(t, "maximum-structure", body)
+}
+
+func run02LargeDynamicActorProjectJSON(t *testing.T) []byte {
+	t.Helper()
+	raw := run02LargeProjectJSON(t)
+	project, err := parseProject(raw)
+	if err != nil {
+		t.Fatal("parse maximum project fixture:", err)
+	}
+	dynamic := dynamicActorsHTMLProject(t)
+	project.Prefabs = dynamic.Prefabs
+	project.Identity = dynamic.Identity
+	project.UI = nil
+	for i := range project.Levels {
+		project.Levels[i].Scene.Logic = &GameplayLogic{
+			Version:   8,
+			Variables: []LogicVariable{{ID: "last", Name: "마지막 액터", Scope: "level", Type: "actor", Initial: json.RawMessage(`null`)}},
+			Signals:   []LogicSignal{},
+			Functions: []LogicFunction{},
+			Rules:     []LogicRule{authoringRule("spawn", LogicAction{Type: "spawn", PrefabID: "enemy", Bindings: authoringBindings(), Result: "level:last"})},
+		}
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("maximum dynamic actor project fixture did not validate:", err)
+	}
+	raw, err = project.portable()
+	if err != nil {
+		t.Fatal("serialize maximum dynamic actor project:", err)
+	}
+	if len(raw) > maxGameFileBytes {
+		t.Fatalf("maximum dynamic actor project fixture exceeds limit: %d", len(raw))
+	}
+	return raw
+}
+
+func TestRUN02MeasureConcurrentDynamicHTMLExportWorkingSet(t *testing.T) {
+	if os.Getenv("VIBEREAL_RUN02_DYNAMIC_MEASURE") != "1" {
+		t.Skip("set VIBEREAL_RUN02_DYNAMIC_MEASURE=1 to measure concurrent dynamic actor HTML export RSS")
+	}
+	raw := run02LargeDynamicActorProjectJSON(t)
+	body := string(raw)
+	raw = nil
+	run02MeasureConcurrentHTMLExportWorkingSet(t, "maximum-structure-dynamic-actors", body)
+}
+
+func run02MeasureConcurrentHTMLExportWorkingSet(t *testing.T, fixture string, body string) {
 	runtime.GC()
 	debug.FreeOSMemory()
 	baseline := run02RSSBytes()
@@ -146,7 +193,7 @@ measuring:
 	var after runtime.MemStats
 	runtime.ReadMemStats(&after)
 	reserved := 2 * htmlExportMemoryReservationBytes(int64(len(body)))
-	t.Logf("rss baseline=%d peak=%d delta=%d bytes_per_project=%d reservation=%d heap_objects_baseline=%d heap_objects_peak=%d heap_objects_delta=%d heap_alloc_after=%d total_alloc=%d fixture_bytes=%d", baseline, peak, peak-baseline, (peak-baseline)/2, reserved, heapBaseline, heapPeak, heapPeak-heapBaseline, after.HeapAlloc, after.TotalAlloc, len(body))
+	t.Logf("fixture=%s rss baseline=%d peak=%d delta=%d bytes_per_project=%d reservation=%d heap_objects_baseline=%d heap_objects_peak=%d heap_objects_delta=%d heap_alloc_after=%d total_alloc=%d fixture_bytes=%d", fixture, baseline, peak, peak-baseline, (peak-baseline)/2, reserved, heapBaseline, heapPeak, heapPeak-heapBaseline, after.HeapAlloc, after.TotalAlloc, len(body))
 	if baseline == 0 || peak < baseline {
 		t.Fatal("could not sample Linux process RSS")
 	}

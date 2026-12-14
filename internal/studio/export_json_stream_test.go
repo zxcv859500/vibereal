@@ -55,7 +55,7 @@ func TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload(t *testing.T) {
 	}
 }
 
-func TestHTMLJSONRuntimeLevelsWriterMatchesJSONMarshalAndReleasesMap(t *testing.T) {
+func TestHTMLJSONRuntimeLevelsFileWriterMatchesJSONMarshal(t *testing.T) {
 	levels := map[string]htmlRuntimeLevel{
 		"level-z": {Behavior: json.RawMessage(`{"rules":[{"enabled":true}]}`), Prototypes: []runtimePrototype{{ID: "z", Object: Object{ID: "z", Type: "box", Name: "Crate", Scale: 1}}}, AssetIDs: []string{"asset-z"}},
 		"level-a": {Behavior: json.RawMessage(`null`), Prototypes: []runtimePrototype{}, AssetIDs: []string{}},
@@ -64,16 +64,17 @@ func TestHTMLJSONRuntimeLevelsWriterMatchesJSONMarshalAndReleasesMap(t *testing.
 	if err != nil {
 		t.Fatal("marshal runtime levels:", err)
 	}
-	writer := htmlJSONRuntimeLevelsWriter(&levels)
+	source := bytes.NewReader(want)
+	if _, err := source.Read(make([]byte, 1)); err != nil {
+		t.Fatal("advance source reader:", err)
+	}
+	writer := htmlJSONRuntimeLevelsFileWriter(source)
 	var output bytes.Buffer
 	if err := writer(context.Background(), &output); err != nil {
-		t.Fatal("stream runtime levels:", err)
+		t.Fatal("copy staged runtime levels:", err)
 	}
 	if !bytes.Equal(output.Bytes(), want) {
-		t.Fatalf("streamed runtime levels = %s, want %s", output.Bytes(), want)
-	}
-	if levels != nil {
-		t.Fatal("runtime-level writer retained its source map")
+		t.Fatalf("staged runtime levels = %s, want %s", output.Bytes(), want)
 	}
 }
 

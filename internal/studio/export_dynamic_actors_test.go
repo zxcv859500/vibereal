@@ -2,6 +2,8 @@ package studioapp
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -55,6 +57,7 @@ func dynamicActorsHTMLProject(t *testing.T) GameProject {
 }
 
 func TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave(t *testing.T) {
+	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
 	p := dynamicActorsHTMLProject(t)
 	a := &studio{files: os.DirFS("../../web")}
 	page, err := a.exportGame(p)
@@ -64,6 +67,29 @@ func TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave(t *testing.T
 	payload := htmlReleasePayload(t, page)
 	if !strings.Contains(string(payload), `"runtimeLevels"`) || !strings.Contains(string(payload), `"uiActions"`) || !strings.Contains(page, `VibeHTMLProgress.create(scene.identity)`) {
 		t.Fatal("dynamic actor HTML must include compiled actor programs, Game UI actions, and browser save support")
+	}
+	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
+		t.Fatalf("dynamic actor export left temporary runtime data: %v, err=%v", entries, err)
+	}
+}
+
+func TestExportRouteRejectsOversizedDynamicActorHTMLAndRemovesStagingFile(t *testing.T) {
+	temporaryDirectory := useTemporaryHTMLExportDirectory(t)
+	project := dynamicActorsHTMLProject(t)
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("portable dynamic actor fixture:", err)
+	}
+	app := &studio{files: os.DirFS("../../web"), jobSlots: newEngineJobSlots()}
+	request := httptest.NewRequest(http.MethodPost, "/api/export", strings.NewReader(string(raw)))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.exportRouteWithOutputLimit(response, request, 8)
+	if response.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized dynamic actor export = %d, want 413: %s", response.Code, response.Body.String())
+	}
+	if entries, err := os.ReadDir(temporaryDirectory); err != nil || len(entries) != 0 {
+		t.Fatalf("failed dynamic actor export left temporary files: %v, err=%v", entries, err)
 	}
 }
 
