@@ -49,6 +49,7 @@ test('both native editors explain field limits and rejected-save recovery in con
   assert.match(editorSource, /기본 폼 배열·맵은 128개 항목까지/);
   assert.match(editorSource, /한 타입의 전체 초기 record는 256 KiB까지/);
   assert.match(editorSource, /기존 사용처의 필드\/종류를 맞추거나 해당 사용자 컴포넌트를 제거/);
+  assert.match(editorSource, /창을 닫을 때 미적용 초안이 사라집니다\. 필요한 초안을 별도 메모로 보관/);
   assert.match(windowsSource, /button\(L"작성 도움말",34,/);
   assert.match(windowsSource, /if\(id==34\)\{showAuthoringHelp\(\);return;\}/);
   const commandStart = windowsSource.indexOf('void command(int id,int notice) override');
@@ -58,5 +59,12 @@ test('both native editors explain field limits and rejected-save recovery in con
   assert.match(windowsSource, /기본 폼 배열·맵은 128개 항목까지/);
   assert.match(windowsSource, /한 타입의 전체 초기 record는 256 KiB까지/);
   assert.match(windowsSource, /기존 사용처의 필드\/종류를 맞추거나 해당 사용자 컴포넌트를 제거/);
+  assert.match(windowsSource, /창을 닫을 때 미적용 초안이 사라집니다\. 필요한 초안을 별도 메모로 보관/);
   assert.match(manualSource, /정의 창의 작성 도움말에는 필드·JSON 한도와 기존 인스턴스 값을 맞춰 저장을 복구하는 절차가 있습니다/);
+  assert.match(manualSource, /revision이 오래됐다는 오류가 나면 창을 닫을 때 미적용 초안이 사라지므로, 필요한 내용을 별도 메모에 보관/);
+});
+
+test('Mac authoring help stays available while a save is pending', () => {
+  assert.match(editorSource, /_authoringHelpButton=VRBehaviorButton\(@"작성 도움말",self,@selector\(showAuthoringHelp:\)\)/);
+  assert.match(editorSource, /- \(void\)applyDraft:\(id\)sender \{\s*\[super applyDraft:sender\];\s*if\(self\.pending\)_authoringHelpButton\.enabled=YES;\s*\}/);
 });

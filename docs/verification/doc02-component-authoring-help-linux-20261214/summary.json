@@ -43,6 +43,19 @@
       "result": "passed",
       "log": "staged-diff-check.log",
       "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "node --test tests/native-component-types-editor.test.cjs after R1 fixes",
+      "result": "passed",
+      "checks": 6,
+      "log": "review-r1-fix-tests.log",
+      "log_sha256": "6cd157ad6f2fc75e2dc4add143ec972b7f67befc724d44b3368e1dad9597f544"
+    },
+    {
+      "command": "git diff --check after R1 fixes",
+      "result": "passed",
+      "log": "review-r1-fix-diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ],
   "initial_test_failures": {
@@ -51,11 +64,11 @@
     "log_sha256": "796d3200eb4f27a66eac6bd4c50dc6f76aa75f589e11e7ec97e2ec702260853b"
   },
   "source_sha256": {
-    "native/desktop/macos/ComponentTypesEditor.m": "fa2418f5b7cef21d7f20361b5e8e63645ce31ff1f1ce906fbdc013373318b7c5",
-    "native/desktop/windows/behavior_editor.cpp": "e6f80c167e5ba16ffdfbf177391ab8ab02c7917e9df9d8fabd93130565a9a767",
-    "tests/native-component-types-editor.test.cjs": "e01dd05828800e88ba19b0759ea57860b87eb1b781a02039bbc5481fa2066d3b",
-    "web/manual.html": "f95a7313fd9ada2496a7cf7385bcbb815180dc4692962c3659fe7651362671b5",
-    "docs/COMPONENT-TYPES-DESIGN.ko.md": "11d7b809ac72b2514032a06e505b2cb6f4645d8d86ba718337816dbfe18ab9ca",
+    "native/desktop/macos/ComponentTypesEditor.m": "aee90a9a74b0b41b4d0a70d7277d74f81f90efa328d9ede336f792070b5d7459",
+    "native/desktop/windows/behavior_editor.cpp": "f650c4cf71a19a999f5246e1f5b4aae459d5cd6cb5dfeab2b2eb3b63b90df210",
+    "tests/native-component-types-editor.test.cjs": "a992d79341325dd7145bf146551d532288c19dff2092692e6ae9e940d273882a",
+    "web/manual.html": "c5170ee246b2fb72cbe17f10bcc82f201913a5fd0bd84a620b574b6ef4f35d2a",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "54be31c2391f1828a67835a7469840c7b81d6bae816f2ea0ade712fb82eb07de",
     "docs/ROADMAP.ko.md": "888164e8e1b5a335d81e6865245a782157257ad61457016f55e9c9bc981f4d0a",
     "docs/REMAINING-WORK.ko.md": "95aebb636cb70dbb6e31ab9b27dfafd0907d6f76d9f21d6eb47b779414b1d134",
     "docs/verification/core02-component-field-authoring-linux-20261214/merge-closeout.json": "ef76e44f4abf970a90f417fe3ace839ee7c5f11514740e0f7165f863ae3d07ba"
@@ -75,13 +88,14 @@
     "commits_use_skip_ci": true
   },
   "review": {
-    "code": "pending independent review",
-    "plan_evidence": "pending independent review"
+    "code": "R1 on pre-fix head 4d4c9a9 found pending-save Mac help became disabled; fixed by re-enabling the help button after pending transition. Targeted Linux source test now 6/6. Re-review on the fix commit pending.",
+    "plan_evidence": "R1 on pre-fix head 4d4c9a9 found stale-revision guidance omitted that closing discards the unsaved definition draft; both platform help strings, manual and design note now state to preserve it first. Re-review on the fix commit pending."
   },
   "platform_limits": [
     "AppKit build and macOS GUI acceptance require a macOS SDK/xcrun environment.",
     "Win32 build and Windows GUI acceptance require a Windows toolchain/device; this Cloud Linux environment has no LLVM-MinGW.",
-    "No native GUI interaction was claimed from the Linux source-contract test."
+    "No native GUI interaction was claimed from the Linux source-contract test.",
+    "Pending-save help availability and stale-draft wording are covered by Linux source-contract assertions; actual AppKit/Win32 control interaction remains unverified without macOS/Windows GUI environments."
   ],
   "pull_request": {
     "number": 278,
@@ -102,6 +116,22 @@
       "review_submissions": 0,
       "inline_review_threads": 0,
       "conversation_comments": 0
+    }
+  ],
+  "review_rounds": [
+    {
+      "round": "R1",
+      "reviewed_head": "4d4c9a998cdbefaed9ba87c44daf8dc02b47e0e2",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686766689",
+      "code_findings": [
+        "Keep the macOS help control available while save is pending; the body is disabled awaiting the host response."
+      ],
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686783986",
+      "evidence_findings": [
+        "Warn that closing a stale-revision editor discards the unsaved definition draft; preserve the draft before reopening the latest project."
+      ],
+      "fix_commit": "pending",
+      "revalidation": "node source contract passed 6/6; git diff --check passed; independent re-review pending"
     }
   ]
 }
