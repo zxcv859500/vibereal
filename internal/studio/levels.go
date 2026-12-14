@@ -310,16 +310,28 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 func parseProjectHeader(raw []byte) (version int, hasObjects, hasLevels bool, err error) {
 	// Keep the large objects/levels values as slices into raw; RawMessage fields
 	// here would make a second project-sized copy before the project is decoded.
-	fields, err := scanTopLevelJSONFields(context.Background(), raw)
+	var versionValue []byte
+	_, err = scanTopLevelJSONFieldsWithVisitor(context.Background(), raw, func(key string, value []byte) {
+		// Match the prior untagged header struct, including aliases and duplicate
+		// keys, while the full project decoder continues enforcing exact schema.
+		switch {
+		case strings.EqualFold(key, "version"):
+			versionValue = value
+		case strings.EqualFold(key, "objects"):
+			hasObjects = len(value) > 0
+		case strings.EqualFold(key, "levels"):
+			hasLevels = len(value) > 0
+		}
+	})
 	if err != nil {
 		return 0, false, false, err
 	}
-	if value, exists := fields["version"]; exists {
-		if err := json.Unmarshal(value, &version); err != nil {
+	if versionValue != nil {
+		if err := json.Unmarshal(versionValue, &version); err != nil {
 			return 0, false, false, err
 		}
 	}
-	return version, len(fields["objects"]) > 0, len(fields["levels"]) > 0, nil
+	return version, hasObjects, hasLevels, nil
 }
 
 func (p *GameProject) validate() error {

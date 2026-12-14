@@ -48,6 +48,32 @@ func TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats(t *testing.T)
 	}
 }
 
+func TestParseProjectHeaderMatchesLegacyStructFieldMatching(t *testing.T) {
+	for _, raw := range [][]byte{
+		[]byte(`{"version":24,"objects":[],"levels":[]}`),
+		[]byte(`{"Version":24,"Objects":[],"Levels":[]}`),
+		[]byte(`{"version":1,"VERSION":2,"Version":3,"objects":null,"Objects":[],"levels":null,"Levels":[]}`),
+	} {
+		t.Run(string(raw), func(t *testing.T) {
+			var legacy struct {
+				Version int
+				Objects json.RawMessage
+				Levels  json.RawMessage
+			}
+			if err := json.Unmarshal(raw, &legacy); err != nil {
+				t.Fatal("decode legacy header fixture:", err)
+			}
+			version, hasObjects, hasLevels, err := parseProjectHeader(raw)
+			if err != nil {
+				t.Fatal("scan header spans:", err)
+			}
+			if version != legacy.Version || hasObjects != (len(legacy.Objects) > 0) || hasLevels != (len(legacy.Levels) > 0) {
+				t.Fatalf("span header = (%d, %t, %t), legacy header = (%d, %t, %t)", version, hasObjects, hasLevels, legacy.Version, len(legacy.Objects) > 0, len(legacy.Levels) > 0)
+			}
+		})
+	}
+}
+
 func TestProjectCameraModeRequiresFormat24AndUsesKnownValues(t *testing.T) {
 	for _, test := range []struct {
 		name    string

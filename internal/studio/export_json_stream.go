@@ -93,6 +93,10 @@ func scanHTMLJSONProjectFields(ctx context.Context, source []byte) (map[string][
 // scanTopLevelJSONFields indexes top-level JSON object values as slices into
 // source. It leaves full lexical and schema validation to the caller.
 func scanTopLevelJSONFields(ctx context.Context, source []byte) (map[string][]byte, error) {
+	return scanTopLevelJSONFieldsWithVisitor(ctx, source, nil)
+}
+
+func scanTopLevelJSONFieldsWithVisitor(ctx context.Context, source []byte, visit func(string, []byte)) (map[string][]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -128,7 +132,11 @@ func scanTopLevelJSONFields(ctx context.Context, source []byte) (map[string][]by
 		if err != nil {
 			return nil, err
 		}
-		fields[key] = source[valueStart:valueEnd]
+		value := source[valueStart:valueEnd]
+		fields[key] = value
+		if visit != nil {
+			visit(key, value)
+		}
 		position = skipJSONWhitespace(source, valueEnd)
 		if position >= len(source) {
 			return nil, errors.New("JSON 객체가 닫히지 않았습니다.")

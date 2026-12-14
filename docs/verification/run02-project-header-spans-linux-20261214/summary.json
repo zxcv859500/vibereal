@@ -2,10 +2,11 @@
   "schemaVersion": 1,
   "feature": "Avoid copying large top-level project JSON values during format preflight",
   "capturedAt": "2026-12-14T00:55:41Z",
+  "updatedAt": "2026-12-14T01:09:28Z",
   "repository": "zxcv859500/vibereal",
   "branch": "run02-project-json-header-spans-20261214",
   "baseCommit": "7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd",
-  "stage": "pre-PR Cloud Linux verification",
+  "stage": "PR #275 R1 finding fixed locally; R2 independent re-review pending",
   "scope": {
     "userFlow": "Project import and HTML export parse the format header before decoding a project. The header now indexes top-level JSON value spans into the original request bytes instead of copying large objects or levels values into RawMessage fields.",
     "behavior": "Project version dispatch, legacy single-scene detection, complete project decoding, and validation remain in place. The full export RSS measurement did not show a reliable reduction, so this change makes no claim that it lowers full-request peak RSS or changes the admission budget.",
@@ -19,12 +20,12 @@
     "headerBenchmark": {
       "command": "go test ./internal/studio -run '^$' -bench '^BenchmarkRUN02ProjectHeaderAllocation$' -benchtime=5x -benchmem",
       "legacyRawMessageHeader": {
-        "nsPerOp": 68344026,
-        "bytesAllocatedPerOp": 10371465,
+        "nsPerOp": 70659552,
+        "bytesAllocatedPerOp": 10371472,
         "allocationsPerOp": 9
       },
       "sourceSpanHeader": {
-        "nsPerOp": 12318322,
+        "nsPerOp": 12306304,
         "bytesAllocatedPerOp": 3032,
         "allocationsPerOp": 38
       },
@@ -33,29 +34,39 @@
     "concurrentExportRSS": {
       "command": "VIBEREAL_RUN02_MEASURE=1 go test ./internal/studio -run '^TestRUN02MeasureConcurrentHTMLExportWorkingSet$' -v -count=3",
       "rssDeltaBytes": [
-        225345536,
-        227713024,
-        227340288
+        236064768,
+        230166528,
+        236351488
       ],
       "rssReservationBytes": 331627616,
       "result": "All three samples passed the existing aggregate reservation assertion. The values do not establish a before/after RSS reduction.",
       "heapObjectDeltasBytes": [
-        212147872,
-        219875448,
-        215509640
+        213606240,
+        207526400,
+        217502120
       ]
     }
   },
   "verification": {
-    "targetedNormal": {
+    "targetedNormalR1": {
       "command": "go test ./internal/studio -run 'TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectCameraModeRequiresFormat24AndUsesKnownValues|TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload|TestHTMLJSONRuntimeLevelsWriterMatchesJSONMarshalAndReleasesMap|TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics|TestHTMLTokenWriterReplacementStopsAfterCancellation|TestHTMLJSONWritersRejectInvalidProjectJSON|TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource|TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource|TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile|TestExportRouteRejectsOversizedHTMLWithoutStartingDownload|TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree' -count=1 -v",
       "result": "PASS",
       "log": "logs/targeted-normal.log"
     },
-    "targetedRace": {
+    "targetedRaceR1": {
       "command": "go test -race ./internal/studio -run '<same targeted test set>' -count=1 -v",
       "result": "PASS",
       "log": "logs/targeted-race.log"
+    },
+    "targetedNormalR2": {
+      "command": "go test ./internal/studio -run 'TestParseProjectHeaderMatchesLegacyStructFieldMatching|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectCameraModeRequiresFormat24AndUsesKnownValues|TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload|TestHTMLJSONRuntimeLevelsWriterMatchesJSONMarshalAndReleasesMap|TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics|TestHTMLTokenWriterReplacementStopsAfterCancellation|TestHTMLJSONWritersRejectInvalidProjectJSON|TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource|TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource|TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile|TestExportRouteRejectsOversizedHTMLWithoutStartingDownload|TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree' -count=1 -v",
+      "result": "PASS, including canonical keys, PascalCase aliases, and duplicate mixed-case header key order compared with the prior untagged struct behavior.",
+      "log": "logs/r2-targeted-normal.log"
+    },
+    "targetedRaceR2": {
+      "command": "go test -race ./internal/studio -run 'TestParseProjectHeaderMatchesLegacyStructFieldMatching|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectCameraModeRequiresFormat24AndUsesKnownValues|TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload|TestHTMLJSONRuntimeLevelsWriterMatchesJSONMarshalAndReleasesMap|TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics|TestHTMLTokenWriterReplacementStopsAfterCancellation|TestHTMLJSONWritersRejectInvalidProjectJSON|TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource|TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource|TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile|TestExportRouteRejectsOversizedHTMLWithoutStartingDownload|TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree' -count=1 -v",
+      "result": "PASS.",
+      "log": "logs/r2-targeted-race.log"
     },
     "extendedProjectAndExportRegression": {
       "command": "go test ./internal/studio -run '^(TestProject.*|TestGameReleaseHTML.*|TestHTMLGame.*|TestExport.*|TestGameSaveProjectLegacyAndEnvelopeRoundTrips|TestProjectBundleKeepsLegacyJSONReadable)$' -count=1",
@@ -75,10 +86,26 @@
     }
   },
   "sourceSha256": {
-    "internal/studio/levels.go": "f51b2ada40325190a9a81ea97c5dc47794d7bbafae70d9ece8b435ea0e9c68d9",
-    "internal/studio/export_json_stream.go": "4f8ab096f3dbf515473895a1bffc2f226b72f22e0e759995984bb352a7aa1e58",
-    "internal/studio/export_memory_linux_test.go": "5e6c867a2767b07ad50be39aacc86e0bb4164200c9c2a38ec83fa42e9c3f07b8"
+    "internal/studio/levels.go": "2b30eb2e01ab80aa3894ade51cfe53fbc7753c3241c8a72c502a044192bafb57",
+    "internal/studio/export_json_stream.go": "dcb53b139633f3553d5114e2a9ebeef0a41b9248da1a4831dd8a8ba90501003c",
+    "internal/studio/export_memory_linux_test.go": "5e6c867a2767b07ad50be39aacc86e0bb4164200c9c2a38ec83fa42e9c3f07b8",
+    "internal/studio/project_format_boundary_test.go": "4b17d80e2008a5460e5152b7e5b0434cea655dfd607584e51e53ecb4ef67e618"
   },
+  "reviewRounds": [
+    {
+      "round": "code R1",
+      "head": "f23e327bd0f7ba8053a2630424e14c9d734915b7",
+      "finding": "P2: the new project header scan matched only lowercase field names, unlike the previous untagged header struct.",
+      "resolution": "The span scanner now reports top-level keys in input order; parseProjectHeader matches version, objects, and levels case-insensitively and uses the last matching value, with a parity test against the prior struct behavior.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684209312"
+    },
+    {
+      "round": "evidence R1",
+      "head": "f23e327bd0f7ba8053a2630424e14c9d734915b7",
+      "finding": "No actionable evidence or plan findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684180757"
+    }
+  ],
   "environment": {
     "os": "Cloud Linux x86_64",
     "kernel": "6.18.64",
@@ -100,6 +127,12 @@
     "logs/extended-normal.log": "a8a351772d587ee13b0b3082de00d91c3cdf1d6d6f098abeff89154047cd6c67",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/header-benchmark.log": "1dbd3f24b326f49a749c0c60338b9d3bceea072527ad72fb2192def060b0ff7b",
+    "logs/r2-concurrent-rss.log": "f545f689d4633fee4786df01236f38a84027d4764eda32d2cab373cfa43b9e99",
+    "logs/r2-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/r2-go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/r2-header-benchmark.log": "2a72f88a468fa6f69572ea83cc277935cce304b0a39d49abb7b75b5869061fea",
+    "logs/r2-targeted-normal.log": "8a8a6505ac93057a18db798f0dd80bd4596fe2ba611ec6235677a4bea33d3d34",
+    "logs/r2-targeted-race.log": "2b39de5a7e40673f618a8510f58ff652ff9839d7322caa2e2a7805cd5217cf7b",
     "logs/targeted-normal.log": "9d2e8b12fe6143aa250fffebfaddff249eccadfaf0816420c901cf2e620769d4",
     "logs/targeted-race.log": "d4b8ee53ce5b9f03b1886f851dba5c6fbb9f68f706e103cca6c31635fa53430e"
   }
