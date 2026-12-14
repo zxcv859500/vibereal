@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-14T06:19:22Z",
+  "verified_at": "2026-12-14T06:29:59Z",
   "feature": "BUILD-02 per-game native player window-size preferences",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-player-window-resolution-20261214",
   "base_sha": "084090f0641f880bf3658aacd4809768b74ece8c",
   "implementation_sha": "a2c00c204b1be879d895b99206ff22ef6b02d9fe",
+  "review_fix_sha": "35f63fa4fdca9867495bbe3af6f41240724fe5d7",
   "environment": {
     "provider": "Cloud Linux",
     "os": "Debian GNU/Linux 13 (trixie)",
@@ -65,11 +66,22 @@
       "details": "2 tests passed; the vendored Three.js deprecated-build warning is informational."
     },
     {
-      "command": "git diff --cached --check",
+      "command": "git diff --check origin/main...HEAD",
       "result": "passed",
-      "details": "No whitespace errors in the feature commit."
+      "details": "No whitespace errors in the complete proposed diff from the fetched main base."
     }
   ],
+  "logs": {
+    "path": "docs/verification/build02-player-window-resolution-linux-20261214/commands.log",
+    "sha256": "f6034aa277e295d2a27b7fab8044a76f6a7daef39b2f044976748a7c51cfae2b"
+  },
+  "review_round_1": {
+    "reviewed_head": "9dc597a6828772b129d10ec204e7340e6cabafe8",
+    "code_comment_id": 7689777240,
+    "code_finding": "The modeless macOS settings popup could apply a previous game's selection after the state identity changed. Fixed by refreshing the selection and capturing/validating the dialog identity in review fix commit 35f63fa4fdca9867495bbe3af6f41240724fe5d7.",
+    "evidence_comment_id": 7689779264,
+    "evidence_findings": "Added combined stdout/stderr logs with exit codes and hashes, and recorded the full origin/main-to-HEAD whitespace check. Independent re-review is pending."
+  },
   "platform_limitations": {
     "macos": "Not built: xcrun and the Apple SDK are absent from this Cloud Linux environment. Actual AppKit window and NSUserDefaults behavior remain unverified.",
     "windows": "Not cross-built: LLVM-MinGW target compilers are absent from this Cloud Linux environment. Actual Win32 window, registry persistence, and monitor behavior remain unverified.",
@@ -77,16 +89,16 @@
   },
   "source_sha256": {
     "native/desktop/shared/player_window_settings.hpp": "8556c022fff90a5c231f710090e6002c85f55a2f176d40878729b0dcc6def96c",
-    "native/desktop/macos/GamePlayer.m": "72024868cab534fd361748fccd021a7f71f0a5f605683c2989a1a3537570f29a",
-    "native/desktop/windows/player.cpp": "db8bd3492db9eaa1c99b64d9891f4df821a7c494f80b2a007557fde31300b78c",
+    "native/desktop/macos/GamePlayer.m": "78f6100ff4355caad107f93c14772e2f213268c8673dce7abb73c9b8f861b6a4",
+    "native/desktop/windows/player.cpp": "7805fa3d1a9624288d5f1f5b5f2172f18b27e53101c55fd89a3c70b7bd9b07d2",
     "tests/native_player_window_settings.cpp": "14b7b03e7345874c45083e430bdbc7e74e1d2a238a305851f6775d7f15eff1c3",
     "tests/native_player_window_settings_c.c": "a3253a4cc8fd9ca72f5633f0283c9fded65e0a284cfcbd4e2b08768a35686c51",
     "tests/native_player_window_settings.py": "b68afeefbe67297ffd55f2a1ed5a636163d01ad22567f8529cb43c1cb823aaa8",
-    "tests/native_player_window_settings_source.py": "431aa5a418e4cb62482a18f9dd345e1cd3e27b3aefaa42dd4bdb5c603d9603e8",
-    "docs/PLAYER-WINDOW-SETTINGS.ko.md": "9046094ae05eed103da3cba30deace61d0d99ba65ba0f5ec4f573ba27834e62e",
+    "tests/native_player_window_settings_source.py": "a0b99987868b8eeffca8da796ba736022c5a9499d801978083565a3cf966cebf",
+    "docs/PLAYER-WINDOW-SETTINGS.ko.md": "95aec43d3e8d44fb95727ae6cfce72a76efe04d975f39cda468dc0b73ddccbc1",
     "docs/GAME-RELEASE-CONTRACT.ko.md": "623ae07da5c22bc13df0a9594dd1c3589dcac0ceef91ac41b29c31bc925c2ac3",
     "docs/REMAINING-WORK.ko.md": "570feda7a89bd2aaed293d5c8e059c92c9f0cf73e43f95362d6bd3a069744990",
     "docs/ROADMAP.ko.md": "fe4579a068143c976aa7c7a28ad401233b7ec8b5593bee5b3f3040fddb15255b",
-    "web/manual.html": "fa950867ca12a15920824aca1c308abea8cec6c172a38690afac0f29ac828fce"
+    "web/manual.html": "cb2ad790c2f8903334c8d990f9d7927d4a31fc94a92b612d3b96ff642a98a4db"
   }
 }
