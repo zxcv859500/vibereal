@@ -1,9 +1,9 @@
-✔ component types editor uses the public behavior-window body property (1.134873ms)
-✔ Mac editor exposes field rows and keeps an advanced path for nested descriptors (0.325696ms)
-✔ Windows editor builds strict record fields and keeps revision-bound host commits (0.409962ms)
-✔ manual gives the platform-specific menu path and initial value budget (0.183013ms)
-✔ both native editors explain field limits and rejected-save recovery in context (0.343133ms)
-✔ Mac authoring help stays available while a save is pending (0.252497ms)
+✔ component types editor uses the public behavior-window body property (1.280142ms)
+✔ Mac editor exposes field rows and keeps an advanced path for nested descriptors (0.314951ms)
+✔ Windows editor builds strict record fields and keeps revision-bound host commits (0.3883ms)
+✔ manual gives the platform-specific menu path and initial value budget (0.165868ms)
+✔ both native editors explain field limits and rejected-save recovery in context (0.424344ms)
+✔ Mac authoring help stays available while a save is pending (0.219688ms)
 ℹ tests 6
 ℹ suites 0
 ℹ pass 6
@@ -11,4 +11,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 82.717577
+ℹ duration_ms 86.132937

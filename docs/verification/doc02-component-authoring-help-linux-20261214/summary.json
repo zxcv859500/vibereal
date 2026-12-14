@@ -49,7 +49,7 @@
       "result": "passed",
       "checks": 6,
       "log": "review-r1-fix-tests.log",
-      "log_sha256": "6cd157ad6f2fc75e2dc4add143ec972b7f67befc724d44b3368e1dad9597f544"
+      "log_sha256": "0a7f7c4a3b3e9894236edf23b7db34fe745cc5843f4d0e2131d1d2af6855e87f"
     },
     {
       "command": "git diff --check after R1 fixes",
@@ -69,8 +69,8 @@
     "tests/native-component-types-editor.test.cjs": "a992d79341325dd7145bf146551d532288c19dff2092692e6ae9e940d273882a",
     "web/manual.html": "c5170ee246b2fb72cbe17f10bcc82f201913a5fd0bd84a620b574b6ef4f35d2a",
     "docs/COMPONENT-TYPES-DESIGN.ko.md": "54be31c2391f1828a67835a7469840c7b81d6bae816f2ea0ade712fb82eb07de",
-    "docs/ROADMAP.ko.md": "888164e8e1b5a335d81e6865245a782157257ad61457016f55e9c9bc981f4d0a",
-    "docs/REMAINING-WORK.ko.md": "95aebb636cb70dbb6e31ab9b27dfafd0907d6f76d9f21d6eb47b779414b1d134",
+    "docs/ROADMAP.ko.md": "96ddf638ca54ac4091bc77983c57df296f563f180e03122e12338ea2ca15ca91",
+    "docs/REMAINING-WORK.ko.md": "92e5ecf6ccd9ce38cdd8a7cf90ec2649b5e28899be7b6b56b1645b340febfa06",
     "docs/verification/core02-component-field-authoring-linux-20261214/merge-closeout.json": "ef76e44f4abf970a90f417fe3ace839ee7c5f11514740e0f7165f863ae3d07ba"
   },
   "environment": {
@@ -88,8 +88,8 @@
     "commits_use_skip_ci": true
   },
   "review": {
-    "code": "R1 on pre-fix head 4d4c9a9 found pending-save Mac help became disabled; fixed by re-enabling the help button after pending transition. Targeted Linux source test now 6/6. Re-review on the fix commit pending.",
-    "plan_evidence": "R1 on pre-fix head 4d4c9a9 found stale-revision guidance omitted that closing discards the unsaved definition draft; both platform help strings, manual and design note now state to preserve it first. Re-review on the fix commit pending."
+    "code": "R1 finding (Mac help unavailable during pending save) fixed in commit d245b3de70177670d6effa59fa942156b6cfb1eb; source regression and Linux tests pass 6/6. Independent R2 code re-review pending.",
+    "plan_evidence": "R1 finding (stale revision closes and discards unsubmitted draft) fixed in Mac/Windows help, manual, design note, and roadmap/remaining-work record at d245b3de70177670d6effa59fa942156b6cfb1eb. Independent R2 evidence re-review pending."
   },
   "platform_limits": [
     "AppKit build and macOS GUI acceptance require a macOS SDK/xcrun environment.",
@@ -100,11 +100,11 @@
   "pull_request": {
     "number": 278,
     "url": "https://github.com/zxcv859500/vibereal/pull/278",
-    "state": "open",
+    "state": "open at d245b3de70177670d6effa59fa942156b6cfb1eb; R1 fixes pushed; R2 code/evidence re-review pending",
     "base": "main",
     "head": "doc02-component-authoring-help-20261214",
-    "head_sha": "8be7729d74ffee6246e57c6e9ebb42761c4cfc93",
-    "observed_at": "2026-12-14T03:33:19Z"
+    "head_sha": "d245b3de70177670d6effa59fa942156b6cfb1eb",
+    "observed_at": "2026-12-14T03:42:51Z"
   },
   "pull_request_observations": [
     {
@@ -116,6 +116,17 @@
       "review_submissions": 0,
       "inline_review_threads": 0,
       "conversation_comments": 0
+    },
+    {
+      "observed_at": "2026-12-14T03:42:51Z",
+      "state": "open",
+      "head": "d245b3de70177670d6effa59fa942156b6cfb1eb",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 2,
+      "note": "Separate R1 code/evidence findings posted as top-level comments. PR body updated to 6/6 and to state stale-draft/pending-help behavior. No Actions manually started."
     }
   ],
   "review_rounds": [
@@ -130,8 +141,9 @@
       "evidence_findings": [
         "Warn that closing a stale-revision editor discards the unsaved definition draft; preserve the draft before reopening the latest project."
       ],
-      "fix_commit": "pending",
-      "revalidation": "node source contract passed 6/6; git diff --check passed; independent re-review pending"
+      "fix_commit": "d245b3de70177670d6effa59fa942156b6cfb1eb",
+      "revalidation": "node --test tests/native-component-types-editor.test.cjs passed 6/6; git diff --check passed; independent R2 re-review pending"
     }
-  ]
+  ],
+  "latest_state_captured_at": "2026-12-14T03:42:51Z"
 }
