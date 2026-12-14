@@ -1,7 +1,7 @@
 {
   "feature": "BUILD-02 creator-selectable player save location",
-  "captured_at": "2026-12-14T12:44:57Z",
-  "state": "PR #287 is open at head b9c0e47. Code and evidence R1 findings are fixed and recorded in commits 357f8bb and b9c0e47; exact-head code/evidence R2 reviews are the next action. The current head has automatic run #362 pending and zero combined status contexts. No Actions run was manually started or rerun.",
+  "captured_at": "2026-12-14T12:51:55Z",
+  "state": "PR #287 is open at reviewed head 0cdf7c1. Code R2 found no actionable issues and its PR Conversation comment is #7699386520. Evidence R2 found two stale-status issues; the PR body now records current-head run #363, and ROADMAP/REMAINING-WORK/CLOUD-HANDOFF plus this summary are being synchronized. Evidence R3 is required on the resulting head. Run #363 was pending with zero combined contexts at the exact-head read 2026-12-14T12:45:09Z; no Actions run was manually started or rerun.",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-authored-save-location-20261214",
   "base_commit": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
@@ -131,15 +131,15 @@
     "Concrete template blocker/action: packaging maintainers need an Apple SDK/Xcode-capable macOS build and Windows SDK toolchain to regenerate contract-7 player artifacts, refresh the embedded capabilities manifest, and run all-target export acceptance."
   ],
   "review": {
-    "code_review": "R1 complete; code fixes at 357f8bb; code R2 requested at head b9c0e47.",
-    "plan_evidence_review": "R1 complete; PR body and live plan status corrected; evidence R2 requested at head b9c0e47.",
-    "github_actions": "Automatic pull_request runs observed; no run manually started or rerun by this task.",
+    "code_review": "R1 findings fixed and R2 clean at 0cdf7c1 (comment #7699386520); docs-only confirmation at new head pending.",
+    "plan_evidence_review": "R1 findings corrected; R2 found stale PR/run and live-plan status, corrected in PR body and current plan/docs; evidence R3 pending.",
+    "github_actions": "Automatic PR runs observed: #363 pending at 12:45:09Z for head 0cdf7c1. No run manually started or rerun.",
     "github_status_check_claim": false
   },
   "source_sha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "bc7d9d0e03c6a0f00b723ec1f00d55229b15a9a8da9d17101aa0ba7009ac2109",
-    "docs/REMAINING-WORK.ko.md": "c96334fa18491e29c017df0cd478a99de227dd58ab1a5fc22c124d70269aa70b",
-    "docs/ROADMAP.ko.md": "98f8abd78f7df88a84d4c17b53475365e9ef54a7cdcb1222d181ce071bbf8f9c",
+    "docs/CLOUD-HANDOFF.ko.md": "f635dec683da89865ad8496bdd57f1a7859515af937ef165b7fffc4ea84ac14d",
+    "docs/REMAINING-WORK.ko.md": "17379a777218314fa4b39e22f02258f71db5477d4efc348f2b31d89c4c3d7a4e",
+    "docs/ROADMAP.ko.md": "22536899df80b82d3b648e5713b93391def10cf2579fdb562eb3efba7dfd8e3c",
     "internal/gamebundle/capabilities.go": "7c925d181fe71a8954629e4fb03da4ccfa4f54e21ddaf7445dd31cbc1cf63840",
     "internal/gamebundle/capabilities_test.go": "49f3b945b5e2bb84100ed8dc30d3f6a395462b59827b8a1b576f2acc7ae31601",
     "internal/gamerelease/settings.go": "a806b9d70c1a7ddeb17d977ec60c6c2fe9de8412561edfd59e5e45e64ef33f10",
@@ -193,10 +193,10 @@
     "base": "main",
     "base_sha": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
     "reviewed_r1_head": "2485a8a076d691918ada893df8ff505cc09ca4e4",
-    "head_at_latest_snapshot": "b9c0e47d0fe6ddd1e09c9f6ae21e8db1038b50b2",
+    "head_at_latest_snapshot": "0cdf7c16a538f1f7b3e101b2a2a96fcb0a9d5fd0",
     "mergeable": true,
     "updated_at_at_metadata_snapshot": "2026-12-14T12:43:47Z",
-    "latest_state_captured_at": "2026-12-14T12:43:47Z"
+    "latest_state_captured_at": "2026-12-14T12:45:09Z"
   },
   "pull_request_observations": [
     {
@@ -260,6 +260,22 @@
       "formal_reviews": 0,
       "inline_threads": 0,
       "note": "Read-only exact-head snapshot after R1 code and evidence comments/fixes. The run is automatic; no Actions run was manually started or rerun."
+    },
+    {
+      "observed_at": "2026-12-14T12:45:09Z",
+      "head_sha": "0cdf7c16a538f1f7b3e101b2a2a96fcb0a9d5fd0",
+      "event": "pull_request",
+      "workflow_run": {
+        "id": 49289254843,
+        "run_number": 363,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 2,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "note": "Exact-head read before code R2 comment #7699386520; evidence R2 independently confirmed the same open head, pending run and empty status/reviews/threads."
     }
   ],
   "review_rounds": [
@@ -295,6 +311,29 @@
         ],
         "resolution": "PR body corrected at 2026-12-14T12:39:46Z; ROADMAP, REMAINING-WORK, and CLOUD-HANDOFF status corrections committed in b9c0e47.",
         "re_review": "pending at resulting head"
+      }
+    },
+    {
+      "round": 2,
+      "code": {
+        "reviewer": "independent subagent build02_window_code_review",
+        "reviewed_head": "0cdf7c16a538f1f7b3e101b2a2a96fcb0a9d5fd0",
+        "result": "No actionable findings. Verified v4 custom-key no-op save remains v4 and runtime refresh reads the portable player store.",
+        "comment_id": 7699386520,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699386520",
+        "tests_run_by_reviewer": false
+      },
+      "plan_evidence": {
+        "reviewer": "independent subagent build02_window_evidence_review",
+        "reviewed_head": "0cdf7c16a538f1f7b3e101b2a2a96fcb0a9d5fd0",
+        "result": "Two P2 stale-status findings: PR body described prior-head run #361 as current; live roadmap status still said code/evidence R2 were both pending. All source/log hashes and original suite result accurate.",
+        "comment_id": 7699455557,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699455557",
+        "fixes": [
+          "PR body now labels run #361 as historical and records current head run #363 pending at 2026-12-14T12:45:09Z with zero combined contexts.",
+          "Live roadmap and remaining-work rows plus CLOUD-HANDOFF and summary now record code R2 clean and evidence R3 as next."
+        ],
+        "re_review": "evidence R3 required after docs/evidence push"
       }
     }
   ]
