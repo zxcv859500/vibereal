@@ -22,7 +22,7 @@ function exportFixture(directory){
 
 async function main(){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'vibereal-game-ui-browser-'));
-  let browser,server;
+  let browser,context,server,secondPage;
   try{
     const {html,progressHTML}=exportFixture(directory);
     const executablePath=process.env.CHROMIUM_BIN||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined);
@@ -33,7 +33,8 @@ async function main(){
     });
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
     const address=server.address();
-    const page=await browser.newPage({viewport:{width:1280,height:720},locale:'en-US'}),errors=[];
+    context=await browser.newContext({viewport:{width:1280,height:720},locale:'en-US'});
+    const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
     await page.goto(`http://127.0.0.1:${address.port}/game.html`);
@@ -181,13 +182,13 @@ async function main(){
     await page.waitForFunction(key=>localStorage.getItem(key)===null,progressKey);
     if(await page.locator('#continue').isVisible())throw new Error('New Game did not clear the prior continue record');
     await page.waitForFunction(()=>document.querySelector('#level')?.textContent==='유적');
-    let overwriteConfirmations=0;
+    let overwriteConfirmations=0,acceptOverwriteConfirmation=false;
     page.on('dialog',async dialog=>{
-      if(dialog.message().includes('전체 체크포인트를 덮어쓸까요')){overwriteConfirmations++;await dialog.dismiss();}
+      if(dialog.message().includes('전체 체크포인트를 덮어쓸까요')){overwriteConfirmations++;if(acceptOverwriteConfirmation)await dialog.accept();else await dialog.dismiss();}
       else await dialog.accept();
     });
-    const readFullSlot=slot=>page.evaluate(({gameId,slot})=>new Promise((resolve,reject)=>{
-      const open=indexedDB.open('vibereal-html-savegame-v1',1);
+    const readFullSlot=(slot,target=page)=>target.evaluate(({gameId,slot})=>new Promise((resolve,reject)=>{
+      const open=indexedDB.open('vibereal-html-savegame-v1',2);
       open.onerror=()=>reject(open.error);
       open.onsuccess=()=>{const database=open.result;let tx;try{tx=database.transaction('slots','readonly');}catch(error){database.close();reject(error);return;}
         const request=tx.objectStore('slots').get([gameId,slot]);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);
@@ -205,11 +206,11 @@ async function main(){
     },null,{timeout:15000}).then(handle=>handle.jsonValue());
     if(saveFeedback!=='슬롯 1에 전체 체크포인트를 저장했습니다.')throw new Error('manual checkpoint save failed in Chromium: '+saveFeedback+'; '+JSON.stringify(await page.evaluate(()=>({progress:document.querySelector('#progress-status')?.textContent,errors:window.__browserTestErrors||[]}))));
     await page.waitForFunction(async()=>await new Promise(resolve=>{
-      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(request.result?.levelId==='b');};
+      const open=indexedDB.open('vibereal-html-savegame-v1',2);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(request.result?.levelId==='b');};
     }));
     const manualRecord=await readFullSlot(1);
     if(!manualRecord)throw new Error('IndexedDB checkpoint record disappeared after its first read: '+JSON.stringify(await page.evaluate(()=>new Promise(resolve=>{
-      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onerror=()=>resolve({error:open.error?.message});open.onsuccess=()=>{const db=open.result;const tx=db.transaction('slots','readonly');const request=tx.objectStore('slots').getAll();request.onsuccess=()=>resolve({status:document.querySelector('#save-slots-status')?.textContent,records:request.result});request.onerror=()=>resolve({error:request.error?.message});tx.oncomplete=()=>db.close();};
+      const open=indexedDB.open('vibereal-html-savegame-v1',2);open.onerror=()=>resolve({error:open.error?.message});open.onsuccess=()=>{const db=open.result;const tx=db.transaction('slots','readonly');const request=tx.objectStore('slots').getAll();request.onsuccess=()=>resolve({status:document.querySelector('#save-slots-status')?.textContent,records:request.result});request.onerror=()=>resolve({error:request.error?.message});tx.oncomplete=()=>db.close();};
     }))));
     if(manualRecord.gameState['game:coins']!==7||manualRecord.visits.b.logic.variables['game:coins']!==7)
       throw new Error('manual slot omitted the current level logical/game variable state');
@@ -217,9 +218,9 @@ async function main(){
     if(actorRefs?.length!==2||actorRefs.some((ref,index)=>ref?.session!=='123e4567-e89b-42d3-a456-426614174000'||ref?.levelId!==['a','b'][index]||ref?.actorId!=='player'||ref?.generation!==0))
       throw new Error('manual slot did not retain a typed reference to the authored actor: '+JSON.stringify(actorRefs));
     await page.evaluate(()=>new Promise((resolve,reject)=>{
-      const gameId='123e4567-e89b-42d3-a456-426614174000',open=indexedDB.open('vibereal-html-savegame-v1',1);
+      const gameId='123e4567-e89b-42d3-a456-426614174000',open=indexedDB.open('vibereal-html-savegame-v1',2);
       open.onerror=()=>reject(open.error);
-      open.onsuccess=()=>{const db=open.result,tx=db.transaction('slots','readwrite'),request=tx.objectStore('slots').put({gameId,slot:3,version:99});
+      open.onsuccess=()=>{const db=open.result,tx=db.transaction('slots','readwrite'),request=tx.objectStore('slots').put({gameId,slot:2,version:99});
         request.onerror=()=>reject(request.error);tx.oncomplete=()=>{db.close();resolve();};tx.onabort=()=>{db.close();reject(tx.error);};};
     }));
     await page.locator('#close-save-slots').click();
@@ -227,9 +228,9 @@ async function main(){
     await page.locator('[data-ui-node="new_game"]').waitFor({state:'visible',timeout:15000});
     await page.locator('[data-ui-node="new_game"]').click();
     await page.locator('#save-slots').click();
-    await page.waitForFunction(()=>document.querySelector('#save-slot-list li:nth-child(3)')?.textContent.includes('손상된 전체 저장'),null,{timeout:10000});
+    await page.waitForFunction(()=>document.querySelector('#save-slot-list li:nth-child(2)')?.textContent.includes('손상된 전체 저장'),null,{timeout:10000});
     await page.waitForFunction(()=>document.querySelector('#save-slot-list li')?.textContent.includes('전체 체크포인트 · b'),null,{timeout:10000});
-    const visibleHealthySlot=page.locator('#save-slot-list li').nth(0),visibleCorruptSlot=page.locator('#save-slot-list li').nth(2);
+    const visibleHealthySlot=page.locator('#save-slot-list li').nth(0),visibleCorruptSlot=page.locator('#save-slot-list li').nth(1);
     const overwriteButton=visibleHealthySlot.getByRole('button',{name:'전체 저장 덮어쓰기'});
     if(!await overwriteButton.isEnabled())throw new Error('a malformed slot hid or disabled a healthy saved slot');
     const overwriteBefore=await readFullSlot(1);
@@ -240,39 +241,85 @@ async function main(){
     const corruptSaveButton=visibleCorruptSlot.getByRole('button',{name:'손상된 저장 삭제 후 저장'});
     if(await corruptSaveButton.isEnabled())throw new Error('corrupt slot was save-enabled instead of requiring deletion');
     await visibleCorruptSlot.getByRole('button',{name:'손상된 전체 저장 삭제'}).click();
-    await page.waitForFunction(()=>document.querySelector('#save-slot-list li:nth-child(3)')?.textContent.includes('비어 있음'),null,{timeout:10000});
+    await page.waitForFunction(()=>document.querySelector('#save-slot-list li:nth-child(2)')?.textContent.includes('비어 있음'),null,{timeout:10000});
     if(!(await visibleHealthySlot.textContent()).includes('전체 체크포인트 · b'))throw new Error('deleting the corrupt slot also hid the healthy checkpoint');
+    secondPage=await context.newPage();
+    const secondErrors=[];
+    secondPage.on('pageerror',error=>secondErrors.push(error.message));
+    secondPage.on('console',message=>{if(message.type()==='error')secondErrors.push(message.text());});
+    secondPage.on('dialog',dialog=>dialog.accept());
+    await secondPage.goto(`http://127.0.0.1:${address.port}/progress.html`);
+    await secondPage.locator('[data-ui-node="new_game"]').waitFor({state:'visible',timeout:15000});
+    await secondPage.locator('[data-ui-node="new_game"]').click();
+    try{await secondPage.locator('#save-slots').waitFor({state:'visible',timeout:15000});}
+    catch(error){throw new Error('checkpoint controls were not initialized in the second tab: '+JSON.stringify(await secondPage.evaluate(()=>({state:document.querySelector('#state')?.textContent,progress:document.querySelector('#progress-status')?.textContent,saveSlotsHidden:document.querySelector('#save-slots')?.hidden})))+'; '+secondErrors.join('\n')+'; '+error.message);}
+    await secondPage.locator('#save-slots').click();
+    await secondPage.waitForFunction(()=>{const button=document.querySelector('#save-slot-list li:nth-child(3) button');return !!button&&!button.disabled;},null,{timeout:10000});
+    await secondPage.locator('#save-slot-list li').nth(2).getByRole('button',{name:'전체 체크포인트 저장'}).click();
+    await secondPage.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='슬롯 3에 전체 체크포인트를 저장했습니다.',null,{timeout:15000});
+    const otherTabRecord=await readFullSlot(3,secondPage);
+    if(!otherTabRecord)throw new Error('second tab did not create its checkpoint');
+    await page.locator('#save-slot-list li').nth(2).getByRole('button',{name:'전체 체크포인트 저장'}).click();
+    await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent.includes('다른 탭에서 저장 슬롯이 바뀌었습니다.'),null,{timeout:15000});
+    const afterStaleSave=await readFullSlot(3);
+    if(afterStaleSave?.checkpoint!==otherTabRecord.checkpoint||afterStaleSave?.savedAt!==otherTabRecord.savedAt)
+      throw new Error('a stale first-tab list overwrote a checkpoint saved by another tab');
+    if(secondErrors.length)throw new Error('second tab reported a browser error: '+secondErrors.join('\n'));
     await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'전체 상태 불러오기'}).click();
     await page.waitForFunction(()=>document.querySelector('#progress-status')?.textContent==='전체 체크포인트에서 이어 합니다.');
     if(await page.locator('#level').textContent()!=='유적')throw new Error('manual slot did not restore the saved current level');
     await page.locator('#save-slots').click();
     await page.locator('#save-slot-list li').nth(1).getByRole('button',{name:'전체 체크포인트 저장'}).click();
     await page.waitForFunction(async()=>await new Promise(resolve=>{
-      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',2]);request.onsuccess=()=>resolve(request.result?.visits?.b?.logic?.variables?.['game:actorRefs']?.length===2);};
+      const open=indexedDB.open('vibereal-html-savegame-v1',2);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',2]);request.onsuccess=()=>resolve(request.result?.visits?.b?.logic?.variables?.['game:actorRefs']?.length===2);};
     }));
     const restoredSlot=await readFullSlot(2);
     const restoredRefs=restoredSlot.visits.b.logic.variables['game:actorRefs'];
     if(restoredRefs.length!==actorRefs.length||restoredRefs.some((value,index)=>value?.actorId!==actorRefs[index]?.actorId||value?.levelId!==actorRefs[index]?.levelId||value?.generation!==actorRefs[index]?.generation||value?.session!==restoredSlot.sourceSession))
       throw new Error('loading a full checkpoint did not rebase the typed actor reference into its restored runtime session');
+    await secondPage.locator('#close-save-slots').click();
+    await secondPage.locator('#save-slots').click();
+    await secondPage.waitForFunction(()=>document.querySelector('#save-slot-list li:nth-child(2)')?.textContent.includes('전체 체크포인트 · b'),null,{timeout:10000});
+    await secondPage.locator('#save-slot-list li').nth(1).getByRole('button',{name:'전체 저장 삭제'}).click();
+    await secondPage.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='슬롯 2의 전체 저장을 삭제했습니다.',null,{timeout:15000});
+    if(await readFullSlot(2,secondPage))throw new Error('second tab did not delete its checkpoint');
+    acceptOverwriteConfirmation=true;
+    await page.locator('#save-slot-list li').nth(1).getByRole('button',{name:'전체 저장 덮어쓰기'}).click();
+    acceptOverwriteConfirmation=false;
+    await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent.includes('다른 탭에서 저장 슬롯이 바뀌었습니다.'),null,{timeout:15000});
+    if(await readFullSlot(2))throw new Error('a stale tab recreated a checkpoint deleted by another tab');
+    if(!(await page.locator('#save-slot-list li').nth(1).textContent()).includes('비어 있음'))throw new Error('stale overwrite did not refresh the deleted slot row');
+    if(secondErrors.length)throw new Error('second tab reported a browser error: '+secondErrors.join('\n'));
     await page.locator('#close-save-slots').click();
     await page.locator('#save-slots').click();
     await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'전체 저장 삭제'}).click();
     await page.waitForFunction(async()=>await new Promise(resolve=>{
-      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(!request.result);};
+      const open=indexedDB.open('vibereal-html-savegame-v1',2);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(!request.result);};
     }));
     const raceState=await page.evaluate(()=>{
-      const row=document.querySelector('#save-slot-list li:nth-child(3)'),save=[...row.querySelectorAll('button')].find(button=>button.textContent==='전체 체크포인트 저장');
-      if(!save)throw new Error('empty third slot has no checkpoint save button');
+      const row=document.querySelector('#save-slot-list li:nth-child(1)'),save=[...row.querySelectorAll('button')].find(button=>button.textContent==='전체 체크포인트 저장');
+      if(!save)throw new Error('empty first slot has no checkpoint save button');
       save.click();
       return {clearDisabled:document.querySelector('#clear-save-slots').disabled,otherSlotDisabled:[...document.querySelectorAll('#save-slot-list li button')].every(button=>button.disabled)};
     });
     if(!raceState.clearDisabled||!raceState.otherSlotDisabled)throw new Error('slot delete/clear controls remained enabled during an in-flight save');
-    await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='슬롯 3에 전체 체크포인트를 저장했습니다.',null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='슬롯 1에 전체 체크포인트를 저장했습니다.',null,{timeout:15000});
+    await secondPage.locator('#close-save-slots').click();
+    await secondPage.locator('#save-slots').click();
+    await secondPage.waitForFunction(()=>document.querySelector('#save-slot-list li:nth-child(3)')?.textContent.includes('전체 체크포인트'),null,{timeout:10000});
+    await secondPage.locator('#save-slot-list li').nth(2).getByRole('button',{name:'전체 저장 삭제'}).click();
+    await secondPage.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='슬롯 3의 전체 저장을 삭제했습니다.',null,{timeout:15000});
+    if(await readFullSlot(3,secondPage))throw new Error('second tab did not delete its checkpoint before the stale clear attempt');
+    await page.locator('#clear-save-slots').click();
+    await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent.includes('다른 탭에서 저장 슬롯이 바뀌었습니다.'),null,{timeout:15000});
+    if(!(await page.locator('#save-slot-list li').nth(0).textContent()).includes('전체 체크포인트 · b'))throw new Error('stale clear removed a checkpoint after another tab changed the slots');
+    if(!(await page.locator('#save-slot-list li').nth(2).textContent()).includes('비어 있음'))throw new Error('stale clear did not refresh the deleted slot row');
     await page.locator('#clear-save-slots').click();
     const clearFeedback=await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent.trim()==='모든 저장 슬롯을 삭제했습니다.'? '모든 저장 슬롯을 삭제했습니다.':null,null,{timeout:15000}).then(handle=>handle.jsonValue());
     if(clearFeedback!=='모든 저장 슬롯을 삭제했습니다.')throw new Error('clearing browser save slots failed: '+clearFeedback+'; '+JSON.stringify(await page.evaluate(()=>({progress:document.querySelector('#progress-status')?.textContent,level:document.querySelector('#level')?.textContent}))));
+    await secondPage.close();secondPage=null;
     const remainingKeys=await page.evaluate(()=>new Promise((resolve,reject)=>{
-      const open=indexedDB.open('vibereal-html-savegame-v1',1);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction('slots','readonly'),request=tx.objectStore('slots').index('gameId').getAllKeys('123e4567-e89b-42d3-a456-426614174000');
+      const open=indexedDB.open('vibereal-html-savegame-v1',2);open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction('slots','readonly'),request=tx.objectStore('slots').index('gameId').getAllKeys('123e4567-e89b-42d3-a456-426614174000');
         request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);tx.oncomplete=()=>db.close();tx.onabort=()=>{db.close();reject(tx.error);};};
     }));
     if(remainingKeys.length)throw new Error('Clear All left checkpoint records behind: '+JSON.stringify(remainingKeys));

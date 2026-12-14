@@ -230,7 +230,7 @@
       }
       return result;
     }
-    function saveCheckpointSlot(slot){
+    function saveCheckpointSlot(slot,expectedRevision){
       return serializeCheckpointMutation(async()=>{
         if(!canSaveCheckpoint())throw new Error('플레이 중이거나 일시 정지했을 때 전체 저장할 수 있습니다.');
         const levelId=current,revision=progressRevision,identityLevels=checkpointIdentityLevels();
@@ -240,7 +240,7 @@
         for(const [key,value] of Object.entries(visit.logic?.variables||{}))if(key.startsWith('game:'))savedGameState[key]=value;
         const savedVisits=new Map(visits);savedVisits.set(levelId,visit);
         const record=await savegameStore.saveSlot(slot,{levelId,contentHash:savegameBasis.identity.contentHash,sourceSession:captured.sourceSession,
-          phase:uiSessionPhase,checkpoint:captured.checkpoint,gameState:savedGameState,visits:Object.fromEntries(savedVisits)});
+          phase:uiSessionPhase,checkpoint:captured.checkpoint,gameState:savedGameState,visits:Object.fromEntries(savedVisits)},expectedRevision);
         options.onProgressStatus?.('checkpoint-saved',{slot,record});
         return record;
       });
@@ -255,10 +255,10 @@
       }
       return value;
     }
-    function continueCheckpointSlot(slot){
+    function continueCheckpointSlot(slot,expectedRevision){
       return serializeCheckpointMutation(async()=>{
         if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');
-        const record=await savegameStore.loadSlot(slot);
+        const record=await savegameStore.loadSlot(slot,expectedRevision);
         if(!record)throw new Error('선택한 체크포인트 저장 슬롯이 비어 있습니다.');
         if(record.dataVersion!==project.identity.dataVersion||record.contentHash!==savegameBasis.identity.contentHash)throw new Error('저장된 게임 버전 또는 원본 콘텐츠가 달라 불러올 수 없습니다.');
         const next=sceneFor(record.levelId);if(!next)throw new Error('저장된 레벨이 현재 게임에 없습니다.');
@@ -286,8 +286,8 @@
       if(!progressStore)throw new Error('이 HTML 게임에는 수동 저장 슬롯이 없습니다.');
       return progressStore.clearSlots();
     }
-    function deleteCheckpointSlot(slot){if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');return serializeCheckpointMutation(()=>savegameStore.deleteSlot(slot));}
-    function clearCheckpointSlots(){if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');return serializeCheckpointMutation(()=>savegameStore.clearSlots());}
+    function deleteCheckpointSlot(slot,expectedRevision){if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');return serializeCheckpointMutation(()=>savegameStore.deleteSlot(slot,expectedRevision));}
+    function clearCheckpointSlots(expectedRevision){if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');return serializeCheckpointMutation(()=>savegameStore.clearSlots(expectedRevision));}
     function setGamepadInput(value){
       const accepted=game.setGamepadInput(value);
       if(accepted)lastGamepadInput={...value};

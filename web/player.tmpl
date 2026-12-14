@@ -50,7 +50,7 @@ try {
   const progressStatus=document.querySelector('#progress-status'),continueButton=document.querySelector('#continue');
   const saveSlotsButton=document.querySelector('#save-slots'),saveSlotsDialog=document.querySelector('#save-slots-dialog');
   const saveSlotList=document.querySelector('#save-slot-list'),saveSlotsStatus=document.querySelector('#save-slots-status');
-  let progressStore=null,savegameStore=null,runtimeReady=false,gameUIPhase='',lastCheckpointSaveAvailable=false,checkpointSlotsBusy=false,refreshSaveSlotsUI=async()=>{};
+  let progressStore=null,savegameStore=null,runtimeReady=false,gameUIPhase='',lastCheckpointSaveAvailable=false,checkpointSlotsBusy=false,checkpointRevision,refreshSaveSlotsUI=async()=>{};
   function syncCheckpointSaveAvailability(){
     const available=!!savegameStore&&runtimeReady&&['playing','paused'].includes(gameUIPhase);
     if(available===lastCheckpointSaveAvailable)return;
@@ -114,8 +114,8 @@ try {
       saveSlotList.replaceChildren();
       const legacy=new Map(game.savedSlots().map(slot=>[slot.slot,slot]));
       let full=new Map(),fullReadable=false;
-      if(savegameStore){try{full=new Map((await game.savedCheckpointSlots()).map(slot=>[slot.slot,slot]));fullReadable=true;}
-        catch(error){saveSlotsStatus.textContent=error.message;}}
+      if(savegameStore){try{const slots=await game.savedCheckpointSlots();full=new Map(slots.map(slot=>[slot.slot,slot]));checkpointRevision=slots[0]?.revision;fullReadable=true;}
+        catch(error){checkpointRevision=undefined;saveSlotsStatus.textContent=error.message;}}
       for(let number=1;number<=3;number++){
         const checkpoint=full.get(number)||{slot:number,saved:false},old=legacy.get(number)||{slot:number,saved:false};
         const row=document.createElement('li'),summary=document.createElement('strong'),actions=document.createElement('div');
@@ -131,7 +131,7 @@ try {
         save.onclick=async()=>{
           if((checkpoint.saved||old.saved)&&!window.confirm(`슬롯 ${number}에 전체 체크포인트를 덮어쓸까요?`))return;
           await runCheckpointSlotMutation(async()=>{
-            try{await game.saveCheckpointSlot(number);saveSlotsStatus.textContent=`슬롯 ${number}에 전체 체크포인트를 저장했습니다.`;}
+            try{await game.saveCheckpointSlot(number,checkpoint.revision);saveSlotsStatus.textContent=`슬롯 ${number}에 전체 체크포인트를 저장했습니다.`;}
             catch(error){saveSlotsStatus.textContent=error.message;}
           });
         };
@@ -141,7 +141,7 @@ try {
           load.onclick=async()=>{
             if(game.canSaveProgress()&&!window.confirm('저장하지 않은 현재 진행은 사라집니다. 전체 체크포인트를 불러올까요?'))return;
             await runCheckpointSlotMutation(async()=>{
-              try{await game.continueCheckpointSlot(number);saveSlotsDialog.close();saveSlotsStatus.textContent='';}
+              try{await game.continueCheckpointSlot(number,checkpoint.revision);saveSlotsDialog.close();saveSlotsStatus.textContent='';}
               catch(error){saveSlotsStatus.textContent=error.message;}
             });
           };
@@ -161,7 +161,7 @@ try {
           remove.onclick=async()=>{
             if(!window.confirm(`슬롯 ${number}의 전체 체크포인트를 삭제할까요?`))return;
             await runCheckpointSlotMutation(async()=>{
-              try{await game.deleteCheckpointSlot(number);saveSlotsStatus.textContent=`슬롯 ${number}의 전체 저장을 삭제했습니다.`;}
+              try{await game.deleteCheckpointSlot(number,checkpoint.revision);saveSlotsStatus.textContent=`슬롯 ${number}의 전체 저장을 삭제했습니다.`;}
               catch(error){saveSlotsStatus.textContent=error.message;}
             });
           };
@@ -195,7 +195,7 @@ try {
     document.querySelector('#clear-save-slots').onclick=async()=>{
       if(!window.confirm('전체 체크포인트와 이전 진행 슬롯 1~3의 자료를 모두 삭제할까요?'))return;
       await runCheckpointSlotMutation(async()=>{
-        try{if(savegameStore)await game.clearCheckpointSlots();if(progressStore)game.clearSavedSlots();saveSlotsStatus.textContent='모든 저장 슬롯을 삭제했습니다.';}
+        try{if(savegameStore)await game.clearCheckpointSlots(checkpointRevision);if(progressStore)game.clearSavedSlots();saveSlotsStatus.textContent='모든 저장 슬롯을 삭제했습니다.';}
         catch(error){saveSlotsStatus.textContent=error.message;}
       });
     };

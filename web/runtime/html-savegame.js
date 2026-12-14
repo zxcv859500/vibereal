@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const DB_NAME='vibereal-html-savegame-v1',DB_VERSION=1,STORE='slots',SLOT_COUNT=3;
+  const DB_NAME='vibereal-html-savegame-v1',DB_VERSION=2,STORE='slots',META='state',SLOT_COUNT=3;
   const MAX_BYTES=16*1024*1024,ID=/^[A-Za-z0-9_-]{1,64}(?![\s\S])/,HASH=/^[0-9a-f]{64}(?![\s\S])/;
   const own=(value,key)=>Object.hasOwn(value,key),bytes=value=>new TextEncoder().encode(value).length;
 
@@ -39,18 +39,24 @@
     function db(){
       if(opening)return opening;
       opening=new Promise((resolve,reject)=>{
-        let request;
-        try{request=indexedDB.open(DB_NAME,DB_VERSION);}catch(error){reject(storageError(error));return;}
+        let request,settled=false;
+        const fail=error=>{if(settled)return;settled=true;reject(storageError(error));};
+        try{request=indexedDB.open(DB_NAME,DB_VERSION);}catch(error){fail(error);return;}
         request.onupgradeneeded=()=>{
           const database=request.result;
           if(!database.objectStoreNames.contains(STORE)){
             const store=database.createObjectStore(STORE,{keyPath:['gameId','slot']});
             store.createIndex('gameId','gameId',{unique:false});
           }
+          if(!database.objectStoreNames.contains(META))database.createObjectStore(META,{keyPath:'gameId'});
         };
-        request.onsuccess=()=>resolve(request.result);
-        request.onerror=()=>reject(storageError(request.error));
-        request.onblocked=()=>reject(new Error('다른 탭에서 브라우저 저장소를 업데이트 중입니다. 탭을 닫고 다시 시도하세요.'));
+        request.onsuccess=()=>{
+          const database=request.result;
+          if(settled){database.close();return;}
+          settled=true;database.onversionchange=()=>database.close();resolve(database);
+        };
+        request.onerror=()=>fail(request.error);
+        request.onblocked=()=>fail(new Error('다른 탭에서 이전 브라우저 저장소를 사용 중입니다. 이전 게임 탭을 닫고 다시 시도하세요.'));
       }).catch(error=>{opening=null;throw error;});
       return opening;
     }
@@ -59,16 +65,36 @@
       if(error?.name==='SecurityError'||error?.name==='InvalidStateError')return new Error('이 파일을 연 브라우저에서 사이트별 저장소를 사용할 수 없습니다. 브라우저 저장 권한을 확인하세요.');
       return new Error(error?.message||'브라우저 전체 저장소에 접근할 수 없습니다.');
     }
-    function transaction(mode,operation){
+    function readRevision(value,allowCorrupt=false){
+      if(value===undefined)return 0;
+      if(value&&value.gameId===identity.gameId&&value.version===1&&Object.keys(value).sort().join(',')==='gameId,revision,version'&&Number.isSafeInteger(value.revision)&&value.revision>=0)return value.revision;
+      if(allowCorrupt)return 0;
+      throw new Error('브라우저 슬롯 변경 기록이 손상되었습니다. 모든 슬롯을 삭제한 뒤 다시 시도하세요.');
+    }
+    function mutationError(){return new Error('다른 탭에서 저장 슬롯이 바뀌었습니다. 목록을 새로 고친 뒤 다시 시도하세요.');}
+    function mutate(expectedRevision,operation,allowCorruptRevision=false){
+      if(expectedRevision!==undefined&&(!Number.isSafeInteger(expectedRevision)||expectedRevision<0))return Promise.reject(new Error('저장 슬롯 목록을 새로 고친 뒤 다시 시도하세요.'));
       return db().then(database=>new Promise((resolve,reject)=>{
-        let tx,result;
+        let tx,result,error,settled=false;
+        const fail=reason=>{if(settled)return;settled=true;reject(storageError(reason));};
         try{
-          tx=database.transaction(STORE,mode);
-          result=operation(tx.objectStore(STORE));
-        }catch(error){reject(storageError(error));return;}
-        tx.oncomplete=()=>resolve(result?.result);
-        tx.onerror=()=>reject(storageError(tx.error));
-        tx.onabort=()=>reject(storageError(tx.error));
+          tx=database.transaction([STORE,META],'readwrite');
+          const store=tx.objectStore(STORE),metadata=tx.objectStore(META),request=metadata.get(identity.gameId);
+          request.onsuccess=()=>{
+            let revision;
+            try{revision=readRevision(request.result,allowCorruptRevision);}
+            catch(reason){error=reason;try{tx.abort();}catch{}return;}
+            if(expectedRevision!==undefined&&revision!==expectedRevision){error=mutationError();try{tx.abort();}catch{}return;}
+            if(revision>=Number.MAX_SAFE_INTEGER){error=new Error('저장 슬롯 변경 횟수가 한도를 넘었습니다.');try{tx.abort();}catch{}return;}
+            try{
+              result=operation(store);
+              metadata.put({gameId:identity.gameId,version:1,revision:revision+1});
+            }catch(reason){error=reason;try{tx.abort();}catch{}}
+          };
+          tx.onerror=()=>fail(error||tx.error);
+          tx.onabort=()=>fail(error||tx.error);
+          tx.oncomplete=()=>{if(settled)return;settled=true;resolve(result);};
+        }catch(reason){fail(reason);}
       }));
     }
     function checkSlot(slot){if(!Number.isSafeInteger(slot)||slot<1||slot>SLOT_COUNT)throw new Error('저장 슬롯은 1~3번 중에서 선택하세요.');}
@@ -100,13 +126,13 @@
     }
     function listSlots(){
       return db().then(database=>new Promise((resolve,reject)=>{
-        let tx,values,keys,slots,settled=false;
+        let tx,values,keys,revision,revisionReady=false,slots,failure,settled=false;
         const fail=error=>{if(settled)return;settled=true;reject(storageError(error));};
         try{
-          tx=database.transaction(STORE,'readonly');
-          const index=tx.objectStore(STORE).index('gameId'),valuesRequest=index.getAll(identity.gameId),keysRequest=index.getAllKeys(identity.gameId);
+          tx=database.transaction([STORE,META],'readonly');
+          const index=tx.objectStore(STORE).index('gameId'),valuesRequest=index.getAll(identity.gameId),keysRequest=index.getAllKeys(identity.gameId),revisionRequest=tx.objectStore(META).get(identity.gameId);
           const collect=()=>{
-            if(!values||!keys)return;
+            if(!values||!keys||!revisionReady)return;
             const records=new Map(),count=Math.min(values.length,keys.length);
             for(let i=0;i<count;i++){
               const raw=values[i],key=keys[i],slot=Array.isArray(key)&&key.length===2&&key[0]===identity.gameId?key[1]:raw?.slot;
@@ -116,35 +142,66 @@
                 if(value.slot!==slot)throw new Error('IndexedDB key and slot value differ.');
                 records.set(slot,{slot,saved:true,savedAt:value.savedAt,levelId:value.levelId,
                   compatible:value.dataVersion===identity.dataVersion&&value.contentHash===contentHash,dataVersion:value.dataVersion,
-                  contentHash:value.contentHash});
-              }catch{records.set(slot,{slot,saved:false,corrupt:true});}
+                  contentHash:value.contentHash,revision});
+              }catch{records.set(slot,{slot,saved:false,corrupt:true,revision});}
             }
-            slots=Object.freeze(Array.from({length:SLOT_COUNT},(_,index)=>Object.freeze(records.get(index+1)||{slot:index+1,saved:false})));
+            slots=Object.freeze(Array.from({length:SLOT_COUNT},(_,index)=>Object.freeze(records.get(index+1)||{slot:index+1,saved:false,revision})));
           };
           valuesRequest.onsuccess=()=>{values=valuesRequest.result;collect();};
           keysRequest.onsuccess=()=>{keys=keysRequest.result;collect();};
+          revisionRequest.onsuccess=()=>{try{revision=readRevision(revisionRequest.result);}catch(error){failure=error;}revisionReady=true;collect();};
           tx.onerror=()=>fail(tx.error);
           tx.onabort=()=>fail(tx.error);
           tx.oncomplete=()=>{
             if(settled)return;
+            if(failure){fail(failure);return;}
             if(!slots){fail(new Error('저장 슬롯 목록을 읽지 못했습니다.'));return;}
             settled=true;resolve(slots);
           };
         }catch(error){fail(error);}
       }));
     }
-    function loadSlot(slot){checkSlot(slot);return transaction('readonly',store=>store.get([identity.gameId,slot])).then(decode);}
-    function saveSlot(slot,input){
-      const record=createRecord(slot,input);
-      return transaction('readwrite',store=>store.put(record)).then(()=>record);
+    function loadSlot(slot,expectedRevision){
+      checkSlot(slot);
+      if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)return Promise.reject(new Error('저장 슬롯 목록을 새로 고친 뒤 다시 시도하세요.'));
+      return db().then(database=>new Promise((resolve,reject)=>{
+        let tx,value,revision,settled=false;
+        const fail=error=>{if(settled)return;settled=true;reject(storageError(error));};
+        try{
+          tx=database.transaction([STORE,META],'readonly');
+          const recordRequest=tx.objectStore(STORE).get([identity.gameId,slot]),revisionRequest=tx.objectStore(META).get(identity.gameId);
+          recordRequest.onsuccess=()=>{value=recordRequest.result;};
+          revisionRequest.onsuccess=()=>{try{revision=readRevision(revisionRequest.result);}catch(error){fail(error);try{tx.abort();}catch{}}};
+          tx.onerror=()=>fail(tx.error);
+          tx.onabort=()=>fail(tx.error);
+          tx.oncomplete=()=>{
+            if(settled)return;
+            if(expectedRevision!==undefined&&revision!==expectedRevision){fail(mutationError());return;}
+            try{settled=true;resolve(decode(value));}catch(error){fail(error);}
+          };
+        }catch(error){fail(error);}
+      }));
     }
-    function deleteSlot(slot){checkSlot(slot);return transaction('readwrite',store=>store.delete([identity.gameId,slot])).then(()=>true);}
-    function clearSlots(){
-      return transaction('readwrite',store=>{
-        const request=store.index('gameId').getAllKeys(identity.gameId);
-        request.onsuccess=()=>{for(const key of request.result)store.delete(key);};
-        return request;
-      }).then(()=>undefined);
+    function saveSlot(slot,input,expectedRevision){
+      const record=createRecord(slot,input);
+      if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)return Promise.reject(new Error('저장 슬롯 목록을 새로 고친 뒤 다시 시도하세요.'));
+      return mutate(expectedRevision,store=>{store.put(record);return record;});
+    }
+    function deleteSlot(slot,expectedRevision){
+      checkSlot(slot);
+      if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)return Promise.reject(new Error('저장 슬롯 목록을 새로 고친 뒤 다시 시도하세요.'));
+      return mutate(expectedRevision,store=>{store.delete([identity.gameId,slot]);return true;});
+    }
+    function clearSlots(expectedRevision){
+      return mutate(expectedRevision,store=>{
+        const request=store.index('gameId').openCursor(identity.gameId);
+        request.onsuccess=()=>{
+          const cursor=request.result;if(!cursor)return;
+          cursor.delete();
+          cursor.continue();
+        };
+        return true;
+      },true).then(()=>undefined);
     }
     return Object.freeze({listSlots,loadSlot,saveSlot,deleteSlot,clearSlots});
   }

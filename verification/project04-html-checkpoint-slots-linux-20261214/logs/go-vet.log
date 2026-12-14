@@ -1,3 +1,0 @@
-command: go vet ./internal/studio
-exit_code: 0
-result: no diagnostics

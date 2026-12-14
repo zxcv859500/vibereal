@@ -1,3 +1,2 @@
-ok  	vibereal.studio/editor/internal/studio	0.139s
+ok  	vibereal.studio/editor/internal/studio	0.103s
 PASS: Go-exported HTML runs explicit-script and likely-script RTL, explicit LTR, logical text alignment, title/dialogue and portal flows, manual slots, and ordered Game UI project-function actions in Chromium.
-exit_code: 0
