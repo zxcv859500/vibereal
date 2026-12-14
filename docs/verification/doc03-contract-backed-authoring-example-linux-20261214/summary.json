@@ -1,11 +1,11 @@
 {
   "feature": "DOC-03 contract-backed authoring example",
   "captured_at": "2026-12-14T04:16:01Z",
-  "state": "Implemented and quota-free verified locally; feature PR not yet opened; independent code and evidence reviews pending.",
+  "state": "Implemented in cb2b7ed34ade27b5eab5d4093362dfd4bba3ae02 and quota-free verified locally; feature PR not yet opened; independent code and evidence reviews pending.",
   "repository": "zxcv859500/vibereal",
   "branch": "doc03-contract-backed-authoring-example-20261214",
   "base_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
-  "implementation_commit": null,
+  "implementation_commit": "cb2b7ed34ade27b5eab5d4093362dfd4bba3ae02",
   "user_flow": "Open the format-17 example, run the start rule to read the door world X, press E inside its trigger to move it and read the new X, and edit the declared vitals record through an offline fixed AI patch that cannot change its schema.",
   "scope": [
     "Runnable format-17 project fixture with a declared custom record, actor-property behavior rules, and a trigger interaction.",
