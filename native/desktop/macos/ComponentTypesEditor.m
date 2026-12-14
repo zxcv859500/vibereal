@@ -56,6 +56,7 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     NSMutableArray *_definitions,*_fieldRows;
     NSPopUpButton *_typePopup;
     NSTextField *_typeID,*_typeName,*_fieldNote;
+    NSButton *_authoringHelpButton;
     NSStackView *_fieldsStack;
     NSInteger _selectedIndex;
 }
@@ -79,10 +80,26 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
         NSScrollView *scroll=VRBehaviorScroll(_fieldsStack);[self.body addArrangedSubview:scroll];VRFullWidth(scroll,self.body);[scroll.heightAnchor constraintGreaterThanOrEqualToConstant:300].active=YES;
         NSStackView *actions=VRStack(NSUserInterfaceLayoutOrientationHorizontal,8);
         [actions addArrangedSubview:VRBehaviorButton(@"필드 추가",self,@selector(addField:))];[actions addArrangedSubview:VRBehaviorButton(@"고급 JSON 편집…",self,@selector(editAdvancedJSON:))];
+        _authoringHelpButton=VRBehaviorButton(@"작성 도움말",self,@selector(showAuthoringHelp:));
+        [actions addArrangedSubview:_authoringHelpButton];
         [actions addArrangedSubview:VRSpacer()];[self.body addArrangedSubview:actions];VRFullWidth(actions,self.body);
         [self reloadTypesSelectingIndex:_definitions.count?0:NSNotFound];
     }
     return self;
+}
+- (void)applyDraft:(id)sender {
+    [super applyDraft:sender];
+    if(self.pending)_authoringHelpButton.enabled=YES;
+}
+- (void)showAuthoringHelp:(id)sender {
+    NSAlert *alert=[NSAlert new];
+    alert.messageText=@"사용자 컴포넌트 작성 도움말";
+    alert.informativeText=@"필드 작성\n"
+        @"기본 폼은 참/거짓·숫자·문자열과 같은 종류의 값을 담는 배열·맵을 지원합니다. 배열 예: [1, 2]. 맵 예: {\"left\": 1}. 새 필드의 초기값은 타입 정의의 기본값이며 기존 값은 자동 변환되지 않습니다.\n\n"
+        @"한도\n타입은 프로젝트당 32개, 각 record는 1~32개 필드입니다. ID는 고유한 영문·숫자·밑줄·하이픈 1~64자입니다. 기본 폼 배열·맵은 128개 항목까지, 한 타입의 전체 초기 record는 256 KiB까지입니다. 전체 정의는 1 MiB까지입니다.\n\n"
+        @"중첩 구조와 저장\n중첩 record는 고급 JSON 편집을 사용하세요. 저장은 모든 엔티티와 프리팹 인스턴스를 검증한 뒤 원자 적용합니다. 기존 값이 새 타입과 맞지 않으면 기존 사용처의 필드/종류를 맞추거나 해당 사용자 컴포넌트를 제거한 뒤 다시 적용하세요. 프로젝트 revision이 오래됐다는 오류가 나면 창을 닫을 때 미적용 초안이 사라집니다. 필요한 초안을 별도 메모로 보관한 뒤 창을 닫고 최신 프로젝트에서 다시 여세요.";
+    [alert addButtonWithTitle:@"닫기"];
+    [alert runModal];
 }
 - (void)clearFieldRows {
     for(NSView *view in [_fieldsStack.arrangedSubviews copy]){[_fieldsStack removeArrangedSubview:view];[view removeFromSuperview];}

@@ -1,0 +1,201 @@
+{
+  "feature": "DOC-02 contextual help for custom component authoring",
+  "captured_at": "2026-12-14T03:33:19Z",
+  "state": "PR #278 open at 8be7729; exact-head pull_request run/status contexts and inline threads absent at capture; independent code/evidence review pending.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "doc02-component-authoring-help-20261214",
+  "base_commit": "2cdbeea8738145b285388642f9aff233772eed5c",
+  "implementation_commit": "d8a9c71d4e1d91ad2c4915273d713d7479780af2",
+  "scope": {
+    "user_flow": "From either native User Component Definitions window, open contextual help while authoring a project-level custom record.",
+    "guidance": [
+      "boolean/number/string and scalar array/map JSON examples",
+      "field/type/collection and byte limits",
+      "nested/composite descriptors use Advanced JSON",
+      "initial values do not migrate existing component instances",
+      "atomic host validation covers all entities and prefab instances",
+      "update/remove incompatible uses before retry; reopen on stale revision"
+    ],
+    "platforms": "macOS AppKit and Windows Win32 source; the project manual and component design document describe the same limits and recovery."
+  },
+  "commands": [
+    {
+      "command": "node --test tests/native-component-types-editor.test.cjs",
+      "result": "passed",
+      "checks": 5,
+      "log": "native-source-test.log",
+      "log_sha256": "f4bebb16efb88a5d34f384856b436d2dec2c77a766720c81e962aad62a8fcb66"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --cached --check on implementation sources before implementation commit",
+      "result": "passed",
+      "log": "implementation-diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --cached --check",
+      "result": "passed",
+      "log": "staged-diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "node --test tests/native-component-types-editor.test.cjs after R1 fixes",
+      "result": "passed",
+      "checks": 6,
+      "log": "review-r1-fix-tests.log",
+      "log_sha256": "0a7f7c4a3b3e9894236edf23b7db34fe745cc5843f4d0e2131d1d2af6855e87f"
+    },
+    {
+      "command": "git diff --check after R1 fixes",
+      "result": "passed",
+      "log": "review-r1-fix-diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "initial_test_failures": {
+    "result": "Two source-test assertion mistakes; no product-code defects.",
+    "log": "initial-test-failure.log",
+    "log_sha256": "796d3200eb4f27a66eac6bd4c50dc6f76aa75f589e11e7ec97e2ec702260853b"
+  },
+  "source_sha256": {
+    "native/desktop/macos/ComponentTypesEditor.m": "aee90a9a74b0b41b4d0a70d7277d74f81f90efa328d9ede336f792070b5d7459",
+    "native/desktop/windows/behavior_editor.cpp": "f650c4cf71a19a999f5246e1f5b4aae459d5cd6cb5dfeab2b2eb3b63b90df210",
+    "tests/native-component-types-editor.test.cjs": "a992d79341325dd7145bf146551d532288c19dff2092692e6ae9e940d273882a",
+    "web/manual.html": "c5170ee246b2fb72cbe17f10bcc82f201913a5fd0bd84a620b574b6ef4f35d2a",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "54be31c2391f1828a67835a7469840c7b81d6bae816f2ea0ade712fb82eb07de",
+    "docs/ROADMAP.ko.md": "b8a909e4ff4e29678fe30a2b27efcc2266035761478262d6a9948576d3100642",
+    "docs/REMAINING-WORK.ko.md": "204deacafcbc71ccc24a83c99239603e225a9a3893776554db9e8fd527d4848b",
+    "docs/verification/core02-component-field-authoring-linux-20261214/merge-closeout.json": "ef76e44f4abf970a90f417fe3ace839ee7c5f11514740e0f7165f863ae3d07ba"
+  },
+  "environment": {
+    "os": "Cloud Linux x86_64",
+    "xcrun": "unavailable",
+    "clang_and_clang++": "unavailable",
+    "x86_64_and_aarch64_w64_mingw32_g++": "unavailable",
+    "llvm_mingw": "unavailable"
+  },
+  "github_actions": {
+    "pull_request_runs_at_observation": [],
+    "combined_status_contexts": 0,
+    "manually_started_or_rerun": false,
+    "local_results_are_github_status_checks": false,
+    "commits_use_skip_ci": true
+  },
+  "review": {
+    "code": "R1 finding fixed; independent code R2 on 715ec041b308e64cdbb52b6433a334fd94413179 found no actionable issues (https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686934374). Source test 6/6 and diff check pass.",
+    "plan_evidence": "R1, R2, and R3 evidence findings fixed and tracked; R4 evidence re-review on 35bb9f63dd2b7fa441dac2dd22a96283608e106c found no actionable issues (https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687037499). Final exact-head merge check pending."
+  },
+  "platform_limits": [
+    "AppKit build and macOS GUI acceptance require a macOS SDK/xcrun environment.",
+    "Win32 build and Windows GUI acceptance require a Windows toolchain/device; this Cloud Linux environment has no LLVM-MinGW.",
+    "No native GUI interaction was claimed from the Linux source-contract test.",
+    "Pending-save help availability and stale-draft wording are covered by Linux source-contract assertions; actual AppKit/Win32 control interaction remains unverified without macOS/Windows GUI environments."
+  ],
+  "pull_request": {
+    "number": 278,
+    "url": "https://github.com/zxcv859500/vibereal/pull/278",
+    "state": "open at 35bb9f63dd2b7fa441dac2dd22a96283608e106c; code R2 and evidence R4 clean; final exact-head merge check pending",
+    "base": "main",
+    "head": "doc02-component-authoring-help-20261214",
+    "head_sha": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
+    "observed_at": "2026-12-14T03:55:55Z"
+  },
+  "pull_request_observations": [
+    {
+      "observed_at": "2026-12-14T03:33:19Z",
+      "state": "open",
+      "head": "8be7729d74ffee6246e57c6e9ebb42761c4cfc93",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0
+    },
+    {
+      "observed_at": "2026-12-14T03:42:51Z",
+      "state": "open",
+      "head": "d245b3de70177670d6effa59fa942156b6cfb1eb",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 2,
+      "note": "Separate R1 code/evidence findings posted as top-level comments. PR body updated to 6/6 and to state stale-draft/pending-help behavior. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T03:49:36Z",
+      "state": "open",
+      "head": "715ec041b308e64cdbb52b6433a334fd94413179",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 4,
+      "note": "R2 code review was clean. R2 evidence review found the prior latest snapshot stale; its finding and correction are logged in review_rounds. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T03:55:55Z",
+      "state": "open",
+      "head": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 6,
+      "note": "R4 evidence review clean; R3 bookkeeping fix is recorded in 35bb9f6. No Actions manually started. Timestamped pre-snapshot commit observation; repeat exact-head check before merge."
+    }
+  ],
+  "review_rounds": [
+    {
+      "round": "R1",
+      "reviewed_head": "4d4c9a998cdbefaed9ba87c44daf8dc02b47e0e2",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686766689",
+      "code_findings": [
+        "Keep the macOS help control available while save is pending; the body is disabled awaiting the host response."
+      ],
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686783986",
+      "evidence_findings": [
+        "Warn that closing a stale-revision editor discards the unsaved definition draft; preserve the draft before reopening the latest project."
+      ],
+      "fix_commit": "d245b3de70177670d6effa59fa942156b6cfb1eb",
+      "revalidation": "node --test tests/native-component-types-editor.test.cjs passed 6/6; git diff --check passed; independent R2 re-review pending"
+    },
+    {
+      "round": "R2",
+      "reviewed_head": "715ec041b308e64cdbb52b6433a334fd94413179",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686934374",
+      "code_findings": [],
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686925576",
+      "evidence_findings": [
+        "Latest-state summary snapshot ended at d245b3d rather than the reviewed head 715ec04; refreshed exact-head status and review snapshot for re-review."
+      ],
+      "fix_commit": "4a8c60db8bbf4c14df5a747dd986e42a2e909a70",
+      "revalidation": "R2 code review clean; exact-head PR state re-queried at 2026-12-14T03:49:36Z; evidence re-review pending"
+    },
+    {
+      "round": "R3 evidence re-review",
+      "reviewed_head": "4a8c60db8bbf4c14df5a747dd986e42a2e909a70",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687002621",
+      "evidence_findings": [
+        "R2 snapshot correction commit was present but summary.json still listed fix_commit as pending; replacing placeholder with 4a8c60db8bbf4c14df5a747dd986e42a2e909a70."
+      ],
+      "fix_commit": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
+      "revalidation": "R4 evidence review clean; snapshot correction commit recorded accurately"
+    },
+    {
+      "round": "R4 evidence re-review",
+      "reviewed_head": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687037499",
+      "evidence_findings": [],
+      "fix_commit": null,
+      "revalidation": "No actionable findings; all 8 source and 7 log hashes matched; final exact-head check remains before merge"
+    }
+  ],
+  "latest_state_captured_at": "2026-12-14T03:55:55Z"
+}
