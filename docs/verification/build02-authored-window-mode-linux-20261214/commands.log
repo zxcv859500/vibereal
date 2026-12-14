@@ -1,0 +1,40 @@
+BUILD-02 producer-authored native window mode — Cloud Linux verification
+Repository: zxcv859500/vibereal
+Branch: build02-authored-window-mode-20261214
+Base: 045397ce679a0c606dab6cd5ab3c0f3dfe88a984
+Environment: Cloud Linux x86_64; Go 1.26.11; Python 3.12.14; g++ 14.2.0/C++17; cc 14.2.0/C99
+
+Initial targeted Go release tests exposed fixture issues in the edited tests: real desktop pipe requests lacked the newly required windowPreset/windowMode fields; preset-only/mode-only reset cases reused a stale BaseProjectRevision; the invalid metadata-version test changed v1 to v2 after v2 became supported. Added the required fields, refreshed base revisions before reset, and changed the invalid test version to v3.
+
+Initial C++ shared draft model compile:
+$ python3 -B tests/native_project_release_model.py
+FAIL: project_release_model.hpp used VRPlayerWindowModeWindowed/vrPlayerWindowValidMode without including player_window_settings.hpp. Added the direct shared-header include.
+
+Initial source guard expected VRPlayerWindowModeCount in the Objective-C++ adapter although the implementation validates with vrPlayerWindowValidMode. Corrected the guard to assert the actual validation helper.
+
+PASS: GOMAXPROCS=2 go test -count=1 -p 1 ./internal/gamerelease ./internal/gamebundle
+PASS: GOMAXPROCS=2 go test -count=1 -p 1 -run '^(TestGameRelease|TestSettings|TestIcon|TestTransparentColors)' ./internal/studio
+PASS: GOMAXPROCS=2 go vet -p 1 ./internal/gamerelease ./internal/gamebundle ./internal/studio
+PASS: python3 -B tests/native_project_release_model.py — C++17; 92 shared release-draft checks including mode-only save/reopen/reset and independent preset behavior
+PASS: python3 -B tests/native_player_window_settings.py — C99/C++17; producer/user mode precedence, invalid-value fallback, and existing size behavior
+PASS: python3 -B tests/native_player_window_settings_source.py — Mac/Windows player persistence, package reads, editor/host/export and documentation guards
+PASS: python3 -B tests/windows_native_compile_fragments.py — portable Windows geometry/component source fragments
+PASS: python3 -B -m unittest discover -s .github/scripts -p 'test_native_qa.py' -v — 20 tests
+PASS: PYTHONDONTWRITEBYTECODE=1 python3 -B -m py_compile tests/native_release_export.py tests/native_project_release_model.py tests/native_player_window_settings_source.py
+PASS: git diff --check
+
+Race results: the first focused command passed gamerelease and gamebundle, then Studio tests failed before assertions because TempDir returned ENOSPC (209 MiB free). Confirmed no Go test/compile processes remained, ran `go clean -cache -testcache` (regenerable cache only), and recovered 918 MiB. A mode-only Studio race test then passed. The complete focused Studio race result is recorded below after completion.
+
+Limitations: `/usr/bin/g++` and `/usr/bin/cc` are available; xcrun, MinGW x64/ARM64, and clang are absent. Checked-in `internal/gamebundle/assets` contains legacy `capabilities.json` version 2, not contract-6 fixtures. AppKit/Win32 builds, full native package exports, GUI/GPU/device behavior remain unverified here. The macOS release-export acceptance script requires a built editor and current templates, neither available in this checkout; no GitHub Actions run was started or rerun, and local results are not GitHub checks.
+PASS (after the Go-cache cleanup): GOMAXPROCS=2 go test -race -count=1 -p 1 -run '^(TestGameRelease|TestSettings|TestIcon|TestTransparentColors)' ./internal/studio — the complete focused Studio release/export/pipe regression passed (19.020s). The same race command also passed the gamerelease and gamebundle packages before the initial ENOSPC Studio attempt.
+PASS: GOMAXPROCS=2 go test -race -count=1 -p 1 -run '^TestGameReleaseDesktopWindowModeCanBeConfiguredAlone$' ./internal/studio — focused mode-only project save/reopen/reset path passed.
+
+
+Independent code review R1 (2026-12-14): reviewer found that Windows saved both the size preset and mode whenever either one changed. That could make a setting the user never chose mask later producer defaults. Split persistence into one-key preset and mode writes, added a shared optional-preference state used by the Windows loader/writer, and added C99/C++17 checks that size-only/mode-only changes do not create the other override and that later updates preserve an existing override. R1 comment: https://github.com/zxcv859500/vibereal/pull/284#issuecomment-7692887737. Evidence R1 findings/fixes comment: https://github.com/zxcv859500/vibereal/pull/284#issuecomment-7692878809. Re-review requested for the next exact head.
+
+The first source-guard run after the Windows writer refactor failed because an old guard required an inline literal registry value name. Updated it to inspect the field-specific writer helpers and ensure their calls remain separate; this was a test-guard mismatch, not a product assertion failure.
+
+PASS: python3 -B tests/native_player_window_settings.py — C99/C++17; independent optional size/mode state, one-field update behavior, and existing precedence/geometry checks.
+PASS: python3 -B tests/native_player_window_settings_source.py — Windows size and mode paths each call only their matching writer; producer/export/help wiring remains present.
+PASS: python3 -B tests/windows_native_compile_fragments.py — portable Windows geometry and component fragments compile.
+PASS: git diff --check.

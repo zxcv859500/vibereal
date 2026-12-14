@@ -11,6 +11,23 @@ static void require(bool condition, const char *message) {
 }
 
 int main() {
+    VRPlayerWindowPreferences sizeOnly{};
+    vrPlayerWindowSetPreset(&sizeOnly, VRPlayerWindowHD);
+    require(sizeOnly.hasPreset && sizeOnly.preset == VRPlayerWindowHD && !sizeOnly.hasMode,
+            "a size-only change must not create a saved user mode");
+    VRPlayerWindowPreferences modeOnly{};
+    vrPlayerWindowSetMode(&modeOnly, VRPlayerWindowModeFullscreen);
+    require(!modeOnly.hasPreset && modeOnly.hasMode && modeOnly.mode == VRPlayerWindowModeFullscreen,
+            "a mode-only change must not create a saved user size");
+    vrPlayerWindowSetMode(&sizeOnly, VRPlayerWindowModeFullscreen);
+    require(sizeOnly.hasPreset && sizeOnly.preset == VRPlayerWindowHD && sizeOnly.hasMode &&
+            sizeOnly.mode == VRPlayerWindowModeFullscreen,
+            "changing mode must preserve an existing size preference");
+    vrPlayerWindowSetPreset(&modeOnly, VRPlayerWindowCompact);
+    require(modeOnly.hasPreset && modeOnly.preset == VRPlayerWindowCompact && modeOnly.hasMode &&
+            modeOnly.mode == VRPlayerWindowModeFullscreen,
+            "changing size must preserve an existing mode preference");
+
     constexpr VRPlayerWindowSize macDefault{1120, 740};
     constexpr VRPlayerWindowSize windowsDefault{1100, 740};
     require(vrPlayerWindowValidPreset(0) && vrPlayerWindowValidPreset(3) && !vrPlayerWindowValidPreset(4),
@@ -25,6 +42,18 @@ int main() {
             "an explicit platform default overrides the creator default");
     require(vrPlayerWindowInitialPreset(VRPlayerWindowHD, 1, UINT32_MAX) == VRPlayerWindowHD,
             "a corrupt player preference falls back to the creator default");
+    require(vrPlayerWindowValidMode(VRPlayerWindowModeWindowed) && vrPlayerWindowValidMode(VRPlayerWindowModeFullscreen) && !vrPlayerWindowValidMode(2),
+            "only windowed and full-screen modes may be stored");
+    require(vrPlayerWindowNormalizedMode(UINT32_MAX) == VRPlayerWindowModeWindowed,
+            "corrupt window mode must normalize to windowed");
+    require(vrPlayerWindowInitialMode(VRPlayerWindowModeFullscreen, 0, VRPlayerWindowModeWindowed) == VRPlayerWindowModeFullscreen,
+            "creator mode applies without a saved user mode");
+    require(vrPlayerWindowInitialMode(VRPlayerWindowModeFullscreen, 1, VRPlayerWindowModeWindowed) == VRPlayerWindowModeWindowed,
+            "an explicit saved windowed choice overrides full-screen creator default");
+    require(vrPlayerWindowInitialMode(VRPlayerWindowModeWindowed, 1, VRPlayerWindowModeFullscreen) == VRPlayerWindowModeFullscreen,
+            "an explicit saved full-screen choice overrides the creator default");
+    require(vrPlayerWindowInitialMode(VRPlayerWindowModeFullscreen, 1, UINT32_MAX) == VRPlayerWindowModeFullscreen,
+            "a corrupt user mode falls back to the creator default");
     require(vrPlayerWindowResolve(VRPlayerWindowPlatformDefault, macDefault).width == 1120 &&
             vrPlayerWindowResolve(VRPlayerWindowPlatformDefault, macDefault).height == 740,
             "macOS keeps its existing default content size");

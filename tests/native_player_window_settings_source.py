@@ -1,4 +1,4 @@
-"""Guard macOS and Windows player wiring for per-game window sizes."""
+"""Guard macOS and Windows player wiring for per-game window settings."""
 from pathlib import Path
 
 
@@ -8,6 +8,24 @@ ROOT = Path(__file__).resolve().parents[1]
 def require(source: str, snippet: str, label: str) -> None:
     if snippet not in source:
         raise AssertionError(f"{label} is missing")
+
+
+def function_body(source: str, signature: str) -> str:
+    start = source.find(signature)
+    if start < 0:
+        raise AssertionError(f"function {signature!r} is missing")
+    opening = source.find("{", start)
+    if opening < 0:
+        raise AssertionError(f"function {signature!r} has no body")
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    raise AssertionError(f"function {signature!r} has an unterminated body")
 
 
 def main() -> None:
@@ -32,7 +50,13 @@ def main() -> None:
         ('@"창 크기 설정…"', "macOS settings menu"),
         ('@selector(applyWindowSettings:)', "macOS apply control"),
         ('if (item.action == @selector(showWindowSettings:)) return _windowSettingsKey.length > 0;', "macOS does not expose settings before a game identity loads"),
-        ('@{@"preset":@(_windowPreset)}', "macOS per-game persistence"),
+        ('saved[@"preset"]=@(_windowPreset)', "macOS preserves per-game window size"),
+        ('saved[@"mode"]=@(_windowMode)', "macOS persists per-game fullscreen mode"),
+        ("vrPlayerWindowInitialMode(_creatorWindowMode", "macOS creator mode falls beneath saved user mode"),
+        ("windowDidEnterFullScreen:", "macOS persists entry into fullscreen"),
+        ("windowDidFailToEnterFullScreen:", "macOS clears the startup mode transition guard after failure"),
+        ("windowDidFailToExitFullScreen:", "macOS clears the exit transition guard after failure"),
+        ('@selector(fullscreen:)', "macOS keeps the existing user fullscreen toggle"),
         ('_windowSettingsDialogKey=[key copy];', "macOS updates the open dialog identity when the active game changes"),
         ('[_windowSizePopup selectItemAtIndex:(NSInteger)_windowPreset];', "macOS refreshes the open selection for the new game"),
         ('if(![_windowSettingsDialogKey isEqualToString:_windowSettingsKey])return;', "macOS prevents stale settings from being saved to a different game"),
@@ -53,6 +77,8 @@ def main() -> None:
         ("monitor.rcWork.right-monitor.rcWork.left", "Windows work-area width clamp"),
         ("if(fullscreen)return;", "Windows defers resizing while fullscreen"),
         ("applyWindowPreset(windowPreset);", "Windows applies the saved preset after exiting fullscreen"),
+        ("vrPlayerWindowInitialMode(creatorWindowMode", "Windows creator mode falls beneath saved user mode"),
+        ("FindResourceW(app,MAKEINTRESOURCEW(13),RT_RCDATA)", "Windows reads the packaged creator mode"),
         ("if(IsZoomed(window))ShowWindow(window,SW_RESTORE);", "Windows exits maximized state before applying a window size"),
         ("L\"창 크기 설정…\"", "Windows settings menu"),
         ("case WindowSettings: showWindowSettings(); break;", "Windows settings action"),
@@ -61,6 +87,14 @@ def main() -> None:
         ("전체 화면을 종료하면 마지막으로 저장한 창 크기를 복원합니다.", "Windows settings explains fullscreen restoration"),
     ):
         require(windows, snippet, label)
+    preset_writer = function_body(windows, "void saveWindowPresetPreference()")
+    mode_writer = function_body(windows, "void saveWindowModePreference()")
+    require(preset_writer, 'saveWindowPreferenceValue(L"preset"', "Windows size changes persist only the user size override")
+    require(mode_writer, 'saveWindowPreferenceValue(L"mode"', "Windows mode changes persist only the user mode override")
+    if 'saveWindowPreferenceValue(L"mode"' in preset_writer or 'saveWindowPreferenceValue(L"preset"' in mode_writer:
+        raise AssertionError("Windows size and mode writes must remain independent")
+    require(windows, "if(persist)saveWindowModePreference();", "Windows fullscreen changes save only the mode override")
+    require(windows, "applyWindowPreset(static_cast<uint32_t>(selected));saveWindowPresetPreference();", "Windows size changes save only the size override")
 
     for snippet, label in (
         ("VRPlayerWindowCompact = 1", "compact preset"),
@@ -68,25 +102,32 @@ def main() -> None:
         ("VRPlayerWindowLarge = 3", "large preset"),
         ("vrPlayerWindowNormalizedPreset", "invalid preference fallback"),
         ("vrPlayerWindowInitialPreset", "creator default and player override precedence"),
+        ("VRPlayerWindowModeFullscreen = 1", "fullscreen mode value"),
+        ("vrPlayerWindowInitialMode", "creator mode and player override precedence"),
+        ("VRPlayerWindowPreferences", "independent saved size and mode presence"),
+        ("vrPlayerWindowSetPreset", "size override update"),
+        ("vrPlayerWindowSetMode", "mode override update"),
     ):
         require(shared, snippet, label)
 
     for snippet, label in (
         ('@"ViberealDefaultWindowPreset"', "macOS reads the packaged creator default"),
+        ('@"ViberealDefaultWindowMode"', "macOS reads the packaged creator mode"),
         ("vrPlayerWindowInitialPreset(_creatorWindowPreset", "macOS applies creator default beneath saved preference"),
         ("CoreFoundation/CoreFoundation.h", "macOS validates persisted preference number types"),
         ("FindResourceW(app,MAKEINTRESOURCEW(12),RT_RCDATA)", "Windows reads the packaged creator default"),
         ("vrPlayerWindowInitialPreset(creatorWindowPreset", "Windows applies creator default beneath saved preference"),
+        ("vrPlayerWindowInitialMode(creatorWindowMode", "Windows applies creator mode beneath saved preference"),
     ):
         require(mac if "macOS" in label else windows, snippet, label)
 
     for source, checks in (
-        (mac_release_editor, (("기본 창 크기", "macOS producer setting label"), ("updateWindowPreset:", "macOS producer setting request"))),
-        (mac_release_draft, (("windowPreset", "macOS saved draft value"), ("VRPlayerWindowPresetCount", "macOS rejects unsupported preset"))),
-        (win_release_dialog, (("기본 창 크기", "Windows producer setting label"), ("VRPlayerWindowPresetCount", "Windows validates producer setting"), ("draft.windowPreset=static_cast<uint32_t>(selected)", "Windows saves selected producer setting to the shared draft"))),
-        (release_model, (("windowPreset", "shared release model tracks producer setting"), ("saved.value(\"windowPreset\",0)!=request_[\"windowPreset\"]", "shared receipt validates the saved producer setting"))),
-        (release_host, (("\"windowPreset\": effective.WindowPreset", "host returns saved producer setting"), ("ReleaseWindowPreset", "host validates and persists producer setting"))),
-        (release_export, (("ViberealDefaultWindowPreset", "Mac export embeds producer setting"), ("plan.release.WindowPreset", "Windows export receives producer setting"))),
+        (mac_release_editor, (("기본 창 크기", "macOS producer size label"), ("기본 창 모드", "macOS producer mode label"), ("updateWindowMode:", "macOS producer mode request"))),
+        (mac_release_draft, (("windowPreset", "macOS saved draft size"), ("windowMode", "macOS saved draft mode"), ("vrPlayerWindowValidMode", "macOS rejects unsupported mode"))),
+        (win_release_dialog, (("기본 창 크기", "Windows producer size label"), ("기본 창 모드", "Windows producer mode label"), ("VRPlayerWindowModeCount", "Windows validates producer mode"), ("draft.windowMode=static_cast<uint32_t>(mode)", "Windows saves selected producer mode"))),
+        (release_model, (("windowMode", "shared release model tracks producer mode"), ("saved.value(\"windowMode\",0)!=request_[\"windowMode\"]", "shared receipt validates producer mode"))),
+        (release_host, (("\"windowMode\": effective.WindowMode", "host returns saved producer mode"), ("ReleaseWindowMode", "host validates and persists producer mode"))),
+        (release_export, (("ViberealDefaultWindowMode", "Mac export embeds producer mode"), ("plan.release.WindowMode", "Windows export receives producer mode"))),
     ):
         for snippet, label in checks:
             require(source, snippet, label)
@@ -97,12 +138,12 @@ def main() -> None:
         ("전체 화면을 종료하면 마지막으로 저장된 창 크기로 돌아온다", "guide describes fullscreen restoration"),
         ("사용자 설정이 없거나 읽을 수 없는 값이면 제작자 기본값을 사용한다", "guide describes creator default fallback"),
         ("HTML 내보내기에는 적용하지 않는다", "guide excludes HTML export"),
-        ("모니터의 디스플레이 모드나 해상도를 바꾸지 않는다", "guide distinguishes display mode from window size"),
+        ("플레이어의 저장된 사용자 모드가 제작자 기본 모드보다 우선한다", "guide describes saved user mode override"),
         ("실제 macOS·Windows 빌드와 GUI 인수는 별도로 확인해야 한다", "guide preserves native acceptance as open"),
     ):
         require(guide, snippet, label)
 
-    print("PASS: macOS and Windows player window-size preference wiring")
+    print("PASS: macOS and Windows player window-setting wiring")
 
 
 if __name__ == "__main__":

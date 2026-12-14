@@ -137,7 +137,7 @@ func exportNativePlanWithTemplate(ctx context.Context, plan nativeExportPlan, ta
 		if len(data) > maxRuntimeTemplateBytes {
 			return errors.New("게임 실행 파일 템플릿이 너무 큽니다.")
 		}
-		data, err = gamebundle.BrandWindowsPlayer(data, target, plan.release.Title, plan.release.VersionString, plan.release.Build, plan.icons.ICO, plan.release.WindowPreset)
+		data, err = gamebundle.BrandWindowsPlayer(data, target, plan.release.Title, plan.release.VersionString, plan.release.Build, plan.icons.ICO, plan.release.WindowPreset, plan.release.WindowMode)
 		if err != nil {
 			return err
 		}
@@ -405,9 +405,10 @@ func gameReleaseInfo(projectName string, release gamerelease.Settings, engine ga
 <key>CFBundleVersion</key><string>%d</string>
 <key>CFBundleShortVersionString</key><string>%s</string>
 <key>ViberealDefaultWindowPreset</key><integer>%d</integer>
+<key>ViberealDefaultWindowMode</key><integer>%d</integer>
 %s<key>LSMinimumSystemVersion</key><string>12.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
-`, id[:8], escaped.String(), escaped.String(), release.Build, version.String(), release.WindowPreset, engineInfo))
+`, id[:8], escaped.String(), escaped.String(), release.Build, version.String(), release.WindowPreset, release.WindowMode, engineInfo))
 }

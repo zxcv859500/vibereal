@@ -33,9 +33,9 @@ func releaseDesktopFixture(t *testing.T, version int) *desktop {
 }
 
 func releaseSetOp(d *desktop) desktopInput {
-	build, windowPreset := 7, 2
+	build, windowPreset, windowMode := 7, 2, 1
 	return desktopInput{Type: "projectReleaseSet", BaseProjectRevision: d.projectRevision, ReleaseRequestID: "release_test",
-		ReleaseTitle: "출시 제목", ReleaseVersionString: "2.3.4", ReleaseBuild: &build, ReleaseWindowPreset: &windowPreset, ReleaseIconAction: "keep"}
+		ReleaseTitle: "출시 제목", ReleaseVersionString: "2.3.4", ReleaseBuild: &build, ReleaseWindowPreset: &windowPreset, ReleaseWindowMode: &windowMode, ReleaseIconAction: "keep"}
 }
 
 func releaseCommandPacket(t *testing.T, d *desktop, op desktopInput) (fields, error) {
@@ -75,6 +75,7 @@ func TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave(t *testing.T) {
 	op := releaseSetOp(d)
 	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild = "", "1.0.0", 1
 	*op.ReleaseWindowPreset = 0
+	*op.ReleaseWindowMode = 0
 	unchanged := desktopUISnapshot(t, d)
 	packet, err := releaseCommandPacket(t, d, op)
 	if err != nil {
@@ -94,8 +95,8 @@ func TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave(t *testing.T) {
 	if d.project.Version != 3 || len(d.undo) != 1 || d.project.Name != "테스트 섬" {
 		t.Fatal("release edit changed project identity or history")
 	}
-	if d.project.Release == nil || d.project.Release.WindowPreset != 2 || packet["gameRelease"].(map[string]any)["windowPreset"] != float64(2) {
-		t.Fatal("creator window default was not saved and returned to the editor", packet)
+	if d.project.Release == nil || d.project.Release.WindowPreset != 2 || d.project.Release.WindowMode != 1 || packet["gameRelease"].(map[string]any)["windowPreset"] != float64(2) || packet["gameRelease"].(map[string]any)["windowMode"] != float64(1) {
+		t.Fatal("creator window defaults were not saved and returned to the editor", packet)
 	}
 	configured := bytes.Clone(d.document)
 	loaded, err := d.app.readProject()
@@ -140,6 +141,7 @@ func TestGameReleaseDesktopWindowPresetCanBeConfiguredAlone(t *testing.T) {
 	d := releaseDesktopFixture(t, 1)
 	op := releaseSetOp(d)
 	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild, *op.ReleaseWindowPreset = "", gamerelease.DefaultVersion, 1, 3
+	*op.ReleaseWindowMode = 0
 	packet, err := releaseCommandPacket(t, d, op)
 	if err != nil {
 		t.Fatal(err)
@@ -154,9 +156,35 @@ func TestGameReleaseDesktopWindowPresetCanBeConfiguredAlone(t *testing.T) {
 	}
 	*op.ReleaseWindowPreset = 0
 	op.ReleaseRequestID = "release_reset_default_window"
+	op.BaseProjectRevision = d.projectRevision
 	packet, err = releaseCommandPacket(t, d, op)
 	if err != nil || d.project.Release != nil || packet["gameRelease"].(map[string]any)["configured"] != false {
 		t.Fatal("returning the only nondefault release setting to default did not remove the envelope", err, packet)
+	}
+}
+
+func TestGameReleaseDesktopWindowModeCanBeConfiguredAlone(t *testing.T) {
+	d := releaseDesktopFixture(t, 1)
+	op := releaseSetOp(d)
+	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild, *op.ReleaseWindowPreset, *op.ReleaseWindowMode = "", gamerelease.DefaultVersion, 1, 0, 1
+	packet, err := releaseCommandPacket(t, d, op)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertReleaseReceipt(t, packet, d, op)
+	if d.project.Release == nil || d.project.Release.Version != gamerelease.MetadataVersion || d.project.Release.WindowMode != 1 || packet["gameRelease"].(map[string]any)["configured"] != true {
+		t.Fatal("a fullscreen-only release setting was not retained", packet)
+	}
+	loaded, err := d.app.readProject()
+	if err != nil || loaded.Game.Release == nil || loaded.Game.Release.WindowMode != 1 {
+		t.Fatal("a fullscreen-only release setting did not reopen", err)
+	}
+	*op.ReleaseWindowMode = 0
+	op.ReleaseRequestID = "release_reset_window_mode"
+	op.BaseProjectRevision = d.projectRevision
+	packet, err = releaseCommandPacket(t, d, op)
+	if err != nil || d.project.Release != nil || packet["gameRelease"].(map[string]any)["configured"] != false {
+		t.Fatal("returning the only nondefault window mode to default did not remove the envelope", err, packet)
 	}
 }
 

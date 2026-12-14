@@ -1,5 +1,6 @@
 #pragma once
 // Native-only draft protocol. The host remains authoritative for project/file/PNG validation.
+#include "player_window_settings.hpp"
 #include "../windows/vendor/json.hpp"
 #include <cstdint>
 #include <stdexcept>
@@ -45,9 +46,9 @@ inline bool validIcon(const Json &v){
     const auto hash=v["sha256"].get<std::string>();if(hash.size()!=64)return false;for(char c:hash)if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')))return false;return true;
 }
 inline bool validSaved(const Json &v){try{
-    if(!v.is_object()||!v.contains("configured")||!v["configured"].is_boolean()||!v.contains("title")||!v["title"].is_string()||!v.contains("effectiveTitle")||!v["effectiveTitle"].is_string()||!v.contains("versionString")||!v["versionString"].is_string()||!v.contains("build")||!integer(v["build"],1,9999)||(v.contains("windowPreset")&&!integer(v["windowPreset"],0,3))||!v.contains("icon")||!validIcon(v["icon"])||!v.contains("support")||!v["support"].is_object()||!v["support"].contains("fileFormat")||!integer(v["support"]["fileFormat"],14,14))return false;
+    if(!v.is_object()||!v.contains("configured")||!v["configured"].is_boolean()||!v.contains("title")||!v["title"].is_string()||!v.contains("effectiveTitle")||!v["effectiveTitle"].is_string()||!v.contains("versionString")||!v["versionString"].is_string()||!v.contains("build")||!integer(v["build"],1,9999)||(v.contains("windowPreset")&&!integer(v["windowPreset"],0,3))||(v.contains("windowMode")&&!integer(v["windowMode"],0,1))||!v.contains("icon")||!validIcon(v["icon"])||!v.contains("support")||!v["support"].is_object()||!v["support"].contains("fileFormat")||!integer(v["support"]["fileFormat"],14,14))return false;
     const auto title=v["title"].get<std::string>();if(titleValue(title)!=title)return false;scalars(v["effectiveTitle"].get<std::string>());version(v["versionString"]);
-    return v["configured"]==true||(title.empty()&&v["versionString"]=="1.0.0"&&v["build"]==1&&v.value("windowPreset",0)==0&&v["icon"]["present"]==false);
+    return v["configured"]==true||(title.empty()&&v["versionString"]=="1.0.0"&&v["build"]==1&&v.value("windowPreset",0)==0&&v.value("windowMode",0)==0&&v["icon"]["present"]==false);
 }catch(...){return false;}}
 
 class Draft {
@@ -55,25 +56,25 @@ class Draft {
     bool reset_=false;
     bool matches(const Json &saved) const {
         if(request_["type"]=="projectReleaseReset")return saved["configured"]==false;
-        if(saved["title"]!=titleValue(request_["title"])||saved["versionString"]!=request_["versionString"]||saved["build"]!=request_["build"]||saved.value("windowPreset",0)!=request_["windowPreset"])return false;
+        if(saved["title"]!=titleValue(request_["title"])||saved["versionString"]!=request_["versionString"]||saved["build"]!=request_["build"]||saved.value("windowPreset",0)!=request_["windowPreset"]||saved.value("windowMode",0)!=request_["windowMode"])return false;
         const auto action=request_["iconAction"].get<std::string>();
         if(action=="keep"&&saved["icon"]!=saved_["icon"])return false;
         if(action=="remove"&&saved["icon"]["present"]!=false)return false;
         if(action=="import"&&saved["icon"]["present"]!=true)return false;
-        return saved["configured"]==(saved["title"]!=""||saved["versionString"]!="1.0.0"||saved["build"]!=1||saved.value("windowPreset",0)!=0||saved["icon"]["present"]==true);
+        return saved["configured"]==(saved["title"]!=""||saved["versionString"]!="1.0.0"||saved["build"]!=1||saved.value("windowPreset",0)!=0||saved.value("windowMode",0)!=0||saved["icon"]["present"]==true);
     }
 public:
     std::string title,versionString="1.0.0",buildText="1",iconAction="keep",iconPath,baseRevision,latestRevision,message;
-    uint32_t windowPreset=0;
+    uint32_t windowPreset=0,windowMode=VRPlayerWindowModeWindowed;
     bool stale=false,disconnected=false,playing=false,supported=false;
     bool pending()const{return !request_.is_null();}
     bool editable()const{return !pending();}
     bool canSave()const{return supported&&!pending()&&!stale&&!disconnected&&!playing&&!baseRevision.empty()&&baseRevision==latestRevision;}
     const Json &saved()const{return saved_;}
     const Json &request()const{return request_;}
-    bool dirty()const{return !baseRevision.empty()&&(title!=saved_.value("title","")||versionString!=saved_.value("versionString","1.0.0")||buildText!=std::to_string(saved_.value("build",1))||windowPreset!=saved_.value("windowPreset",0u)||iconAction!="keep"||reset_);}
-    void reload(){if(pending()||disconnected||!validSaved(latest_))return;saved_=latest_;baseRevision=latestRevision;stale=false;supported=true;title=saved_["title"];versionString=saved_["versionString"];buildText=std::to_string(saved_["build"].get<unsigned>());windowPreset=saved_.value("windowPreset",0u);iconAction="keep";iconPath.clear();reset_=false;message.clear();}
-    void defaults(){if(pending())return;title.clear();versionString="1.0.0";buildText="1";windowPreset=0;iconAction="remove";iconPath.clear();reset_=true;message="기본값은 아직 저장되지 않았습니다. 저장을 눌러 적용하세요.";}
+    bool dirty()const{return !baseRevision.empty()&&(title!=saved_.value("title","")||versionString!=saved_.value("versionString","1.0.0")||buildText!=std::to_string(saved_.value("build",1))||windowPreset!=saved_.value("windowPreset",0u)||windowMode!=saved_.value("windowMode",0u)||iconAction!="keep"||reset_);}
+    void reload(){if(pending()||disconnected||!validSaved(latest_))return;saved_=latest_;baseRevision=latestRevision;stale=false;supported=true;title=saved_["title"];versionString=saved_["versionString"];buildText=std::to_string(saved_["build"].get<unsigned>());windowPreset=saved_.value("windowPreset",0u);windowMode=saved_.value("windowMode",0u);iconAction="keep";iconPath.clear();reset_=false;message.clear();}
+    void defaults(){if(pending())return;title.clear();versionString="1.0.0";buildText="1";windowPreset=0;windowMode=VRPlayerWindowModeWindowed;iconAction="remove";iconPath.clear();reset_=true;message="기본값은 아직 저장되지 않았습니다. 저장을 눌러 적용하세요.";}
     void chooseIcon(std::string path){if(pending())return;scalars(path);if(path.empty()||path.find('\0')!=std::string::npos)throw std::runtime_error("PNG 파일 경로를 확인하세요.");iconPath=std::move(path);iconAction="import";reset_=false;}
     void removeIcon(){if(pending())return;iconAction="remove";iconPath.clear();}
     Json begin(const std::string &id){
@@ -81,8 +82,8 @@ public:
         if(id.empty())throw std::runtime_error("저장 요청을 식별할 수 없습니다.");
         titleValue(title);version(versionString);auto build=decimal(buildText,9999,1);
         Json next={{"type","projectReleaseSet"},{"baseProjectRevision",baseRevision},{"releaseRequestId",id}};
-        if(reset_&&title.empty()&&versionString=="1.0.0"&&build==1&&iconAction=="remove")next["type"]="projectReleaseReset";
-        else{if(windowPreset>3)throw std::runtime_error("게임 기본 창 크기를 확인하세요.");next.update({{"title",title},{"versionString",versionString},{"build",build},{"windowPreset",windowPreset},{"iconAction",iconAction}});if(iconAction=="import"){if(iconPath.empty())throw std::runtime_error("PNG 파일을 선택하세요.");next["iconPath"]=iconPath;}else if(iconAction!="keep"&&iconAction!="remove")throw std::runtime_error("아이콘 변경을 확인하세요.");}
+        if(reset_&&title.empty()&&versionString=="1.0.0"&&build==1&&windowPreset==0&&windowMode==VRPlayerWindowModeWindowed&&iconAction=="remove")next["type"]="projectReleaseReset";
+        else{if(windowPreset>3)throw std::runtime_error("게임 기본 창 크기를 확인하세요.");if(!vrPlayerWindowValidMode(windowMode))throw std::runtime_error("게임 기본 창 모드를 확인하세요.");next.update({{"title",title},{"versionString",versionString},{"build",build},{"windowPreset",windowPreset},{"windowMode",windowMode},{"iconAction",iconAction}});if(iconAction=="import"){if(iconPath.empty())throw std::runtime_error("PNG 파일을 선택하세요.");next["iconPath"]=iconPath;}else if(iconAction!="keep"&&iconAction!="remove")throw std::runtime_error("아이콘 변경을 확인하세요.");}
         request_=next;message="저장 결과를 확인하고 있습니다…";return next;
     }
     void fail(std::string text){request_=nullptr;message=std::move(text);}

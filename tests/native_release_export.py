@@ -246,8 +246,11 @@ def check_windows(raw, template, target, release, engine, icon_size):
     original_fixed, _ = version_info(originals[(16, 1, 0x409)])
     check_windows_version(fixed, values, original_fixed, release, engine)
     require((10, 12, 0x409) not in originals, 'template already owns the reserved creator-window resource')
+    require((10, 13, 0x409) not in originals, 'template already owns the reserved creator-window-mode resource')
     require(resources.get((10, 12, 0x409)) == struct.pack('<I', release.get('windowPreset', 0)),
             'Windows creator window preset resource')
+    require(resources.get((10, 13, 0x409)) == struct.pack('<I', release.get('windowMode', 0)),
+            'Windows creator window mode resource')
     for key, value in originals.items():
         if key[0] == 16 or icon_size and (key[0] == 3 or key[0] == 14 and key[1] == 1):
             continue
@@ -267,6 +270,7 @@ def check_mac(path, template, project_name, release, engine, icon_size):
                        'CFBundleShortVersionString': release['versionString'], 'CFBundleVersion': str(release['build']),
                        'CFBundleIdentifier': 'studio.vibereal.game.' + digest(project_name.encode())[:16],
                        'ViberealDefaultWindowPreset': release.get('windowPreset', 0),
+                       'ViberealDefaultWindowMode': release.get('windowMode', 0),
                        'ViberealEngineVersion': engine['engineVersion'], 'ViberealEngineBuild': str(engine['engineBuild']),
                        'CFBundleIconFile': 'Game.icns'}.items():
         require(info[key] == value, 'Mac game/engine identity: ' + key)
@@ -387,11 +391,13 @@ def run(editor, templates, output, engine_version, engine_build):
         base = json.loads((ROOT / 'examples/Portal-Trail.vibereal.json').read_bytes())
         base['name'], base['activeLevelId'] = '원본 출시 프로젝트', 'frost-ruins'
         base['assets'].append(dict(base['assets'][0], id='unused', name='미사용 모델'))
-        for label, icon_size, window_preset in [('defaults', 0, 0), ('custom256', 256, 1), ('custom1024', 1024, 2), ('inherited-title', 0, 3)]:
+        for label, icon_size, window_preset, window_mode in [('defaults', 0, 0, 0), ('custom256', 256, 1, 0), ('custom1024', 1024, 2, 1), ('inherited-title', 0, 3, 0)]:
             project = copy.deepcopy(base)
-            settings = dict(version=1, title='', versionString='1.0.0', build=1)
+            settings = dict(version=2 if window_mode else 1, title='', versionString='1.0.0', build=1)
             if window_preset:
                 settings['windowPreset'] = window_preset
+            if window_mode:
+                settings['windowMode'] = window_mode
             if label != 'defaults':
                 settings.update(title='출시 <게임> & ' + label + ' 🚀', versionString='2.3.4', build=7)
             if label == 'inherited-title':
@@ -400,6 +406,7 @@ def run(editor, templates, output, engine_version, engine_build):
                 settings['icon'] = {'png': base64.b64encode(rgba_png(icon_size)).decode()}
             release = dict(settings, effectiveTitle=settings['title'] or project['name'])
             release.setdefault('windowPreset', 0)
+            release.setdefault('windowMode', 0)
             source = output / (label + '.vibereal.json')
             original = (json.dumps(dict(version=14, project=project, release=settings), ensure_ascii=False) + '\n').encode()
             source.write_bytes(original)
