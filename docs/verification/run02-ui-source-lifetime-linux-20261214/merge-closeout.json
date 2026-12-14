@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "feature": "Game UI source lifetime and concurrent full HTML export peak RSS/admission",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 290,
+  "url": "https://github.com/zxcv859500/vibereal/pull/290",
+  "base": "main",
+  "baseCommit": "703544764d10e518b3dc000672db460946e00937",
+  "reviewedHead": "aa49e0a09adbdbe49291d390f6b16b2fd0f5e98e",
+  "mergeMethod": "squash",
+  "mergeCommit": "a15805ad30df713fa7f58802e6367ab33eeba2a3",
+  "mergedAt": "2026-12-14T17:02:06Z",
+  "reviews": [
+    {
+      "round": "code R1",
+      "head": "d411c60154c8e8caa7ac98e05177f3c962544e26",
+      "result": "No actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/290#issuecomment-7706564998"
+    },
+    {
+      "round": "evidence R1",
+      "head": "d411c60154c8e8caa7ac98e05177f3c962544e26",
+      "result": "One stale pre-PR roadmap status sentence; source/log hashes and measurements matched. Corrected in later documentation rounds.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/290#issuecomment-7706601442"
+    },
+    {
+      "round": "code R2",
+      "head": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+      "result": "No new findings; product code unchanged.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/290#issuecomment-7706678163"
+    },
+    {
+      "round": "evidence R2",
+      "head": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+      "result": "Historical label for the dated note was missing; corrected in later documentation rounds. Evidence hashes/metrics matched.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/290#issuecomment-7706764495"
+    },
+    {
+      "round": "code R3",
+      "head": "82748c2bfcc1661c48fc016c0d332252311831ef",
+      "result": "No new findings; product code unchanged.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/290#issuecomment-7706843947"
+    },
+    {
+      "round": "evidence R3",
+      "head": "82748c2bfcc1661c48fc016c0d332252311831ef",
+      "result": "One separate stale RUN-02 table status sentence; corrected in the final documentation round.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/290#issuecomment-7706941890"
+    },
+    {
+      "round": "code R4",
+      "head": "aa49e0a09adbdbe49291d390f6b16b2fd0f5e98e",
+      "result": "No actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/290#issuecomment-7707029843"
+    },
+    {
+      "round": "evidence R4",
+      "head": "aa49e0a09adbdbe49291d390f6b16b2fd0f5e98e",
+      "result": "No actionable findings. Stale status row is corrected; hashes and evidence match.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/290#issuecomment-7707078477"
+    }
+  ],
+  "reviewState": {
+    "formalReviewSubmissions": 0,
+    "unresolvedInlineThreads": 0,
+    "conversationReviewRounds": 8,
+    "allActionableFindingsFixed": true
+  },
+  "verification": {
+    "summary": "summary.json",
+    "targetedNormal": "PASS",
+    "targetedRace": "PASS",
+    "goVet": "PASS",
+    "gofmt": "PASS",
+    "diffCheck": "PASS",
+    "inputBytes": 12592021,
+    "peakRssDeltaBytes": [
+      329179136,
+      327335936,
+      332062720
+    ],
+    "aggregateReservationBytes": 402944672,
+    "aggregateBudgetBytes": 536870912,
+    "headroomAtLargestSampleBytes": 70881952,
+    "localResultsAreGitHubChecks": false
+  },
+  "pullRequestWorkflow": {
+    "runNumber": 378,
+    "runId": 49341906253,
+    "headSha": "aa49e0a09adbdbe49291d390f6b16b2fd0f5e98e",
+    "status": "pending",
+    "conclusion": null,
+    "combinedStatusContexts": 0,
+    "observedAt": "2026-12-14T17:04:07Z",
+    "manualRunOrRetry": false,
+    "note": "Still pending after merge. No conclusion or GitHub check context was observed; quota-free local Linux results are not GitHub checks."
+  },
+  "platformLimits": [
+    "Native desktop process/RSS acceptance",
+    "macOS/Windows builds and GUI acceptance",
+    "GPU/device acceptance",
+    "package/signing acceptance",
+    "provider credential/service acceptance"
+  ],
+  "platformOwnerAction": "Repository maintainer: run the native/macOS and Windows builds and GUI/device checks on supported machines; provide package-signing certificates for signing acceptance; provide approved provider credentials/service access for live provider acceptance. Record each result in the corresponding platform evidence.",
+  "branches": {
+    "localDeleted": true,
+    "remoteDeleted": true,
+    "mainAtMerge": true,
+    "checkedAt": "2026-12-14T17:04:07Z"
+  }
+}

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Game UI/runtime catalog source lifetime and aggregate HTML export peak RSS",
-  "capturedAt": "2026-12-14T16:57:41Z",
+  "capturedAt": "2026-12-14T17:04:07Z",
   "repository": "zxcv859500/vibereal",
   "branch": "run02-export-peak-rss-admission-20261214",
   "baseCommit": "703544764d10e518b3dc000672db460946e00937",
   "localBaseCommit": "85c7ed57c54d9cf21926a2e528bb559b2c757243",
-  "stage": "PR #290 open at head 82748c2. Code reviews R1–R3 are clean. Evidence R1–R3 found stale current-status roadmap wording; the current table row and timestamped notes are corrected in this update, with evidence R4 pending.",
+  "stage": "PR #290 merged at 2026-12-14T17:02:06Z after clean code/evidence R4 reviews. Reviewed head aa49e0a09adbdbe49291d390f6b16b2fd0f5e98e; local and remote feature branches deleted.",
   "scope": {
     "userFlow": "Browser Studio /api/export includes a maximum dynamic-actor project and a large authored Game UI in one complete HTML game export. The existing per-instance 512 MiB estimate continues to admit two inputs of this size.",
     "implementation": "After Game UI validation and image metadata collection, stage the UI catalog JSON to a temporary file and clear p.UI before serializing project core JSON. Stream the staged catalog at the Game UI HTML token. Dynamic runtime-level catalog staging remains in place. Close and remove both files on success, cancellation, or error.",
@@ -139,9 +139,9 @@
     "internal/studio/export_json_stream.go": "dcf66155cdf63277e7f960d8749ef8d1a2c55e186ee54c180e0bcd2265af81cd",
     "internal/studio/export_json_stream_test.go": "399278188d5b4c3ef6794c36eb6b3172f6cd0396020f6dec4e5a83cace12c434",
     "internal/studio/export_memory_linux_test.go": "de8d6ac0f1ff9c2b447538c4aebc0c67a0fc6610a1e4f6fa0d12b2800156cdf1",
-    "docs/REMAINING-WORK.ko.md": "e071a45bfeb77efd91182ab594986af9ab8b5261fa2b9f4b8b7d25fcef0a0b8f",
-    "docs/ROADMAP.ko.md": "68284edae392893a26e4a18d0caba06a438b7df15e44f9020c421a2661c806e1",
-    "docs/CLOUD-HANDOFF.ko.md": "bcc8a47bd314a08b1ca31f1e2e22a9da9817333916f48a6b7f82bff55f6aca21"
+    "docs/REMAINING-WORK.ko.md": "0e1bb38b15475625e9782bd6037b52f73932fd33f58b08b46ac30001f428ef31",
+    "docs/ROADMAP.ko.md": "8592174d2644123811c7921f038ed5e493eccfd7fab44e8796f4844822db1a54",
+    "docs/CLOUD-HANDOFF.ko.md": "ec11b1d2ce200df0287924bbc7d1fbe4ffbf8e17d09cf866072562ef8871bd8b"
   },
   "sourceHashLog": "logs/source.sha256",
   "logSha256": {
@@ -163,20 +163,23 @@
     "logs/go-vet-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/qa-change-guard-tests.log": "12aef912f4f9b99eade58f548934ad87eab82ad39b0e5175a4f14409c8ac3edb",
-    "logs/source.sha256": "a903cc855fcb61776a2c98aaa1b2f0d6deb6f1dbd8e3880fd4aa34b8a4a399af"
+    "logs/source.sha256": "9d1b4fc98f701fdcdcb69a44160719158e0adfbecc5bca38ff0481357c942b37"
   },
-  "reviewStatus": "Code R1/R2/R3: no actionable findings. Evidence R1/R2/R3: each round identified stale pre-PR/current-state roadmap wording; this snapshot and docs update correct all identified current-row/history conflicts. Evidence R4 re-review is pending.",
+  "reviewStatus": "Code R1–R4: no actionable findings. Evidence R1–R3 identified stale roadmap status wording and historical-label gaps; all findings were fixed. Evidence R4 clean at the final reviewed head. Eight separate top-level PR Conversation review comments are listed in merge-closeout.json.",
   "pullRequest": {
     "number": 290,
     "url": "https://github.com/zxcv859500/vibereal/pull/290",
-    "state": "open",
+    "state": "closed",
+    "merged": true,
     "mergeable": true,
     "baseSha": "703544764d10e518b3dc000672db460946e00937",
-    "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
-    "observedAt": "2026-12-14T16:57:41Z",
+    "headSha": "aa49e0a09adbdbe49291d390f6b16b2fd0f5e98e",
+    "mergeCommitSha": "a15805ad30df713fa7f58802e6367ab33eeba2a3",
+    "mergedAt": "2026-12-14T17:02:06Z",
+    "observedAt": "2026-12-14T17:04:07Z",
     "workflowRun": {
-      "id": 49340575602,
-      "runNumber": 377,
+      "id": 49341906253,
+      "runNumber": 378,
       "event": "pull_request",
       "status": "pending",
       "conclusion": null
@@ -191,54 +194,61 @@
       7706678163,
       7706764495,
       7706843947,
-      7706941890
+      7706941890,
+      7707029843,
+      7707078477
     ],
     "formalReviewCount": 0,
     "inlineReviewThreadCount": 0
   },
   "reviewRounds": [
     {
-      "round": 1,
-      "type": "independent code review",
+      "round": "code R1",
       "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
-      "result": "No actionable findings. Reviewer confirmed JSON parity, source lifetime, cleanup, admission and documented limitations.",
+      "result": "No actionable findings.",
       "commentId": 7706564998
     },
     {
-      "round": 1,
-      "type": "independent plan/evidence review",
+      "round": "evidence R1",
       "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
-      "result": "Found stale pre-PR roadmap current-state wording; hashes, RSS arithmetic and constraints matched.",
-      "finding": "Added a new PR status entry but left an old 16:31 paragraph unmarked. Corrected in later review rounds.",
+      "result": "Found stale pre-PR roadmap status; hashes and measurements matched; later corrected.",
       "commentId": 7706601442
     },
     {
-      "round": 2,
-      "type": "independent code review",
+      "round": "code R2",
       "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
-      "result": "No actionable findings; product code unchanged from R1.",
+      "result": "No actionable findings; product code unchanged.",
       "commentId": 7706678163
     },
     {
-      "round": 2,
-      "type": "independent plan/evidence review",
+      "round": "evidence R2",
       "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
-      "result": "Found dated 16:31 pre-PR note still read live while summary said corrected; hashes, metrics and limits matched. Historical label added in later round.",
+      "result": "Found dated 16:31 note not explicitly historical; later corrected.",
       "commentId": 7706764495
     },
     {
-      "round": 3,
-      "type": "independent code review",
+      "round": "code R3",
       "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
-      "result": "No actionable findings; product code unchanged from R2.",
+      "result": "No actionable findings; product code unchanged.",
       "commentId": 7706843947
     },
     {
-      "round": 3,
-      "type": "independent plan/evidence review",
+      "round": "evidence R3",
       "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
-      "result": "Found a separate stale pre-PR current-status sentence in the RUN-02 roadmap table. Updated in this docs commit; evidence R4 pending. JSON, all hashes, measurements and limits matched.",
+      "result": "Found separate stale pre-PR table sentence; corrected in final docs update.",
       "commentId": 7706941890
+    },
+    {
+      "round": "code R4",
+      "headSha": "aa49e0a09adbdbe49291d390f6b16b2fd0f5e98e",
+      "result": "No actionable findings.",
+      "commentId": 7707029843
+    },
+    {
+      "round": "evidence R4",
+      "headSha": "aa49e0a09adbdbe49291d390f6b16b2fd0f5e98e",
+      "result": "No actionable findings; status text, hashes and evidence matched.",
+      "commentId": 7707078477
     }
   ],
   "priorPullRequestSnapshots": [
@@ -284,5 +294,21 @@
       "formalReviewCount": 0,
       "inlineReviewThreadCount": 0
     }
-  ]
+  ],
+  "mergeCloseoutFile": "merge-closeout.json",
+  "mergeCloseoutSha256": "041b3b98a904e159a5768d6f5220a6cadcfab2cb7677317bf813fe64c51111f8",
+  "platformLimits": [
+    "Native desktop process/RSS acceptance",
+    "macOS/Windows builds and GUI acceptance",
+    "GPU/device acceptance",
+    "package/signing acceptance",
+    "provider credential/service acceptance"
+  ],
+  "platformOwnerAction": "Repository maintainer: run the native/macOS and Windows builds and GUI/device checks on supported machines; provide package-signing certificates for signing acceptance; provide approved provider credentials/service access for live provider acceptance. Record each result in the corresponding platform evidence.",
+  "branchCleanup": {
+    "localDeleted": true,
+    "remoteDeleted": true,
+    "mainAtMerge": true,
+    "checkedAt": "2026-12-14T17:04:07Z"
+  }
 }

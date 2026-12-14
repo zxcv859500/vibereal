@@ -588,9 +588,6 @@ func (d *desktop) state(msg string) {
 	state["playSupported"] = d.project.checkGameUIRuntime() == nil &&
 		d.project.checkSavegameEditorPlayRuntime(d.document, d.project.ActiveLevelID) == nil &&
 		d.project.checkSavegameEditorPlayRuntime(d.document, d.project.StartLevelID) == nil
-	if d.project.Version >= 13 {
-		state["message"] = msg + " · " + gameUIRuntimeUnavailable
-	}
 	if err := d.project.checkSavegameTemplateRuntime(); err != nil {
 		state["message"] = state["message"].(string) + " · " + err.Error()
 	}

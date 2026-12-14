@@ -280,8 +280,8 @@ func TestGameUIDesktopStateAdvertisesAuthoringOnly(t *testing.T) {
 	if err := json.Unmarshal(bytes.TrimSpace(buffer.Bytes()), &raw); err != nil {
 		t.Fatal("state was not one complete JSON packet", err)
 	}
-	if err := json.Unmarshal(bytes.TrimSpace(buffer.Bytes()), &state); err != nil || state.Type != "state" || state.GameUI == nil || !strings.Contains(state.Message, "게임 UI") {
-		t.Fatal("UI status was not exposed in the actual state packet", err)
+	if err := json.Unmarshal(bytes.TrimSpace(buffer.Bytes()), &state); err != nil || state.Type != "state" || state.GameUI == nil || state.Message != "준비" {
+		t.Fatal("authoring readiness was mixed with runtime availability", err, state.Message)
 	}
 	for _, key := range []string{"playSupported", "nativeExportSupported"} {
 		if string(raw[key]) != "false" {
@@ -291,7 +291,7 @@ func TestGameUIDesktopStateAdvertisesAuthoringOnly(t *testing.T) {
 	if string(raw["htmlExportSupported"]) != "true" {
 		t.Fatal("format 13 HTML runtime capability was not advertised", string(raw["htmlExportSupported"]))
 	}
-	if state.Support["dataEditing"] != true || state.Support["nativeAuthoring"] != false || state.Support["runtime"] != false || state.Support["requestBytes"] != float64(desktopRequestBytes) {
+	if state.Support["dataEditing"] != true || state.Support["nativeAuthoring"] != false || state.Support["runtime"] != false || state.Support["requestBytes"] != float64(desktopRequestBytes) || state.Support["message"] != gameUIRuntimeUnavailable {
 		t.Fatal("UI capability or request limit is misleading", state.Support)
 	}
 }

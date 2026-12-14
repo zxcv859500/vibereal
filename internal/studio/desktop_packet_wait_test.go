@@ -60,7 +60,7 @@ func (peer desktopTestPeer) await(parent context.Context, kind string, budget, h
 			if got == kind {
 				return packet, nil
 			}
-			if got == "fatal" || cpuOperation && (got == "notice" || kind == "mesh" && got == "state") {
+			if got == "fatal" || cpuOperation && (got == "notice" || kind == "mesh" && got == "state" && desktopTestMeshFailed(packet)) {
 				return nil, failure(fmt.Errorf("unexpected %s while awaiting %s", got, kind))
 			}
 			if got == "pong" {
@@ -84,6 +84,14 @@ func (peer desktopTestPeer) await(parent context.Context, kind string, budget, h
 	}
 }
 
+func desktopTestMeshFailed(packet map[string]json.RawMessage) bool {
+	var message string
+	if json.Unmarshal(packet["message"], &message) != nil {
+		return false
+	}
+	return strings.HasPrefix(message, "장면 생성 실패 ·")
+}
+
 func TestDesktopPacketWaitReportsErrorsAndKeepsFixedDeadline(t *testing.T) {
 	for _, test := range []struct {
 		name, kind, packet string
@@ -96,13 +104,26 @@ func TestDesktopPacketWaitReportsErrorsAndKeepsFixedDeadline(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			packets := make(chan map[string]json.RawMessage, 1)
-			packets <- map[string]json.RawMessage{"type": json.RawMessage(fmt.Sprintf("%q", test.packet)), "message": json.RawMessage(`"original failure"`)}
+			message := `"original failure"`
+			if test.name == "mesh-failed-state" {
+				message = `"장면 생성 실패 · original failure"`
+			}
+			packets <- map[string]json.RawMessage{"type": json.RawMessage(fmt.Sprintf("%q", test.packet)), "message": json.RawMessage(message)}
 			_, err := (desktopTestPeer{packets: packets}).await(t.Context(), test.kind, time.Second, time.Second, test.cpu)
 			if (err != nil) != test.wantError || err != nil && !strings.Contains(err.Error(), "original failure") {
 				t.Fatal("packet failure or diagnostic was lost", err)
 			}
 		})
 	}
+	t.Run("mesh-progress-state", func(t *testing.T) {
+		packets := make(chan map[string]json.RawMessage, 2)
+		packets <- map[string]json.RawMessage{"type": json.RawMessage(`"state"`), "message": json.RawMessage(`"준비 · 프로젝트 형식 13의 게임 UI 지원은 개발 중입니다."`)}
+		packets <- map[string]json.RawMessage{"type": json.RawMessage(`"mesh"`)}
+		packet, err := (desktopTestPeer{packets: packets}).await(t.Context(), "mesh", time.Second, time.Second, true)
+		if err != nil || string(packet["type"]) != `"mesh"` {
+			t.Fatal("ordinary state blocked a completed mesh reply", err, packet)
+		}
+	})
 	t.Run("decode-error", func(t *testing.T) {
 		errorsOut := make(chan error, 1)
 		errorsOut <- io.ErrUnexpectedEOF
