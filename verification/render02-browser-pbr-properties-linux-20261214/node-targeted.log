@@ -1,0 +1,26 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ project WAV parser reports PCM metadata and keeps canonical asset shape (39.55314ms)
+✔ project WAV validation rejects truncated, non-PCM, malformed and unsupported audio (4.137713ms)
+✔ shared scene validation accepts bounded WAV data when the optional browser parser is absent (4.241949ms)
+✔ large project WAV does not consume the scene transport budget and library quotas stay bounded (365.530609ms)
+✔ format-17 gameplay roles validate and route through legacy collection and exit behavior (39.916664ms)
+✔ generic hazard role uses the built-in survive collision path (6.900258ms)
+✔ gameplay roles reject old projects, unknown roles, and portals on non-exits (0.999596ms)
+✔ authoring catalog accepts stored project formats 17 through 25 and rejects the next format (0.34041ms)
+✔ legacy actor profiles carry bounded physics, control, and role sensor defaults (0.314ms)
+✔ explicitly converted legacy actors preserve default runtime positions and gameplay state (117.742013ms)
+✔ offline command editor can assign an explicit gameplay role in format 17 (4.60373ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ project validation preserves image assets and checks texture references and UVs (12.561932ms)
+✔ project validation preserves bounded PBR values only on mesh assets (3.946847ms)
+✔ project PNG bytes do not consume the existing 3 MiB scene and runtime-object JSON budget (104.911823ms)
+✔ imported mesh geometry samples its assigned project PNG through UV coordinates (4.35603ms)
+✔ imported mesh materials apply and reuse roughness and metalness (1.77685ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 601.444286

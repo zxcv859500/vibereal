@@ -1,0 +1,55 @@
+{
+  "feature": "RENDER-02 browser editor scalar roughness and metalness for imported static meshes",
+  "source_branch": "render02-browser-pbr-properties-20261214",
+  "source_commit": "993348e979888a9c9c11f87f4df73fd75436a283",
+  "verified_at": "2026-12-14T21:44:02Z",
+  "environment": {
+    "os": "Cloud Linux",
+    "browser": "Chromium with SwiftShader WebGL"
+  },
+  "checks": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'Test(ProjectPBRMaterial|SavegameContentHashIncludesPBRMaterialValues|GameReleaseHTMLExportsPBRMeshMaterial|ProjectBaseColor|ProjectUVOrigin|ProjectAssetDedup|HTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures|GameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency)' -count=1",
+      "result": "passed",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs tests/gameplay-roles.test.cjs tests/audio-assets.test.cjs",
+      "result": "passed, 16 tests",
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/editor.js web/engine.js web/render/art.js tests/browser-pbr-material.cjs",
+      "result": "passed",
+      "log": "node-syntax.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm VIBEREAL_INSTANCE=<isolated Linux instance.json> CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material",
+      "result": "passed",
+      "coverage": "Select an imported mesh; edit both values; autosave to format 25; reload; export standalone HTML and confirm runtime payload retains both values.",
+      "log": "browser-pbr-material.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "github_actions": "No workflow was started, rerun, or cancelled. Local Linux results are not GitHub status checks.",
+  "limitations": [
+    "Chromium used SwiftShader; physical GPU acceptance remains open.",
+    "macOS/Windows native viewport, native player, packaging, and OS acceptance were not run. Native renderers do not apply these PBR properties yet.",
+    "This slice supports scalar roughness and metalness for imported static mesh assets in Browser Studio and standalone HTML. Normal/metal/rough texture maps, transparency, and native PBR rendering remain open."
+  ],
+  "evidence_sha256": {
+    "browser-pbr-material.log": "251dbd414637317ef48b98f028cd228886e545f8db44f586f27283f4fa8b9f97",
+    "go-targeted.log": "fa2ef83b7e8008553074468312f750d31947907a6ac3d692dc420419fa008e49",
+    "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node-targeted.log": "4c1379c4daae3af6b0f24de972b02ab599e5522b6b8d0f4c1bf46d5c2c251bd3"
+  }
+}
