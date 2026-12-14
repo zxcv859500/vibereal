@@ -1,7 +1,7 @@
 {
   "feature": "PROJECT-03 Browser Studio project recovery",
-  "captured_at": "2026-12-14T05:27:34Z",
-  "state": "PR #280 is open at exact head d6535a3f8e15e1eee90460fdfb37957cd4c55834. Initial GitHub snapshot: run #349 in_progress, no combined status contexts, formal reviews, inline threads, or conversation comments. Cloud Linux verification is complete; independent code/evidence reviews are pending.",
+  "captured_at": "2026-12-14T05:34:11Z",
+  "state": "Cloud Linux verification is complete. The initial PR #280 observation is preserved at d6535a3f8e15e1eee90460fdfb37957cd4c55834; the latest recorded exact-head observation is 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7 at 2026-12-14T05:34:11Z, with run #350 successful. Code review R1 is clean; evidence review R1's status-freshness finding is being corrected for R2 re-review.",
   "repository": "zxcv859500/vibereal",
   "branch": "project03-browser-recovery-flow-20261214",
   "base_commit": "ca23461b133f4111d671ccb74dee0775d22d3e51",
@@ -114,11 +114,11 @@
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "d443a267dd44ea7b1e6246b884b273f50fbfe2580156b3edfec7a5616886551c"
+      "sha256": "0d8fa89ad1f98ef2173a67be036af24d6584b4a76d4bc25db9850a725054a9bb"
     },
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "87aa25197ca174ae411e61d7b91ec495ec2b437d986c55e6d13facaea17a7a6b"
+      "sha256": "1040dd490e7dbfaeac2f47c04c6901437e65263e9e9becf19f9f14e7768e67bd"
     },
     {
       "path": "docs/verification/doc03-contract-backed-authoring-example-linux-20261214/summary.json",
@@ -145,22 +145,23 @@
     "base": "main",
     "base_sha": "ca23461b133f4111d671ccb74dee0775d22d3e51",
     "head": "project03-browser-recovery-flow-20261214",
-    "head_sha": "d6535a3f8e15e1eee90460fdfb37957cd4c55834",
+    "head_sha": "4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7",
     "mergeable": true,
-    "observed_at": "2026-12-14T05:27:34Z"
+    "observed_at": "2026-12-14T05:34:11Z"
   },
   "review": {
-    "code": "pending independent code review at head d6535a3f8e15e1eee90460fdfb37957cd4c55834",
-    "plan_evidence": "pending independent plan/evidence review at head d6535a3f8e15e1eee90460fdfb37957cd4c55834"
+    "code": "R1 at head 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7 found no actionable issues (https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688744625). Re-review after status snapshot correction is pending.",
+    "plan_evidence": "R1 at head 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7 found that the PR status summary was stale (https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688743057). The timestamped observation is being refreshed and R2 re-review is pending."
   },
   "verification": {
     "actions_manually_started_or_rerun": false,
     "local_results_are_github_status_checks": false,
     "provider_credentials_or_network_used": false,
     "pull_request_workflow_run": {
-      "run_number": 349,
-      "status": "in_progress",
-      "conclusion": null
+      "run_number": 350,
+      "status": "completed",
+      "conclusion": "success",
+      "observed_at": "2026-12-14T05:34:11Z"
     }
   },
   "platform_limits": [
@@ -193,8 +194,46 @@
       "conversation_comments": 0,
       "mergeable": true,
       "note": "Fresh exact-head snapshot after PR #280 creation. Actions were not manually started; reviews are pending."
+    },
+    {
+      "observed_at": "2026-12-14T05:34:11Z",
+      "state": "open",
+      "head": "4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7",
+      "head_branch": "project03-browser-recovery-flow-20261214",
+      "pull_request_workflow_runs": [
+        {
+          "run_number": 350,
+          "name": "Cloud native QA",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 2,
+      "mergeable": true,
+      "note": "Exact-head query after posting separate code/evidence R1 comments and before correcting the stale snapshot. R1 code had no findings; evidence R1 identified this stale status record. No Actions were manually started; local results are not GitHub status checks."
     }
   ],
-  "latest_state_captured_at": "2026-12-14T05:27:34Z",
-  "status_snapshot_note": "The latest snapshot is an open PR at exact head d6535a3f8e15e1eee90460fdfb37957cd4c55834, run #349 in_progress and zero combined status contexts/formal reviews/inline threads/conversation comments. No Actions were manually started; local results are not GitHub status checks."
+  "review_rounds": [
+    {
+      "round": "R1 code",
+      "reviewed_head": "4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688744625",
+      "findings": []
+    },
+    {
+      "round": "R1 plan/evidence",
+      "reviewed_head": "4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688743057",
+      "findings": [
+        "The latest-state fields and PROJECT-03 progress rows still presented the initial d6535a3 observation as current; refresh them with a timestamped exact-head observation and preserve the original observation as history."
+      ],
+      "fix_commit": null,
+      "revalidation": "Refreshing the exact-head metadata/run/status/review/comment snapshot and progress rows; R2 evidence re-review pending."
+    }
+  ],
+  "latest_state_captured_at": "2026-12-14T05:34:11Z",
+  "status_snapshot_note": "The latest recorded exact-head observation is open/mergeable at 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7: run #350 completed successfully; combined statuses, formal reviews and inline threads were 0; two top-level review comments were present. This snapshot is timestamped and historical once the documentation correction creates a new head. No Actions were manually started; local Linux results are not GitHub status checks."
 }
