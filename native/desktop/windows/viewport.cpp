@@ -766,6 +766,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
     if(!s->gl&&s->sampleCount>1){
         s->ctx->OMSetRenderTargets(0,nullptr,nullptr);
         s->ctx->ResolveSubresource(s->backbuffer.Get(),0,s->sceneColor.Get(),0,DXGI_FORMAT_R8G8B8A8_UNORM);
+        s->ctx->OMSetRenderTargets(1,s->backbufferTarget.GetAddressOf(),nullptr);
     }
     if(runtimeUIEnabled()){
         s->ui->draw();std::optional<bool> sampled;

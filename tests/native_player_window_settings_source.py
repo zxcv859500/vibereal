@@ -136,6 +136,13 @@ def main() -> None:
         for snippet, label in checks:
             require(source, snippet, label)
 
+    draw = function_body(windows_viewport, "bool Viewport::draw(")
+    resolve = draw.find("s->ctx->ResolveSubresource(s->backbuffer.Get(),0,s->sceneColor.Get(),0,DXGI_FORMAT_R8G8B8A8_UNORM);")
+    backbuffer = draw.find("s->ctx->OMSetRenderTargets(1,s->backbufferTarget.GetAddressOf(),nullptr);", resolve)
+    ui_draw = draw.find("s->ui->draw()", backbuffer)
+    if resolve < 0 or backbuffer < 0 or ui_draw < 0:
+        raise AssertionError("Windows D3D11 MSAA resolve must rebind the backbuffer before runtime UI drawing")
+
     for snippet, label in (
         ('@"ViberealDefaultGraphicsQuality"', "macOS reads the packaged creator quality"),
         ('[_viewport setRequestedGraphicsQuality:_creatorGraphicsQuality];', "macOS configures quality before opening the game backend"),
