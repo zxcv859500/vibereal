@@ -79,6 +79,7 @@
   let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;
   let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
+  let projectImageImportTarget = null, projectImageSaving = false;
   let gameUIEditor = null;
   let draggedObjectId = null;
   let objectClipboard = null;
@@ -618,6 +619,67 @@
   }
   function projectAudioAssets() {
     return browserProject ? (browserProject.assets || []) : (scene?.assets || []);
+  }
+  function projectPNGDimensions(encoded) {
+    if (typeof encoded !== "string" || encoded.length < 32) throw new Error("프로젝트 PNG 헤더를 확인하세요.");
+    let header;
+    try { header = atob(encoded.slice(0,32)); } catch { throw new Error("프로젝트 PNG 헤더를 확인하세요."); }
+    const bytes=Uint8Array.from(header,character=>character.charCodeAt(0));
+    const signature=[137,80,78,71,13,10,26,10];
+    if(bytes.length!==24||signature.some((value,index)=>bytes[index]!==value)||String.fromCharCode(...bytes.subarray(12,16))!=="IHDR")
+      throw new Error("프로젝트 PNG 헤더를 확인하세요.");
+    const view=new DataView(bytes.buffer),width=view.getUint32(16),height=view.getUint32(20);
+    if(!width||!height||width>2048||height>2048)throw new Error("PNG 한 변은 1~2048픽셀이어야 합니다.");
+    return {width,height};
+  }
+  function projectPNGBase64(bytes) {
+    let binary="";
+    for(let start=0;start<bytes.length;start+=0x8000)binary+=String.fromCharCode(...bytes.subarray(start,Math.min(bytes.length,start+0x8000)));
+    return btoa(binary);
+  }
+  function requestPBRTextureImport(assetID,field) {
+    if(mode!=="edit"||!browserProject||projectImageSaving||pending||conflict)return;
+    projectImageImportTarget={assetID,field,revision,levelID:browserProject.activeLevelId};
+    $("project-image-file").click();
+  }
+  async function importPBRTexture(file) {
+    const target=projectImageImportTarget;projectImageImportTarget=null;
+    if(!file||!target)return;
+    projectImageSaving=true;renderInspector();
+    try {
+      if(!browserProject||mode!=="edit")throw new Error("프로젝트 모드에서 PNG를 가져오세요.");
+      if(file.type!=="image/png"&&!/\.png$/i.test(file.name))throw new Error("PNG 파일을 선택하세요.");
+      if(file.size<24||file.size>4*1024*1024)throw new Error("프로젝트 PNG 원본은 24바이트~4 MiB여야 합니다.");
+      const bytes=new Uint8Array(await file.arrayBuffer()),signature=[137,80,78,71,13,10,26,10];
+      if(signature.some((value,index)=>bytes[index]!==value)||String.fromCharCode(...bytes.subarray(12,16))!=="IHDR")throw new Error("유효한 PNG 파일이 아닙니다.");
+      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),width=view.getUint32(16),height=view.getUint32(20);
+      const decoded=await createImageBitmap(file);
+      try { if(decoded.width!==width||decoded.height!==height||!width||!height||width>2048||height>2048)throw new Error("PNG 크기는 각 변 1~2048픽셀이어야 합니다."); }
+      finally { decoded.close(); }
+      if(revision!==target.revision||browserProject?.activeLevelId!==target.levelID)throw new Error("프로젝트가 변경되었습니다. 메시를 다시 선택하고 PNG를 가져오세요.");
+      const current=projectAudioAssets(),images=current.filter(asset=>asset?.kind==="image");
+      if(images.length>=64)throw new Error("프로젝트 PNG 이미지는 64개까지 저장할 수 있습니다.");
+      const encoded=projectPNGBase64(bytes);
+      let encodedTotal=encoded.length,rgbaTotal=width*height*4;
+      for(const image of images){
+        encodedTotal+=image.png.length;
+        const dimensions=projectPNGDimensions(image.png);rgbaTotal+=dimensions.width*dimensions.height*4;
+      }
+      if(encodedTotal>16*1024*1024)throw new Error("프로젝트 PNG 에셋은 base64 합계 16 MiB까지 저장할 수 있습니다.");
+      if(rgbaTotal>32*1024*1024)throw new Error("프로젝트 PNG의 디코딩한 픽셀 합계는 32 MiB까지 저장할 수 있습니다.");
+      const meshIndex=browserProject.assets?.findIndex(asset=>asset.id===target.assetID&&(!asset.kind||asset.kind==="mesh"))??-1;
+      if(meshIndex<0)throw new Error("PNG를 연결할 메시 에셋을 찾을 수 없습니다.");
+      if(!browserProject.assets[meshIndex].model?.texcoords?.length)throw new Error("텍스처 맵을 연결하려면 메시 UV 좌표가 필요합니다.");
+      const imageID="image_"+crypto.randomUUID().replaceAll("-","");
+      const name=Array.from(file.name.replace(/\.png$/i,"").trim()).slice(0,80).join("")||"가져온 이미지";
+      const updated=copy(browserProject);updated.assets=[...updated.assets,{id:imageID,name,kind:"image",png:encoded}];
+      updated.assets.find(asset=>asset.id===target.assetID)[target.field]=imageID;
+      updated.version=Math.max(updated.version||1,26);
+      const checked=validateCandidate(sceneFromProject(updated),updated);
+      browserProject=updated;replaceProjectOnSave=true;apply(checked,selectedId,true,selectedIds);
+      notice(target.field==="normalImageId"?"법선 PNG를 가져와 연결했습니다.":"금속·거칠기 PNG를 가져와 연결했습니다.");
+    }catch(error){notice("PBR PNG를 가져오지 못했습니다. "+(error.message||""));}
+    finally { projectImageSaving=false;$("project-image-file").value="";renderInspector(); }
   }
   function audioAssetReferenceCount(assetID) {
     const scenes = browserProject?.levels?.map(level=>level.scene) || [scene];
@@ -1188,12 +1250,16 @@
             const normalMap = field("법선 맵", "normalImageId", materialAsset.normalImageId || "", {
               choices:imageChoices, required:false, onValue:value=>editTextureMap("normalImageId",value)
             });
+            const importNormal = el("button","법선 PNG 가져오기","inline-action");importNormal.type="button";importNormal.disabled=projectImageSaving||pending||conflict;
+            importNormal.addEventListener("click",()=>requestPBRTextureImport(materialAsset.id,"normalImageId"));
             const metalRoughnessMap = field("금속·거칠기 맵", "metalRoughnessImageId", materialAsset.metalRoughnessImageId || "", {
               choices:imageChoices, required:false, onValue:value=>editTextureMap("metalRoughnessImageId",value)
             });
+            const importMetalRoughness = el("button","금속·거칠기 PNG 가져오기","inline-action");importMetalRoughness.type="button";importMetalRoughness.disabled=projectImageSaving||pending||conflict;
+            importMetalRoughness.addEventListener("click",()=>requestPBRTextureImport(materialAsset.id,"metalRoughnessImageId"));
             const mapNote = el("small", "PNG를 연결합니다. 금속·거칠기 맵은 glTF 규약대로 G 채널을 거칠기, B 채널을 금속성에 사용하며 두 맵은 선형 데이터로 읽습니다.", "field-note");
             mapNote.classList.add("span-two");
-            fields.push(normalMap, metalRoughnessMap, mapNote);
+            fields.push(normalMap, importNormal, metalRoughnessMap, importMetalRoughness, mapNote);
           }
         }
         if (item.color) actions.append(actionButton("기본색","undo",() => change((next) => { delete next.objects.find((object) => object.id === item.id).color; })));
@@ -2497,6 +2563,7 @@
     $("quest-data-apply").addEventListener("click",saveQuestData);
     $("audio-asset-import").addEventListener("click",()=>{audioImportTarget=null;$("audio-file").click();});
     $("audio-file").addEventListener("change",()=>importAudioAsset($("audio-file").files[0]));
+    $("project-image-file").addEventListener("change",()=>importPBRTexture($("project-image-file").files[0]));
     $("audio-assets-dialog").addEventListener("close",stopAudioAssetPreview);
     $("project-checkpoint-form").addEventListener("submit",createProjectCheckpoint);
     $("project-camera-apply").addEventListener("click",saveProjectCameraMode);

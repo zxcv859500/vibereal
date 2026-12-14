@@ -23,11 +23,12 @@ async function main(){
       const current=await(await fetch('/api/project')).json(),scene=window.VibeEngine.starter('grove');
       const rock=scene.objects.find(item=>item.type==='rock');
       const mesh={id:'pbr_mesh',name:'PBR mesh',kind:'mesh',model:{name:'triangle.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]}};
-      const normal={id:'normal_png',name:'Normal PNG',kind:'image',png};
-      const metalRoughness={id:'metalrough_png',name:'Metal roughness PNG',kind:'image',png};
+      const noUVMesh={id:'pbr_mesh_without_uvs',name:'PBR mesh without UVs',kind:'mesh',model:{name:'no-uv.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2]}};
+      const noUVRock={...rock,id:'rock-no-uv',name:'No UV mesh',x:3,assetId:noUVMesh.id};
       rock.assetId=mesh.id;
+      scene.objects.push(noUVRock);
       const game={version:24,name:'PBR 브라우저 프로젝트',startLevelId:'level-pbr',activeLevelId:'level-pbr',
-        assets:[mesh,normal,metalRoughness],levels:[{id:'level-pbr',scene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
+        assets:[mesh,noUVMesh],levels:[{id:'level-pbr',scene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
       return {ok:response.ok,error:response.ok?'':await response.text()};
     },png);
@@ -58,11 +59,33 @@ async function main(){
     },null,{timeout:15000});
     await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
 
-    await page.getByLabel('법선 맵').selectOption('normal_png');
-    await page.getByLabel('금속·거칠기 맵').selectOption('metalrough_png');
+    const imageFile={name:'normal.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
+    const noUVRockID=await page.evaluate(async()=> (await(await fetch('/api/project')).json()).game.levels[0].scene.objects.find(item=>item.assetId==='pbr_mesh_without_uvs').id);
+    await page.locator('.object-row[data-id="'+noUVRockID+'"]').click();
+    await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles(imageFile);
+    await page.waitForFunction(()=>document.querySelector('#toast-message').textContent.includes('UV 좌표'),null,{timeout:10000});
+    const rejectedMap=await page.evaluate(async()=>{const game=(await(await fetch('/api/project')).json()).game;return {version:game.version,imageCount:game.assets.filter(item=>item.kind==='image').length};});
+    assert.deepEqual(rejectedMap,{version:25,imageCount:0},'rejecting a map without mesh UVs leaves the project unchanged');
+    await page.locator('.object-row[data-id="'+rockID+'"]').click();
+
+    await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles(imageFile);
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='저장 중…',null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='자동 저장됨',null,{timeout:15000});
+    const normalImageID=await page.evaluate(async()=> (await(await fetch('/api/project')).json()).game.assets.find(item=>item.id==='pbr_mesh').normalImageId);
+    assert.ok(normalImageID,'a fresh Browser Studio project must save its imported normal PNG asset');
+    assert.equal(await page.getByLabel('법선 맵').inputValue(),normalImageID,'the imported normal PNG is assigned immediately');
+    await page.getByRole('button',{name:'금속·거칠기 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles({name:'metalrough.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='저장 중…',null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='자동 저장됨',null,{timeout:15000});
+    const metalRoughnessImageID=await page.evaluate(async()=> (await(await fetch('/api/project')).json()).game.assets.find(item=>item.id==='pbr_mesh').metalRoughnessImageId);
+    assert.ok(metalRoughnessImageID,'a fresh Browser Studio project must save its imported packed map asset');
+    assert.equal(await page.getByLabel('금속·거칠기 맵').inputValue(),metalRoughnessImageID,'the imported packed PNG is assigned immediately');
     await page.waitForFunction(async()=>{
       const game=(await(await fetch('/api/project')).json()).game,asset=game?.assets?.find(item=>item.id==='pbr_mesh');
-      return game?.version===26&&asset?.normalImageId==='normal_png'&&asset?.metalRoughnessImageId==='metalrough_png';
+      return game?.version===26&&Boolean(asset?.normalImageId)&&Boolean(asset?.metalRoughnessImageId);
     },null,{timeout:15000});
     await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
 
@@ -75,8 +98,8 @@ async function main(){
     await page.locator('.object-row[data-id="'+reloadedID+'"]').click();
     assert.equal(await page.getByLabel('표면 거칠기').inputValue(),'0.27','roughness survives editor reload');
     assert.equal(await page.getByLabel('금속성').inputValue(),'0.73','metalness survives editor reload');
-    assert.equal(await page.getByLabel('법선 맵').inputValue(),'normal_png','normal image assignment survives editor reload');
-    assert.equal(await page.getByLabel('금속·거칠기 맵').inputValue(),'metalrough_png','packed map assignment survives editor reload');
+    assert.equal(await page.getByLabel('법선 맵').inputValue(),normalImageID,'normal image assignment survives editor reload');
+    assert.equal(await page.getByLabel('금속·거칠기 맵').inputValue(),metalRoughnessImageID,'packed map assignment survives editor reload');
 
     const downloadPromise=page.waitForEvent('download');
     await page.locator('#export').click();
@@ -89,10 +112,10 @@ async function main(){
     const exported=runtime.assets.find(item=>item.id==='pbr_mesh');
     assert.equal(exported.roughness,0.27);
     assert.equal(exported.metalness,0.73);
-    assert.equal(exported.normalImageId,'normal_png');
-    assert.equal(exported.metalRoughnessImageId,'metalrough_png');
-    assert.equal(runtime.assets.find(item=>item.id==='normal_png').png,png,'HTML export closes the normal-map PNG dependency');
-    assert.equal(runtime.assets.find(item=>item.id==='metalrough_png').png,png,'HTML export closes the metal-roughness PNG dependency');
+    assert.equal(exported.normalImageId,normalImageID);
+    assert.equal(exported.metalRoughnessImageId,metalRoughnessImageID);
+    assert.equal(runtime.assets.find(item=>item.id===normalImageID).png,png,'HTML export closes the normal-map PNG dependency');
+    assert.equal(runtime.assets.find(item=>item.id===metalRoughnessImageID).png,png,'HTML export closes the metal-roughness PNG dependency');
 
     const standaloneSeeded=await page.evaluate(async()=>{
       const current=await(await fetch('/api/project')).json(),scene=window.VibeEngine.starter('grove');
