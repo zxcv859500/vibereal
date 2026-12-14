@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"syscall"
 	"time"
@@ -112,7 +113,12 @@ func runEditorCommand(ctx context.Context, files fs.FS, args []string, stdout, s
 
 func runEditorCommandWithStartup(ctx context.Context, files fs.FS, args []string, stdout, stderr io.Writer,
 	startup func(fs.FS, bool, string, int, bool, bool, string) error) int {
-	options, err := parseEditorOptions(args)
+	return runEditorCommandWithStartupForPlatform(ctx, files, args, stdout, stderr, runtime.GOOS, startup)
+}
+
+func runEditorCommandWithStartupForPlatform(ctx context.Context, files fs.FS, args []string, stdout, stderr io.Writer,
+	platform string, startup func(fs.FS, bool, string, int, bool, bool, string) error) int {
+	options, err := parseEditorOptionsForPlatform(args, platform)
 	if errors.Is(err, errEditorHelp) {
 		if _, err := io.WriteString(stdout, editorCommandHelp); err != nil {
 			fmt.Fprintln(stderr, err)

@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -20,8 +21,11 @@ import (
 
 const editorCommandHelp = `Usage:
   Vibereal [--data-dir DIR] [--desktop-pipe | --serve [--port PORT] | --native-smoke]
-           [--open-project FILE.vibereal]
+           [--open-project FILE.vibereal (Windows only)]
   Vibereal --export-native --project FILE --target TARGET --output NEW_DIRECTORY
+
+--open-project is currently available only on Windows. macOS app-bundle file-open
+association is a separate feature and is not implemented yet.
 
 Native export reads one saved regular project file (up to 32 MiB), without
 opening settings, credentials, an engine, a server or a native window.
@@ -78,6 +82,10 @@ func (v onceFlag) IsBoolFlag() bool {
 }
 
 func parseEditorOptions(args []string) (editorOptions, error) {
+	return parseEditorOptionsForPlatform(args, runtime.GOOS)
+}
+
+func parseEditorOptionsForPlatform(args []string, platform string) (editorOptions, error) {
 	var options editorOptions
 	flags := flag.NewFlagSet("Vibereal", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -97,6 +105,9 @@ func parseEditorOptions(args []string) (editorOptions, error) {
 		return options, err
 	}
 	if seen["open-project"] {
+		if platform != "windows" {
+			return options, errors.New("--open-project은 현재 Windows에서만 지원됩니다.")
+		}
 		if options.openProject == "" || !strings.EqualFold(filepath.Ext(options.openProject), ".vibereal") {
 			return options, errors.New("--open-project에는 .vibereal 프로젝트 파일이 필요합니다.")
 		}
