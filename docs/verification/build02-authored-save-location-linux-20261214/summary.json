@@ -1,7 +1,7 @@
 {
   "feature": "BUILD-02 creator-selectable player save location",
-  "captured_at": "2026-12-14T12:58:55Z",
-  "state": "PR #287 is open. Code R3 is clean at e75c982. Evidence R3 found the PR body and live remaining-work row described a previous action as current; the body now labels all run records as historical exact-head observations, and the live docs record evidence R4 as the next review. The exact-head snapshot at e75c982 observed automatic run #364 pending with 0 combined contexts. Evidence R4 and final exact-head review are pending; no Actions run was manually started or rerun.",
+  "captured_at": "2026-12-14T13:04:01Z",
+  "state": "PR #287 is open at reviewed head 2a25c49. Code R4 and evidence R4 are both clean and recorded in comments #7699703111 and #7699768627. Exact-head snapshot at 2026-12-14T13:02:18Z: run #365 pending, combined contexts 0, no formal reviews or inline threads. This docs-only update corrects the previous pending code-review status; evidence R5 will review the resulting head before merge. No Actions run was manually started or rerun.",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-authored-save-location-20261214",
   "base_commit": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
@@ -131,15 +131,15 @@
     "Concrete template blocker/action: packaging maintainers need an Apple SDK/Xcode-capable macOS build and Windows SDK toolchain to regenerate contract-7 player artifacts, refresh the embedded capabilities manifest, and run all-target export acceptance."
   ],
   "review": {
-    "code_review": "R1/R2 fixes verified; R2 and R3 have no code findings. The next independent code review is a docs-only confirmation at the resulting head.",
-    "plan_evidence_review": "R1/R2 findings fixed; R3 body wording corrected and live docs/summary updated. Evidence R4 is pending at the resulting head.",
-    "github_actions": "Historical exact-head snapshots are recorded. The latest recorded run is #364 pending for head e75c982 at 12:52:05Z with 0 combined contexts; no run manually started or rerun.",
+    "code_review": "R4 clean at head 2a25c49; code unchanged since R3. Review comment #7699703111 records the result.",
+    "plan_evidence_review": "R4 clean at head 2a25c49; this docs-only summary refresh records the result. Evidence R5 is pending on the resulting head.",
+    "github_actions": "Run #365 was pending for head 2a25c49 at 2026-12-14T13:02:18Z, with 0 combined contexts. No run was manually started or rerun.",
     "github_status_check_claim": false
   },
   "source_sha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "9aed2b9a0ad80124ead99f1ea1dc14cc244e12e2c2315b1fc363a00e199f4e38",
-    "docs/REMAINING-WORK.ko.md": "14378a454e53f51c3bc77eeb10e31c6c67d303383290dead96f2232a4d5d8c70",
-    "docs/ROADMAP.ko.md": "62bde7fce5beba7ec5aa3c288f4285a98ba574c49b2ad016b6dda9694069c83e",
+    "docs/CLOUD-HANDOFF.ko.md": "412d7382cd4318b9062dfe16996b5929abdfad8f8664028d4b4a48c2bdca1727",
+    "docs/REMAINING-WORK.ko.md": "2d41f673a5d7b6b693303a728cc3e17ca5f970685e43ea39355460d8ec439121",
+    "docs/ROADMAP.ko.md": "cb0e43ef86f9b17b4444c5d55c6aa90b8d5c46f4cbed4dd8d7c596a299a1a69e",
     "internal/gamebundle/capabilities.go": "7c925d181fe71a8954629e4fb03da4ccfa4f54e21ddaf7445dd31cbc1cf63840",
     "internal/gamebundle/capabilities_test.go": "49f3b945b5e2bb84100ed8dc30d3f6a395462b59827b8a1b576f2acc7ae31601",
     "internal/gamerelease/settings.go": "a806b9d70c1a7ddeb17d977ec60c6c2fe9de8412561edfd59e5e45e64ef33f10",
@@ -193,10 +193,10 @@
     "base": "main",
     "base_sha": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
     "reviewed_r1_head": "2485a8a076d691918ada893df8ff505cc09ca4e4",
-    "head_at_latest_snapshot": "e75c982d0d6160296e2cd1ec11b705786161895d",
+    "head_at_latest_snapshot": "2a25c49850ba4b308e30603f364e3be81d9b5d38",
     "mergeable": true,
     "updated_at_at_metadata_snapshot": "2026-12-14T12:43:47Z",
-    "latest_state_captured_at": "2026-12-14T12:52:05Z"
+    "latest_state_captured_at": "2026-12-14T13:02:18Z"
   },
   "pull_request_observations": [
     {
@@ -292,6 +292,22 @@
       "formal_reviews": 0,
       "inline_threads": 0,
       "note": "Exact-head snapshot from evidence R3. Code R3 comment #7699536463 and evidence R3 comment #7699653779 were posted after this read."
+    },
+    {
+      "observed_at": "2026-12-14T13:02:18Z",
+      "head_sha": "2a25c49850ba4b308e30603f364e3be81d9b5d38",
+      "event": "pull_request",
+      "workflow_run": {
+        "id": 49291780868,
+        "run_number": 365,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 8,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "note": "Read-only exact-head snapshot after code R4/evidence R4 review comments. Run was automatically queued; no manual Actions trigger."
     }
   ],
   "review_rounds": [
@@ -374,6 +390,32 @@
         ],
         "body_updated_at": "2026-12-14T12:58:28Z",
         "re_review": "evidence R4 at resulting head required"
+      }
+    },
+    {
+      "round": 4,
+      "code": {
+        "reviewer": "independent subagent build02_window_code_review",
+        "reviewed_head": "2a25c49850ba4b308e30603f364e3be81d9b5d38",
+        "result": "No actionable code findings. Product code and both R1 fixes unchanged since clean R3.",
+        "comment_id": 7699703111,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699703111",
+        "tests_run_by_reviewer": false
+      },
+      "plan_evidence": {
+        "reviewer": "independent subagent build02_window_evidence_review",
+        "reviewed_head": "2a25c49850ba4b308e30603f364e3be81d9b5d38",
+        "result": "No actionable findings after R3 corrections. All source/log hashes and broad-test/platform-limit records verified.",
+        "comment_id": 7699768627,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699768627",
+        "exact_head_snapshot": {
+          "run_number": 365,
+          "status": "pending",
+          "combined_status_contexts": 0,
+          "formal_reviews": 0,
+          "inline_threads": 0
+        },
+        "next": "evidence R5 after this docs-only status update"
       }
     }
   ]
