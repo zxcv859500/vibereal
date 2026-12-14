@@ -34,3 +34,11 @@ $ go test -count=1 ./internal/studio
 13 test functions failed; see go-studio-full.log for complete output. Failures include behavior schema/catalog, provider fixtures, authoring lifecycle, savegame checkpoint, OBJ edit, and Mac/Windows packaged export inputs. No base-branch comparison was run, so these are not labeled pre-existing. The captured raw logs contain original trailing whitespace and are excluded from the source/document whitespace check to preserve exact output.
 
 [go-studio-full-envelope-version-experiment] exploratory design failure preserved separately; a proposed envelope file-version bump collided with project core format 17. Final implementation retains envelope file version 16 and increments runtime protocol 1 to 2.
+
+[go-studio-review-r1] exit=0 duration_seconds=1.742
+$ go test ./internal/studio -run '^(TestGameReleaseDesktop.*|TestGameReleaseCommandStrictnessAndErrorCorrelation|TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestGameReleaseCopiesAndAIChangesPreserveMetadata|TestPackagedReleasePreservesCoreReadersAndUIAdmission|TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata|TestPackagedRuntimeEnvelopeCarriesPortableSaveLocationAndDefaultsOlderFiles|TestPackagedRuntimeEnvelopeRejectsMalformedOrUnsupportedMetadata|TestPortableGameSaveRootAvoidsMacAppBundleAndTracksExecutableFolder|TestPortablePlayerSaveStoreUsesAuthoredRootWithoutChangingEditorDefault|TestPortableSaveRootRejectsNonAbsoluteAndMissingExecutables|TestRuntimeSaveSlotRefreshUsesPortablePlayerStore|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectEnvelopeVersionsAreReservedFromCoreProjects)$' -count=1
+ok  	vibereal.studio/editor/internal/studio	0.670s
+
+
+[go-vet-review-r1] exit=0 duration_seconds=1.280
+$ go vet ./internal/gamebundle ./internal/gamerelease ./internal/savegame ./internal/studio

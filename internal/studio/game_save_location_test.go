@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"vibereal.studio/editor/internal/gameidentity"
@@ -70,6 +71,40 @@ func TestPortablePlayerSaveStoreUsesAuthoredRootWithoutChangingEditorDefault(t *
 	}
 	if d.app.game.PlayerSaveLocation != gamerelease.SaveLocationPortable {
 		t.Fatal("opening the player store changed authored settings")
+	}
+}
+
+func TestRuntimeSaveSlotRefreshUsesPortablePlayerStore(t *testing.T) {
+	setStudioTestUserConfigDir(t)
+	gameDir := t.TempDir()
+	executable := filepath.Join(gameDir, "Game")
+	if err := os.WriteFile(executable, []byte("executable"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	id, err := gameidentity.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	project := releaseProjectFixture(t, 12)
+	project.Identity = &gameidentity.Settings{Version: gameidentity.SettingsVersion, GameID: id, DataVersion: 1, SaveEnabled: true}
+	d := &desktop{ctx: t.Context(), app: &studio{game: &project, gameExecutable: executable}, project: project}
+	store, err := d.openSavegameStore(t.Context(), id, savegame.ScopePlayer)
+	if err != nil {
+		t.Fatal("open portable player store:", err)
+	}
+	metadata := savegame.Metadata{GameID: id, Slot: "manual-1", Label: "portable slot", SavedAt: "2026-12-14T12:00:00Z", LevelID: project.StartLevelID, ContentHash: strings.Repeat("a", 64), DataVersion: 1, RuntimeVersion: 1}
+	commit, err := store.Save(t.Context(), "manual-1", "", metadata, []byte("checkpoint"))
+	closeErr := store.Close()
+	if err != nil || closeErr != nil || !commit.Committed {
+		t.Fatal("save portable player slot:", err, closeErr)
+	}
+	snapshot, err := d.inspectRuntimeSaveSlots(t.Context(), project, "inspect_portable_save")
+	if err != nil || snapshot.Slots[0].Status != "valid" || snapshot.Slots[0].Current == nil || snapshot.Slots[0].Current.Label != "portable slot" {
+		t.Fatalf("runtime refresh did not read the portable player save: %+v, %v", snapshot, err)
+	}
+	defaultSnapshot, err := inspectProjectSaveSlots(t.Context(), project, "inspect_editor_store")
+	if err != nil || defaultSnapshot.Slots[0].Status != "empty" {
+		t.Fatalf("portable save leaked into the editor user-data store: %+v, %v", defaultSnapshot, err)
 	}
 }
 

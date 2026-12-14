@@ -174,6 +174,34 @@ func TestGameReleaseDesktopKeepsLegacyMetadataWhenSavingDefaultInteractionKey(t 
 	}
 }
 
+func TestGameReleaseDesktopKeepsUnchangedV4CustomInteractionKey(t *testing.T) {
+	p := releaseProjectFixture(t, 12)
+	p.Release = &gamerelease.Settings{
+		Version: gamerelease.InteractionKeyMetadataVersion, Title: "legacy", VersionString: "2.3.4", Build: 7,
+		WindowPreset: 2, WindowMode: 1, GraphicsQuality: 1, InteractionKey: "KeyQ",
+	}
+	d := projectFunctionDesktop(t, p)
+	d.geometry = &meshResult{Parts: json.RawMessage(`[]`)}
+	before := bytes.Clone(d.document)
+	op := releaseSetOp(d)
+	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild = "legacy", "2.3.4", 7
+	*op.ReleaseWindowPreset, *op.ReleaseWindowMode, *op.ReleaseGraphicsQuality = 2, 1, 1
+	*op.ReleaseInteractionKey = "KeyQ"
+	op.ReleaseSaveLocation = string(gamerelease.DefaultSaveLocation)
+	packet, err := releaseCommandPacket(t, d, op)
+	if err != nil || !bytes.Equal(d.document, before) || len(d.undo) != 0 || d.project.Release == nil ||
+		d.project.Release.Version != gamerelease.InteractionKeyMetadataVersion || d.project.Release.InteractionKey != "KeyQ" || d.project.Release.SaveLocation != "" {
+		t.Fatal("saving unchanged v4 release metadata promoted it or changed its custom key", err, d.project.Release)
+	}
+	if packet["gameRelease"].(map[string]any)["saveLocation"] != string(gamerelease.DefaultSaveLocation) {
+		t.Fatal("legacy metadata did not expose the effective user-data default", packet)
+	}
+	loaded, err := d.app.readProject()
+	if err != nil || loaded.Game == nil || loaded.Game.Release == nil || loaded.Game.Release.Version != gamerelease.InteractionKeyMetadataVersion || loaded.Game.Release.InteractionKey != "KeyQ" || loaded.Game.Release.SaveLocation != "" {
+		t.Fatal("unchanged v4 custom-key metadata did not reopen without promotion", err)
+	}
+}
+
 func TestGameReleaseDesktopWindowPresetCanBeConfiguredAlone(t *testing.T) {
 	d := releaseDesktopFixture(t, 1)
 	op := releaseSetOp(d)

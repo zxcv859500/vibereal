@@ -364,6 +364,10 @@ func (d *desktop) savegameStoreScope() savegame.Scope {
 	return savegame.ScopeEditor
 }
 
+func (d *desktop) inspectRuntimeSaveSlots(ctx context.Context, project GameProject, requestID string) (projectSaveSlotsSnapshot, error) {
+	return inspectProjectSaveSlotsInScopeWithOpen(ctx, project, requestID, d.savegameStoreScope(), d.openSavegameStore)
+}
+
 func cloneRawMessageMap(source map[string]json.RawMessage) map[string]json.RawMessage {
 	result := make(map[string]json.RawMessage, len(source))
 	for key, value := range source {
@@ -502,7 +506,7 @@ func (d *desktop) beginSavegameSlotSave(op desktopInput) error {
 			receipt.Warnings = append(receipt.Warnings, "store close: "+closeErr.Error())
 		}
 		work.Receipt = &receipt
-		snapshot, inspectErr := inspectProjectSaveSlots(ctx, project, op.SaveRequestID)
+		snapshot, inspectErr := d.inspectRuntimeSaveSlots(ctx, project, op.SaveRequestID)
 		if inspectErr != nil {
 			warning := "committed slot refresh: " + inspectErr.Error()
 			receipt.Warnings = append(receipt.Warnings, warning)

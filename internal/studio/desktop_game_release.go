@@ -159,7 +159,8 @@ func (d *desktop) setGameRelease(op desktopInput) error {
 			saveLocation = gamerelease.SaveLocation(op.ReleaseSaveLocation)
 		}
 		settingsVersion := gamerelease.MetadataVersion
-		if next.Release != nil && next.Release.Version < gamerelease.SaveLocationMetadataVersion && interactionKey == gamerelease.DefaultInteractionKey && saveLocation == gamerelease.DefaultSaveLocation &&
+		interactionKeyUnchanged := next.Release != nil && interactionKey == gamerelease.Effective(next.Release, next.Name).InteractionKey
+		if next.Release != nil && next.Release.Version < gamerelease.SaveLocationMetadataVersion && interactionKeyUnchanged && saveLocation == gamerelease.DefaultSaveLocation &&
 			op.ReleaseTitle == next.Release.Title && op.ReleaseVersionString == next.Release.VersionString && *op.ReleaseBuild == next.Release.Build &&
 			windowPreset == next.Release.WindowPreset && windowMode == next.Release.WindowMode && graphicsQuality == next.Release.GraphicsQuality && op.ReleaseIconAction == "keep" {
 			settingsVersion = next.Release.Version
