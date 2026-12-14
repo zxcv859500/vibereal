@@ -200,9 +200,9 @@ func TestNativeExportCLIPayloadLimitStopsBeforeTargetArtifact(t *testing.T) {
 	}
 }
 
-func rejectEditorStartup(t *testing.T) func(fs.FS, bool, string, int, bool, bool) error {
+func rejectEditorStartup(t *testing.T) func(fs.FS, bool, string, int, bool, bool, string) error {
 	t.Helper()
-	return func(fs.FS, bool, string, int, bool, bool) error {
+	return func(fs.FS, bool, string, int, bool, bool, string) error {
 		t.Fatal("export entered editor/settings/credential/engine/window initialization")
 		return errors.New("unreachable startup")
 	}

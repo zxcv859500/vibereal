@@ -16,7 +16,7 @@ import (
 
 // The platform editor owns its window, GPU device and IME controls. In the app
 // bundle its signed executable is a sibling helper. Portable EXEs carry a copy.
-func (a *studio) launchNative(ctx context.Context, smoke bool) error {
+func (a *studio) launchNative(ctx context.Context, smoke bool, openProject string) error {
 	name := "studio"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
@@ -54,6 +54,9 @@ func (a *studio) launchNative(ctx context.Context, smoke bool) error {
 		ctx, end = context.WithTimeout(ctx, 45*time.Second)
 		defer end()
 	}
+	if openProject != "" {
+		args = append(args, "--open-project", openProject)
+	}
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Stderr = os.Stderr
 	fromUI, err := cmd.StdoutPipe()
@@ -67,6 +70,16 @@ func (a *studio) launchNative(ctx context.Context, smoke bool) error {
 	if err = cmd.Start(); err != nil {
 		return err
 	}
+	previousOpenPath := a.initialOpenPath
+	a.initialOpenPath = ""
+	if openProject != "" {
+		if absolute, absErr := filepath.Abs(openProject); absErr == nil {
+			a.initialOpenPath = filepath.Clean(absolute)
+		} else {
+			a.initialOpenPath = filepath.Clean(openProject)
+		}
+	}
+	defer func() { a.initialOpenPath = previousOpenPath }()
 	controllerErr := a.desktop(ctx, fromUI, toUI)
 	toUI.Close()
 	done := make(chan error, 1)

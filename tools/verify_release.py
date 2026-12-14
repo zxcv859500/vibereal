@@ -41,7 +41,9 @@ import windows_resources
 
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCTS = {'Vibereal-Studio-macOS-Universal.zip', 'Vibereal-Studio-Windows-x64.exe',
-            'Vibereal-Studio-Windows-ARM64.exe'}
+            'Vibereal-Studio-Windows-ARM64.exe',
+            'Vibereal-Studio-Windows-x64-Installer.zip',
+            'Vibereal-Studio-Windows-ARM64-Installer.zip'}
 TEMPLATES = {'macos-universal': 'macos-universal.zip', 'windows-amd64': 'windows-amd64.exe.gz',
              'windows-arm64': 'windows-arm64.exe.gz'}
 CPUS = {0x01000007: 'x86_64', 0x0100000c: 'arm64'}
@@ -281,6 +283,32 @@ def verify_app_zip(archive_path, app):
     print(f'PASS macOS ZIP matches all {len(files)} app files and permissions ({metadata} verified AppleDouble entries)', flush=True)
 
 
+def verify_windows_installers(root, release):
+    """Verify optional user installers contain the exact current EXE and scripts."""
+    sources = {
+        'INSTALL.ko.txt': root / 'packaging/windows/INSTALL.ko.txt',
+        'Install-ViberealStudio.ps1': root / 'packaging/windows/Install-ViberealStudio.ps1',
+        'Uninstall-ViberealStudio.ps1': root / 'packaging/windows/Uninstall-ViberealStudio.ps1',
+    }
+    for label in ('x64', 'ARM64'):
+        executable = f'Vibereal-Studio-Windows-{label}.exe'
+        archive_path = release / f'Vibereal-Studio-Windows-{label}-Installer.zip'
+        expected = {'Vibereal Studio.exe': release / executable}
+        expected.update(sources)
+        with zipfile.ZipFile(archive_path) as archive:
+            entries = archive.infolist()
+            names = [entry.filename for entry in entries]
+            require(len(names) == len(set(names)) and set(names) == set(expected),
+                    f'{archive_path.name}: installer file list differs from expected inputs')
+            for entry in entries:
+                require(not entry.is_dir() and (entry.external_attr >> 16) & 0o170000 in (0, 0o100000),
+                        f'{archive_path.name}: {entry.filename} must be a regular file')
+                require(archive.read(entry) == expected[entry.filename].read_bytes(),
+                        f'{archive_path.name}: {entry.filename} differs from its source')
+            require(archive.testzip() is None, f'{archive_path.name}: corrupt ZIP member')
+        print(f'PASS {archive_path.name} contains the current executable and installer scripts', flush=True)
+
+
 def verify(root, version, build, project_version=None, mesh_version=None,
            desktop_version=None, engine_version=None, *, contract_version=None):
     windows_resources.identity(version, build)
@@ -290,6 +318,7 @@ def verify(root, version, build, project_version=None, mesh_version=None,
     contract_bytes = (assets / 'capabilities.json').read_bytes()
     supported = validate_capabilities(contract_bytes, hashes, project_version, mesh_version,
                                       desktop_version, engine_version, contract_version=contract_version)
+    verify_windows_installers(root, release)
     versions = json.loads(contract_bytes)
     contract_label = ('accepted by current Go consumer' if supported else
                       'historical overrides only; NOT accepted by current Go consumer')

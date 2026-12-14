@@ -1,0 +1,19 @@
+Available native tooling inventory before platform checks:
+LLVM_MINGW_BIN=
+command -v x86_64-w64-mingw32-clang++: not found
+command -v aarch64-w64-mingw32-clang++: not found
+command -v pwsh: not found
+command -v makensis: not found
+command -v wine: not found
+Free filesystem space before PowerShell parser image attempt: 382 MiB of 32 GiB.
+
+PowerShell syntax attempt using a disposable Docker runner:
+$ docker run --rm -v "$PWD:/repo:ro" mcr.microsoft.com/powershell:latest pwsh -NoProfile -Command '[System.Management.Automation.Language.Parser]::ParseFile(...)'
+Unable to find image 'mcr.microsoft.com/powershell:latest' locally
+docker: failed to register layer: openat opt/microsoft/powershell/7/System.Text.RegularExpressions.dll: no space left on device
+
+Go Windows host cross-build attempt:
+$ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/vibereal-build02-amd64.exe .
+vibereal.studio/editor/internal/enginechild: mkdir /tmp/go-build514989295/b067/: no space left on device
+
+These are environment-capacity/toolchain limits; they do not establish a PowerShell syntax or Windows build result. No Windows registry, Explorer, install/uninstall, PE UI-helper, or real-device acceptance was run.

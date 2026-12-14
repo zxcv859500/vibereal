@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD_TOOLS = frozenset({
     "native.py", "build_macos_desktop.py", "build_windows_desktop.py",
     "build_game_templates.py", "release.py", "verify_release.py",
-    "release_contract.py", "package_release.py", "windows_resources.py",
+    "release_contract.py", "package_release.py", "windows_resources.py", "windows_installer.py",
 })
 NATIVE_BINARIES = frozenset(
     ["native/bin/macos/" + name for name in ("studio", "metal", "opengl")] +
@@ -41,6 +41,8 @@ REQUIRED = frozenset({
     "go.mod", "go.sum", "main.go", "studio_main.go", "game_main.go",
     "icon_windows_amd64.syso", "icon_windows_arm64.syso", "web/index.html",
     "packaging/icon.ico", "packaging/icon.icns", "packaging/windows.manifest",
+    "packaging/windows/INSTALL.ko.txt",
+    "packaging/windows/Install-ViberealStudio.ps1", "packaging/windows/Uninstall-ViberealStudio.ps1",
     "tools/release_contract/main.go", "internal/gamebundle/assets/README.txt",
     "internal/studio/testdata/game-ui-v1.json",
 }) | GENERATED_INPUTS | {"tools/" + name for name in BUILD_TOOLS}
@@ -68,7 +70,10 @@ def allowed(relative):
     if parts[0] == "web":
         return suffix in {".js", ".css", ".html", ".tmpl", ".txt"}
     if parts[0] == "packaging":
-        return relative in {"packaging/icon.ico", "packaging/icon.icns", "packaging/windows.manifest"}
+        return relative in {"packaging/icon.ico", "packaging/icon.icns", "packaging/windows.manifest",
+                            "packaging/windows/INSTALL.ko.txt",
+                            "packaging/windows/Install-ViberealStudio.ps1",
+                            "packaging/windows/Uninstall-ViberealStudio.ps1"}
     if parts[0] == "tools":
         return (len(parts) == 2 and path.name in BUILD_TOOLS) or (
             parts[:2] == ("tools", "release_contract") and len(parts) == 3 and suffix == ".go")

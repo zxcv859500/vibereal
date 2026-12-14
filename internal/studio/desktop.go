@@ -207,6 +207,10 @@ type desktop struct {
 	uiPreviewWorkers          sync.WaitGroup
 }
 
+func canEnableInstanceOpen(readyForProject bool, initialOpenPath string, loading bool) bool {
+	return readyForProject && initialOpenPath == "" && !loading
+}
+
 func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (result error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -245,6 +249,16 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 	reader := readDesktop(ctx, in)
 	watch := time.NewTicker(100 * time.Millisecond)
 	defer watch.Stop()
+	openRequests := (<-chan string)(nil)
+	initialOpenPath := a.initialOpenPath
+	readyForProject := false
+	enableOpenRequests := func() {
+		// Queue file association requests until the UI handshake and initial
+		// project load have completed, so startup cannot overwrite a new request.
+		if canEnableInstanceOpen(readyForProject, initialOpenPath, d.loading) {
+			openRequests = a.openRequests
+		}
+	}
 	started, lastValid := time.Now(), time.Now()
 	session := ""
 	var lastSequence, lastNonce int64
@@ -258,6 +272,14 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 			return nil
 		case err := <-wire.failed:
 			return err
+		case projectPath, ok := <-openRequests:
+			if !ok {
+				openRequests = nil
+				continue
+			}
+			if err := d.handle(desktopInput{Type: "open", Path: projectPath}); err != nil {
+				d.notice("연결된 프로젝트를 열지 못했습니다. " + err.Error())
+			}
 		case now := <-watch.C:
 			if pending := d.runtimeVisit; pending != nil && !pending.ackDeadline.IsZero() && now.After(pending.ackDeadline) {
 				d.failRuntimeStart("GPU 자원 준비 확인 시간이 초과되었습니다. 다시 플레이하세요.")
@@ -283,6 +305,7 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 			}
 		case r := <-d.results:
 			d.finish(r)
+			enableOpenRequests()
 		case r := <-d.frames:
 			if r.run == d.run && d.run != "" {
 				if d.runtimeVisit != nil && r.captureBoundary != nil {
@@ -433,6 +456,13 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 			if err := d.handle(op); err != nil {
 				d.commandNotice(packet.raw, err.Error())
 			}
+			if op.Type == "ready" {
+				readyForProject = true
+			}
+			if op.Type == "open" && initialOpenPath != "" && filepath.Clean(op.Path) == filepath.Clean(initialOpenPath) {
+				initialOpenPath = ""
+			}
+			enableOpenRequests()
 		}
 	}
 	return d.writeErr

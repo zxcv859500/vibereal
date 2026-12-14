@@ -1,0 +1,23 @@
+Vibereal Studio for Windows · current-user install
+
+1. Extract this complete archive into a folder you can write to.
+2. From PowerShell in that folder, run:
+
+   .\Install-ViberealStudio.ps1
+
+   If your current execution policy blocks local scripts, run:
+
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install-ViberealStudio.ps1
+
+The installer places the editor under your user profile, adds a Start menu entry,
+and registers Vibereal projects in Open with. It does not need administrator
+access and does not change the default app for .vibereal files. To make it the
+default, open Settings > Apps > Default apps > choose a default by file type,
+then select Vibereal Studio for .vibereal.
+
+Uninstall from Settings > Apps > Installed apps, or run
+Uninstall-ViberealStudio.ps1 from the installed app folder. Close the editor
+first. Uninstall removes the editor and its Open with registration. It keeps
+projects, user settings, saves, and any portable Vibereal Saves folder. The
+standalone Vibereal-Studio-Windows-x64.exe or Vibereal-Studio-Windows-ARM64.exe
+package remains available for portable use.

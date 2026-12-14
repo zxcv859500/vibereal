@@ -39,7 +39,7 @@ class ReleaseCapabilities(unittest.TestCase):
     def test_generated_contract_and_strict_utf8(self):
         text = json.dumps(self.contract)
         self.assertEqual({k: v for k, v in self.contract.items() if k != 'hashes'}, self.current)
-        self.assertEqual(self.current['version'], 6)
+        self.assertEqual(self.current['version'], 7)
         self.assertEqual(self.current['sceneVersion'], 13)
         self.assertEqual(self.current['compiledBehaviorVersion'], 3)
         self.assertEqual(self.current['runtimeUIVersion'], 1)
@@ -157,7 +157,7 @@ class ReleaseCapabilities(unittest.TestCase):
             changed = dict(self.contract, **{extra: 2})
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 self.check(json.dumps(changed).encode())
-        future = dict(self.contract, version=7)
+        future = dict(self.contract, version=8)
         with self.assertRaises(ValueError):
             self.check(json.dumps(future).encode())
         previous_v5 = dict(self.contract, version=5)
@@ -339,7 +339,7 @@ class ReleaseCapabilities(unittest.TestCase):
                 self.assertTrue(verify_release.verify_template_engine(archive, '1.17.0', '18'))
                 self.assertEqual(archive.read('Contents/MacOS/GameUI'), (root / 'native/bin/macos/studio').read_bytes())
             manifest = json.loads(validate((output / 'capabilities.json').read_bytes(), consumer_root))
-            self.assertEqual(manifest['version'], 6)
+            self.assertEqual(manifest['version'], 7)
             self.assertEqual(manifest['gameReleaseVersion'], 1)
             self.assertEqual(manifest['savegameRuntimeVersion'], 1)
             self.assertEqual(manifest['windowsProjectCompressionVersion'], 1)

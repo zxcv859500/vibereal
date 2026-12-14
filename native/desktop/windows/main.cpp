@@ -145,6 +145,8 @@ bool isPlaying = false, dragging = false, panning = false, smoke = false, smokeO
      meshFailure = false;
 runtimegpu::RecoveryGate graphicsRecovery;
 bool hostStarted=false;
+std::wstring initialProjectPath;
+bool initialProjectOpenSent=false;
 int jumpCount = 0, interactionCount = 0;
 POINT lastMouse, mouseDown;
 bool moved = false, appActive = true;
@@ -2895,6 +2897,10 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         meshVertices += part.vertices.size() / 6;
                 }
                 applyPacket(std::move(p));
+                if (type == "state" && !initialProjectPath.empty() && !initialProjectOpenSent) {
+                    channel.send({{"type", "open"}, {"path", utf8(initialProjectPath)}});
+                    initialProjectOpenSent = true;
+                }
                 if (integrationSmoke)
                     checkSession(hwnd, type);
             } catch (const std::exception &) {
@@ -3001,6 +3007,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
     ReleaseDC(nullptr, screen);
     int argc = 0;
     bool game = false, gameSmoke = false, iconRequested = false, invalidIconArgument = false;
+    bool projectOpenRequested = false, invalidProjectArgument = false;
     std::wstring iconSource;
     LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     for (int i = 1; i < argc; ++i) {
@@ -3010,6 +3017,13 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
             integrationSmoke = true;
         else if (wcscmp(argv[i], L"--backend") == 0 && i + 1 < argc)
             requested = utf8(argv[++i]);
+        else if (wcscmp(argv[i], L"--open-project") == 0) {
+            if (projectOpenRequested || i + 1 >= argc || !argv[i + 1][0] || wcsncmp(argv[i + 1], L"--", 2) == 0)
+                invalidProjectArgument = true;
+            else
+                initialProjectPath = argv[++i];
+            projectOpenRequested = true;
+        }
         else if (wcscmp(argv[i], L"--game") == 0)
             game = true;
         else if (wcscmp(argv[i], L"--game-icon-source") == 0) {
@@ -3022,6 +3036,10 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
             gameSmoke = true;
     }
     LocalFree(argv);
+    if (invalidProjectArgument) {
+        MessageBoxW(nullptr, L"프로젝트 열기 경로 인자가 없거나 중복되었습니다.", L"Vibereal Studio", MB_OK | MB_ICONERROR);
+        return 2;
+    }
     if (game && invalidIconArgument) {
         const char *error="{\"type\":\"game-icon-error\",\"message\":\"게임 아이콘 경로 인자가 없거나 중복되었습니다.\"}\n";
         fputs(error,stderr);return 1;

@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-14T14:48:12Z",
+  "feature": "BUILD-02 Windows current-user install, project Open with, safe removal",
+  "branch": "build02-windows-user-install-20261214",
+  "baseSha": "c47c8fb9a9689ba01464867430ea19a614928f5b",
+  "status": "R4_CURRENT_SOURCE_CROSSBUILDS_PASS_R5_REVIEW_PENDING_NATIVE_ACCEPTANCE_OPEN",
+  "scope": [
+    "Preserve the portable Windows EXE output and add an optional per-user installer ZIP for x64 and ARM64 release builds.",
+    "Register the .vibereal project type in HKCU OpenWithProgids without changing the default app; launch with --open-project.",
+    "Remove only this app registration and program files, preserving user settings, project/save files and any Vibereal Saves folder."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestEditorOpenProject|TestProjectBundleKeepsLegacyJSONReadable|TestDesktopOpenDirectoryLeavesCurrentProjectWhenAssetCannotBeRepaired|TestInstanceOpen' -count=1",
+      "status": "PASS",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "python3 -B tests/windows_installer_package.py",
+      "status": "PASS: 5 tests on R2 remediation; source guard covers PowerShell Core/Desktop executable selection.",
+      "log": "logs/installer-r2.log"
+    },
+    {
+      "command": "python3 -B tests/windows_project_association_source.py",
+      "status": "PASS: 2 tests",
+      "log": "logs/windows-project-association-source.log"
+    },
+    {
+      "command": "python3 -B tests/packaging_workflow.py",
+      "status": "PASS: 16 tests",
+      "log": "logs/packaging-workflow.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "status": "PASS on the R1/R2 implementation; not rerun after the R3 platform-specific CLI guard.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "status": "PASS",
+      "log": "logs/git-diff-check.log"
+    },
+    {
+      "command": "python3 -B tests/release_capabilities.py",
+      "status": "PASS: 16 tests",
+      "log": "logs/release-capabilities.log"
+    },
+    {
+      "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/vibereal-build02-amd64.exe .",
+      "status": "BLOCKED on initial attempt before regenerable Go cache cleanup; successful current-source x64 and ARM64 cross-builds are recorded below.",
+      "log": "logs/go-windows-amd64-build.log"
+    },
+    {
+      "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/vibereal-build02-amd64.exe .; inspect with file and sha256sum",
+      "status": "PASS at prior R2 Go head 49bf24fd52c0615212a0180881be0416b1b320b2; superseded by the current-source R4 build below.",
+      "log": "logs/go-windows-amd64-crossbuild.log"
+    },
+    {
+      "command": "GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/vibereal-build02-arm64.exe .; inspect with file and sha256sum",
+      "status": "PASS at prior R2 Go head 49bf24fd52c0615212a0180881be0416b1b320b2; superseded by the current-source R4 build below.",
+      "log": "logs/go-windows-arm64-crossbuild.log"
+    },
+    {
+      "command": "PowerShell parser in mcr.microsoft.com/powershell Docker image",
+      "status": "BLOCKED: image pull completed, but Docker could not create its container layer (no space left on device); PowerShell parser did not execute.",
+      "log": "logs/windows-powershell-parser.log"
+    },
+    {
+      "command": "Windows native helper compiler inventory",
+      "status": "UNAVAILABLE: LLVM_MINGW_BIN and x64/ARM64 cross compilers are absent",
+      "log": "logs/windows-tooling-unavailable.log"
+    },
+    {
+      "command": "Read-only GitHub Actions observation for PR #288 initial head a42353410f715f25cea0504cb8fe49aefcb2ed73; run #367",
+      "status": "COMPLETED: FAILURE in package-release static-verification; exact log reports checksum file list mismatch. PR Actions were automatic; none were manually started or rerun.",
+      "log": "logs/github-pr-run-367-static-verification.log",
+      "artifactId": 16760197406,
+      "artifactSha256": "155bb3c3d5b7d5aca8952c8e360fc18957b7209e5e7fde15fb10aab37e27a63e"
+    },
+    {
+      "command": "python3 -B tests/windows_project_association_source.py (R2 rerun)",
+      "status": "PASS: 2 tests",
+      "log": "logs/association-r2.log"
+    },
+    {
+      "command": "python3 -B tests/packaging_workflow.py (R2 rerun)",
+      "status": "PASS: 16 tests",
+      "log": "logs/packaging-r2.log"
+    },
+    {
+      "command": "python3 -B tests/release_capabilities.py (R2 rerun)",
+      "status": "PASS: 16 tests",
+      "log": "logs/release-r2.log"
+    },
+    {
+      "command": "git diff --check (R2 remediation)",
+      "status": "PASS",
+      "log": "logs/git-diff-check-r2.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestEditorOpenProject' -count=1 (initial R3 attempt)",
+      "status": "BLOCKED before tests compiled: /tmp/go-build directory creation failed with ENOSPC at 140 MiB free. After confirming no Go processes, the regenerable Go build cache was cleared; the same target then passed.",
+      "log": "logs/go-open-project-cli-r3.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestEditorOpenProject' -count=1 (retry after go clean -cache)",
+      "status": "PASS: Windows forwarding path accepted; macOS/Linux rejected before startup with usage exit code 2.",
+      "log": "logs/go-open-project-cli-r3-retry.log"
+    },
+    {
+      "command": "git diff --check (R3 CLI guard)",
+      "status": "PASS",
+      "log": "logs/git-diff-check-r3.log"
+    },
+    {
+      "command": "TMPDIR unset; GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false at source head d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "status": "BLOCKED: root overlay temporary build directory hit ENOSPC; successful retry used TMPDIR=/dev/shm.",
+      "log": "logs/go-windows-amd64-crossbuild-r4-initial-enospc.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false; inspect with file and sha256sum at source head d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "status": "PASS: PE32+ x86-64; SHA-256 742fd7ed8dd2a5289f949d0c0e91f2f40f79e874facf397cb74192e69554e616",
+      "log": "logs/go-windows-amd64-crossbuild-r4.log",
+      "sourceHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -buildvcs=false; inspect with file and sha256sum at source head d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "status": "PASS: PE32+ ARM64; SHA-256 8cc214d55dff95aafa03bef5f54fc02d30e09b8ede00df584b393900b29dcd34",
+      "log": "logs/go-windows-arm64-crossbuild-r4.log",
+      "sourceHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593"
+    },
+    {
+      "command": "git diff --check (R4 evidence update)",
+      "status": "PASS",
+      "log": "logs/git-diff-check-r4.log"
+    }
+  ],
+  "notVerified": [
+    {
+      "platform": "Windows",
+      "items": [
+        "PowerShell 5.1 and PowerShell 7 parser and runtime execution; the Docker image pulled, but container creation failed for lack of disk space.",
+        "HKCU registry and Open with behavior",
+        "Explorer activation and saved-project load in the native UI",
+        "current-user install and uninstall on a clean non-admin account",
+        "x64/ARM64 Win32 native helper compile, GUI, filesystem and device acceptance"
+      ],
+      "ownerAction": "A repository maintainer with Windows and both PowerShell editions should run install/open/uninstall acceptance on a clean standard-user account; run Win32 native-helper builds with Windows SDK/LLVM-MinGW and repeat parser/runtime acceptance. The Go editor host itself cross-builds for x64 and ARM64 on Linux."
+    },
+    {
+      "platform": "macOS",
+      "items": [
+        "macOS .vibereal bundle/document registration and first-launch file-open activation; the shared --open-project CLI flag now explicitly rejects non-Windows platforms until that feature is implemented."
+      ],
+      "ownerAction": "Implement and verify macOS app-bundle registration and first-open handoff as a separate BUILD-02 feature with Xcode/AppKit; validate on a macOS device."
+    }
+  ],
+  "actions": {
+    "manuallyStarted": false,
+    "rerun": false,
+    "githubStatusCheckClaimed": false,
+    "localResultsAreGitHubChecks": false,
+    "automaticPullRequestRunObserved": true
+  },
+  "sourceSha256": {
+    "docs/CLOUD-HANDOFF.ko.md": "3004c0c5cfb329312b0be93e9e9d4b951e29f1557285a700baed46cbce98b3d6",
+    "docs/REMAINING-WORK.ko.md": "a065343e3f7800f4a2cba3d4fee9cc260b5b90a1bddb16bee7c886440f9d4137",
+    "docs/ROADMAP.ko.md": "9a7fa026fdbcb4d4d3180841a9de17186aaf7625c1821979aad16665cd6c9c78",
+    "docs/WINDOWS-INSTALL.ko.md": "f3eb08a8a5a5bf1568b6b517f48b51f4ff398189678421fa444ecbc1b942690e",
+    "internal/studio/app.go": "ca7c45e00d837a5c214913190e1619de13a68bbe6ca602b051daf2f18af0808a",
+    "internal/studio/desktop.go": "de8f231c37106e5383575588fb2952a92123631be664a0dfc49a0eb80462c59d",
+    "internal/studio/export_cli.go": "9bba02eea30b439e962f2bc27274ec55366d2decff4cdc87455ce898b53f7665",
+    "internal/studio/export_cli_test.go": "70864e5ae15e92220b9105ce1232b2c43dfeaf0ccc3800e02cb1a771a9ce626d",
+    "internal/studio/instance_open.go": "15ed69c2029c91fdd08f289effc79f3f9f74754a08b3023ae0d8e0c93f9d0d0f",
+    "internal/studio/instance_open_test.go": "b6f92a407c9ab8cd0d6bf73cdd6e6dae3eda960c44a490b3d3f4dcf81f2d5f41",
+    "internal/studio/native.go": "d124fc21f7897d3d44de72c5994ccfe3df9907e901a3a77f81f6140f299e2fd2",
+    "internal/studio/open_project_cli_test.go": "fae6ca186014fcc491d35bdeacf5121de53475374b46a88b27f5c0e2a55e4ada",
+    "internal/studio/player.go": "5e5383ddd20c27e8c461bd65f78b26e9c7508bc2926cfef218d942d7c642c89f",
+    "internal/studio/server.go": "633e19a3b96a8742d0395039322771e3bf8608208e7b119399a09be448410369",
+    "native/desktop/windows/main.cpp": "4ed4cff4df5ed390e74bd2cf52f26164d3722fd806329e07f13a922ddc73f626",
+    "packaging/windows/INSTALL.ko.txt": "aa42bdbe6c656bc7f52a053ea236c1030eead25f595d08ba615facd6b3ffbf52",
+    "packaging/windows/Install-ViberealStudio.ps1": "08299f569680d60fad37e05dfee7d89986751705c0669bf0a9123bbc85517f06",
+    "packaging/windows/Uninstall-ViberealStudio.ps1": "ce39e9217a611b301ce75884e4efc75ea7b452898cea4f2987966a31dbee8fac",
+    "tests/packaging_workflow.py": "406c8369ddf0db35656af7b1b50fcbe46a7b90263e57ba5874d0277cf410bc62",
+    "tests/release_capabilities.py": "781fb25c6ced749ca5a8049f92a0601de6cc2ddaf72f8ecdc7b4b5c79292acf9",
+    "tests/windows_installer_package.py": "432909b22849677ce7bba59d9bda14a961307a82cb573e67d14f02a8031749ed",
+    "tests/windows_project_association_source.py": "6005366bdc26cce35329f4e511fba09ca1795d137255db74b79498c86470af93",
+    "tools/package_release.py": "1c8b86a841699572aee18adadee99b820530370891f9e895f993ebeab686546f",
+    "tools/release.py": "fd61cb574a038a770e1472fb06ca343d3e00e7c6b08525ec2f219181974df225",
+    "tools/verify_release.py": "ec7a05372814e6e2d349062a3ac727324d2d9c5f8a1e9683459cc8c39207f273",
+    "tools/windows_installer.py": "9e586af2505aaab15037407a7e97283625f0df51f40b6c330375b7c4c4cb4b05"
+  },
+  "logSha256": {
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/association-r2.log": "6f283ee6225d2cef4c0127d95456a6f954c45141c92b97dd89016cb1c630e8f4",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/github-pr-run-367-static-verification.log": "7d46d52d2badea8f71b1d73cd4cf3b11f1b6f69aa8881223d36860753c10f996",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-open-project-cli-r3-retry.log": "f3aaceaaac895e70eca9892dde82a36f13ed64e6ad2f48a789ae687fa6f08206",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-open-project-cli-r3.log": "42968d4c0a12bab72e25f4af85136fcecbf30a88b524c40ca60ee4fe792cf35b",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-targeted.log": "85f88b083f3b3274249d4fa89669a31f0f98a3a9c76f4d41aae64c225663ad5e",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-build.log": "473e040350a8ddeb2d9923578ae6aebda44b350330161397ce314392ce61281f",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-crossbuild-r4-initial-enospc.log": "2b23e1221bf05df3f0b78defc5b3ec036437df840050775dddd71cba16b548da",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-crossbuild-r4.log": "e289ad27ba95b90701936e14ce6975737b897af47f62da37aaa9d26e016abd1a",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-crossbuild.log": "95607b39ddff5d90c98a251b2028af0800cca29ce4f84debce201bb36747d55f",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-arm64-crossbuild-r4.log": "d778d80be869cbd25772e9d002d64e6b3b27540fcb7909974c7b50e72f960f8e",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-arm64-crossbuild.log": "a8271e49e23935661c432f13481c2b5e630d7086765c3352e68fd3d19e364b79",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/installer-r2.log": "43e416d88a9cb3e75b318789b34d8e3a5ab17d863a4606e6204b205094c29c34",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/packaging-r2.log": "845b6bd15245b835527287973e46d56485d6b8f56d2696eb3e20ed6c6ec32c4e",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/packaging-workflow.log": "61b3fd7418c1e2b0d6da1c19bf6287a20adff7885fdea250fa3a2ed3e02ebbaf",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/release-capabilities.log": "1d67d63c0c8ea3bafbbe183f1c8e9b11becadd16403797a575871817d6d0edc8",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/release-r2.log": "a2c34534e1912f50870de2fb8cb9ee633e8b9f3eea7df473bf870538ef20fe05",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/windows-installer-package.log": "9cfaa996f3ff9a964320017808e0222477abd8f5fc560a837aec9e9abf102ea6",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/windows-powershell-parser.log": "b407e2b75ffc82227e994f9d2f24d811e775bd1e6f0814beb782b3f54795c7eb",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/windows-project-association-source.log": "fe008aab760eb03ccac7578e2b84665b1b50b0d7f855b17a0c7a8d039435b658",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/windows-tooling-unavailable.log": "bed6010d0b582709193447de736820e2bc5dd6c3f35a26930f98b0bc4853a3f5"
+  },
+  "pullRequest": {
+    "number": 288,
+    "url": "https://github.com/zxcv859500/vibereal/pull/288",
+    "observedAt": "2026-12-14T14:00:40Z",
+    "headSha": "a42353410f715f25cea0504cb8fe49aefcb2ed73",
+    "state": "open",
+    "mergeable": true,
+    "merged": false,
+    "automaticWorkflowRun": {
+      "id": 49299978045,
+      "number": 367,
+      "status": "completed",
+      "conclusion": "failure",
+      "failedJob": "Build current native package and verify Mac CPU paths",
+      "failedStep": "Build genuine helpers, templates and editors in an isolated copy",
+      "packageStep": "static-verification failed: checksum file list does not match expected artifacts",
+      "artifactId": 16760197406,
+      "artifactSha256": "155bb3c3d5b7d5aca8952c8e360fc18957b7209e5e7fde15fb10aab37e27a63e"
+    },
+    "combinedStatusContexts": 0,
+    "formalReviews": 0,
+    "inlineReviewThreads": 0,
+    "reviews": [
+      {
+        "round": 1,
+        "type": "code",
+        "status": "actionable findings; fixed locally, re-review pending",
+        "commentId": 7701019348
+      },
+      {
+        "round": 1,
+        "type": "plan/evidence",
+        "status": "actionable findings; fixed locally, re-review pending",
+        "commentId": 7701057915
+      },
+      {
+        "round": 2,
+        "type": "code",
+        "status": "actionable P2 fixed locally; R3 re-review pending",
+        "reviewedHead": "49bf24fd52c0615212a0180881be0416b1b320b2",
+        "finding": "PowerShell 7 uninstall command and delayed cleanup referenced a nonexistent powershell.exe under $PSHOME.",
+        "commentId": 7702398754
+      },
+      {
+        "round": 2,
+        "type": "plan/evidence",
+        "status": "actionable P2 fixed locally; R3 re-review pending",
+        "reviewedHead": "49bf24fd52c0615212a0180881be0416b1b320b2",
+        "finding": "REMAINING-WORK and ROADMAP incorrectly reported successful Windows Go x64/ARM64 cross-builds as disk-blocked.",
+        "commentId": 7702407764
+      },
+      {
+        "round": 3,
+        "type": "code",
+        "status": "actionable P2 fixed locally; R4 re-review pending",
+        "reviewedHead": "c592ef38aa917592cf7b74579642fdcd08b58be9",
+        "finding": "The shared --open-project option was silently ignored by the macOS helper on first launch; restricted the option to Windows with a pre-startup usage error on other platforms.",
+        "commentId": 7702641387
+      },
+      {
+        "round": 3,
+        "type": "plan/evidence",
+        "status": "no actionable findings",
+        "reviewedHead": "c592ef38aa917592cf7b74579642fdcd08b58be9",
+        "commentId": 7702465658
+      },
+      {
+        "round": 4,
+        "type": "code",
+        "status": "no actionable findings",
+        "reviewedHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+        "commentId": 7702851766
+      },
+      {
+        "round": 4,
+        "type": "plan/evidence",
+        "status": "actionable P2 fixed locally; R5 re-review pending",
+        "reviewedHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+        "finding": "The R3 Go source changes postdated the recorded Windows x64/ARM64 cross-build logs; reran both at the exact R3 source head.",
+        "commentId": 7702945940
+      }
+    ],
+    "prBodyPolicy": "Unchanged; review and status corrections are recorded as separate top-level conversation comments.",
+    "conversationCommentsAtSnapshot": 2
+  },
+  "reviewRound1Remediations": [
+    "Release verifier now includes both installer archives in the exact checksum artifact set and compares archive members byte-for-byte to the current EXEs and packaging scripts.",
+    "A private-token, loopback-only handoff routes a second .vibereal launch into the already-running Studio UI; startup queues are held until the original --open-project has been handled.",
+    "The evidence command quotes its regex; the separate review comment clarifies run #367 was automatic and records the terminal failure.",
+    "Go editor host cross-builds for Windows x64 and ARM64 passed on Cloud Linux and the output PE architectures and SHA-256 hashes were recorded. The PowerShell parser remains blocked because the Docker image could be pulled but the container layer could not be created in the remaining disk space."
+  ],
+  "reviewRound2Remediations": [
+    "Installer and uninstaller now select pwsh.exe for PowerShell Core and powershell.exe for Windows PowerShell Desktop, validate that the selected executable exists, and use it for Apps & Features uninstall and delayed file cleanup.",
+    "Added a source-contract regression covering both PowerShell editions and both launch paths. This Linux check does not execute either Windows PowerShell runtime.",
+    "Corrected REMAINING-WORK and ROADMAP: Windows Go editor host x64/ARM64 cross-builds passed; PowerShell parser/runtime remains blocked by Docker container disk exhaustion, Win32 helper compilers are unavailable, and registry/Explorer acceptance remains open."
+  ],
+  "reviewRound3": {
+    "reviewedHead": "c592ef38aa917592cf7b74579642fdcd08b58be9",
+    "observedAt": "2026-12-14T14:30:00Z",
+    "automaticPullRequestRun": {
+      "number": 369,
+      "status": "pending"
+    },
+    "combinedStatusContexts": 0,
+    "formalReviews": 0,
+    "inlineReviewThreads": 0,
+    "conversationCommentsAtSnapshot": 5,
+    "codeFinding": "P2: --open-project was generic in CLI help/parser, but the macOS helper ignores it. Fixed locally; R4 review pending.",
+    "evidenceReview": "No actionable findings; comment #7702465658."
+  },
+  "reviewRound3Remediations": [
+    "The editor CLI now enables --open-project only on Windows. On macOS and Linux it returns an explicit usage error before startup; help identifies the option as Windows-only and points to the unimplemented macOS bundle association as a separate feature.",
+    "Added Linux CPU regressions for Windows acceptance, macOS/Linux rejection, exit code 2 and no startup. The initial Go test compile hit ENOSPC; after confirming no Go processes, cleared the regenerable Go cache and reran the same target successfully.",
+    "macOS bundle/document association, first-launch file-open activation, native PowerShell parsing/runtime, Win32 helper compilation, and Windows registry/Explorer/device acceptance remain explicitly unverified."
+  ],
+  "reviewRound4": {
+    "reviewedHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+    "codeReview": "No actionable findings; comment #7702851766.",
+    "evidenceFinding": "P2: Windows x64/ARM64 Go build logs were from prior R2 source, not the R3 CLI guard source.",
+    "evidenceRemediation": "Reran both cross-builds against the exact reviewed Go source head; result logs include that source SHA.",
+    "reviewerSnapshot": {
+      "state": "open",
+      "headSha": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "runNumber": 370,
+      "runStatus": "pending",
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "conversationComments": 7
+    },
+    "evidenceCommentId": 7702945940,
+    "arm64HashCorrectionCommentId": 7702952766,
+    "freshSnapshotAfterReview": {
+      "observedAt": "2026-12-14T14:47:20Z",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "runNumber": 370,
+      "runStatus": "pending",
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "conversationComments": 8
+    }
+  },
+  "reviewRound4Remediations": [
+    "Reran the Windows Go editor host cross-builds at the exact R3 Go source head d90c87cf7b86f8a0f9092087ed8b926c139bb593. The x64 output is PE32+ x86-64 (SHA-256 742fd7ed8dd2a5289f949d0c0e91f2f40f79e874facf397cb74192e69554e616); the ARM64 output is PE32+ ARM64 (SHA-256 8cc214d55dff95aafa03bef5f54fc02d30e09b8ede00df584b393900b29dcd34).",
+    "The first x64 retry using root-overlay TMPDIR hit ENOSPC and is preserved separately. The same x64 build then passed with TMPDIR=/dev/shm. The Go build cache was cleared only after verifying no Go/compiler processes were active."
+  ]
+}
