@@ -1,0 +1,99 @@
+{
+  "feature": "DOC-03 contract-backed authoring example",
+  "captured_at": "2026-12-14T04:16:01Z",
+  "state": "Implemented and quota-free verified locally; feature PR not yet opened; independent code and evidence reviews pending.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "doc03-contract-backed-authoring-example-20261214",
+  "base_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
+  "implementation_commit": null,
+  "user_flow": "Open the format-17 example, run the start rule to read the door world X, press E inside its trigger to move it and read the new X, and edit the declared vitals record through an offline fixed AI patch that cannot change its schema.",
+  "scope": [
+    "Runnable format-17 project fixture with a declared custom record, actor-property behavior rules, and a trigger interaction.",
+    "A Korean guide with JSON examples extracted from the fixture by regression tests.",
+    "Browser runtime validation and simulation test plus Go AI patch validation and project save/reopen test.",
+    "Links from the manual and behavior, property-query, component-type, and project-function contracts.",
+    "PR #278 merge/review closeout carried forward into this feature unit."
+  ],
+  "commands": [
+    {
+      "command": "node --test tests/documented-authoring-example.test.cjs tests/property-queries.test.cjs tests/levels.test.cjs",
+      "result": "passed",
+      "checks": 41,
+      "log": "browser-tests.log",
+      "log_sha256": "44d901c4f28c3725ccecd5e3cf92984a321a7a1d05e8d26cfcb9b337635cfaa2"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestDocumentedAuthoringExampleAppliesOfflineAIValuePatchAndRoundTrips|TestUserComponentTypes|TestProjectLevel|TestProjectCanonical|TestBehavior' -count=1",
+      "result": "passed",
+      "log": "studio-tests.log",
+      "log_sha256": "a241af09a8317b1edee9f7a47d139de9bb87bee254ede7d91255f63fa40b70df"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestDocumentedAuthoringExampleAppliesOfflineAIValuePatchAndRoundTrips$' -count=1",
+      "result": "passed",
+      "log": "studio-race.log",
+      "log_sha256": "dba5adda869909895728db0e462f5492058612fe4b8e7df2a4b53dcc7fe90895"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --cached --check",
+      "result": "passed",
+      "log": "diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_sha256": {
+    "docs/AUTHORING-EXAMPLES.ko.md": "19d436fcb199a41d2b509fd476b0efc6f3b4c7c6374db5d34c7e98abdf3a0c53",
+    "examples/Authoring-Contracts.vibereal.json": "ce56fe2e2149bd26ed5699a3006773b8189d5bfcb82003eb21d6a1e2cc81d429",
+    "tests/documented-authoring-example.test.cjs": "8d098a64202a263ce0ff9e66442bc4c134f17c428e3e0f70fd0ea39a676b1e2c",
+    "internal/studio/documented_authoring_example_test.go": "811fc681aa681e31c3e17f77e4b5bbbed4aed5615ee05bad3dbcfc9c2067e23d",
+    "docs/BEHAVIOR-CONTRACT.ko.md": "13bf93b681627fd850f64900633a179b546afcc6520a39ed0a911b0599f8284c",
+    "docs/PROPERTY-QUERY-CONTRACT.ko.md": "d549b960ac5d8fe9eec8b110ef98a7f5685311b40f01a0444cb5987cd8744df6",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "178245582b370d429d47956827f1664bd31febe75ce88ff4d6ea0caa3c06ba0c",
+    "docs/PROJECT-FUNCTION-CONTRACT.ko.md": "5aeb7a4d8beab90495a7d019c45c292e05648c14017e2039f8946f76648552e5",
+    "web/manual.html": "40a5f228dc475881ba490cfdc9cde9070b626cc5f2c061fda49dbbb7b00a0949",
+    "docs/ROADMAP.ko.md": "57c4133c6745407a9392f2a514c271b35ca64445a66b73fbf45177dd7a66d2b2",
+    "docs/REMAINING-WORK.ko.md": "439404509f509057bd01cd6a3048b868fdad18e5dc8ba09fef904f3efff8cb3c",
+    "docs/verification/doc02-component-authoring-help-linux-20261214/summary.json": "bdc5e2aa1235b21e14cdc7009b5fd7746d1c9f24dba1dc894c7290c8c100702c",
+    "docs/verification/doc02-component-authoring-help-linux-20261214/merge-closeout.json": "6e30876f455f27237a08f2850c1548ae608e17fe39bb0699c25a991a0dc1e751"
+  },
+  "environment": {
+    "os": "Cloud Linux x86_64",
+    "xcrun": "unavailable",
+    "clang": "unavailable",
+    "x86_64-w64-mingw32-g++": "unavailable",
+    "aarch64-w64-mingw32-g++": "unavailable"
+  },
+  "github_actions": {
+    "pull_request_runs_at_observation": [],
+    "combined_status_contexts": 0,
+    "manually_started_or_rerun": false,
+    "local_results_are_github_status_checks": false,
+    "provider_credentials_or_network_used": false
+  },
+  "review": {
+    "code": "Independent code review pending.",
+    "plan_evidence": "Independent plan/evidence review pending."
+  },
+  "platform_limits": [
+    "macOS AppKit build and GUI acceptance remain open without a macOS SDK/xcrun environment.",
+    "Windows Win32 build and GUI acceptance remain open without Windows toolchain/device access.",
+    "GPU/device physics acceptance remains open; browser Linux simulation is not native GPU/device evidence.",
+    "No live AI provider credentials or network request are used; provider acceptance remains open until the repository owner supplies an authorized test environment."
+  ],
+  "prior_pr_278_closeout": {
+    "pr": "https://github.com/zxcv859500/vibereal/pull/278",
+    "reviewed_head": "14b8bf8ed97234898243784dcf5fbc06e98401ad",
+    "merge_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
+    "merged_at": "2026-12-14T03:58:39Z",
+    "r5_evidence_review": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687077490",
+    "closeout": "../doc02-component-authoring-help-linux-20261214/merge-closeout.json"
+  },
+  "pull_request": null,
+  "historical_hash_note": "The DOC-02 summary source_sha256 values refer to the exact reviewed PR #278 snapshot. This DOC-03 feature updates some of the same documentation files; the immutable PR #278 merge commit is recorded in its closeout file."
+}

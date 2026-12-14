@@ -4,6 +4,8 @@ CORE-03의 프로젝트 공용 함수 **Studio 1.11.0 build 12 / 형식 8 계약
 
 1.12는 [속성 조회 계약](PROPERTY-QUERY-CONTRACT.ko.md)에 따라 공용 함수의 actor 인자에서 현재 속성을 읽고 필요한 기능 조건을 선언할 수 있도록 확장한다. 새 문법이 공용 정의에만 있으면 프로젝트 9와 호출 레벨 8·행동 4를 함께 보관할 수 있다. 아래는 새 조회·requires가 없는 1.11 문법의 최소 형식 계약이며 최신 기능 협상은 [UI 통신 계약](DESKTOP-TRANSPORT.ko.md)을 따른다.
 
+현재 속성 조회와 사용자 컴포넌트 데이터·AI 편집을 함께 검사하는 프로젝트 예제는 [작성 예제](AUTHORING-EXAMPLES.ko.md)에 기록한다. 공용 함수 계약의 actor 인자 규칙과 사용자 데이터의 비실행 규칙은 서로 독립이다.
+
 ## 저장과 버전
 
 - 프로젝트 형식 8의 최상위 `projectFunctions` 배열에 공용 정의를 한 번 저장한다. 레벨의 `scene.logic.functions`는 이전과 같은 레벨 함수다. 공용 정의의 구조는 [함수 계약](FUNCTION-CONTRACT.ko.md)의 `{id,name,parameters,locals,returnType,actions}`를 그대로 사용한다.
