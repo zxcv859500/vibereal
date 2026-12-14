@@ -11,6 +11,23 @@ static void require(bool condition, const char *message) {
 }
 
 int main() {
+    VRPlayerWindowPreferences sizeOnly{};
+    vrPlayerWindowSetPreset(&sizeOnly, VRPlayerWindowHD);
+    require(sizeOnly.hasPreset && sizeOnly.preset == VRPlayerWindowHD && !sizeOnly.hasMode,
+            "a size-only change must not create a saved user mode");
+    VRPlayerWindowPreferences modeOnly{};
+    vrPlayerWindowSetMode(&modeOnly, VRPlayerWindowModeFullscreen);
+    require(!modeOnly.hasPreset && modeOnly.hasMode && modeOnly.mode == VRPlayerWindowModeFullscreen,
+            "a mode-only change must not create a saved user size");
+    vrPlayerWindowSetMode(&sizeOnly, VRPlayerWindowModeFullscreen);
+    require(sizeOnly.hasPreset && sizeOnly.preset == VRPlayerWindowHD && sizeOnly.hasMode &&
+            sizeOnly.mode == VRPlayerWindowModeFullscreen,
+            "changing mode must preserve an existing size preference");
+    vrPlayerWindowSetPreset(&modeOnly, VRPlayerWindowCompact);
+    require(modeOnly.hasPreset && modeOnly.preset == VRPlayerWindowCompact && modeOnly.hasMode &&
+            modeOnly.mode == VRPlayerWindowModeFullscreen,
+            "changing size must preserve an existing mode preference");
+
     constexpr VRPlayerWindowSize macDefault{1120, 740};
     constexpr VRPlayerWindowSize windowsDefault{1100, 740};
     require(vrPlayerWindowValidPreset(0) && vrPlayerWindowValidPreset(3) && !vrPlayerWindowValidPreset(4),

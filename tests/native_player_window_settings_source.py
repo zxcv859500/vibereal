@@ -10,6 +10,24 @@ def require(source: str, snippet: str, label: str) -> None:
         raise AssertionError(f"{label} is missing")
 
 
+def function_body(source: str, signature: str) -> str:
+    start = source.find(signature)
+    if start < 0:
+        raise AssertionError(f"function {signature!r} is missing")
+    opening = source.find("{", start)
+    if opening < 0:
+        raise AssertionError(f"function {signature!r} has no body")
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    raise AssertionError(f"function {signature!r} has an unterminated body")
+
+
 def main() -> None:
     mac = (ROOT / "native/desktop/macos/GamePlayer.m").read_text()
     windows = (ROOT / "native/desktop/windows/player.cpp").read_text()
@@ -59,10 +77,8 @@ def main() -> None:
         ("monitor.rcWork.right-monitor.rcWork.left", "Windows work-area width clamp"),
         ("if(fullscreen)return;", "Windows defers resizing while fullscreen"),
         ("applyWindowPreset(windowPreset);", "Windows applies the saved preset after exiting fullscreen"),
-        ('RegSetValueExW(key,L"mode"', "Windows persists per-game fullscreen mode"),
         ("vrPlayerWindowInitialMode(creatorWindowMode", "Windows creator mode falls beneath saved user mode"),
         ("FindResourceW(app,MAKEINTRESOURCEW(13),RT_RCDATA)", "Windows reads the packaged creator mode"),
-        ('RegSetValueExW(key,L"mode"', "Windows persists the current user mode"),
         ("if(IsZoomed(window))ShowWindow(window,SW_RESTORE);", "Windows exits maximized state before applying a window size"),
         ("L\"창 크기 설정…\"", "Windows settings menu"),
         ("case WindowSettings: showWindowSettings(); break;", "Windows settings action"),
@@ -71,6 +87,14 @@ def main() -> None:
         ("전체 화면을 종료하면 마지막으로 저장한 창 크기를 복원합니다.", "Windows settings explains fullscreen restoration"),
     ):
         require(windows, snippet, label)
+    preset_writer = function_body(windows, "void saveWindowPresetPreference()")
+    mode_writer = function_body(windows, "void saveWindowModePreference()")
+    require(preset_writer, 'saveWindowPreferenceValue(L"preset"', "Windows size changes persist only the user size override")
+    require(mode_writer, 'saveWindowPreferenceValue(L"mode"', "Windows mode changes persist only the user mode override")
+    if 'saveWindowPreferenceValue(L"mode"' in preset_writer or 'saveWindowPreferenceValue(L"preset"' in mode_writer:
+        raise AssertionError("Windows size and mode writes must remain independent")
+    require(windows, "if(persist)saveWindowModePreference();", "Windows fullscreen changes save only the mode override")
+    require(windows, "applyWindowPreset(static_cast<uint32_t>(selected));saveWindowPresetPreference();", "Windows size changes save only the size override")
 
     for snippet, label in (
         ("VRPlayerWindowCompact = 1", "compact preset"),
@@ -80,6 +104,9 @@ def main() -> None:
         ("vrPlayerWindowInitialPreset", "creator default and player override precedence"),
         ("VRPlayerWindowModeFullscreen = 1", "fullscreen mode value"),
         ("vrPlayerWindowInitialMode", "creator mode and player override precedence"),
+        ("VRPlayerWindowPreferences", "independent saved size and mode presence"),
+        ("vrPlayerWindowSetPreset", "size override update"),
+        ("vrPlayerWindowSetMode", "mode override update"),
     ):
         require(shared, snippet, label)
 

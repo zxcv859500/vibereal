@@ -25,6 +25,13 @@ typedef struct VRPlayerWindowSize {
     int height;
 } VRPlayerWindowSize;
 
+typedef struct VRPlayerWindowPreferences {
+    int hasPreset;
+    uint32_t preset;
+    int hasMode;
+    uint32_t mode;
+} VRPlayerWindowPreferences;
+
 enum { VRPlayerWindowPresetCount = 4, VRPlayerWindowModeCount = 2 };
 
 static inline int vrPlayerWindowValidPreset(uint32_t value) { return value < VRPlayerWindowPresetCount; }
@@ -37,6 +44,18 @@ static inline int vrPlayerWindowValidMode(uint32_t value) { return value < VRPla
 
 static inline uint32_t vrPlayerWindowNormalizedMode(uint32_t value) {
     return vrPlayerWindowValidMode(value) ? value : (uint32_t)VRPlayerWindowModeWindowed;
+}
+
+static inline void vrPlayerWindowSetPreset(VRPlayerWindowPreferences *preferences, uint32_t value) {
+    if (!preferences) return;
+    preferences->preset = vrPlayerWindowNormalizedPreset(value);
+    preferences->hasPreset = 1;
+}
+
+static inline void vrPlayerWindowSetMode(VRPlayerWindowPreferences *preferences, uint32_t value) {
+    if (!preferences) return;
+    preferences->mode = vrPlayerWindowNormalizedMode(value);
+    preferences->hasMode = 1;
 }
 
 static inline uint32_t vrPlayerWindowInitialMode(uint32_t creatorMode, int hasSavedMode, uint32_t savedMode) {

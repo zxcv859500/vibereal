@@ -35,6 +35,7 @@ HWND windowSettingsWindow{}, windowSizeCombo{};
 uint32_t windowPreset = VRPlayerWindowPlatformDefault;
 uint32_t creatorWindowPreset = VRPlayerWindowPlatformDefault;
 uint32_t creatorWindowMode = VRPlayerWindowModeWindowed;
+VRPlayerWindowPreferences savedWindowPreferences{};
 VRPlayerWindowSize platformDefaultWindowSize{1100,740};
 runtimegpu::RecoveryGate graphicsRecovery;
 size_t vertices = 0, frames = 0;
@@ -138,17 +139,22 @@ void loadAudioPreferences() {
     if(musicValue)SetWindowTextW(musicValue,(std::to_wstring(music)+L"%").c_str());
     if(effectsValue)SetWindowTextW(effectsValue,(std::to_wstring(effects)+L"%").c_str());
 }
-void saveWindowPreferences() {
+void saveWindowPreferenceValue(const wchar_t *name,DWORD value) {
     if(windowPreferenceIdentity.empty())return;
     HKEY key{};const auto path=windowRegistrySubkey(windowPreferenceIdentity);
     if(RegCreateKeyExW(HKEY_CURRENT_USER,path.c_str(),0,nullptr,REG_OPTION_NON_VOLATILE,KEY_SET_VALUE|KEY_QUERY_VALUE,nullptr,&key,nullptr)!=ERROR_SUCCESS)return;
     const auto scope=wide(windowPreferenceIdentity);const DWORD bytes=static_cast<DWORD>((scope.size()+1)*sizeof(wchar_t));
-    const DWORD preset=windowPreset;
-    const DWORD mode=fullscreen?VRPlayerWindowModeFullscreen:VRPlayerWindowModeWindowed;
     RegSetValueExW(key,L"identity",0,REG_SZ,reinterpret_cast<const BYTE *>(scope.c_str()),bytes);
-    RegSetValueExW(key,L"preset",0,REG_DWORD,reinterpret_cast<const BYTE *>(&preset),sizeof(preset));
-    RegSetValueExW(key,L"mode",0,REG_DWORD,reinterpret_cast<const BYTE *>(&mode),sizeof(mode));
+    RegSetValueExW(key,name,0,REG_DWORD,reinterpret_cast<const BYTE *>(&value),sizeof(value));
     RegCloseKey(key);
+}
+void saveWindowPresetPreference() {
+    vrPlayerWindowSetPreset(&savedWindowPreferences,windowPreset);
+    saveWindowPreferenceValue(L"preset",savedWindowPreferences.preset);
+}
+void saveWindowModePreference() {
+    vrPlayerWindowSetMode(&savedWindowPreferences,fullscreen?VRPlayerWindowModeFullscreen:VRPlayerWindowModeWindowed);
+    saveWindowPreferenceValue(L"mode",savedWindowPreferences.mode);
 }
 void applyWindowPreset(uint32_t preset) {
     windowPreset=vrPlayerWindowNormalizedPreset(preset);
@@ -191,37 +197,37 @@ void applyWindowMode(uint32_t mode,bool persist) {
         }
     }
     if(fullscreenButton)SetWindowTextW(fullscreenButton,fullscreen?L"창 모드":L"전체 화면");
-    if(persist)saveWindowPreferences();
+    if(persist)saveWindowModePreference();
     if(view)SetFocus(view);
 }
 void loadWindowPreferences() {
     const auto identity=currentAudioPreferenceIdentity();
     if(identity==windowPreferenceIdentity)return;
-    windowPreferenceIdentity=identity;uint32_t savedPreset=VRPlayerWindowPlatformDefault,savedMode=VRPlayerWindowModeWindowed;bool hasSavedPreset=false,hasSavedMode=false;
+    windowPreferenceIdentity=identity;savedWindowPreferences={};
     HKEY key{};const auto path=windowRegistrySubkey(identity);
     if(RegOpenKeyExW(HKEY_CURRENT_USER,path.c_str(),0,KEY_QUERY_VALUE,&key)==ERROR_SUCCESS){
         std::wstring savedIdentity;
         DWORD type=0,preset=VRPlayerWindowPlatformDefault,bytes=sizeof(preset);
         if(registryString(key,L"identity",savedIdentity)&&savedIdentity==wide(identity)&&
            RegQueryValueExW(key,L"preset",nullptr,&type,reinterpret_cast<BYTE *>(&preset),&bytes)==ERROR_SUCCESS&&
-           type==REG_DWORD&&bytes==sizeof(preset)&&vrPlayerWindowValidPreset(preset)){savedPreset=preset;hasSavedPreset=true;}
+           type==REG_DWORD&&bytes==sizeof(preset)&&vrPlayerWindowValidPreset(preset))vrPlayerWindowSetPreset(&savedWindowPreferences,preset);
         if(registryString(key,L"identity",savedIdentity)&&savedIdentity==wide(identity)){
             DWORD mode=VRPlayerWindowModeWindowed,modeType=0,modeBytes=sizeof(mode);
             if(RegQueryValueExW(key,L"mode",nullptr,&modeType,reinterpret_cast<BYTE *>(&mode),&modeBytes)==ERROR_SUCCESS&&
-               modeType==REG_DWORD&&modeBytes==sizeof(mode)&&vrPlayerWindowValidMode(mode)){savedMode=mode;hasSavedMode=true;}
+               modeType==REG_DWORD&&modeBytes==sizeof(mode)&&vrPlayerWindowValidMode(mode))vrPlayerWindowSetMode(&savedWindowPreferences,mode);
         }
         RegCloseKey(key);
     }
-    windowPreset=vrPlayerWindowInitialPreset(creatorWindowPreset,hasSavedPreset,savedPreset);
+    windowPreset=vrPlayerWindowInitialPreset(creatorWindowPreset,savedWindowPreferences.hasPreset,savedWindowPreferences.preset);
     applyWindowPreset(windowPreset);
-    applyWindowMode(vrPlayerWindowInitialMode(creatorWindowMode,hasSavedMode,savedMode),false);
+    applyWindowMode(vrPlayerWindowInitialMode(creatorWindowMode,savedWindowPreferences.hasMode,savedWindowPreferences.mode),false);
     if(windowSizeCombo)SendMessageW(windowSizeCombo,CB_SETCURSEL,windowPreset,0);
 }
 void updateWindowPresetFromDialog() {
     if(!windowSizeCombo)return;
     const LRESULT selected=SendMessageW(windowSizeCombo,CB_GETCURSEL,0,0);
     if(selected<0||selected>=VRPlayerWindowPresetCount)return;
-    applyWindowPreset(static_cast<uint32_t>(selected));saveWindowPreferences();
+    applyWindowPreset(static_cast<uint32_t>(selected));saveWindowPresetPreference();
 }
 void pauseGame(bool value);
 void input();

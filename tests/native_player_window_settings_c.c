@@ -4,6 +4,13 @@
 #include <stdint.h>
 
 int main(void) {
+    VRPlayerWindowPreferences sizeOnly = {0};
+    vrPlayerWindowSetPreset(&sizeOnly, VRPlayerWindowHD);
+    assert(sizeOnly.hasPreset && sizeOnly.preset == VRPlayerWindowHD && !sizeOnly.hasMode);
+    vrPlayerWindowSetMode(&sizeOnly, VRPlayerWindowModeFullscreen);
+    assert(sizeOnly.hasPreset && sizeOnly.preset == VRPlayerWindowHD &&
+           sizeOnly.hasMode && sizeOnly.mode == VRPlayerWindowModeFullscreen);
+
     const VRPlayerWindowSize platformDefault = {1120, 740};
     const VRPlayerWindowSize compact = vrPlayerWindowResolve(VRPlayerWindowCompact, platformDefault);
     const VRPlayerWindowSize invalid = vrPlayerWindowResolve(UINT32_MAX, platformDefault);
