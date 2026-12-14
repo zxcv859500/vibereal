@@ -1,7 +1,7 @@
 {
   "feature": "BUILD-02 creator-selectable player save location",
-  "captured_at": "2026-12-14T12:43:02Z",
-  "state": "PR #287 is open. Code/evidence R1 reviewed initial head 2485a8a; code findings were fixed in 357f8bb, PR-body accuracy findings were corrected, and live plan-status corrections are now recorded in this follow-up. Targeted Studio regression, affected-package go vet, and source/document whitespace checks pass. Code/evidence R2 must review the resulting head. The broad internal/studio suite remains failed in 13 functions after 124.792s without base comparison.",
+  "captured_at": "2026-12-14T12:44:57Z",
+  "state": "PR #287 is open at head b9c0e47. Code and evidence R1 findings are fixed and recorded in commits 357f8bb and b9c0e47; exact-head code/evidence R2 reviews are the next action. The current head has automatic run #362 pending and zero combined status contexts. No Actions run was manually started or rerun.",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-authored-save-location-20261214",
   "base_commit": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
@@ -131,8 +131,8 @@
     "Concrete template blocker/action: packaging maintainers need an Apple SDK/Xcode-capable macOS build and Windows SDK toolchain to regenerate contract-7 player artifacts, refresh the embedded capabilities manifest, and run all-target export acceptance."
   ],
   "review": {
-    "code_review": "R1 completed; findings fixed in 357f8bb; code R2 pending.",
-    "plan_evidence_review": "R1 completed with PR body and live plan-status corrections; evidence R2 pending.",
+    "code_review": "R1 complete; code fixes at 357f8bb; code R2 requested at head b9c0e47.",
+    "plan_evidence_review": "R1 complete; PR body and live plan status corrected; evidence R2 requested at head b9c0e47.",
     "github_actions": "Automatic pull_request runs observed; no run manually started or rerun by this task.",
     "github_status_check_claim": false
   },
@@ -193,9 +193,10 @@
     "base": "main",
     "base_sha": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
     "reviewed_r1_head": "2485a8a076d691918ada893df8ff505cc09ca4e4",
-    "head_at_latest_snapshot": "357f8bb108307048c03536a84b05481d505ddb9f",
+    "head_at_latest_snapshot": "b9c0e47d0fe6ddd1e09c9f6ae21e8db1038b50b2",
     "mergeable": true,
-    "updated_at_at_metadata_snapshot": "2026-12-14T12:38:30Z"
+    "updated_at_at_metadata_snapshot": "2026-12-14T12:43:47Z",
+    "latest_state_captured_at": "2026-12-14T12:43:47Z"
   },
   "pull_request_observations": [
     {
@@ -243,6 +244,22 @@
       "formal_reviews": 0,
       "inline_threads": 0,
       "note": "Read-only exact-head snapshot; GitHub automatically queued the run. No Actions run was manually started or rerun."
+    },
+    {
+      "observed_at": "2026-12-14T12:43:47Z",
+      "head_sha": "b9c0e47d0fe6ddd1e09c9f6ae21e8db1038b50b2",
+      "event": "pull_request",
+      "workflow_run": {
+        "id": 49289005858,
+        "run_number": 362,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 2,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "note": "Read-only exact-head snapshot after R1 code and evidence comments/fixes. The run is automatic; no Actions run was manually started or rerun."
     }
   ],
   "review_rounds": [
@@ -276,7 +293,7 @@
           "Link raw go-studio-full.log separately from summary.json.",
           "Update live roadmap/handoff status with open PR, R1 fixes, and next R2 review."
         ],
-        "resolution": "PR body corrected at 2026-12-14T12:39:46Z; live plan status updated in the working tree and will be included with this evidence refresh.",
+        "resolution": "PR body corrected at 2026-12-14T12:39:46Z; ROADMAP, REMAINING-WORK, and CLOUD-HANDOFF status corrections committed in b9c0e47.",
         "re_review": "pending at resulting head"
       }
     }
