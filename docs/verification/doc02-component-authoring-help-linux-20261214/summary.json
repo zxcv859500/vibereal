@@ -89,7 +89,7 @@
   },
   "review": {
     "code": "R1 finding fixed; independent code R2 on 715ec041b308e64cdbb52b6433a334fd94413179 found no actionable issues (https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686934374). Source test 6/6 and diff check pass.",
-    "plan_evidence": "R1 stale-draft finding fixed; evidence R2 found only that latest PR snapshot was stale at d245b3d. Added exact-head 715ec041b308e64cdbb52b6433a334fd94413179 status below; evidence re-review pending."
+    "plan_evidence": "R1 and R2 findings fixed; R3 found only that the R2 snapshot correction SHA was not copied into review_rounds.fix_commit. The R2 correction is commit 4a8c60db8bbf4c14df5a747dd986e42a2e909a70; updating the field and requesting focused evidence re-review."
   },
   "platform_limits": [
     "AppKit build and macOS GUI acceptance require a macOS SDK/xcrun environment.",
@@ -164,8 +164,18 @@
       "evidence_findings": [
         "Latest-state summary snapshot ended at d245b3d rather than the reviewed head 715ec04; refreshed exact-head status and review snapshot for re-review."
       ],
-      "fix_commit": "pending",
+      "fix_commit": "4a8c60db8bbf4c14df5a747dd986e42a2e909a70",
       "revalidation": "R2 code review clean; exact-head PR state re-queried at 2026-12-14T03:49:36Z; evidence re-review pending"
+    },
+    {
+      "round": "R3 evidence re-review",
+      "reviewed_head": "4a8c60db8bbf4c14df5a747dd986e42a2e909a70",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687002621",
+      "evidence_findings": [
+        "R2 snapshot correction commit was present but summary.json still listed fix_commit as pending; replacing placeholder with 4a8c60db8bbf4c14df5a747dd986e42a2e909a70."
+      ],
+      "fix_commit": "pending",
+      "revalidation": "R3 confirmed the other evidence and accepted the timestamped 715ec04 observation before docs-only 4a8c60d; focused evidence re-review pending"
     }
   ],
   "latest_state_captured_at": "2026-12-14T03:49:36Z"
