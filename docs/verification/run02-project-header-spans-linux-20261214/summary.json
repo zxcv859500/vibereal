@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "feature": "Avoid copying large top-level project JSON values during format preflight",
   "capturedAt": "2026-12-14T00:55:41Z",
-  "updatedAt": "2026-12-14T01:09:28Z",
+  "updatedAt": "2026-12-14T01:17:57Z",
   "repository": "zxcv859500/vibereal",
   "branch": "run02-project-json-header-spans-20261214",
   "baseCommit": "7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd",
-  "stage": "PR #275 R1 finding fixed locally; R2 independent re-review pending",
+  "stage": "PR #275 R2 evidence parity finding fixed and locally reverified; R3 independent re-review pending",
   "scope": {
     "userFlow": "Project import and HTML export parse the format header before decoding a project. The header now indexes top-level JSON value spans into the original request bytes instead of copying large objects or levels values into RawMessage fields.",
     "behavior": "Project version dispatch, legacy single-scene detection, complete project decoding, and validation remain in place. The full export RSS measurement did not show a reliable reduction, so this change makes no claim that it lowers full-request peak RSS or changes the admission budget.",
@@ -83,20 +83,40 @@
       "command": "git diff --check",
       "result": "PASS",
       "log": "logs/diff-check.log"
+    },
+    "targetedNormalR3": {
+      "command": "go test ./internal/studio -run 'TestParseProjectHeaderMatchesLegacyStructFieldMatching|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectCameraModeRequiresFormat24AndUsesKnownValues|TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload|TestHTMLJSONRuntimeLevelsWriterMatchesJSONMarshalAndReleasesMap|TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics|TestHTMLTokenWriterReplacementStopsAfterCancellation|TestHTMLJSONWritersRejectInvalidProjectJSON|TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource|TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource|TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile|TestExportRouteRejectsOversizedHTMLWithoutStartingDownload|TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree' -count=1 -v",
+      "result": "PASS. Header parity includes a later case-insensitive version:null duplicate and matches the former untagged struct decoder.",
+      "log": "logs/r3-targeted-normal.log"
+    },
+    "targetedRaceR3": {
+      "command": "go test -race ./internal/studio -run 'TestParseProjectHeaderMatchesLegacyStructFieldMatching|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectCameraModeRequiresFormat24AndUsesKnownValues|TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload|TestHTMLJSONRuntimeLevelsWriterMatchesJSONMarshalAndReleasesMap|TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics|TestHTMLTokenWriterReplacementStopsAfterCancellation|TestHTMLJSONWritersRejectInvalidProjectJSON|TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource|TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource|TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile|TestExportRouteRejectsOversizedHTMLWithoutStartingDownload|TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree' -count=1 -v",
+      "result": "PASS. Header parity includes a later case-insensitive version:null duplicate and matches the former untagged struct decoder.",
+      "log": "logs/r3-targeted-race.log"
+    },
+    "vetR3": {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/r3-go-vet.log"
+    },
+    "diffCheckR3": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/r3-diff-check.log"
     }
   },
   "sourceSha256": {
-    "internal/studio/levels.go": "2b30eb2e01ab80aa3894ade51cfe53fbc7753c3241c8a72c502a044192bafb57",
+    "internal/studio/levels.go": "00c86eed2ea209e7572c03ca22663bd096d72d5972029c4d2252b06bbfb47354",
     "internal/studio/export_json_stream.go": "dcb53b139633f3553d5114e2a9ebeef0a41b9248da1a4831dd8a8ba90501003c",
     "internal/studio/export_memory_linux_test.go": "5e6c867a2767b07ad50be39aacc86e0bb4164200c9c2a38ec83fa42e9c3f07b8",
-    "internal/studio/project_format_boundary_test.go": "4b17d80e2008a5460e5152b7e5b0434cea655dfd607584e51e53ecb4ef67e618"
+    "internal/studio/project_format_boundary_test.go": "69792d24890c023c8ad214e82283d45da18f058fac163427e66ef2bdedf4210f"
   },
   "reviewRounds": [
     {
       "round": "code R1",
       "head": "f23e327bd0f7ba8053a2630424e14c9d734915b7",
       "finding": "P2: the new project header scan matched only lowercase field names, unlike the previous untagged header struct.",
-      "resolution": "The span scanner now reports top-level keys in input order; parseProjectHeader matches version, objects, and levels case-insensitively and uses the last matching value, with a parity test against the prior struct behavior.",
+      "resolution": "The span visitor matches field aliases case-insensitively in input order and decodes each matching version into the accumulated value, preserving encoding/json null behavior; parity fixtures cover aliases and duplicate keys.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684209312"
     },
     {
@@ -104,6 +124,20 @@
       "head": "f23e327bd0f7ba8053a2630424e14c9d734915b7",
       "finding": "No actionable evidence or plan findings.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684180757"
+    },
+    {
+      "round": "code R2",
+      "head": "cc8644f2bb9e50af3a61b84a2710ce001657f8bc",
+      "finding": "No actionable code findings.",
+      "resolution": "R1 case-insensitive alias and duplicate-key behavior matched the tested legacy struct cases.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684399545"
+    },
+    {
+      "round": "evidence R2",
+      "head": "cc8644f2bb9e50af3a61b84a2710ce001657f8bc",
+      "finding": "P3: a later case-insensitive version:null alias must preserve the earlier integer as in the old struct decoder; existing duplicate parity test omitted this edge.",
+      "resolution": "parseProjectHeader now decodes matching version spans in source order into the accumulated integer; a version:null duplicate fixture compares against the old decoder. Targeted normal/race, vet and diff checks pass on the updated local tree; R3 independent review is pending.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/275#issuecomment-7684400766"
     }
   ],
   "environment": {
@@ -134,6 +168,10 @@
     "logs/r2-targeted-normal.log": "8a8a6505ac93057a18db798f0dd80bd4596fe2ba611ec6235677a4bea33d3d34",
     "logs/r2-targeted-race.log": "2b39de5a7e40673f618a8510f58ff652ff9839d7322caa2e2a7805cd5217cf7b",
     "logs/targeted-normal.log": "9d2e8b12fe6143aa250fffebfaddff249eccadfaf0816420c901cf2e620769d4",
-    "logs/targeted-race.log": "d4b8ee53ce5b9f03b1886f851dba5c6fbb9f68f706e103cca6c31635fa53430e"
+    "logs/targeted-race.log": "d4b8ee53ce5b9f03b1886f851dba5c6fbb9f68f706e103cca6c31635fa53430e",
+    "logs/r3-targeted-normal.log": "bee88cace4fb31f7b1133da1f320292feaeca933ef3cf058b6b135b073a46e6c",
+    "logs/r3-targeted-race.log": "6bd63c03a01e8c314ab59fa38cb70957d0bf58158e4e61d03af5fd6b9868f815",
+    "logs/r3-go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/r3-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 }

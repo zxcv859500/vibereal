@@ -53,6 +53,7 @@ func TestParseProjectHeaderMatchesLegacyStructFieldMatching(t *testing.T) {
 		[]byte(`{"version":24,"objects":[],"levels":[]}`),
 		[]byte(`{"Version":24,"Objects":[],"Levels":[]}`),
 		[]byte(`{"version":1,"VERSION":2,"Version":3,"objects":null,"Objects":[],"levels":null,"Levels":[]}`),
+		[]byte(`{"version":24,"Version":null,"objects":[],"levels":[]}`),
 	} {
 		t.Run(string(raw), func(t *testing.T) {
 			var legacy struct {
