@@ -1,6 +1,3 @@
-$ go test -p 1 ./internal/studio -run TestGameUIPreviewRealDesktopPipeOpenCommitUndo|TestGameUIDesktopStateAdvertisesAuthoringOnly|TestDesktopPacketWaitReportsErrorsAndKeepsFixedDeadline -count=1
-ok  	vibereal.studio/editor/internal/studio	3.481s
-exit_code=0
-$ git diff --check
-
+$ TMPDIR=/dev/shm/vibereal-ui-status-tmp GOTMPDIR=/dev/shm/vibereal-ui-status-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -p 1 ./internal/studio -run 'TestGameUIPreviewRealDesktopPipeOpenCommitUndo|TestGameUIDesktopStateAdvertisesAuthoringOnly|TestDesktopPacketWaitReportsErrorsAndKeepsFixedDeadline' -count=1
+ok  	vibereal.studio/editor/internal/studio	3.610s
 exit_code=0

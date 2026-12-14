@@ -1,6 +1,6 @@
 {
   "feature": "Separate Game UI authoring readiness from runtime availability",
-  "recordedAtUTC": "2026-12-14T17:29:17Z",
+  "recordedAtUTC": "2026-12-14T17:39:54Z",
   "sourceBaseCommit": "13e7adcc734d23b0efe8887608c33fc97d8e94cd",
   "environment": {
     "platform": "Linux",
@@ -11,7 +11,7 @@
   "scenario": "Opening a format-13 project reports the editor as ready while preserving the explicit play/native-export gate and its explanatory support metadata. The real desktop-pipe authoring mesh and Game UI projection preview must complete.",
   "checks": [
     {
-      "command": "TMPDIR=/dev/shm/vibereal-ui-status-tmp GOTMPDIR=/dev/shm/vibereal-ui-status-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -p 1 ./internal/studio -run TestGameUIPreviewRealDesktopPipeOpenCommitUndo|TestGameUIDesktopStateAdvertisesAuthoringOnly|TestDesktopPacketWaitReportsErrorsAndKeepsFixedDeadline -count=1",
+      "command": "TMPDIR=/dev/shm/vibereal-ui-status-tmp GOTMPDIR=/dev/shm/vibereal-ui-status-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -p 1 ./internal/studio -run 'TestGameUIPreviewRealDesktopPipeOpenCommitUndo|TestGameUIDesktopStateAdvertisesAuthoringOnly|TestDesktopPacketWaitReportsErrorsAndKeepsFixedDeadline' -count=1",
       "result": "passed",
       "logPath": "targeted.log",
       "coverage": "actual desktop hello/ready/mesh/Game UI preview/edit/undo RPC; support metadata remains unsupported; ordinary ready state does not masquerade as a failed mesh; actual mesh failure and rejected operation diagnostics remain errors"
@@ -37,5 +37,47 @@
     "Filesystem       1B-blocks        Used Available Use% Mounted on",
     "overlay        33770192896 31631503360 403927040  99% /",
     "shm             9441316864  8962981888 478334976  95% /dev/shm"
+  ],
+  "githubSnapshot": {
+    "observedAtUTC": "2026-12-14T17:39:54Z",
+    "pullRequest": {
+      "number": 291,
+      "url": "https://github.com/zxcv859500/vibereal/pull/291",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "951fc50f6833a3ca3131ebea8c363dbc2731b26a",
+      "baseSha": "a15805ad30df713fa7f58802e6367ab33eeba2a3"
+    },
+    "pullRequestWorkflowRuns": {
+      "event": "pull_request",
+      "count": 0
+    },
+    "combinedStatusContexts": 0,
+    "conversationComments": [
+      7708137640,
+      7708194774
+    ],
+    "formalReviews": 0,
+    "inlineReviewThreads": 0
+  },
+  "reviewRounds": [
+    {
+      "reviewedHead": "951fc50f6833a3ca3131ebea8c363dbc2731b26a",
+      "reviewer": "independent code subagent",
+      "commentId": 7708137640,
+      "findings": [],
+      "status": "no_actionable_findings"
+    },
+    {
+      "reviewedHead": "951fc50f6833a3ca3131ebea8c363dbc2731b26a",
+      "reviewer": "independent plan/evidence subagent",
+      "commentId": 7708194774,
+      "findings": [
+        "Quote the shell regex in persisted command/log and rerun it exactly.",
+        "Update pre-PR roadmap/handoff wording with an exact-head PR status snapshot."
+      ],
+      "resolution": "reran targeted tests with quoted regex and recorded PR state; final rereview pending",
+      "status": "fixed_pending_rereview"
+    }
   ]
 }
