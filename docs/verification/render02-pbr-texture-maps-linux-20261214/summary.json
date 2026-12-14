@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "feature": "RENDER-02 Browser Studio PBR texture maps",
+  "verificationDate": "2026-12-14",
+  "sourceCommit": "6d679301e4c02d1e650bbd42fdbe35d2868f7717",
+  "sourceBranch": "render02-pbr-texture-maps-20261214",
+  "contract": {
+    "projectFormat": 26,
+    "fields": {
+      "normalImageId": "project PNG asset ID; requires mesh UVs",
+      "metalRoughnessImageId": "packed glTF-style PNG; G is roughness, B is metalness; requires mesh UVs"
+    },
+    "colorSpaces": {
+      "baseColor": "sRGB",
+      "normal": "linear / NoColorSpace",
+      "metalRoughness": "linear / NoColorSpace"
+    },
+    "authoring": "Browser Studio project mode only; maps persist with the project, are included in HTML export, and are applied by the standalone HTML WebGL renderer.",
+    "nativeAndSavegame": "Native GPU/player PBR and savegame mesh baking of PBR maps remain unsupported; the savegame mesh path rejects texture maps explicitly."
+  },
+  "environment": {
+    "runner": "Cloud Linux",
+    "go": "go test/vet on Linux",
+    "node": "Node.js local test runner",
+    "browser": "Chromium with SwiftShader WebGL",
+    "githubActionsStarted": false,
+    "localResultsAreGitHubChecks": false,
+    "macOSWindowsNativeAcceptance": "not run; requires each platform's SDK/toolchain and actual GUI/GPU/device acceptance",
+    "nativeGPUAcceptance": "not run"
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go test -v ./internal/studio -run 'TestProjectPBRTextureMaps|TestProjectBaseColorImage|TestProjectAssetUsageIncludesLevelsPrefabsAndBaseColor|TestAssetReplaceAndDeleteRewritesBaseColorDependencies' -count=1",
+      "result": "passed",
+      "details": "Format-26 promotion/roundtrip, PNG dependency closure, invalid type/UV/missing-ID rejection, image deletion protection, map reference replacement, usage reporting, and existing base-color behavior passed.",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs tests/levels.test.cjs tests/gameplay-roles.test.cjs tests/runtime_mesh_catalog.test.cjs",
+      "result": "passed",
+      "details": "50/50 tests passed, including packed channel assignment, sRGB versus linear texture state, standalone material creation, per-level PNG closure, format 26 catalog support, and explicit savegame mesh rejection.",
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-tmp VIBEREAL_INSTANCE=<isolated instance.json> CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material",
+      "result": "passed",
+      "details": "Chromium project-mode map selection, autosave, reload, format-26 preservation, HTML payload PNG closure, and standalone-scene save/reload guard.",
+      "log": "browser-pbr-material.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -count=1",
+      "result": "failed",
+      "durationSeconds": 126.99,
+      "details": "13 top-level test groups outside the feature-targeted selection failed in this broad package run. Those groups were not rerun against the baseline, so this record does not claim they predate the feature. All changed-feature Go tests passed in the targeted run above. The complete output is preserved; the listed failures concern platform resource fixtures, AI/provider, WAV, authoring lifecycle, gameplay recipe, OBJ source editing, and checkpoint paths outside the PBR feature selection.",
+      "failedTopLevelTests": [
+        "TestPrefabWAVActionsRetainRuntimeAsset",
+        "TestAuthoringLifecycleStateCatalogAndUsage",
+        "TestNativeReleaseAllTargetsSettingsAndPayload (missing Mac/Windows resource fixtures)",
+        "TestExpressionsAIApplyAndReferenceSchema",
+        "TestExpressionsProviderRequestAndValidatedRetry",
+        "TestFunctionsProviderSchemaAndValidatedRetry",
+        "TestGenericGameplayRecipeExamplesRoundTrip",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource (missing Windows resource fixtures)",
+        "TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker",
+        "TestProjectFunctionsProviderThemeOnlyPreservesLibrary",
+        "TestPropertiesProviderGrammarAndValidatedSharedUpgrade",
+        "TestSavegameWorldCheckpointActualCompiledGoja",
+        "TestTimelineSchemasAndMockProviderUpgrade"
+      ],
+      "log": "go-full.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-node-tmp npm test",
+      "result": "failed",
+      "details": "813 tests: 811 passed and 2 failed outside the PBR feature: viewport modifier-key selection expected a selected actor, and a multi-level WAV HTML test failed because its test VibeComponents stub lacks objectHasRole. The feature-targeted Node tests passed.",
+      "log": "node-full.log"
+    }
+  ],
+  "artifact": {
+    "binary": "Cloud Linux standalone server used for the browser test; stored temporarily in /dev/shm and not included in the project.",
+    "binarySHA256": "bc8cf2ef6eaf17564cd7a7b12169b561ca2e7301b2ed6c2e3f3f01ae4e0ff7de"
+  },
+  "remainingAcceptance": [
+    "macOS and Windows native builds, GPU viewport and packaged-player material rendering",
+    "real GPU and device acceptance",
+    "transparent materials and texture alpha behavior",
+    "missing-resource diagnostics"
+  ],
+  "github": {
+    "pullRequest": null,
+    "workflowRuns": [],
+    "combinedStatuses": [],
+    "note": "This evidence snapshot was prepared before PR creation. Exact PR metadata and reviewed-head workflow/status are added after publication. No Actions workflow was started or rerun."
+  },
+  "logSHA256": {
+    "browser-pbr-material.log": "87d3030accc5d5061788ea8ba54701b07c219c36283128ef5adeee1e8429486b",
+    "go-full.log": "0adc95e5743f7afa9eb9a012ecc1d350dc629b840ad067bc3925684ad32ce5ff",
+    "go-targeted.log": "06d3cecad16cc2fb9199137de525664c5960203bfe2cbe460f463fdac10caee3",
+    "go-vet.log": "f355f8d0215291e6939da49677084693a614d7f927260d8c9ef2601ceee17d5c",
+    "node-full.log": "97802a5118dbb4ff4cff23766620fa8aef26fcce2d980ff83805042f6c0f67ef",
+    "node-targeted.log": "3233aa05ed77b82177cf981075b473456c42119ea5359cac71578842329a1d97"
+  }
+}

@@ -1,0 +1,5 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser:pbr-material
+> node tests/browser-pbr-material.cjs
+
+Browser PBR authoring passed: project-mode format 26 scalar/maps save/reload/HTML export and standalone scene save/reload guard.
