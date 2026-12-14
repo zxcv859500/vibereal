@@ -15,6 +15,7 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace behaviorui {
@@ -699,53 +700,186 @@ Environment environment(HINSTANCE instance, HFONT font, int dpi, const Json &sta
     if(state.contains("prefabInputs")){e.state["levels"]=Json::array();for(const auto &input:inputs.value("portals",Json::array()))e.state["levels"].push_back(Json{{"id","binding:"+input.at("id").get<std::string>()},{"name","입력 · "+input.at("name").get<std::string>()},{"gates",Json::array()}});}
     return e;
 }
-class ComponentTypesEditor : public Modal {
-    HWND editor = nullptr;
-    std::string revision;
-    Json expected = Json::array();
-    bool pending = false, stale = false;
-public:
-    ComponentTypesEditor(HWND owner,Environment &env) : Modal(env), revision(env.state.value("projectRevision", "")) {
-        create(owner,L"사용자 컴포넌트 정의", 900, 720, L"Vibereal.ComponentTypes");
-        label(L"실행 코드가 없는 사용자 데이터 컴포넌트입니다. 각 항목은 id, name, typeSchema(version 1, root record), initial을 포함해야 합니다. 저장할 때 모든 레벨과 인스턴스를 호스트가 함께 검사합니다. 최대 32개, JSON 1 MiB까지입니다.",16,16,860,58);
-        const auto definitions=env.state.value("componentTypes",Json::array()).dump(2);
-        editor=control(L"EDIT",wide(definitions),WS_BORDER|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN|WS_TABSTOP,40,16,82,860,520);
-        SendMessageW(editor,EM_SETLIMITTEXT,1<<20,0);
-        chrome::styleText(editor,chrome::Surface::Panel);
-        feedback=label(L"변경 내용은 전체 배열로 적용합니다. 취소하면 초안을 버립니다.",16,612,600,32);
-        button(L"취소",2,676,665,90);button(L"적용",1,778,665,90);
+std::vector<std::pair<std::string,std::string>> componentFieldKinds() {
+    return {{"boolean","참/거짓"},{"number","숫자"},{"string","문자열"},
+        {"array:boolean","참/거짓 배열"},{"array:number","숫자 배열"},{"array:string","문자열 배열"},
+        {"map:boolean","참/거짓 맵"},{"map:number","숫자 맵"},{"map:string","문자열 맵"}};
+}
+Json componentFieldType(const std::string &kind) {
+    const auto split=kind.find(':');
+    if(split==std::string::npos)return Json{{"kind",kind}};
+    const auto container=kind.substr(0,split),leaf=kind.substr(split+1);
+    return Json{{"kind",container},{container=="array"?"items":"values",Json{{"kind",leaf}}}};
+}
+std::string componentFieldKind(const Json &type) {
+    if(!type.is_object())return {};
+    const auto kindValue=type.value("kind",Json());if(!kindValue.is_string())return {};const auto kind=kindValue.get<std::string>();
+    if(kind=="array"||kind=="map") {
+        const auto child=type.value(kind=="array"?"items":"values",Json::object());
+        if(!child.is_object())return {};
+        const auto leafValue=child.value("kind",Json());if(!leafValue.is_string())return {};const auto leaf=leafValue.get<std::string>();
+        if(leaf=="boolean"||leaf=="number"||leaf=="string")return kind+":"+leaf;
+        return {};
     }
-    void close() override { if(!pending) Modal::close(); }
-    void command(int id,int) override {
-        if(id==2){close();return;}
-        if(id!=1)return;
-        if(stale){error(L"다른 작업이 프로젝트를 변경했습니다. 초안은 보존했습니다. 창을 닫고 최신 프로젝트에서 다시 여세요.");return;}
-        if(env.state.value("playing",false)){error(L"플레이를 중지한 뒤 적용하세요. 입력한 초안은 보존했습니다.");return;}
+    return kind=="boolean"||kind=="number"||kind=="string"?kind:std::string();
+}
+bool componentFieldValueMatches(const std::string &kind,const Json &value) {
+    if(kind=="boolean")return value.is_boolean();
+    if(kind=="number")return value.is_number();
+    if(kind=="string")return value.is_string();
+    const auto split=kind.find(':');if(split==std::string::npos)return false;
+    const auto container=kind.substr(0,split),leaf=kind.substr(split+1);
+    auto matches=[&](const Json &item){return leaf=="boolean"?item.is_boolean():leaf=="number"?item.is_number():item.is_string();};
+    if(container=="array")return value.is_array()&&value.size()<=128&&std::all_of(value.begin(),value.end(),matches);
+    return container=="map"&&value.is_object()&&value.size()<=128&&std::all_of(value.begin(),value.end(),[&](const auto &item){return matches(item);});
+}
+bool componentTypeHasSimpleFields(const Json &definition) {
+    if(!definition.is_object())return false;
+    const auto schema=definition.value("typeSchema",Json::object());
+    if(!schema.is_object()||!schema.contains("version")||!schema.at("version").is_number_integer()||schema.at("version").get<int>()!=1||!schema.contains("root")||!schema.at("root").is_object())return false;
+    const auto &root=schema.at("root");
+    if(!root.contains("kind")||!root.at("kind").is_string()||root.at("kind").get<std::string>()!="record"||!root.contains("fields")||!root.at("fields").is_array()||root.at("fields").empty())return false;
+    for(const auto &field:root.at("fields"))if(!field.is_object()||!field.contains("name")||!field.at("name").is_string()||!field.contains("type")||componentFieldKind(field.at("type")).empty())return false;
+    return true;
+}
+class ComponentTypesEditor : public Modal {
+    HWND typeList=nullptr,fieldList=nullptr,idInput=nullptr,nameInput=nullptr;
+    std::string revision;
+    Json definitions=Json::array(),expected=Json::array();
+    bool pending=false,stale=false;
+    int currentType=-1;
+    int selectedType()const{return int(SendMessageW(typeList,LB_GETCURSEL,0,0));}
+    void syncCurrent() {
+        if(currentType<0||size_t(currentType)>=definitions.size())return;
+        definitions[currentType]["id"]=narrowStrict(text(idInput));
+        definitions[currentType]["name"]=narrowStrict(text(nameInput));
+    }
+    void loadSelected() {
+        currentType=selectedType();SendMessageW(fieldList,LB_RESETCONTENT,0,0);
+        if(currentType<0||size_t(currentType)>=definitions.size()){
+            SetWindowTextW(idInput,L"");SetWindowTextW(nameInput,L"");
+            for(int controlID:{24,25,30,31,32})EnableWindow(GetDlgItem(window,controlID),FALSE);
+            return;
+        }
+        const auto &definition=definitions[currentType];SetWindowTextW(idInput,wide(definition.value("id","")).c_str());SetWindowTextW(nameInput,wide(definition.value("name","")).c_str());
+        EnableWindow(GetDlgItem(window,24),TRUE);EnableWindow(GetDlgItem(window,25),TRUE);
+        if(!componentTypeHasSimpleFields(definition)){
+            SendMessageW(fieldList,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"중첩 record/복합 descriptor는 고급 JSON 편집에서 보존·수정합니다."));
+            for(int controlID:{30,31,32})EnableWindow(GetDlgItem(window,controlID),FALSE);
+            return;
+        }
+        for(int controlID:{30,31,32})EnableWindow(GetDlgItem(window,controlID),TRUE);
+        auto initial=definition.value("initial",Json::object());if(!initial.is_object())initial=Json::object();
+        for(const auto &field:definition.at("typeSchema").at("root").at("fields")) {
+            const auto name=field.value("name","");const auto kind=componentFieldKind(field.at("type"));const auto value=initial.value(name,Json());
+            const auto line=wide(name)+L" · "+wide(kind)+L" · "+display(value);SendMessageW(fieldList,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(line.c_str()));
+        }
+    }
+    void refreshTypes(int select=-1) {
+        SendMessageW(typeList,LB_RESETCONTENT,0,0);
+        for(const auto &definition:definitions){auto title=wide(definition.value("name",definition.value("id",""))+" · "+definition.value("id",""));SendMessageW(typeList,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(title.c_str()));}
+        const auto count=SendMessageW(typeList,LB_GETCOUNT,0,0);
+        if(count){if(select<0)select=0;SendMessageW(typeList,LB_SETCURSEL,std::clamp(select,0,int(count)-1),0);}
+        else SendMessageW(typeList,LB_SETCURSEL,-1,0);
+        loadSelected();
+    }
+    void addType() {
+        syncCurrent();std::string id;for(int n=1;;++n){id="component-"+std::to_string(n);if(!find(definitions,id))break;}
+        if(definitions.size()>=32)throw std::runtime_error("사용자 컴포넌트 타입은 프로젝트당 32개까지입니다.");
+        Json field={{"name","value"},{"type",{{"kind","string"}}}};
+        definitions.push_back(Json{{"id",id},{"name","새 사용자 컴포넌트"},{"typeSchema",{{"version",1},{"root",{{"kind","record"},{"fields",Json::array({field})}}}},{"initial",{{"value",""}}}});
+        refreshTypes(int(definitions.size())-1);SetFocus(idInput);SendMessageW(idInput,EM_SETSEL,0,-1);
+    }
+    void editType() {
+        syncCurrent();const int index=currentType;if(index<0||size_t(index)>=definitions.size())return;
+        const auto &definition=definitions[index];Json fields=Json::array({spec("id","타입 ID","string",definition.value("id","")),spec("name","표시 이름","string",definition.value("name",""))});
+        fields[0]["maxLength"]=64;fields[1]["maxLength"]=80;
+        Properties form(env,window,L"사용자 컴포넌트 이름·ID",fields,Json{{"id",definition.value("id","")},{"name",definition.value("name","")}},L"타입 ID 변경은 기존 프로젝트 사용처와 호환될 때만 저장됩니다.");if(!form.run())return;
+        const auto id=form.result.at("id").get<std::string>(),name=form.result.at("name").get<std::string>();if(!validID(id)||name.empty()||name.size()>320)throw std::runtime_error("타입 ID와 이름을 확인하세요.");
+        for(size_t i=0;i<definitions.size();++i)if(int(i)!=index&&definitions[i].value("id","")==id)throw std::runtime_error("이미 사용 중인 타입 ID입니다.");
+        definitions[index]["id"]=id;definitions[index]["name"]=name;refreshTypes(index);
+    }
+    void editField(bool add) {
+        syncCurrent();const int index=currentType;if(index<0||size_t(index)>=definitions.size())return;
+        if(!componentTypeHasSimpleFields(definitions[index]))throw std::runtime_error("중첩 schema는 고급 JSON 편집에서 수정하세요.");
+        auto &fields=definitions[index]["typeSchema"]["root"]["fields"];const int selected=int(SendMessageW(fieldList,LB_GETCURSEL,0,0));
+        if(!add&&(selected<0||size_t(selected)>=fields.size()))return;
+        if(add&&fields.size()>=32)throw std::runtime_error("record 필드는 32개까지입니다.");
+        const Json old=add?Json{{"name","field"},{"type",{{"kind","string"}}}}:fields[selected];const auto oldName=old.value("name","");
+        const auto oldKind=componentFieldKind(old.value("type",Json::object()));auto initial=definitions[index].value("initial",Json::object());if(!initial.is_object())initial=Json::object();
+        Json oldValue=initial.value(oldName,oldKind=="boolean"?Json(false):oldKind=="number"?Json(0):oldKind=="string"?Json(""):oldKind.rfind("array:",0)==0?Json::array():Json::object());
+        Json kinds=Json::array();for(const auto &[value,title]:componentFieldKinds())kinds.push_back(option(value,title));
+        Json fieldSpecs=Json::array({spec("name","필드 ID","string",oldName),spec("kind","데이터 종류","enum",oldKind),spec("initialJSON","초기값(JSON)","string",oldValue.dump())});
+        fieldSpecs[0]["maxLength"]=64;fieldSpecs[1]["options"]=kinds;fieldSpecs[2]["multiline"]=true;fieldSpecs[2]["maxLength"]=256<<10;
+        Properties form(env,window,add?L"필드 추가":L"필드 편집",fieldSpecs,Json{{"name",oldName},{"kind",oldKind},{"initialJSON",oldValue.dump()}},L"필드 하나의 이름·종류·초기값을 편집합니다. 배열·맵 초기값은 JSON 배열·객체로 입력하세요.");if(!form.run())return;
+        const auto name=form.result.at("name").get<std::string>(),kind=form.result.at("kind").get<std::string>();if(!validID(name))throw std::runtime_error("필드 ID는 영문·숫자·밑줄·하이픈으로 지정하세요.");
+        for(size_t i=0;i<fields.size();++i)if((add||int(i)!=selected)&&fields[i].value("name","")==name)throw std::runtime_error("중복된 필드 ID입니다.");
+        Json value;try{value=Json::parse(form.result.at("initialJSON").get<std::string>());}catch(...){throw std::runtime_error("초기값 JSON을 확인하세요.");}
+        if(!componentFieldValueMatches(kind,value))throw std::runtime_error("초기값 JSON과 선택한 데이터 종류가 맞지 않습니다.");
+        Json field={{"name",name},{"type",componentFieldType(kind)}};Json nextInitial=initial.is_object()?initial:Json::object();if(oldName!=name)nextInitial.erase(oldName);nextInitial[name]=std::move(value);
+        if(nextInitial.dump().size()>(256u<<10))throw std::runtime_error("record 초기 JSON은 256 KiB 이하여야 합니다.");
+        if(add)fields.push_back(std::move(field));else fields[selected]=std::move(field);definitions[index]["initial"]=std::move(nextInitial);refreshTypes(index);
+    }
+    void removeField() {
+        syncCurrent();if(currentType<0||size_t(currentType)>=definitions.size()||!componentTypeHasSimpleFields(definitions[currentType]))return;
+        auto &fields=definitions[currentType]["typeSchema"]["root"]["fields"];const int selected=int(SendMessageW(fieldList,LB_GETCURSEL,0,0));
+        if(selected<0||size_t(selected)>=fields.size())return;if(fields.size()<=1)throw std::runtime_error("record에는 필드가 하나 이상 있어야 합니다.");
+        const auto name=fields[selected].value("name","");fields.erase(fields.begin()+selected);if(!definitions[currentType].contains("initial")||!definitions[currentType]["initial"].is_object())definitions[currentType]["initial"]=Json::object();definitions[currentType]["initial"].erase(name);refreshTypes(currentType);
+    }
+    void removeType() {
+        syncCurrent();const int index=currentType;if(index<0||size_t(index)>=definitions.size())return;definitions.erase(definitions.begin()+index);refreshTypes(std::max(0,index-1));
+    }
+    void advancedJSON() {
+        syncCurrent();Json fields=Json::array({spec("definitionsJSON","정의 배열(JSON)","string",definitions.dump(2))});fields[0]["multiline"]=true;fields[0]["maxLength"]=1<<20;
+        Properties form(env,window,L"고급 사용자 컴포넌트 JSON",fields,Json{{"definitionsJSON",definitions.dump(2)}},L"중첩 record와 기존 복합 descriptor를 직접 편집할 때 사용합니다. 저장 시 호스트가 전체 사용처를 검사합니다.");if(!form.run())return;
+        const auto raw=form.result.at("definitionsJSON").get<std::string>();if(raw.size()>(1u<<20))throw std::runtime_error("사용자 컴포넌트 정의는 UTF-8 1 MiB까지입니다.");
+        std::vector<std::set<std::string>> objectKeys;auto callback=[&](int,Json::parse_event_t event,Json &value){if(event==Json::parse_event_t::object_start)objectKeys.emplace_back();else if(event==Json::parse_event_t::key){if(objectKeys.empty()||!objectKeys.back().insert(value.get<std::string>()).second)throw std::runtime_error("JSON 객체에 중복된 필드가 있습니다.");}else if(event==Json::parse_event_t::object_end&&!objectKeys.empty())objectKeys.pop_back();return true;};
+        auto parsed=Json::parse(raw,callback);if(!parsed.is_array())throw std::runtime_error("사용자 컴포넌트 정의는 JSON 배열이어야 합니다.");
+        for(const auto &definition:parsed)if(!definition.is_object()||!definition.contains("id")||!definition.at("id").is_string()||!definition.contains("name")||!definition.at("name").is_string())throw std::runtime_error("각 타입 정의에 문자열 ID와 표시 이름이 필요합니다.");
+        definitions=std::move(parsed);refreshTypes();
+    }
+    void apply() {
+        syncCurrent();if(stale)throw std::runtime_error("다른 작업이 프로젝트를 변경했습니다. 최신 프로젝트에서 다시 여세요.");
+        if(env.state.value("playing",false))throw std::runtime_error("플레이를 중지한 뒤 적용하세요. 입력한 초안은 보존했습니다.");
         if(revision.empty())throw std::runtime_error("프로젝트 수정 번호를 받지 못했습니다. 창을 다시 여세요.");
-        const auto raw=narrowStrict(text(editor));
-        if(raw.size()> (1u<<20))throw std::runtime_error("사용자 컴포넌트 정의는 UTF-8 1 MiB 이하여야 합니다.");
-        std::vector<std::set<std::string>> objectKeys;
-        auto callback=[&](int,Json::parse_event_t event,Json &value){
-            if(event==Json::parse_event_t::object_start)objectKeys.emplace_back();
-            else if(event==Json::parse_event_t::key){if(objectKeys.empty()||!objectKeys.back().insert(value.get<std::string>()).second)throw std::runtime_error("JSON 객체에 중복된 필드가 있습니다.");}
-            else if(event==Json::parse_event_t::object_end){if(!objectKeys.empty())objectKeys.pop_back();}
-            return true;
-        };
-        expected=Json::parse(raw,callback);
-        if(!expected.is_array())throw std::runtime_error("사용자 컴포넌트 정의는 JSON 배열이어야 합니다.");
+        if(definitions.size()>32)throw std::runtime_error("사용자 컴포넌트 타입은 프로젝트당 32개까지입니다.");
+        static const std::set<std::string> reserved{"render","collider","trigger","controller","gameplay","custom"};
+        std::set<std::string> ids;for(const auto &definition:definitions){const auto id=definition.value("id","");const auto name=definition.value("name","");const auto characters=std::count_if(name.begin(),name.end(),[](unsigned char byte){return(byte&0xc0)!=0x80;});auto lower=id;std::transform(lower.begin(),lower.end(),lower.begin(),[](unsigned char c){return char(std::tolower(c));});
+            if(!validID(id)||name.empty()||characters>80||!ids.insert(id).second||reserved.find(lower)!=reserved.end())throw std::runtime_error("타입 ID·표시 이름의 형식과 중복을 확인하세요.");}
+        expected=definitions;const auto raw=expected.dump();if(raw.size()>(1u<<20))throw std::runtime_error("사용자 컴포넌트 정의는 UTF-8 1 MiB까지입니다.");
         if(expected==env.state.value("componentTypes",Json::array())){accepted=true;close();return;}
-        Json request={{"type","componentTypesSet"},{"componentTypesJSON",raw},{"baseProjectRevision",revision}};
-        if(request.dump().size()>3145728)throw std::runtime_error("적용 요청은 UTF-8 3 MiB까지입니다. 정의 수나 초기값 크기를 줄이세요.");
-        pending=true;EnableWindow(editor,FALSE);EnableWindow(GetDlgItem(window,1),FALSE);EnableWindow(GetDlgItem(window,2),FALSE);
+        Json request={{"type","componentTypesSet"},{"componentTypesJSON",raw},{"baseProjectRevision",revision}};if(request.dump().size()>3145728)throw std::runtime_error("적용 요청은 UTF-8 3 MiB까지입니다.");
+        pending=true;for(int controlID:{1,2,20,21,22,23,24,25,26,30,31,32,33})EnableWindow(GetDlgItem(window,controlID),FALSE);
         error(L"호스트가 사용자 컴포넌트 정의와 모든 사용처를 검증하고 저장하는 중입니다…");env.send(std::move(request));
+    }
+public:
+    ComponentTypesEditor(HWND owner,Environment &env) : Modal(env),revision(env.state.value("projectRevision","")),definitions(env.state.value("componentTypes",Json::array())) {
+        create(owner,L"사용자 컴포넌트 정의",1040,760,L"Vibereal.ComponentTypes");
+        label(L"record 필드를 이름·종류·초기값으로 작성합니다. scalar와 scalar 배열·맵을 지원합니다. 기존 중첩 schema는 고급 JSON에서 보존·수정할 수 있습니다.",16,16,990,52);
+        label(L"컴포넌트 타입",16,82,290);typeList=list(20,16,110,310,500);
+        button(L"추가",21,16,624,88);button(L"이름/ID 편집",22,112,624,120);button(L"삭제",23,240,624,86);
+        label(L"타입 ID",350,82,250);idInput=control(L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,24,350,108,280,28);
+        label(L"표시 이름",650,82,250);nameInput=control(L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,25,650,108,330,28);
+        label(L"필드 · 초기값",350,152,500);fieldList=list(26,350,180,630,430);
+        button(L"필드 추가",30,350,624,105);button(L"필드 편집",31,463,624,105);button(L"필드 삭제",32,576,624,105);button(L"고급 JSON…",33,690,624,150);
+        feedback=label(L"적용할 때 전체 프로젝트 revision과 인스턴스를 다시 검사합니다. 기존 값이 새 필드 형식과 맞지 않으면 변경은 저장되지 않습니다.",16,670,1000,38);
+        button(L"취소",2,834,710,90);button(L"적용",1,930,710,90);refreshTypes();
+    }
+    void close() override {if(!pending)Modal::close();}
+    void command(int id,int notice) override {
+        if(id==2){close();return;}
+        if(id==20&&notice==LBN_SELCHANGE){syncCurrent();loadSelected();return;}
+        if(id==24&&notice==EN_CHANGE&&currentType>=0){definitions[currentType]["id"]=narrowStrict(text(idInput));return;}
+        if(id==25&&notice==EN_CHANGE&&currentType>=0){definitions[currentType]["name"]=narrowStrict(text(nameInput));return;}
+        if(stale)throw std::runtime_error("다른 작업이 프로젝트를 변경했습니다. 초안은 보존했습니다. 창을 닫고 최신 프로젝트에서 다시 여세요.");
+        if(id==21){addType();return;}if(id==22){editType();return;}if(id==23){removeType();return;}
+        if(id==30){editField(true);return;}if(id==31){editField(false);return;}if(id==32){removeField();return;}if(id==33){advancedJSON();return;}if(id==1)apply();
     }
     void received(const Json &message) {
         const auto type=message.value("type","");
-        if(type=="connectionError"){pending=false;stale=true;EnableWindow(editor,FALSE);EnableWindow(GetDlgItem(window,1),FALSE);EnableWindow(GetDlgItem(window,2),TRUE);error(wide(message.value("message","호스트 연결이 끊겼습니다.")));return;}
-        if(type=="notice"&&!message.value("pending",false)&&pending){pending=false;EnableWindow(editor,TRUE);EnableWindow(GetDlgItem(window,1),TRUE);EnableWindow(GetDlgItem(window,2),TRUE);error(wide(message.value("message","사용자 컴포넌트 정의를 저장하지 못했습니다.")));return;}
-        if(type!="state")return;
-        const bool changed=message.value("projectRevision","")!=revision;
-        if(!changed)return;
+        if(type=="connectionError"){pending=false;stale=true;for(int controlID:{1,20,21,22,23,24,25,26,30,31,32,33})EnableWindow(GetDlgItem(window,controlID),FALSE);EnableWindow(GetDlgItem(window,2),TRUE);error(wide(message.value("message","호스트 연결이 끊겼습니다.")));return;}
+        if(type=="notice"&&!message.value("pending",false)&&pending){pending=false;for(int controlID:{1,2,20,21,22,23,24,25,26,30,31,32,33})EnableWindow(GetDlgItem(window,controlID),TRUE);error(wide(message.value("message","사용자 컴포넌트 정의를 저장하지 못했습니다.")));return;}
+        if(type!="state")return;const bool changed=message.value("projectRevision","")!=revision;if(!changed)return;
         if(pending&&message.value("componentTypes",Json::array())==expected){pending=false;accepted=true;close();return;}
         stale=true;if(!pending)error(L"다른 작업이 프로젝트를 변경했습니다. 초안은 보존했으며 최신 프로젝트에서 다시 여세요.");
     }

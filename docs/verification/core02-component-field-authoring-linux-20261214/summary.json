@@ -1,0 +1,154 @@
+{
+  "feature": "CORE-02 custom component field authoring",
+  "captured_at": "2026-12-14T03:08:45Z",
+  "state": "R2 code finding fixed and quota-free reverified; R2 evidence review clean; R3 code re-review pending",
+  "repository": "zxcv859500/vibereal",
+  "branch": "core02-component-field-authoring-20261214",
+  "base_commit": "2f7938b5860b5f729512334f31861a34051fb3c0",
+  "environment": {
+    "os": "Linux x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "macos_sdk_available": false,
+    "llvm_mingw_available": false
+  },
+  "scope": {
+    "user_flow": "Define a project-level record type and its fields in the macOS or Windows desktop editor, then add the declared data component to a general entity.",
+    "field_form": "boolean, number, string, and arrays/maps with one of those scalar leaf kinds; each field has a JSON initial value.",
+    "advanced_schema": "Existing nested record and other composite descriptors remain editable through the advanced JSON path.",
+    "commit_contract": "Both editors keep the existing revision-bound componentTypesSet transaction. The Go host validates all project and prefab uses before committing; incompatible changes are rejected atomically.",
+    "entity_values": "Entity-level custom component values remain JSON-edited."
+  },
+  "commands": [
+    {
+      "command": "node --test tests/native-component-types-editor.test.cjs",
+      "result": "passed",
+      "checks": 4,
+      "log": "native-source-test.log",
+      "log_sha256": "8e41d77feb1458f1183dbd104ba45283064d350917e982a944c09fafe5ab9416"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestComponentType' -count=1",
+      "result": "passed",
+      "log": "go-component-types.log",
+      "log_sha256": "efa7d1f853981d9e3320d72f870a5d33593f7670723d58a7a871094d1ff23f4c"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestComponentType' -count=1",
+      "result": "passed",
+      "log": "go-component-types-race.log",
+      "log_sha256": "bfc1f6be1ec108cc6d8fab5a77e4c99219573fb2ae4c3dc1709a628f63d3a09c"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_sha256": {
+    "native/desktop/macos/ComponentTypesEditor.m": "77efc4a9a866df8e431f848395c65711e99e938ed6e9ea7a3c0856798f57819e",
+    "native/desktop/windows/behavior_editor.cpp": "2b568af196bc262c23eac23a808dab0b1b41fde8cb6322dac6ca742c13784f93",
+    "native/desktop/windows/behavior_forms.hpp": "6d7ef93e8d85cd2c916ac24de5ede620c6848178774cd4ae5a3bc3bc794700f4",
+    "native/desktop/windows/main.cpp": "34562f19baf1c054d500f1b73a460795f90561df121d71bfca0f48254b58cf86",
+    "tests/native-component-types-editor.test.cjs": "f1c36c1163806d23e16c623b692dfa21ce3965f28f03c113b4ae60824d0f7a0e",
+    "web/manual.html": "d270a3fa148446c69c2b753f3e2eb51ffa250cb5bb09e7e2f3031984b5939990",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "964f1dbe9b62c22f9ec158a24a5706f3d1a1e343c1e94cf13a16f81b6f041553",
+    "docs/ROADMAP.ko.md": "811f2c1dd97b9404ae1063d1d842f8d7399aa43f5ce88ff9993cb9e9e661a41c",
+    "docs/REMAINING-WORK.ko.md": "b98ef421c7f6abd225a339024a1d314287afa91e650bce05874c0732bdf92deb",
+    "internal/studio/logic_types.go": "c3bd062c9a16898f88b5ba25b5f4a66897c1f6117075900955a364a3353dba37"
+  },
+  "platform_limits": [
+    "This Cloud Linux environment has no xcrun/macOS SDK, so AppKit compile and GUI acceptance were not run.",
+    "LLVM-MinGW is unavailable, so Win32 x64/ARM64 compile and GUI acceptance were not run.",
+    "GPU/device and live AI provider acceptance remain separate platform or credential-dependent work."
+  ],
+  "github_actions": "No Actions run was manually started, rerun, or canceled. Run #348 completed successfully on the docs-only synchronization at head bbba307; its guard passed 7/7 and all product QA jobs were skipped. The exact later R2 head 3e8a225 had no pull_request workflow run or combined status. Local Linux checks below are evidence, not GitHub status checks.",
+  "review": "Code R2 P2 form-state finding fixed in a66556a with focused Linux checks passing; evidence R2 reported no actionable findings; code R3 pending.",
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/277",
+  "head_commit": "fa9645cee73bfbdce2923048c49190d5d4fb72bd",
+  "initial_implementation_commit": "fa9645cee73bfbdce2923048c49190d5d4fb72bd",
+  "review_history": [
+    {
+      "round": 1,
+      "reviewed_head": "bbba307f4537daf7d39d54d2b55cf85c251985b1",
+      "code_comment_id": 7686016817,
+      "evidence_comment_id": 7686018143,
+      "findings": [
+        "Mac mutable-ID selection could target another definition for delete/field mutation.",
+        "Manual listed the macOS menu for Windows.",
+        "Windows field initial JSON form limit was 4 KiB instead of supporting the 256 KiB shared JSON value limit.",
+        "Evidence metadata conflated the pre-PR verification timestamp with a later PR head."
+      ],
+      "remediation": "Stable Mac selection index; Windows initial JSON input raised to 256 KiB and serialized value checked against the same bound; platform-specific manual path; evidence snapshot and PR/workflow history separated.",
+      "remediation_commit": "18bc522bfd29b2b437fb9a06d90448cf17bb65ca",
+      "remediation_verification": {
+        "captured_at": "2026-12-14T03:03:56Z",
+        "node_source_tests": "4/4 passed",
+        "go_component_type_tests": "passed normal and race",
+        "go_vet": "passed",
+        "git_diff_check": "passed"
+      }
+    },
+    {
+      "round": 2,
+      "reviewed_head": "3e8a2251315777f41cd16e75552e1a5b14d22544",
+      "code_comment_id": 7686234911,
+      "evidence_comment_id": 7686265679,
+      "code_findings": [
+        "When selectType validation failed, reloading the previous type discarded invalid unsaved row edits."
+      ],
+      "evidence_result": "No actionable findings.",
+      "remediation": "On validation failure, restore only the popup selection and retain existing field rows/values so the user can correct them.",
+      "remediation_commit": "a66556ab6bb21e3123f303f300045da89cfc6201",
+      "remediation_verification": {
+        "captured_at": "2026-12-14T03:08:45Z",
+        "node_source_tests": "4/4 passed",
+        "go_component_type_tests": "passed normal and race",
+        "go_vet": "passed",
+        "git_diff_check": "passed"
+      },
+      "re_review": "Code R3 pending."
+    }
+  ],
+  "pull_request_observations": [
+    {
+      "observed_at": "2026-12-14T02:59:57Z",
+      "number": 277,
+      "state": "open",
+      "head": "bbba307f4537daf7d39d54d2b55cf85c251985b1",
+      "workflow_run": {
+        "id": 49200930516,
+        "number": 348,
+        "status": "completed",
+        "conclusion": "success",
+        "purpose": "verified documentation-only synchronize guard",
+        "guard_job_id": 151359874161,
+        "guard_job_conclusion": "success",
+        "guard_tests": "7/7 passed",
+        "guard_reason": "verified documentation-only synchronize",
+        "product_jobs": "skipped",
+        "combined_status_contexts": 0
+      },
+      "review_threads": 0
+    },
+    {
+      "observed_at": "2026-12-14T03:06:08Z",
+      "number": 277,
+      "state": "open",
+      "head": "3e8a2251315777f41cd16e75552e1a5b14d22544",
+      "workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "review_threads": 0
+    }
+  ],
+  "review_fix_commit": "a66556ab6bb21e3123f303f300045da89cfc6201"
+}
