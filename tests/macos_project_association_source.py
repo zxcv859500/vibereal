@@ -36,14 +36,26 @@ class MacProjectAssociationSourceTests(unittest.TestCase):
         self.assertIn("application:(NSApplication *)application openFile:", source)
         self.assertIn('@"type" : @"open", @"path" : standardized', source)
         self.assertIn("_pendingAssociatedProjects", source)
-        self.assertLess(source.index('[self send:@"ready"]'),
-                        source.index("for (NSString *path in _pendingAssociatedProjects)"))
+        self.assertIn("flushAssociatedProjectsAfterReady", source)
+        self.assertLess(source.index('if (![type isEqual:@"state"])'),
+                        source.index("[self flushAssociatedProjectsAfterReady]"))
+        self.assertLess(source.index('_scene = packet[@"scene"]'),
+                        source.index("[self flushAssociatedProjectsAfterReady]"))
 
     def test_packager_places_appkit_frontend_and_go_controller(self):
         source = (ROOT / "tools/release.py").read_text(encoding="utf-8")
         self.assertIn('contents / "MacOS/Vibereal"', source)
         self.assertIn('contents / "Helpers" / "ViberealHost"', source)
         self.assertIn("editor_bundle_info(version, build_number)", source)
+        app = (ROOT / "native/desktop/macos/main.m").read_text(encoding="utf-8")
+        self.assertIn("shouldForwardToGoCLI(args)", app)
+        self.assertIn("runPackagedEditorCLI(args, &status, &cliError)", app)
+        self.assertIn("command.arguments = [arguments subarrayWithRange:NSMakeRange(1, arguments.count - 1)]", app)
+        self.assertIn("command.standardOutput = NSFileHandle.fileHandleWithStandardOutput", app)
+        self.assertIn("[command waitUntilExit]", app)
+        cli_docs = (ROOT / "docs/NATIVE-EXPORT-CLI.ko.md").read_text(encoding="utf-8")
+        self.assertIn("Contents/MacOS/Vibereal", cli_docs)
+        self.assertIn("내부 Go 호스트에", cli_docs)
         qa = (ROOT / ".github/scripts/native_qa.py").read_text(encoding="utf-8")
         self.assertIn('Contents/Helpers/ViberealHost', qa)
 

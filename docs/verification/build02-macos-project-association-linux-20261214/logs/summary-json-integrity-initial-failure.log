@@ -1,1 +1,0 @@
-Initial ledger hash check could not parse summary.json because its final newline was accidentally written as the two literal characters \\n. No test command or source operation failed. The summary newline was corrected, then the JSON and recorded hashes were revalidated.

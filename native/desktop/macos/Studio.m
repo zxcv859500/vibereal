@@ -48,6 +48,15 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     [_pendingAssociatedProjects addObject:standardized];
     return YES;
 }
+- (void)flushAssociatedProjectsAfterReady {
+    if (_editorHostReady || ![_scene isKindOfClass:NSDictionary.class])
+        return;
+    _editorHostReady = YES;
+    NSArray<NSString *> *pending = [_pendingAssociatedProjects copy];
+    [_pendingAssociatedProjects removeAllObjects];
+    for (NSString *path in pending)
+        [_host send:@{@"type" : @"open", @"path" : path}];
+}
 - (void)application:(NSApplication *)application openFiles:(NSArray<NSString *> *)filenames {
     (void)application;
     if (filenames.count != 1 || ![self queueAssociatedProject:filenames.firstObject]) {
@@ -192,10 +201,6 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
           if(studio && !studio->_connectionFailed && !studio->_terminating)[NSApp terminate:nil];
         }];
     [self send:@"ready"];
-    _editorHostReady = YES;
-    for (NSString *path in _pendingAssociatedProjects)
-        [_host send:@{@"type" : @"open", @"path" : path}];
-    [_pendingAssociatedProjects removeAllObjects];
     _recoveryHostReady = YES;
     if (!_viewport.backend) [_viewport recordBackendFailure:_gpuError requestedBackend:_backend];
     if (_viewport.needsBackendRecovery) [_graphicsRecovery didFail:_gpuError ?: @"그래픽 장치를 시작하지 못했습니다."];
@@ -806,6 +811,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         [self status:@"방향키 또는 WASD 이동 · Space 점프 · E 상호작용 · R 재시작 · Esc 종료"];
     else
         [self status:@"드래그 회전 · 스크롤 확대 · 클릭 선택"];
+    [self flushAssociatedProjectsAfterReady];
     if (_qa == 1 && _scene) {
         if (![_settings[@"provider"] isEqual:@"local"]) {
             fprintf(stderr, "native-session requires an isolated local-provider project.\n");
