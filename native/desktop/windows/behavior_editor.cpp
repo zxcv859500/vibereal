@@ -787,7 +787,7 @@ class ComponentTypesEditor : public Modal {
         syncCurrent();std::string id;for(int n=1;;++n){id="component-"+std::to_string(n);if(!find(definitions,id))break;}
         if(definitions.size()>=32)throw std::runtime_error("사용자 컴포넌트 타입은 프로젝트당 32개까지입니다.");
         Json field={{"name","value"},{"type",{{"kind","string"}}}};
-        definitions.push_back(Json{{"id",id},{"name","새 사용자 컴포넌트"},{"typeSchema",{{"version",1},{"root",{{"kind","record"},{"fields",Json::array({field})}}}},{"initial",{{"value",""}}}});
+        definitions.push_back(Json{{"id",id},{"name","새 사용자 컴포넌트"},{"typeSchema",{{"version",1},{"root",{{"kind","record"},{"fields",Json::array({field})}}}}},{"initial",{{"value",""}}}});
         refreshTypes(int(definitions.size())-1);SetFocus(idInput);SendMessageW(idInput,EM_SETSEL,0,-1);
     }
     void editType() {

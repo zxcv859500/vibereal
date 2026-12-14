@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-12-14T06:48:53Z",
+  "feature": "BUILD-02 Windows native package compile follow-up",
+  "repository": "zxcv859500/vibereal",
+  "branch": "build02-player-window-resolution-win32-fix-20261214",
+  "base_sha": "6f54f71c7e6577ce93cef7462ec65b88d341f087",
+  "implementation_sha": "a76262099e98af0804e3a7ffa789304664e246bb",
+  "previous_feature_pr": {
+    "number": 281,
+    "reviewed_head": "4a21fde48cf968be8c7f6178372a1f2f38917d4b",
+    "merge_commit_sha": "6f54f71c7e6577ce93cef7462ec65b88d341f087",
+    "merged_at": "2026-12-14T06:38:13Z",
+    "review_comments": {
+      "code_r1": "https://github.com/zxcv859500/vibereal/pull/281#issuecomment-7689777240",
+      "evidence_r1": "https://github.com/zxcv859500/vibereal/pull/281#issuecomment-7689779264",
+      "evidence_r2": "https://github.com/zxcv859500/vibereal/pull/281#issuecomment-7689965501",
+      "code_r2": "https://github.com/zxcv859500/vibereal/pull/281#issuecomment-7689967029"
+    }
+  },
+  "discovery": {
+    "workflow_run": 49227632666,
+    "run_number": 353,
+    "conclusion": "failure",
+    "run_url": "https://github.com/zxcv859500/vibereal/actions/runs/49227632666",
+    "artifact_id": 16724615685,
+    "findings": [
+      {
+        "file": "native/desktop/windows/player.cpp",
+        "cause": "std::min/std::max mixed int window geometry with Win32 LONG monitor coordinates; the x64/ARM64 compile rejected conflicting template types.",
+        "fix": "Use LONG for dimensions and screen coordinates; cast at the SetWindowPos int API boundary."
+      },
+      {
+        "file": "native/desktop/windows/behavior_editor.cpp",
+        "cause": "An existing unmatched initializer-list brace in the component type creation expression failed C++ compilation on the same baseline.",
+        "fix": "Balance the nested typeSchema initializer; a portable syntax-only test compiles the exact source fragments."
+      }
+    ],
+    "job_scope": "The Mac runner package build stopped at Windows helper compilation; downstream Linux full regression and Windows host checks were skipped.",
+    "workflow_runs": [
+      {
+        "id": 49227632666,
+        "run_number": 353,
+        "head_sha": "340b9ae5e5b76414e32eca5153f4f3db944ee1df",
+        "conclusion": "failure",
+        "job": "Build current native package and verify Mac CPU paths",
+        "failing_step": "Build genuine helpers, templates and editors in an isolated copy",
+        "evidence_artifact_id": 16724615685
+      },
+      {
+        "id": 49228209337,
+        "run_number": 354,
+        "head_sha": "4a21fde48cf968be8c7f6178372a1f2f38917d4b",
+        "conclusion": "success",
+        "scope": "Change guard only; it classified the evidence-only push as a verified documentation-only synchronize. Mac package, Linux full regression, and Windows host jobs were skipped."
+      }
+    ],
+    "failure_details": [
+      "The macOS hosted runner compiled native Windows sources with llvm-mingw. New player.cpp geometry used int while monitor RECT fields are LONG, so std::min/std::max template deduction failed for x64 and ARM64.",
+      "The same package invocation also found an unmatched brace in the pre-existing behavior_editor.cpp component type initializer (present at base 084090f); this blocked both Windows editor builds before dependent checks ran."
+    ]
+  },
+  "verification_environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "cxx": "g++/C++17 available in Cloud Linux",
+    "llvm_mingw": "not available in this Cloud Linux image; no full Win32 cross-build was run"
+  },
+  "checks": [
+    {
+      "command": "python3 tests/native_player_window_settings.py",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3 tests/native_player_window_settings_source.py",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3 tests/windows_native_compile_fragments.py",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3 tests/native_audio_runtime.py",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3 tests/native_game_continue_source.py",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3 tests/native_game_result_feedback_source.py",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3 tests/native_gameplay_pointer_interaction.py",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "node --test tests/documented-authoring-example.test.cjs",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "git diff --check origin/main...HEAD",
+      "exit_code": 0,
+      "status": "passed"
+    }
+  ],
+  "source_sha256": {
+    "native/desktop/windows/player.cpp": "f7844147fb175d8e05b97148a6a7992af760253c1dc74f2245b96e6fa529727f",
+    "native/desktop/windows/behavior_editor.cpp": "fea75480472ac61afc189645cbe5525d8abe99d61bf2d1b155a74125ee5eeb47",
+    "tests/native_player_window_settings_source.py": "e67d344225cd00f38638854a907be8959f23d85323ea82f81ed4367bcfbb5451",
+    "tests/windows_native_compile_fragments.py": "0d4984fff177f47caba6c2c796620ce26979baa1990b4afc2a361f3a8119e136"
+  },
+  "logs": {
+    "path": "docs/verification/build02-player-window-resolution-win32-fix-linux-20261214/commands.log",
+    "sha256": "69408acd97300c90d0baf788b655b244f0f7eef6ac42dadbeaa2b785fc8ffdb6"
+  },
+  "limitations": [
+    "The portable C++ test compiles the exact player geometry statements with LONG-compatible types and the exact JSON initializer from behavior_editor.cpp, but does not replace a full x86_64/ARM64 Win32 build.",
+    "A complete Mac package, Win32 GUI/runtime, display-boundary behavior, and per-user registry acceptance remain unverified in this Cloud Linux environment.",
+    "No workflow was manually started or rerun; recorded local checks are not GitHub status checks."
+  ]
+}

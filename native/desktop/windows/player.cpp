@@ -155,17 +155,17 @@ void applyWindowPreset(uint32_t preset) {
     RECT bounds{0,0,px(size.width),px(size.height)};
     const LONG_PTR style=GetWindowLongPtrW(window,GWL_STYLE),exStyle=GetWindowLongPtrW(window,GWL_EXSTYLE);
     if(!AdjustWindowRectEx(&bounds,static_cast<DWORD>(style),GetMenu(window)!=nullptr,static_cast<DWORD>(exStyle)))return;
-    int width=bounds.right-bounds.left,height=bounds.bottom-bounds.top;
+    LONG width=bounds.right-bounds.left,height=bounds.bottom-bounds.top;
     MONITORINFO monitor{sizeof(MONITORINFO)};
     const bool hasMonitor=GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&monitor)!=FALSE;
     if(hasMonitor){width=std::min(width,monitor.rcWork.right-monitor.rcWork.left);height=std::min(height,monitor.rcWork.bottom-monitor.rcWork.top);}
     RECT old{};GetWindowRect(window,&old);
-    int x=old.left+((old.right-old.left)-width)/2,y=old.top+((old.bottom-old.top)-height)/2;
+    LONG x=old.left+((old.right-old.left)-width)/2,y=old.top+((old.bottom-old.top)-height)/2;
     if(hasMonitor){
         x=std::max(monitor.rcWork.left,std::min(x,monitor.rcWork.right-width));
         y=std::max(monitor.rcWork.top,std::min(y,monitor.rcWork.bottom-height));
     }
-    SetWindowPos(window,nullptr,x,y,width,height,SWP_NOZORDER|SWP_NOACTIVATE);
+    SetWindowPos(window,nullptr,static_cast<int>(x),static_cast<int>(y),static_cast<int>(width),static_cast<int>(height),SWP_NOZORDER|SWP_NOACTIVATE);
     GetWindowPlacement(window,&placement);
 }
 void loadWindowPreferences() {
