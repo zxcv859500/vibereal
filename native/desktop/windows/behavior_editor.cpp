@@ -852,6 +852,17 @@ class ComponentTypesEditor : public Modal {
         pending=true;for(int controlID:{1,2,20,21,22,23,24,25,26,30,31,32,33})EnableWindow(GetDlgItem(window,controlID),FALSE);
         error(L"호스트가 사용자 컴포넌트 정의와 모든 사용처를 검증하고 저장하는 중입니다…");env.send(std::move(request));
     }
+    void showAuthoringHelp() {
+        static constexpr wchar_t help[] = LR"HELP(필드 작성
+기본 폼은 참/거짓·숫자·문자열과 같은 종류의 값을 담는 배열·맵을 지원합니다. 배열 예: [1, 2]. 맵 예: {"left": 1}. 새 필드의 초기값은 타입 정의의 기본값이며 기존 값은 자동 변환되지 않습니다.
+
+한도
+타입은 프로젝트당 32개, 각 record는 1~32개 필드입니다. ID는 고유한 영문·숫자·밑줄·하이픈 1~64자입니다. 기본 폼 배열·맵은 128개 항목까지, 한 타입의 전체 초기 record는 256 KiB까지입니다. 전체 정의는 1 MiB까지입니다.
+
+중첩 구조와 저장
+중첩 record는 고급 JSON 편집을 사용하세요. 저장은 모든 엔티티와 프리팹 인스턴스를 검증한 뒤 원자 적용합니다. 기존 값이 새 타입과 맞지 않으면 기존 사용처의 필드/종류를 맞추거나 해당 사용자 컴포넌트를 제거한 뒤 다시 적용하세요. 프로젝트 revision이 오래됐다는 오류가 나면 창을 닫고 최신 프로젝트에서 다시 여세요.)HELP";
+        MessageBoxW(window,help,L"사용자 컴포넌트 작성 도움말",MB_OK|MB_ICONINFORMATION);
+    }
 public:
     ComponentTypesEditor(HWND owner,Environment &env) : Modal(env),revision(env.state.value("projectRevision","")),definitions(env.state.value("componentTypes",Json::array())) {
         create(owner,L"사용자 컴포넌트 정의",1040,760,L"Vibereal.ComponentTypes");
@@ -861,7 +872,7 @@ public:
         label(L"타입 ID",350,82,250);idInput=control(L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,24,350,108,280,28);
         label(L"표시 이름",650,82,250);nameInput=control(L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,25,650,108,330,28);
         label(L"필드 · 초기값",350,152,500);fieldList=list(26,350,180,630,430);
-        button(L"필드 추가",30,350,624,105);button(L"필드 편집",31,463,624,105);button(L"필드 삭제",32,576,624,105);button(L"고급 JSON…",33,690,624,150);
+        button(L"필드 추가",30,350,624,105);button(L"필드 편집",31,463,624,105);button(L"필드 삭제",32,576,624,105);button(L"고급 JSON…",33,690,624,150);button(L"작성 도움말",34,848,624,132);
         feedback=label(L"적용할 때 전체 프로젝트 revision과 인스턴스를 다시 검사합니다. 기존 값이 새 필드 형식과 맞지 않으면 변경은 저장되지 않습니다.",16,670,1000,38);
         button(L"취소",2,834,710,90);button(L"적용",1,930,710,90);refreshTypes();
     }
@@ -871,6 +882,7 @@ public:
         if(id==20&&notice==LBN_SELCHANGE){syncCurrent();loadSelected();return;}
         if(id==24&&notice==EN_CHANGE&&currentType>=0){definitions[currentType]["id"]=narrowStrict(text(idInput));return;}
         if(id==25&&notice==EN_CHANGE&&currentType>=0){definitions[currentType]["name"]=narrowStrict(text(nameInput));return;}
+        if(id==34){showAuthoringHelp();return;}
         if(stale)throw std::runtime_error("다른 작업이 프로젝트를 변경했습니다. 초안은 보존했습니다. 창을 닫고 최신 프로젝트에서 다시 여세요.");
         if(id==21){addType();return;}if(id==22){editType();return;}if(id==23){removeType();return;}
         if(id==30){editField(true);return;}if(id==31){editField(false);return;}if(id==32){removeField();return;}if(id==33){advancedJSON();return;}if(id==1)apply();

@@ -43,3 +43,20 @@ test('manual gives the platform-specific menu path and initial value budget', ()
   assert.match(manualSource, /macOS의 프로젝트 메뉴 → 사용자 컴포넌트 정의, Windows의 편집 메뉴 → 사용자 컴포넌트 정의/);
   assert.match(manualSource, /초기 record JSON은 256 KiB까지/);
 });
+
+test('both native editors explain field limits and rejected-save recovery in context', () => {
+  assert.match(editorSource, /VRBehaviorButton\(@"작성 도움말",self,@selector\(showAuthoringHelp:\)\)/);
+  assert.match(editorSource, /기본 폼 배열·맵은 128개 항목까지/);
+  assert.match(editorSource, /한 타입의 전체 초기 record는 256 KiB까지/);
+  assert.match(editorSource, /기존 사용처의 필드\/종류를 맞추거나 해당 사용자 컴포넌트를 제거/);
+  assert.match(windowsSource, /button\(L"작성 도움말",34,/);
+  assert.match(windowsSource, /if\(id==34\)\{showAuthoringHelp\(\);return;\}/);
+  const commandStart = windowsSource.indexOf('void command(int id,int notice) override');
+  const helpCommand = windowsSource.indexOf('if(id==34){showAuthoringHelp();return;}', commandStart);
+  const staleCommand = windowsSource.indexOf('if(stale)throw std::runtime_error', commandStart);
+  assert.ok(helpCommand >= 0 && staleCommand > helpCommand);
+  assert.match(windowsSource, /기본 폼 배열·맵은 128개 항목까지/);
+  assert.match(windowsSource, /한 타입의 전체 초기 record는 256 KiB까지/);
+  assert.match(windowsSource, /기존 사용처의 필드\/종류를 맞추거나 해당 사용자 컴포넌트를 제거/);
+  assert.match(manualSource, /정의 창의 작성 도움말에는 필드·JSON 한도와 기존 인스턴스 값을 맞춰 저장을 복구하는 절차가 있습니다/);
+});
