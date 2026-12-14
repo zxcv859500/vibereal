@@ -1,0 +1,66 @@
+{
+  "feature": "Stream project JSON fields into HTML export",
+  "recordedAt": "2026-12-14T00:10:37Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "run02-stream-project-json-export-20261213",
+  "baseCommit": "b4b1bd6",
+  "stage": "pre-PR local Linux verification",
+  "implementation": {
+    "description": "HTML export now indexes top-level spans in the existing compact project JSON and writes them directly to the template token. Extra metadata is encoded one field at a time; runtime levels are encoded one level at a time. This removes the RawMessage map copies and the assembled project JSON byte buffer from the normal single-token export path.",
+    "sourceSha256": {
+      "internal/studio/export.go": "ce0f1e8501cc706a7984df6795cbdc26f05ccb9603eb4cd03607b6d9dea9b86e",
+      "internal/studio/export_json_stream.go": "31fab5686409aa943355af196a0e294e1c7acbd3fb120b5b6cc86ba56dc20d19",
+      "internal/studio/export_json_stream_test.go": "6604db1d964c62828b0bc5ed8768288113eaecf7d94a3abfdb1d246fb47865ec"
+    }
+  },
+  "verification": {
+    "normal": {
+      "command": "go test ./internal/studio -run 'TestWriteHTMLProjectJSON|TestHTMLJSONRuntime|TestHTMLTokenWriter|TestHTMLJSONWriters|TestGameReleaseHTML|TestHTMLGame|TestHTMLTokenSource|TestExportRouteStreamsCompleteHTML|TestExportRouteRejectsOversizedHTML|TestExportRouteStreamsRuntimeResources' -count=1",
+      "environment": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-json-tmp TMPDIR=/dev/shm/vibereal-json-tmp",
+      "result": "pass",
+      "packageElapsedSeconds": 0.552
+    },
+    "race": {
+      "command": "go test -race ./internal/studio -run 'TestWriteHTMLProjectJSON|TestHTMLJSONRuntime|TestHTMLTokenWriter|TestHTMLJSONWriters|TestGameReleaseHTML|TestHTMLGame|TestHTMLTokenSource|TestExportRouteStreamsCompleteHTML|TestExportRouteRejectsOversizedHTML|TestExportRouteStreamsRuntimeResources' -count=1",
+      "environment": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-json-tmp TMPDIR=/dev/shm/vibereal-json-tmp",
+      "result": "pass",
+      "packageElapsedSeconds": 3.808
+    },
+    "vet": {
+      "command": "go vet ./internal/studio",
+      "environment": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-json-tmp TMPDIR=/dev/shm/vibereal-json-tmp",
+      "result": "pass"
+    },
+    "allocationBenchmark": {
+      "command": "go test ./internal/studio -run '^$' -bench '^BenchmarkHTMLProjectJSONSerializationMemory$' -benchtime=1x -benchmem",
+      "environment": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-json-tmp TMPDIR=/dev/shm/vibereal-json-tmp",
+      "fixture": {
+        "fieldCount": 128,
+        "bytesPerFieldValue": 65536,
+        "coreJsonBytes": 8390419
+      },
+      "streamed": {
+        "nsPerOp": 32891738,
+        "bytesAllocatedPerOp": 57640,
+        "allocationsPerOp": 667
+      },
+      "previousRawMessageMapAndMarshal": {
+        "nsPerOp": 94705103,
+        "bytesAllocatedPerOp": 36673424,
+        "allocationsPerOp": 697
+      },
+      "scope": "Measures serialization allocations after the core JSON byte slice already exists. It is B/op, not peak live heap or RSS, and excludes project graph creation, runtime-level projection, Game UI JSON, template assets, final output storage, and native macOS/Windows execution."
+    },
+    "diffCheck": "pass"
+  },
+  "environmentNotes": {
+    "overlayDisk": "The workspace overlay reached 0 available bytes. Focused tests were rerun successfully with Go cache and test temporary files on /dev/shm. A 1.2 GiB regenerable Go build cache was cleared after confirming no compiler or vet process was using it; the long-running Studio server had no descriptors open in that cache.",
+    "githubActions": "No Actions run was started or retried. These local results are not GitHub checks."
+  },
+  "notVerified": [
+    "full repository regression suite",
+    "macOS and Windows GUI, GPU, device, package, or signing acceptance",
+    "provider credentials and live service acceptance",
+    "peak process RSS reduction for a full HTML export"
+  ]
+}
