@@ -13,6 +13,7 @@
 #include "../shared/viewport_guides.hpp"
 #include "../shared/game_ui_smoke.hpp"
 #include "../shared/interaction_key.hpp"
+#include "../shared/player_graphics_quality.hpp"
 
 using V3 = simd_float3;
 using V4 = simd_float4;
@@ -177,6 +178,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     BOOL _failureNotified;
     void (^_retirementReady)(BOOL, NSString *);
     NSUInteger _backendGeneration;
+    uint32_t _requestedGraphicsQuality,_actualSampleCount;
     NSMutableSet *_keys;
     int _jumps, _interactions;
     BOOL _playing, _dragged;
@@ -207,6 +209,9 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
 }
 - (NSString *)backend {
     return _backend;
+}
+- (void)setRequestedGraphicsQuality:(NSUInteger)quality {
+    if(!_backend)_requestedGraphicsQuality=vrPlayerGraphicsQualityValid((uint32_t)quality)?(uint32_t)quality:VRPlayerGraphicsQualityStandard;
 }
 - (BOOL)acceptsFirstResponder {
     return YES;
@@ -315,6 +320,9 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         NSError *err = nil;
         if (device) {
             _metal = [[MTKView alloc] initWithFrame:self.bounds device:device];
+            const uint32_t requested=vrPlayerGraphicsQualityRequestedSamples(_requestedGraphicsQuality);
+            _actualSampleCount=vrPlayerGraphicsQualityChooseSamples(requested,[device supportsTextureSampleCount:2],[device supportsTextureSampleCount:4]);
+            _metal.sampleCount=_actualSampleCount;
             _metal.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
             _metal.depthStencilPixelFormat = MTLPixelFormatDepth32Float;
             _metal.clearColor = MTLClearColorMake(.40, .54, .57, 1);
@@ -325,6 +333,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             d.fragmentFunction = [lib newFunctionWithName:@"fs"];
             d.colorAttachments[0].pixelFormat = _metal.colorPixelFormat;
             d.depthAttachmentPixelFormat = _metal.depthStencilPixelFormat;
+            d.rasterSampleCount = _metal.sampleCount;
             if (lib)
                 _pipeline = [device newRenderPipelineStateWithDescriptor:d error:&err];
             _queue = [device newCommandQueue];
@@ -346,15 +355,23 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         } else if (error)
             *error = err.localizedDescription ?: @"Metal 장치를 사용할 수 없습니다.";
     } else {
-        NSOpenGLPixelFormatAttribute attrs[] = {NSOpenGLPFAOpenGLProfile,
-                                                NSOpenGLProfileVersion3_2Core,
-                                                NSOpenGLPFADoubleBuffer,
-                                                NSOpenGLPFAColorSize,
-                                                24,
-                                                NSOpenGLPFADepthSize,
-                                                24,
-                                                0};
-        NSOpenGLPixelFormat *format = [[NSOpenGLPixelFormat alloc] initWithAttributes:attrs];
+        NSOpenGLPixelFormat *format=nil;_actualSampleCount=1;
+        const uint32_t requested=vrPlayerGraphicsQualityRequestedSamples(_requestedGraphicsQuality);
+        const uint32_t candidates[]={4,2,1};
+        for(const uint32_t samples:candidates){
+            if(samples>requested)continue;
+            NSOpenGLPixelFormatAttribute attrs[16];NSUInteger i=0;
+            attrs[i++]=NSOpenGLPFAOpenGLProfile;attrs[i++]=NSOpenGLProfileVersion3_2Core;
+            attrs[i++]=NSOpenGLPFADoubleBuffer;attrs[i++]=NSOpenGLPFAColorSize;attrs[i++]=24;
+            attrs[i++]=NSOpenGLPFADepthSize;attrs[i++]=24;
+            if(samples>1){attrs[i++]=NSOpenGLPFAMultisample;attrs[i++]=NSOpenGLPFASampleBuffers;attrs[i++]=1;attrs[i++]=NSOpenGLPFASamples;attrs[i++]=samples;}
+            attrs[i++]=0;NSOpenGLPixelFormat *candidate=[[NSOpenGLPixelFormat alloc] initWithAttributes:attrs];
+            if(!candidate)continue;
+            GLint buffers=0,count=1;[candidate getValues:&buffers forAttribute:NSOpenGLPFASampleBuffers forVirtualScreen:0];
+            [candidate getValues:&count forAttribute:NSOpenGLPFASamples forVirtualScreen:0];
+            if(samples>1&&(!buffers||count<(GLint)samples))continue;
+            format=candidate;_actualSampleCount=samples;break;
+        }
         if (format) {
             _gl = [[GLCanvas alloc] initWithFrame:self.bounds pixelFormat:format];
             __weak VRViewport *weak = self;
@@ -365,6 +382,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             _gl.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
             [self addSubview:_gl];
             [_gl.openGLContext makeCurrentContext];
+            if(_actualSampleCount>1)glEnable(GL_MULTISAMPLE);
             _program = glCreateProgram();
             for (int i = 0; i < 2; i++) {
                 GLuint shader = glCreateShader(i == 0 ? GL_VERTEX_SHADER : GL_FRAGMENT_SHADER);

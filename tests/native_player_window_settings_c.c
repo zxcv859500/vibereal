@@ -1,4 +1,5 @@
 #include "../native/desktop/shared/player_window_settings.hpp"
+#include "../native/desktop/shared/player_graphics_quality.hpp"
 
 #include <assert.h>
 #include <stdint.h>
@@ -20,5 +21,11 @@ int main(void) {
     assert(vrPlayerWindowInitialMode(VRPlayerWindowModeFullscreen, 0, VRPlayerWindowModeWindowed) == VRPlayerWindowModeFullscreen);
     assert(vrPlayerWindowInitialMode(VRPlayerWindowModeFullscreen, 1, VRPlayerWindowModeWindowed) == VRPlayerWindowModeWindowed);
     assert(vrPlayerWindowInitialMode(VRPlayerWindowModeWindowed, 1, UINT32_MAX) == VRPlayerWindowModeWindowed);
+    assert(vrPlayerGraphicsQualityValid(VRPlayerGraphicsQualityStandard));
+    assert(vrPlayerGraphicsQualityValid(VRPlayerGraphicsQualitySmooth));
+    assert(!vrPlayerGraphicsQualityValid(UINT32_MAX));
+    assert(vrPlayerGraphicsQualityRequestedSamples(VRPlayerGraphicsQualitySmooth) == 4);
+    assert(vrPlayerGraphicsQualityChooseSamples(4, 1, 0) == 2);
+    assert(vrPlayerGraphicsQualityChooseSamples(4, 0, 0) == 1);
     return 0;
 }

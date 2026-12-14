@@ -8,6 +8,7 @@
 #include "player_branding.hpp"
 #include "savegame_slots_dialog.hpp"
 #include "../shared/player_window_settings.hpp"
+#include "../shared/player_graphics_quality.hpp"
 #include <windowsx.h>
 #include <commctrl.h>
 #include <algorithm>
@@ -35,6 +36,7 @@ HWND windowSettingsWindow{}, windowSizeCombo{};
 uint32_t windowPreset = VRPlayerWindowPlatformDefault;
 uint32_t creatorWindowPreset = VRPlayerWindowPlatformDefault;
 uint32_t creatorWindowMode = VRPlayerWindowModeWindowed;
+uint32_t creatorGraphicsQuality = VRPlayerGraphicsQualityStandard;
 VRPlayerWindowPreferences savedWindowPreferences{};
 VRPlayerWindowSize platformDefaultWindowSize{1100,740};
 runtimegpu::RecoveryGate graphicsRecovery;
@@ -785,6 +787,12 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
         HGLOBAL loaded=LoadResource(app,windowModeResource);const BYTE *raw=loaded?static_cast<const BYTE *>(LockResource(loaded)):nullptr;
         if(raw){const uint32_t mode=uint32_t(raw[0])|(uint32_t(raw[1])<<8)|(uint32_t(raw[2])<<16)|(uint32_t(raw[3])<<24);if(vrPlayerWindowValidMode(mode))creatorWindowMode=mode;}
     }
+    creatorGraphicsQuality=VRPlayerGraphicsQualityStandard;
+    HRSRC graphicsQualityResource=FindResourceW(app,MAKEINTRESOURCEW(14),RT_RCDATA);
+    if(graphicsQualityResource&&SizeofResource(app,graphicsQualityResource)==sizeof(DWORD)){
+        HGLOBAL loaded=LoadResource(app,graphicsQualityResource);const BYTE *raw=loaded?static_cast<const BYTE *>(LockResource(loaded)):nullptr;
+        if(raw){const uint32_t quality=uint32_t(raw[0])|(uint32_t(raw[1])<<8)|(uint32_t(raw[2])<<16)|(uint32_t(raw[3])<<24);if(vrPlayerGraphicsQualityValid(quality))creatorGraphicsQuality=quality;}
+    }
     HDC screen = GetDC(nullptr); dpi = GetDeviceCaps(screen,LOGPIXELSX); ReleaseDC(nullptr,screen);
     PlayerIcons gameIcons;
     if (!gameIcons.load(iconSource, px(32), px(16))) {
@@ -834,7 +842,7 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     pauseButton = control(L"BUTTON",L"일시 정지",BS_OWNERDRAW | WS_TABSTOP,Pause);
     fullscreenButton = control(L"BUTTON",L"전체 화면",BS_OWNERDRAW | WS_TABSTOP,Fullscreen);
     view = control(GameViewClass,L"",WS_TABSTOP);
-    viewport = std::make_unique<Viewport>(view);
+    viewport = std::make_unique<Viewport>(view,creatorGraphicsQuality);
     viewport->runtimeUISender([](Json packet){transport.send(std::move(packet));});
     viewport->runtimeUIDisplayed([](const Json &frame){if(playing&&!connectionFailed&&!closeRequested&&!graphicsRecovery.faulted()){acknowledgeSavegameFrameIfNeeded(frame);frameStatus(frame);}});
     if(smoke)viewport->runtimeUIProbe([](bool passed,const Json &frame){

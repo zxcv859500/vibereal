@@ -209,21 +209,24 @@ func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte
 	t.Helper()
 	before := bytes.Clone(original)
 	title := "별빛 탐험 🚀"
-	preset, mode := 0, 0
+	preset, mode, quality := 0, 0, 0
 	if len(presets) > 0 {
 		preset = presets[0]
 	}
 	if len(presets) > 1 {
 		mode = presets[1]
 	}
-	out, err := BrandWindowsPlayer(original, target, title, "65535.0.42", 9999, ico, preset, mode)
+	if len(presets) > 2 {
+		quality = presets[2]
+	}
+	out, err := BrandWindowsPlayer(original, target, title, "65535.0.42", 9999, ico, preset, mode, quality)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(original, before) {
 		t.Fatal("mutated template")
 	}
-	second, err := BrandWindowsPlayer(original, target, title, "65535.0.42", 9999, ico, preset, mode)
+	second, err := BrandWindowsPlayer(original, target, title, "65535.0.42", 9999, ico, preset, mode, quality)
 	if err != nil || !bytes.Equal(out, second) {
 		t.Fatal("not deterministic", err)
 	}
@@ -284,6 +287,10 @@ func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte
 	windowMode, ok := newResources[winResourceKey{10, 13, 0x409}]
 	if !ok || len(windowMode.data) != 4 || winLE.Uint32(windowMode.data) != uint32(mode) || windowMode.codepage != 0 {
 		t.Fatal("wrong embedded creator window mode", windowMode)
+	}
+	graphicsQuality, ok := newResources[winResourceKey{10, 14, 0x409}]
+	if !ok || len(graphicsQuality.data) != 4 || winLE.Uint32(graphicsQuality.data) != uint32(quality) || graphicsQuality.codepage != 0 {
+		t.Fatal("wrong embedded creator graphics quality", graphicsQuality)
 	}
 	for k, v := range oldResources {
 		if k.kind == 16 || (ico != nil && (k.kind == 3 || k.kind == 14 && k.id == 1)) {
@@ -415,7 +422,12 @@ func TestBrandWindowsPlayerIdentityValidation(t *testing.T) {
 			t.Fatal("accepted invalid creator window mode", mode)
 		}
 	}
-	if out, err := BrandWindowsPlayer(original, "windows-amd64", "Game", "1.0.0", 1, nil, 0, 0, 0); err == nil || out != nil {
+	for _, quality := range []int{-1, 2} {
+		if out, err := BrandWindowsPlayer(original, "windows-amd64", "Game", "1.0.0", 1, nil, 0, 0, quality); err == nil || out != nil {
+			t.Fatal("accepted invalid creator graphics quality", quality)
+		}
+	}
+	if out, err := BrandWindowsPlayer(original, "windows-amd64", "Game", "1.0.0", 1, nil, 0, 0, 0, 1); err == nil || out != nil {
 		t.Fatal("accepted too many window settings")
 	}
 	r := testWindowsResources(t)
@@ -439,6 +451,14 @@ func TestBrandWindowsPlayerRejectReservedWindowModeResource(t *testing.T) {
 	resources[winResourceKey{10, 13, 0x409}] = winResource{data: []byte("template-owned")}
 	if out, err := BrandWindowsPlayer(testWindowsPE(t, "windows-amd64", resources), "windows-amd64", "Game", "1.0.0", 1, nil); err == nil || out != nil {
 		t.Fatal("overwrote a template-owned reserved mode resource")
+	}
+}
+
+func TestBrandWindowsPlayerRejectReservedGraphicsQualityResource(t *testing.T) {
+	resources := testWindowsResources(t)
+	resources[winResourceKey{10, 14, 0x409}] = winResource{data: []byte("template-owned")}
+	if out, err := BrandWindowsPlayer(testWindowsPE(t, "windows-amd64", resources), "windows-amd64", "Game", "1.0.0", 1, nil); err == nil || out != nil {
+		t.Fatal("overwrote a template-owned reserved graphics quality resource")
 	}
 }
 

@@ -14,12 +14,12 @@ import (
 )
 
 func TestGameReleaseCommandStrictnessAndErrorCorrelation(t *testing.T) {
-	packet := fields{"type": "projectReleaseSet", "ipc": fields{"session": "session", "seq": 1}, "baseProjectRevision": "base", "releaseRequestId": "release_request", "title": "", "versionString": "1.0.0", "build": 1, "windowPreset": 0, "windowMode": 0, "iconAction": "keep"}
+	packet := fields{"type": "projectReleaseSet", "ipc": fields{"session": "session", "seq": 1}, "baseProjectRevision": "base", "releaseRequestId": "release_request", "title": "", "versionString": "1.0.0", "build": 1, "windowPreset": 0, "windowMode": 0, "graphicsQuality": 0, "iconAction": "keep"}
 	valid := gameUITestJSON(t, packet)
 	if err := validateGameReleaseCommandPacket(valid, "projectReleaseSet"); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"unknown", "missing title", "null title", "missing build", "null build", "fractional build", "missing window preset", "null window preset", "fractional window preset", "invalid window preset", "missing window mode", "null window mode", "fractional window mode", "invalid window mode", "duplicate title", "case alias", "keep path", "null path", "import missing path", "unpaired surrogate", "reset extra", "reset null revision"} {
+	for _, name := range []string{"unknown", "missing title", "null title", "missing build", "null build", "fractional build", "missing window preset", "null window preset", "fractional window preset", "invalid window preset", "missing window mode", "null window mode", "fractional window mode", "invalid window mode", "missing graphics quality", "null graphics quality", "fractional graphics quality", "invalid graphics quality", "duplicate title", "case alias", "keep path", "null path", "import missing path", "unpaired surrogate", "reset extra", "reset null revision"} {
 		t.Run(name, func(t *testing.T) {
 			var changed fields
 			if err := json.Unmarshal(valid, &changed); err != nil {
@@ -55,6 +55,14 @@ func TestGameReleaseCommandStrictnessAndErrorCorrelation(t *testing.T) {
 				changed["windowMode"] = 1.5
 			case "invalid window mode":
 				changed["windowMode"] = 2
+			case "missing graphics quality":
+				delete(changed, "graphicsQuality")
+			case "null graphics quality":
+				changed["graphicsQuality"] = nil
+			case "fractional graphics quality":
+				changed["graphicsQuality"] = 0.5
+			case "invalid graphics quality":
+				changed["graphicsQuality"] = 2
 			case "case alias":
 				changed["Title"] = "alias"
 			case "keep path":
@@ -240,7 +248,7 @@ func TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale(t *testing.T) {
 		}
 		return result
 	}
-	state = apply("projectReleaseSet", "pipe_set", fields{"title": "배포용 이름", "versionString": "3.2.1", "build": 9, "windowPreset": 0, "windowMode": 0, "iconAction": "import", "iconPath": iconPath})
+	state = apply("projectReleaseSet", "pipe_set", fields{"title": "배포용 이름", "versionString": "3.2.1", "build": 9, "windowPreset": 0, "windowMode": 0, "graphicsQuality": 0, "iconAction": "import", "iconPath": iconPath})
 	if revision == firstRevision || bytes.Contains(state["gameRelease"], []byte(`"png"`)) || bytes.Contains(state["gameRelease"], []byte(iconPath)) {
 		t.Fatal("bad release state")
 	}

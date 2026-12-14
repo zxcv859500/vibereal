@@ -39,7 +39,8 @@ func TestSettingsStrictDecodeAndPreserveReceiver(t *testing.T) {
 		strings.Replace(valid, `"version":1`, `"version":1,"version":1`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"version title":1`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"unknown":true`, 1),
-		strings.Replace(valid, `"version":1`, `"version":3`, 1),
+		strings.Replace(valid, `"version":1`, `"version":4`, 1),
+		strings.Replace(valid, `"version":1`, `"version":1,"graphicsQuality":1`, 1),
 		strings.Replace(valid, `"build":7`, `"build":7,"windowMode":1`, 1),
 		strings.Replace(valid, `"build":7`, `"build":null`, 1),
 		strings.Replace(valid, `"build":7`, `"build":7.0`, 1),
@@ -81,6 +82,10 @@ func TestSettingsStrictDecodeAndPreserveReceiver(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"version":2,"title":"","versionString":"1.0.0","build":1,"windowMode":1}`), &mode); err != nil || mode.WindowMode != 1 {
 		t.Fatal("creator default window mode did not round trip", mode, err)
 	}
+	var quality Settings
+	if err := json.Unmarshal([]byte(`{"version":3,"title":"","versionString":"1.0.0","build":1,"graphicsQuality":1}`), &quality); err != nil || quality.GraphicsQuality != 1 {
+		t.Fatal("creator default graphics quality did not round trip", quality, err)
+	}
 }
 
 func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
@@ -118,8 +123,19 @@ func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
 	if IsDefault(&Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, WindowMode: 1}) {
 		t.Fatal("a configured full-screen default must be retained")
 	}
+	if IsDefault(&Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, GraphicsQuality: 1}) {
+		t.Fatal("a configured graphics quality must be retained")
+	}
 	if err := Validate(&Settings{Version: LegacyMetadataVersion, VersionString: DefaultVersion, Build: 1, WindowMode: 1}); err == nil {
 		t.Fatal("a nondefault window mode was encoded with legacy metadata version 1")
+	}
+	for _, quality := range []int{-1, 2} {
+		if err := Validate(&Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, GraphicsQuality: quality}); err == nil {
+			t.Fatal("invalid creator graphics quality accepted", quality)
+		}
+	}
+	if err := Validate(&Settings{Version: WindowModeMetadataVersion, VersionString: DefaultVersion, Build: 1, GraphicsQuality: 1}); err == nil {
+		t.Fatal("graphics quality was encoded with pre-quality metadata version 2")
 	}
 	profile := &Settings{Version: 1, Title: strings.Repeat("🚀", 80), VersionString: "0.1.2", Build: 9999, Icon: &Icon{PNG: testIcon(t, 256, 256)}}
 	if err := Validate(profile); err != nil {

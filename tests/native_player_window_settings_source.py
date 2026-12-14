@@ -32,6 +32,9 @@ def main() -> None:
     mac = (ROOT / "native/desktop/macos/GamePlayer.m").read_text()
     windows = (ROOT / "native/desktop/windows/player.cpp").read_text()
     shared = (ROOT / "native/desktop/shared/player_window_settings.hpp").read_text()
+    graphics_quality = (ROOT / "native/desktop/shared/player_graphics_quality.hpp").read_text()
+    mac_viewport = (ROOT / "native/desktop/macos/Viewport.mm").read_text()
+    windows_viewport = (ROOT / "native/desktop/windows/viewport.cpp").read_text()
     manual = (ROOT / "web/manual.html").read_text()
     guide = (ROOT / "docs/PLAYER-WINDOW-SETTINGS.ko.md").read_text()
     mac_release_editor = (ROOT / "native/desktop/macos/ProjectReleaseEditor.m").read_text()
@@ -40,6 +43,7 @@ def main() -> None:
     release_model = (ROOT / "native/desktop/shared/project_release_model.hpp").read_text()
     release_host = (ROOT / "internal/studio/desktop_game_release.go").read_text()
     release_export = (ROOT / "internal/studio/export_native.go").read_text()
+    release_settings = (ROOT / "internal/gamerelease/settings.go").read_text()
 
     for snippet, label in (
         ('@"vibereal.window.v1."', "macOS per-game preference namespace"),
@@ -132,6 +136,57 @@ def main() -> None:
         for snippet, label in checks:
             require(source, snippet, label)
 
+    draw = function_body(windows_viewport, "bool Viewport::draw(")
+    resolve = draw.find("s->ctx->ResolveSubresource(s->backbuffer.Get(),0,s->sceneColor.Get(),0,DXGI_FORMAT_R8G8B8A8_UNORM);")
+    backbuffer = draw.find("s->ctx->OMSetRenderTargets(1,s->backbufferTarget.GetAddressOf(),nullptr);", resolve)
+    ui_draw = draw.find("s->ui->draw()", backbuffer)
+    if resolve < 0 or backbuffer < 0 or ui_draw < 0:
+        raise AssertionError("Windows D3D11 MSAA resolve must rebind the backbuffer before runtime UI drawing")
+
+    for snippet, label in (
+        ('@"ViberealDefaultGraphicsQuality"', "macOS reads the packaged creator quality"),
+        ('[_viewport setRequestedGraphicsQuality:_creatorGraphicsQuality];', "macOS configures quality before opening the game backend"),
+    ):
+        require(mac, snippet, label)
+    for snippet, label in (
+        ("supportsTextureSampleCount:4", "Metal checks 4x sample support"),
+        ("d.rasterSampleCount = _metal.sampleCount", "Metal pipeline matches the chosen sample count"),
+        ("NSOpenGLPFASamples", "macOS OpenGL requests a supported multisample format"),
+        ("vrPlayerGraphicsQualityRequestedSamples", "macOS applies the requested creator quality"),
+    ):
+        require(mac_viewport, snippet, label)
+    for snippet, label in (
+        ("FindResourceW(app,MAKEINTRESOURCEW(14),RT_RCDATA)", "Windows reads packaged creator graphics quality"),
+        ("std::make_unique<Viewport>(view,creatorGraphicsQuality)", "Windows passes quality into the game renderer"),
+    ):
+        require(windows, snippet, label)
+    for snippet, label in (
+        ("CheckMultisampleQualityLevels", "Direct3D checks device multisample support"),
+        ("ResolveSubresource", "Direct3D resolves the scene before presentation"),
+        ("sampleCount>1", "Direct3D resolves only an MSAA target"),
+        ("legacy Windows pixel-format fallback is single-sampled", "Windows OpenGL compatibility fallback remains 1x"),
+    ):
+        require(windows_viewport, snippet, label)
+    for snippet, label in (
+        ("MetadataVersion           = 3", "quality uses release metadata version 3"),
+        ("GraphicsQuality int", "release metadata carries the creator quality"),
+        ("VRPlayerGraphicsQualityStandard = 0", "standard remains the default quality"),
+        ("VRPlayerGraphicsQualitySmooth = 1", "smooth is the only higher preset"),
+        ("vrPlayerGraphicsQualityChooseSamples", "unsupported samples have a deterministic fallback"),
+    ):
+        require(release_settings + graphics_quality, snippet, label)
+    for source, checks in (
+        (mac_release_editor, (("기본 그래픽 품질", "macOS quality label"), ("updateGraphicsQuality:", "macOS sends quality changes"))),
+        (mac_release_draft, (("graphicsQuality", "macOS stores quality draft"), ("vrPlayerGraphicsQualityValid", "macOS rejects invalid quality"))),
+        (win_release_dialog, (("기본 그래픽 품질", "Windows quality label"), ("GraphicsQuality", "Windows reads the quality selection"))),
+        (release_model, (("graphicsQuality", "shared model persists quality"),)),
+        (release_host, (("\"graphicsQuality\": effective.GraphicsQuality", "host returns saved quality"), ("ReleaseGraphicsQuality", "host validates and persists quality"))),
+        (release_export, (("ViberealDefaultGraphicsQuality", "Mac export embeds quality"), ("plan.release.GraphicsQuality", "Windows export receives quality"))),
+    ):
+        for snippet, label in checks:
+            require(source, snippet, label)
+    require(manual, "기본 그래픽 품질은", "manual describes the creator graphics default")
+
     require(manual, 'href="../docs/PLAYER-WINDOW-SETTINGS.ko.md"', "manual link to the player window-size guide")
     for snippet, label in (
         ("플레이어가 처음 열릴 때 사용하던 크기", "guide describes the platform default"),
@@ -143,7 +198,7 @@ def main() -> None:
     ):
         require(guide, snippet, label)
 
-    print("PASS: macOS and Windows player window-setting wiring")
+    print("PASS: macOS and Windows player window and graphics-quality wiring")
 
 
 if __name__ == "__main__":

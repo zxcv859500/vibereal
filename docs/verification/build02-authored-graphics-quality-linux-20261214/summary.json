@@ -1,0 +1,133 @@
+{
+  "recorded_at": "2026-12-14T09:50:06Z",
+  "branch": "build02-authored-graphics-quality-20261214",
+  "source_base_sha": "1cba9cf798c67819d37586692fecdec81587a12f",
+  "scope": "BUILD-02 producer-authored default graphics quality for native game players",
+  "pull_request": {
+    "number": 285,
+    "created_at": "2026-12-14T09:40:54Z",
+    "creation_head_sha": "b2de605b7a922f0a3ba5a168ca1ab98015c79097",
+    "url": "https://github.com/zxcv859500/vibereal/pull/285"
+  },
+  "platform": {
+    "os": "Linux",
+    "go": "go1.26.11 linux/amd64",
+    "python": "3.12.14",
+    "node": "v24.22.3",
+    "xcode": false,
+    "mingw": false,
+    "clangxx": false
+  },
+  "passed": [
+    {
+      "command": "python3 -B tests/native_player_window_settings.py",
+      "result": "pass",
+      "coverage": "shared C/C++ player defaults, graphics-quality normalization, 1x/4x requests, and 4x-to-2x-to-1x capability fallback"
+    },
+    {
+      "command": "python3 -B tests/native_project_release_model.py",
+      "result": "pass",
+      "coverage": "95 shared native release-draft checks"
+    },
+    {
+      "command": "python3 -B tests/native_player_window_settings_source.py",
+      "result": "pass",
+      "coverage": "macOS and Windows player, producer settings, export metadata/resource, and HTML exclusion source contracts"
+    },
+    {
+      "command": "python3 -B tests/windows_native_compile_fragments.py",
+      "result": "pass",
+      "coverage": "portable Windows window-settings dialog fragments and geometry"
+    },
+    {
+      "command": "go test ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1",
+      "result": "pass",
+      "coverage": "targeted settings validation, synthetic PE branding/resource checks, project save/reopen/reset protocol, and Mac plist export contract"
+    },
+    {
+      "command": "go test -race ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1",
+      "result": "pass",
+      "coverage": "same targeted Go package tests under the race detector"
+    },
+    {
+      "command": "go vet ./internal/gamerelease ./internal/gamebundle ./internal/studio",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check origin/main...HEAD",
+      "result": "pass"
+    }
+  ],
+  "not_run": [
+    {
+      "check": "actual all-target Mac and Windows native release export",
+      "reason": "the checked-in capabilities manifest is version 2/projectVersion 12 while current source requires template contract version 6; the repository documents that the runtime templates predate the current contract. A matching editor package and rebuilt templates are unavailable."
+    },
+    {
+      "check": "macOS AppKit/Metal/OpenGL build and device acceptance",
+      "reason": "this Linux environment has no Xcode or Apple SDK"
+    },
+    {
+      "check": "Windows Win32/Direct3D/OpenGL build and device acceptance",
+      "reason": "this Linux environment has no MinGW/Windows SDK or clang++ cross-toolchain"
+    },
+    {
+      "check": "real GPU multisample allocation and rendered-image comparison",
+      "reason": "no supported Mac or Windows graphics device/display is available in this environment"
+    }
+  ],
+  "interpretation": "These are quota-free Cloud Linux results, not GitHub Actions runs or status checks. Source guards and portable fragments do not establish a native OS build or device/GPU acceptance.",
+  "tested_commit": "2306a0eeebdc00594738e2de918cc679cc611151",
+  "tested_tree_sha": "f651432d088a974391f3511ac4cffbdf78cfb2b3",
+  "review_round_1": {
+    "reviewed_head": "260451232ec6cc41422e039afc4350ab066dd8e9",
+    "code_comment_id": 7694331185,
+    "evidence_comment_id": 7694341274,
+    "code_finding": "P1: D3D11 MSAA resolve left no output target bound before runtime UI draw.",
+    "evidence_finding": "P2: verification time predated implementation commit and tested source/command log were not hash-pinned.",
+    "fix_commit": "2306a0eeebdc00594738e2de918cc679cc611151",
+    "fixes": [
+      "rebind the D3D backbuffer after resolving the scene",
+      "guard resolve/rebind/UI draw source ordering",
+      "rerun targeted checks at tested_commit"
+    ]
+  },
+  "changed_file_sha256": {
+    "docs/GAME-RELEASE-CONTRACT.ko.md": "c687cb12beeb69b152e75e4db33e6055b45f4b3da8bdf73fd89029d5ee885b9e",
+    "docs/REMAINING-WORK.ko.md": "9ede38f78a0732ac2684cb4e0eb225c4c5347cb5a4ae81f1d33bdec887d2ba9b",
+    "docs/ROADMAP.ko.md": "6ba4bfb18eda5b847a3421614a04c17b41e9d96e515bc53ddd3bb6e483af4a78",
+    "docs/verification/build02-authored-graphics-quality-linux-20261214/commands.log": "3e54edc49f8979c106ced0b04f89fe71485bbc8c89c1f5d99b2d7c640ad93acc",
+    "internal/gamebundle/windows_resources.go": "fa18a3495211f6d916bdf6598b109ff088bf343a8af1ca2a4a591f362bdb4d44",
+    "internal/gamebundle/windows_resources_test.go": "fec0b71e0d2ea635c207c639ffb39c8074612e0e4f8ff15c49c71e90f4a464e4",
+    "internal/gamerelease/settings.go": "c9877c9c4e9a41d130fbc3844e203352f605aa6aa8f5800d211d99579ac98654",
+    "internal/gamerelease/settings_test.go": "5b48646a6ccacfaf6d4587245fecb9da7e598cc56764e0d64e4abbbf8ee9d038",
+    "internal/studio/desktop.go": "cc17db0c93e230e3a764e8b867ab9a5f8f44470e9b15c5320f0867208274bbd2",
+    "internal/studio/desktop_game_release.go": "1780ceab95a789f927dc1543a5e8dff540309d4e244e4416e8c097c8e2c96fcc",
+    "internal/studio/desktop_game_release_test.go": "df7dbaff69cc1126a8dec9a1517eaa44067976fe49aaea3b612022cfe603e42d",
+    "internal/studio/export_native.go": "868b698acc96bf6286fcbe8ee6631f2d7cf35e483357219811dcfb2411fe9626",
+    "internal/studio/export_native_release_test.go": "c719f7eb5842673c21316d666f741cc1d63ba51bc8fa9ad835729a6c06c64b05",
+    "internal/studio/export_release_html_test.go": "76a39b89504411b3dd75061e1c930d1794a28db142cfb0ff9e768ce786b338c7",
+    "internal/studio/game_release_pipe_test.go": "80ef433688e72b9706f6dddb35223203e0050e65f2abbcac56ed079324028e74",
+    "internal/studio/game_release_project_test.go": "251e6f11770ffeb041064886838b30588b206149504b451bf4afc1ee627eb733",
+    "native/desktop/macos/GamePlayer.m": "904d26a4eefa9db6f2cf65c413d7233732359b02506fa39515caae551d75b542",
+    "native/desktop/macos/ProjectReleaseDraft.h": "f476d8cce76c3882495e4a0ba03547bd890b3973f76c21742fe93cca24277b88",
+    "native/desktop/macos/ProjectReleaseDraft.mm": "41e719eb42487968ce62bbe427cdfa79c513205658eb45f09bf727b911df85bc",
+    "native/desktop/macos/ProjectReleaseEditor.m": "b06969060b1e2e549f26253f272b64d813ec9c1b2ab59100709f6d9ca7b388ed",
+    "native/desktop/macos/Viewport.h": "107624977602c9fa0dcd251b53b8238f83400b6dca4aafc66a887feb1004bbfa",
+    "native/desktop/macos/Viewport.mm": "76de05c97bbc3ee5039ca7f44b304cd1f4952f999fe4f9a801fef1cab95c3f02",
+    "native/desktop/shared/player_graphics_quality.hpp": "f253b7e8eb564c39b9ca0461f2724e2b5831a6c45ed8b81e19e9cdf0bbd3a03a",
+    "native/desktop/shared/project_release_model.hpp": "58fde68a322eb5a5d49b0f1b14cbe8cdb828aa4fd13535509c9ca420b22a908a",
+    "native/desktop/windows/player.cpp": "96812f859aabfe395a43aa426f61d5262a78036c413d000f385bf0b851dbb164",
+    "native/desktop/windows/project_release_dialog.cpp": "126557fd277c885c53d433f87ad56c8f9cbfb181e34083148c4afb205a4ca52b",
+    "native/desktop/windows/viewport.cpp": "273190b22469ed4320ea3d6db71194f5587c0b0e5ca9e3909947648b9d159448",
+    "native/desktop/windows/viewport.hpp": "254a55f493ce2d4dc47ae3ed07524c148b4a2b8a30da1a93d5c438d890afadc5",
+    "tests/native_player_window_settings.cpp": "5e18aa988f11c6f81acffeff0c79997088aa26212cc38dbfd448d030cf27bec2",
+    "tests/native_player_window_settings_c.c": "315f1d76ef017451dd198517a2e211936a88cede8c23f477a1334f7f48590a29",
+    "tests/native_player_window_settings_source.py": "87573bdc43984b508d6794a1f822f69abdeffc8a9d47367508002a491984b864",
+    "tests/native_project_release.cpp": "aecefa692be8a22ebda3ef51b9c5a487f5f2f1def2f042cb1a08b0043afb9981",
+    "tests/native_project_release_mac.mm": "af5adfca733b02cb8cd57006101ca13e3ef1b2841b2b8433e0bf018963cab800",
+    "tests/native_release_export.py": "6df4614c64170a2369f4001d0a69b946ef67d3d4730db9f10b94a6a2fcbfe3ef",
+    "web/manual.html": "4019aa553cfe25fdfd9886f7fcd8274cdf8c8620837b74b39cff9dc34857ddef",
+    "web/native-help.ko.txt": "b24d7735dd2f3ed8e074c2639ce9cb33a8e89f89f0a5d99232c393a7a60e0464"
+  }
+}

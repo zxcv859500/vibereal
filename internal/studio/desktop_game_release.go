@@ -41,7 +41,8 @@ func (p GameProject) gameReleaseState() fields {
 		"configured": p.Release != nil && !gamerelease.IsDefault(p.Release),
 		"title":      title, "effectiveTitle": effective.Title,
 		"versionString": effective.VersionString, "build": effective.Build,
-		"windowPreset": effective.WindowPreset, "windowMode": effective.WindowMode, "icon": icon,
+		"windowPreset": effective.WindowPreset, "windowMode": effective.WindowMode,
+		"graphicsQuality": effective.GraphicsQuality, "icon": icon,
 		"support": fields{
 			"fileFormat": gameReleaseFileVersion, "settingsVersion": gamerelease.MetadataVersion,
 			"maxTitleRunes": gamerelease.MaxTitleRunes, "maxVersionComponent": 65535,
@@ -78,10 +79,11 @@ func validateGameReleaseCommandPacket(raw []byte, kind string) error {
 		Build               int             `json:"build"`
 		WindowPreset        int             `json:"windowPreset"`
 		WindowMode          int             `json:"windowMode"`
+		GraphicsQuality     int             `json:"graphicsQuality"`
 		IconAction          string          `json:"iconAction"`
 		IconPath            string          `json:"iconPath"`
 	}
-	if err := decodeRequired(raw, &request, "type", "ipc", "baseProjectRevision", "releaseRequestId", "title", "versionString", "build", "windowPreset", "windowMode", "iconAction"); err != nil {
+	if err := decodeRequired(raw, &request, "type", "ipc", "baseProjectRevision", "releaseRequestId", "title", "versionString", "build", "windowPreset", "windowMode", "graphicsQuality", "iconAction"); err != nil {
 		return err
 	}
 	props, err := objectFields(raw)
@@ -99,7 +101,7 @@ func validateGameReleaseCommandPacket(raw []byte, kind string) error {
 	if request.IconAction != "keep" && request.IconAction != "remove" && request.IconAction != "import" {
 		return errors.New("아이콘 작업은 keep, remove 또는 import여야 합니다.")
 	}
-	return gamerelease.Validate(&gamerelease.Settings{Version: gamerelease.MetadataVersion, Title: request.Title, VersionString: request.VersionString, Build: request.Build, WindowPreset: request.WindowPreset, WindowMode: request.WindowMode})
+	return gamerelease.Validate(&gamerelease.Settings{Version: gamerelease.MetadataVersion, Title: request.Title, VersionString: request.VersionString, Build: request.Build, WindowPreset: request.WindowPreset, WindowMode: request.WindowMode, GraphicsQuality: request.GraphicsQuality})
 }
 
 func (d *desktop) setGameRelease(op desktopInput) error {
@@ -124,9 +126,11 @@ func (d *desktop) setGameRelease(op desktopInput) error {
 		}
 		windowPreset := 0
 		windowMode := 0
+		graphicsQuality := 0
 		if next.Release != nil {
 			windowPreset = next.Release.WindowPreset
 			windowMode = next.Release.WindowMode
+			graphicsQuality = next.Release.GraphicsQuality
 		}
 		if op.ReleaseWindowPreset != nil {
 			windowPreset = *op.ReleaseWindowPreset
@@ -134,7 +138,10 @@ func (d *desktop) setGameRelease(op desktopInput) error {
 		if op.ReleaseWindowMode != nil {
 			windowMode = *op.ReleaseWindowMode
 		}
-		settings := &gamerelease.Settings{Version: gamerelease.MetadataVersion, Title: op.ReleaseTitle, VersionString: op.ReleaseVersionString, Build: *op.ReleaseBuild, WindowPreset: windowPreset, WindowMode: windowMode}
+		if op.ReleaseGraphicsQuality != nil {
+			graphicsQuality = *op.ReleaseGraphicsQuality
+		}
+		settings := &gamerelease.Settings{Version: gamerelease.MetadataVersion, Title: op.ReleaseTitle, VersionString: op.ReleaseVersionString, Build: *op.ReleaseBuild, WindowPreset: windowPreset, WindowMode: windowMode, GraphicsQuality: graphicsQuality}
 		if err := gamerelease.Validate(settings); err != nil {
 			return err
 		}
