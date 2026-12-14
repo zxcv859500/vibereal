@@ -119,7 +119,7 @@
     ".github/scripts/native_qa.py": "eb1b94a1aa856d967ba30ba0bcc5d2bfc180610a347e5c19228bf124b5806400",
     "docs/GAME-RELEASE-CONTRACT.ko.md": "402cd27c57c08309f59a5f4c8cd43622db1c50df95f825232bf802c81b790a72",
     "docs/PLAYER-WINDOW-SETTINGS.ko.md": "4cff44368fb187e4efa17d7bbcc5efad312643f518dd4126a869139db54f794a",
-    "docs/REMAINING-WORK.ko.md": "132dd233af3b1dba9fb1b4b9dbc98ff437a47c921d5afba468fe0943272ac40c",
+    "docs/REMAINING-WORK.ko.md": "cafaf2f82102f2a37a10cf5b4f2e0735fb172cfb04dca91e993917bec1d27b14",
     "docs/ROADMAP.ko.md": "75e74f22932bdb5b6690fa2a3fa7e84a846fa95871dd98faf1fd61f803da7396",
     "internal/gamebundle/windows_resources.go": "b838b584b4fa7f0607d6c7a9b1fe7fecda6f1ef86c9b166b34c026164ac4e824",
     "internal/gamebundle/windows_resources_test.go": "c4e8433138a6d9f03e4c8a6db6c914fad67540aeec8510a1d3522dbce70d3b80",
@@ -149,5 +149,40 @@
     "tests/native_release_export.py": "9e6daa6272e788f414caec3cc151bdc2acf22c6bf4b9cd6e80da8dcb2907db84",
     "web/manual.html": "52c8c501aa270c22712b79e731e255727aa1b1d399aaf1e3317b91df09ee47cd",
     "web/native-help.ko.txt": "9376818b65bab5e4a92c9f4bfa1614a03f70845a4a90a4b994746e48b2b9ea2e"
-  }
+  },
+  "pull_request": {
+    "number": 283,
+    "url": "https://github.com/zxcv859500/vibereal/pull/283",
+    "base_sha": "0e3b2fb3dbbb62a39f5f4f001c21cc94ec262e2f",
+    "reviewed_head": "3f7c1f426d45bab858b7b59a7f0f704a4f2b5706",
+    "snapshot_at": "2026-12-14T07:53:10Z",
+    "state": "open",
+    "mergeable": true,
+    "pull_request_workflow_runs": [],
+    "combined_status_contexts": [],
+    "formal_reviews": [],
+    "inline_review_threads": [],
+    "conversation_comment_ids": [
+      7691509323,
+      7691534985
+    ]
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewed_head": "3f7c1f426d45bab858b7b59a7f0f704a4f2b5706",
+      "code_review": {
+        "result": "no_actionable_findings",
+        "comment_id": 7691534985,
+        "reviewed_scope": "full PR diff: compatibility, release host save/undo/receipts, Mac/Windows forms, native player precedence, plist/PE resources, HTML boundary and regression tests"
+      },
+      "plan_evidence_review": {
+        "result": "actionable_p2_fixed_pending_rereview",
+        "comment_id": 7691509323,
+        "finding": "REMAINING-WORK still said PR creation/review/merge were pending after PR #283 had been opened.",
+        "disposition": "Updated the row to link PR #283 and state that independent reviews are in progress; actual current-template export and native acceptance remain open.",
+        "rereview": "pending"
+      }
+    }
+  ]
 }
