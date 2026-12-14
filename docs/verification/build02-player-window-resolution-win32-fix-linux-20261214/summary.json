@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-14T06:56:37Z",
+  "verified_at": "2026-12-14T07:02:27Z",
   "feature": "BUILD-02 Windows native package compile follow-up",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-player-window-resolution-win32-fix-20261214",
@@ -123,6 +123,12 @@
       "exit_code": 0,
       "status": "passed",
       "checked_worktree_at": "2026-12-14T06:56:37Z"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "status": "passed",
+      "checked_worktree_at": "2026-12-14T07:02:27Z"
     }
   ],
   "source_sha256": {
@@ -133,7 +139,7 @@
   },
   "logs": {
     "path": "docs/verification/build02-player-window-resolution-win32-fix-linux-20261214/commands.log",
-    "sha256": "035a3a0b0f8fe2cf84060125a633c1d8cd0a82564c151df1993d15a7b545cca0"
+    "sha256": "8bab875f3074b2334429c8b6c9eab5a470e9f9e0a14374e1234c0ee43fa13b3e"
   },
   "limitations": [
     "The portable C++ test compiles the exact player geometry statements with LONG-compatible types and the exact JSON initializer from behavior_editor.cpp, but does not replace a full x86_64/ARM64 Win32 build.",
@@ -150,10 +156,44 @@
     "workflow_runs_for_initial_head": [],
     "combined_statuses_for_initial_head": [],
     "reviews_and_inline_threads_at_initial_snapshot": 0,
-    "review_status": "independent code and evidence review requested after the documented head update"
+    "review_status": "R1 code review clean; R1 evidence snapshot finding fixed in a new exact-head snapshot; independent re-review pending.",
+    "head_snapshot_before_review_comments": {
+      "observed_at": "2026-12-14T07:01:07Z",
+      "head_sha": "60afd9cc39ed9ade070d3876797d8e19dee9676f",
+      "state": "open",
+      "mergeable": true,
+      "base_sha": "6f54f71c7e6577ce93cef7462ec65b88d341f087",
+      "workflow_runs": [],
+      "combined_statuses": [],
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "conversation_comments": 0
+    },
+    "head_snapshot_after_review_comments": {
+      "observed_at": "2026-12-14T07:02:02Z",
+      "head_sha": "60afd9cc39ed9ade070d3876797d8e19dee9676f",
+      "state": "open",
+      "mergeable": true,
+      "base_sha": "6f54f71c7e6577ce93cef7462ec65b88d341f087",
+      "workflow_runs": [],
+      "combined_statuses": [],
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "conversation_comment_ids": [
+        7690454895,
+        7690458356
+      ]
+    }
   },
   "document_sha256": {
     "docs/REMAINING-WORK.ko.md": "d11a768066a1d159ff6d8c1e1c52d323181bb2970ffe104af2a7392f86cb9590",
     "docs/ROADMAP.ko.md": "5e5da36fb3888c859e9eeafd66ea8f01e71411d6645233d05ab2da117805d792"
+  },
+  "review_round_1": {
+    "reviewed_head": "60afd9cc39ed9ade070d3876797d8e19dee9676f",
+    "code_comment_id": 7690458356,
+    "code_findings": "No actionable code findings; full Win32 cross-build and runtime remain unverified.",
+    "evidence_comment_id": 7690454895,
+    "evidence_findings": "The initial PR snapshot named head 9b6855d rather than current head 60afd9c; a timestamped exact-head snapshot was requested. This is fixed in the following evidence commit; re-review pending."
   }
 }

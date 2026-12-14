@@ -83,3 +83,10 @@ exit_code=0
 --- stdout ---
 --- stderr ---
 --- end ---
+
+$ git diff --check
+checked_worktree_at=2026-12-14T07:02:27Z
+exit_code=0
+--- stdout ---
+--- stderr ---
+--- end ---
