@@ -127,7 +127,12 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     for(NSDictionary *field in fields)[self appendFieldNamed:field[@"name"] type:VRComponentFieldKind(field[@"type"]) initial:initial[field[@"name"]] ?: NSNull.null];
 }
 - (void)selectType:(id)sender {
-    NSInteger previous=_selectedIndex,next=_typePopup.selectedItem?[_typePopup.selectedItem.representedObject integerValue]:NSNotFound;NSString *error=nil;[self syncSelected:&error];if(error){[self showError:error];[self reloadTypesSelectingIndex:previous];return;}
+    NSInteger previous=_selectedIndex,next=_typePopup.selectedItem?[_typePopup.selectedItem.representedObject integerValue]:NSNotFound;NSString *error=nil;[self syncSelected:&error];
+    if(error){
+        [self showError:error];
+        if(previous>=0&&previous<_typePopup.numberOfItems)[_typePopup selectItemAtIndex:previous];
+        return;
+    }
     [self reloadTypesSelectingIndex:next];
 }
 - (void)addType:(id)sender {

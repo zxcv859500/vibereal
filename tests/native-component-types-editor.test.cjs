@@ -23,6 +23,7 @@ test('Mac editor exposes field rows and keeps an advanced path for nested descri
   assert.match(editorSource, /item\.representedObject=@\(i\)/);
   assert.match(editorSource, /_definitions\[_selectedIndex\]=definition;/);
   assert.match(editorSource, /initialData\.length>\(256<<10\)/);
+  assert.match(editorSource, /if\(error\)\{\s*\[self showError:error\];\s*if\(previous>=0&&previous<_typePopup\.numberOfItems\)\[_typePopup selectItemAtIndex:previous\];\s*return;\s*\}/);
   assert.match(editorSource, /if\(!\[child isKindOfClass:NSDictionary\.class\]\)return @\"\";/);
 });
 
