@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   let simulation, uiRuntime=null, timer, lastTick = 0, awaitingDisplay = false;
+  let savegameBasis=null,savegameIdentity=null,savegameDeclarations=null,portalCatalog=null;
   let uiViewport={width:1,height:1,revision:1};
 
   function publishFrame(type='frame', receipt) {
@@ -30,6 +31,7 @@
     try {
       if (data.type === 'start') {
         let scene=data.scene,projectFunctions=data.projectFunctions;
+        savegameBasis=null;savegameIdentity=null;savegameDeclarations=null;portalCatalog=null;
         if(data.uiViewport)uiViewport=data.uiViewport;
         let runtimeLifecycle;
         if(data.runtimeLevel){
@@ -44,15 +46,25 @@
         const actorContext=data.actorSession&&data.levelId
           ?self.VibeSimulationLifecycle.staticContext(scene,data.actorSession,data.levelId,data.colliders,runtimeLifecycle)
           :undefined;
-        simulation = self.VibeSimulation.create(scene,data.colliders,projectFunctions,actorContext,{deferStart:!!data.gameUI});
-        if(data.gameUI){
-          const world={
-            start:()=>simulation.start(),isStarted:()=>simulation.isStarted(),
-            input:value=>simulation.input(value),advance:dt=>simulation.advance(dt),snapshot:()=>simulation.snapshot(),
-            dispatch:(actions,origin)=>simulation.dispatch(actions,origin),validateActions:actions=>simulation.validateActions(actions),
-            bindUIActions:(levelId,entries)=>simulation.bindUIActions(levelId,entries),dispose:()=>simulation.dispose()
-          };
-          uiRuntime=self.VibeGameUIRuntime.create(data.gameUI,world);
+        if(data.savegameBasis){
+          if(!actorContext||!data.checkpointPortalCatalog||!self.VibeCheckpointIdentity||!self.VibeWorldCheckpoint)throw new Error('HTML 전체 저장 체크포인트 자료가 없습니다.');
+          savegameBasis=data.savegameBasis;
+          savegameIdentity=self.VibeCheckpointIdentity.createBasis(savegameBasis.identity);
+          savegameDeclarations=self.VibeCheckpointIdentity.createBindingBasis(savegameIdentity,savegameBasis.declarations);
+          portalCatalog=data.checkpointPortalCatalog;
+        }
+        if(data.checkpoint){
+          if(!savegameIdentity||!savegameDeclarations||!data.actorSession||!Array.isArray(portalCatalog))throw new Error('HTML 체크포인트 복원 원본이 없습니다.');
+          const candidate=self.VibeWorldCheckpoint.prepare({checkpoint:data.checkpoint,source:scene,context:actorContext,basis:savegameIdentity,
+            declarations:savegameDeclarations,targetSession:data.actorSession,portalCatalog,colliders:data.colliders,projectFunctions,
+            ...(data.gameUI?{ui:{config:data.gameUI,owner:{visitEpoch:data.gameUI.visitEpoch,resourceRevision:data.gameUI.resourceRevision,viewport:uiViewport}}}:{})});
+          const restored=self.VibeWorldCheckpoint.consumeCandidate(candidate);
+          simulation=restored.world;uiRuntime=restored.runtime;
+        }else{
+          simulation = self.VibeSimulation.create(scene,data.colliders,projectFunctions,actorContext,{deferStart:!!data.gameUI});
+        }
+        if(data.gameUI&&!data.checkpoint){
+          uiRuntime=self.VibeGameUIRuntime.create(data.gameUI,simulation);
         }
         lastTick = performance.now();
         tick();
@@ -78,6 +90,16 @@
           postMessage({type:'captureProgressVisitResult',requestId:data.requestId,visit});
         }
         catch(error){postMessage({type:'captureProgressVisitResult',requestId:data.requestId,error:error.message});}
+      } else if(data.type==='captureWorldCheckpoint'){
+        try{
+          if(!savegameBasis||!savegameIdentity||!savegameDeclarations||!portalCatalog)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 자료가 없습니다.');
+          const frame=simulation.snapshot(),contentHash=self.VibeCheckpointIdentity.currentContentHash(savegameIdentity);
+          const catalogHash=self.VibeCheckpointIdentity.currentCatalogHash(savegameIdentity,frame.registry?.levelId);
+          if(!catalogHash||!frame.registry?.session)throw new Error('현재 레벨의 저장 identity가 없습니다.');
+          const checkpoint=self.VibeWorldCheckpoint.capture({world:simulation,contentHash,catalogHash,runtime:uiRuntime||undefined,identityLevels:data.identityLevels||[]});
+          const ui=uiRuntime?.snapshot(uiViewport.width,uiViewport.height,uiViewport.revision).ui;
+          postMessage({type:'captureWorldCheckpointResult',requestId:data.requestId,result:{checkpoint,sourceSession:frame.registry.session,phase:ui?.phase||'playing'}});
+        }catch(error){postMessage({type:'captureWorldCheckpointResult',requestId:data.requestId,error:error.message});}
       }
     } catch (error) { fail(error); }
   };

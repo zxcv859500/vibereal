@@ -13,6 +13,10 @@ import (
 // The caller stages this JSON on disk so the export does not keep every
 // compiled prototype catalog in memory while it builds the core project JSON.
 func writeHTMLRuntimeLevelsJSONToContext(ctx context.Context, dst io.Writer, project GameProject, prefabViews map[string]PrefabLevelView, used map[string]bool) (int, error) {
+	return writeHTMLRuntimeLevelsJSONWithCheckpointDefaults(ctx, dst, project, prefabViews, used, false)
+}
+
+func writeHTMLRuntimeLevelsJSONWithCheckpointDefaults(ctx context.Context, dst io.Writer, project GameProject, prefabViews map[string]PrefabLevelView, used map[string]bool, checkpointDefaults bool) (int, error) {
 	if err := ctx.Err(); err != nil {
 		return 0, err
 	}
@@ -36,6 +40,11 @@ func writeHTMLRuntimeLevelsJSONToContext(ctx context.Context, dst io.Writer, pro
 		view, ok := prefabViews[levelID]
 		if !ok {
 			return count, fmt.Errorf("레벨 %s의 HTML actor 실행 데이터를 찾을 수 없습니다.", levelID)
+		}
+		if checkpointDefaults && project.UI == nil && view.Scene.Logic == nil && project.Version >= 12 {
+			// Keep the runtime catalog identical to the savegame basis compiler.
+			// This execution-only default is not included in the authored content hash.
+			view.Scene.Logic = emptyRuntimeLogic()
 		}
 		runtime, err := project.compileRuntimeLevelWithResolved(levelID, view, nil)
 		if err != nil {

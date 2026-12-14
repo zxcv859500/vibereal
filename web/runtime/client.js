@@ -79,7 +79,8 @@
     };
   }
 
-  function standalone({scene, colliders, projectFunctions=[], projectVersion=10, gameUI=null, uiViewport=null, actorSession=null, levelId=null, runtimeLevel=null}, onFrame, onError, onUIReceipt=()=>{}) {
+  function standalone({scene, colliders, projectFunctions=[], projectVersion=10, gameUI=null, uiViewport=null, actorSession=null, levelId=null, runtimeLevel=null,
+    savegameBasis=null,checkpointPortalCatalog=null,checkpoint=null}, onFrame, onError, onUIReceipt=()=>{}) {
     const source = document.getElementById('simulation-worker').textContent;
     const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
     let worker;
@@ -111,6 +112,13 @@
         if(data.error)request.reject(new Error(data.error));else request.resolve(data.visit);
         return;
       }
+      if(data.type==='captureWorldCheckpointResult'){
+        const request=progressRequests.get(data.requestId);
+        if(!request)return;
+        progressRequests.delete(data.requestId);
+        if(data.error)request.reject(new Error(data.error));else request.resolve(data.result);
+        return;
+      }
       try {
         onFrame(data.frame,data.ui||null);
         if(data.type==='uiReceipt')onUIReceipt(data.receipt);
@@ -120,6 +128,8 @@
     try { worker.postMessage({type:'start', scene, colliders, projectFunctions, projectVersion,
       ...(actorSession&&levelId?{actorSession,levelId}:{}),
       ...(runtimeLevel?{runtimeLevel}:{}),
+      ...(savegameBasis?{savegameBasis,checkpointPortalCatalog}:{}),
+      ...(checkpoint?{checkpoint}:{}),
       ...(gameUI?{gameUI,uiViewport}: {})}); }
     catch (error) { close(); throw error; }
     return {
@@ -132,6 +142,15 @@
         return new Promise((resolve,reject)=>{
           progressRequests.set(requestId,{resolve,reject});
           try{worker.postMessage({type:'captureProgressVisit',requestId});}
+          catch(error){progressRequests.delete(requestId);reject(error);}
+        });
+      },
+      captureWorldCheckpoint(identityLevels=[]){
+        if(closed)return Promise.reject(new Error('게임 세션이 종료되었습니다.'));
+        const requestId=++nextRequestId;
+        return new Promise((resolve,reject)=>{
+          progressRequests.set(requestId,{resolve,reject});
+          try{worker.postMessage({type:'captureWorldCheckpoint',requestId,identityLevels});}
           catch(error){progressRequests.delete(requestId);reject(error);}
         });
       },

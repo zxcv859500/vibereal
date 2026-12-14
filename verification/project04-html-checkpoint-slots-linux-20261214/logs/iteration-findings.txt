@@ -1,0 +1,21 @@
+Implementation iteration findings fixed before the final verification run:
+- Static save-enabled projects staged a checkpoint basis that did not match the worker's runtime actor catalog. Export now stages matching runtime levels and synthetic empty logic where required.
+- Portal entries carried an own `visit: undefined` field, which broke exact lifecycle source matching. The engine now omits absent visit/game-state values.
+- The Game UI checkpoint owner was a wrapper object rather than the worker simulation instance. The worker now supplies the same world owner to the UI checkpoint runtime.
+- Checkpoint saving could start during a world transition before the runtime was ready. Readiness now gates capture and refreshes the save control.
+- Slot delete/clear methods were implemented but not exposed by the public game object. The API now returns both methods.
+- Browser assertions were adjusted to check the resulting restore status and rebased runtime actor references.
+
+The final verification below was run after these fixes. Earlier failing iterations are not counted as passing evidence.
+
+Independent code review R1 (PR #292, head 55114d3; comment 7710952498) found two P2 issues: a save could write after a delete/clear, and one malformed IndexedDB row could hide healthy slots and bypass overwrite confirmation. The runtime now serializes save/load/delete/clear operations; the slot UI disables other mutations while one is running; each malformed row is isolated, flagged, and deletable, while a failed list read disables saves until recovery. The final Chromium Game UI run after these fixes passed.
+
+The first added browser assertion initially checked overwrite availability while the reloaded page was still in the title phase, where saving is correctly disabled. The scenario now starts a new game before checking overwrite confirmation. The next run found that the Clear All button stayed disabled after an operation; the completion path now re-enables it, and the final run passed.
+
+Independent code review R2 (PR #292, head abbb233; comment 7712283234) found a P2 cross-tab race: page-local mutation locking cannot stop a stale tab from overwriting a newer slot or writing after another tab deletes/clears it. IndexedDB schema v2 now stores a per-game revision and updates it atomically with each mutation. Save, load, delete, and clear compare the list snapshot revision inside the transaction; stale actions fail with a refresh message. A metadata-corrupt recovery clear remains available when the list cannot be read. Two-page Chromium coverage verifies stale overwrite rejection, no resurrection after another tab deletes a slot, and stale Clear All rejection followed by a successful refreshed retry.
+
+Independent evidence review R2 (PR #292, head abbb233; comment 7712292064) found a stale PROJECT-04 row claiming the HTML feature had no PR/review and an incomplete evidence review ledger. The current update names PR #292 and records the prior evidence comment. Final exact-head snapshot, review ledger, commands/logs, and SHA-256 map are refreshed after this source update is pushed.
+
+Independent code review R3 (PR #292, head f2e23ce; comment 7712548119) found an ABA race in corrupt-metadata recovery: resetting revision to 0 could let a tab with an old revision-1 snapshot save after Clear All. Database schema v3 adds a random per-game epoch to each revision token and replaces the ephemeral v2 revision store during schema upgrade while preserving the slots store. The v1 migration test seeds a pre-existing slot and verifies it survives; the two-tab regression corrupts metadata, recovers with Clear All, then confirms a stale tab cannot recreate the deleted slot. `listSlots` also now stops row collection if revision metadata validation failed, preventing an uncaught error while reporting corruption.
+
+Independent evidence review R3 (PR #292, head f2e23ce; comment 7712550306) found that the summary had only its historical initial-head snapshot. Add a separately timestamped current-head PR/run/status/comment/review/thread observation, keeping the initial run #379 entry historical. The exact snapshot and updated hashes are included in the next evidence commit.

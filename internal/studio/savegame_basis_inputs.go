@@ -264,6 +264,13 @@ func compileSavegameWorldBasisInputs(raw json.RawMessage, levelIDs []string) (*s
 		if !exists {
 			return nil, fmt.Errorf("레벨 %s의 원본 기준 자료를 준비하지 못했습니다: 선택 레벨이 없습니다.", levelID)
 		}
+		// A level with no authored behavior still needs the empty, checkpointable
+		// runtime envelope so its lifecycle and physics state can be restored.
+		// This is an execution-only default; the hashed authored document stays
+		// untouched and the HTML player installs the same empty logic at runtime.
+		if project.UI == nil && view.Scene.Logic == nil && project.Version >= 12 {
+			view.Scene.Logic = emptyRuntimeLogic()
+		}
 		prepared, err := compileSavegameRuntimeFromResolved(project, contentHash, levelID, view)
 		if err != nil {
 			return nil, fmt.Errorf("레벨 %s의 원본 기준 자료를 준비하지 못했습니다: %w", levelID, err)
