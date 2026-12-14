@@ -5,9 +5,9 @@
   "repository": "zxcv859500/vibereal",
   "branch": "run02-stream-runtime-levels-20261214",
   "baseCommit": "d51bb987f04b7ba0a5f06bbaf8bed65a152a5c06",
-  "stage": "Feature implementation and quota-free Cloud Linux verification complete before PR creation; independent reviews and merge remain.",
+  "stage": "PR #276 is open. Independent code review R1 at 9c9f9412506cd26de262cd0e7ec9f6ea83d72399 found no actionable issues; evidence R1 P3 clarifications were fixed and await re-review.",
   "scope": {
-    "userFlow": "When exporting a Browser Studio project with dynamic actor actions, compile each authored level into its runtime behavior/prototype catalog and stage the final runtimeLevels JSON on disk, then stream it into the generated HTML.",
+    "userFlow": "The shared Browser Studio and native desktop HTML export path compiles each authored level into its runtime behavior/prototype catalog and stages the final runtimeLevels JSON on disk, then streams it into the generated HTML.",
     "behavior": "Preserves sorted level IDs, omitted levels with no behavior, runtime-reached prefab asset inclusion, and the JSON representation of the prior in-memory catalog. It retains at most one compiled level catalog and its encoded JSON at a time instead of holding all levels together.",
     "temporaryFiles": {
       "runtimeCatalog": "Created with os.CreateTemp, capped at maxHTMLExportBytes (256 MiB), sought back to the start for final HTML writing, and closed/removed on success, cancellation, compilation/staging error, or final HTML output-limit error.",
@@ -19,7 +19,8 @@
       "objectsPerLevel": 256,
       "dynamicSpawnRulePerLevel": true,
       "projectJSONBytes": 10441866
-    }
+    },
+    "sharedPath": "Browser Studio HTTP export and native desktop export call exportGameToContext/gameProjectHTMLToContext. Full RSS measurement exercised only the Browser Studio HTTP /api/export route; native desktop acceptance remains open."
   },
   "measurement": {
     "dynamicConcurrentFullHTTPExportRSS": {
@@ -77,9 +78,8 @@
       "log": "logs/go-vet-final.log"
     },
     "format": {
-      "command": "gofmt -d <all changed Go files>",
-      "result": "PASS",
-      "log": null
+      "command": "gofmt -d internal/studio/export.go internal/studio/export_dynamic_actors_test.go internal/studio/export_json_stream.go internal/studio/export_json_stream_test.go internal/studio/export_memory_linux_test.go internal/studio/export_runtime_levels.go internal/studio/export_runtime_levels_test.go",
+      "result": "PASS (no output)"
     },
     "diffCheck": {
       "command": "git diff --check",
@@ -124,5 +124,19 @@
       "package/signing",
       "provider credentials or service acceptance"
     ]
-  }
+  },
+  "updatedAt": "2026-12-14T02:01:15Z",
+  "reviewCorrections": [
+    {
+      "recordedAt": "2026-12-14T02:01:15Z",
+      "round": "independent plan/evidence R1 on PR #276 at head 9c9f9412506cd26de262cd0e7ec9f6ea83d72399",
+      "findings": [
+        "Clarified that the implementation is shared with native desktop export while RSS samples cover only the Browser Studio HTTP /api/export route.",
+        "Replaced the gofmt placeholder with the exact command and all changed Go source paths."
+      ],
+      "reReviewPending": true,
+      "codeReviewComment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685089103",
+      "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685087720"
+    }
+  ]
 }
