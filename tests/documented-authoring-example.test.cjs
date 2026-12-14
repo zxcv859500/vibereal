@@ -26,6 +26,8 @@ test('documented component, behavior and AI examples exactly match the runnable 
   for (const path of ['../examples/Authoring-Contracts.vibereal.json', 'PROPERTY-QUERY-CONTRACT.ko.md', 'COMPONENT-TYPES-DESIGN.ko.md']) {
     assert.ok(fs.existsSync(require('node:path').resolve('docs', path)), `${path} resolves from guide`);
   }
+  assert.match(guide, /COMPONENT-TYPES-DESIGN\.ko\.md#사용자-정의-데이터-컴포넌트-계약/);
+  assert.match(fs.readFileSync('docs/COMPONENT-TYPES-DESIGN.ko.md', 'utf8'), /^# 사용자 정의 데이터 컴포넌트 계약$/m);
   const manual = fs.readFileSync('web/manual.html', 'utf8');
   assert.match(manual, /href="\.\.\/docs\/AUTHORING-EXAMPLES\.ko\.md"/);
   for (const path of ['docs/BEHAVIOR-CONTRACT.ko.md', 'docs/PROPERTY-QUERY-CONTRACT.ko.md', 'docs/COMPONENT-TYPES-DESIGN.ko.md', 'docs/PROJECT-FUNCTION-CONTRACT.ko.md']) {

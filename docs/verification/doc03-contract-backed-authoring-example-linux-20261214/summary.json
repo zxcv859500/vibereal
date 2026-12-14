@@ -1,7 +1,7 @@
 {
   "feature": "DOC-03 contract-backed authoring example",
-  "captured_at": "2026-12-14T04:16:01Z",
-  "state": "Implemented in cb2b7ed34ade27b5eab5d4093362dfd4bba3ae02 and quota-free verified locally; feature PR not yet opened; independent code and evidence reviews pending.",
+  "captured_at": "2026-12-14T04:24:03Z",
+  "state": "PR #279 is open at af0a178e0a9ea0a8678d4358dc92ee15c83b535c. Code R1 found no actionable issue; evidence R1 requested a current PR/status snapshot and correction of a component-contract link fragment. Both evidence findings are addressed in the working tree and need revalidation/re-review.",
   "repository": "zxcv859500/vibereal",
   "branch": "doc03-contract-backed-authoring-example-20261214",
   "base_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
@@ -20,19 +20,19 @@
       "result": "passed",
       "checks": 41,
       "log": "browser-tests.log",
-      "log_sha256": "44d901c4f28c3725ccecd5e3cf92984a321a7a1d05e8d26cfcb9b337635cfaa2"
+      "log_sha256": "70cce0e84c64ca5249254e39ebb6d4ef4208cb073e72d075d980024513f5ab67"
     },
     {
       "command": "go test ./internal/studio -run 'TestDocumentedAuthoringExampleAppliesOfflineAIValuePatchAndRoundTrips|TestUserComponentTypes|TestProjectLevel|TestProjectCanonical|TestBehavior' -count=1",
       "result": "passed",
       "log": "studio-tests.log",
-      "log_sha256": "a241af09a8317b1edee9f7a47d139de9bb87bee254ede7d91255f63fa40b70df"
+      "log_sha256": "9dd838f959438f72c0d36b1d2defed9db10d6e197054949885c1307a5da435c5"
     },
     {
       "command": "go test -race ./internal/studio -run '^TestDocumentedAuthoringExampleAppliesOfflineAIValuePatchAndRoundTrips$' -count=1",
       "result": "passed",
       "log": "studio-race.log",
-      "log_sha256": "dba5adda869909895728db0e462f5492058612fe4b8e7df2a4b53dcc7fe90895"
+      "log_sha256": "5c612ad8e5214cc1932fce35f1a265c177af4343f57511ac657c47eeb81e51ac"
     },
     {
       "command": "go vet ./internal/studio",
@@ -48,17 +48,17 @@
     }
   ],
   "source_sha256": {
-    "docs/AUTHORING-EXAMPLES.ko.md": "19d436fcb199a41d2b509fd476b0efc6f3b4c7c6374db5d34c7e98abdf3a0c53",
+    "docs/AUTHORING-EXAMPLES.ko.md": "80f45379ce56747b267d329921ab11961936be721d6df183aaef3f01a8ebc885",
     "examples/Authoring-Contracts.vibereal.json": "ce56fe2e2149bd26ed5699a3006773b8189d5bfcb82003eb21d6a1e2cc81d429",
-    "tests/documented-authoring-example.test.cjs": "8d098a64202a263ce0ff9e66442bc4c134f17c428e3e0f70fd0ea39a676b1e2c",
+    "tests/documented-authoring-example.test.cjs": "88c98415094c1b7c9eb9a40d73e821efc7c52d2351e46eb440d4312b21ab7685",
     "internal/studio/documented_authoring_example_test.go": "811fc681aa681e31c3e17f77e4b5bbbed4aed5615ee05bad3dbcfc9c2067e23d",
     "docs/BEHAVIOR-CONTRACT.ko.md": "13bf93b681627fd850f64900633a179b546afcc6520a39ed0a911b0599f8284c",
     "docs/PROPERTY-QUERY-CONTRACT.ko.md": "d549b960ac5d8fe9eec8b110ef98a7f5685311b40f01a0444cb5987cd8744df6",
     "docs/COMPONENT-TYPES-DESIGN.ko.md": "178245582b370d429d47956827f1664bd31febe75ce88ff4d6ea0caa3c06ba0c",
     "docs/PROJECT-FUNCTION-CONTRACT.ko.md": "5aeb7a4d8beab90495a7d019c45c292e05648c14017e2039f8946f76648552e5",
     "web/manual.html": "40a5f228dc475881ba490cfdc9cde9070b626cc5f2c061fda49dbbb7b00a0949",
-    "docs/ROADMAP.ko.md": "57c4133c6745407a9392f2a514c271b35ca64445a66b73fbf45177dd7a66d2b2",
-    "docs/REMAINING-WORK.ko.md": "439404509f509057bd01cd6a3048b868fdad18e5dc8ba09fef904f3efff8cb3c",
+    "docs/ROADMAP.ko.md": "03368c7d37c9a0d227fd0eb711fef9720980b00b0ef5642c831516e0578a417a",
+    "docs/REMAINING-WORK.ko.md": "0721e93aaf9dd365e659bb2ae2c8f4feeebb8b07e47625ce190c5e854ce5b11c",
     "docs/verification/doc02-component-authoring-help-linux-20261214/summary.json": "bdc5e2aa1235b21e14cdc7009b5fd7746d1c9f24dba1dc894c7290c8c100702c",
     "docs/verification/doc02-component-authoring-help-linux-20261214/merge-closeout.json": "6e30876f455f27237a08f2850c1548ae608e17fe39bb0699c25a991a0dc1e751"
   },
@@ -77,8 +77,8 @@
     "provider_credentials_or_network_used": false
   },
   "review": {
-    "code": "Independent code review pending.",
-    "plan_evidence": "Independent plan/evidence review pending."
+    "code": "R1 found no actionable code issue on head af0a178e0a9ea0a8678d4358dc92ee15c83b535c (https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687497225).",
+    "plan_evidence": "R1 found two documentation/evidence issues: PR state was still null/upcoming in summary and roadmap, and the guide link fragment omitted the target heading suffix. Fixes are in the working tree; revalidation and R2 review pending (https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687523075)."
   },
   "platform_limits": [
     "macOS AppKit build and GUI acceptance remain open without a macOS SDK/xcrun environment.",
@@ -94,6 +94,52 @@
     "r5_evidence_review": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687077490",
     "closeout": "../doc02-component-authoring-help-linux-20261214/merge-closeout.json"
   },
-  "pull_request": null,
-  "historical_hash_note": "The DOC-02 summary source_sha256 values refer to the exact reviewed PR #278 snapshot. This DOC-03 feature updates some of the same documentation files; the immutable PR #278 merge commit is recorded in its closeout file."
+  "pull_request": {
+    "number": 279,
+    "url": "https://github.com/zxcv859500/vibereal/pull/279",
+    "state": "open",
+    "base": "main",
+    "base_sha": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
+    "head": "doc03-contract-backed-authoring-example-20261214",
+    "head_sha": "af0a178e0a9ea0a8678d4358dc92ee15c83b535c",
+    "mergeable": true,
+    "observed_at": "2026-12-14T04:24:03Z"
+  },
+  "historical_hash_note": "The DOC-02 summary source_sha256 values refer to the exact reviewed PR #278 snapshot. This DOC-03 feature updates some of the same documentation files; the immutable PR #278 merge commit is recorded in its closeout file.",
+  "pull_request_observations": [
+    {
+      "observed_at": "2026-12-14T04:24:03Z",
+      "state": "open",
+      "head": "af0a178e0a9ea0a8678d4358dc92ee15c83b535c",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 2,
+      "mergeable": true,
+      "note": "Exact-head query after the two separate R1 review comments; fixes to the evidence state/link are pending. No Actions manually started."
+    }
+  ],
+  "review_rounds": [
+    {
+      "round": "R1 code",
+      "reviewed_head": "af0a178e0a9ea0a8678d4358dc92ee15c83b535c",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687497225",
+      "code_findings": [],
+      "fix_commit": null,
+      "revalidation": "Node 41/41, targeted Studio Go, race, vet and staged diff checks passed. No code fixes requested."
+    },
+    {
+      "round": "R1 evidence",
+      "reviewed_head": "af0a178e0a9ea0a8678d4358dc92ee15c83b535c",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687523075",
+      "evidence_findings": [
+        "summary.json and roadmap/remaining-work said PR/review was upcoming and left pull_request null despite PR #279 being open; refresh exact-head metadata/status/review snapshot.",
+        "Guide link fragment omitted -계약 from the target heading; fix the fragment and test the heading/link."
+      ],
+      "fix_commit": "pending",
+      "revalidation": "Guide heading/link regression assertion added; browser Node 41/41, targeted Studio Go, race, vet, and diff checks passed. Current fix commit and fresh exact-head observation will be recorded after push; R2 evidence re-review pending."
+    }
+  ],
+  "latest_state_captured_at": "2026-12-14T04:24:03Z"
 }

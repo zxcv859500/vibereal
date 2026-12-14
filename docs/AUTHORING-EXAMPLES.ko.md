@@ -8,7 +8,7 @@
 
 ## 사용자 데이터 타입
 
-프로젝트 형식 17은 `componentTypes`에 record 계약을 선언하고 일반 엔티티의 `components.custom`에 그 타입의 전체 값을 저장합니다. 타입과 정확한 예제는 [`사용자 정의 데이터 컴포넌트 계약`](COMPONENT-TYPES-DESIGN.ko.md#사용자-정의-데이터-컴포넌트)에 있습니다.
+프로젝트 형식 17은 `componentTypes`에 record 계약을 선언하고 일반 엔티티의 `components.custom`에 그 타입의 전체 값을 저장합니다. 타입과 정확한 예제는 [`사용자 정의 데이터 컴포넌트 계약`](COMPONENT-TYPES-DESIGN.ko.md#사용자-정의-데이터-컴포넌트-계약)에 있습니다.
 
 <!-- snippet: component-type:start -->
 ```json
