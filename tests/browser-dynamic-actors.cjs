@@ -78,7 +78,7 @@ async function main(){
     await page.locator('#save-slots').click();
     await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'전체 체크포인트 저장'}).click();
     await page.waitForFunction(async()=>await new Promise(resolve=>{
-      const open=indexedDB.open('vibereal-html-savegame-v1',2);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(request.result?.checkpoint?.startsWith('VIBE-WORLD-CHECKPOINT/1\n')&&request.result?.checkpoint?.length>0);};
+      const open=indexedDB.open('vibereal-html-savegame-v1',3);open.onsuccess=()=>{const request=open.result.transaction('slots').objectStore('slots').get(['123e4567-e89b-42d3-a456-426614174000',1]);request.onsuccess=()=>resolve(request.result?.checkpoint?.startsWith('VIBE-WORLD-CHECKPOINT/1\n')&&request.result?.checkpoint?.length>0);};
     }),{timeout:15000});
 
     await page.reload();
