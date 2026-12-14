@@ -33,6 +33,33 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
            [value isEqualToString:@"https://api.openai.com:443/v1"];
 }
 @implementation Studio
+- (BOOL)queueAssociatedProject:(NSString *)path {
+    if (![path.pathExtension.lowercaseString isEqualToString:@"vibereal"] || path.length == 0)
+        return NO;
+    NSString *standardized = path.stringByStandardizingPath;
+    if (_editorHostReady) {
+        [_host send:@{@"type" : @"open", @"path" : standardized}];
+        return YES;
+    }
+    if (!_pendingAssociatedProjects)
+        _pendingAssociatedProjects = [NSMutableArray array];
+    if (_pendingAssociatedProjects.count >= 8)
+        return NO;
+    [_pendingAssociatedProjects addObject:standardized];
+    return YES;
+}
+- (void)application:(NSApplication *)application openFiles:(NSArray<NSString *> *)filenames {
+    (void)application;
+    if (filenames.count != 1 || ![self queueAssociatedProject:filenames.firstObject]) {
+        [NSApp replyToOpenOrPrint:NSApplicationDelegateReplyFailure];
+        return;
+    }
+    [NSApp replyToOpenOrPrint:NSApplicationDelegateReplySuccess];
+}
+- (BOOL)application:(NSApplication *)application openFile:(NSString *)filename {
+    (void)application;
+    return [self queueAssociatedProject:filename];
+}
 - (instancetype)initWithBackend:(NSString *)backend smoke:(BOOL)smoke {
     if ((self = [super init])) {
         _backend = backend;
@@ -165,6 +192,10 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
           if(studio && !studio->_connectionFailed && !studio->_terminating)[NSApp terminate:nil];
         }];
     [self send:@"ready"];
+    _editorHostReady = YES;
+    for (NSString *path in _pendingAssociatedProjects)
+        [_host send:@{@"type" : @"open", @"path" : path}];
+    [_pendingAssociatedProjects removeAllObjects];
     _recoveryHostReady = YES;
     if (!_viewport.backend) [_viewport recordBackendFailure:_gpuError requestedBackend:_backend];
     if (_viewport.needsBackendRecovery) [_graphicsRecovery didFail:_gpuError ?: @"그래픽 장치를 시작하지 못했습니다."];

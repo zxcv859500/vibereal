@@ -296,3 +296,10 @@ Cloud 작업에서는 먼저 원로그·실패 테스트 이름·실행 명령·
 ## 최초 인계 문서의 검토 범위
 
 이번 변경은 환경 인수 상태·사용자 전달 검사 결과·로컬 자료 보존 계획의 문서화다. 제품 코드와 포함 실행 파일을 변경하지 않았으며 로컬에서 새 빌드나 테스트 캐시를 만들지 않았다. 독립 검토는 전달 결과와 직접 검증 근거의 구분, 파일 보존 범위, 실패 상태·플랫폼 제약·후속 검증의 일관성을 확인한다.
+
+
+### BUILD-02 후속 구현 · macOS `.vibereal` Launch Services 연결 · 2026-12-14
+
+Windows 선택 설치 PR #288이 `451d672bfaa2d1c39795ff00d72f72496f042ea2`로 병합된 뒤, 다음 기능 단위로 macOS 편집기 `.vibereal` 파일 연결을 구현한다. app bundle은 exported UTI `studio.vibereal.project`와 `.vibereal` 확장자를 선언하며 기본 앱 선호를 강제하지 않는다. AppKit 번들의 실행 파일이 파일 열기 이벤트를 받고 내부 `ViberealHost --desktop-pipe` 프로세스를 시작한다. 앱 준비 전에 들어온 요청은 `ready` 메시지 뒤에 전달하고, 실행 중 열린 파일은 기존 `open` 프로젝트 메시지 경로를 사용한다. 한 이벤트에 파일 하나만 받는다. Go CLI의 `--open-project`는 Windows 전용으로 둔다.
+
+Cloud Linux에서 새 source contract 4개, Go Unicode 경로 packet 회귀, Windows association source guard 2개, release capabilities 16개, `go vet ./internal/studio`, Python syntax와 `git diff --check`를 통과했다. 원로그와 입력 해시는 [검증 요약](verification/build02-macos-project-association-linux-20261214/summary.json)에 보존한다. Xcode/macOS SDK가 없는 Cloud에서 Objective-C/AppKit universal build, 완성 app의 code-signature 검증, Finder Launch Services 등록·첫 실행, 실행 중 앱 이벤트 전달과 실제 UI는 확인할 수 없다. 이 플랫폼 인수는 완료 처리하지 않는다. 독립 code/evidence 리뷰와 feature PR 단계가 진행 중이다.

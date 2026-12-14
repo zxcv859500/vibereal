@@ -3,6 +3,7 @@ package studioapp
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io/fs"
 	"strings"
 	"testing"
@@ -65,5 +66,16 @@ func TestEditorOpenProjectReachesNativeStartup(t *testing.T) {
 		&stdout, &stderr, "windows", startup)
 	if code != 0 || got != project || stderr.Len() != 0 {
 		t.Fatalf("startup did not receive project: code=%d path=%q stderr=%q", code, got, stderr.String())
+	}
+}
+
+func TestMacDocumentOpenPacketCarriesProjectPath(t *testing.T) {
+	const project = "/Users/Creator/Projects/문 프로젝트.vibereal"
+	var request desktopInput
+	if err := json.Unmarshal([]byte(`{"type":"open","path":"`+project+`"}`), &request); err != nil {
+		t.Fatal(err)
+	}
+	if request.Type != "open" || request.Path != project {
+		t.Fatalf("document-open packet decoded incorrectly: %+v", request)
 	}
 }
