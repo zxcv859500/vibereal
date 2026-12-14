@@ -29,6 +29,8 @@ func TestProjectAssetUsageIncludesLevelsPrefabsAndBaseColor(t *testing.T) {
 		},
 	}
 	project.Assets[0].BaseColorImageID = "image"
+	project.Assets[0].NormalImageID = "image"
+	project.Assets[0].MetalRoughnessImageID = "image"
 
 	title, meshText, err := project.assetUsageDocument("mesh")
 	if err != nil {
@@ -42,7 +44,7 @@ func TestProjectAssetUsageIncludesLevelsPrefabsAndBaseColor(t *testing.T) {
 	}
 
 	_, imageText, err := project.assetUsageDocument("image")
-	if err != nil || !strings.Contains(imageText, "메시 기본색 연결: 1") || !strings.Contains(imageText, "메시 ‘벽돌 메시’") || !strings.Contains(imageText, "레벨 직접 배치 2개 (마당, 성 안)") || !strings.Contains(imageText, "프리팹 원본 참조 2개, 인스턴스 2개") {
+	if err != nil || !strings.Contains(imageText, "메시 기본색 연결: 1") || !strings.Contains(imageText, "메시 재질 텍스처 연결: 1") || !strings.Contains(imageText, "기본색, 법선, 금속·거칠기 텍스처") || !strings.Contains(imageText, "메시 ‘벽돌 메시’") || !strings.Contains(imageText, "레벨 직접 배치 2개 (마당, 성 안)") || !strings.Contains(imageText, "프리팹 원본 참조 2개, 인스턴스 2개") {
 		t.Fatalf("base-color dependency missing: %s", imageText)
 	}
 	_, unusedText, err := project.assetUsageDocument("unused")

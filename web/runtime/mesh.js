@@ -93,7 +93,7 @@
     const {prototypes,theme}=input, assets=input.assets===undefined?[]:input.assets;
     if(!Array.isArray(prototypes)||prototypes.length>4352)throw new Error('실행 원본은 4,352개 이하의 배열이어야 합니다.');
     if(!Array.isArray(assets))throw new Error('프로젝트 에셋 목록을 확인하세요.');
-    if(assets.some(entry=>entry?.baseColorImageId))throw new Error('실행 메시 준비에는 기본색 이미지가 아직 지원되지 않습니다.');
+    if(assets.some(entry=>entry?.baseColorImageId||entry?.normalImageId||entry?.metalRoughnessImageId))throw new Error('실행 메시 준비에는 기본색 이미지와 프로젝트 PBR 텍스처 맵이 아직 지원되지 않습니다.');
     const {palettes,makeArt,asset}=globalThis.VibeArt;
     if(typeof theme!=='string'||!Object.hasOwn(palettes,theme))throw new Error('실행 메시 테마를 확인하세요.');
     if(globalThis.VibeComponents.jsonBytes(input)>3*1024*1024)throw new Error('실행 메시 카탈로그는 JSON UTF-8 합계 3 MiB까지입니다.');

@@ -31,6 +31,8 @@ type desktopInput struct {
 	ReplacementAssetID                               string `json:"replacementAssetId"`
 	BundleFolder                                     string `json:"bundleFolder"`
 	BaseColorImageID                                 string `json:"baseColorImageId"`
+	NormalImageID                                    string `json:"normalImageId"`
+	MetalRoughnessImageID                            string `json:"metalRoughnessImageId"`
 	SourceText                                       string `json:"sourceText"`
 	GenerationID                                     string `json:"generationId"`
 	GenerationKind                                   string `json:"generationKind"`
@@ -1280,7 +1282,7 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.changeLevel(cmd)
 	case "new", "levelCreate", "obj", "assetImport", "assetReimport":
 		return d.editJob(op)
-	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "assetStorageFolderSet", "logicSet", "convertPlayer", "convertActor":
+	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "assetPBRTextureMapsSet", "assetStorageFolderSet", "logicSet", "convertPlayer", "convertActor":
 		return d.editObject(op)
 	default:
 		return errors.New("지원하지 않는 편집기 작업입니다.")

@@ -116,6 +116,8 @@
     storeProjectScene(project, sceneValue);
     if (project.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))
       project.version = Math.max(project.version || 1, 25);
+    if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
+      project.version = Math.max(project.version || 1, 26);
     return project;
   }
   function currentProjectDocument(sceneValue = scene) {
@@ -390,6 +392,8 @@
       storeProjectScene(browserProject, checked);
       if (browserProject.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))
         browserProject.version = Math.max(browserProject.version || 1, 25);
+      if (browserProject.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
+        browserProject.version = Math.max(browserProject.version || 1, 26);
     }
     scene = checked;
     selectedIds = [...new Set((Array.isArray(selectionSet) ? selectionSet : [selectionSet]).filter(id => scene.objects.some(item => item.id === id)))];
@@ -1156,7 +1160,7 @@
           && scene.assets?.find(asset => asset.id === item.assetId && (!asset.kind || asset.kind === "mesh"));
         if (materialAsset) {
           if (!browserProject) {
-            const note = el("small", "단일 장면 편집에서는 메시 재질 속성을 저장할 수 없습니다. 프로젝트를 열면 거칠기와 금속성을 편집할 수 있습니다.", "field-note");
+            const note = el("small", "단일 장면 편집에서는 PBR 재질 값을 저장할 수 없습니다. 프로젝트를 열면 스칼라와 텍스처 맵을 편집할 수 있습니다.", "field-note");
             note.classList.add("span-two");
             fields.push(note);
           } else {
@@ -1175,6 +1179,21 @@
             const note = el("small", "프로젝트의 이 메시 에셋을 사용하는 모든 레벨과 HTML 게임에 적용합니다. 기본값은 거칠기 0.96, 금속성 0입니다.", "field-note");
             note.classList.add("span-two");
             fields.push(roughness, metalness, note);
+            const imageChoices = Object.fromEntries([ ["", "사용 안 함"], ...scene.assets.filter(asset=>asset?.kind==="image").map(asset=>[asset.id,asset.name]) ]);
+            const editTextureMap = (key, value) => change(next => {
+              const asset = next.assets?.find(entry => entry.id === materialAsset.id);
+              if (!asset) throw new Error("텍스처를 편집할 메시 에셋을 찾을 수 없습니다.");
+              if (value) asset[key] = value; else delete asset[key];
+            });
+            const normalMap = field("법선 맵", "normalImageId", materialAsset.normalImageId || "", {
+              choices:imageChoices, required:false, onValue:value=>editTextureMap("normalImageId",value)
+            });
+            const metalRoughnessMap = field("금속·거칠기 맵", "metalRoughnessImageId", materialAsset.metalRoughnessImageId || "", {
+              choices:imageChoices, required:false, onValue:value=>editTextureMap("metalRoughnessImageId",value)
+            });
+            const mapNote = el("small", "PNG를 연결합니다. 금속·거칠기 맵은 glTF 규약대로 G 채널을 거칠기, B 채널을 금속성에 사용하며 두 맵은 선형 데이터로 읽습니다.", "field-note");
+            mapNote.classList.add("span-two");
+            fields.push(normalMap, metalRoughnessMap, mapNote);
           }
         }
         if (item.color) actions.append(actionButton("기본색","undo",() => change((next) => { delete next.objects.find((object) => object.id === item.id).color; })));

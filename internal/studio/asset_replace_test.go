@@ -64,6 +64,9 @@ func TestAssetReplaceAndDeleteRewritesMeshReferencesAcrossProjectAndSupportsUndo
 func TestAssetReplaceAndDeleteRewritesBaseColorDependencies(t *testing.T) {
 	project := assetDedupProjectFixture(t)
 	removedID, replacementID := "image-duplicate", "image-keep"
+	project.Assets[0].NormalImageID = removedID
+	project.Assets[0].MetalRoughnessImageID = removedID
+	project.promoteVersion()
 	project.Assets[3].PNG = base64.StdEncoding.EncodeToString(gameUITestPNG(t, 2, 1))
 	if err := project.validate(); err != nil {
 		t.Fatal("image replacement fixture invalid:", err)
@@ -76,8 +79,11 @@ func TestAssetReplaceAndDeleteRewritesBaseColorDependencies(t *testing.T) {
 		t.Fatal("old image remained in the project library")
 	}
 	for _, asset := range d.project.Assets {
-		if asset.assetKind() == "mesh" && asset.BaseColorImageID == removedID {
-			t.Fatalf("mesh %s retains the deleted PNG", asset.ID)
+		if asset.assetKind() == "mesh" && (asset.BaseColorImageID == removedID || asset.NormalImageID == removedID || asset.MetalRoughnessImageID == removedID) {
+			t.Fatalf("mesh %s retains the deleted PNG reference: %+v", asset.ID, asset)
+		}
+		if asset.ID == "mesh-keep" && (asset.NormalImageID != replacementID || asset.MetalRoughnessImageID != replacementID) {
+			t.Fatalf("texture map references were not redirected: %+v", asset)
 		}
 	}
 	if err := d.project.validate(); err != nil {

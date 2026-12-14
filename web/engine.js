@@ -81,11 +81,13 @@
     function materialForObject(object, libraryAsset) {
       if(!renderer||!libraryAsset)return null;
       const roughness=libraryAsset.roughness??0.96,metalness=libraryAsset.metalness??0;
-      const image=libraryAsset.baseColorImageId?runtimeAssetsByID.get(libraryAsset.baseColorImageId):null;
-      if(image?.kind==='image'){
-        const uvOrigin=libraryAsset.uvOrigin||(/\.(?:gltf|glb)$/i.test(libraryAsset.model?.name||'')?'top-left':'bottom-left');
-        return art.importedImageMaterial(image.id,image.png,uvOrigin,roughness,metalness);
-      }
+      const uvOrigin=libraryAsset.uvOrigin||(/\.(?:gltf|glb)$/i.test(libraryAsset.model?.name||'')?'top-left':'bottom-left');
+      const imageFor=id=>{
+        const image=id?runtimeAssetsByID.get(id):null;
+        return image?.kind==='image'?{id:image.id,png:image.png}:null;
+      };
+      const maps={baseColor:imageFor(libraryAsset.baseColorImageId),normal:imageFor(libraryAsset.normalImageId),metalRoughness:imageFor(libraryAsset.metalRoughnessImageId)};
+      if(maps.baseColor||maps.normal||maps.metalRoughness)return art.importedPBRMaterial(maps,uvOrigin,roughness,metalness);
       if(roughness!==0.96||metalness!==0)return art.importedMeshMaterial(roughness,metalness);
       return null;
     }
