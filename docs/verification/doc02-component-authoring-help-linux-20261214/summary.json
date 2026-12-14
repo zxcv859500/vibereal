@@ -1,7 +1,7 @@
 {
   "feature": "DOC-02 contextual help for custom component authoring",
-  "captured_at": "2026-12-14T03:29:50Z",
-  "state": "Implementation and quota-free Linux source verification complete; pre-PR snapshot; independent review pending.",
+  "captured_at": "2026-12-14T03:33:19Z",
+  "state": "PR #278 open at 8be7729; exact-head pull_request run/status contexts and inline threads absent at capture; independent code/evidence review pending.",
   "repository": "zxcv859500/vibereal",
   "branch": "doc02-component-authoring-help-20261214",
   "base_commit": "2cdbeea8738145b285388642f9aff233772eed5c",
@@ -56,8 +56,8 @@
     "tests/native-component-types-editor.test.cjs": "e01dd05828800e88ba19b0759ea57860b87eb1b781a02039bbc5481fa2066d3b",
     "web/manual.html": "f95a7313fd9ada2496a7cf7385bcbb815180dc4692962c3659fe7651362671b5",
     "docs/COMPONENT-TYPES-DESIGN.ko.md": "11d7b809ac72b2514032a06e505b2cb6f4645d8d86ba718337816dbfe18ab9ca",
-    "docs/ROADMAP.ko.md": "c21b2145d6f986014a909fab2bdba15b69eb6e66f3f220db8ee4c3fa44b97c27",
-    "docs/REMAINING-WORK.ko.md": "67555484e605a51c2aefc8d5e4937915abff68372aabc535af228f299c6f4b63",
+    "docs/ROADMAP.ko.md": "888164e8e1b5a335d81e6865245a782157257ad61457016f55e9c9bc981f4d0a",
+    "docs/REMAINING-WORK.ko.md": "95aebb636cb70dbb6e31ab9b27dfafd0907d6f76d9f21d6eb47b779414b1d134",
     "docs/verification/core02-component-field-authoring-linux-20261214/merge-closeout.json": "ef76e44f4abf970a90f417fe3ace839ee7c5f11514740e0f7165f863ae3d07ba"
   },
   "environment": {
@@ -68,11 +68,11 @@
     "llvm_mingw": "unavailable"
   },
   "github_actions": {
-    "pull_request": "not opened at capture time",
-    "workflow_runs": [],
+    "pull_request_runs_at_observation": [],
+    "combined_status_contexts": 0,
     "manually_started_or_rerun": false,
-    "skip_ci_commit_messages": true,
-    "local_results_are_github_status_checks": false
+    "local_results_are_github_status_checks": false,
+    "commits_use_skip_ci": true
   },
   "review": {
     "code": "pending independent review",
@@ -83,5 +83,25 @@
     "Win32 build and Windows GUI acceptance require a Windows toolchain/device; this Cloud Linux environment has no LLVM-MinGW.",
     "No native GUI interaction was claimed from the Linux source-contract test."
   ],
-  "pull_request": null
+  "pull_request": {
+    "number": 278,
+    "url": "https://github.com/zxcv859500/vibereal/pull/278",
+    "state": "open",
+    "base": "main",
+    "head": "doc02-component-authoring-help-20261214",
+    "head_sha": "8be7729d74ffee6246e57c6e9ebb42761c4cfc93",
+    "observed_at": "2026-12-14T03:33:19Z"
+  },
+  "pull_request_observations": [
+    {
+      "observed_at": "2026-12-14T03:33:19Z",
+      "state": "open",
+      "head": "8be7729d74ffee6246e57c6e9ebb42761c4cfc93",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0
+    }
+  ]
 }
