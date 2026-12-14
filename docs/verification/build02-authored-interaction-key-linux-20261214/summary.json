@@ -206,5 +206,82 @@
     "formal_reviews": 0,
     "inline_review_threads": 0,
     "actions_manually_started": false
+  },
+  "pre_merge_snapshot": {
+    "snapshot_role": "Final exact-head read-only query immediately before squash merge.",
+    "number": 286,
+    "url": "https://github.com/zxcv859500/vibereal/pull/286",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "1e61e315c7f78c956435d46e2adbf288ff5c393b",
+    "head_sha": "94bd0f1e5f494770a5cbed7c4f05b5a077d14f64",
+    "workflow_runs": [
+      {
+        "id": 49272621118,
+        "run_number": 359,
+        "name": "Cloud native QA",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 6,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "actions_manually_started": false
+  },
+  "review_rounds": [
+    {
+      "round": "R1",
+      "reviewed_head": "ea718f90b148fa737ccf5acdf877ab73b0c676e5",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696254808",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696267437",
+      "findings": [
+        "P2: macOS/Windows native player control strip showed E after producer key selection.",
+        "P2: roadmap timestamp/snapshot described PR state before PR creation and later head as current."
+      ],
+      "fixed_in": "3a03346daf646b2cd3c52bb412dcf799bef40687",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696648465"
+    },
+    {
+      "round": "R2",
+      "reviewed_head": "94bd0f1e5f494770a5cbed7c4f05b5a077d14f64",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696664886",
+      "code_exact_head_recheck": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696733568",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696807412",
+      "actionable_findings": 0,
+      "result": "No actionable code or plan/evidence findings."
+    }
+  ],
+  "merge_closeout": {
+    "merged": true,
+    "merged_at_utc": "2026-12-14T11:13:46Z",
+    "merge_method": "squash",
+    "reviewed_head": "94bd0f1e5f494770a5cbed7c4f05b5a077d14f64",
+    "merge_commit": "9d9d0737ad3a8fa6e0259afa7b3b0cd6b4cbb6b8",
+    "pr_state": "closed",
+    "remote_main_head": "9d9d0737ad3a8fa6e0259afa7b3b0cd6b4cbb6b8",
+    "pre_merge_workflow_run": {
+      "id": 49272621118,
+      "run_number": 359,
+      "status": "pending",
+      "conclusion": null
+    },
+    "pre_merge_combined_status_contexts": 0,
+    "pre_merge_formal_reviews": 0,
+    "pre_merge_inline_review_threads": 0,
+    "merge_commit_push_runs": [],
+    "merge_commit_combined_status_contexts": 0,
+    "actions_manually_started": false,
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "workspace_branch": "main",
+    "workspace_clean": true,
+    "next_feature_unit": "BUILD-02 creator default save location"
+  },
+  "closeout_document_sha256": {
+    "docs/ROADMAP.ko.md": "88eff5ce45e3d1be8b33d5ebe9b23adb858fb86906592cfb10ab4b1b009099c7",
+    "docs/REMAINING-WORK.ko.md": "f683d6200ceaeb13fa96e72469b2d3433d2215f666cff23cf599e03355a4bf98",
+    "docs/GAME-RELEASE-CONTRACT.ko.md": "e28f23851c91b89d7ee5ec452e82c87ca18d1988d8aa51f73b1b28541dba02de"
   }
 }
