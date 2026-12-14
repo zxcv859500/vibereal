@@ -150,10 +150,20 @@ func nativeReleasePlist(t *testing.T, raw []byte) map[string]any {
 
 func TestGameReleaseInfoEmbedsCreatorWindowPreset(t *testing.T) {
 	for _, preset := range []int{0, 1, 2, 3} {
-		release := gamerelease.Settings{Version: 1, Title: "Window Game", VersionString: "1.2.3", Build: 4, WindowPreset: preset}
+		release := gamerelease.Settings{Version: 2, Title: "Window Game", VersionString: "1.2.3", Build: 4, WindowPreset: preset}
 		info := nativeReleasePlist(t, gameReleaseInfo("source project", release, gamebundle.EngineIdentity{}))
 		if info["ViberealDefaultWindowPreset"] != strconv.Itoa(preset) {
 			t.Fatalf("Mac plist creator preset=%v want %d", info["ViberealDefaultWindowPreset"], preset)
+		}
+	}
+}
+
+func TestGameReleaseInfoEmbedsCreatorWindowMode(t *testing.T) {
+	for _, mode := range []int{0, 1} {
+		release := gamerelease.Settings{Version: 2, Title: "Window Game", VersionString: "1.2.3", Build: 4, WindowMode: mode}
+		info := nativeReleasePlist(t, gameReleaseInfo("source project", release, gamebundle.EngineIdentity{}))
+		if info["ViberealDefaultWindowMode"] != strconv.Itoa(mode) {
+			t.Fatalf("Mac plist creator mode=%v want %d", info["ViberealDefaultWindowMode"], mode)
 		}
 	}
 }
@@ -411,13 +421,22 @@ func nativeReleaseCheckWindows(t *testing.T, raw, template []byte, target string
 	}
 	key := nativeReleaseResourceID{16, 1, 0x409}
 	windowPresetKey := nativeReleaseResourceID{10, 12, 0x409}
+	windowModeKey := nativeReleaseResourceID{10, 13, 0x409}
 	if _, exists := oldResources[windowPresetKey]; exists {
 		t.Fatal("Windows template already owns the reserved creator window preset resource")
+	}
+	if _, exists := oldResources[windowModeKey]; exists {
+		t.Fatal("Windows template already owns the reserved creator window mode resource")
 	}
 	wantWindowPreset := make([]byte, 4)
 	binary.LittleEndian.PutUint32(wantWindowPreset, uint32(release.WindowPreset))
 	if !bytes.Equal(resources[windowPresetKey], wantWindowPreset) {
 		t.Fatal("Windows creator window preset mismatch", resources[windowPresetKey], wantWindowPreset)
+	}
+	wantWindowMode := make([]byte, 4)
+	binary.LittleEndian.PutUint32(wantWindowMode, uint32(release.WindowMode))
+	if !bytes.Equal(resources[windowModeKey], wantWindowMode) {
+		t.Fatal("Windows creator window mode mismatch", resources[windowModeKey], wantWindowMode)
 	}
 	values, fixed := nativeReleaseVersion(t, resources[key])
 	engine, _ := nativeReleaseVersion(t, oldResources[key])

@@ -15,7 +15,9 @@
 @interface GamePlayer ()
 - (void)updateGameStatus:(NSDictionary *)status;
 - (void)applyWindowPreset:(uint32_t)preset;
+- (void)applyWindowMode:(uint32_t)mode;
 - (void)persistWindowPreset;
+- (void)persistWindowMode;
 - (NSString *)windowPreferenceKeyForState:(NSDictionary *)state;
 - (void)configureWindowPreferencesForState:(NSDictionary *)state;
 - (void)showWindowSettings:(id)sender;
@@ -44,11 +46,11 @@
     NSString *_windowSettingsKey;
     NSString *_windowSettingsDialogKey;
     uint32_t _windowPreset;
-    uint32_t _creatorWindowPreset;
+    uint32_t _creatorWindowPreset,_windowMode,_creatorWindowMode;
     NSInteger _musicVolume, _effectsVolume;
     NSString *_audioVisitEpoch;
     uint64_t _lastAudioSequence;
-    BOOL _audioPaused;
+    BOOL _audioPaused,_applyingWindowMode;
     BOOL _running, _manualPaused, _inactive, _smoke, _pixels, _frame, _finishing, _connectionFailed, _terminating, _recoveryHostReady;
 }
 - (instancetype)initWithBackend:(NSString *)backend {
@@ -101,6 +103,10 @@
     if([creatorPreset isKindOfClass:NSNumber.class]&&CFGetTypeID((__bridge CFTypeRef)creatorPreset)!=CFBooleanGetTypeID()&&
        !CFNumberIsFloatType((__bridge CFNumberRef)creatorPreset)&&[creatorPreset longLongValue]>=0&&[creatorPreset longLongValue]<VRPlayerWindowPresetCount)
         _creatorWindowPreset=(uint32_t)[creatorPreset longLongValue];
+    id creatorMode=NSBundle.mainBundle.infoDictionary[@"ViberealDefaultWindowMode"];
+    if([creatorMode isKindOfClass:NSNumber.class]&&CFGetTypeID((__bridge CFTypeRef)creatorMode)!=CFBooleanGetTypeID()&&
+       !CFNumberIsFloatType((__bridge CFNumberRef)creatorMode)&&[creatorMode longLongValue]>=0&&[creatorMode longLongValue]<VRPlayerWindowModeCount)
+        _creatorWindowMode=(uint32_t)[creatorMode longLongValue];
     // The separate GameUI executable must use the exported app's icon as well
     // as its Finder bundle. This is an authored resource, not an editor asset.
     NSString *iconPath=nil,*iconError=nil;BOOL iconRequested=NO;
@@ -351,6 +357,11 @@
         !CFNumberIsFloatType((__bridge CFNumberRef)value)&&value.longLongValue>=0&&value.longLongValue<VRPlayerWindowPresetCount;
     _windowPreset=vrPlayerWindowInitialPreset(_creatorWindowPreset,hasSaved,hasSaved?(uint32_t)value.longLongValue:VRPlayerWindowPlatformDefault);
     [self applyWindowPreset:_windowPreset];
+    NSNumber *mode=[saved[@"mode"] isKindOfClass:NSNumber.class]?saved[@"mode"]:nil;
+    const BOOL hasSavedMode=mode&&CFGetTypeID((__bridge CFTypeRef)mode)!=CFBooleanGetTypeID()&&
+        !CFNumberIsFloatType((__bridge CFNumberRef)mode)&&mode.longLongValue>=0&&mode.longLongValue<VRPlayerWindowModeCount;
+    _windowMode=vrPlayerWindowInitialMode(_creatorWindowMode,hasSavedMode,hasSavedMode?(uint32_t)mode.longLongValue:VRPlayerWindowModeWindowed);
+    [self applyWindowMode:_windowMode];
     if(_windowSettingsWindow){
         _windowSettingsDialogKey=[key copy];
         [_windowSizePopup selectItemAtIndex:(NSInteger)_windowPreset];
@@ -371,7 +382,22 @@
 }
 - (void)persistWindowPreset {
     if(!_windowSettingsKey.length)return;
-    [[NSUserDefaults standardUserDefaults] setObject:@{@"preset":@(_windowPreset)} forKey:_windowSettingsKey];
+    NSMutableDictionary *saved=[[[NSUserDefaults standardUserDefaults] dictionaryForKey:_windowSettingsKey] mutableCopy]?:[NSMutableDictionary dictionary];
+    saved[@"preset"]=@(_windowPreset);[[NSUserDefaults standardUserDefaults] setObject:saved forKey:_windowSettingsKey];
+}
+- (void)applyWindowMode:(uint32_t)mode {
+    if(!_window)return;
+    _windowMode=vrPlayerWindowNormalizedMode(mode);
+    const BOOL current=(_window.styleMask&NSWindowStyleMaskFullScreen)!=0;
+    const BOOL desired=_windowMode==VRPlayerWindowModeFullscreen;
+    if(current==desired)return;
+    _applyingWindowMode=YES;
+    [_window toggleFullScreen:nil];
+}
+- (void)persistWindowMode {
+    if(!_windowSettingsKey.length)return;
+    NSMutableDictionary *saved=[[[NSUserDefaults standardUserDefaults] dictionaryForKey:_windowSettingsKey] mutableCopy]?:[NSMutableDictionary dictionary];
+    saved[@"mode"]=@(_windowMode);[[NSUserDefaults standardUserDefaults] setObject:saved forKey:_windowSettingsKey];
 }
 - (void)showWindowSettings:(id)sender {
     if(!_windowSettingsKey.length)return;
@@ -395,8 +421,26 @@
     _windowPreset=(uint32_t)MAX(0,MIN((NSInteger)VRPlayerWindowPresetCount-1,_windowSizePopup.indexOfSelectedItem));
     [self applyWindowPreset:_windowPreset];[self persistWindowPreset];
 }
+- (void)windowDidEnterFullScreen:(NSNotification *)notification {
+    if(notification.object!=_window)return;
+    _windowMode=VRPlayerWindowModeFullscreen;
+    if(_applyingWindowMode)_applyingWindowMode=NO;else [self persistWindowMode];
+}
 - (void)windowDidExitFullScreen:(NSNotification *)notification {
-    if(notification.object==_window)[self applyWindowPreset:_windowPreset];
+    if(notification.object!=_window)return;
+    _windowMode=VRPlayerWindowModeWindowed;
+    if(_applyingWindowMode)_applyingWindowMode=NO;else [self persistWindowMode];
+    [self applyWindowPreset:_windowPreset];
+}
+- (void)windowDidFailToEnterFullScreen:(NSWindow *)window {
+    if(window!=_window)return;
+    _applyingWindowMode=NO;
+    _windowMode=(_window.styleMask&NSWindowStyleMaskFullScreen)?VRPlayerWindowModeFullscreen:VRPlayerWindowModeWindowed;
+}
+- (void)windowDidFailToExitFullScreen:(NSWindow *)window {
+    if(window!=_window)return;
+    _applyingWindowMode=NO;
+    _windowMode=(_window.styleMask&NSWindowStyleMaskFullScreen)?VRPlayerWindowModeFullscreen:VRPlayerWindowModeWindowed;
 }
 - (NSArray<NSNumber *> *)validAudioPosition:(id)value {
     if(![value isKindOfClass:NSArray.class]||[value count]!=3)return nil;

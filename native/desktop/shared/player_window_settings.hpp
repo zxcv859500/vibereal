@@ -15,17 +15,34 @@ typedef enum VRPlayerWindowPreset {
     VRPlayerWindowLarge = 3,
 } VRPlayerWindowPreset;
 
+typedef enum VRPlayerWindowMode {
+    VRPlayerWindowModeWindowed = 0,
+    VRPlayerWindowModeFullscreen = 1,
+} VRPlayerWindowMode;
+
 typedef struct VRPlayerWindowSize {
     int width;
     int height;
 } VRPlayerWindowSize;
 
-enum { VRPlayerWindowPresetCount = 4 };
+enum { VRPlayerWindowPresetCount = 4, VRPlayerWindowModeCount = 2 };
 
 static inline int vrPlayerWindowValidPreset(uint32_t value) { return value < VRPlayerWindowPresetCount; }
 
 static inline uint32_t vrPlayerWindowNormalizedPreset(uint32_t value) {
     return vrPlayerWindowValidPreset(value) ? value : (uint32_t)VRPlayerWindowPlatformDefault;
+}
+
+static inline int vrPlayerWindowValidMode(uint32_t value) { return value < VRPlayerWindowModeCount; }
+
+static inline uint32_t vrPlayerWindowNormalizedMode(uint32_t value) {
+    return vrPlayerWindowValidMode(value) ? value : (uint32_t)VRPlayerWindowModeWindowed;
+}
+
+static inline uint32_t vrPlayerWindowInitialMode(uint32_t creatorMode, int hasSavedMode, uint32_t savedMode) {
+    return hasSavedMode && vrPlayerWindowValidMode(savedMode)
+        ? savedMode
+        : vrPlayerWindowNormalizedMode(creatorMode);
 }
 
 static inline uint32_t vrPlayerWindowInitialPreset(uint32_t creatorPreset, int hasValidUserPreset, uint32_t userPreset) {

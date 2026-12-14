@@ -63,16 +63,22 @@ func winOverlap(a, sizeA, b, sizeB uint32) bool {
 // and checksum validation. This is deliberately not an arbitrary PE editor.
 // The returned PE checksum covers this PE only; after AppendProject, the caller
 // must call FinalizeWindowsChecksum on its still-private output file.
-func BrandWindowsPlayer(template []byte, target, title, versionString string, build int, iconICO []byte, windowPreset ...int) ([]byte, error) {
-	preset := 0
-	if len(windowPreset) > 1 {
-		return nil, winError("게임 기본 창 크기 인자 수를 확인하세요.")
+func BrandWindowsPlayer(template []byte, target, title, versionString string, build int, iconICO []byte, windowSettings ...int) ([]byte, error) {
+	preset, mode := 0, 0
+	if len(windowSettings) > 2 {
+		return nil, winError("게임 기본 창 설정 인자 수를 확인하세요.")
 	}
-	if len(windowPreset) == 1 {
-		preset = windowPreset[0]
+	if len(windowSettings) > 0 {
+		preset = windowSettings[0]
+	}
+	if len(windowSettings) > 1 {
+		mode = windowSettings[1]
 	}
 	if preset < 0 || preset > 3 {
 		return nil, winError("게임 기본 창 크기를 확인하세요.")
+	}
+	if mode < 0 || mode > 1 {
+		return nil, winError("게임 기본 창 모드를 확인하세요.")
 	}
 	if !utf8.ValidString(title) || utf8.RuneCountInString(title) < 1 || utf8.RuneCountInString(title) > 80 || strings.ContainsFunc(title, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
 		return nil, winError("게임 이름은 제어 문자가 없는 올바른 UTF-8 1~80자여야 합니다.")
@@ -107,6 +113,13 @@ func BrandWindowsPlayer(template []byte, target, title, versionString string, bu
 	windowPresetData := make([]byte, 4)
 	winLE.PutUint32(windowPresetData, uint32(preset))
 	image.resources[windowPresetKey] = winResource{data: windowPresetData}
+	windowModeKey := winResourceKey{10, 13, 0x409}
+	if _, found := image.resources[windowModeKey]; found {
+		return nil, winError("템플릿에 예약된 기본 창 모드 리소스가 이미 있습니다.")
+	}
+	windowModeData := make([]byte, 4)
+	winLE.PutUint32(windowModeData, uint32(mode))
+	image.resources[windowModeKey] = winResource{data: windowModeData}
 	if iconICO != nil {
 		frames, err := parseWindowsICO(iconICO)
 		if err != nil {

@@ -19,14 +19,16 @@ import (
 )
 
 const (
-	MetadataVersion = 1
-	DefaultVersion  = "1.0.0"
-	MaxTitleRunes   = 80
-	MaxBuild        = 9999
-	MaxIconBytes    = 4 << 20
-	MinIconSize     = 256
-	MaxIconSize     = 1024
-	MaxWindowPreset = 3
+	MetadataVersion       = 2
+	LegacyMetadataVersion = 1
+	DefaultVersion        = "1.0.0"
+	MaxTitleRunes         = 80
+	MaxBuild              = 9999
+	MaxIconBytes          = 4 << 20
+	MinIconSize           = 256
+	MaxIconSize           = 1024
+	MaxWindowPreset       = 3
+	MaxWindowMode         = 1
 )
 
 type Settings struct {
@@ -35,6 +37,7 @@ type Settings struct {
 	VersionString string `json:"versionString"`
 	Build         int    `json:"build"`
 	WindowPreset  int    `json:"windowPreset,omitempty"` // Native player default; 0 preserves the platform default.
+	WindowMode    int    `json:"windowMode,omitempty"`   // 0 windowed, 1 fullscreen. Added in metadata version 2.
 	Icon          *Icon  `json:"icon,omitempty"`
 }
 
@@ -50,7 +53,7 @@ type IconInfo struct {
 }
 
 func (s *Settings) UnmarshalJSON(data []byte) error {
-	_, err := strictObject(data, "version title versionString build windowPreset icon", "version title versionString build")
+	props, err := strictObject(data, "version title versionString build windowPreset windowMode icon", "version title versionString build")
 	if err != nil {
 		return err
 	}
@@ -61,6 +64,11 @@ func (s *Settings) UnmarshalJSON(data []byte) error {
 	}
 	if err := Validate((*Settings)(&next)); err != nil {
 		return err
+	}
+	if next.Version == LegacyMetadataVersion {
+		if _, exists := props["windowMode"]; exists {
+			return fmt.Errorf("게임 배포 설정 형식 1에는 기본 창 모드가 없습니다.")
+		}
 	}
 	*s = Settings(next)
 	return nil
@@ -95,7 +103,7 @@ func Clone(s *Settings) *Settings {
 }
 
 func IsDefault(s *Settings) bool {
-	return s == nil || (s.Version == MetadataVersion && s.Title == "" && s.VersionString == DefaultVersion && s.Build == 1 && s.WindowPreset == 0 && s.Icon == nil)
+	return s == nil || ((s.Version == LegacyMetadataVersion || s.Version == MetadataVersion) && s.Title == "" && s.VersionString == DefaultVersion && s.Build == 1 && s.WindowPreset == 0 && s.WindowMode == 0 && s.Icon == nil)
 }
 
 // Effective returns an independent value for an export snapshot. Callers must
@@ -115,7 +123,7 @@ func Validate(s *Settings) error {
 	if s == nil {
 		return nil
 	}
-	if s.Version != MetadataVersion {
+	if s.Version != LegacyMetadataVersion && s.Version != MetadataVersion {
 		return fmt.Errorf("지원하지 않는 게임 배포 설정 형식입니다.")
 	}
 	if !utf8.ValidString(s.Title) || strings.TrimSpace(s.Title) != s.Title || utf8.RuneCountInString(s.Title) > MaxTitleRunes {
@@ -134,6 +142,12 @@ func Validate(s *Settings) error {
 	}
 	if s.WindowPreset < 0 || s.WindowPreset > MaxWindowPreset {
 		return fmt.Errorf("게임 기본 창 크기를 확인하세요.")
+	}
+	if s.WindowMode < 0 || s.WindowMode > MaxWindowMode {
+		return fmt.Errorf("게임 기본 창 모드를 확인하세요.")
+	}
+	if s.Version == LegacyMetadataVersion && s.WindowMode != 0 {
+		return fmt.Errorf("기본 창 모드에는 게임 배포 설정 형식 2가 필요합니다.")
 	}
 	if s.Icon != nil {
 		_, err := InspectIcon(s.Icon.PNG)
