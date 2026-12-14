@@ -1,6 +1,14 @@
 param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$powershellExecutable = switch ($PSVersionTable.PSEdition) {
+    'Core' { Join-Path $PSHOME 'pwsh.exe' }
+    'Desktop' { Join-Path $PSHOME 'powershell.exe' }
+    default { throw 'Vibereal Studio uninstaller requires Windows PowerShell or PowerShell 7.' }
+}
+if (-not (Test-Path -LiteralPath $powershellExecutable -PathType Leaf)) {
+    throw 'The active PowerShell executable could not be found for the cleanup process.'
+}
 
 $installRoot = [IO.Path]::GetFullPath($PSScriptRoot)
 $programsRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Programs'))
@@ -73,8 +81,7 @@ if ((Test-Path -LiteralPath $InstallRoot -PathType Container) -and -not (Get-Chi
 Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
 '@
 Set-Content -LiteralPath $cleanupPath -Value $cleanup -Encoding UTF8
-$powershell = Join-Path $PSHOME 'powershell.exe'
-Start-Process -FilePath $powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$cleanupPath`"", [string]$PID, "`"$installRoot`"") -WindowStyle Hidden
+Start-Process -FilePath $powershellExecutable -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$cleanupPath`"", [string]$PID, "`"$installRoot`"") -WindowStyle Hidden
 
 Write-Host 'Vibereal Studio and its project-file registration were removed.'
 Write-Host 'Projects, user settings, save files and portable saves were preserved.'

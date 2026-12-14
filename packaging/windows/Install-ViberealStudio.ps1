@@ -1,5 +1,13 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$powershellExecutable = switch ($PSVersionTable.PSEdition) {
+    'Core' { Join-Path $PSHOME 'pwsh.exe' }
+    'Desktop' { Join-Path $PSHOME 'powershell.exe' }
+    default { throw 'Vibereal Studio installer requires Windows PowerShell or PowerShell 7.' }
+}
+if (-not (Test-Path -LiteralPath $powershellExecutable -PathType Leaf)) {
+    throw 'The active PowerShell executable could not be found for the uninstall command.'
+}
 
 $programsRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Programs'))
 $installRoot = [IO.Path]::GetFullPath((Join-Path $programsRoot 'Vibereal Studio'))
@@ -72,7 +80,7 @@ $displayVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($targetExe).Prod
 if ([string]::IsNullOrWhiteSpace($displayVersion)) { $displayVersion = 'Unknown' }
 New-ItemProperty -Path $uninstallKey -Name 'DisplayVersion' -Value $displayVersion -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $uninstallKey -Name 'InstallLocation' -Value $installRoot -PropertyType String -Force | Out-Null
-$uninstallCommand = '"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}"' -f (Join-Path $PSHOME 'powershell.exe'), (Join-Path $installRoot 'Uninstall-ViberealStudio.ps1')
+$uninstallCommand = '"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}"' -f $powershellExecutable, (Join-Path $installRoot 'Uninstall-ViberealStudio.ps1')
 New-ItemProperty -Path $uninstallKey -Name 'UninstallString' -Value $uninstallCommand -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $uninstallKey -Name 'NoModify' -Value 1 -PropertyType DWord -Force | Out-Null
 New-ItemProperty -Path $uninstallKey -Name 'NoRepair' -Value 1 -PropertyType DWord -Force | Out-Null

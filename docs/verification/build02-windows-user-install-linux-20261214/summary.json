@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-14T14:12:18Z",
+  "recordedAt": "2026-12-14T14:26:00Z",
   "feature": "BUILD-02 Windows current-user install, project Open with, safe removal",
   "branch": "build02-windows-user-install-20261214",
   "baseSha": "c47c8fb9a9689ba01464867430ea19a614928f5b",
-  "status": "R1_FINDINGS_FIXED_LOCAL_LINUX_AND_WINDOWS_GO_CROSSBUILDS_PASS_R2_REVIEW_PENDING_NATIVE_ACCEPTANCE_OPEN",
+  "status": "R2_ACTIONABLE_FINDINGS_FIXED_LOCAL_LINUX_R3_REVIEW_PENDING_NATIVE_ACCEPTANCE_OPEN",
   "scope": [
     "Preserve the portable Windows EXE output and add an optional per-user installer ZIP for x64 and ARM64 release builds.",
     "Register the .vibereal project type in HKCU OpenWithProgids without changing the default app; launch with --open-project.",
@@ -18,8 +18,8 @@
     },
     {
       "command": "python3 -B tests/windows_installer_package.py",
-      "status": "PASS: 4 tests",
-      "log": "logs/windows-installer-package.log"
+      "status": "PASS: 5 tests on R2 remediation; source guard covers PowerShell Core/Desktop executable selection.",
+      "log": "logs/installer-r2.log"
     },
     {
       "command": "python3 -B tests/windows_project_association_source.py",
@@ -77,19 +77,39 @@
       "log": "logs/github-pr-run-367-static-verification.log",
       "artifactId": 16760197406,
       "artifactSha256": "155bb3c3d5b7d5aca8952c8e360fc18957b7209e5e7fde15fb10aab37e27a63e"
+    },
+    {
+      "command": "python3 -B tests/windows_project_association_source.py (R2 rerun)",
+      "status": "PASS: 2 tests",
+      "log": "logs/association-r2.log"
+    },
+    {
+      "command": "python3 -B tests/packaging_workflow.py (R2 rerun)",
+      "status": "PASS: 16 tests",
+      "log": "logs/packaging-r2.log"
+    },
+    {
+      "command": "python3 -B tests/release_capabilities.py (R2 rerun)",
+      "status": "PASS: 16 tests",
+      "log": "logs/release-r2.log"
+    },
+    {
+      "command": "git diff --check (R2 remediation)",
+      "status": "PASS",
+      "log": "logs/git-diff-check-r2.log"
     }
   ],
   "notVerified": [
     {
       "platform": "Windows",
       "items": [
-        "PowerShell script parser and execution (Docker image pulled, but container creation failed for lack of disk space)",
+        "PowerShell 5.1 and PowerShell 7 parser and runtime execution; the Docker image pulled, but container creation failed for lack of disk space.",
         "HKCU registry and Open with behavior",
         "Explorer activation and saved-project load in the native UI",
         "current-user install and uninstall on a clean non-admin account",
         "x64/ARM64 Win32 native helper compile, GUI, filesystem and device acceptance"
       ],
-      "ownerAction": "A repository maintainer with Windows and PowerShell should run install/open/uninstall acceptance on a clean standard-user account; run the Win32 native-helper builds with Windows SDK/LLVM-MinGW and repeat the PowerShell parser when runner disk space permits. The Go editor host itself cross-builds for x64 and ARM64 on Linux."
+      "ownerAction": "A repository maintainer with Windows and both PowerShell editions should run install/open/uninstall acceptance on a clean standard-user account; run Win32 native-helper builds with Windows SDK/LLVM-MinGW and repeat parser/runtime acceptance. The Go editor host itself cross-builds for x64 and ARM64 on Linux."
     },
     {
       "platform": "macOS",
@@ -107,34 +127,36 @@
     "automaticPullRequestRunObserved": true
   },
   "sourceSha256": {
+    "docs/CLOUD-HANDOFF.ko.md": "dee046bc814b00235e41bd62dbb1b6db62e8426e40be8144d776f096e5987cde",
+    "docs/REMAINING-WORK.ko.md": "ec3b3bf618d5a8200ad13645cbf5905c490400a3b18535c117595c0192d7085f",
+    "docs/ROADMAP.ko.md": "9dd4b2097b4932944925ad90776e555717721896ba84500e55129796bad0d25f",
+    "docs/WINDOWS-INSTALL.ko.md": "f3eb08a8a5a5bf1568b6b517f48b51f4ff398189678421fa444ecbc1b942690e",
     "internal/studio/app.go": "38508bffe8ec921edf3fa33179837b9058183e2569cc0390414d8663636dfc71",
+    "internal/studio/desktop.go": "de8f231c37106e5383575588fb2952a92123631be664a0dfc49a0eb80462c59d",
     "internal/studio/export_cli.go": "b5c4f2faee114899ca3e3b9025753ff61667fdb60fbba9ec60d13bec81b4530b",
     "internal/studio/export_cli_test.go": "70864e5ae15e92220b9105ce1232b2c43dfeaf0ccc3800e02cb1a771a9ce626d",
-    "internal/studio/native.go": "d124fc21f7897d3d44de72c5994ccfe3df9907e901a3a77f81f6140f299e2fd2",
-    "internal/studio/player.go": "5e5383ddd20c27e8c461bd65f78b26e9c7508bc2926cfef218d942d7c642c89f",
-    "internal/studio/open_project_cli_test.go": "726cf9787e537aa290f4cccb3c3b277cc7448da594387c73dc856e6786fc3227",
-    "internal/studio/desktop.go": "de8f231c37106e5383575588fb2952a92123631be664a0dfc49a0eb80462c59d",
-    "internal/studio/server.go": "633e19a3b96a8742d0395039322771e3bf8608208e7b119399a09be448410369",
     "internal/studio/instance_open.go": "15ed69c2029c91fdd08f289effc79f3f9f74754a08b3023ae0d8e0c93f9d0d0f",
     "internal/studio/instance_open_test.go": "b6f92a407c9ab8cd0d6bf73cdd6e6dae3eda960c44a490b3d3f4dcf81f2d5f41",
+    "internal/studio/native.go": "d124fc21f7897d3d44de72c5994ccfe3df9907e901a3a77f81f6140f299e2fd2",
+    "internal/studio/open_project_cli_test.go": "726cf9787e537aa290f4cccb3c3b277cc7448da594387c73dc856e6786fc3227",
+    "internal/studio/player.go": "5e5383ddd20c27e8c461bd65f78b26e9c7508bc2926cfef218d942d7c642c89f",
+    "internal/studio/server.go": "633e19a3b96a8742d0395039322771e3bf8608208e7b119399a09be448410369",
     "native/desktop/windows/main.cpp": "4ed4cff4df5ed390e74bd2cf52f26164d3722fd806329e07f13a922ddc73f626",
+    "packaging/windows/INSTALL.ko.txt": "aa42bdbe6c656bc7f52a053ea236c1030eead25f595d08ba615facd6b3ffbf52",
+    "packaging/windows/Install-ViberealStudio.ps1": "08299f569680d60fad37e05dfee7d89986751705c0669bf0a9123bbc85517f06",
+    "packaging/windows/Uninstall-ViberealStudio.ps1": "ce39e9217a611b301ce75884e4efc75ea7b452898cea4f2987966a31dbee8fac",
+    "tests/packaging_workflow.py": "406c8369ddf0db35656af7b1b50fcbe46a7b90263e57ba5874d0277cf410bc62",
+    "tests/release_capabilities.py": "781fb25c6ced749ca5a8049f92a0601de6cc2ddaf72f8ecdc7b4b5c79292acf9",
+    "tests/windows_installer_package.py": "432909b22849677ce7bba59d9bda14a961307a82cb573e67d14f02a8031749ed",
+    "tests/windows_project_association_source.py": "6005366bdc26cce35329f4e511fba09ca1795d137255db74b79498c86470af93",
     "tools/package_release.py": "1c8b86a841699572aee18adadee99b820530370891f9e895f993ebeab686546f",
     "tools/release.py": "fd61cb574a038a770e1472fb06ca343d3e00e7c6b08525ec2f219181974df225",
     "tools/verify_release.py": "ec7a05372814e6e2d349062a3ac727324d2d9c5f8a1e9683459cc8c39207f273",
-    "tools/windows_installer.py": "9e586af2505aaab15037407a7e97283625f0df51f40b6c330375b7c4c4cb4b05",
-    "packaging/windows/INSTALL.ko.txt": "aa42bdbe6c656bc7f52a053ea236c1030eead25f595d08ba615facd6b3ffbf52",
-    "packaging/windows/Install-ViberealStudio.ps1": "af6a8946fbe4377cb89c2bbd5b4bf094320c3b83be241a5a3686b9b159820360",
-    "packaging/windows/Uninstall-ViberealStudio.ps1": "4125da48888ed4449726d2b742156992a918331cb1fa1928b4c506efd444f87f",
-    "tests/packaging_workflow.py": "406c8369ddf0db35656af7b1b50fcbe46a7b90263e57ba5874d0277cf410bc62",
-    "tests/windows_installer_package.py": "643dcfca4c4e2ad5310f1a3aecfb18249c59b475c144ed4c86495346ee942052",
-    "tests/windows_project_association_source.py": "6005366bdc26cce35329f4e511fba09ca1795d137255db74b79498c86470af93",
-    "tests/release_capabilities.py": "781fb25c6ced749ca5a8049f92a0601de6cc2ddaf72f8ecdc7b4b5c79292acf9",
-    "docs/WINDOWS-INSTALL.ko.md": "f3eb08a8a5a5bf1568b6b517f48b51f4ff398189678421fa444ecbc1b942690e",
-    "docs/ROADMAP.ko.md": "4ec7c945a3da7452bae3ca65fb54c3fa3624cd1b4393da6e348044081e53fb16",
-    "docs/REMAINING-WORK.ko.md": "4201415bbb805bde44d33e18f98ed21ad56251cfad7f5dde10fd2c14214515a0",
-    "docs/CLOUD-HANDOFF.ko.md": "2f749b624d13991a173fbd294fa5c8aedbdcf029b24af19ec3b40ead27ba3078"
+    "tools/windows_installer.py": "9e586af2505aaab15037407a7e97283625f0df51f40b6c330375b7c4c4cb4b05"
   },
   "logSha256": {
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/association-r2.log": "6f283ee6225d2cef4c0127d95456a6f954c45141c92b97dd89016cb1c630e8f4",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/github-pr-run-367-static-verification.log": "7d46d52d2badea8f71b1d73cd4cf3b11f1b6f69aa8881223d36860753c10f996",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-targeted.log": "85f88b083f3b3274249d4fa89669a31f0f98a3a9c76f4d41aae64c225663ad5e",
@@ -142,8 +164,11 @@
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-build.log": "473e040350a8ddeb2d9923578ae6aebda44b350330161397ce314392ce61281f",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-crossbuild.log": "95607b39ddff5d90c98a251b2028af0800cca29ce4f84debce201bb36747d55f",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-arm64-crossbuild.log": "a8271e49e23935661c432f13481c2b5e630d7086765c3352e68fd3d19e364b79",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/installer-r2.log": "43e416d88a9cb3e75b318789b34d8e3a5ab17d863a4606e6204b205094c29c34",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/packaging-r2.log": "845b6bd15245b835527287973e46d56485d6b8f56d2696eb3e20ed6c6ec32c4e",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/packaging-workflow.log": "61b3fd7418c1e2b0d6da1c19bf6287a20adff7885fdea250fa3a2ed3e02ebbaf",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/release-capabilities.log": "1d67d63c0c8ea3bafbbe183f1c8e9b11becadd16403797a575871817d6d0edc8",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/release-r2.log": "a2c34534e1912f50870de2fb8cb9ee633e8b9f3eea7df473bf870538ef20fe05",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/windows-installer-package.log": "9cfaa996f3ff9a964320017808e0222477abd8f5fc560a837aec9e9abf102ea6",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/windows-powershell-parser.log": "b407e2b75ffc82227e994f9d2f24d811e775bd1e6f0814beb782b3f54795c7eb",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/windows-project-association-source.log": "fe008aab760eb03ccac7578e2b84665b1b50b0d7f855b17a0c7a8d039435b658",
@@ -183,6 +208,20 @@
         "type": "plan/evidence",
         "status": "actionable findings; fixed locally, re-review pending",
         "commentId": 7701057915
+      },
+      {
+        "round": 2,
+        "type": "code",
+        "status": "actionable P2 fixed locally; R3 re-review pending",
+        "reviewedHead": "49bf24fd52c0615212a0180881be0416b1b320b2",
+        "finding": "PowerShell 7 uninstall command and delayed cleanup referenced a nonexistent powershell.exe under $PSHOME."
+      },
+      {
+        "round": 2,
+        "type": "plan/evidence",
+        "status": "actionable P2 fixed locally; R3 re-review pending",
+        "reviewedHead": "49bf24fd52c0615212a0180881be0416b1b320b2",
+        "finding": "REMAINING-WORK and ROADMAP incorrectly reported successful Windows Go x64/ARM64 cross-builds as disk-blocked."
       }
     ],
     "prBodyPolicy": "Unchanged; review and status corrections are recorded as separate top-level conversation comments.",
@@ -193,5 +232,10 @@
     "A private-token, loopback-only handoff routes a second .vibereal launch into the already-running Studio UI; startup queues are held until the original --open-project has been handled.",
     "The evidence command quotes its regex; the separate review comment clarifies run #367 was automatic and records the terminal failure.",
     "Go editor host cross-builds for Windows x64 and ARM64 passed on Cloud Linux and the output PE architectures and SHA-256 hashes were recorded. The PowerShell parser remains blocked because the Docker image could be pulled but the container layer could not be created in the remaining disk space."
+  ],
+  "reviewRound2Remediations": [
+    "Installer and uninstaller now select pwsh.exe for PowerShell Core and powershell.exe for Windows PowerShell Desktop, validate that the selected executable exists, and use it for Apps & Features uninstall and delayed file cleanup.",
+    "Added a source-contract regression covering both PowerShell editions and both launch paths. This Linux check does not execute either Windows PowerShell runtime.",
+    "Corrected REMAINING-WORK and ROADMAP: Windows Go editor host x64/ARM64 cross-builds passed; PowerShell parser/runtime remains blocked by Docker container disk exhaustion, Win32 helper compilers are unavailable, and registry/Explorer acceptance remains open."
   ]
 }

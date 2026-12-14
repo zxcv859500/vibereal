@@ -41,6 +41,17 @@ class WindowsInstallerPackage(unittest.TestCase):
         self.assertNotIn("\\UserChoice", source)
         self.assertNotIn("runas", source.lower())
 
+    def test_install_and_uninstall_use_the_executable_for_each_powershell_edition(self):
+        installer_source = (ROOT / "packaging/windows/Install-ViberealStudio.ps1").read_text(encoding="utf-8")
+        uninstaller_source = (ROOT / "packaging/windows/Uninstall-ViberealStudio.ps1").read_text(encoding="utf-8")
+        for source in (installer_source, uninstaller_source):
+            self.assertIn("switch ($PSVersionTable.PSEdition)", source)
+            self.assertIn("'Core' { Join-Path $PSHOME 'pwsh.exe' }", source)
+            self.assertIn("'Desktop' { Join-Path $PSHOME 'powershell.exe' }", source)
+            self.assertIn("Test-Path -LiteralPath $powershellExecutable -PathType Leaf", source)
+        self.assertIn("-f $powershellExecutable,", installer_source)
+        self.assertIn("Start-Process -FilePath $powershellExecutable", uninstaller_source)
+
     def test_uninstaller_removes_only_program_files_and_keeps_all_save_locations(self):
         source = (ROOT / "packaging/windows/Uninstall-ViberealStudio.ps1").read_text(encoding="utf-8")
         for program_file in ("Vibereal Studio.exe", "Install-ViberealStudio.ps1", "Uninstall-ViberealStudio.ps1"):
