@@ -62,3 +62,17 @@ exit_code=0
 --- stdout ---
 --- stderr ---
 --- end ---
+
+$ git diff --check 084090f0641f880bf3658aacd4809768b74ece8c...HEAD
+checked_head=340b9ae5e5b76414e32eca5153f4f3db944ee1df
+exit_code=0
+--- stdout ---
+--- stderr ---
+--- end ---
+
+$ git diff --check
+checked_worktree_at=2026-12-14T06:35:15Z
+exit_code=0
+--- stdout ---
+--- stderr ---
+--- end ---

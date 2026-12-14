@@ -73,7 +73,7 @@
   ],
   "logs": {
     "path": "docs/verification/build02-player-window-resolution-linux-20261214/commands.log",
-    "sha256": "f6034aa277e295d2a27b7fab8044a76f6a7daef39b2f044976748a7c51cfae2b"
+    "sha256": "33c20659eee397e1306d97ee6f945efc6f92bc383b1ad3fce2b26319a4839f87"
   },
   "review_round_1": {
     "reviewed_head": "9dc597a6828772b129d10ec204e7340e6cabafe8",
@@ -100,5 +100,16 @@
     "docs/REMAINING-WORK.ko.md": "570feda7a89bd2aaed293d5c8e059c92c9f0cf73e43f95362d6bd3a069744990",
     "docs/ROADMAP.ko.md": "fe4579a068143c976aa7c7a28ad401233b7ec8b5593bee5b3f3040fddb15255b",
     "web/manual.html": "cb2ad790c2f8903334c8d990f9d7927d4a31fc94a92b612d3b96ff642a98a4db"
-  }
+  },
+  "verification_history": {
+    "verified_at_before_final_evidence_review": "2026-12-14T06:29:59Z"
+  },
+  "reverified_at": "2026-12-14T06:35:15Z",
+  "reverified_head": "340b9ae5e5b76414e32eca5153f4f3db944ee1df",
+  "reverification_scope": [
+    "Confirmed all 12 recorded source SHA-256 values against the working tree.",
+    "Reran the complete base-to-head whitespace check after review-fix commit 35f63fa and logged its exact head and exit code.",
+    "No source files changed after the passing C99/C++17 and native-player regression checks recorded above.",
+    "Checked the evidence-only working-tree changes themselves for whitespace errors before committing them."
+  ]
 }
