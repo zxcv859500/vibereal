@@ -5,7 +5,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "run02-stream-runtime-levels-20261214",
   "baseCommit": "d51bb987f04b7ba0a5f06bbaf8bed65a152a5c06",
-  "stage": "PR #276 is open; independent code review is clean. Evidence R1 fixes were verified in R2, which found one remaining P3 corrected in this update; evidence re-review remains.",
+  "stage": "PR #276 merged after clean code/evidence re-review; local and remote feature branches deleted. Exact-head Actions run #346 remained pending at closeout.",
   "scope": {
     "userFlow": "The shared Browser Studio and native desktop HTML export path compiles each authored level into its runtime behavior/prototype catalog and stages the final runtimeLevels JSON on disk, then streams it into the generated HTML.",
     "behavior": "Preserves sorted level IDs, omitted levels with no behavior, runtime-reached prefab asset inclusion, and the JSON representation of the prior in-memory catalog. It retains at most one compiled level catalog and its encoded JSON at a time instead of holding all levels together.",
@@ -135,7 +135,7 @@
       "provider credentials or service acceptance"
     ]
   },
-  "updatedAt": "2026-12-14T02:03:33Z",
+  "updatedAt": "2026-12-14T02:08:54Z",
   "reviewCorrections": [
     {
       "recordedAt": "2026-12-14T02:01:15Z",
@@ -154,7 +154,37 @@
       "finding": "The workflow status sentence still said it would be queried after PR creation despite the PR being open.",
       "fix": "Recorded exact-head run #345 / 49195609404 as pending with null conclusion and zero combined status contexts; no manual run was started, and local output is not a GitHub check.",
       "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685153068",
-      "reReviewPending": true
+      "reReviewPending": false,
+      "reReviewStatus": "Verified clean by independent evidence R3 at head 9337cb6ed7eb62d42d2f77c6159e4694deeb2e7b.",
+      "reReviewComment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685205694"
+    },
+    {
+      "round": "independent code re-review R2 on PR #276",
+      "reviewedHead": "9337cb6ed7eb62d42d2f77c6159e4694deeb2e7b",
+      "result": "No new code findings; only documentation/evidence changes followed the code-reviewed head.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685204427"
     }
-  ]
+  ],
+  "workflowAtMerge": {
+    "observedAt": "2026-12-14T02:08:54Z",
+    "headSha": "9337cb6ed7eb62d42d2f77c6159e4694deeb2e7b",
+    "runNumber": 346,
+    "runId": 49195890864,
+    "status": "pending",
+    "conclusion": null,
+    "combinedStatusContexts": 0,
+    "manualWorkflowStarted": false,
+    "localVerificationIsGitHubCheck": false,
+    "note": "The run remained pending after PR merge. No workflow logs were available at this snapshot."
+  },
+  "mergeCloseout": {
+    "pullRequest": 276,
+    "url": "https://github.com/zxcv859500/vibereal/pull/276",
+    "reviewedHead": "9337cb6ed7eb62d42d2f77c6159e4694deeb2e7b",
+    "mergeMethod": "squash",
+    "mergeCommit": "c730366faee037e9d60970e739eb4094853c149a",
+    "mergedAt": "2026-12-14T02:07:17Z",
+    "localBranchDeleted": true,
+    "remoteBranchDeleted": true
+  }
 }

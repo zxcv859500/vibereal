@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "feature": "Stream dynamic actor runtime levels during HTML export",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 276,
+  "url": "https://github.com/zxcv859500/vibereal/pull/276",
+  "base": "main",
+  "baseCommit": "d51bb987f04b7ba0a5f06bbaf8bed65a152a5c06",
+  "reviewedHead": "9337cb6ed7eb62d42d2f77c6159e4694deeb2e7b",
+  "mergeMethod": "squash",
+  "mergeCommit": "c730366faee037e9d60970e739eb4094853c149a",
+  "mergedAt": "2026-12-14T02:07:17Z",
+  "reviews": [
+    {
+      "round": "code R1",
+      "head": "9c9f9412506cd26de262cd0e7ec9f6ea83d72399",
+      "result": "No actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685089103"
+    },
+    {
+      "round": "evidence R1",
+      "head": "9c9f9412506cd26de262cd0e7ec9f6ea83d72399",
+      "result": "Two P3 clarifications: shared Browser Studio/native path vs HTTP-only RSS scope, and exact gofmt command. Both fixed.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685087720"
+    },
+    {
+      "round": "evidence R2",
+      "head": "0c5b62804155006f77e24df212cf3ffa0d101f32",
+      "result": "One P3: replace stale post-PR workflow wording with exact-head run #345 snapshot. Fixed.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685153068"
+    },
+    {
+      "round": "code re-review R2",
+      "head": "9337cb6ed7eb62d42d2f77c6159e4694deeb2e7b",
+      "result": "No new code findings; latest diff was docs/evidence only.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685204427"
+    },
+    {
+      "round": "evidence re-review R3",
+      "head": "9337cb6ed7eb62d42d2f77c6159e4694deeb2e7b",
+      "result": "No actionable findings.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685205694"
+    }
+  ],
+  "reviewState": {
+    "formalReviewSubmissions": 0,
+    "unresolvedInlineThreads": 0,
+    "conversationReviewRounds": 5
+  },
+  "verification": {
+    "summary": "summary.json",
+    "targetedNormal": "PASS",
+    "targetedRace": "PASS",
+    "goVet": "PASS",
+    "gofmt": "PASS",
+    "diffCheck": "PASS",
+    "dynamicRssAfterBytes": [
+      286314496,
+      294277120,
+      296235008
+    ],
+    "dynamicRssBeforeBytes": [
+      385306624
+    ],
+    "dynamicReservationBytes": 334139712,
+    "knownBroaderSubsetFailure": "OpenAI/Ollama TestProjectFunctionsProviderThemeOnlyPreservesLibrary failures reproduced on prior commit 7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd; this subset is not reported as passing."
+  },
+  "pullRequestWorkflow": {
+    "runNumber": 346,
+    "runId": 49195890864,
+    "headSha": "9337cb6ed7eb62d42d2f77c6159e4694deeb2e7b",
+    "status": "pending",
+    "conclusion": null,
+    "combinedStatusContexts": 0,
+    "observedAt": "2026-12-14T02:08:54Z",
+    "manualRunOrRetry": false,
+    "note": "Still pending after merge; local Linux evidence is not a GitHub check."
+  },
+  "supersededWorkflow": {
+    "runNumber": 345,
+    "runId": 49195609404,
+    "headSha": "0c5b62804155006f77e24df212cf3ffa0d101f32",
+    "finalStatus": "cancelled",
+    "note": "Cancelled after the PR head advanced; no manual cancellation."
+  },
+  "platformLimits": [
+    "macOS/Windows native desktop acceptance",
+    "GPU/device",
+    "package/signing",
+    "provider credentials/service acceptance"
+  ],
+  "branches": {
+    "localDeleted": true,
+    "remoteDeleted": true,
+    "mainAtMerge": true
+  }
+}
