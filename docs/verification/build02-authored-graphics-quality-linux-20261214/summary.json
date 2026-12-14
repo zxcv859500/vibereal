@@ -3,6 +3,12 @@
   "branch": "build02-authored-graphics-quality-20261214",
   "source_base_sha": "1cba9cf798c67819d37586692fecdec81587a12f",
   "scope": "BUILD-02 producer-authored default graphics quality for native game players",
+  "pull_request": {
+    "number": 285,
+    "created_at": "2026-12-14T09:40:54Z",
+    "creation_head_sha": "b2de605b7a922f0a3ba5a168ca1ab98015c79097",
+    "url": "https://github.com/zxcv859500/vibereal/pull/285"
+  },
   "platform": {
     "os": "Linux",
     "go": "go1.26.11 linux/amd64",
