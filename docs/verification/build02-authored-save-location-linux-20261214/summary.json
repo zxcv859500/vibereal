@@ -1,7 +1,7 @@
 {
   "feature": "BUILD-02 creator-selectable player save location",
-  "captured_at": "2026-12-14T13:04:01Z",
-  "state": "PR #287 is open at reviewed head 2a25c49. Code R4 and evidence R4 are both clean and recorded in comments #7699703111 and #7699768627. Exact-head snapshot at 2026-12-14T13:02:18Z: run #365 pending, combined contexts 0, no formal reviews or inline threads. This docs-only update corrects the previous pending code-review status; evidence R5 will review the resulting head before merge. No Actions run was manually started or rerun.",
+  "captured_at": "2026-12-14T13:10:50Z",
+  "state": "PR #287 merged at 2026-12-14T13:07:15Z as squash merge ddce7d6e17b64df1d833d7ceef00ba8f5e182dc4 from final reviewed head 983f0d6e79c30aec2c1f1fdea6190ea4f9119e5c. Code R4 was clean and code remained unchanged; evidence R5 was clean at the exact final head. The feature branch was removed locally and remotely. Platform/template acceptance remains open as documented.",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-authored-save-location-20261214",
   "base_commit": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
@@ -131,9 +131,9 @@
     "Concrete template blocker/action: packaging maintainers need an Apple SDK/Xcode-capable macOS build and Windows SDK toolchain to regenerate contract-7 player artifacts, refresh the embedded capabilities manifest, and run all-target export acceptance."
   ],
   "review": {
-    "code_review": "R4 clean at head 2a25c49; code unchanged since R3. Review comment #7699703111 records the result.",
-    "plan_evidence_review": "R4 clean at head 2a25c49; this docs-only summary refresh records the result. Evidence R5 is pending on the resulting head.",
-    "github_actions": "Run #365 was pending for head 2a25c49 at 2026-12-14T13:02:18Z, with 0 combined contexts. No run was manually started or rerun.",
+    "code_review": "R4 clean at 2a25c49; final product code unchanged through reviewed head 983f0d6 and squash merge ddce7d6.",
+    "plan_evidence_review": "R5 clean at final reviewed head 983f0d6; merged as ddce7d6.",
+    "github_actions": "At merge, final head run #366 was pending with 0 combined status contexts; merge push had no workflow run or combined status. No Actions run was manually started or rerun.",
     "github_status_check_claim": false
   },
   "source_sha256": {
@@ -188,15 +188,19 @@
   "pull_request": {
     "number": 287,
     "url": "https://github.com/zxcv859500/vibereal/pull/287",
-    "state": "open",
-    "merged": false,
+    "state": "closed",
+    "merged": true,
     "base": "main",
     "base_sha": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
     "reviewed_r1_head": "2485a8a076d691918ada893df8ff505cc09ca4e4",
-    "head_at_latest_snapshot": "2a25c49850ba4b308e30603f364e3be81d9b5d38",
+    "head_at_latest_snapshot": "983f0d6e79c30aec2c1f1fdea6190ea4f9119e5c",
     "mergeable": true,
     "updated_at_at_metadata_snapshot": "2026-12-14T12:43:47Z",
-    "latest_state_captured_at": "2026-12-14T13:02:18Z"
+    "latest_state_captured_at": "2026-12-14T13:07:15Z",
+    "final_reviewed_head": "983f0d6e79c30aec2c1f1fdea6190ea4f9119e5c",
+    "merge_commit_sha": "ddce7d6e17b64df1d833d7ceef00ba8f5e182dc4",
+    "merged_at": "2026-12-14T13:07:15Z",
+    "merge_method": "squash"
   },
   "pull_request_observations": [
     {
@@ -308,6 +312,23 @@
       "formal_reviews": 0,
       "inline_threads": 0,
       "note": "Read-only exact-head snapshot after code R4/evidence R4 review comments. Run was automatically queued; no manual Actions trigger."
+    },
+    {
+      "observed_at": "2026-12-14T13:07:15Z",
+      "head_sha": "983f0d6e79c30aec2c1f1fdea6190ea4f9119e5c",
+      "workflow_run": {
+        "id": 49292737546,
+        "run_number": 366,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "merge_push_workflow_runs": [],
+      "merge_commit_combined_status_contexts": 0,
+      "conversation_comments": 9,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "note": "PR closed as merged after final R5 review. The merge push produced no workflow run or combined status; no Actions run was manually started or rerun."
     }
   ],
   "review_rounds": [
@@ -417,6 +438,56 @@
         },
         "next": "evidence R5 after this docs-only status update"
       }
+    },
+    {
+      "round": 5,
+      "code": {
+        "reviewer": "independent subagent build02_window_code_review",
+        "reviewed_head": "2a25c49850ba4b308e30603f364e3be81d9b5d38",
+        "result": "No actionable code findings; the product code was unchanged through final reviewed head 983f0d6.",
+        "comment_id": 7699703111,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699703111"
+      },
+      "plan_evidence": {
+        "reviewer": "independent subagent build02_window_evidence_review",
+        "reviewed_head": "983f0d6e79c30aec2c1f1fdea6190ea4f9119e5c",
+        "result": "Clean. All source/log hashes, final review status, historical run wording, and platform blockers were accurate.",
+        "comment_id": 7699884221,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699884221",
+        "exact_head_snapshot": {
+          "run_number": 366,
+          "status": "pending",
+          "combined_status_contexts": 0,
+          "formal_reviews": 0,
+          "inline_threads": 0
+        }
+      }
     }
-  ]
+  ],
+  "merge_closeout": {
+    "pull_request": 287,
+    "url": "https://github.com/zxcv859500/vibereal/pull/287",
+    "final_reviewed_head": "983f0d6e79c30aec2c1f1fdea6190ea4f9119e5c",
+    "merge_commit_sha": "ddce7d6e17b64df1d833d7ceef00ba8f5e182dc4",
+    "merged_at": "2026-12-14T13:07:15Z",
+    "merge_method": "squash",
+    "head_workflow_run": {
+      "id": 49292737546,
+      "run_number": 366,
+      "status": "pending",
+      "conclusion": null
+    },
+    "head_combined_status_contexts": 0,
+    "merge_push_workflow_runs": [],
+    "merge_commit_combined_status_contexts": 0,
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_at_merge_commit": true,
+    "source_hashes_refer_to_reviewed_head": "983f0d6e79c30aec2c1f1fdea6190ea4f9119e5c",
+    "document_sha256": {
+      "docs/CLOUD-HANDOFF.ko.md": "eef827a9a38d62cad7de54e668996c36a276040bc32462859296b8fd9350b25d",
+      "docs/REMAINING-WORK.ko.md": "8432bb28c73531da86141dff29829ab4e9df4812f665a2a42a65d671862538f7",
+      "docs/ROADMAP.ko.md": "adfc35f5398dcd3fc6f687e922934e13457c277cfb6d8bbbb2975a17522335aa"
+    }
+  }
 }
