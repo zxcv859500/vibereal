@@ -81,6 +81,43 @@ func TestOpenDefaultCreatesPlatformRootAndSeparatesScopes(t *testing.T) {
 	}
 }
 
+func TestOpenAtCreatesSelectedApplicationRootWithoutChangingDefault(t *testing.T) {
+	setTestUserConfigDir(t)
+	gameFolder := t.TempDir()
+	base := filepath.Join(gameFolder, "Vibereal Saves")
+	id := sampleMetadata(t).GameID
+	store, err := OpenAt(context.Background(), base, id, ScopePlayer)
+	if err != nil {
+		t.Fatal("open selected root:", err)
+	}
+	if _, err := store.Save(context.Background(), "manual-1", "", sampleMetadata(t), []byte("portable")); err != nil {
+		store.Close()
+		t.Fatal(err)
+	}
+	if doc, err := store.Load(context.Background(), "manual-1"); err != nil || string(doc.Checkpoint) != "portable" {
+		store.Close()
+		t.Fatalf("selected root did not preserve checkpoint: %#v %v", doc, err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	defaultRoot, err := DefaultRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(defaultRoot); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("selected root also touched the historic user-data root: %v", err)
+	}
+
+	linked := filepath.Join(gameFolder, "Linked Saves")
+	if err := os.Symlink(base, linked); err != nil {
+		t.Skipf("symlink creation unavailable: %v", err)
+	}
+	if _, err := OpenAt(context.Background(), linked, id, ScopePlayer); !errors.Is(err, ErrUnsafePath) {
+		t.Fatalf("selected root symlink accepted: %v", err)
+	}
+}
+
 func TestOpenDefaultHonorsEarlyContextAndArgumentValidation(t *testing.T) {
 	setTestUserConfigDir(t)
 	root, err := DefaultRoot()

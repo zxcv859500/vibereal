@@ -40,7 +40,7 @@ func TestSettingsStrictDecodeAndPreserveReceiver(t *testing.T) {
 		strings.Replace(valid, `"version":1`, `"version":1,"version":1`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"version title":1`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"unknown":true`, 1),
-		strings.Replace(valid, `"version":1`, `"version":5`, 1),
+		strings.Replace(valid, `"version":1`, `"version":6`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"graphicsQuality":1`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"interactionKey":"KeyQ"`, 1),
 		strings.Replace(valid, `"build":7`, `"build":7,"windowMode":1`, 1),
@@ -98,6 +98,20 @@ func TestSettingsStrictDecodeAndPreserveReceiver(t *testing.T) {
 	var input Settings
 	if err := json.Unmarshal([]byte(`{"version":4,"title":"","versionString":"1.0.0","build":1,"interactionKey":"KeyQ"}`), &input); err != nil || input.InteractionKey != "KeyQ" {
 		t.Fatal("creator interaction key did not round trip", input, err)
+	}
+	if err := json.Unmarshal([]byte(`{"version":4,"title":"","versionString":"1.0.0","build":1,"saveLocation":"portable"}`), &input); err == nil {
+		t.Fatal("legacy metadata accepted a field from version 5")
+	}
+	if err := json.Unmarshal([]byte(`{"version":5,"title":"","versionString":"1.0.0","build":1,"saveLocation":"portable"}`), &input); err != nil || input.SaveLocation != SaveLocationPortable {
+		t.Fatal("creator save location did not round trip", input, err)
+	}
+	for _, location := range []SaveLocation{"", SaveLocationUserData, SaveLocationPortable} {
+		if location != "" && !ValidSaveLocation(location) {
+			t.Fatal("valid save location rejected", location)
+		}
+	}
+	if err := json.Unmarshal([]byte(`{"version":5,"title":"","versionString":"1.0.0","build":1,"saveLocation":"../outside"}`), &input); err == nil {
+		t.Fatal("arbitrary save path accepted")
 	}
 }
 
@@ -180,7 +194,7 @@ func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
 		t.Fatal("profile snapshots alias the mutable icon holder")
 	}
 	value := Effective(nil, "프로젝트 이름")
-	if value.Title != "프로젝트 이름" || value.VersionString != DefaultVersion || value.Build != 1 || value.InteractionKey != DefaultInteractionKey {
+	if value.Title != "프로젝트 이름" || value.VersionString != DefaultVersion || value.Build != 1 || value.InteractionKey != DefaultInteractionKey || value.SaveLocation != DefaultSaveLocation {
 		t.Fatal("default export identity", value)
 	}
 	profile.Title = ""

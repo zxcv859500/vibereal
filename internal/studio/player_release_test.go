@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"vibereal.studio/editor/internal/gameidentity"
+	"vibereal.studio/editor/internal/gamerelease"
 )
 
 func TestPackagedReleaseRejectsAuthoringEnvelope(t *testing.T) {
@@ -51,7 +52,7 @@ func TestPackagedReleasePreservesCoreReadersAndUIAdmission(t *testing.T) {
 			}
 		})
 	}
-	for _, raw := range [][]byte{[]byte(`{"version":14}`), []byte(`{"version":15}`), []byte(`{"version":14.0}`), []byte(`{"version":12,"version":14}`), []byte(`null`)} {
+	for _, raw := range [][]byte{[]byte(`{"version":14}`), []byte(`{"version":15}`), []byte(`{"version":16}`), []byte(`{"version":17}`), []byte(`{"version":14.0}`), []byte(`{"version":12,"version":14}`), []byte(`null`)} {
 		if _, err := parsePackagedProject(raw); err == nil {
 			t.Fatal("malformed game admitted", string(raw))
 		}
@@ -76,7 +77,7 @@ func TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata(t *testing.
 			if err != nil {
 				t.Fatal("save-enabled deployment rejected", err)
 			}
-			if deployed.Identity == nil || deployed.Release != nil {
+			if deployed.Identity == nil || deployed.Release != nil || deployed.PlayerSaveLocation != "user-data" {
 				t.Fatal("deployment dropped identity or carried editor release settings")
 			}
 			raw, err := marshalGameRuntimeProject(deployed)
@@ -84,7 +85,7 @@ func TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata(t *testing.
 				t.Fatal("runtime envelope encode failed", err)
 			}
 			var envelope gameRuntimeFile
-			if err := json.Unmarshal(raw, &envelope); err != nil || envelope.Version != gameRuntimeFileVersion || envelope.RuntimeVersion != gameRuntimeProtocolVersion {
+			if err := json.Unmarshal(raw, &envelope); err != nil || envelope.Version != gameRuntimeFileVersion || envelope.RuntimeVersion != gameRuntimeProtocolVersion || envelope.SaveLocation != "user-data" {
 				t.Fatal("runtime envelope header mismatch", err, envelope)
 			}
 			coreFields, err := objectFields(envelope.Project)
@@ -95,10 +96,46 @@ func TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata(t *testing.
 				t.Fatal("identity leaked into the runtime core")
 			}
 			loaded, err := parsePackagedProject(raw)
-			if err != nil || loaded.Version != max(version, 3) || !reflect.DeepEqual(loaded.Identity, project.Identity) || loaded.Release != nil {
+			if err != nil || loaded.Version != max(version, 3) || !reflect.DeepEqual(loaded.Identity, project.Identity) || loaded.Release != nil || loaded.PlayerSaveLocation != "user-data" {
 				t.Fatal("player runtime envelope lost project metadata", err, loaded.Identity)
 			}
 		})
+	}
+}
+
+func TestPackagedRuntimeEnvelopeCarriesPortableSaveLocationAndDefaultsOlderFiles(t *testing.T) {
+	project := releaseProjectFixture(t, 12)
+	project.Release = &gamerelease.Settings{Version: gamerelease.MetadataVersion, VersionString: gamerelease.DefaultVersion, Build: 1, SaveLocation: gamerelease.SaveLocationPortable}
+	project.Identity = saveIdentityFixture(t)
+	deployed, err := project.nativeDeploymentProject()
+	if err != nil || deployed.PlayerSaveLocation != gamerelease.SaveLocationPortable || deployed.Release != nil {
+		t.Fatalf("deployment save location: %+v %v", deployed, err)
+	}
+	raw, err := marshalGameRuntimeProject(deployed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := parsePackagedProject(raw)
+	if err != nil || loaded.PlayerSaveLocation != gamerelease.SaveLocationPortable {
+		t.Fatalf("portable location was not embedded in runtime data: %v %+v", err, loaded)
+	}
+	legacy := bytes.Replace(raw, []byte(`,"saveLocation":"portable"`), nil, 1)
+	legacy = bytes.Replace(legacy, []byte(fmt.Sprintf(`"runtimeVersion":%d`, gameRuntimeProtocolVersion)), []byte(fmt.Sprintf(`"runtimeVersion":%d`, legacyGameRuntimeProtocolVersion)), 1)
+	loaded, err = parsePackagedProject(legacy)
+	if err != nil || loaded.PlayerSaveLocation != gamerelease.DefaultSaveLocation {
+		t.Fatalf("older runtime without a save location did not keep the historic default: %v %+v", err, loaded)
+	}
+	missing := bytes.Replace(raw, []byte(`,"saveLocation":"portable"`), nil, 1)
+	if _, err := parsePackagedProject(missing); err == nil {
+		t.Fatal("runtime protocol 2 accepted a missing save location")
+	}
+	legacyWithLocation := bytes.Replace(raw, []byte(fmt.Sprintf(`"runtimeVersion":%d`, gameRuntimeProtocolVersion)), []byte(fmt.Sprintf(`"runtimeVersion":%d`, legacyGameRuntimeProtocolVersion)), 1)
+	if _, err := parsePackagedProject(legacyWithLocation); err == nil {
+		t.Fatal("runtime protocol 1 accepted a protocol 2 field")
+	}
+	invalid := bytes.Replace(raw, []byte(`"saveLocation":"portable"`), []byte(`"saveLocation":"../../escape"`), 1)
+	if _, err := parsePackagedProject(invalid); err == nil {
+		t.Fatal("runtime accepted arbitrary save path")
 	}
 }
 
@@ -110,9 +147,9 @@ func TestPackagedRuntimeEnvelopeRejectsMalformedOrUnsupportedMetadata(t *testing
 		t.Fatal(err)
 	}
 	bad := map[string][]byte{
-		"wrong runtime version": bytes.Replace(raw, []byte(`"runtimeVersion":1`), []byte(`"runtimeVersion":2`), 1),
+		"wrong runtime version": bytes.Replace(raw, []byte(fmt.Sprintf(`"runtimeVersion":%d`, gameRuntimeProtocolVersion)), []byte(`"runtimeVersion":3`), 1),
 		"unknown outer key":     append([]byte(`{"unknown":true,`), raw[1:]...),
-		"duplicate version":     append([]byte(`{"version":16,`), raw[1:]...),
+		"duplicate version":     append([]byte(fmt.Sprintf(`{"version":%d,`, gameRuntimeFileVersion)), raw[1:]...),
 		"missing identity":      bytes.Replace(raw, []byte(`,"identity":`), nil, 1),
 		"nested editor file":    bytes.Replace(raw, []byte(`"project":`), []byte(`"project":{"version":15,"project":`), 1),
 	}

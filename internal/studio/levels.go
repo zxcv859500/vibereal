@@ -18,22 +18,23 @@ import (
 // Level scenes own actors and rules. The library lives in the project so actor
 // references remain valid when a level is duplicated or another level opens.
 type GameProject struct {
-	Version           int                         `json:"version"`
-	Name              string                      `json:"name"`
-	StartLevelID      string                      `json:"startLevelId"`
-	ActiveLevelID     string                      `json:"activeLevelId"`
-	Assets            []Asset                     `json:"assets,omitempty"`
-	AssetSources      map[string]string           `json:"assetSources,omitempty"`
-	Levels            []Level                     `json:"levels"`
-	ProjectFunctions  []LogicFunction             `json:"projectFunctions,omitempty"`
-	Prefabs           []PrefabDefinition          `json:"prefabs,omitempty"`
-	PrefabInstances   []PrefabInstance            `json:"prefabInstances,omitempty"`
-	PrefabRuleOrders  map[string][]PrefabRuleSlot `json:"prefabRuleOrders,omitempty"`
-	ComponentTypes    []ComponentTypeDefinition   `json:"componentTypes,omitempty"`
-	UI                *GameUI                     `json:"ui,omitempty"`
-	DefaultCameraMode string                      `json:"defaultCameraMode,omitempty"`
-	Release           *gamerelease.Settings       `json:"-"`
-	Identity          *gameidentity.Settings      `json:"-"`
+	Version            int                         `json:"version"`
+	Name               string                      `json:"name"`
+	StartLevelID       string                      `json:"startLevelId"`
+	ActiveLevelID      string                      `json:"activeLevelId"`
+	Assets             []Asset                     `json:"assets,omitempty"`
+	AssetSources       map[string]string           `json:"assetSources,omitempty"`
+	Levels             []Level                     `json:"levels"`
+	ProjectFunctions   []LogicFunction             `json:"projectFunctions,omitempty"`
+	Prefabs            []PrefabDefinition          `json:"prefabs,omitempty"`
+	PrefabInstances    []PrefabInstance            `json:"prefabInstances,omitempty"`
+	PrefabRuleOrders   map[string][]PrefabRuleSlot `json:"prefabRuleOrders,omitempty"`
+	ComponentTypes     []ComponentTypeDefinition   `json:"componentTypes,omitempty"`
+	UI                 *GameUI                     `json:"ui,omitempty"`
+	DefaultCameraMode  string                      `json:"defaultCameraMode,omitempty"`
+	Release            *gamerelease.Settings       `json:"-"`
+	Identity           *gameidentity.Settings      `json:"-"`
+	PlayerSaveLocation gamerelease.SaveLocation    `json:"-"`
 }
 
 type Level struct {

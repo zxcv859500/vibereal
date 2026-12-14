@@ -317,6 +317,12 @@ func mutateProjectSaveSlot(ctx context.Context, project GameProject, op desktopI
 }
 
 func mutateProjectSaveSlotInScope(ctx context.Context, project GameProject, op desktopInput, scope savegame.Scope) (snapshot projectSaveSlotsSnapshot, receipt projectSaveSlotReceipt, err error) {
+	return mutateProjectSaveSlotInScopeWithOpen(ctx, project, op, scope, savegame.OpenDefault)
+}
+
+func mutateProjectSaveSlotInScopeWithOpen(ctx context.Context, project GameProject, op desktopInput, scope savegame.Scope,
+	openStore func(context.Context, gameidentity.ID, savegame.Scope) (*savegame.Store, error),
+) (snapshot projectSaveSlotsSnapshot, receipt projectSaveSlotReceipt, err error) {
 	if !enginewire.ValidID(op.SaveRequestID) || !validProjectSaveSlot(op.SaveSlot) ||
 		!validProjectSaveIndexRevision(op.SaveExpectedRevision, op.Type == "savegameSlotRecover") {
 		return snapshot, receipt, errors.New("저장 슬롯 변경 요청과 표시된 revision을 확인하세요.")
@@ -335,7 +341,7 @@ func mutateProjectSaveSlotInScope(ctx context.Context, project GameProject, op d
 		return snapshot, receipt, err
 	}
 	receipt = projectSaveSlotReceipt{RequestID: op.SaveRequestID, Type: op.Type, Slot: op.SaveSlot, Warnings: []string{}}
-	store, err := savegame.OpenDefault(ctx, project.Identity.GameID, scope)
+	store, err := openStore(ctx, project.Identity.GameID, scope)
 	if err != nil {
 		return snapshot, receipt, fmt.Errorf("저장 슬롯 저장소를 열 수 없습니다: %w", err)
 	}
@@ -360,7 +366,7 @@ func mutateProjectSaveSlotInScope(ctx context.Context, project GameProject, op d
 	if closeErr != nil {
 		receipt.Warnings = append(receipt.Warnings, "store close: "+closeErr.Error())
 	}
-	snapshot, err = inspectProjectSaveSlotsInScope(ctx, project, op.SaveRequestID, scope)
+	snapshot, err = inspectProjectSaveSlotsInScopeWithOpen(ctx, project, op.SaveRequestID, scope, openStore)
 	if err != nil {
 		warning := "committed slot refresh: " + err.Error()
 		receipt.Warnings = append(receipt.Warnings, warning)
@@ -376,6 +382,12 @@ func inspectProjectSaveSlots(ctx context.Context, project GameProject, requestID
 }
 
 func inspectProjectSaveSlotsInScope(ctx context.Context, project GameProject, requestID string, scope savegame.Scope) (snapshot projectSaveSlotsSnapshot, err error) {
+	return inspectProjectSaveSlotsInScopeWithOpen(ctx, project, requestID, scope, savegame.OpenDefault)
+}
+
+func inspectProjectSaveSlotsInScopeWithOpen(ctx context.Context, project GameProject, requestID string, scope savegame.Scope,
+	openStore func(context.Context, gameidentity.ID, savegame.Scope) (*savegame.Store, error),
+) (snapshot projectSaveSlotsSnapshot, err error) {
 	if !enginewire.ValidID(requestID) {
 		return snapshot, errors.New("저장 슬롯 조회 번호가 잘못되었습니다.")
 	}
@@ -386,7 +398,7 @@ func inspectProjectSaveSlotsInScope(ctx context.Context, project GameProject, re
 	if err != nil {
 		return snapshot, err
 	}
-	store, err := savegame.OpenDefault(ctx, project.Identity.GameID, scope)
+	store, err := openStore(ctx, project.Identity.GameID, scope)
 	if err != nil {
 		return snapshot, fmt.Errorf("저장 슬롯 저장소를 열 수 없습니다: %w", err)
 	}

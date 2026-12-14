@@ -77,8 +77,8 @@ func runPackagedPlayer(files fs.FS, executable, backend string, pipe, smoke bool
 }
 
 func parsePackagedProject(raw []byte) (GameProject, error) {
-	// Saved files14/15 are editor envelopes. Runtime file16 carries only the
-	// compiled core and authored identity required by the player.
+	// Saved files14/15 are editor envelopes. Runtime file16 carries the
+	// compiled core and authored data required by the player.
 	var header struct {
 		Version int `json:"version"`
 	}
@@ -133,7 +133,7 @@ func (d *desktop) handleGame(op desktopInput) error {
 		d.version++
 		d.bake()
 		if d.project.Identity != nil && d.project.Identity.SaveEnabled {
-			snapshot, inspectErr := inspectProjectSaveSlotsInScope(d.ctx, d.project, "player_startup", savegame.ScopePlayer)
+			snapshot, inspectErr := inspectProjectSaveSlotsInScopeWithOpen(d.ctx, d.project, "player_startup", savegame.ScopePlayer, d.openSavegameStore)
 			if inspectErr == nil {
 				d.saveSlotsSnapshot = &snapshot
 				d.state("새 게임을 시작하거나 저장 슬롯을 선택하세요.")
@@ -161,7 +161,7 @@ func (d *desktop) handleGame(op desktopInput) error {
 		if d.project.Identity == nil || !d.project.Identity.SaveEnabled || !enginewire.ValidID(op.SaveRequestID) {
 			return errors.New("세이브가 활성화된 게임과 슬롯 조회 번호를 확인하세요.")
 		}
-		snapshot, err := inspectProjectSaveSlotsInScope(d.ctx, d.project, op.SaveRequestID, savegame.ScopePlayer)
+		snapshot, err := inspectProjectSaveSlotsInScopeWithOpen(d.ctx, d.project, op.SaveRequestID, savegame.ScopePlayer, d.openSavegameStore)
 		if err != nil {
 			return err
 		}
@@ -172,7 +172,7 @@ func (d *desktop) handleGame(op desktopInput) error {
 		if d.run != "" || d.wantPlay {
 			return errors.New("저장 슬롯을 복구하거나 삭제하기 전에 플레이를 중지하세요.")
 		}
-		snapshot, receipt, err := mutateProjectSaveSlotInScope(d.ctx, d.project, op, savegame.ScopePlayer)
+		snapshot, receipt, err := mutateProjectSaveSlotInScopeWithOpen(d.ctx, d.project, op, savegame.ScopePlayer, d.openSavegameStore)
 		if err != nil {
 			return err
 		}

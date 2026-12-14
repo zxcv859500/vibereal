@@ -9,9 +9,9 @@
 namespace releaseui { namespace {
 using namespace behaviorui::forms;
 constexpr wchar_t ClassName[]=L"Vibereal.ProjectRelease";
-enum Control { Save=1,Cancel=2,Title=10,Version,Build,Choose,Remove,Defaults,Reload,WindowPreset,WindowMode,GraphicsQuality,InteractionKey };
+enum Control { Save=1,Cancel=2,Title=10,Version,Build,Choose,Remove,Defaults,Reload,WindowPreset,WindowMode,GraphicsQuality,InteractionKey,SaveLocation };
 class Dialog {
-    HWND owner{},title{},version{},build{},windowPreset{},windowMode{},graphicsQuality{},interactionKey{},icon{},feedback{},save{},reload{};
+    HWND owner{},title{},version{},build{},windowPreset{},windowMode{},graphicsQuality{},interactionKey{},saveLocation{},icon{},feedback{},save{},reload{};
     HINSTANCE instance;HFONT font;int dpi;
     behaviorui::Send send;
     projectrelease::Draft draft;
@@ -27,8 +27,8 @@ class Dialog {
     }
     HWND button(const wchar_t *label,int id,int x,int y,int w,bool edit=false){HWND c=widget(L"BUTTON",label,WS_TABSTOP|BS_PUSHBUTTON,id,x,y,w,30);if(edit)edits.push_back(c);return c;}
     void message(const std::string &s){SetWindowTextW(feedback,wide(s).c_str());}
-    void read(){if(draft.pending())return;auto a=narrowStrict(text(title)),b=narrowStrict(text(version)),c=narrowStrict(text(build));draft.title=std::move(a);draft.versionString=std::move(b);draft.buildText=std::move(c);const LRESULT selected=SendMessageW(windowPreset,CB_GETCURSEL,0,0);if(selected<0||selected>=VRPlayerWindowPresetCount)throw std::runtime_error("게임 기본 창 크기를 확인하세요.");draft.windowPreset=static_cast<uint32_t>(selected);const LRESULT mode=SendMessageW(windowMode,CB_GETCURSEL,0,0);if(mode<0||mode>=VRPlayerWindowModeCount)throw std::runtime_error("게임 기본 창 모드를 확인하세요.");draft.windowMode=static_cast<uint32_t>(mode);const LRESULT quality=SendMessageW(graphicsQuality,CB_GETCURSEL,0,0);if(quality<0||quality>=VRPlayerGraphicsQualityCount)throw std::runtime_error("게임 기본 그래픽 품질을 확인하세요.");draft.graphicsQuality=static_cast<uint32_t>(quality);const auto choices=interactionkey::choices();const LRESULT key=SendMessageW(interactionKey,CB_GETCURSEL,0,0);if(key<0||static_cast<size_t>(key)>=choices.size())throw std::runtime_error("게임 기본 상호작용 키를 확인하세요.");draft.interactionKey=choices[static_cast<size_t>(key)];}
-    void fields(){refreshing=true;SetWindowTextW(title,wide(draft.title).c_str());SetWindowTextW(version,wide(draft.versionString).c_str());SetWindowTextW(build,wide(draft.buildText).c_str());SendMessageW(windowPreset,CB_SETCURSEL,draft.windowPreset,0);SendMessageW(windowMode,CB_SETCURSEL,draft.windowMode,0);SendMessageW(graphicsQuality,CB_SETCURSEL,draft.graphicsQuality,0);const auto choices=interactionkey::choices();auto key=std::find(choices.begin(),choices.end(),draft.interactionKey);SendMessageW(interactionKey,CB_SETCURSEL,key==choices.end()?0:static_cast<WPARAM>(key-choices.begin()),0);refreshing=false;touched=false;controls();}
+    void read(){if(draft.pending())return;auto a=narrowStrict(text(title)),b=narrowStrict(text(version)),c=narrowStrict(text(build));draft.title=std::move(a);draft.versionString=std::move(b);draft.buildText=std::move(c);const LRESULT selected=SendMessageW(windowPreset,CB_GETCURSEL,0,0);if(selected<0||selected>=VRPlayerWindowPresetCount)throw std::runtime_error("게임 기본 창 크기를 확인하세요.");draft.windowPreset=static_cast<uint32_t>(selected);const LRESULT mode=SendMessageW(windowMode,CB_GETCURSEL,0,0);if(mode<0||mode>=VRPlayerWindowModeCount)throw std::runtime_error("게임 기본 창 모드를 확인하세요.");draft.windowMode=static_cast<uint32_t>(mode);const LRESULT quality=SendMessageW(graphicsQuality,CB_GETCURSEL,0,0);if(quality<0||quality>=VRPlayerGraphicsQualityCount)throw std::runtime_error("게임 기본 그래픽 품질을 확인하세요.");draft.graphicsQuality=static_cast<uint32_t>(quality);const auto choices=interactionkey::choices();const LRESULT key=SendMessageW(interactionKey,CB_GETCURSEL,0,0);if(key<0||static_cast<size_t>(key)>=choices.size())throw std::runtime_error("게임 기본 상호작용 키를 확인하세요.");draft.interactionKey=choices[static_cast<size_t>(key)];const LRESULT location=SendMessageW(saveLocation,CB_GETCURSEL,0,0);if(location<0||location>1)throw std::runtime_error("게임 기본 저장 위치를 확인하세요.");draft.saveLocation=location==1?"portable":"user-data";}
+    void fields(){refreshing=true;SetWindowTextW(title,wide(draft.title).c_str());SetWindowTextW(version,wide(draft.versionString).c_str());SetWindowTextW(build,wide(draft.buildText).c_str());SendMessageW(windowPreset,CB_SETCURSEL,draft.windowPreset,0);SendMessageW(windowMode,CB_SETCURSEL,draft.windowMode,0);SendMessageW(graphicsQuality,CB_SETCURSEL,draft.graphicsQuality,0);const auto choices=interactionkey::choices();auto key=std::find(choices.begin(),choices.end(),draft.interactionKey);SendMessageW(interactionKey,CB_SETCURSEL,key==choices.end()?0:static_cast<WPARAM>(key-choices.begin()),0);SendMessageW(saveLocation,CB_SETCURSEL,draft.saveLocation=="portable"?1:0,0);refreshing=false;touched=false;controls();}
     void controls(){
         for(HWND c:edits)EnableWindow(c,!draft.pending());EnableWindow(save,draft.canSave());EnableWindow(reload,!draft.pending()&&!draft.disconnected&&draft.supported);
         std::wstring label=L"기본 아이콘 사용";
@@ -55,11 +55,11 @@ public:
     HWND window{};
     Dialog(HWND parent,HINSTANCE app,HFONT f,int scale,const Json &state,behaviorui::Send callback):owner(parent),instance(app),font(f),dpi(scale),send(std::move(callback)){
         draft.receive(state);WNDCLASSEXW cls{sizeof(cls)};cls.hInstance=app;cls.lpfnWndProc=proc;cls.lpszClassName=ClassName;cls.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassExW(&cls);
-        RECT r;GetWindowRect(parent,&r);window=CreateWindowExW(WS_EX_CONTROLPARENT,ClassName,L"게임 배포 설정",WS_POPUP|WS_CAPTION|WS_SYSMENU,r.left+px(70),r.top+px(70),px(580),px(640),parent,nullptr,app,this);
+        RECT r;GetWindowRect(parent,&r);window=CreateWindowExW(WS_EX_CONTROLPARENT,ClassName,L"게임 배포 설정",WS_POPUP|WS_CAPTION|WS_SYSMENU,r.left+px(70),r.top+px(70),px(580),px(700),parent,nullptr,app,this);
         if(!window)throw std::runtime_error("게임 배포 설정 창을 만들지 못했습니다.");
         try{
             chrome::darkTitle(window);
-            widget(L"STATIC",L"이름은 80자까지, 버전은 숫자 세 개, 빌드는 1~9999입니다. 창 크기·모드, 그래픽 품질과 상호작용 키는 네이티브 게임 시작 기본값입니다.",0,0,20,15,530,50);
+            widget(L"STATIC",L"이름은 80자까지, 버전은 숫자 세 개, 빌드는 1~9999입니다. 창 크기·모드, 그래픽 품질·상호작용 키와 저장 위치는 네이티브 게임 기본값입니다.",0,0,20,15,530,50);
             const wchar_t *labels[]={L"출시 이름",L"버전",L"빌드 번호"};HWND fields[3];
             for(int i=0;i<3;++i){widget(L"STATIC",labels[i],0,0,20,79+i*38,95,26);fields[i]=widget(L"EDIT",L"",WS_TABSTOP|WS_BORDER|ES_AUTOHSCROLL,Title+i,120,76+i*38,430,27);edits.push_back(fields[i]);}
             title=fields[0];version=fields[1];build=fields[2];SendMessageW(title,EM_SETCUEBANNER,TRUE,(LPARAM)L"프로젝트 이름 사용");
@@ -71,9 +71,12 @@ public:
             for(const wchar_t *choice:{L"표준 · 기본 샘플링",L"부드럽게 · 지원 시 최대 4× MSAA"})SendMessageW(graphicsQuality,CB_ADDSTRING,0,(LPARAM)choice);
             widget(L"STATIC",L"기본 상호작용 키",0,0,20,309,95,26);interactionKey=widget(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST,InteractionKey,120,304,430,120);edits.push_back(interactionKey);
             for(const auto &choice:interactionkey::choices())SendMessageW(interactionKey,CB_ADDSTRING,0,(LPARAM)wide(interactionkey::label(choice)).c_str());
-            icon=widget(L"STATIC",L"",0,0,20,342,530,36);button(L"PNG 선택…",Choose,20,379,130,true);button(L"기본 아이콘",Remove,160,379,130,true);
-            widget(L"STATIC",L"아이콘은 256~1024px 정사각 PNG, 최대 4 MiB입니다. 애니메이션 PNG는 지원하지 않습니다. 저장할 때 검사·복사하며 원본은 바꾸지 않습니다.",0,0,20,418,530,48);
-            feedback=widget(L"STATIC",L"",0,0,20,470,530,43);button(L"기본값 복원",Defaults,15,526,115,true);reload=button(L"저장본 다시 읽기",Reload,135,526,155);button(L"취소",Cancel,355,526,90);save=button(L"저장",Save,455,526,95);
+            widget(L"STATIC",L"기본 저장 위치",0,0,20,342,95,26);saveLocation=widget(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST,SaveLocation,120,337,430,100);edits.push_back(saveLocation);
+            for(const wchar_t *choice:{L"사용자 데이터 폴더 · 기본값",L"게임 옆 이동식 폴더"})SendMessageW(saveLocation,CB_ADDSTRING,0,(LPARAM)choice);
+            widget(L"STATIC",L"이동식 폴더는 내보낸 게임 옆 Vibereal Saves에 기록하며 폴더가 쓰기 가능해야 합니다. 설정을 바꾸면 기존 저장은 이동하지 않고 이전 위치에 남습니다.",0,0,20,378,530,48);
+            icon=widget(L"STATIC",L"",0,0,20,432,530,36);button(L"PNG 선택…",Choose,20,469,130,true);button(L"기본 아이콘",Remove,160,469,130,true);
+            widget(L"STATIC",L"아이콘은 256~1024px 정사각 PNG, 최대 4 MiB입니다. 애니메이션 PNG는 지원하지 않습니다. 저장할 때 검사·복사하며 원본은 바꾸지 않습니다.",0,0,20,508,530,48);
+            feedback=widget(L"STATIC",L"",0,0,20,560,530,43);button(L"기본값 복원",Defaults,15,626,115,true);reload=button(L"저장본 다시 읽기",Reload,135,626,155);button(L"취소",Cancel,355,626,90);save=button(L"저장",Save,455,626,95);
             this->fields();EnableWindow(owner,FALSE);ShowWindow(window,SW_SHOW);SetFocus(title);
         }catch(...){DestroyWindow(window);throw;}
     }
@@ -98,6 +101,7 @@ public:
         if(id==WindowMode&&notification==CBN_SELCHANGE&&!refreshing){read();touched=true;controls();return;}
         if(id==GraphicsQuality&&notification==CBN_SELCHANGE&&!refreshing){read();touched=true;controls();return;}
         if(id==InteractionKey&&notification==CBN_SELCHANGE&&!refreshing){read();touched=true;controls();return;}
+        if(id==SaveLocation&&notification==CBN_SELCHANGE&&!refreshing){read();touched=true;controls();return;}
         if((id==Title||id==Version||id==Build)&&notification==EN_CHANGE&&!refreshing){touched=true;read();controls();return;}
         if(id==Cancel){close();return;}if(draft.pending())return;
         if(id==Choose){choose();return;}if(id==Remove){read();draft.removeIcon();touched=true;controls();return;}

@@ -214,14 +214,33 @@ func OpenDefault(ctx context.Context, id gameidentity.ID, scope Scope) (*Store, 
 	if err != nil {
 		return nil, err
 	}
-	root := configRoot
 	if err := os.MkdirAll(configRoot, 0700); err != nil {
 		return nil, err
 	}
 	if err := verifyDefaultDirectory(configRoot); err != nil {
 		return nil, err
 	}
-	for _, component := range []string{"Vibereal", "Savegames", "v1"} {
+	return OpenAt(ctx, filepath.Join(configRoot, "Vibereal"), id, scope)
+}
+
+// OpenAt creates a save store beneath a caller-selected, absolute application
+// directory. The caller chooses only a trusted root; game IDs and scopes stay
+// constrained below Savegames/v1 and Open applies the normal handle checks.
+func OpenAt(ctx context.Context, base string, id gameidentity.ID, scope Scope) (*Store, error) {
+	if err := contextError(ctx); err != nil {
+		return nil, err
+	}
+	if !filepath.IsAbs(base) || filepath.Clean(base) != base || id.Validate() != nil || (scope != ScopeEditor && scope != ScopePlayer) {
+		return nil, ErrUnsafePath
+	}
+	if err := os.Mkdir(base, 0700); err != nil && !errors.Is(err, fs.ErrExist) {
+		return nil, err
+	}
+	if err := verifyDefaultDirectory(base); err != nil {
+		return nil, err
+	}
+	root := base
+	for _, component := range []string{"Savegames", "v1"} {
 		root = filepath.Join(root, component)
 		if err := os.Mkdir(root, 0700); err != nil && !errors.Is(err, fs.ErrExist) {
 			return nil, err
