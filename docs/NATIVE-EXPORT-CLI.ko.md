@@ -46,7 +46,7 @@ Vibereal --export-native --project FILE --target TARGET --output NEW_DIRECTORY
 
 ## Windows 실행과 버전 정보
 
-Windows 편집기는 GUI 실행 파일이므로 호출하는 자동화 도구가 **프로세스 종료를 기다리고 stdout·stderr를 명시적으로 수집**해야 한다. 일반 터미널이 기다리는 방식과 콘솔 연결은 실제 Windows에서 별도 확인한다. Mac에서도 `.app` 자체가 아니라 `Contents/MacOS/Vibereal` 실행 파일을 호출한다.
+Windows 편집기는 GUI 실행 파일이므로 호출하는 자동화 도구가 **프로세스 종료를 기다리고 stdout·stderr를 명시적으로 수집**해야 한다. 일반 터미널이 기다리는 방식과 콘솔 연결은 실제 Windows에서 별도 확인한다. Mac에서도 `.app` 자체가 아니라 `Contents/MacOS/Vibereal` 실행 파일을 호출한다. 이 번들 실행 파일은 `--export-native` 인수를 내부 Go 호스트에 전달하고 종료 코드·stdout·stderr를 그대로 돌려준다.
 
 PowerShell 자동화에서는 `Start-Process`의 `-Wait`, `-PassThru`, `-RedirectStandardOutput`, `-RedirectStandardError`로 종료와 출력을 수집할 수 있다. 공백이 있는 경로의 따옴표도 인자 문자열에 포함한다. 이는 호출 방법이며 이 제품의 실제 Windows 실행 인수를 대신하지 않는다. [Microsoft Start-Process 문서](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/start-process?view=powershell-7.5)
 

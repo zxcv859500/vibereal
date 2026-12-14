@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-14T14:48:12Z",
+  "recordedAt": "2026-12-14T14:56:26Z",
   "feature": "BUILD-02 Windows current-user install, project Open with, safe removal",
   "branch": "build02-windows-user-install-20261214",
   "baseSha": "c47c8fb9a9689ba01464867430ea19a614928f5b",
-  "status": "R4_CURRENT_SOURCE_CROSSBUILDS_PASS_R5_REVIEW_PENDING_NATIVE_ACCEPTANCE_OPEN",
+  "status": "PR_288_MERGED_R5_REVIEWS_CLEAN_WINDOWS_MACOS_ACCEPTANCE_OPEN",
   "scope": [
     "Preserve the portable Windows EXE output and add an optional per-user installer ZIP for x64 and ARM64 release builds.",
     "Register the .vibereal project type in HKCU OpenWithProgids without changing the default app; launch with --open-project.",
@@ -164,9 +164,9 @@
     "automaticPullRequestRunObserved": true
   },
   "sourceSha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "3004c0c5cfb329312b0be93e9e9d4b951e29f1557285a700baed46cbce98b3d6",
-    "docs/REMAINING-WORK.ko.md": "a065343e3f7800f4a2cba3d4fee9cc260b5b90a1bddb16bee7c886440f9d4137",
-    "docs/ROADMAP.ko.md": "9a7fa026fdbcb4d4d3180841a9de17186aaf7625c1821979aad16665cd6c9c78",
+    "docs/CLOUD-HANDOFF.ko.md": "3d6e524f5ebab0bdfd10d7df91634474f0477ed7f58b367bb07f28586123c728",
+    "docs/REMAINING-WORK.ko.md": "234f7fc61f84467885171b57292a7b4b61e99223a388461aef506e8e3923fab8",
+    "docs/ROADMAP.ko.md": "9aa049ae8e94bc90d8672982485e6966f329b4a8f6a1ac1ce9f89f303cf4e835",
     "docs/WINDOWS-INSTALL.ko.md": "f3eb08a8a5a5bf1568b6b517f48b51f4ff398189678421fa444ecbc1b942690e",
     "internal/studio/app.go": "ca7c45e00d837a5c214913190e1619de13a68bbe6ca602b051daf2f18af0808a",
     "internal/studio/desktop.go": "de8f231c37106e5383575588fb2952a92123631be664a0dfc49a0eb80462c59d",
@@ -193,6 +193,7 @@
   },
   "logSha256": {
     "docs/verification/build02-windows-user-install-linux-20261214/logs/association-r2.log": "6f283ee6225d2cef4c0127d95456a6f954c45141c92b97dd89016cb1c630e8f4",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-closeout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -298,6 +299,20 @@
         "reviewedHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
         "finding": "The R3 Go source changes postdated the recorded Windows x64/ARM64 cross-build logs; reran both at the exact R3 source head.",
         "commentId": 7702945940
+      },
+      {
+        "round": 5,
+        "type": "code",
+        "status": "no actionable findings",
+        "reviewedHead": "816f11dbbb9037eee92c2eeaa98aa59fe4271529",
+        "commentId": 7703031620
+      },
+      {
+        "round": 5,
+        "type": "plan/evidence",
+        "status": "no actionable findings",
+        "reviewedHead": "816f11dbbb9037eee92c2eeaa98aa59fe4271529",
+        "commentId": 7703070234
       }
     ],
     "prBodyPolicy": "Unchanged; review and status corrections are recorded as separate top-level conversation comments.",
@@ -366,5 +381,67 @@
   "reviewRound4Remediations": [
     "Reran the Windows Go editor host cross-builds at the exact R3 Go source head d90c87cf7b86f8a0f9092087ed8b926c139bb593. The x64 output is PE32+ x86-64 (SHA-256 742fd7ed8dd2a5289f949d0c0e91f2f40f79e874facf397cb74192e69554e616); the ARM64 output is PE32+ ARM64 (SHA-256 8cc214d55dff95aafa03bef5f54fc02d30e09b8ede00df584b393900b29dcd34).",
     "The first x64 retry using root-overlay TMPDIR hit ENOSPC and is preserved separately. The same x64 build then passed with TMPDIR=/dev/shm. The Go build cache was cleared only after verifying no Go/compiler processes were active."
-  ]
+  ],
+  "mergeCloseout": {
+    "prNumber": 288,
+    "state": "closed",
+    "merged": true,
+    "mergeMethod": "squash",
+    "reviewedHead": "816f11dbbb9037eee92c2eeaa98aa59fe4271529",
+    "mergeCommitSha": "451d672bfaa2d1c39795ff00d72f72496f042ea2",
+    "mergedAt": "2026-12-14T14:52:43Z",
+    "reviewComments": {
+      "codeR5": 7703031620,
+      "evidenceR5": 7703070234,
+      "previousRounds": [
+        7701019348,
+        7701057915,
+        7701911929,
+        7702398754,
+        7702407764,
+        7702465658,
+        7702641387,
+        7702851766,
+        7702945940,
+        7702952766,
+        7703014005
+      ]
+    },
+    "preMergeHeadSnapshot": {
+      "state": "open",
+      "mergeable": true,
+      "run": {
+        "id": 49313647350,
+        "number": 371,
+        "status": "pending"
+      },
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "conversationComments": 13,
+      "actionsManuallyStartedOrRerun": false
+    },
+    "mergeCommitSnapshot": {
+      "pullRequestRuns": [],
+      "combinedStatusState": "pending",
+      "combinedStatusContexts": 0
+    },
+    "branchCleanup": {
+      "remoteFeatureBranchDeleted": true,
+      "localFeatureBranchDeleted": true,
+      "localMainFastForwardedTo": "451d672bfaa2d1c39795ff00d72f72496f042ea2",
+      "mergedTreeMatchesReviewedHead": true
+    }
+  },
+  "reviewRound5": {
+    "reviewedHead": "816f11dbbb9037eee92c2eeaa98aa59fe4271529",
+    "codeReview": "No actionable findings; comment #7703031620.",
+    "evidenceReview": "No actionable findings; comment #7703070234.",
+    "platformAcceptanceStillOpen": [
+      "PowerShell 5.1/7 parser and runtime installation/uninstallation",
+      "Windows registry, Explorer, clean-user install/uninstall and device acceptance",
+      "Windows Win32 helper compile",
+      "macOS bundle/document association and first-launch file-open acceptance"
+    ]
+  }
 }

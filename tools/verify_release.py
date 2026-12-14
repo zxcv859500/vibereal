@@ -333,21 +333,25 @@ def verify(root, version, build, project_version=None, mesh_version=None,
     template_bytes = {name: (assets / name).read_bytes() for name in TEMPLATES.values()}
     template_bytes['capabilities.json'] = contract_bytes
     app = release / 'Vibereal Studio.app'
-    helper = app / 'Contents/Helpers/Vibereal Studio.app'
-    for bundle in (app, helper):
-        info = plistlib.loads((bundle / 'Contents/Info.plist').read_bytes())
-        require(info.get('CFBundleShortVersionString') == version and info.get('CFBundleVersion') == build,
-                f'{bundle}: expected {version} build {build}')
+    info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+    require(info.get('CFBundleShortVersionString') == version and info.get('CFBundleVersion') == build,
+            f'{app}: expected {version} build {build}')
+    require(info.get('CFBundleExecutable') == 'Vibereal' and
+            info.get('CFBundleDocumentTypes', [{}])[0].get('LSItemContentTypes') == ['studio.vibereal.project'] and
+            info.get('UTExportedTypeDeclarations', [{}])[0].get('UTTypeTagSpecification', {}).get(
+                'public.filename-extension') == ['vibereal'],
+            f'{app}: missing .vibereal document registration')
+    require((app / 'Contents/Helpers/ViberealHost').is_file(), f'{app}: missing Go host helper')
     verify_app_zip(release / 'Vibereal-Studio-macOS-Universal.zip', app)
     subprocess.run(['codesign', '--verify', '--deep', '--strict', '--verbose=2', str(app)],
                    check=True, capture_output=True, text=True)
-    print(f'PASS macOS app/helper version {version} build {build} and strict deep local signature', flush=True)
+    print(f'PASS macOS app version {version} build {build}, .vibereal association and strict deep local signature', flush=True)
     hosts = {f'macOS {CPUS[cpu]}': part for cpu, part in
-             macho_slices((app / 'Contents/MacOS/Vibereal').read_bytes(), 'macOS host').items()}
+             macho_slices((app / 'Contents/Helpers/ViberealHost').read_bytes(), 'macOS Go host').items()}
     native_ui = (root / 'native/bin/macos/studio').read_bytes()
     expected_sections = macho_sections(native_ui, 'current macOS UI')
-    helper_sections = macho_sections((helper / 'Contents/MacOS/StudioUI').read_bytes(), 'released macOS UI')
-    require(helper_sections == expected_sections, 'released macOS UI: code/data sections differ from native/bin/macos/studio')
+    app_sections = macho_sections((app / 'Contents/MacOS/Vibereal').read_bytes(), 'released macOS app UI')
+    require(app_sections == expected_sections, 'released macOS app UI: code/data sections differ from native/bin/macos/studio')
     with zipfile.ZipFile(io.BytesIO(template_bytes['macos-universal.zip'])) as archive:
         game_ui = archive.read('Contents/MacOS/GameUI')
         game = archive.read('Contents/MacOS/Game')
@@ -363,7 +367,7 @@ def verify(root, version, build, project_version=None, mesh_version=None,
         macho_slices(data, 'macOS native ' + name)
         mac_native['macOS native ' + name] = data
     verify_embedded_files(mac_images, {**mac_native, 'licenses.txt': license_bytes})
-    print('PASS Universal host/player/helper/viewers, embedded bytes and macOS UI signing variants', flush=True)
+    print('PASS Universal Go host/player, macOS app UI and viewers, embedded bytes and signing variants', flush=True)
     for arch, label, machine in [('amd64', 'x64', 0x8664), ('arm64', 'ARM64', 0xaa64)]:
         versioned = []
         host = (release / f'Vibereal-Studio-Windows-{label}.exe').read_bytes()

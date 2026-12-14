@@ -405,7 +405,7 @@ def macos_checks(runner):
                                   "-run", "^(" + "|".join(tests) + ")$", "./internal/studio", "./internal/gamebundle"], check=False)
     runner.run("macos-visit-history", VISIT_HISTORY_GO_ARGS, check=False)
     runner.run("macos-behavior-checkpoint", BEHAVIOR_CHECKPOINT_GO_ARGS, check=False)
-    editor = runner.copy / "release/Vibereal Studio.app/Contents/MacOS/Vibereal"
+    editor = runner.copy / "release/Vibereal Studio.app/Contents/Helpers/ViberealHost"
     acceptance = runner.state / "acceptance"
     acceptance.mkdir(exist_ok=True)
     plans = [

@@ -24,8 +24,8 @@ const editorCommandHelp = `Usage:
            [--open-project FILE.vibereal (Windows only)]
   Vibereal --export-native --project FILE --target TARGET --output NEW_DIRECTORY
 
---open-project is currently available only on Windows. macOS app-bundle file-open
-association is a separate feature and is not implemented yet.
+--open-project is a Windows CLI option. On macOS, the app bundle registers
+.vibereal with Launch Services; Finder uses the user's selected app for the type.
 
 Native export reads one saved regular project file (up to 32 MiB), without
 opening settings, credentials, an engine, a server or a native window.

@@ -38,6 +38,35 @@ def build(os_name, arch, target, version, build_number):
     run("go", "build", "-trimpath", "-buildvcs=false", "-ldflags", flags, "-o", target, ".", env=env)
 
 
+def editor_bundle_info(version, build_number):
+    return dict(
+        CFBundleIdentifier="studio.vibereal.editor",
+        CFBundleName="Vibereal Studio",
+        CFBundleDisplayName="Vibereal Studio",
+        CFBundleExecutable="Vibereal",
+        CFBundlePackageType="APPL",
+        CFBundleVersion=build_number,
+        CFBundleShortVersionString=version,
+        CFBundleIconFile="Vibereal",
+        LSMultipleInstancesProhibited=True,
+        LSMinimumSystemVersion="12.0",
+        NSHighResolutionCapable=True,
+        NSHumanReadableCopyright="Vibereal Studio",
+        UTExportedTypeDeclarations=[{
+            "UTTypeIdentifier": "studio.vibereal.project",
+            "UTTypeDescription": "Vibereal Project",
+            "UTTypeConformsTo": ["public.data"],
+            "UTTypeTagSpecification": {"public.filename-extension": ["vibereal"]},
+        }],
+        CFBundleDocumentTypes=[{
+            "CFBundleTypeName": "Vibereal Project",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Owner",
+            "LSItemContentTypes": ["studio.vibereal.project"],
+        }],
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", required=True)
@@ -56,29 +85,16 @@ def main(argv=None):
     BUILD.mkdir(exist_ok=True)
     contents = APP / "Contents"
     (contents / "MacOS").mkdir(parents=True, exist_ok=True)
+    (contents / "Helpers").mkdir(exist_ok=True)
     (contents / "Resources").mkdir(exist_ok=True)
-    helper = contents / "Helpers" / "Vibereal Studio.app"
-    hb = helper / "Contents"
-    (hb / "MacOS").mkdir(parents=True, exist_ok=True)
-    (hb / "Resources").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / "native/bin/macos/studio", hb / "MacOS/StudioUI")
-    shutil.copyfile(ROOT / "packaging/icon.icns", hb / "Resources/Vibereal.icns")
-    helper_info = dict(CFBundleIdentifier="studio.vibereal.window", CFBundleName="Vibereal Studio",
-                       CFBundleDisplayName="Vibereal Studio", CFBundleExecutable="StudioUI",
-                       CFBundlePackageType="APPL", CFBundleVersion=build_number, CFBundleShortVersionString=version,
-                       CFBundleIconFile="Vibereal", LSMinimumSystemVersion="12.0", NSHighResolutionCapable=True)
-    (hb / "Info.plist").write_bytes(plistlib.dumps(helper_info))
-    run("codesign", "--force", "--sign", "-", helper)
-    for arch in ("arm64", "amd64"):
-        build("darwin", arch, BUILD / f"studio-{arch}", version, build_number)
-    run("lipo", "-create", BUILD / "studio-arm64", BUILD / "studio-amd64", "-output", contents / "MacOS" / "Vibereal")
+    shutil.copy2(ROOT / "native/bin/macos/studio", contents / "MacOS/Vibereal")
     shutil.copyfile(ROOT / "packaging/icon.icns", contents / "Resources" / "Vibereal.icns")
-    info = dict(CFBundleIdentifier="studio.vibereal.editor", CFBundleName="Vibereal Studio",
-                CFBundleDisplayName="Vibereal Studio", CFBundleExecutable="Vibereal",
-                CFBundlePackageType="APPL", CFBundleVersion=build_number, CFBundleShortVersionString=version,
-                CFBundleIconFile="Vibereal", LSMinimumSystemVersion="12.0", LSUIElement=True,
-                NSHighResolutionCapable=True, NSHumanReadableCopyright="Vibereal Studio")
-    (contents / "Info.plist").write_bytes(plistlib.dumps(info))
+    for arch in ("arm64", "amd64"):
+        build("darwin", arch, BUILD / f"host-{arch}", version, build_number)
+    run("lipo", "-create", BUILD / "host-arm64", BUILD / "host-amd64", "-output",
+        contents / "Helpers" / "ViberealHost")
+    (contents / "Info.plist").write_bytes(plistlib.dumps(editor_bundle_info(version, build_number)))
+    run("codesign", "--force", "--sign", "-", contents / "Helpers" / "ViberealHost")
     run("codesign", "--force", "--sign", "-", "--identifier", "studio.vibereal.editor", APP)
     run("codesign", "--verify", "--deep", "--strict", "--verbose=2", APP)
     mac_zip = RELEASE / "Vibereal-Studio-macOS-Universal.zip"

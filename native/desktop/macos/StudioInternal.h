@@ -20,6 +20,7 @@
     NSTextField *_prefStatus;
     NSDictionary *_prefControls;
     HostBridge *_host;
+    NSMutableArray<NSString *> *_pendingAssociatedProjects;
     VRViewport *_viewport;
     VRGraphicsRecovery *_graphicsRecovery;
     NSTableView *_tree;
@@ -72,7 +73,7 @@
     NSString *_selection, *_backend, *_desiredBackend, *_gpuError;
     NSString *_savegameFrameAckRequestID, *_savegameFrameAckVisitEpoch;
     NSNumber *_savegameFrameAckResourceRevision;
-    BOOL _smoke, _playing, _reloading, _connectionFailed, _terminating, _recoveryHostReady;
+    BOOL _smoke, _playing, _reloading, _connectionFailed, _terminating, _recoveryHostReady, _editorHostReady;
     NSInteger _qa, _beforeCount;
     NSString *_qaAssetPath;
     NSDictionary *_componentCatalog, *_behaviorSource, *_runtimeLogic;
