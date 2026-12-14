@@ -69,8 +69,8 @@
     "tests/native-component-types-editor.test.cjs": "a992d79341325dd7145bf146551d532288c19dff2092692e6ae9e940d273882a",
     "web/manual.html": "c5170ee246b2fb72cbe17f10bcc82f201913a5fd0bd84a620b574b6ef4f35d2a",
     "docs/COMPONENT-TYPES-DESIGN.ko.md": "54be31c2391f1828a67835a7469840c7b81d6bae816f2ea0ade712fb82eb07de",
-    "docs/ROADMAP.ko.md": "c739e1e172aa7f7b388703aeeb5ce3bbb94e063c5bd02c81de809922ac73ef04",
-    "docs/REMAINING-WORK.ko.md": "5e84eb43e412913c142def8406cd29d9dcc0fc9c1285aabca304ba3188462093",
+    "docs/ROADMAP.ko.md": "b8a909e4ff4e29678fe30a2b27efcc2266035761478262d6a9948576d3100642",
+    "docs/REMAINING-WORK.ko.md": "204deacafcbc71ccc24a83c99239603e225a9a3893776554db9e8fd527d4848b",
     "docs/verification/core02-component-field-authoring-linux-20261214/merge-closeout.json": "ef76e44f4abf970a90f417fe3ace839ee7c5f11514740e0f7165f863ae3d07ba"
   },
   "environment": {
@@ -89,7 +89,7 @@
   },
   "review": {
     "code": "R1 finding fixed; independent code R2 on 715ec041b308e64cdbb52b6433a334fd94413179 found no actionable issues (https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686934374). Source test 6/6 and diff check pass.",
-    "plan_evidence": "R1 and R2 findings fixed; R3 found only that the R2 snapshot correction SHA was not copied into review_rounds.fix_commit. The R2 correction is commit 4a8c60db8bbf4c14df5a747dd986e42a2e909a70; updating the field and requesting focused evidence re-review."
+    "plan_evidence": "R1, R2, and R3 evidence findings fixed and tracked; R4 evidence re-review on 35bb9f63dd2b7fa441dac2dd22a96283608e106c found no actionable issues (https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687037499). Final exact-head merge check pending."
   },
   "platform_limits": [
     "AppKit build and macOS GUI acceptance require a macOS SDK/xcrun environment.",
@@ -100,11 +100,11 @@
   "pull_request": {
     "number": 278,
     "url": "https://github.com/zxcv859500/vibereal/pull/278",
-    "state": "open at 715ec041b308e64cdbb52b6433a334fd94413179; code R2 clean; evidence R2 latest-snapshot fix pending re-review",
+    "state": "open at 35bb9f63dd2b7fa441dac2dd22a96283608e106c; code R2 and evidence R4 clean; final exact-head merge check pending",
     "base": "main",
     "head": "doc02-component-authoring-help-20261214",
-    "head_sha": "715ec041b308e64cdbb52b6433a334fd94413179",
-    "observed_at": "2026-12-14T03:49:36Z"
+    "head_sha": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
+    "observed_at": "2026-12-14T03:55:55Z"
   },
   "pull_request_observations": [
     {
@@ -138,6 +138,17 @@
       "inline_review_threads": 0,
       "conversation_comments": 4,
       "note": "R2 code review was clean. R2 evidence review found the prior latest snapshot stale; its finding and correction are logged in review_rounds. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T03:55:55Z",
+      "state": "open",
+      "head": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 6,
+      "note": "R4 evidence review clean; R3 bookkeeping fix is recorded in 35bb9f6. No Actions manually started. Timestamped pre-snapshot commit observation; repeat exact-head check before merge."
     }
   ],
   "review_rounds": [
@@ -174,9 +185,17 @@
       "evidence_findings": [
         "R2 snapshot correction commit was present but summary.json still listed fix_commit as pending; replacing placeholder with 4a8c60db8bbf4c14df5a747dd986e42a2e909a70."
       ],
-      "fix_commit": "pending",
-      "revalidation": "R3 confirmed the other evidence and accepted the timestamped 715ec04 observation before docs-only 4a8c60d; focused evidence re-review pending"
+      "fix_commit": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
+      "revalidation": "R4 evidence review clean; snapshot correction commit recorded accurately"
+    },
+    {
+      "round": "R4 evidence re-review",
+      "reviewed_head": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687037499",
+      "evidence_findings": [],
+      "fix_commit": null,
+      "revalidation": "No actionable findings; all 8 source and 7 log hashes matched; final exact-head check remains before merge"
     }
   ],
-  "latest_state_captured_at": "2026-12-14T03:49:36Z"
+  "latest_state_captured_at": "2026-12-14T03:55:55Z"
 }
