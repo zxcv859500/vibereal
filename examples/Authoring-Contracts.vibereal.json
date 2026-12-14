@@ -1,0 +1,119 @@
+{
+  "version": 17,
+  "name": "행동·컴포넌트 계약 실험",
+  "startLevelId": "room",
+  "activeLevelId": "room",
+  "assets": [],
+  "projectFunctions": [],
+  "prefabs": [],
+  "prefabInstances": [],
+  "prefabRuleOrders": {},
+  "componentTypes": [
+    {
+      "id": "vitals",
+      "name": "체력 기록",
+      "typeSchema": {
+        "version": 1,
+        "root": {
+          "kind": "record",
+          "fields": [
+            { "name": "health", "type": { "kind": "number" } },
+            { "name": "tags", "type": { "kind": "array", "items": { "kind": "string" } } }
+          ]
+        }
+      },
+      "initial": { "health": 100, "tags": ["field"] }
+    }
+  ],
+  "levels": [
+    {
+      "id": "room",
+      "scene": {
+        "version": 9,
+        "name": "문과 체력 기록",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "rules": { "mode": "custom", "seconds": 60 },
+        "objects": [
+          {
+            "id": "hero",
+            "type": "entity",
+            "name": "탐험가",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": { "shape": "player" },
+              "controller": { "speed": 4, "jump": 7.35 },
+              "custom": { "vitals": { "health": 100, "tags": ["field"] } }
+            }
+          },
+          {
+            "id": "door",
+            "type": "entity",
+            "name": "문",
+            "x": 5,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": { "shape": "box" },
+              "trigger": { "shape": "box", "size": [12, 4, 3], "offset": [0, 1, 0] }
+            }
+          }
+        ],
+        "logic": {
+          "version": 5,
+          "variables": [
+            { "id": "doorX", "name": "문 월드 X", "scope": "level", "type": "number", "initial": 0 },
+            { "id": "interactions", "name": "상호작용 횟수", "scope": "game", "type": "number", "initial": 0 }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": [
+            {
+              "id": "read-door-on-start",
+              "name": "시작할 때 문의 위치 읽기",
+              "event": { "type": "start" },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "level:doorX",
+                  "value": {
+                    "kind": "property",
+                    "property": "transform.world.position.x",
+                    "target": { "kind": "actor", "actor": "door" }
+                  }
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "move-and-read-door",
+              "name": "E키로 문 옮기고 다시 읽기",
+              "event": { "type": "interact", "source": "door" },
+              "conditions": [],
+              "actions": [
+                { "type": "move", "target": "door", "value": [6, 0, 0] },
+                {
+                  "type": "set",
+                  "variable": "level:doorX",
+                  "value": {
+                    "kind": "property",
+                    "property": "transform.world.position.x",
+                    "target": { "kind": "actor", "actor": "door" }
+                  }
+                },
+                { "type": "add", "variable": "game:interactions", "value": 1 }
+              ],
+              "once": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "feature": "DOC-02 contextual help for custom component authoring",
   "captured_at": "2026-12-14T03:33:19Z",
-  "state": "PR #278 open at 8be7729; exact-head pull_request run/status contexts and inline threads absent at capture; independent code/evidence review pending.",
+  "state": "PR #278 merged at 2026-12-14T03:58:39Z; final reviewed head 14b8bf8ed97234898243784dcf5fbc06e98401ad; merge 98bca6b3ea841ffdce69613fdbfa9293ae13640d; R5 evidence re-review clean.",
   "repository": "zxcv859500/vibereal",
   "branch": "doc02-component-authoring-help-20261214",
   "base_commit": "2cdbeea8738145b285388642f9aff233772eed5c",
@@ -89,7 +89,7 @@
   },
   "review": {
     "code": "R1 finding fixed; independent code R2 on 715ec041b308e64cdbb52b6433a334fd94413179 found no actionable issues (https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686934374). Source test 6/6 and diff check pass.",
-    "plan_evidence": "R1, R2, and R3 evidence findings fixed and tracked; R4 evidence re-review on 35bb9f63dd2b7fa441dac2dd22a96283608e106c found no actionable issues (https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687037499). Final exact-head merge check pending."
+    "plan_evidence": "R1, R2, and R3 evidence findings were fixed and tracked; R4 and R5 evidence re-reviews were clean. R5 reviewed final head 14b8bf8ed97234898243784dcf5fbc06e98401ad and is recorded at https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687077490."
   },
   "platform_limits": [
     "AppKit build and macOS GUI acceptance require a macOS SDK/xcrun environment.",
@@ -100,11 +100,13 @@
   "pull_request": {
     "number": 278,
     "url": "https://github.com/zxcv859500/vibereal/pull/278",
-    "state": "open at 35bb9f63dd2b7fa441dac2dd22a96283608e106c; code R2 and evidence R4 clean; final exact-head merge check pending",
+    "state": "merged at 2026-12-14T03:58:39Z at reviewed head 14b8bf8ed97234898243784dcf5fbc06e98401ad; merge commit 98bca6b3ea841ffdce69613fdbfa9293ae13640d.",
     "base": "main",
     "head": "doc02-component-authoring-help-20261214",
     "head_sha": "35bb9f63dd2b7fa441dac2dd22a96283608e106c",
-    "observed_at": "2026-12-14T03:55:55Z"
+    "observed_at": "2026-12-14T03:55:55Z",
+    "merged_at": "2026-12-14T03:58:39Z",
+    "merge_commit_sha": "98bca6b3ea841ffdce69613fdbfa9293ae13640d"
   },
   "pull_request_observations": [
     {
@@ -149,6 +151,18 @@
       "inline_review_threads": 0,
       "conversation_comments": 6,
       "note": "R4 evidence review clean; R3 bookkeeping fix is recorded in 35bb9f6. No Actions manually started. Timestamped pre-snapshot commit observation; repeat exact-head check before merge."
+    },
+    {
+      "observed_at": "2026-12-14T04:16:01Z",
+      "state": "merged",
+      "head": "14b8bf8ed97234898243784dcf5fbc06e98401ad",
+      "merge_commit_sha": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 7,
+      "note": "Post-merge query confirmed merged state and exact head; no workflow runs, combined status contexts, formal review submissions, or inline threads. R5 evidence re-review was clean before merge. No Actions were manually started."
     }
   ],
   "review_rounds": [
@@ -195,7 +209,16 @@
       "evidence_findings": [],
       "fix_commit": null,
       "revalidation": "No actionable findings; all 8 source and 7 log hashes matched; final exact-head check remains before merge"
+    },
+    {
+      "round": "R5 evidence re-review",
+      "reviewed_head": "14b8bf8ed97234898243784dcf5fbc06e98401ad",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687077490",
+      "evidence_findings": [],
+      "fix_commit": null,
+      "revalidation": "No actionable findings; R3/R4 chronology and snapshot scope are accurate; final exact-head check showed no run, combined context, formal review, or inline thread. PR then merged at 03:58:39Z."
     }
   ],
-  "latest_state_captured_at": "2026-12-14T03:55:55Z"
+  "latest_state_captured_at": "2026-12-14T04:16:01Z",
+  "historical_hash_scope_note": "source_sha256 and log hashes are the immutable PR #278 reviewed-head snapshot; subsequent DOC-03 work may update the same roadmap/manual/design paths."
 }

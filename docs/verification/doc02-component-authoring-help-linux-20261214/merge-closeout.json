@@ -1,0 +1,46 @@
+{
+  "pr": 278,
+  "url": "https://github.com/zxcv859500/vibereal/pull/278",
+  "title": "Add contextual help for component authoring",
+  "base": "main",
+  "head_branch": "doc02-component-authoring-help-20261214",
+  "reviewed_head": "14b8bf8ed97234898243784dcf5fbc06e98401ad",
+  "merge_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
+  "merged_at": "2026-12-14T03:58:39Z",
+  "review_rounds": {
+    "R1_code": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686766689",
+      "finding": "macOS help control was disabled while a save was pending",
+      "fix_commit": "d245b3de70177670d6effa59fa942156b6cfb1eb"
+    },
+    "R1_evidence": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686783986",
+      "finding": "stale-revision help omitted that closing discards the unsaved definition draft",
+      "fix_commit": "d245b3de70177670d6effa59fa942156b6cfb1eb"
+    },
+    "R2_code": {"comment":"https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686934374","result":"clean"},
+    "R2_evidence": {"comment":"https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686925576","finding":"refresh stale exact-head snapshot","fix_commit":"4a8c60db8bbf4c14df5a747dd986e42a2e909a70"},
+    "R3_evidence": {"comment":"https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687002621","finding":"record the R2 fix commit in summary.json","fix_commit":"35bb9f63dd2b7fa441dac2dd22a96283608e106c"},
+    "R4_evidence": {"comment":"https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687037499","result":"clean"},
+    "R5_evidence": {"comment":"https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687077490","result":"clean"}
+  },
+  "final_head_observation_at": "2026-12-14T04:16:01Z",
+  "exact_head_pull_request_runs": [],
+  "combined_status_contexts": 0,
+  "formal_review_submissions": 0,
+  "inline_review_threads": 0,
+  "conversation_comments": 7,
+  "validation": {
+    "node_source_contract": "6/6 passed",
+    "git_diff_check": "passed"
+  },
+  "actions_manually_started_or_rerun": false,
+  "local_results_are_github_status_checks": false,
+  "branch_cleanup": {"local":true,"remote":true},
+  "platform_limits": [
+    "AppKit build and macOS GUI acceptance remain unverified without a macOS SDK/xcrun environment.",
+    "Win32 build and Windows GUI acceptance remain unverified without Windows toolchain/device access.",
+    "PR #278 exact-head check had no GitHub workflow or status result; no Actions job was started manually."
+  ],
+  "historical_hash_scope_note": "The source/log hashes in summary.json refer to the final reviewed PR #278 snapshot. The next DOC-03 feature updates some of the same documentation files."
+}

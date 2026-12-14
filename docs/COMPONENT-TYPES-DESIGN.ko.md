@@ -1,5 +1,7 @@
 # 사용자 정의 데이터 컴포넌트 계약
 
+선언·행동·AI patch를 한 runnable project에 연결한 검사 예제는 [행동·컴포넌트·AI 작성 예제](AUTHORING-EXAMPLES.ko.md)와 `examples/Authoring-Contracts.vibereal.json`을 참고한다.
+
 ## 목적과 현재 구현
 
 CORE-02의 일반 엔티티는 `render`·`collider`·`trigger`·`controller` 내장 컴포넌트와 재사용 가능한 사용자 데이터 타입을 저장할 수 있다. 사용자 정의 타입은 기존 bounded `LogicTypeDescriptor`의 record를 사용한다. 이 데이터는 임의 코드나 새 엔진 권한을 추가하지 않는다. 별도 내장 `gameplay` 컴포넌트는 project format 17에서 닫힌 `collectible`·`hazard`·`exit` 역할만 지정하며 기존 게임 모드 경로에 연결한다.

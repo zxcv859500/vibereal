@@ -1,0 +1,234 @@
+{
+  "feature": "DOC-03 contract-backed authoring example",
+  "captured_at": "2026-12-14T04:40:35Z",
+  "state": "PR #279 is open at docs status-record commit 88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e. The R3 roadmap table mismatch is fixed there; R2 code is clean and R4 evidence re-review is pending.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "doc03-contract-backed-authoring-example-20261214",
+  "base_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
+  "implementation_commit": "cb2b7ed34ade27b5eab5d4093362dfd4bba3ae02",
+  "user_flow": "Open the format-17 example, run the start rule to read the door world X, press E inside its trigger to move it and read the new X, and edit the declared vitals record through an offline fixed AI patch that cannot change its schema.",
+  "scope": [
+    "Runnable format-17 project fixture with a declared custom record, actor-property behavior rules, and a trigger interaction.",
+    "A Korean guide with JSON examples extracted from the fixture by regression tests.",
+    "Browser runtime validation and simulation test plus Go AI patch validation and project save/reopen test.",
+    "Links from the manual and behavior, property-query, component-type, and project-function contracts.",
+    "PR #278 merge/review closeout carried forward into this feature unit."
+  ],
+  "commands": [
+    {
+      "command": "node --test tests/documented-authoring-example.test.cjs tests/property-queries.test.cjs tests/levels.test.cjs",
+      "result": "passed",
+      "checks": 41,
+      "log": "browser-tests.log",
+      "log_sha256": "70cce0e84c64ca5249254e39ebb6d4ef4208cb073e72d075d980024513f5ab67"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestDocumentedAuthoringExampleAppliesOfflineAIValuePatchAndRoundTrips|TestUserComponentTypes|TestProjectLevel|TestProjectCanonical|TestBehavior' -count=1",
+      "result": "passed",
+      "log": "studio-tests.log",
+      "log_sha256": "9dd838f959438f72c0d36b1d2defed9db10d6e197054949885c1307a5da435c5"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestDocumentedAuthoringExampleAppliesOfflineAIValuePatchAndRoundTrips$' -count=1",
+      "result": "passed",
+      "log": "studio-race.log",
+      "log_sha256": "5c612ad8e5214cc1932fce35f1a265c177af4343f57511ac657c47eeb81e51ac"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --cached --check",
+      "result": "passed",
+      "log": "diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_sha256": {
+    "docs/AUTHORING-EXAMPLES.ko.md": "80f45379ce56747b267d329921ab11961936be721d6df183aaef3f01a8ebc885",
+    "examples/Authoring-Contracts.vibereal.json": "ce56fe2e2149bd26ed5699a3006773b8189d5bfcb82003eb21d6a1e2cc81d429",
+    "tests/documented-authoring-example.test.cjs": "88c98415094c1b7c9eb9a40d73e821efc7c52d2351e46eb440d4312b21ab7685",
+    "internal/studio/documented_authoring_example_test.go": "811fc681aa681e31c3e17f77e4b5bbbed4aed5615ee05bad3dbcfc9c2067e23d",
+    "docs/BEHAVIOR-CONTRACT.ko.md": "13bf93b681627fd850f64900633a179b546afcc6520a39ed0a911b0599f8284c",
+    "docs/PROPERTY-QUERY-CONTRACT.ko.md": "d549b960ac5d8fe9eec8b110ef98a7f5685311b40f01a0444cb5987cd8744df6",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "178245582b370d429d47956827f1664bd31febe75ce88ff4d6ea0caa3c06ba0c",
+    "docs/PROJECT-FUNCTION-CONTRACT.ko.md": "5aeb7a4d8beab90495a7d019c45c292e05648c14017e2039f8946f76648552e5",
+    "web/manual.html": "40a5f228dc475881ba490cfdc9cde9070b626cc5f2c061fda49dbbb7b00a0949",
+    "docs/ROADMAP.ko.md": "4b0ffc002ebc7a08b495993563563c86bd422d81ad488d88cfc49c8a7756f729",
+    "docs/REMAINING-WORK.ko.md": "3711957ec5872138a7632fd634969a17a17fba0e40c5df7e998e48a75c3c400a",
+    "docs/verification/doc02-component-authoring-help-linux-20261214/summary.json": "bdc5e2aa1235b21e14cdc7009b5fd7746d1c9f24dba1dc894c7290c8c100702c",
+    "docs/verification/doc02-component-authoring-help-linux-20261214/merge-closeout.json": "6e30876f455f27237a08f2850c1548ae608e17fe39bb0699c25a991a0dc1e751"
+  },
+  "environment": {
+    "os": "Cloud Linux x86_64",
+    "xcrun": "unavailable",
+    "clang": "unavailable",
+    "x86_64-w64-mingw32-g++": "unavailable",
+    "aarch64-w64-mingw32-g++": "unavailable"
+  },
+  "github_actions": {
+    "pull_request_runs_at_observation": [],
+    "combined_status_contexts": 0,
+    "manually_started_or_rerun": false,
+    "local_results_are_github_status_checks": false,
+    "provider_credentials_or_network_used": false
+  },
+  "review": {
+    "code": "R1 and R2 found no actionable code issues. R2 verified the new guide-heading/link assertion and reran Node 41/41, targeted Studio Go, and race tests (https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687647663).",
+    "plan_evidence": "R3 evidence finding on the DOC-03 roadmap table was corrected in commit 88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e. The row now matches R2 code clean, R2 freshness correction, and R3 evidence status; exact-head query at 04:40:35Z shows open/mergeable and no workflow runs, statuses, formal reviews or inline threads. Request R4 evidence re-review (R3 https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687786685)."
+  },
+  "platform_limits": [
+    "macOS AppKit build and GUI acceptance remain open without a macOS SDK/xcrun environment.",
+    "Windows Win32 build and GUI acceptance remain open without Windows toolchain/device access.",
+    "GPU/device physics acceptance remains open; browser Linux simulation is not native GPU/device evidence.",
+    "No live AI provider credentials or network request are used; provider acceptance remains open until the repository owner supplies an authorized test environment."
+  ],
+  "prior_pr_278_closeout": {
+    "pr": "https://github.com/zxcv859500/vibereal/pull/278",
+    "reviewed_head": "14b8bf8ed97234898243784dcf5fbc06e98401ad",
+    "merge_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
+    "merged_at": "2026-12-14T03:58:39Z",
+    "r5_evidence_review": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7687077490",
+    "closeout": "../doc02-component-authoring-help-linux-20261214/merge-closeout.json"
+  },
+  "pull_request": {
+    "number": 279,
+    "url": "https://github.com/zxcv859500/vibereal/pull/279",
+    "state": "open",
+    "base": "main",
+    "base_sha": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
+    "head": "doc03-contract-backed-authoring-example-20261214",
+    "head_sha": "88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e",
+    "mergeable": true,
+    "observed_at": "2026-12-14T04:40:35Z"
+  },
+  "historical_hash_note": "The DOC-02 summary source_sha256 values refer to the exact reviewed PR #278 snapshot. This DOC-03 feature updates some of the same documentation files; the immutable PR #278 merge commit is recorded in its closeout file.",
+  "pull_request_observations": [
+    {
+      "observed_at": "2026-12-14T04:24:03Z",
+      "state": "open",
+      "head": "af0a178e0a9ea0a8678d4358dc92ee15c83b535c",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 2,
+      "mergeable": true,
+      "note": "Exact-head query after the two separate R1 review comments; fixes to the evidence state/link are pending. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T04:27:37Z",
+      "state": "open",
+      "head": "5779f91585fd79fe20a371b4f1eaf2d58c4619c7",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 2,
+      "mergeable": true,
+      "note": "After pushing R1 evidence fixes; Node/Go/race/vet checks pass. R2 code/evidence re-review pending. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T04:30:16Z",
+      "state": "open",
+      "head": "943170b813ea16d554203448a5c9c9852939ce2b",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 2,
+      "mergeable": true,
+      "note": "Fresh exact-head snapshot for R2 evidence review; no Actions manually started. R2 code review result had not yet been posted to the PR at this observation."
+    },
+    {
+      "observed_at": "2026-12-14T04:35:29Z",
+      "state": "open",
+      "head": "ec2917044d55d0be4df9ecf3ef9d377803b51d60",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 4,
+      "mergeable": true,
+      "note": "Snapshot taken after R2 freshness correction commit ec291; R3 evidence re-review pending. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T04:36:55Z",
+      "state": "open",
+      "head": "e66f9e8b6ce15d67a564504901caba204e421ae7",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 4,
+      "mergeable": true,
+      "note": "Exact-head query independently confirmed by R3 evidence review. Roadmap DOC-03 table status is the only actionable finding. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T04:40:35Z",
+      "state": "open",
+      "head": "88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 5,
+      "mergeable": true,
+      "note": "R3 table correction commit is pushed. No Actions manually started; R4 evidence re-review pending."
+    }
+  ],
+  "review_rounds": [
+    {
+      "round": "R1 code",
+      "reviewed_head": "af0a178e0a9ea0a8678d4358dc92ee15c83b535c",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687497225",
+      "code_findings": [],
+      "fix_commit": null,
+      "revalidation": "Node 41/41, targeted Studio Go, race, vet and staged diff checks passed. No code fixes requested."
+    },
+    {
+      "round": "R1 evidence",
+      "reviewed_head": "af0a178e0a9ea0a8678d4358dc92ee15c83b535c",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687523075",
+      "evidence_findings": [
+        "summary.json and roadmap/remaining-work said PR/review was upcoming and left pull_request null despite PR #279 being open; refresh exact-head metadata/status/review snapshot.",
+        "Guide link fragment omitted -계약 from the target heading; fix the fragment and test the heading/link."
+      ],
+      "fix_commit": "5779f91585fd79fe20a371b4f1eaf2d58c4619c7",
+      "revalidation": "Corrected open PR metadata/status in summary and roadmap, fixed heading fragment, and added a regression assertion. Browser Node 41/41, targeted Studio Go, race, go vet and staged diff checks passed. Exact-head observation at 04:27:37Z; R2 re-review pending."
+    },
+    {
+      "round": "R2 code",
+      "reviewed_head": "943170b813ea16d554203448a5c9c9852939ce2b",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687647663",
+      "code_findings": [],
+      "fix_commit": null,
+      "revalidation": "New heading/link regression assertion matches target; Node 41/41, targeted Studio Go and race tests passed."
+    },
+    {
+      "round": "R2 evidence",
+      "reviewed_head": "943170b813ea16d554203448a5c9c9852939ce2b",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687684448",
+      "evidence_findings": [
+        "summary.json and roadmap latest snapshot ended at 5779f91/04:27:37Z; PR was now open/mergeable at exact head 943170b. Refresh both records before clean review."
+      ],
+      "fix_commit": "ec2917044d55d0be4df9ecf3ef9d377803b51d60",
+      "revalidation": "Refreshed summary and roadmap with the exact 943170b observation (04:30:16Z), then re-queried exact head ec291 at 04:35:29Z: open/mergeable, no runs/statuses/formal reviews/threads, four comments. R3 evidence re-review pending."
+    },
+    {
+      "round": "R3 evidence",
+      "reviewed_head": "e66f9e8b6ce15d67a564504901caba204e421ae7",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687786685",
+      "evidence_findings": [
+        "Roadmap DOC-03 table still said R2 review was in progress while its top entry and REMAINING-WORK said R2 code clean, R2 freshness fixed, and R3 evidence review pending."
+      ],
+      "fix_commit": "88914bbff7a3181ee4cb2d8f09cfcb029c98ec4e",
+      "revalidation": "Roadmap DOC-03 table now agrees with summary/remaining-work. `git diff --cached --check` passed. Current exact head at 04:40:35Z is open/mergeable with zero runs/status/formal reviews/threads and five comments; R4 evidence re-review pending."
+    }
+  ],
+  "latest_state_captured_at": "2026-12-14T04:40:35Z",
+  "status_snapshot_note": "PR metadata snapshots are timestamped records. A final exact-head query and merge-readiness comment will be posted to the PR Conversation after independent review; no Actions are manually started."
+}
