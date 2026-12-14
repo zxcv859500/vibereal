@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Game UI/runtime catalog source lifetime and aggregate HTML export peak RSS",
-  "capturedAt": "2026-12-14T16:51:03Z",
+  "capturedAt": "2026-12-14T16:57:41Z",
   "repository": "zxcv859500/vibereal",
   "branch": "run02-export-peak-rss-admission-20261214",
   "baseCommit": "703544764d10e518b3dc000672db460946e00937",
   "localBaseCommit": "85c7ed57c54d9cf21926a2e528bb559b2c757243",
-  "stage": "PR #290 remains open. Code reviews R1/R2 are clean. Evidence reviews R1/R2 found that the dated 16:31 pre-PR roadmap note needed an explicit historical label; this snapshot labels it and awaits evidence R3.",
+  "stage": "PR #290 open at head 82748c2. Code reviews R1–R3 are clean. Evidence R1–R3 found stale current-status roadmap wording; the current table row and timestamped notes are corrected in this update, with evidence R4 pending.",
   "scope": {
     "userFlow": "Browser Studio /api/export includes a maximum dynamic-actor project and a large authored Game UI in one complete HTML game export. The existing per-instance 512 MiB estimate continues to admit two inputs of this size.",
     "implementation": "After Game UI validation and image metadata collection, stage the UI catalog JSON to a temporary file and clear p.UI before serializing project core JSON. Stream the staged catalog at the Game UI HTML token. Dynamic runtime-level catalog staging remains in place. Close and remove both files on success, cancellation, or error.",
@@ -139,9 +139,9 @@
     "internal/studio/export_json_stream.go": "dcf66155cdf63277e7f960d8749ef8d1a2c55e186ee54c180e0bcd2265af81cd",
     "internal/studio/export_json_stream_test.go": "399278188d5b4c3ef6794c36eb6b3172f6cd0396020f6dec4e5a83cace12c434",
     "internal/studio/export_memory_linux_test.go": "de8d6ac0f1ff9c2b447538c4aebc0c67a0fc6610a1e4f6fa0d12b2800156cdf1",
-    "docs/REMAINING-WORK.ko.md": "d01ddda4e54ec1c8ddb17a240ad52e30480a1e224a3b368b8ecc5e186c0ef92c",
-    "docs/ROADMAP.ko.md": "3bb1c9c526f57b7a5cdb956797da8a6ef8814ebac26034d20d8e4c08e3ceca04",
-    "docs/CLOUD-HANDOFF.ko.md": "3a8cf2d17d258ce122a2c592341259586a97c275b6f9df692dc9fc5593d00ca7"
+    "docs/REMAINING-WORK.ko.md": "e071a45bfeb77efd91182ab594986af9ab8b5261fa2b9f4b8b7d25fcef0a0b8f",
+    "docs/ROADMAP.ko.md": "68284edae392893a26e4a18d0caba06a438b7df15e44f9020c421a2661c806e1",
+    "docs/CLOUD-HANDOFF.ko.md": "bcc8a47bd314a08b1ca31f1e2e22a9da9817333916f48a6b7f82bff55f6aca21"
   },
   "sourceHashLog": "logs/source.sha256",
   "logSha256": {
@@ -163,20 +163,20 @@
     "logs/go-vet-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/qa-change-guard-tests.log": "12aef912f4f9b99eade58f548934ad87eab82ad39b0e5175a4f14409c8ac3edb",
-    "logs/source.sha256": "a529f95c6a745bfcaad9a2079304d1cf0a703334205830d3d5577947416e6640"
+    "logs/source.sha256": "a903cc855fcb61776a2c98aaa1b2f0d6deb6f1dbd8e3880fd4aa34b8a4a399af"
   },
-  "reviewStatus": "Code R1/R2: no actionable findings. Evidence R1/R2: found dated pre-PR wording that could read as current; this snapshot labels the 16:31 entries as historical. Evidence R3 and a fresh exact-head snapshot remain pending.",
+  "reviewStatus": "Code R1/R2/R3: no actionable findings. Evidence R1/R2/R3: each round identified stale pre-PR/current-state roadmap wording; this snapshot and docs update correct all identified current-row/history conflicts. Evidence R4 re-review is pending.",
   "pullRequest": {
     "number": 290,
     "url": "https://github.com/zxcv859500/vibereal/pull/290",
     "state": "open",
     "mergeable": true,
     "baseSha": "703544764d10e518b3dc000672db460946e00937",
-    "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
-    "observedAt": "2026-12-14T16:51:03Z",
+    "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
+    "observedAt": "2026-12-14T16:57:41Z",
     "workflowRun": {
-      "id": 49339325451,
-      "runNumber": 376,
+      "id": 49340575602,
+      "runNumber": 377,
       "event": "pull_request",
       "status": "pending",
       "conclusion": null
@@ -189,7 +189,9 @@
       7706564998,
       7706601442,
       7706678163,
-      7706764495
+      7706764495,
+      7706843947,
+      7706941890
     ],
     "formalReviewCount": 0,
     "inlineReviewThreadCount": 0
@@ -206,8 +208,8 @@
       "round": 1,
       "type": "independent plan/evidence review",
       "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
-      "result": "Found stale pre-PR roadmap current-state wording; hashes, RSS arithmetic and documented constraints matched.",
-      "finding": "The roadmap said pre-PR after PR #290 opened and code R1 was clean. New status entry added, but old 16:31 paragraph was not explicitly historical; follow-up finding R2 required a label.",
+      "result": "Found stale pre-PR roadmap current-state wording; hashes, RSS arithmetic and constraints matched.",
+      "finding": "Added a new PR status entry but left an old 16:31 paragraph unmarked. Corrected in later review rounds.",
       "commentId": 7706601442
     },
     {
@@ -221,8 +223,22 @@
       "round": 2,
       "type": "independent plan/evidence review",
       "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
-      "result": "Repeated stale-current-state finding: the dated 16:31 roadmap note still read live while summary said corrected. All 8 source/19 log hashes, metrics and limitations matched. This commit explicitly labels it historical; evidence R3 pending.",
+      "result": "Found dated 16:31 pre-PR note still read live while summary said corrected; hashes, metrics and limits matched. Historical label added in later round.",
       "commentId": 7706764495
+    },
+    {
+      "round": 3,
+      "type": "independent code review",
+      "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
+      "result": "No actionable findings; product code unchanged from R2.",
+      "commentId": 7706843947
+    },
+    {
+      "round": 3,
+      "type": "independent plan/evidence review",
+      "headSha": "82748c2bfcc1661c48fc016c0d332252311831ef",
+      "result": "Found a separate stale pre-PR current-status sentence in the RUN-02 roadmap table. Updated in this docs commit; evidence R4 pending. JSON, all hashes, measurements and limits matched.",
+      "commentId": 7706941890
     }
   ],
   "priorPullRequestSnapshots": [
@@ -242,6 +258,28 @@
       "conversationCommentIds": [
         7706564998,
         7706601442
+      ],
+      "formalReviewCount": 0,
+      "inlineReviewThreadCount": 0
+    },
+    {
+      "observedAt": "2026-12-14T16:51:03Z",
+      "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+      "workflowRun": {
+        "id": 49339325451,
+        "runNumber": 376,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatus": {
+        "state": "pending",
+        "contextCount": 0
+      },
+      "conversationCommentIds": [
+        7706564998,
+        7706601442,
+        7706678163,
+        7706764495
       ],
       "formalReviewCount": 0,
       "inlineReviewThreadCount": 0
