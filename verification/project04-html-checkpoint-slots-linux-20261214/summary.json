@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "feature": "PROJECT-04 standalone HTML full checkpoint save slots",
-  "captured_at_utc": "2026-12-14T20:37:51Z",
-  "status": "r3_epoch_cas_fix_implemented_and_cloud_targeted_verification_passed_exact_head_review_pending",
+  "captured_at_utc": "2026-12-14T20:39:14Z",
+  "status": "r3_epoch_cas_fix_and_targeted_verification_passed_exact_head_re_review_pending",
   "repository_root": "/workspace/vibereal",
   "branch": "feature/html-world-checkpoint-slots-20261214",
   "target_branch": "main",
@@ -91,15 +91,15 @@
     },
     "combined_status_contexts": 0,
     "local_results_are_github_checks": false,
-    "reviews": "Code R1 #7710952498, evidence R1 #7711577074, code R2 #7712283234, evidence R2 #7712292064, code R3 #7712548119, and evidence R3 #7712550306 are separate PR Conversation comments. R1–R3 findings are implemented in the current candidate; exact-head code/evidence re-review is pending.",
+    "reviews": "Code R1 #7710952498, evidence R1 #7711577074, code R2 #7712283234, evidence R2 #7712292064, code R3 #7712548119, and evidence R3 #7712550306 are separate PR Conversation comments. R1–R3 findings are fixed and quota-free verification passed at c29e767; exact-head code/evidence re-review is pending.",
     "latest_observation": {
-      "observed_at_utc": "2026-12-14T20:36:20Z",
+      "observed_at_utc": "2026-12-14T20:39:14Z",
       "number": 292,
       "url": "https://github.com/zxcv859500/vibereal/pull/292",
       "state": "OPEN",
       "is_draft": false,
       "head_ref": "feature/html-world-checkpoint-slots-20261214",
-      "head_sha": "f2e23ce4269fa9e4945fd0478e907b17ccbcaaa3",
+      "head_sha": "c29e7678132d0e8be00bf9d1eb895839caa563b5",
       "base_ref": "main",
       "mergeable": "MERGEABLE",
       "merge_state_status": "CLEAN",
@@ -110,6 +110,7 @@
         "contexts": []
       },
       "status_check_rollup": [],
+      "check_runs": [],
       "conversation_comment_ids": [
         7710952498,
         7711577074,
@@ -122,8 +123,43 @@
       "inline_review_threads": [],
       "manual_actions_dispatched_retried_or_cancelled": false,
       "local_results_are_github_checks": false,
-      "note": "This exact-head observation was captured before the R3 fix push. Workflow run #379 is only recorded in the initial 55114d3 historical snapshot."
-    }
+      "note": "Exact read-only observation after the R3 fix push. The earlier run #379 remains a historical run attached to head 55114d3; no run or status exists for this exact head."
+    },
+    "prior_observations": [
+      {
+        "observed_at_utc": "2026-12-14T20:36:20Z",
+        "number": 292,
+        "url": "https://github.com/zxcv859500/vibereal/pull/292",
+        "state": "OPEN",
+        "is_draft": false,
+        "head_ref": "feature/html-world-checkpoint-slots-20261214",
+        "head_sha": "f2e23ce4269fa9e4945fd0478e907b17ccbcaaa3",
+        "base_ref": "main",
+        "mergeable": "MERGEABLE",
+        "merge_state_status": "CLEAN",
+        "pull_request_workflow_runs": [],
+        "combined_commit_status": {
+          "state": "pending",
+          "total_count": 0,
+          "contexts": []
+        },
+        "status_check_rollup": [],
+        "conversation_comment_ids": [
+          7710952498,
+          7711577074,
+          7712283234,
+          7712292064,
+          7712548119,
+          7712550306
+        ],
+        "formal_reviews": [],
+        "inline_review_threads": [],
+        "manual_actions_dispatched_retried_or_cancelled": false,
+        "local_results_are_github_checks": false,
+        "note": "This exact-head observation was captured before the R3 fix push. Workflow run #379 is only recorded in the initial 55114d3 historical snapshot."
+      }
+    ],
+    "latest_verified_head": "c29e7678132d0e8be00bf9d1eb895839caa563b5"
   },
   "not_verified": [
     "Firefox and Safari browser behavior.",
@@ -256,8 +292,8 @@
         "P2: corrupt metadata Clear All reset the numeric revision to 0 then 1, allowing a stale tab holding revision 1 to recreate a cleared checkpoint (ABA).",
         "Existing coverage did not seed a pre-existing v1 slot during schema upgrade."
       ],
-      "resolution": "Added random per-game epoch tokens and DB v3 metadata reset on upgrade while preserving slot records; added a pre-existing v1 slot migration regression and corrupt-metadata Clear All→stale-save rejection regression. Also stopped list row collection after revision metadata validation fails.",
-      "status": "Fix and targeted verification pass; exact-head code re-review pending."
+      "resolution": "Fixed in commit c29e767: schema v3 adds random per-game epoch tokens and resets old revision metadata while preserving slots; two-page corrupt-metadata Clear All→stale-save and v1-slot migration regressions pass. Exact-head code re-review pending.",
+      "status": "Fix and targeted verification pass; next exact-head re-review pending."
     },
     {
       "round": 3,
@@ -268,7 +304,7 @@
       "findings": [
         "P3: summary only contained the initial historical PR snapshot and lacked a timestamped observation for the reviewed head with current workflow/status/comments/reviews/threads."
       ],
-      "resolution": "Added a separately timestamped exact-head snapshot below, preserving the initial run #379 record as history.",
+      "resolution": "Added timestamped f2e23ce observation to the prior-observations ledger and a new exact-head c29e767 observation. The initial 55114d3 run remains historical.",
       "status": "Exact-head evidence re-review pending."
     }
   ],
