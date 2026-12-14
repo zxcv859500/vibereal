@@ -64,8 +64,15 @@ def main() -> None:
             "Windows player does not separate consumed/blocked UI clicks from world interaction")
     require(player_click, r"if\(!playing\|\|!active\|\|connectionFailed\|\|closeRequested\)return 0",
             "Windows player accepts gameplay clicks while inactive or disconnected")
-    require(player_m, r"E/화면 클릭 상호작용", "macOS player instructions omit mouse interaction")
-    require(win_player, r"E/화면 클릭 상호작용", "Windows player instructions omit mouse interaction")
+    require(player_m, r"VRInteractionKeyLabel\(interactionCode\).*?%@/화면 클릭 상호작용",
+            "macOS player instructions do not show the authored interaction key")
+    require(player_m, r"!strchr\(\"WASDR\"",
+            "macOS player help must fall back from reserved movement and restart keys")
+    require(win_player, r"interactionkey::label\(creatorInteractionKey\).*?DrawTextW\(dc, controls\.c_str\(\)",
+            "Windows player instructions do not show the authored interaction key")
+    require(player_m, r"return @\"E\";", "macOS player help does not fall back to the default E key")
+    require(win_player, r"interactionkey::label\(creatorInteractionKey\)",
+            "Windows player help does not share the validated interaction-key label")
     print("PASS macOS and Windows pointer-to-interact routing and UI input isolation")
 
 

@@ -670,7 +670,8 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         r = {px(14), r.bottom-px(24), r.right-px(14), r.bottom-px(3)};
         SetBkMode(dc, TRANSPARENT); SetTextColor(dc, chrome::muted);
         auto old = SelectObject(dc, font);
-        if (!connectionFailed) DrawTextW(dc, L"WASD / 방향키 이동   ·   Space 점프   ·   E/화면 클릭 상호작용   ·   R 재시작   ·   Esc 일시 정지   ·   F11 전체 화면", -1, &r, DT_SINGLELINE | DT_END_ELLIPSIS);
+        const std::wstring controls=L"WASD / 방향키 이동   ·   Space 점프   ·   "+wide(interactionkey::label(creatorInteractionKey))+L"/화면 클릭 상호작용   ·   R 재시작   ·   Esc 일시 정지   ·   F11 전체 화면";
+        if (!connectionFailed) DrawTextW(dc, controls.c_str(), -1, &r, DT_SINGLELINE | DT_END_ELLIPSIS);
         SelectObject(dc, old); EndPaint(hwnd, &ps); return 0;
     }
     case WM_ERASEBKGND: return 1;
