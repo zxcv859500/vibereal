@@ -632,6 +632,49 @@
     if(!width||!height||width>2048||height>2048)throw new Error("PNG 한 변은 1~2048픽셀이어야 합니다.");
     return {width,height};
   }
+  const projectPNGCRC32Table=Uint32Array.from({length:256},(_,index)=>{
+    let value=index;
+    for(let bit=0;bit<8;bit++)value=value&1?0xedb88320^(value>>>1):value>>>1;
+    return value>>>0;
+  });
+  const projectPNGCriticalChunks=new Set(["IHDR","PLTE","IDAT","IEND"]);
+  function projectPNGCRC32(bytes,start,end) {
+    let value=0xffffffff;
+    for(let index=start;index<end;index++)value=projectPNGCRC32Table[(value^bytes[index])&0xff]^(value>>>8);
+    return (value^0xffffffff)>>>0;
+  }
+  function inspectProjectPNG(bytes) {
+    const signature=[137,80,78,71,13,10,26,10];
+    if(bytes.length<8||signature.some((value,index)=>bytes[index]!==value))throw new Error("유효한 PNG 파일이 아닙니다.");
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    let offset=8,width=0,height=0,paletteSeen=false,idatSeen=false,idatEnded=false,ended=false;
+    while(offset<bytes.length) {
+      if(bytes.length-offset<12)throw new Error("PNG 청크가 잘렸습니다.");
+      const length=view.getUint32(offset,false);
+      if(length>bytes.length-offset-12)throw new Error("PNG 청크 길이가 파일 범위를 벗어났습니다.");
+      const dataEnd=offset+8+length,kind=String.fromCharCode(...bytes.subarray(offset+4,offset+8));
+      if(!/^[A-Za-z]{4}$/.test(kind)||bytes[offset+6]>=97&&bytes[offset+6]<=122)throw new Error("PNG 청크 종류를 확인하세요.");
+      if(bytes[offset+4]>=65&&bytes[offset+4]<=90&&!projectPNGCriticalChunks.has(kind))throw new Error("지원하지 않는 PNG 필수 청크 "+kind+"입니다.");
+      if(projectPNGCRC32(bytes,offset+4,dataEnd)!==view.getUint32(dataEnd,false))throw new Error("PNG 청크 CRC가 일치하지 않습니다.");
+      if(kind==="acTL"||kind==="fcTL"||kind==="fdAT")throw new Error("애니메이션 PNG는 텍스처 맵으로 지원하지 않습니다.");
+      if(offset===8) {
+        if(kind!=="IHDR"||length!==13)throw new Error("PNG 첫 청크는 IHDR이어야 합니다.");
+        width=view.getUint32(offset+8,false);height=view.getUint32(offset+12,false);
+        if(!width||!height||width>2048||height>2048)throw new Error("PNG 크기는 각 변 1~2048픽셀이어야 합니다.");
+      }
+      if(offset!==8&&kind==="IHDR"||kind==="PLTE"&&(paletteSeen||idatSeen)||kind==="IDAT"&&idatEnded)
+        throw new Error("PNG 청크의 순서·중복을 확인하세요.");
+      if(kind==="PLTE")paletteSeen=true;
+      if(kind==="IDAT")idatSeen=true;else if(idatSeen)idatEnded=true;
+      offset=dataEnd+4;
+      if(kind==="IEND") {
+        if(!idatSeen||length!==0||offset!==bytes.length)throw new Error("PNG IEND와 뒤붙인 데이터를 확인하세요.");
+        ended=true;break;
+      }
+    }
+    if(!ended)throw new Error("PNG 끝 청크가 없습니다.");
+    return {width,height};
+  }
   function projectPNGBase64(bytes) {
     let binary="";
     for(let start=0;start<bytes.length;start+=0x8000)binary+=String.fromCharCode(...bytes.subarray(start,Math.min(bytes.length,start+0x8000)));
@@ -650,9 +693,7 @@
       if(!browserProject||mode!=="edit")throw new Error("프로젝트 모드에서 PNG를 가져오세요.");
       if(file.type!=="image/png"&&!/\.png$/i.test(file.name))throw new Error("PNG 파일을 선택하세요.");
       if(file.size<24||file.size>4*1024*1024)throw new Error("프로젝트 PNG 원본은 24바이트~4 MiB여야 합니다.");
-      const bytes=new Uint8Array(await file.arrayBuffer()),signature=[137,80,78,71,13,10,26,10];
-      if(signature.some((value,index)=>bytes[index]!==value)||String.fromCharCode(...bytes.subarray(12,16))!=="IHDR")throw new Error("유효한 PNG 파일이 아닙니다.");
-      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),width=view.getUint32(16),height=view.getUint32(20);
+      const bytes=new Uint8Array(await file.arrayBuffer()),{width,height}=inspectProjectPNG(bytes);
       const decoded=await createImageBitmap(file);
       try { if(decoded.width!==width||decoded.height!==height||!width||!height||width>2048||height>2048)throw new Error("PNG 크기는 각 변 1~2048픽셀이어야 합니다."); }
       finally { decoded.close(); }

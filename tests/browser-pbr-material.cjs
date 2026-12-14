@@ -3,6 +3,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const {chromium}=require('playwright');
 const png='iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4nyLyX6TifwMAFGYEgqm7UaIAAAAASUVORK5CYII=';
+function crc32(bytes){let value=0xffffffff;for(const byte of bytes){value^=byte;for(let bit=0;bit<8;bit++)value=value&1?0xedb88320^(value>>>1):value>>>1;}return (value^0xffffffff)>>>0;}
+function pngChunk(type,payload){const chunk=Buffer.alloc(payload.length+12);chunk.writeUInt32BE(payload.length,0);chunk.write(type,4,4,'ascii');payload.copy(chunk,8);chunk.writeUInt32BE(crc32(chunk.subarray(4,8+payload.length)),8+payload.length);return chunk;}
+function animatedPNG(){const bytes=Buffer.from(png,'base64'),ihdrEnd=33,animationControl=pngChunk('acTL',Buffer.from([0,0,0,1,0,0,0,0]));return Buffer.concat([bytes.subarray(0,ihdrEnd),animationControl,bytes.subarray(ihdrEnd)]);}
+function pngWithDimensions(width,height){const bytes=Buffer.from(png,'base64');bytes.writeUInt32BE(width,16);bytes.writeUInt32BE(height,20);bytes.writeUInt32BE(crc32(bytes.subarray(12,29)),29);return bytes;}
 
 const instanceFile=process.env.VIBEREAL_INSTANCE;
 if(!instanceFile)throw new Error('Set VIBEREAL_INSTANCE to the test app instance.json.');
@@ -68,6 +72,17 @@ async function main(){
     const rejectedMap=await page.evaluate(async()=>{const game=(await(await fetch('/api/project')).json()).game;return {version:game.version,imageCount:game.assets.filter(item=>item.kind==='image').length};});
     assert.deepEqual(rejectedMap,{version:25,imageCount:0},'rejecting a map without mesh UVs leaves the project unchanged');
     await page.locator('.object-row[data-id="'+rockID+'"]').click();
+
+    await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles({name:'animated.png',mimeType:'image/png',buffer:animatedPNG()});
+    await page.waitForFunction(()=>document.querySelector('#toast-message').textContent.includes('애니메이션 PNG'),null,{timeout:10000});
+    const rejectedAnimation=await page.evaluate(async()=>{const game=(await(await fetch('/api/project')).json()).game;return {version:game.version,imageCount:game.assets.filter(item=>item.kind==='image').length};});
+    assert.deepEqual(rejectedAnimation,{version:25,imageCount:0},'rejecting APNG leaves the project unchanged');
+    await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles({name:'oversized.png',mimeType:'image/png',buffer:pngWithDimensions(2049,1)});
+    await page.waitForFunction(()=>document.querySelector('#toast-message').textContent.includes('1~2048픽셀'),null,{timeout:10000});
+    const rejectedOversize=await page.evaluate(async()=>{const game=(await(await fetch('/api/project')).json()).game;return {version:game.version,imageCount:game.assets.filter(item=>item.kind==='image').length};});
+    assert.deepEqual(rejectedOversize,{version:25,imageCount:0},'rejecting an oversized image leaves the project unchanged');
 
     await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
     await page.locator('#project-image-file').setInputFiles(imageFile);
