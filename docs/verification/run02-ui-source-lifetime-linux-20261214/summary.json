@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 Game UI/runtime catalog source lifetime and aggregate HTML export peak RSS",
-  "capturedAt": "2026-12-14T16:45:42Z",
+  "capturedAt": "2026-12-14T16:51:03Z",
   "repository": "zxcv859500/vibereal",
   "branch": "run02-export-peak-rss-admission-20261214",
   "baseCommit": "703544764d10e518b3dc000672db460946e00937",
   "localBaseCommit": "85c7ed57c54d9cf21926a2e528bb559b2c757243",
-  "stage": "PR #290 open. Code review R1 is clean. Evidence review R1 found a stale pre-PR roadmap status; this documentation snapshot corrects the current status and awaits evidence R2.",
+  "stage": "PR #290 remains open. Code reviews R1/R2 are clean. Evidence reviews R1/R2 found that the dated 16:31 pre-PR roadmap note needed an explicit historical label; this snapshot labels it and awaits evidence R3.",
   "scope": {
     "userFlow": "Browser Studio /api/export includes a maximum dynamic-actor project and a large authored Game UI in one complete HTML game export. The existing per-instance 512 MiB estimate continues to admit two inputs of this size.",
     "implementation": "After Game UI validation and image metadata collection, stage the UI catalog JSON to a temporary file and clear p.UI before serializing project core JSON. Stream the staged catalog at the Game UI HTML token. Dynamic runtime-level catalog staging remains in place. Close and remove both files on success, cancellation, or error.",
@@ -139,9 +139,9 @@
     "internal/studio/export_json_stream.go": "dcf66155cdf63277e7f960d8749ef8d1a2c55e186ee54c180e0bcd2265af81cd",
     "internal/studio/export_json_stream_test.go": "399278188d5b4c3ef6794c36eb6b3172f6cd0396020f6dec4e5a83cace12c434",
     "internal/studio/export_memory_linux_test.go": "de8d6ac0f1ff9c2b447538c4aebc0c67a0fc6610a1e4f6fa0d12b2800156cdf1",
-    "docs/REMAINING-WORK.ko.md": "23d518dbba9571660ffa71b8b7ae7dfba842134987817fbfbda9cf15e399f9ae",
-    "docs/ROADMAP.ko.md": "4f7937a1ed1760548927a5766c6098edce49f6f50948e02385f84605f1a8e5a1",
-    "docs/CLOUD-HANDOFF.ko.md": "df6fccef1ba0ed69bdd47c99629a0be52b50658f22dd7f2a2d9c47864cdbd8f6"
+    "docs/REMAINING-WORK.ko.md": "d01ddda4e54ec1c8ddb17a240ad52e30480a1e224a3b368b8ecc5e186c0ef92c",
+    "docs/ROADMAP.ko.md": "3bb1c9c526f57b7a5cdb956797da8a6ef8814ebac26034d20d8e4c08e3ceca04",
+    "docs/CLOUD-HANDOFF.ko.md": "3a8cf2d17d258ce122a2c592341259586a97c275b6f9df692dc9fc5593d00ca7"
   },
   "sourceHashLog": "logs/source.sha256",
   "logSha256": {
@@ -163,22 +163,22 @@
     "logs/go-vet-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/qa-change-guard-tests.log": "12aef912f4f9b99eade58f548934ad87eab82ad39b0e5175a4f14409c8ac3edb",
-    "logs/source.sha256": "212c9a3bc3ced55444b20c12a142ed901f5f7e153e8648eab652121c80058196"
+    "logs/source.sha256": "a529f95c6a745bfcaad9a2079304d1cf0a703334205830d3d5577947416e6640"
   },
-  "reviewStatus": "Code R1: no actionable findings. Evidence R1: fixture/RSS/admission arithmetic, limitations and hashes clean; found stale pre-PR roadmap status, now corrected in this docs snapshot. Evidence R2 and exact-head GitHub refresh remain pending.",
+  "reviewStatus": "Code R1/R2: no actionable findings. Evidence R1/R2: found dated pre-PR wording that could read as current; this snapshot labels the 16:31 entries as historical. Evidence R3 and a fresh exact-head snapshot remain pending.",
   "pullRequest": {
     "number": 290,
     "url": "https://github.com/zxcv859500/vibereal/pull/290",
     "state": "open",
     "mergeable": true,
     "baseSha": "703544764d10e518b3dc000672db460946e00937",
-    "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
-    "observedAt": "2026-12-14T16:45:42Z",
+    "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+    "observedAt": "2026-12-14T16:51:03Z",
     "workflowRun": {
-      "id": 49337718813,
-      "runNumber": 375,
+      "id": 49339325451,
+      "runNumber": 376,
       "event": "pull_request",
-      "status": "in_progress",
+      "status": "pending",
       "conclusion": null
     },
     "combinedStatus": {
@@ -187,7 +187,9 @@
     },
     "conversationCommentIds": [
       7706564998,
-      7706601442
+      7706601442,
+      7706678163,
+      7706764495
     ],
     "formalReviewCount": 0,
     "inlineReviewThreadCount": 0
@@ -204,9 +206,45 @@
       "round": 1,
       "type": "independent plan/evidence review",
       "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
-      "result": "One actionable stale-current-status finding in ROADMAP; fixture, RSS/reservation arithmetic, limitations and all 8 source/19 log hashes matched.",
-      "finding": "The roadmap said pre-PR and both reviews pending after PR #290 opened and code R1 was clean. Corrected in this docs commit; evidence R2 pending.",
+      "result": "Found stale pre-PR roadmap current-state wording; hashes, RSS arithmetic and documented constraints matched.",
+      "finding": "The roadmap said pre-PR after PR #290 opened and code R1 was clean. New status entry added, but old 16:31 paragraph was not explicitly historical; follow-up finding R2 required a label.",
       "commentId": 7706601442
+    },
+    {
+      "round": 2,
+      "type": "independent code review",
+      "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+      "result": "No actionable findings; product code unchanged from R1.",
+      "commentId": 7706678163
+    },
+    {
+      "round": 2,
+      "type": "independent plan/evidence review",
+      "headSha": "8cb0981c66cedd16bd0e510ec7e6872b62733a28",
+      "result": "Repeated stale-current-state finding: the dated 16:31 roadmap note still read live while summary said corrected. All 8 source/19 log hashes, metrics and limitations matched. This commit explicitly labels it historical; evidence R3 pending.",
+      "commentId": 7706764495
+    }
+  ],
+  "priorPullRequestSnapshots": [
+    {
+      "observedAt": "2026-12-14T16:45:42Z",
+      "headSha": "d411c60154c8e8caa7ac98e05177f3c962544e26",
+      "workflowRun": {
+        "id": 49337718813,
+        "runNumber": 375,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatus": {
+        "state": "pending",
+        "contextCount": 0
+      },
+      "conversationCommentIds": [
+        7706564998,
+        7706601442
+      ],
+      "formalReviewCount": 0,
+      "inlineReviewThreadCount": 0
     }
   ]
 }
