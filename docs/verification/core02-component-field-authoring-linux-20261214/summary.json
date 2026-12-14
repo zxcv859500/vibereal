@@ -1,7 +1,7 @@
 {
   "feature": "CORE-02 custom component field authoring",
   "captured_at": "2026-12-14T02:46:21Z",
-  "state": "pre-PR quota-free Linux verification",
+  "state": "PR #277 open; independent code and evidence reviews pending",
   "repository": "zxcv859500/vibereal",
   "branch": "core02-component-field-authoring-20261214",
   "base_commit": "2f7938b5860b5f729512334f31861a34051fb3c0",
@@ -66,5 +66,7 @@
     "GPU/device and live AI provider acceptance remain separate platform or credential-dependent work."
   ],
   "github_actions": "No Actions workflow was manually started or rerun. This summary contains local Linux evidence only, not a GitHub status check.",
-  "review": "Independent code and evidence review pending after PR creation."
+  "review": "Independent code and evidence review pending after PR creation.",
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/277",
+  "head_commit": "fa9645cee73bfbdce2923048c49190d5d4fb72bd"
 }
