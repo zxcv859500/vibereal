@@ -1155,21 +1155,27 @@
         const materialAsset = item.assetId && (item.type !== "entity" || item.components?.render?.shape === "model")
           && scene.assets?.find(asset => asset.id === item.assetId && (!asset.kind || asset.kind === "mesh"));
         if (materialAsset) {
-          const editMaterial = (key, value) => change(next => {
-            const asset = next.assets?.find(entry => entry.id === materialAsset.id);
-            if (!asset) throw new Error("재질을 편집할 메시 에셋을 찾을 수 없습니다.");
-            const defaultValue = key === "roughness" ? 0.96 : 0;
-            if (value === defaultValue) delete asset[key]; else asset[key] = value;
-          });
-          const roughness = field("표면 거칠기", "roughness", materialAsset.roughness ?? 0.96, {
-            type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("roughness",value)
-          });
-          const metalness = field("금속성", "metalness", materialAsset.metalness ?? 0, {
-            type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("metalness",value)
-          });
-          const note = el("small", "프로젝트의 이 메시 에셋을 사용하는 모든 레벨과 HTML 게임에 적용합니다. 기본값은 거칠기 0.96, 금속성 0입니다.", "field-note");
-          note.classList.add("span-two");
-          fields.push(roughness, metalness, note);
+          if (!browserProject) {
+            const note = el("small", "단일 장면 편집에서는 메시 재질 속성을 저장할 수 없습니다. 프로젝트를 열면 거칠기와 금속성을 편집할 수 있습니다.", "field-note");
+            note.classList.add("span-two");
+            fields.push(note);
+          } else {
+            const editMaterial = (key, value) => change(next => {
+              const asset = next.assets?.find(entry => entry.id === materialAsset.id);
+              if (!asset) throw new Error("재질을 편집할 메시 에셋을 찾을 수 없습니다.");
+              const defaultValue = key === "roughness" ? 0.96 : 0;
+              if (value === defaultValue) delete asset[key]; else asset[key] = value;
+            });
+            const roughness = field("표면 거칠기", "roughness", materialAsset.roughness ?? 0.96, {
+              type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("roughness",value)
+            });
+            const metalness = field("금속성", "metalness", materialAsset.metalness ?? 0, {
+              type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("metalness",value)
+            });
+            const note = el("small", "프로젝트의 이 메시 에셋을 사용하는 모든 레벨과 HTML 게임에 적용합니다. 기본값은 거칠기 0.96, 금속성 0입니다.", "field-note");
+            note.classList.add("span-two");
+            fields.push(roughness, metalness, note);
+          }
         }
         if (item.color) actions.append(actionButton("기본색","undo",() => change((next) => { delete next.objects.find((object) => object.id === item.id).color; })));
         actions.append(actionButton("초점","focus",() => engine?.focus(item.id)));

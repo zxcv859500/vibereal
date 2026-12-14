@@ -76,8 +76,41 @@ async function main(){
     const exported=runtime.assets.find(item=>item.id==='pbr_mesh');
     assert.equal(exported.roughness,0.27);
     assert.equal(exported.metalness,0.73);
+
+    const standaloneSeeded=await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project')).json(),scene=window.VibeEngine.starter('grove');
+      const rock=scene.objects.find(item=>item.type==='rock');
+      const mesh={id:'standalone_mesh',name:'Standalone mesh',model:{name:'standalone.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2]}};
+      rock.assetId=mesh.id;
+      scene.assets=[mesh];
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({scene,baseRevision:current.revision,replaceProject:true})});
+      return {ok:response.ok,error:response.ok?'':await response.text()};
+    });
+    assert.deepEqual(standaloneSeeded,{ok:true,error:''},'the server must accept a standalone mesh scene without PBR data');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:20000});
+    const standaloneRockID=await page.evaluate(async()=>{
+      const saved=(await(await fetch('/api/project')).json()).scene;
+      return saved.objects.find(object=>object.assetId==='standalone_mesh').id;
+    });
+    await page.locator('.object-row[data-id="'+standaloneRockID+'"]').click();
+    assert.equal(await page.getByLabel('표면 거칠기').count(),0,'standalone scene mode does not expose unsaveable PBR controls');
+    assert.equal(await page.getByLabel('금속성').count(),0,'standalone scene mode does not expose unsaveable PBR controls');
+    await page.getByText('단일 장면 편집에서는 메시 재질 속성을 저장할 수 없습니다.',{exact:false}).waitFor({timeout:10000});
+    await page.getByLabel('위치 X').fill('3.25');
+    await page.getByLabel('위치 X').press('Tab');
+    await page.waitForFunction(async()=>{
+      const saved=(await(await fetch('/api/project')).json()).scene;
+      return saved?.objects?.find(object=>object.assetId==='standalone_mesh')?.x===3.25;
+    },null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:20000});
+    await page.locator('.object-row[data-id="'+standaloneRockID+'"]').click();
+    assert.equal(await page.getByLabel('위치 X').inputValue(),'3.25','standalone scene edits still save and reload');
+    assert.equal(await page.getByLabel('표면 거칠기').count(),0,'standalone reload still hides unsupported PBR controls');
     assert.deepEqual(errors,[],'the browser editor raised no exceptions during PBR material authoring');
-    console.log('Browser PBR authoring passed: mesh inspector, format 25 autosave, reload, and standalone HTML export.');
+    console.log('Browser PBR authoring passed: project-mode format 25 save/reload/HTML export and standalone scene save/reload guard.');
   }finally{await browser.close();}
 }
 
