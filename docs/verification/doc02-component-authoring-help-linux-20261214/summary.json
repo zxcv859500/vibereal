@@ -69,8 +69,8 @@
     "tests/native-component-types-editor.test.cjs": "a992d79341325dd7145bf146551d532288c19dff2092692e6ae9e940d273882a",
     "web/manual.html": "c5170ee246b2fb72cbe17f10bcc82f201913a5fd0bd84a620b574b6ef4f35d2a",
     "docs/COMPONENT-TYPES-DESIGN.ko.md": "54be31c2391f1828a67835a7469840c7b81d6bae816f2ea0ade712fb82eb07de",
-    "docs/ROADMAP.ko.md": "96ddf638ca54ac4091bc77983c57df296f563f180e03122e12338ea2ca15ca91",
-    "docs/REMAINING-WORK.ko.md": "92e5ecf6ccd9ce38cdd8a7cf90ec2649b5e28899be7b6b56b1645b340febfa06",
+    "docs/ROADMAP.ko.md": "c739e1e172aa7f7b388703aeeb5ce3bbb94e063c5bd02c81de809922ac73ef04",
+    "docs/REMAINING-WORK.ko.md": "5e84eb43e412913c142def8406cd29d9dcc0fc9c1285aabca304ba3188462093",
     "docs/verification/core02-component-field-authoring-linux-20261214/merge-closeout.json": "ef76e44f4abf970a90f417fe3ace839ee7c5f11514740e0f7165f863ae3d07ba"
   },
   "environment": {
@@ -88,8 +88,8 @@
     "commits_use_skip_ci": true
   },
   "review": {
-    "code": "R1 finding (Mac help unavailable during pending save) fixed in commit d245b3de70177670d6effa59fa942156b6cfb1eb; source regression and Linux tests pass 6/6. Independent R2 code re-review pending.",
-    "plan_evidence": "R1 finding (stale revision closes and discards unsubmitted draft) fixed in Mac/Windows help, manual, design note, and roadmap/remaining-work record at d245b3de70177670d6effa59fa942156b6cfb1eb. Independent R2 evidence re-review pending."
+    "code": "R1 finding fixed; independent code R2 on 715ec041b308e64cdbb52b6433a334fd94413179 found no actionable issues (https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686934374). Source test 6/6 and diff check pass.",
+    "plan_evidence": "R1 stale-draft finding fixed; evidence R2 found only that latest PR snapshot was stale at d245b3d. Added exact-head 715ec041b308e64cdbb52b6433a334fd94413179 status below; evidence re-review pending."
   },
   "platform_limits": [
     "AppKit build and macOS GUI acceptance require a macOS SDK/xcrun environment.",
@@ -100,11 +100,11 @@
   "pull_request": {
     "number": 278,
     "url": "https://github.com/zxcv859500/vibereal/pull/278",
-    "state": "open at d245b3de70177670d6effa59fa942156b6cfb1eb; R1 fixes pushed; R2 code/evidence re-review pending",
+    "state": "open at 715ec041b308e64cdbb52b6433a334fd94413179; code R2 clean; evidence R2 latest-snapshot fix pending re-review",
     "base": "main",
     "head": "doc02-component-authoring-help-20261214",
-    "head_sha": "d245b3de70177670d6effa59fa942156b6cfb1eb",
-    "observed_at": "2026-12-14T03:42:51Z"
+    "head_sha": "715ec041b308e64cdbb52b6433a334fd94413179",
+    "observed_at": "2026-12-14T03:49:36Z"
   },
   "pull_request_observations": [
     {
@@ -127,6 +127,17 @@
       "inline_review_threads": 0,
       "conversation_comments": 2,
       "note": "Separate R1 code/evidence findings posted as top-level comments. PR body updated to 6/6 and to state stale-draft/pending-help behavior. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T03:49:36Z",
+      "state": "open",
+      "head": "715ec041b308e64cdbb52b6433a334fd94413179",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 4,
+      "note": "R2 code review was clean. R2 evidence review found the prior latest snapshot stale; its finding and correction are logged in review_rounds. No Actions manually started."
     }
   ],
   "review_rounds": [
@@ -143,7 +154,19 @@
       ],
       "fix_commit": "d245b3de70177670d6effa59fa942156b6cfb1eb",
       "revalidation": "node --test tests/native-component-types-editor.test.cjs passed 6/6; git diff --check passed; independent R2 re-review pending"
+    },
+    {
+      "round": "R2",
+      "reviewed_head": "715ec041b308e64cdbb52b6433a334fd94413179",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686934374",
+      "code_findings": [],
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/278#issuecomment-7686925576",
+      "evidence_findings": [
+        "Latest-state summary snapshot ended at d245b3d rather than the reviewed head 715ec04; refreshed exact-head status and review snapshot for re-review."
+      ],
+      "fix_commit": "pending",
+      "revalidation": "R2 code review clean; exact-head PR state re-queried at 2026-12-14T03:49:36Z; evidence re-review pending"
     }
   ],
-  "latest_state_captured_at": "2026-12-14T03:42:51Z"
+  "latest_state_captured_at": "2026-12-14T03:49:36Z"
 }
