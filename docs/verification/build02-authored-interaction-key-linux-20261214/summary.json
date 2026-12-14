@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "feature": "BUILD-02 producer default interaction key for exported native games",
+  "repository": "zxcv859500/vibereal",
+  "feature_branch": "build02-authored-game-input-20261214",
+  "verified_at_utc": "2026-12-14T10:41:51Z",
+  "source": {
+    "base_commit": "1e61e315c7f78c956435d46e2adbf288ff5c393b",
+    "tested_commit": "bc4ad4b5b33b0dccbc3d0bc2b8de55f01583c781",
+    "tree": "c0cdf7ba55a46abcc7a28959bbf1734a0fb797ea"
+  },
+  "environment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "python": "3.12.14",
+    "cpp": "Debian 14.2.0",
+    "temporary_directory": "/dev/shm",
+    "overlay_available_bytes": 0,
+    "shm_available_bytes": 752877568
+  },
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm go test ./internal/studio -run 'TestGameReleaseDesktop(DefaultNoopPromotionUndoResetAndSave|KeepsLegacyMetadataWhenSavingDefaultInteractionKey|InteractionKeyPersistsAndResets)$' -count=1",
+      "result": "passed",
+      "output": "ok vibereal.studio/editor/internal/studio 0.051s"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestGameRelease' -count=1",
+      "result": "passed",
+      "output": "ok vibereal.studio/editor/internal/studio 18.693s"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -race ./internal/gamerelease -count=1",
+      "result": "passed",
+      "output": "ok vibereal.studio/editor/internal/gamerelease 2.096s"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -race ./internal/gamebundle -run 'TestBrandWindowsPlayer' -count=1",
+      "result": "passed",
+      "output": "ok vibereal.studio/editor/internal/gamebundle 1.441s"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test ./internal/studio -run 'TestGameReleaseInfoEmbedsCreatorInteractionKey$' -count=1",
+      "result": "passed",
+      "output": "ok vibereal.studio/editor/internal/studio 0.007s"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go vet ./internal/gamerelease ./internal/gamebundle ./internal/studio",
+      "result": "passed",
+      "output": "exit 0"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_project_release_model.py",
+      "result": "passed",
+      "output": "PASS 100 shared release draft checks"
+    },
+    {
+      "command": "python3 tests/native_player_window_settings_source.py",
+      "result": "passed",
+      "output": "PASS: macOS and Windows player window, graphics-quality, and interaction-key wiring"
+    },
+    {
+      "command": "PYTHONPYCACHEPREFIX=/dev/shm/python-cache python3 -m py_compile tests/native_release_export.py tests/native_player_window_settings_source.py",
+      "result": "passed",
+      "output": "exit 0"
+    },
+    {
+      "command": "gofmt -d internal/studio/desktop_game_release.go internal/studio/desktop_game_release_test.go; git diff --check",
+      "result": "passed",
+      "output": "no output"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test ./internal/studio -run 'Test(GameReleaseInfoEmbedsCreatorInteractionKey|NativeReleaseAllTargetsSettingsAndPayload)$' -count=1",
+      "result": "blocked_by_missing_platform_templates",
+      "output": "Mac target reports missing required file in the packaged game template; Windows x64/ARM64 report missing engine-version resource. Failures occur before new key assertions because this Linux checkout does not contain current contract-6 Mac/Windows templates."
+    }
+  ],
+  "scope_limits": [
+    "Targeted feature checks were run; the full regression suite was not run.",
+    "The current Linux checkout has no contract-6 Mac/Windows player templates, so full all-target package export was not verified.",
+    "AppKit/Xcode and Win32 GUI, packaged player execution, GPU/device, and supported-platform acceptance remain open.",
+    "No local result is a GitHub Actions or status check.",
+    "The recorded PR snapshots are explicitly historical and tied to exact heads; the 11:04:34Z snapshot predates the evidence-only follow-up commit."
+  ],
+  "storage_note": "The root overlay was full. An initial Python test temp-directory creation under /tmp failed with ENOSPC; rerunning with TMPDIR=/dev/shm passed. No unrelated workspace or cache data was removed.",
+  "source_file_sha256": {
+    "docs/GAME-RELEASE-CONTRACT.ko.md": "e3be04732ce1311eec4f7f482e36d52973900a38e795bb89c44f18e87c7437f2",
+    "internal/gamebundle/windows_resources.go": "8b4f15f09ad33e31c210c58ee2847dc9c4b053ab260ff800a67fb2df2dcdb35a",
+    "internal/gamebundle/windows_resources_test.go": "7b881ec3f1bee60c96eabd8accb28fa82b7b66c638498fccadc2b624289c1374",
+    "internal/gamerelease/settings.go": "a45bf8f3672a36ad0e7e6ce8b2cf9f55fa8abc508c55e0120b9bfdeed9c397a8",
+    "internal/gamerelease/settings_test.go": "560dcd2ee3fb966c9da6ad291b9af9288f46d0a7cebdd520388582cb0b91e5aa",
+    "internal/studio/desktop.go": "d4206be4c7b6bb95da8e87001a2624fea3eea148304807e821fb59b87e895b31",
+    "internal/studio/desktop_game_release.go": "993583e2a76f17273fecf8c9917bd5515b3eca7496e0789272d66ca5aba15b30",
+    "internal/studio/desktop_game_release_test.go": "bc89886878b8e15fe4317929101ad735a812e2887bfaada1dc945d74e33d7830",
+    "internal/studio/export_native.go": "17b2a1848ee93d393a96d9a201c912968a208a6c3f04004d9e196fa0ec2729e0",
+    "internal/studio/export_native_release_test.go": "f9f7ebef6e1e72260389df646a8b3912046be9f2278e3619c8ce2b4f92eea4c2",
+    "internal/studio/game_release_pipe_test.go": "2f00268347c1bdcbc1fcf2cec68fbcc48650e9aa42d4dd173223bfb24294a86d",
+    "internal/studio/game_release_project_test.go": "92a37fccaa53387746ba25db5a4c6f30716fa3e6e2a68681ee598d6227ab6c51",
+    "internal/studio/interaction_key.go": "78a18ba0677f5f31909f54745dd51b0018e927b7f6374bd3b0e60899b2f62562",
+    "native/desktop/macos/GamePlayer.m": "f0c4e421d057c308c7dabe380f6c5e020add33ece8a34c3da551e3e9f71a9f24",
+    "native/desktop/macos/ProjectReleaseDraft.h": "243ef3df0ee99930a43f610328cc677fb016535b4d2842e4747c5eac5b0d2c3f",
+    "native/desktop/macos/ProjectReleaseDraft.mm": "c69a7435aa2fee4035910942978d8052f73f2316bd4bc72d849800411c958ebc",
+    "native/desktop/macos/ProjectReleaseEditor.m": "6abc83bb51eca9d67cc4a5e12dd9dde1ae8bac3a66e3675dbf34269c7e736c0d",
+    "native/desktop/macos/Viewport.mm": "ed0e16327e0cb978c70e7181aa01f267287d2db7ee55a262cf9e6aa6386fcc89",
+    "native/desktop/shared/project_release_model.hpp": "dbe34eade40005ecdd263dff2694102c8eff4d42323c141116b24560045a8cc4",
+    "native/desktop/windows/player.cpp": "1fcc59de5e848c5ddd04849e951fc8d77f4a2129970ccc81556a3143abaf1330",
+    "native/desktop/windows/project_release_dialog.cpp": "c0ff3621d0bf6225920ef602c0cb81aad6fd6fa5ea0b242eefce6fb32696a986",
+    "tests/native_player_window_settings_source.py": "20b5a309fba68ea936d203974cb18c56ee1cf315da36ab688558b928db35cd99",
+    "tests/native_project_release.cpp": "9e32382cd57cc33cc13c4890badeda41565144b1a016e6819a6e05b53bfe59f7",
+    "tests/native_project_release_mac.mm": "b3ffe64fc7146bf4dd8459aceaf279ea47ad2ce0b87f88c975499a414271339d",
+    "tests/native_release_export.py": "912ce0b8cdc6c0102135e23d289fa390b276ed5a98a1f6fba543ead30d5b20f1",
+    "web/manual.html": "f70c8394406a42d11b8c4d4ef3b8fbb09149acbfb830281b1d149339b9f8e91c"
+  },
+  "pr_snapshot": {
+    "observed_at_utc": "2026-12-14T10:49:57Z",
+    "number": 286,
+    "url": "https://github.com/zxcv859500/vibereal/pull/286",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "1e61e315c7f78c956435d46e2adbf288ff5c393b",
+    "head_sha": "2766f908977c849b9f6d69cc6dc0647981556d2c",
+    "workflow_runs": [
+      {
+        "id": 49268513456,
+        "run_number": 355,
+        "name": "Cloud native QA",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "actions_manually_started": false,
+    "snapshot_role": "Historical initial PR snapshot at code/evidence head 2766f908977c849b9f6d69cc6dc0647981556d2c; observed after PR creation and before review comments."
+  },
+  "review_fix": {
+    "commit": "3a03346daf646b2cd3c52bb412dcf799bef40687",
+    "parent_commit": "ea718f90b148fa737ccf5acdf877ab73b0c676e5",
+    "tree": "9514b099abe0dcd54e8b1a0a6abf1798d881a1bf",
+    "verified_at_utc": "2026-12-14T11:04:34Z",
+    "changes": [
+      "Display the effective creator-selected interaction key in both native player control strips, preserve click help, and fall back to E for invalid macOS metadata.",
+      "Add source guards for dynamic interaction-key help and reserved-key fallback."
+    ],
+    "source_file_sha256": {
+      "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
+      "native/desktop/windows/player.cpp": "5ce2f4e4804a19ade5307ce7f1cf62bc577fdb35b69a46e903d9efc69a8c7357",
+      "tests/native_gameplay_pointer_interaction.py": "d0bf1dd5b090b58872faece63eaa65642f6bf2e8c27d06e1c5679c3787e75a94",
+      "tests/native_player_window_settings_source.py": "cff5c3bd35fec2c1e30317df8c2ab62cc54a057f3b59dafb54a50df97e16c7c3"
+    },
+    "checks": [
+      {
+        "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_gameplay_pointer_interaction.py",
+        "result": "passed",
+        "output": "PASS macOS and Windows pointer-to-interact routing and UI input isolation"
+      },
+      {
+        "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_player_window_settings_source.py",
+        "result": "passed",
+        "output": "PASS: macOS and Windows player window, graphics-quality, and interaction-key wiring"
+      },
+      {
+        "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 -m py_compile tests/native_gameplay_pointer_interaction.py tests/native_player_window_settings_source.py",
+        "result": "passed"
+      },
+      {
+        "command": "git diff --check",
+        "result": "passed"
+      }
+    ],
+    "platform_limits": [
+      "AppKit/macOS full compile and GUI were unavailable on this Linux runner.",
+      "Win32/Windows full compile and GUI/GPU/device acceptance were unavailable on this Linux runner."
+    ],
+    "independent_review_comments": {
+      "code_r1": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696254808",
+      "evidence_r1": "https://github.com/zxcv859500/vibereal/pull/286#issuecomment-7696267437"
+    }
+  },
+  "post_review_fix_pr_snapshot": {
+    "snapshot_role": "Historical code-head observation before the evidence-only follow-up commit; not a claim about the PR head after that commit.",
+    "observed_at_utc": "2026-12-14T11:04:34Z",
+    "number": 286,
+    "url": "https://github.com/zxcv859500/vibereal/pull/286",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "1e61e315c7f78c956435d46e2adbf288ff5c393b",
+    "head_sha": "3a03346daf646b2cd3c52bb412dcf799bef40687",
+    "workflow_runs": [
+      {
+        "id": 49271414715,
+        "run_number": 357,
+        "name": "Cloud native QA",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 2,
+    "conversation_comment_ids": [
+      7696254808,
+      7696267437
+    ],
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "actions_manually_started": false
+  }
+}

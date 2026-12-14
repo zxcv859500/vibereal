@@ -1,12 +1,12 @@
-# 게임 출시 이름·버전·아이콘·기본 창·그래픽 품질 · 개발 계약
+# 게임 출시 이름·버전·아이콘·기본 창·그래픽 품질·상호작용 키 · 개발 계약
 
-2026년 12월 14일. BUILD-02의 게임 출시 설정을 구현 중이다. 제작자 기본 그래픽 품질은 프로젝트 설정·내보내기·네이티브 플레이어 코드에 연결해 PR #285로 병합했다. 이 문서와 Cloud Linux 근거는 공식 1.13 배포 기능이나 지원 기기 인수 완료를 뜻하지 않는다. 입력·저장 위치·설치/제거·파일 연결은 같은 BUILD-02의 남은 범위다.
+2026년 12월 14일. BUILD-02의 게임 출시 설정을 구현 중이다. 제작자 기본 그래픽 품질은 PR #285에서 병합했다. 제작자 기본 상호작용 키를 설정·저장·네이티브 플레이어 내보내기로 연결하고 있다. 이 문서와 Cloud Linux 근거는 공식 1.13 배포 기능이나 지원 기기 인수 완료를 뜻하지 않는다. 저장 위치·설치/제거·파일 연결은 같은 BUILD-02의 남은 범위다.
 
 2026년 12월 14일 보충: 네이티브 플레이어에는 프로젝트 내보내기 데이터와 분리된 현재 사용자별 창 안쪽 크기와 표시 모드 선택이 있다. 사용자 모드는 제작자가 저장한 시작 모드보다 우선하며 창 크기 선택과 독립적으로 기억한다. 모니터 해상도는 바꾸지 않는다. Mac/Windows 네이티브 빌드와 실제 창 조작 인수는 별도다. [플레이어 창 크기·모드 안내](PLAYER-WINDOW-SETTINGS.ko.md)
 
 ## 제작자가 사용하는 흐름
 
-Mac의 **프로젝트 → 게임 배포 설정…**, Windows의 **파일 → 게임 배포 설정…**에서 출시 이름·버전·빌드 번호·아이콘·기본 창 크기·시작 창 모드·기본 그래픽 품질을 정한다. 이름을 비우면 현재 프로젝트 이름을 따른다. 프로젝트 작업용 이름과 출시 이름은 별개다. 시작 레벨·레벨 이름·에셋은 이 설정으로 바뀌지 않는다.
+Mac의 **프로젝트 → 게임 배포 설정…**, Windows의 **파일 → 게임 배포 설정…**에서 출시 이름·버전·빌드 번호·아이콘·기본 창 크기·시작 창 모드·기본 그래픽 품질·기본 상호작용 키를 정한다. 이름을 비우면 현재 프로젝트 이름을 따른다. 프로젝트 작업용 이름과 출시 이름은 별개다. 시작 레벨·레벨 이름·에셋은 이 설정으로 바뀌지 않는다.
 
 기존 프로젝트 이름에 앞뒤 공백·줄바꿈 등 출시 이름에 허용하지 않는 문자가 있으면 별도 출시 이름을 입력한다. 원래 작업용 프로젝트 이름을 바꿀 필요는 없다. 플레이를 중지한 상태에서 설정하며, 저장·오류·프로젝트 변경 뒤에도 필요한 초안을 보존한다.
 
@@ -19,6 +19,9 @@ Mac의 **프로젝트 → 게임 배포 설정…**, Windows의 **파일 → 게
 | 기본 창 크기 | 플랫폼 기본 크기 | 플랫폼 기본 크기, 컴팩트 960×600, HD 1280×720, 대형 1600×900 |
 | 시작 창 모드 | 창 모드 | 창 모드 또는 전체 화면 |
 | 기본 그래픽 품질 | 표준 | 표준 또는 부드럽게(지원 시 최대 4× MSAA) |
+| 기본 상호작용 키 | `E` | 알파벳 또는 숫자. 이동 `W/A/S/D`·방향키, 점프 `Space`, 다시 시작 `R` 제외 |
+
+기본 상호작용 키는 내보낸 Mac·Windows 네이티브 게임에서만 사용한다. 키를 누르면 화면 클릭과 같은 상호작용 입력을 한 번 보낸다. `E`는 기본값이며 키 반복 입력은 추가 상호작용을 만들지 않는다. 마우스 클릭은 계속 사용할 수 있다. 별도 HTML 내보내기나 편집기 플레이테스트의 키 설정은 바꾸지 않는다.
 
 기본 창 크기는 해당 게임에 저장된 현재 사용자 선택이 없을 때만 사용한다. 사용자가 플랫폼 기본 크기를 명시적으로 선택한 값도 저장된 사용자 설정이며 제작자 기본값보다 우선한다. 비어 있거나 범위가 잘못된 사용자 값은 제작자 기본값으로 복구한다. 플랫폼 기본 크기는 Mac 1120×740 콘텐츠 포인트, Windows 1100×740 클라이언트 논리 픽셀이다. 물리 디스플레이 모드·해상도와 브라우저 viewport는 바꾸지 않는다.
 
@@ -39,13 +42,14 @@ PNG 선택과 기본값 복원은 창 안의 초안만 바꾼다. **저장**을 
   "version": 14,
   "project": { "version": 12, "...": "기존 게임 데이터" },
   "release": {
-    "version": 3,
+    "version": 4,
     "title": "",
     "versionString": "1.2.3",
     "build": 7,
     "windowPreset": 2,
     "windowMode": 1,
     "graphicsQuality": 1,
+    "interactionKey": "KeyQ",
     "icon": { "png": "검증한 PNG의 표준 base64" }
   }
 }
@@ -53,19 +57,19 @@ PNG 선택과 기본값 복원은 창 안의 초안만 바꾼다. **저장**을 
 
 위 JSON은 개발 계약 설명이며 제작자가 직접 편집하는 화면이 아니다. 필수 항목·null·알 수 없는 항목·중복 키·잘못된 Unicode·중첩 파일14를 거절한다. `icon` 생략은 기본 아이콘이며 나머지 기본값과 같으면 출시 설정 자체를 생략한다. 설정을 기본값으로 복원해도 내부 프로젝트 버전은 자동으로 내리지 않는다. 전체 저장 파일의 32 MiB 제한을 지킨다.
 
-출시 설정 내부 버전은 3이며 기본 그래픽 품질 필드가 추가됐다. 버전 1은 창 모드 창을 기본으로, 버전 2는 저장된 시작 창 모드를 유지하며 두 구버전 모두 그래픽 품질은 표준으로 읽는다. 버전 1에서 창 모드, 버전 1/2에서 그래픽 품질을 명시하면 거절한다. 외부 저장 파일 형식14는 바뀌지 않는다. 설정은 프로젝트 단위이므로 모든 레벨에서 공유하고 저장·재열기·Undo/Redo·AI 장면 변경에서 보존한다. 아이콘을 UI 이미지 라이브러리에 넣어 형식13으로 올리지 않는다. 내부 형식13은 UI가 생략돼 있어도 기존 플레이·내보내기 제한을 계속 받는다. 출시 설정이나 기본값 복원으로 그 제한을 우회할 수 없다.
+출시 설정 내부 버전은 4다. 버전 1은 창 모드 창을, 버전 2는 저장된 시작 창 모드를, 버전 3은 그래픽 품질을, 버전 4는 기본 상호작용 키를 읽는다. 키가 없는 구형 설정은 내보내기에서 `E`를 사용하며, 구형 설정에 새 키 필드를 넣으면 거절한다. 외부 저장 파일 형식14는 바뀌지 않는다. 설정은 프로젝트 단위이므로 모든 레벨에서 공유하고 저장·재열기·Undo/Redo·AI 장면 변경에서 보존한다. 아이콘을 UI 이미지 라이브러리에 넣어 형식13으로 올리지 않는다. 내부 형식13은 UI가 생략돼 있어도 기존 플레이·내보내기 제한을 계속 받는다. 출시 설정이나 기본값 복원으로 그 제한을 우회할 수 없다.
 
 ## 화면과 호스트의 통신
 
-`projectReleaseSet`은 `baseProjectRevision`, `releaseRequestId`, `title`, `versionString`, `build`, `windowPreset`, `windowMode`, `graphicsQuality`, `iconAction`을 요구한다. `windowPreset`은 플랫폼 기본 `0`, 컴팩트 `1`, HD `2`, 대형 `3`이다. `windowMode`는 창 모드 `0`, 전체 화면 `1`이다. `graphicsQuality`는 표준 `0`, 부드럽게 `1`이다. 아이콘 동작은 `keep`, `remove`, `import`이며 `import`에서만 `iconPath`를 전달한다. `projectReleaseReset`은 수정 번호와 요청 ID를 요구한다. 호스트가 전체 후보를 검증하고 한 번 commit한다. PNG 경로와 원본 bytes는 AI에 전달하지 않는다.
+`projectReleaseSet`은 `baseProjectRevision`, `releaseRequestId`, `title`, `versionString`, `build`, `windowPreset`, `windowMode`, `graphicsQuality`, `interactionKey`, `iconAction`을 요구한다. `windowPreset`은 플랫폼 기본 `0`, 컴팩트 `1`, HD `2`, 대형 `3`이다. `windowMode`는 창 모드 `0`, 전체 화면 `1`이다. `graphicsQuality`는 표준 `0`, 부드럽게 `1`이다. `interactionKey`는 허용한 DOM 키 코드 중 이동·점프·재시작을 제외한 알파벳/숫자다. 아이콘 동작은 `keep`, `remove`, `import`이며 `import`에서만 `iconPath`를 전달한다. `projectReleaseReset`은 수정 번호와 요청 ID를 요구한다. 호스트가 전체 후보를 검증하고 한 번 commit한다. PNG 경로와 원본 bytes는 AI에 전달하지 않는다.
 
-state의 `gameRelease`에는 설정 여부·원문/유효 이름·버전·빌드·기본 창 크기·시작 모드·그래픽 품질과 아이콘 크기/해시 요약만 보내며 PNG 전체나 원본 경로를 보내지 않는다. 성공한 `gameReleaseReceipt`의 요청 ID·종류·프로젝트 수정 번호를 확인한다. 오류 notice는 `releaseRequestId`로 구별한다. 다른 요청의 응답이나 오래된 상태로 창을 닫거나 초안을 덮어쓰지 않는다.
+state의 `gameRelease`에는 설정 여부·원문/유효 이름·버전·빌드·기본 창 크기·시작 모드·그래픽 품질·기본 상호작용 키와 아이콘 크기/해시 요약만 보내며 PNG 전체나 원본 경로를 보내지 않는다. 성공한 `gameReleaseReceipt`의 요청 ID·종류·프로젝트 수정 번호를 확인한다. 오류 notice는 `releaseRequestId`로 구별한다. 다른 요청의 응답이나 오래된 상태로 창을 닫거나 초안을 덮어쓰지 않는다.
 
 ## 네이티브 게임의 결과
 
 내보내기는 불변 설정 사본으로 시작한다. 배포 데이터는 파일14의 바깥 정보를 제거한 기존 게임 자료이며 출시 이름을 적용한다. 명령행의 고정 출력 파일명은 유지하고, 편집기의 저장 창 기본 이름과 Mac 앱 이름·실제 게임 창 제목에는 출시 이름을 사용한다. 버전은 게임 데이터 형식·엔진 통신 버전과 다르다.
 
-Mac은 게임 `Info.plist`의 표시 이름·출시 버전·빌드·`ViberealDefaultWindowPreset`·`ViberealDefaultWindowMode`·`ViberealDefaultGraphicsQuality`와 `Game.icns`를 생성하고 리소스 봉인에 반영한다. Windows는 RCDATA ID 12/language `0x409`에 little-endian 32-bit preset, ID 13에 mode, ID 14에 graphics quality를 담는다. 두 플레이어는 내보낸 기본 그래픽 품질을 장치에서 지원하는 표본 수로 적용하며 지원되지 않는 정도는 낮춘다. Windows OpenGL 호환 backend는 1×를 사용한다. HTML 내보내기에는 네이티브 플레이어 기본 크기·모드·품질을 포함하지 않는다. 빌드 번호의 공통 상한9999는 Mac 번들 버전 제약을 고려한 제품 규칙이다. [Apple 번들 키](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html)
+Mac은 게임 `Info.plist`의 표시 이름·출시 버전·빌드·기본 창/모드/그래픽 품질·`ViberealDefaultInteractionKey`와 `Game.icns`를 생성하고 리소스 봉인에 반영한다. Windows는 RCDATA ID 12/language `0x409`에 little-endian 32-bit preset, ID 13에 mode, ID 14에 graphics quality, ID 15에 `KeyQ` 같은 짧은 ASCII 키 코드를 담는다. 두 플레이어는 내보낸 기본 그래픽 품질을 장치에서 지원하는 표본 수로 적용하며 지원되지 않는 정도는 낮춘다. Windows OpenGL 호환 backend는 1×를 사용한다. HTML 내보내기에는 네이티브 플레이어 기본 크기·모드·품질·상호작용 키를 포함하지 않는다. 빌드 번호의 공통 상한9999는 Mac 번들 버전 제약을 고려한 제품 규칙이다. [Apple 번들 키](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html)
 
 Windows는 검증한 플레이어 템플릿의 마지막 리소스 섹션을 다시 만들고 게임 이름·출시 버전·빌드·아이콘을 기록한다. 다른 코드·내장 helper·manifest 등은 보존하며 전체 파일의 체크섬을 프로젝트 footer 추가 뒤 계산한다. 원래 엔진 버전/빌드는 별도 `ViberealEngineVersion`·`ViberealEngineBuild` 문자열로 보존한다. 임의의 EXE·인증서·기존 overlay가 있는 템플릿을 편집하는 도구는 아니다. [PE 형식](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format), [리소스 종류](https://learn.microsoft.com/en-us/windows/win32/menurc/resource-types)
 

@@ -34,8 +34,9 @@ func releaseDesktopFixture(t *testing.T, version int) *desktop {
 
 func releaseSetOp(d *desktop) desktopInput {
 	build, windowPreset, windowMode, graphicsQuality := 7, 2, 1, 1
+	interactionKey := gamerelease.DefaultInteractionKey
 	return desktopInput{Type: "projectReleaseSet", BaseProjectRevision: d.projectRevision, ReleaseRequestID: "release_test",
-		ReleaseTitle: "출시 제목", ReleaseVersionString: "2.3.4", ReleaseBuild: &build, ReleaseWindowPreset: &windowPreset, ReleaseWindowMode: &windowMode, ReleaseGraphicsQuality: &graphicsQuality, ReleaseIconAction: "keep"}
+		ReleaseTitle: "출시 제목", ReleaseVersionString: "2.3.4", ReleaseBuild: &build, ReleaseWindowPreset: &windowPreset, ReleaseWindowMode: &windowMode, ReleaseGraphicsQuality: &graphicsQuality, ReleaseInteractionKey: &interactionKey, ReleaseIconAction: "keep"}
 }
 
 func releaseCommandPacket(t *testing.T, d *desktop, op desktopInput) (fields, error) {
@@ -77,6 +78,7 @@ func TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave(t *testing.T) {
 	*op.ReleaseWindowPreset = 0
 	*op.ReleaseWindowMode = 0
 	*op.ReleaseGraphicsQuality = 0
+	*op.ReleaseInteractionKey = gamerelease.DefaultInteractionKey
 	unchanged := desktopUISnapshot(t, d)
 	packet, err := releaseCommandPacket(t, d, op)
 	if err != nil {
@@ -139,6 +141,37 @@ func TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave(t *testing.T) {
 	}
 	assertReleaseReceipt(t, packet, d, op)
 	unchanged()
+}
+
+func TestGameReleaseDesktopKeepsLegacyMetadataWhenSavingDefaultInteractionKey(t *testing.T) {
+	for metadataVersion := 1; metadataVersion < gamerelease.InteractionKeyMetadataVersion; metadataVersion++ {
+		t.Run(fmt.Sprintf("metadata-v%d", metadataVersion), func(t *testing.T) {
+			p := releaseProjectFixture(t, 12)
+			quality := 0
+			if metadataVersion >= gamerelease.GraphicsQualityMetadataVersion {
+				quality = 1
+			}
+			p.Release = &gamerelease.Settings{Version: metadataVersion, Title: "legacy", VersionString: "2.3.4", Build: 7, WindowPreset: 2, GraphicsQuality: quality}
+			d := projectFunctionDesktop(t, p)
+			d.geometry = &meshResult{Parts: json.RawMessage(`[]`)}
+			before := bytes.Clone(d.document)
+			op := releaseSetOp(d)
+			op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild = "legacy", "2.3.4", 7
+			*op.ReleaseWindowPreset, *op.ReleaseWindowMode, *op.ReleaseGraphicsQuality = 2, 0, quality
+			*op.ReleaseInteractionKey = gamerelease.DefaultInteractionKey
+			packet, err := releaseCommandPacket(t, d, op)
+			if err != nil || !bytes.Equal(d.document, before) || len(d.undo) != 0 || d.project.Release.Version != metadataVersion || d.project.Release.InteractionKey != "" {
+				t.Fatal("saving the legacy default key changed or rejected stored metadata", err)
+			}
+			if packet["gameRelease"].(map[string]any)["interactionKey"] != gamerelease.DefaultInteractionKey {
+				t.Fatal("legacy release did not expose its effective default key", packet)
+			}
+			loaded, err := d.app.readProject()
+			if err != nil || loaded.Game == nil || loaded.Game.Release == nil || loaded.Game.Release.Version != metadataVersion || loaded.Game.Release.InteractionKey != "" {
+				t.Fatal("legacy release metadata did not reopen unchanged", err)
+			}
+		})
+	}
 }
 
 func TestGameReleaseDesktopWindowPresetCanBeConfiguredAlone(t *testing.T) {
@@ -216,6 +249,39 @@ func TestGameReleaseDesktopGraphicsQualityCanBeConfiguredAlone(t *testing.T) {
 	packet, err = releaseCommandPacket(t, d, op)
 	if err != nil || d.project.Release != nil || packet["gameRelease"].(map[string]any)["configured"] != false {
 		t.Fatal("returning the only nondefault graphics quality to standard did not remove the envelope", err, packet)
+	}
+}
+
+func TestGameReleaseDesktopInteractionKeyPersistsAndResets(t *testing.T) {
+	d := releaseDesktopFixture(t, 12)
+	op := releaseSetOp(d)
+	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild = "", "1.0.0", 1
+	*op.ReleaseWindowPreset, *op.ReleaseWindowMode, *op.ReleaseGraphicsQuality = 0, 0, 0
+	*op.ReleaseInteractionKey = "KeyQ"
+	packet, err := releaseCommandPacket(t, d, op)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.project.Release == nil || d.project.Release.Version != gamerelease.MetadataVersion || d.project.Release.InteractionKey != "KeyQ" || packet["gameRelease"].(map[string]any)["interactionKey"] != "KeyQ" {
+		t.Fatal("producer interaction key was not saved and returned", packet)
+	}
+	loaded, err := d.app.readProject()
+	if err != nil || loaded.Game == nil || loaded.Game.Release == nil || loaded.Game.Release.InteractionKey != "KeyQ" {
+		t.Fatal("producer interaction key did not survive project reopen", err)
+	}
+	if err := d.handle(desktopInput{Type: "undo"}); err != nil || d.project.Release != nil {
+		t.Fatal("undo did not restore the default interaction key", err)
+	}
+	if err := d.handle(desktopInput{Type: "redo"}); err != nil || d.project.Release == nil || d.project.Release.InteractionKey != "KeyQ" {
+		t.Fatal("redo did not restore the configured interaction key", err)
+	}
+	op = releaseSetOp(d)
+	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild = "", "1.0.0", 1
+	*op.ReleaseWindowPreset, *op.ReleaseWindowMode, *op.ReleaseGraphicsQuality = 0, 0, 0
+	*op.ReleaseInteractionKey = gamerelease.DefaultInteractionKey
+	packet, err = releaseCommandPacket(t, d, op)
+	if err != nil || d.project.Release != nil || packet["gameRelease"].(map[string]any)["configured"] != false {
+		t.Fatal("default interaction key did not collapse to the default release profile", err, packet)
 	}
 }
 

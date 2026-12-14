@@ -19,18 +19,21 @@ import (
 )
 
 const (
-	MetadataVersion           = 3
-	LegacyMetadataVersion     = 1
-	WindowModeMetadataVersion = 2
-	DefaultVersion            = "1.0.0"
-	MaxTitleRunes             = 80
-	MaxBuild                  = 9999
-	MaxIconBytes              = 4 << 20
-	MinIconSize               = 256
-	MaxIconSize               = 1024
-	MaxWindowPreset           = 3
-	MaxWindowMode             = 1
-	MaxGraphicsQuality        = 1
+	MetadataVersion                = 4
+	LegacyMetadataVersion          = 1
+	WindowModeMetadataVersion      = 2
+	GraphicsQualityMetadataVersion = 3
+	InteractionKeyMetadataVersion  = 4
+	DefaultInteractionKey          = "KeyE"
+	DefaultVersion                 = "1.0.0"
+	MaxTitleRunes                  = 80
+	MaxBuild                       = 9999
+	MaxIconBytes                   = 4 << 20
+	MinIconSize                    = 256
+	MaxIconSize                    = 1024
+	MaxWindowPreset                = 3
+	MaxWindowMode                  = 1
+	MaxGraphicsQuality             = 1
 )
 
 type Settings struct {
@@ -41,6 +44,7 @@ type Settings struct {
 	WindowPreset    int    `json:"windowPreset,omitempty"`    // Native player default; 0 preserves the platform default.
 	WindowMode      int    `json:"windowMode,omitempty"`      // 0 windowed, 1 fullscreen. Added in metadata version 2.
 	GraphicsQuality int    `json:"graphicsQuality,omitempty"` // 0 standard, 1 requests smooth edges up to 4x MSAA. Added in version 3.
+	InteractionKey  string `json:"interactionKey,omitempty"`  // Native player interaction key. Added in version 4; blank defaults to KeyE.
 	Icon            *Icon  `json:"icon,omitempty"`
 }
 
@@ -56,7 +60,7 @@ type IconInfo struct {
 }
 
 func (s *Settings) UnmarshalJSON(data []byte) error {
-	props, err := strictObject(data, "version title versionString build windowPreset windowMode graphicsQuality icon", "version title versionString build")
+	props, err := strictObject(data, "version title versionString build windowPreset windowMode graphicsQuality interactionKey icon", "version title versionString build")
 	if err != nil {
 		return err
 	}
@@ -73,9 +77,14 @@ func (s *Settings) UnmarshalJSON(data []byte) error {
 			return fmt.Errorf("게임 배포 설정 형식 1에는 기본 창 모드가 없습니다.")
 		}
 	}
-	if next.Version < MetadataVersion {
+	if next.Version < GraphicsQualityMetadataVersion {
 		if _, exists := props["graphicsQuality"]; exists {
 			return fmt.Errorf("이전 게임 배포 설정 형식에는 기본 그래픽 품질이 없습니다.")
+		}
+	}
+	if next.Version < InteractionKeyMetadataVersion {
+		if _, exists := props["interactionKey"]; exists {
+			return fmt.Errorf("이전 게임 배포 설정 형식에는 기본 상호작용 키가 없습니다.")
 		}
 	}
 	*s = Settings(next)
@@ -111,18 +120,25 @@ func Clone(s *Settings) *Settings {
 }
 
 func IsDefault(s *Settings) bool {
-	return s == nil || ((s.Version >= LegacyMetadataVersion && s.Version <= MetadataVersion) && s.Title == "" && s.VersionString == DefaultVersion && s.Build == 1 && s.WindowPreset == 0 && s.WindowMode == 0 && s.GraphicsQuality == 0 && s.Icon == nil)
+	return s == nil || ((s.Version >= LegacyMetadataVersion && s.Version <= MetadataVersion) && s.Title == "" && s.VersionString == DefaultVersion && s.Build == 1 && s.WindowPreset == 0 && s.WindowMode == 0 && s.GraphicsQuality == 0 && (s.InteractionKey == "" || s.InteractionKey == DefaultInteractionKey) && s.Icon == nil)
 }
 
 // Effective returns an independent value for an export snapshot. Callers must
 // validate authored settings and project names before using this value.
 func Effective(s *Settings, projectName string) Settings {
-	next := Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1}
+	next := Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, InteractionKey: DefaultInteractionKey}
 	if s != nil {
 		next = *Clone(s)
 	}
+	// The export snapshot always carries the current effective fields, including
+	// the KeyE fallback introduced in metadata version 4. Persisted legacy values
+	// remain unchanged; only this detached snapshot advances.
+	next.Version = MetadataVersion
 	if next.Title == "" {
 		next.Title = projectName
+	}
+	if next.InteractionKey == "" {
+		next.InteractionKey = DefaultInteractionKey
 	}
 	return next
 }
@@ -160,14 +176,34 @@ func Validate(s *Settings) error {
 	if s.Version == LegacyMetadataVersion && s.WindowMode != 0 {
 		return fmt.Errorf("기본 창 모드에는 게임 배포 설정 형식 2가 필요합니다.")
 	}
-	if s.Version < MetadataVersion && s.GraphicsQuality != 0 {
+	if s.Version < GraphicsQualityMetadataVersion && s.GraphicsQuality != 0 {
 		return fmt.Errorf("기본 그래픽 품질에는 게임 배포 설정 형식 3이 필요합니다.")
+	}
+	if s.Version < InteractionKeyMetadataVersion && s.InteractionKey != "" {
+		return fmt.Errorf("기본 상호작용 키에는 게임 배포 설정 형식 4가 필요합니다.")
+	}
+	if s.InteractionKey != "" && !ValidInteractionKey(s.InteractionKey) {
+		return fmt.Errorf("상호작용 키는 이동·점프·다시 시작 키를 제외한 문자 또는 숫자로 지정하세요.")
 	}
 	if s.Icon != nil {
 		_, err := InspectIcon(s.Icon.PNG)
 		return err
 	}
 	return nil
+}
+
+func ValidInteractionKey(code string) bool {
+	if code == "KeyW" || code == "KeyA" || code == "KeyS" || code == "KeyD" || code == "KeyR" ||
+		code == "ArrowUp" || code == "ArrowDown" || code == "ArrowLeft" || code == "ArrowRight" || code == "Space" {
+		return false
+	}
+	if len(code) == 4 && code[:3] == "Key" {
+		return code[3] >= 'A' && code[3] <= 'Z'
+	}
+	if len(code) == 6 && code[:5] == "Digit" {
+		return code[5] >= '0' && code[5] <= '9'
+	}
+	return false
 }
 
 func VersionParts(value string) ([3]uint16, error) {

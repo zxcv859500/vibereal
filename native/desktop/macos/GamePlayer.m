@@ -12,6 +12,21 @@
 #import <AppKit/AppKit.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <math.h>
+#import <string.h>
+
+static NSString *VRInteractionKeyLabel(NSString *code) {
+    if ([code hasPrefix:@"Key"] && code.length == 4) {
+        unichar key = [code characterAtIndex:3];
+        if ((key >= 'A' && key <= 'Z') && !strchr("WASDR", (int)key))
+            return [NSString stringWithFormat:@"%C", key];
+    }
+    if ([code hasPrefix:@"Digit"] && code.length == 6) {
+        unichar digit = [code characterAtIndex:5];
+        if (digit >= '0' && digit <= '9')
+            return [NSString stringWithFormat:@"%C", digit];
+    }
+    return @"E";
+}
 
 @interface GamePlayer ()
 - (void)updateGameStatus:(NSDictionary *)status;
@@ -168,11 +183,15 @@
     [full setAccessibilityLabel:@"전체 화면"];
     for (NSView *v in @[names, VRSpacer(), _score, _pause, restart, full]) [bar addArrangedSubview:v];
     _viewport = [[VRViewport alloc] initWithFrame:NSZeroRect];
+    id creatorInteractionKey=NSBundle.mainBundle.infoDictionary[@"ViberealDefaultInteractionKey"];
+    NSString *interactionCode=[creatorInteractionKey isKindOfClass:NSString.class]?creatorInteractionKey:@"KeyE";
+    _viewport.interactionKey=interactionCode;
     _viewport.alphaValue = 0;
     [_viewport.heightAnchor constraintGreaterThanOrEqualToConstant:250].active = YES;
     _status = VRLabel(@"게임을 준비하고 있습니다.", 12, NSFontWeightMedium);
     _status.lineBreakMode = NSLineBreakByTruncatingTail;
-    NSTextField *controls = _controls = VRLabel(@"WASD / 방향키 이동 · Space 점프 · E/화면 클릭 상호작용 · R 다시 시작 · Esc 일시 정지", 10, NSFontWeightRegular);
+    NSString *interactionLabel=VRInteractionKeyLabel(interactionCode);
+    NSTextField *controls = _controls = VRLabel([NSString stringWithFormat:@"WASD / 방향키 이동 · Space 점프 · %@/화면 클릭 상호작용 · R 다시 시작 · Esc 일시 정지", interactionLabel], 10, NSFontWeightRegular);
     controls.textColor = VRMuted();
     NSStackView *feedback = VRStack(NSUserInterfaceLayoutOrientationVertical, 3);
     feedback.alignment = NSLayoutAttributeLeading;

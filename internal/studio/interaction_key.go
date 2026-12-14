@@ -1,8 +1,12 @@
 package studioapp
 
-import "errors"
+import (
+	"errors"
 
-const defaultInteractionKey = "KeyE"
+	"vibereal.studio/editor/internal/gamerelease"
+)
+
+const defaultInteractionKey = gamerelease.DefaultInteractionKey
 
 func normalizeInteractionKey(code string) (string, error) {
 	if code == "" {
@@ -15,15 +19,5 @@ func normalizeInteractionKey(code string) (string, error) {
 }
 
 func isInteractionKey(code string) bool {
-	if code == "KeyW" || code == "KeyA" || code == "KeyS" || code == "KeyD" || code == "KeyR" ||
-		code == "ArrowUp" || code == "ArrowDown" || code == "ArrowLeft" || code == "ArrowRight" || code == "Space" {
-		return false
-	}
-	if len(code) == 4 && code[:3] == "Key" {
-		return code[3] >= 'A' && code[3] <= 'Z'
-	}
-	if len(code) == 6 && code[:5] == "Digit" {
-		return code[5] >= '0' && code[5] <= '9'
-	}
-	return false
+	return gamerelease.ValidInteractionKey(code)
 }

@@ -15,6 +15,8 @@ import (
 	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"vibereal.studio/editor/internal/gamerelease"
 )
 
 const (
@@ -25,6 +27,13 @@ const (
 )
 
 var winLE = binary.LittleEndian
+
+type WindowsPlayerSettings struct {
+	WindowPreset    int
+	WindowMode      int
+	GraphicsQuality int
+	InteractionKey  string
+}
 
 type winResourceKey struct{ kind, id, language uint32 }
 type winResource struct {
@@ -77,6 +86,15 @@ func BrandWindowsPlayer(template []byte, target, title, versionString string, bu
 	if len(windowSettings) > 2 {
 		quality = windowSettings[2]
 	}
+	return BrandWindowsPlayerWithSettings(template, target, title, versionString, build, iconICO, WindowsPlayerSettings{
+		WindowPreset: preset, WindowMode: mode, GraphicsQuality: quality, InteractionKey: gamerelease.DefaultInteractionKey,
+	})
+}
+
+// BrandWindowsPlayerWithSettings writes creator defaults to reserved RCDATA
+// resources after validating the unsigned player template.
+func BrandWindowsPlayerWithSettings(template []byte, target, title, versionString string, build int, iconICO []byte, settings WindowsPlayerSettings) ([]byte, error) {
+	preset, mode, quality := settings.WindowPreset, settings.WindowMode, settings.GraphicsQuality
 	if preset < 0 || preset > 3 {
 		return nil, winError("게임 기본 창 크기를 확인하세요.")
 	}
@@ -85,6 +103,9 @@ func BrandWindowsPlayer(template []byte, target, title, versionString string, bu
 	}
 	if quality < 0 || quality > 1 {
 		return nil, winError("게임 기본 그래픽 품질을 확인하세요.")
+	}
+	if !gamerelease.ValidInteractionKey(settings.InteractionKey) {
+		return nil, winError("게임 기본 상호작용 키를 확인하세요.")
 	}
 	if !utf8.ValidString(title) || utf8.RuneCountInString(title) < 1 || utf8.RuneCountInString(title) > 80 || strings.ContainsFunc(title, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
 		return nil, winError("게임 이름은 제어 문자가 없는 올바른 UTF-8 1~80자여야 합니다.")
@@ -133,6 +154,11 @@ func BrandWindowsPlayer(template []byte, target, title, versionString string, bu
 	graphicsQualityData := make([]byte, 4)
 	winLE.PutUint32(graphicsQualityData, uint32(quality))
 	image.resources[graphicsQualityKey] = winResource{data: graphicsQualityData}
+	interactionKeyKey := winResourceKey{10, 15, 0x409}
+	if _, found := image.resources[interactionKeyKey]; found {
+		return nil, winError("템플릿에 예약된 기본 상호작용 키 리소스가 이미 있습니다.")
+	}
+	image.resources[interactionKeyKey] = winResource{data: []byte(settings.InteractionKey)}
 	if iconICO != nil {
 		frames, err := parseWindowsICO(iconICO)
 		if err != nil {

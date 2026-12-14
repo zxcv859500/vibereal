@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -39,8 +40,9 @@ func TestSettingsStrictDecodeAndPreserveReceiver(t *testing.T) {
 		strings.Replace(valid, `"version":1`, `"version":1,"version":1`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"version title":1`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"unknown":true`, 1),
-		strings.Replace(valid, `"version":1`, `"version":4`, 1),
+		strings.Replace(valid, `"version":1`, `"version":5`, 1),
 		strings.Replace(valid, `"version":1`, `"version":1,"graphicsQuality":1`, 1),
+		strings.Replace(valid, `"version":1`, `"version":1,"interactionKey":"KeyQ"`, 1),
 		strings.Replace(valid, `"build":7`, `"build":7,"windowMode":1`, 1),
 		strings.Replace(valid, `"build":7`, `"build":null`, 1),
 		strings.Replace(valid, `"build":7`, `"build":7.0`, 1),
@@ -86,6 +88,17 @@ func TestSettingsStrictDecodeAndPreserveReceiver(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"version":3,"title":"","versionString":"1.0.0","build":1,"graphicsQuality":1}`), &quality); err != nil || quality.GraphicsQuality != 1 {
 		t.Fatal("creator default graphics quality did not round trip", quality, err)
 	}
+	for _, version := range []int{1, 2, 3} {
+		raw := fmt.Sprintf(`{"version":%d,"title":"","versionString":"1.0.0","build":1}`, version)
+		var legacySettings Settings
+		if err := json.Unmarshal([]byte(raw), &legacySettings); err != nil || legacySettings.InteractionKey != "" || Effective(&legacySettings, "Game").InteractionKey != DefaultInteractionKey {
+			t.Fatalf("legacy interaction key did not default on export: version=%d settings=%+v err=%v", version, legacySettings, err)
+		}
+	}
+	var input Settings
+	if err := json.Unmarshal([]byte(`{"version":4,"title":"","versionString":"1.0.0","build":1,"interactionKey":"KeyQ"}`), &input); err != nil || input.InteractionKey != "KeyQ" {
+		t.Fatal("creator interaction key did not round trip", input, err)
+	}
 }
 
 func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
@@ -126,6 +139,9 @@ func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
 	if IsDefault(&Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, GraphicsQuality: 1}) {
 		t.Fatal("a configured graphics quality must be retained")
 	}
+	if !IsDefault(&Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, InteractionKey: DefaultInteractionKey}) || IsDefault(&Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, InteractionKey: "KeyQ"}) {
+		t.Fatal("default and configured interaction keys were not distinguished")
+	}
 	if err := Validate(&Settings{Version: LegacyMetadataVersion, VersionString: DefaultVersion, Build: 1, WindowMode: 1}); err == nil {
 		t.Fatal("a nondefault window mode was encoded with legacy metadata version 1")
 	}
@@ -136,6 +152,19 @@ func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
 	}
 	if err := Validate(&Settings{Version: WindowModeMetadataVersion, VersionString: DefaultVersion, Build: 1, GraphicsQuality: 1}); err == nil {
 		t.Fatal("graphics quality was encoded with pre-quality metadata version 2")
+	}
+	if err := Validate(&Settings{Version: GraphicsQualityMetadataVersion, VersionString: DefaultVersion, Build: 1, InteractionKey: "KeyQ"}); err == nil {
+		t.Fatal("interaction key was encoded with pre-interaction metadata version 3")
+	}
+	for _, code := range []string{"KeyW", "KeyA", "KeyS", "KeyD", "KeyR", "ArrowUp", "Space", "keyQ", "Key?", "Digit10", "Key😀"} {
+		if ValidInteractionKey(code) || Validate(&Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, InteractionKey: code}) == nil {
+			t.Fatalf("invalid interaction key accepted: %q", code)
+		}
+	}
+	for _, code := range []string{"KeyE", "KeyQ", "Digit0", "Digit9"} {
+		if !ValidInteractionKey(code) || Validate(&Settings{Version: MetadataVersion, VersionString: DefaultVersion, Build: 1, InteractionKey: code}) != nil {
+			t.Fatalf("valid interaction key rejected: %q", code)
+		}
 	}
 	profile := &Settings{Version: 1, Title: strings.Repeat("🚀", 80), VersionString: "0.1.2", Build: 9999, Icon: &Icon{PNG: testIcon(t, 256, 256)}}
 	if err := Validate(profile); err != nil {
@@ -151,7 +180,7 @@ func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
 		t.Fatal("profile snapshots alias the mutable icon holder")
 	}
 	value := Effective(nil, "프로젝트 이름")
-	if value.Title != "프로젝트 이름" || value.VersionString != DefaultVersion || value.Build != 1 {
+	if value.Title != "프로젝트 이름" || value.VersionString != DefaultVersion || value.Build != 1 || value.InteractionKey != DefaultInteractionKey {
 		t.Fatal("default export identity", value)
 	}
 	profile.Title = ""

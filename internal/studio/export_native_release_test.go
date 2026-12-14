@@ -178,6 +178,16 @@ func TestGameReleaseInfoEmbedsCreatorGraphicsQuality(t *testing.T) {
 	}
 }
 
+func TestGameReleaseInfoEmbedsCreatorInteractionKey(t *testing.T) {
+	for _, key := range []string{"KeyE", "KeyQ", "Digit4"} {
+		release := gamerelease.Settings{Version: gamerelease.MetadataVersion, Title: "Input Game", VersionString: "1.2.3", Build: 4, InteractionKey: key}
+		info := nativeReleasePlist(t, gameReleaseInfo("source project", release, gamebundle.EngineIdentity{}))
+		if info["ViberealDefaultInteractionKey"] != key {
+			t.Fatalf("Mac plist creator interaction key=%v want %s", info["ViberealDefaultInteractionKey"], key)
+		}
+	}
+}
+
 type nativeReleaseResourceID [3]uint32
 
 // This reader uses debug/pe and a separate resource traversal, never the
@@ -436,6 +446,7 @@ func nativeReleaseCheckWindows(t *testing.T, raw, template []byte, target string
 	windowPresetKey := nativeReleaseResourceID{10, 12, 0x409}
 	windowModeKey := nativeReleaseResourceID{10, 13, 0x409}
 	graphicsQualityKey := nativeReleaseResourceID{10, 14, 0x409}
+	interactionKeyKey := nativeReleaseResourceID{10, 15, 0x409}
 	if _, exists := oldResources[windowPresetKey]; exists {
 		t.Fatal("Windows template already owns the reserved creator window preset resource")
 	}
@@ -444,6 +455,9 @@ func nativeReleaseCheckWindows(t *testing.T, raw, template []byte, target string
 	}
 	if _, exists := oldResources[graphicsQualityKey]; exists {
 		t.Fatal("Windows template already owns the reserved creator graphics quality resource")
+	}
+	if _, exists := oldResources[interactionKeyKey]; exists {
+		t.Fatal("Windows template already owns the reserved creator interaction key resource")
 	}
 	wantWindowPreset := make([]byte, 4)
 	binary.LittleEndian.PutUint32(wantWindowPreset, uint32(release.WindowPreset))
@@ -459,6 +473,13 @@ func nativeReleaseCheckWindows(t *testing.T, raw, template []byte, target string
 	binary.LittleEndian.PutUint32(wantGraphicsQuality, uint32(release.GraphicsQuality))
 	if !bytes.Equal(resources[graphicsQualityKey], wantGraphicsQuality) {
 		t.Fatal("Windows creator graphics quality mismatch", resources[graphicsQualityKey], wantGraphicsQuality)
+	}
+	wantInteractionKey := release.InteractionKey
+	if wantInteractionKey == "" {
+		wantInteractionKey = gamerelease.DefaultInteractionKey
+	}
+	if !bytes.Equal(resources[interactionKeyKey], []byte(wantInteractionKey)) {
+		t.Fatal("Windows creator interaction key mismatch", resources[interactionKeyKey], wantInteractionKey)
 	}
 	values, fixed := nativeReleaseVersion(t, resources[key])
 	engine, _ := nativeReleaseVersion(t, oldResources[key])

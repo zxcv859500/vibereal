@@ -74,6 +74,7 @@ type desktopInput struct {
 	ReleaseWindowPreset                              *int                       `json:"windowPreset"`
 	ReleaseWindowMode                                *int                       `json:"windowMode"`
 	ReleaseGraphicsQuality                           *int                       `json:"graphicsQuality"`
+	ReleaseInteractionKey                            *string                    `json:"interactionKey"`
 	ReleaseIconAction                                string                     `json:"iconAction"`
 	ReleaseIconPath                                  string                     `json:"iconPath"`
 	PrefabRequestID                                  string                     `json:"prefabRequestId"`

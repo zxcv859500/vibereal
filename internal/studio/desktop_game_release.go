@@ -42,7 +42,7 @@ func (p GameProject) gameReleaseState() fields {
 		"title":      title, "effectiveTitle": effective.Title,
 		"versionString": effective.VersionString, "build": effective.Build,
 		"windowPreset": effective.WindowPreset, "windowMode": effective.WindowMode,
-		"graphicsQuality": effective.GraphicsQuality, "icon": icon,
+		"graphicsQuality": effective.GraphicsQuality, "interactionKey": effective.InteractionKey, "icon": icon,
 		"support": fields{
 			"fileFormat": gameReleaseFileVersion, "settingsVersion": gamerelease.MetadataVersion,
 			"maxTitleRunes": gamerelease.MaxTitleRunes, "maxVersionComponent": 65535,
@@ -80,10 +80,11 @@ func validateGameReleaseCommandPacket(raw []byte, kind string) error {
 		WindowPreset        int             `json:"windowPreset"`
 		WindowMode          int             `json:"windowMode"`
 		GraphicsQuality     int             `json:"graphicsQuality"`
+		InteractionKey      string          `json:"interactionKey"`
 		IconAction          string          `json:"iconAction"`
 		IconPath            string          `json:"iconPath"`
 	}
-	if err := decodeRequired(raw, &request, "type", "ipc", "baseProjectRevision", "releaseRequestId", "title", "versionString", "build", "windowPreset", "windowMode", "graphicsQuality", "iconAction"); err != nil {
+	if err := decodeRequired(raw, &request, "type", "ipc", "baseProjectRevision", "releaseRequestId", "title", "versionString", "build", "windowPreset", "windowMode", "graphicsQuality", "interactionKey", "iconAction"); err != nil {
 		return err
 	}
 	props, err := objectFields(raw)
@@ -101,7 +102,7 @@ func validateGameReleaseCommandPacket(raw []byte, kind string) error {
 	if request.IconAction != "keep" && request.IconAction != "remove" && request.IconAction != "import" {
 		return errors.New("아이콘 작업은 keep, remove 또는 import여야 합니다.")
 	}
-	return gamerelease.Validate(&gamerelease.Settings{Version: gamerelease.MetadataVersion, Title: request.Title, VersionString: request.VersionString, Build: request.Build, WindowPreset: request.WindowPreset, WindowMode: request.WindowMode, GraphicsQuality: request.GraphicsQuality})
+	return gamerelease.Validate(&gamerelease.Settings{Version: gamerelease.MetadataVersion, Title: request.Title, VersionString: request.VersionString, Build: request.Build, WindowPreset: request.WindowPreset, WindowMode: request.WindowMode, GraphicsQuality: request.GraphicsQuality, InteractionKey: request.InteractionKey})
 }
 
 func (d *desktop) setGameRelease(op desktopInput) error {
@@ -127,10 +128,14 @@ func (d *desktop) setGameRelease(op desktopInput) error {
 		windowPreset := 0
 		windowMode := 0
 		graphicsQuality := 0
+		interactionKey := gamerelease.DefaultInteractionKey
 		if next.Release != nil {
 			windowPreset = next.Release.WindowPreset
 			windowMode = next.Release.WindowMode
 			graphicsQuality = next.Release.GraphicsQuality
+			if next.Release.InteractionKey != "" {
+				interactionKey = next.Release.InteractionKey
+			}
 		}
 		if op.ReleaseWindowPreset != nil {
 			windowPreset = *op.ReleaseWindowPreset
@@ -141,7 +146,22 @@ func (d *desktop) setGameRelease(op desktopInput) error {
 		if op.ReleaseGraphicsQuality != nil {
 			graphicsQuality = *op.ReleaseGraphicsQuality
 		}
-		settings := &gamerelease.Settings{Version: gamerelease.MetadataVersion, Title: op.ReleaseTitle, VersionString: op.ReleaseVersionString, Build: *op.ReleaseBuild, WindowPreset: windowPreset, WindowMode: windowMode, GraphicsQuality: graphicsQuality}
+		if op.ReleaseInteractionKey != nil {
+			interactionKey = *op.ReleaseInteractionKey
+		}
+		settingsVersion := gamerelease.MetadataVersion
+		if next.Release != nil && next.Release.Version < gamerelease.InteractionKeyMetadataVersion && interactionKey == gamerelease.DefaultInteractionKey &&
+			op.ReleaseTitle == next.Release.Title && op.ReleaseVersionString == next.Release.VersionString && *op.ReleaseBuild == next.Release.Build &&
+			windowPreset == next.Release.WindowPreset && windowMode == next.Release.WindowMode && graphicsQuality == next.Release.GraphicsQuality && op.ReleaseIconAction == "keep" {
+			settingsVersion = next.Release.Version
+		}
+		persistedInteractionKey := interactionKey
+		if settingsVersion < gamerelease.InteractionKeyMetadataVersion {
+			// Preserve unchanged legacy metadata without encoding the v4 field.
+			// Effective() supplies KeyE only in detached state/export snapshots.
+			persistedInteractionKey = ""
+		}
+		settings := &gamerelease.Settings{Version: settingsVersion, Title: op.ReleaseTitle, VersionString: op.ReleaseVersionString, Build: *op.ReleaseBuild, WindowPreset: windowPreset, WindowMode: windowMode, GraphicsQuality: graphicsQuality, InteractionKey: persistedInteractionKey}
 		if err := gamerelease.Validate(settings); err != nil {
 			return err
 		}
