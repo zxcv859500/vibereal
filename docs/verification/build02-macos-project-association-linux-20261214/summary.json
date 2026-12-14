@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-14T15:37:46Z",
+  "recordedAt": "2026-12-14T15:45:45Z",
   "feature": "BUILD-02 macOS .vibereal Launch Services association and file-open handoff",
   "branch": "build02-macos-project-association-20261214",
   "baseSha": "451d672bfaa2d1c39795ff00d72f72496f042ea2",
   "localPrerequisiteCloseoutCommit": "3809964",
-  "status": "R1 code findings fixed in 1801411 and evidence findings corrected in 2aaba7e; R2 independent reviews pending",
+  "status": "PR #289 merged at 703544764d10e518b3dc000672db460946e00937; macOS platform acceptance remains open",
   "scope": [
     "Register exported UTI studio.vibereal.project for the .vibereal extension in the macOS editor app bundle.",
     "Use the AppKit app executable as the Launch Services document handler and launch the embedded Go editor host over desktop-pipe.",
@@ -66,16 +66,36 @@
         "conclusion": null
       },
       "combinedStatusContexts": 0
+    },
+    "preMergeSnapshot": {
+      "observedAt": "2026-12-14T15:40:16Z",
+      "headSha": "ab6d8ada137a26d7658409aaa4183e340afd97b8",
+      "workflowRun": {
+        "id": 49324216575,
+        "number": 374,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "conversationComments": 6
+    },
+    "mergeCommitSnapshot": {
+      "observedAt": "2026-12-14T15:41:04Z",
+      "mergeCommitSha": "703544764d10e518b3dc000672db460946e00937",
+      "pullRequestWorkflowRuns": [],
+      "combinedStatusContexts": 0
     }
   },
   "sourceSha256": {
     ".github/scripts/native_qa.py": "ec9cc0efb19ffb3f8d1f81446c9fb7a36f8171cdd37328ac94f7f1824f7a72bb",
     "README.md": "551b6466abb9052ac51a2e97e810a4f2323db7db4b284589143044f2d75b8cb7",
-    "docs/CLOUD-HANDOFF.ko.md": "23073233d6610758828f1c29fc0f2fed97c4b0cdaa87653f25f6748c0aa4945c",
+    "docs/CLOUD-HANDOFF.ko.md": "73812181d979d1a4556528c345aa2658908c623ae5917e5bdf885366de5a741e",
     "docs/MACOS-PROJECTS.ko.md": "7a7d032432039b01d37c3261e9a5bafef1b5f4b3b158c28a8571d0247bb5438b",
     "docs/NATIVE-EXPORT-CLI.ko.md": "453888742cd02baaefd4ee8fe38bf33978d98646895d92651f19b46ecd5220c6",
-    "docs/REMAINING-WORK.ko.md": "540a3dbe7c6987657e9406613640706c5f944a2497b9de38ff61ebe0f2a1e4b8",
-    "docs/ROADMAP.ko.md": "81def3df75c946f4cbd0504e05a9494351e1a7f81a38ad3e5037f58ff12c9c2e",
+    "docs/REMAINING-WORK.ko.md": "c289238d8243ae7a207a16f2a20df24452ff1b8e6c462a5d65be747f14aa7df1",
+    "docs/ROADMAP.ko.md": "6bbfda908320e2cd6f7353a5354f8f311fffccdd65b1e328ec6b0aed2fa8b75b",
     "internal/studio/export_cli.go": "7d589ac1bc70f8f755ce8f0e12f57d819ec47c58200bfa05c3d60426de9d8452",
     "internal/studio/open_project_cli_test.go": "1d35c1952a846136a852c2cbeed50d413397a854da5606cb6d7b135c108ec7ad",
     "native/desktop/macos/Studio.m": "8946a47db10897bcdf5bd408b823e92caa9e560d516f0b1be680a0eea15ce4d6",
@@ -89,7 +109,7 @@
     "docs/verification/build02-macos-project-association-linux-20261214/logs/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-macos-project-association-linux-20261214/logs/go-open-project-tests.log": "0d58faea2c6b7830971f79f48890ac5e4f935600e6a35a09a7c4ddb95d41e654",
     "docs/verification/build02-macos-project-association-linux-20261214/logs/go-vet-studio.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "docs/verification/build02-macos-project-association-linux-20261214/logs/hash-integrity.log": "bc19ee74bacd44fb85a5e1f6aa1c33c2be265d173344b4bc1c1c6a1cd31d91c2",
+    "docs/verification/build02-macos-project-association-linux-20261214/logs/hash-integrity.log": "2fa21c5818cf0e96804ce6b5fd232e71279fe672a0533456947192f5e842a9eb",
     "docs/verification/build02-macos-project-association-linux-20261214/logs/macos-project-association-source.log": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
     "docs/verification/build02-macos-project-association-linux-20261214/logs/python-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-macos-project-association-linux-20261214/logs/release-capabilities.log": "567556470366fcc4742beb7fdc892be37f2d2f0e26ef4a63eb8a0967966664c0",
@@ -103,7 +123,24 @@
     "branch": "build02-macos-project-association-20261214",
     "headAtRound1": "148590570902ea1ca3abf3af10244d8cf263336c",
     "round1CodeFixCommit": "1801411",
-    "round1EvidenceFixCommit": "2aaba7e"
+    "round1EvidenceFixCommit": "2aaba7e",
+    "headShaAtMerge": "ab6d8ada137a26d7658409aaa4183e340afd97b8",
+    "mergeCommitSha": "703544764d10e518b3dc000672db460946e00937",
+    "mergedAt": "2026-12-14T15:41:04Z",
+    "headWorkflowRunAtMerge": {
+      "id": 49324216575,
+      "number": 374,
+      "status": "pending",
+      "conclusion": null
+    },
+    "headCombinedStatusContextsAtMerge": 0,
+    "mergeCommitPullRequestRuns": [],
+    "mergeCommitCombinedStatusContexts": 0,
+    "formalReviewsAtMerge": 0,
+    "inlineThreadsAtMerge": 0,
+    "remoteBranchDeleted": true,
+    "localBranchDeleted": true,
+    "localMainShaAfterMerge": "703544764d10e518b3dc000672db460946e00937"
   },
   "reviewRounds": [
     {
@@ -117,7 +154,23 @@
         "Quote Go test -run expression in the summary; corrected in evidence ledger commit 2aaba7e.",
         "Clarify self-inclusive hash manifest counts; final audit is separately pinned in evidence ledger commit 2aaba7e."
       ],
-      "status": "fixed; R2 review pending"
+      "status": "findings fixed in 1801411 and 2aaba7e; later reviews clean"
+    },
+    {
+      "round": 2,
+      "headSha": "2aaba7ed2d65c5689c813f83430529ba9c6c4c90",
+      "codeCommentId": 7704546840,
+      "evidenceCommentId": 7704549373,
+      "findings": [],
+      "status": "clean; no actionable findings"
+    },
+    {
+      "round": 3,
+      "headSha": "ab6d8ada137a26d7658409aaa4183e340afd97b8",
+      "codeCommentId": 7704551859,
+      "evidenceCommentId": 7704554850,
+      "findings": [],
+      "status": "clean; no actionable findings"
     }
   ]
 }
