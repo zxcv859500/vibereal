@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-14T07:02:27Z",
+  "verified_at": "2026-12-14T07:06:50Z",
   "feature": "BUILD-02 Windows native package compile follow-up",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-player-window-resolution-win32-fix-20261214",
@@ -156,7 +156,7 @@
     "workflow_runs_for_initial_head": [],
     "combined_statuses_for_initial_head": [],
     "reviews_and_inline_threads_at_initial_snapshot": 0,
-    "review_status": "R1 code review clean; R1 evidence snapshot finding fixed in a new exact-head snapshot; independent re-review pending.",
+    "review_status": "R1 findings were resolved; independent code and evidence R2 reviews found no actionable issues on exact head fc515218b097fc619ec05576377fb4c77d5d5233. PR was merged at that reviewed head.",
     "head_snapshot_before_review_comments": {
       "observed_at": "2026-12-14T07:01:07Z",
       "head_sha": "60afd9cc39ed9ade070d3876797d8e19dee9676f",
@@ -182,18 +182,59 @@
       "conversation_comment_ids": [
         7690454895,
         7690458356
+      ],
+      "label": "R1 comments on head 60afd9cc39ed9ade070d3876797d8e19dee9676f"
+    },
+    "reviewed_head_snapshot": {
+      "observed_at": "2026-12-14T07:06:50Z",
+      "head_sha": "fc515218b097fc619ec05576377fb4c77d5d5233",
+      "state": "closed",
+      "merged": true,
+      "base_sha": "6f54f71c7e6577ce93cef7462ec65b88d341f087",
+      "merge_commit_sha": "636b54cb12514381b9ea01943e960c8cfd1589ae",
+      "merged_at": "2026-12-14T07:05:52Z",
+      "workflow_runs": [],
+      "combined_statuses": [],
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "conversation_comment_ids": [
+        7690454895,
+        7690458356,
+        7690529499,
+        7690531715
       ]
     }
-  },
-  "document_sha256": {
-    "docs/REMAINING-WORK.ko.md": "d11a768066a1d159ff6d8c1e1c52d323181bb2970ffe104af2a7392f86cb9590",
-    "docs/ROADMAP.ko.md": "5e5da36fb3888c859e9eeafd66ea8f01e71411d6645233d05ab2da117805d792"
   },
   "review_round_1": {
     "reviewed_head": "60afd9cc39ed9ade070d3876797d8e19dee9676f",
     "code_comment_id": 7690458356,
     "code_findings": "No actionable code findings; full Win32 cross-build and runtime remain unverified.",
     "evidence_comment_id": 7690454895,
-    "evidence_findings": "The initial PR snapshot named head 9b6855d rather than current head 60afd9c; a timestamped exact-head snapshot was requested. This is fixed in the following evidence commit; re-review pending."
+    "evidence_findings": "The initial snapshot identified old head 9b6855d instead of current head 60afd9c. An exact-head timestamped snapshot was added and the independent evidence reviewer confirmed it in R2."
+  },
+  "review_round_2": {
+    "reviewed_head": "fc515218b097fc619ec05576377fb4c77d5d5233",
+    "code_comment_id": 7690531715,
+    "code_findings": "No actionable findings.",
+    "evidence_comment_id": 7690529499,
+    "evidence_findings": "No actionable findings; exact-head snapshots, source/document/log hashes, test commands, limitations, and live PR state were consistent."
+  },
+  "merge": {
+    "strategy": "squash",
+    "reviewed_head_sha": "fc515218b097fc619ec05576377fb4c77d5d5233",
+    "merge_commit_sha": "636b54cb12514381b9ea01943e960c8cfd1589ae",
+    "merged_at": "2026-12-14T07:05:52Z",
+    "exact_head_workflow_runs": [],
+    "exact_head_combined_statuses": [],
+    "local_and_remote_feature_branch_deleted": true,
+    "main_tree_matches_reviewed_feature_tree": "1e714c99ad292e90ab6a636a73198596440c6a53"
+  },
+  "reviewed_pr_head_document_sha256": {
+    "docs/REMAINING-WORK.ko.md": "d11a768066a1d159ff6d8c1e1c52d323181bb2970ffe104af2a7392f86cb9590",
+    "docs/ROADMAP.ko.md": "5e5da36fb3888c859e9eeafd66ea8f01e71411d6645233d05ab2da117805d792"
+  },
+  "post_merge_document_sha256": {
+    "docs/REMAINING-WORK.ko.md": "a466f6aec62e6a2ea349461a8bdc9c7e08e80227688f1095da6b04b691635783",
+    "docs/ROADMAP.ko.md": "2330db9727f07fef5499b1d190013a543ebb82eee93c197b36558eb6967b4bd8"
   }
 }
