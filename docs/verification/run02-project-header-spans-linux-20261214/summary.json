@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "feature": "Avoid copying large top-level project JSON values during format preflight",
+  "capturedAt": "2026-12-14T00:55:41Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "run02-project-json-header-spans-20261214",
+  "baseCommit": "7e8ec6c0c4274ed62a7fd0e5d1d977b77da1a3cd",
+  "stage": "pre-PR Cloud Linux verification",
+  "scope": {
+    "userFlow": "Project import and HTML export parse the format header before decoding a project. The header now indexes top-level JSON value spans into the original request bytes instead of copying large objects or levels values into RawMessage fields.",
+    "behavior": "Project version dispatch, legacy single-scene detection, complete project decoding, and validation remain in place. The full export RSS measurement did not show a reliable reduction, so this change makes no claim that it lowers full-request peak RSS or changes the admission budget.",
+    "fixture": {
+      "levels": 256,
+      "objectsPerLevel": 256,
+      "projectJSONBytes": 10363363
+    }
+  },
+  "measurement": {
+    "headerBenchmark": {
+      "command": "go test ./internal/studio -run '^$' -bench '^BenchmarkRUN02ProjectHeaderAllocation$' -benchtime=5x -benchmem",
+      "legacyRawMessageHeader": {
+        "nsPerOp": 68344026,
+        "bytesAllocatedPerOp": 10371465,
+        "allocationsPerOp": 9
+      },
+      "sourceSpanHeader": {
+        "nsPerOp": 12318322,
+        "bytesAllocatedPerOp": 3032,
+        "allocationsPerOp": 38
+      },
+      "scope": "Isolated header preflight benchmark on the same 10,363,363-byte project fixture. It measures header processing only; it is not a whole-project parse or peak heap/RSS measurement."
+    },
+    "concurrentExportRSS": {
+      "command": "VIBEREAL_RUN02_MEASURE=1 go test ./internal/studio -run '^TestRUN02MeasureConcurrentHTMLExportWorkingSet$' -v -count=3",
+      "rssDeltaBytes": [
+        225345536,
+        227713024,
+        227340288
+      ],
+      "rssReservationBytes": 331627616,
+      "result": "All three samples passed the existing aggregate reservation assertion. The values do not establish a before/after RSS reduction.",
+      "heapObjectDeltasBytes": [
+        212147872,
+        219875448,
+        215509640
+      ]
+    }
+  },
+  "verification": {
+    "targetedNormal": {
+      "command": "go test ./internal/studio -run 'TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectCameraModeRequiresFormat24AndUsesKnownValues|TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload|TestHTMLJSONRuntimeLevelsWriterMatchesJSONMarshalAndReleasesMap|TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics|TestHTMLTokenWriterReplacementStopsAfterCancellation|TestHTMLJSONWritersRejectInvalidProjectJSON|TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestGameHTMLReleasesSceneBeforeOpeningRuntimeResource|TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource|TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile|TestExportRouteRejectsOversizedHTMLWithoutStartingDownload|TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree' -count=1 -v",
+      "result": "PASS",
+      "log": "logs/targeted-normal.log"
+    },
+    "targetedRace": {
+      "command": "go test -race ./internal/studio -run '<same targeted test set>' -count=1 -v",
+      "result": "PASS",
+      "log": "logs/targeted-race.log"
+    },
+    "extendedProjectAndExportRegression": {
+      "command": "go test ./internal/studio -run '^(TestProject.*|TestGameReleaseHTML.*|TestHTMLGame.*|TestExport.*|TestGameSaveProjectLegacyAndEnvelopeRoundTrips|TestProjectBundleKeepsLegacyJSONReadable)$' -count=1",
+      "result": "FAIL: only TestProjectFunctionsProviderThemeOnlyPreservesLibrary failed, in both OpenAI and Ollama fixtures, with 'theme-only plan changed scene/library scope'. The exact test was rerun on the unchanged base commit and failed the same way.",
+      "log": "logs/extended-normal.log",
+      "baseCommitReproductionLog": "logs/baseline-unrelated-provider-test.log"
+    },
+    "vet": {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  },
+  "sourceSha256": {
+    "internal/studio/levels.go": "f51b2ada40325190a9a81ea97c5dc47794d7bbafae70d9ece8b435ea0e9c68d9",
+    "internal/studio/export_json_stream.go": "4f8ab096f3dbf515473895a1bffc2f226b72f22e0e759995984bb352a7aa1e58",
+    "internal/studio/export_memory_linux_test.go": "5e6c867a2767b07ad50be39aacc86e0bb4164200c9c2a38ec83fa42e9c3f07b8"
+  },
+  "environment": {
+    "os": "Cloud Linux x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11",
+    "cacheAndTemp": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-json-tmp TMPDIR=/dev/shm/vibereal-json-tmp",
+    "githubActionsStartedOrRetried": false,
+    "localResultsAreGitHubChecks": false
+  },
+  "notVerified": [
+    "Full repository regression suite",
+    "macOS/Windows GUI, GPU, device, package, and signing acceptance",
+    "Provider credentials and live service acceptance",
+    "Reliable full-export peak RSS reduction"
+  ],
+  "logSha256": {
+    "logs/baseline-unrelated-provider-test.log": "56c56f57bceb44e07053b1a8f63c7b70969b15eb0c4dd0c18bafca3ea9a5b617",
+    "logs/concurrent-rss.log": "fdf610c5bc9889600fd56a0bd6bb1e715c7028bcab6afa26c3fd3c0bec0f3d47",
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/extended-normal.log": "a8a351772d587ee13b0b3082de00d91c3cdf1d6d6f098abeff89154047cd6c67",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/header-benchmark.log": "1dbd3f24b326f49a749c0c60338b9d3bceea072527ad72fb2192def060b0ff7b",
+    "logs/targeted-normal.log": "9d2e8b12fe6143aa250fffebfaddff249eccadfaf0816420c901cf2e620769d4",
+    "logs/targeted-race.log": "d4b8ee53ce5b9f03b1886f851dba5c6fbb9f68f706e103cca6c31635fa53430e"
+  }
+}

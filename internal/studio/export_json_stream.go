@@ -83,12 +83,22 @@ func scanHTMLJSONProjectFields(ctx context.Context, source []byte) (map[string][
 	if !json.Valid(source) {
 		return nil, errors.New("HTML 프로젝트 JSON이 올바른 JSON이 아닙니다.")
 	}
+	fields, err := scanTopLevelJSONFields(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+	return fields, nil
+}
+
+// scanTopLevelJSONFields indexes top-level JSON object values as slices into
+// source. It leaves full lexical and schema validation to the caller.
+func scanTopLevelJSONFields(ctx context.Context, source []byte) (map[string][]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	position := skipHTMLJSONWhitespace(source, 0)
+	position := skipJSONWhitespace(source, 0)
 	if position >= len(source) || source[position] != '{' {
-		return nil, errors.New("HTML 프로젝트 JSON 최상위 값은 객체여야 합니다.")
+		return nil, errors.New("JSON 최상위 값은 객체여야 합니다.")
 	}
 	position++
 	fields := make(map[string][]byte)
@@ -96,12 +106,12 @@ func scanHTMLJSONProjectFields(ctx context.Context, source []byte) (map[string][
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		position = skipHTMLJSONWhitespace(source, position)
+		position = skipJSONWhitespace(source, position)
 		if position < len(source) && source[position] == '}' {
 			return fields, nil
 		}
 		keyStart := position
-		keyEnd, err := scanHTMLJSONStringEnd(ctx, source, keyStart)
+		keyEnd, err := scanJSONStringEnd(ctx, source, keyStart)
 		if err != nil {
 			return nil, err
 		}
@@ -109,31 +119,31 @@ func scanHTMLJSONProjectFields(ctx context.Context, source []byte) (map[string][
 		if err := json.Unmarshal(source[keyStart:keyEnd], &key); err != nil {
 			return nil, err
 		}
-		position = skipHTMLJSONWhitespace(source, keyEnd)
+		position = skipJSONWhitespace(source, keyEnd)
 		if position >= len(source) || source[position] != ':' {
-			return nil, errors.New("HTML 프로젝트 JSON 필드에 콜론이 없습니다.")
+			return nil, errors.New("JSON 필드에 콜론이 없습니다.")
 		}
-		valueStart := skipHTMLJSONWhitespace(source, position+1)
-		valueEnd, err := scanHTMLJSONValueEnd(ctx, source, valueStart)
+		valueStart := skipJSONWhitespace(source, position+1)
+		valueEnd, err := scanJSONValueEnd(ctx, source, valueStart)
 		if err != nil {
 			return nil, err
 		}
 		fields[key] = source[valueStart:valueEnd]
-		position = skipHTMLJSONWhitespace(source, valueEnd)
+		position = skipJSONWhitespace(source, valueEnd)
 		if position >= len(source) {
-			return nil, errors.New("HTML 프로젝트 JSON 객체가 닫히지 않았습니다.")
+			return nil, errors.New("JSON 객체가 닫히지 않았습니다.")
 		}
 		if source[position] == '}' {
 			return fields, nil
 		}
 		if source[position] != ',' {
-			return nil, errors.New("HTML 프로젝트 JSON 필드 구분자가 올바르지 않습니다.")
+			return nil, errors.New("JSON 필드 구분자가 올바르지 않습니다.")
 		}
 		position++
 	}
 }
 
-func skipHTMLJSONWhitespace(source []byte, position int) int {
+func skipJSONWhitespace(source []byte, position int) int {
 	for position < len(source) {
 		switch source[position] {
 		case ' ', '\t', '\r', '\n':
@@ -145,9 +155,9 @@ func skipHTMLJSONWhitespace(source []byte, position int) int {
 	return position
 }
 
-func scanHTMLJSONStringEnd(ctx context.Context, source []byte, start int) (int, error) {
+func scanJSONStringEnd(ctx context.Context, source []byte, start int) (int, error) {
 	if start >= len(source) || source[start] != '"' {
-		return 0, errors.New("HTML 프로젝트 JSON 필드 이름이 문자열이 아닙니다.")
+		return 0, errors.New("JSON 필드 이름이 문자열이 아닙니다.")
 	}
 	for position := start + 1; position < len(source); position++ {
 		if position%htmlExportWriteChunkBytes == 0 {
@@ -162,16 +172,16 @@ func scanHTMLJSONStringEnd(ctx context.Context, source []byte, start int) (int, 
 			return position + 1, nil
 		}
 	}
-	return 0, errors.New("HTML 프로젝트 JSON 문자열이 닫히지 않았습니다.")
+	return 0, errors.New("JSON 문자열이 닫히지 않았습니다.")
 }
 
-func scanHTMLJSONValueEnd(ctx context.Context, source []byte, start int) (int, error) {
+func scanJSONValueEnd(ctx context.Context, source []byte, start int) (int, error) {
 	if start >= len(source) {
-		return 0, errors.New("HTML 프로젝트 JSON 값이 비어 있습니다.")
+		return 0, errors.New("JSON 값이 비어 있습니다.")
 	}
 	switch source[start] {
 	case '"':
-		return scanHTMLJSONStringEnd(ctx, source, start)
+		return scanJSONStringEnd(ctx, source, start)
 	case '{', '[':
 		stack := []byte{source[start]}
 		for position := start + 1; position < len(source); position++ {
@@ -182,7 +192,7 @@ func scanHTMLJSONValueEnd(ctx context.Context, source []byte, start int) (int, e
 			}
 			switch source[position] {
 			case '"':
-				end, err := scanHTMLJSONStringEnd(ctx, source, position)
+				end, err := scanJSONStringEnd(ctx, source, position)
 				if err != nil {
 					return 0, err
 				}
@@ -191,7 +201,7 @@ func scanHTMLJSONValueEnd(ctx context.Context, source []byte, start int) (int, e
 				stack = append(stack, source[position])
 			case '}', ']':
 				if len(stack) == 0 || (source[position] == '}' && stack[len(stack)-1] != '{') || (source[position] == ']' && stack[len(stack)-1] != '[') {
-					return 0, errors.New("HTML 프로젝트 JSON 중첩 값이 닫히지 않았습니다.")
+					return 0, errors.New("JSON 중첩 값이 닫히지 않았습니다.")
 				}
 				stack = stack[:len(stack)-1]
 				if len(stack) == 0 {
@@ -199,7 +209,7 @@ func scanHTMLJSONValueEnd(ctx context.Context, source []byte, start int) (int, e
 				}
 			}
 		}
-		return 0, errors.New("HTML 프로젝트 JSON 중첩 값이 닫히지 않았습니다.")
+		return 0, errors.New("JSON 중첩 값이 닫히지 않았습니다.")
 	default:
 		position := start
 		for position < len(source) {
@@ -211,7 +221,7 @@ func scanHTMLJSONValueEnd(ctx context.Context, source []byte, start int) (int, e
 			switch source[position] {
 			case ',', '}', ']', ' ', '\t', '\r', '\n':
 				if position == start {
-					return 0, errors.New("HTML 프로젝트 JSON 값이 올바르지 않습니다.")
+					return 0, errors.New("JSON 값이 올바르지 않습니다.")
 				}
 				return position, nil
 			default:
