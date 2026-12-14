@@ -134,6 +134,9 @@ func (p *GameProject) promoteVersion() {
 	if projectHasPBRMaterialSettings(*p) {
 		p.Version = max(p.Version, gameProjectPBRMaterialVersion)
 	}
+	if projectHasPBRTextureMaps(*p) {
+		p.Version = max(p.Version, gameProjectPBRTextureMapsVersion)
+	}
 	if projectHasAssetBundleFolders(*p) {
 		p.Version = max(p.Version, gameProjectAssetBundleFoldersVersion)
 	}

@@ -104,6 +104,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasPBRMaterialSettings(next) && next.Version < gameProjectPBRMaterialVersion {
 		return errors.New("정적 메시의 거칠기·금속성 재질에는 프로젝트 형식 25가 필요합니다.")
 	}
+	if projectHasPBRTextureMaps(next) && next.Version < gameProjectPBRTextureMapsVersion {
+		return errors.New("정적 메시의 법선·금속거칠기 이미지에는 프로젝트 형식 26이 필요합니다.")
+	}
 	if next.DefaultCameraMode != "" && next.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")
 	}
@@ -251,6 +254,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 		next.promoteVersion()
 		return json.Marshal(next)
 	}
+	if projectHasPBRTextureMaps(*p) && p.Version < gameProjectPBRTextureMapsVersion {
+		next := p.editable()
+		next.promoteVersion()
+		return json.Marshal(next)
+	}
 	if p.UI != nil && p.Version >= 1 && p.Version < gameUIProjectVersion {
 		// Import never repairs an under-versioned UI. A new authored library
 		// promotes only the writer's copy, preserving the prior undo document.
@@ -291,8 +299,11 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 		if sceneHasPBRMaterialSettings(s) {
 			return p, errors.New("메시 재질 속성에는 프로젝트 형식 25의 프로젝트 파일이 필요합니다.")
 		}
+		if sceneHasPBRTextureMaps(s) {
+			return p, errors.New("메시 텍스처 맵에는 프로젝트 형식 26의 프로젝트 파일이 필요합니다.")
+		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -307,6 +318,9 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			}
 			if sceneHasPBRMaterialSettings(s) {
 				return p, errors.New("메시 재질 속성에는 프로젝트 형식 25의 프로젝트 파일이 필요합니다.")
+			}
+			if sceneHasPBRTextureMaps(s) {
+				return p, errors.New("메시 텍스처 맵에는 프로젝트 형식 26의 프로젝트 파일이 필요합니다.")
 			}
 			p = singleLevel(s)
 			break
@@ -381,6 +395,9 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasPBRMaterialSettings(*p) && p.Version < gameProjectPBRMaterialVersion {
 		return errors.New("정적 메시의 거칠기·금속성 재질에는 프로젝트 형식 25가 필요합니다.")
+	}
+	if projectHasPBRTextureMaps(*p) && p.Version < gameProjectPBRTextureMapsVersion {
+		return errors.New("정적 메시의 법선·금속거칠기 이미지에는 프로젝트 형식 26이 필요합니다.")
 	}
 	if p.DefaultCameraMode != "" && p.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")

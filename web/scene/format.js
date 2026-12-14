@@ -238,19 +238,19 @@
   const maxAudioBase64Chars=Math.ceil(8*1024*1024/3)*4;
   const validAudioBase64=value=>typeof value==='string'&&value.length>0&&value.length<=maxAudioBase64Chars&&value.length%4===0&&/^[A-Za-z0-9+/]*={0,2}$/.test(value);
   function checkedAsset(item, library) {
-    checkedKeys(item,'id name kind model png audioWav baseColorImageId uvOrigin bundleFolder roughness metalness','에셋');
+    checkedKeys(item,'id name kind model png audioWav baseColorImageId normalImageId metalRoughnessImageId uvOrigin bundleFolder roughness metalness','에셋');
     if(!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
     const name=checkedName(item.name,'에셋 이름');
     const bundleFolder=checkedBundleFolder(item.bundleFolder);
     if(item.kind==='image'){
-      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.audioWav!==undefined||item.baseColorImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined)
+      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.audioWav!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined)
         throw new Error('PNG 이미지 에셋의 형식을 확인하세요.');
       const asset={id:item.id,name,kind:'image',png:item.png,...(bundleFolder===undefined?{}:{bundleFolder})};
       library.set(item.id,{model:null,uses:0,asset});
       return asset;
     }
     if(item.kind==='audio'){
-      if(typeof item.audioWav!=='string'||item.model!==undefined||item.png!==undefined||item.baseColorImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined)
+      if(typeof item.audioWav!=='string'||item.model!==undefined||item.png!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined)
         throw new Error('WAV 오디오 에셋의 형식을 확인하세요.');
       // The editor and standalone browser player load the full WAV parser.
       // Native Goja validators only need the bounded serialized shape here;
@@ -273,6 +273,14 @@
       if(!validId(item.baseColorImageId))throw new Error('기본색 이미지 ID를 확인하세요.');
       asset.baseColorImageId=item.baseColorImageId;
     }
+    if(item.normalImageId!==undefined){
+      if(!validId(item.normalImageId))throw new Error('법선 이미지 ID를 확인하세요.');
+      asset.normalImageId=item.normalImageId;
+    }
+    if(item.metalRoughnessImageId!==undefined){
+      if(!validId(item.metalRoughnessImageId))throw new Error('금속·거칠기 이미지 ID를 확인하세요.');
+      asset.metalRoughnessImageId=item.metalRoughnessImageId;
+    }
     if(item.roughness!==undefined)asset.roughness=checkedNumber(item.roughness,0,1,'거칠기');
     if(item.metalness!==undefined)asset.metalness=checkedNumber(item.metalness,0,1,'금속성');
     library.set(item.id,{model,uses:0,asset});
@@ -280,10 +288,12 @@
   }
   function validateAssetLinks(assets, library) {
     for(const asset of assets){
-      if(!asset.baseColorImageId)continue;
-      const image=library.get(asset.baseColorImageId);
-      if(!image||image.asset.kind!=='image'||!asset.model.texcoords)
-        throw new Error('기본색 이미지를 사용하려면 UV가 있는 메시와 프로젝트 PNG 이미지가 필요합니다.');
+      for(const [field,label] of [['baseColorImageId','기본색'],['normalImageId','법선'],['metalRoughnessImageId','금속·거칠기']]){
+        if(!asset[field])continue;
+        const image=library.get(asset[field]);
+        if(!image||image.asset.kind!=='image'||!asset.model.texcoords)
+          throw new Error(label+' 이미지를 사용하려면 UV가 있는 메시와 프로젝트 PNG 이미지가 필요합니다.');
+      }
     }
   }
   function checkedAssets(items, library) {

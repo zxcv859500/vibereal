@@ -2,6 +2,11 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const {chromium}=require('playwright');
+const png='iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4nyLyX6TifwMAFGYEgqm7UaIAAAAASUVORK5CYII=';
+function crc32(bytes){let value=0xffffffff;for(const byte of bytes){value^=byte;for(let bit=0;bit<8;bit++)value=value&1?0xedb88320^(value>>>1):value>>>1;}return (value^0xffffffff)>>>0;}
+function pngChunk(type,payload){const chunk=Buffer.alloc(payload.length+12);chunk.writeUInt32BE(payload.length,0);chunk.write(type,4,4,'ascii');payload.copy(chunk,8);chunk.writeUInt32BE(crc32(chunk.subarray(4,8+payload.length)),8+payload.length);return chunk;}
+function animatedPNG(){const bytes=Buffer.from(png,'base64'),ihdrEnd=33,animationControl=pngChunk('acTL',Buffer.from([0,0,0,1,0,0,0,0]));return Buffer.concat([bytes.subarray(0,ihdrEnd),animationControl,bytes.subarray(ihdrEnd)]);}
+function pngWithDimensions(width,height){const bytes=Buffer.from(png,'base64');bytes.writeUInt32BE(width,16);bytes.writeUInt32BE(height,20);bytes.writeUInt32BE(crc32(bytes.subarray(12,29)),29);return bytes;}
 
 const instanceFile=process.env.VIBEREAL_INSTANCE;
 if(!instanceFile)throw new Error('Set VIBEREAL_INSTANCE to the test app instance.json.');
@@ -18,16 +23,19 @@ async function main(){
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:20000});
 
-    const seeded=await page.evaluate(async()=>{
+    const seeded=await page.evaluate(async(png)=>{
       const current=await(await fetch('/api/project')).json(),scene=window.VibeEngine.starter('grove');
       const rock=scene.objects.find(item=>item.type==='rock');
-      const mesh={id:'pbr_mesh',name:'PBR mesh',kind:'mesh',model:{name:'triangle.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2]}};
+      const mesh={id:'pbr_mesh',name:'PBR mesh',kind:'mesh',model:{name:'triangle.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]}};
+      const noUVMesh={id:'pbr_mesh_without_uvs',name:'PBR mesh without UVs',kind:'mesh',model:{name:'no-uv.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2]}};
+      const noUVRock={...rock,id:'rock-no-uv',name:'No UV mesh',x:3,assetId:noUVMesh.id};
       rock.assetId=mesh.id;
+      scene.objects.push(noUVRock);
       const game={version:24,name:'PBR 브라우저 프로젝트',startLevelId:'level-pbr',activeLevelId:'level-pbr',
-        assets:[mesh],levels:[{id:'level-pbr',scene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
+        assets:[mesh,noUVMesh],levels:[{id:'level-pbr',scene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
       return {ok:response.ok,error:response.ok?'':await response.text()};
-    });
+    },png);
     assert.deepEqual(seeded,{ok:true,error:''},'the server must accept an unmodified format 24 mesh project');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:20000});
@@ -55,6 +63,47 @@ async function main(){
     },null,{timeout:15000});
     await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
 
+    const imageFile={name:'normal.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
+    const noUVRockID=await page.evaluate(async()=> (await(await fetch('/api/project')).json()).game.levels[0].scene.objects.find(item=>item.assetId==='pbr_mesh_without_uvs').id);
+    await page.locator('.object-row[data-id="'+noUVRockID+'"]').click();
+    await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles(imageFile);
+    await page.waitForFunction(()=>document.querySelector('#toast-message').textContent.includes('UV 좌표'),null,{timeout:10000});
+    const rejectedMap=await page.evaluate(async()=>{const game=(await(await fetch('/api/project')).json()).game;return {version:game.version,imageCount:game.assets.filter(item=>item.kind==='image').length};});
+    assert.deepEqual(rejectedMap,{version:25,imageCount:0},'rejecting a map without mesh UVs leaves the project unchanged');
+    await page.locator('.object-row[data-id="'+rockID+'"]').click();
+
+    await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles({name:'animated.png',mimeType:'image/png',buffer:animatedPNG()});
+    await page.waitForFunction(()=>document.querySelector('#toast-message').textContent.includes('애니메이션 PNG'),null,{timeout:10000});
+    const rejectedAnimation=await page.evaluate(async()=>{const game=(await(await fetch('/api/project')).json()).game;return {version:game.version,imageCount:game.assets.filter(item=>item.kind==='image').length};});
+    assert.deepEqual(rejectedAnimation,{version:25,imageCount:0},'rejecting APNG leaves the project unchanged');
+    await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles({name:'oversized.png',mimeType:'image/png',buffer:pngWithDimensions(2049,1)});
+    await page.waitForFunction(()=>document.querySelector('#toast-message').textContent.includes('1~2048픽셀'),null,{timeout:10000});
+    const rejectedOversize=await page.evaluate(async()=>{const game=(await(await fetch('/api/project')).json()).game;return {version:game.version,imageCount:game.assets.filter(item=>item.kind==='image').length};});
+    assert.deepEqual(rejectedOversize,{version:25,imageCount:0},'rejecting an oversized image leaves the project unchanged');
+
+    await page.getByRole('button',{name:'법선 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles(imageFile);
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='저장 중…',null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='자동 저장됨',null,{timeout:15000});
+    const normalImageID=await page.evaluate(async()=> (await(await fetch('/api/project')).json()).game.assets.find(item=>item.id==='pbr_mesh').normalImageId);
+    assert.ok(normalImageID,'a fresh Browser Studio project must save its imported normal PNG asset');
+    assert.equal(await page.getByLabel('법선 맵').inputValue(),normalImageID,'the imported normal PNG is assigned immediately');
+    await page.getByRole('button',{name:'금속·거칠기 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles({name:'metalrough.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='저장 중…',null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='자동 저장됨',null,{timeout:15000});
+    const metalRoughnessImageID=await page.evaluate(async()=> (await(await fetch('/api/project')).json()).game.assets.find(item=>item.id==='pbr_mesh').metalRoughnessImageId);
+    assert.ok(metalRoughnessImageID,'a fresh Browser Studio project must save its imported packed map asset');
+    assert.equal(await page.getByLabel('금속·거칠기 맵').inputValue(),metalRoughnessImageID,'the imported packed PNG is assigned immediately');
+    await page.waitForFunction(async()=>{
+      const game=(await(await fetch('/api/project')).json()).game,asset=game?.assets?.find(item=>item.id==='pbr_mesh');
+      return game?.version===26&&Boolean(asset?.normalImageId)&&Boolean(asset?.metalRoughnessImageId);
+    },null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
+
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:20000});
     const reloadedID=await page.evaluate(async()=>{
@@ -64,6 +113,8 @@ async function main(){
     await page.locator('.object-row[data-id="'+reloadedID+'"]').click();
     assert.equal(await page.getByLabel('표면 거칠기').inputValue(),'0.27','roughness survives editor reload');
     assert.equal(await page.getByLabel('금속성').inputValue(),'0.73','metalness survives editor reload');
+    assert.equal(await page.getByLabel('법선 맵').inputValue(),normalImageID,'normal image assignment survives editor reload');
+    assert.equal(await page.getByLabel('금속·거칠기 맵').inputValue(),metalRoughnessImageID,'packed map assignment survives editor reload');
 
     const downloadPromise=page.waitForEvent('download');
     await page.locator('#export').click();
@@ -76,6 +127,10 @@ async function main(){
     const exported=runtime.assets.find(item=>item.id==='pbr_mesh');
     assert.equal(exported.roughness,0.27);
     assert.equal(exported.metalness,0.73);
+    assert.equal(exported.normalImageId,normalImageID);
+    assert.equal(exported.metalRoughnessImageId,metalRoughnessImageID);
+    assert.equal(runtime.assets.find(item=>item.id===normalImageID).png,png,'HTML export closes the normal-map PNG dependency');
+    assert.equal(runtime.assets.find(item=>item.id===metalRoughnessImageID).png,png,'HTML export closes the metal-roughness PNG dependency');
 
     const standaloneSeeded=await page.evaluate(async()=>{
       const current=await(await fetch('/api/project')).json(),scene=window.VibeEngine.starter('grove');
@@ -96,7 +151,7 @@ async function main(){
     await page.locator('.object-row[data-id="'+standaloneRockID+'"]').click();
     assert.equal(await page.getByLabel('표면 거칠기').count(),0,'standalone scene mode does not expose unsaveable PBR controls');
     assert.equal(await page.getByLabel('금속성').count(),0,'standalone scene mode does not expose unsaveable PBR controls');
-    await page.getByText('단일 장면 편집에서는 메시 재질 속성을 저장할 수 없습니다.',{exact:false}).waitFor({timeout:10000});
+    await page.getByText('단일 장면 편집에서는 PBR 재질 값을 저장할 수 없습니다.',{exact:false}).waitFor({timeout:10000});
     await page.getByLabel('위치 X').fill('3.25');
     await page.getByLabel('위치 X').press('Tab');
     await page.waitForFunction(async()=>{
@@ -110,7 +165,7 @@ async function main(){
     assert.equal(await page.getByLabel('위치 X').inputValue(),'3.25','standalone scene edits still save and reload');
     assert.equal(await page.getByLabel('표면 거칠기').count(),0,'standalone reload still hides unsupported PBR controls');
     assert.deepEqual(errors,[],'the browser editor raised no exceptions during PBR material authoring');
-    console.log('Browser PBR authoring passed: project-mode format 25 save/reload/HTML export and standalone scene save/reload guard.');
+    console.log('Browser PBR authoring passed: project-mode format 26 scalar/maps save/reload/HTML export and standalone scene save/reload guard.');
   }finally{await browser.close();}
 }
 

@@ -78,8 +78,8 @@
       // level scene sent to the renderer, just as the export bundle does.
       for(let changed=true;changed;){
         changed=false;
-        for(const asset of assets)if(asset&&used.has(asset.id)&&asset.baseColorImageId&&!used.has(asset.baseColorImageId)){
-          used.add(asset.baseColorImageId);changed=true;
+        for(const asset of assets)if(asset&&used.has(asset.id))for(const imageID of [asset.baseColorImageId,asset.normalImageId,asset.metalRoughnessImageId])if(imageID&&!used.has(imageID)){
+          used.add(imageID);changed=true;
         }
       }
       return {...scene, assets:assets.filter(a => used.has(a.id))};

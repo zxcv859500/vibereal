@@ -76,10 +76,22 @@ func (p GameProject) assetUsageDocument(assetID string) (string, string, error) 
 		})
 	}
 
-	baseColorUsers := make([]string, 0)
+	materialTextureUsers := make([]string, 0)
+	baseColorCount := 0
 	if asset.assetKind() == "image" {
 		for _, candidate := range p.Assets {
-			if candidate.assetKind() == "mesh" && candidate.BaseColorImageID == assetID {
+			if candidate.assetKind() == "mesh" && (candidate.BaseColorImageID == assetID || candidate.NormalImageID == assetID || candidate.MetalRoughnessImageID == assetID) {
+				roles := make([]string, 0, 3)
+				if candidate.BaseColorImageID == assetID {
+					roles = append(roles, "기본색")
+					baseColorCount++
+				}
+				if candidate.NormalImageID == assetID {
+					roles = append(roles, "법선")
+				}
+				if candidate.MetalRoughnessImageID == assetID {
+					roles = append(roles, "금속·거칠기")
+				}
 				meshLevels := make([]string, 0)
 				directPlacements := 0
 				for _, level := range p.Levels {
@@ -126,10 +138,10 @@ func (p GameProject) assetUsageDocument(assetID string) (string, string, error) 
 						where += " · 인스턴스 레벨: " + strings.Join(prefabLevels, ", ")
 					}
 				}
-				baseColorUsers = append(baseColorUsers, fmt.Sprintf("메시 ‘%s’ (ID: %s) · %s", assetUsageLabel(candidate.Name), candidate.ID, where))
+				materialTextureUsers = append(materialTextureUsers, fmt.Sprintf("메시 ‘%s’ (ID: %s) · %s 텍스처 · %s", assetUsageLabel(candidate.Name), candidate.ID, strings.Join(roles, ", "), where))
 			}
 		}
-		sort.Strings(baseColorUsers)
+		sort.Strings(materialTextureUsers)
 	}
 
 	kind := "정적 메시"
@@ -149,10 +161,10 @@ func (p GameProject) assetUsageDocument(assetID string) (string, string, error) 
 	}
 	fmt.Fprintf(&text, "해당 프리팹 인스턴스: %d\n", len(instanceIDs))
 	if asset.assetKind() == "image" {
-		fmt.Fprintf(&text, "메시 기본색 연결: %d\n", len(baseColorUsers))
+		fmt.Fprintf(&text, "메시 기본색 연결: %d\n메시 재질 텍스처 연결: %d\n", baseColorCount, len(materialTextureUsers))
 	}
 
-	details := make([]string, 0, len(placements)+len(prefabUses)+len(baseColorUsers))
+	details := make([]string, 0, len(placements)+len(prefabUses)+len(materialTextureUsers))
 	details = append(details, placements...)
 	for _, use := range prefabUses {
 		levels := make([]string, 0, len(use.instances))
@@ -170,7 +182,7 @@ func (p GameProject) assetUsageDocument(assetID string) (string, string, error) 
 		details = append(details, fmt.Sprintf("프리팹 ‘%s’ · 오브젝트 ‘%s’ (ID: %s) · 인스턴스 %d개 · %s",
 			use.name, use.objectName, use.objectID, len(use.instances), where))
 	}
-	details = append(details, baseColorUsers...)
+	details = append(details, materialTextureUsers...)
 	sort.Strings(details)
 	shown := len(details)
 	if shown > maxAssetUsageDetails {

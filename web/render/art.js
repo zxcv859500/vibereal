@@ -55,6 +55,42 @@
     function materialKey(textureKey, roughness, metalness) {
       return `${textureKey || 'plain'}:${roughness}:${metalness}`;
     }
+    function importedPBRMaterial(maps={}, uvOrigin='bottom-left', roughness=0.96, metalness=0) {
+      const entries=[['baseColor',maps.baseColor,T.SRGBColorSpace],['normal',maps.normal,T.NoColorSpace],['metalRoughness',maps.metalRoughness,T.NoColorSpace]];
+      if(entries.some(([,image])=>image&&(!image.id||typeof image.png!=='string'||!image.png)))return null;
+      const textureKey=entries.filter(([,image])=>image).map(([role,image,colorSpace])=>`${role}:${image.id}:${uvOrigin}:${colorSpace}`).join('|');
+      if(!textureKey)return importedMeshMaterial(roughness,metalness);
+      const key = materialKey('maps:' + textureKey,roughness,metalness);
+      if (importedMaterials.has(key)) return importedMaterials.get(key);
+      const textureFor=(role,image,colorSpace)=>{
+        if(!image)return null;
+        const cacheKey=`${image.id}:${uvOrigin}:${colorSpace}`;
+        let texture=importedTextures.get(cacheKey);
+        if(!texture){
+          texture=new T.TextureLoader().load('data:image/png;base64,'+image.png);
+          texture.flipY=uvOrigin!=='top-left';
+          texture.colorSpace=colorSpace;
+          texture.wrapS=texture.wrapT=T.RepeatWrapping;
+          importedTextures.set(cacheKey,texture);
+        }
+        return texture;
+      };
+      const material=imported.clone();
+      material.roughness=roughness;
+      material.metalness=metalness;
+      material.map=textureFor('baseColor',maps.baseColor,T.SRGBColorSpace);
+      material.normalMap=textureFor('normal',maps.normal,T.NoColorSpace);
+      const metalRoughness=textureFor('metalRoughness',maps.metalRoughness,T.NoColorSpace);
+      material.roughnessMap=metalRoughness;
+      material.metalnessMap=metalRoughness;
+      material.needsUpdate=true;
+      importedMaterials.set(key,material);
+      return material;
+    }
+    function importedImageMaterial(id, png, uvOrigin='bottom-left', roughness=0.96, metalness=0) {
+      if (!id || typeof png !== 'string' || !png) return null;
+      return importedPBRMaterial({baseColor:{id,png}},uvOrigin,roughness,metalness);
+    }
     function importedMeshMaterial(roughness=0.96, metalness=0) {
       if (roughness === 0.96 && metalness === 0) return imported;
       const key = materialKey('',roughness,metalness);
@@ -62,27 +98,6 @@
       const material = imported.clone();
       material.roughness = roughness;
       material.metalness = metalness;
-      material.needsUpdate = true;
-      importedMaterials.set(key,material);
-      return material;
-    }
-    function importedImageMaterial(id, png, uvOrigin='bottom-left', roughness=0.96, metalness=0) {
-      if (!id || typeof png !== 'string' || !png) return null;
-      const textureKey = id + ':' + uvOrigin;
-      const key = materialKey('image:' + textureKey,roughness,metalness);
-      if (importedMaterials.has(key)) return importedMaterials.get(key);
-      let texture = importedTextures.get(textureKey);
-      if (!texture) {
-        texture = new T.TextureLoader().load('data:image/png;base64,' + png);
-        texture.flipY = uvOrigin !== 'top-left';
-        texture.colorSpace = T.SRGBColorSpace;
-        texture.wrapS = texture.wrapT = T.RepeatWrapping;
-        importedTextures.set(textureKey,texture);
-      }
-      const material = imported.clone();
-      material.roughness = roughness;
-      material.metalness = metalness;
-      material.map = texture;
       material.needsUpdate = true;
       importedMaterials.set(key,material);
       return material;
@@ -145,7 +160,7 @@
         return mesh;
       }
     }
-    return {T, Brush, tint, imported, importedImageMaterial, importedMeshMaterial, disposeImportedImages, dispose() {disposeImportedImages();box.dispose(); pebble.dispose(); sphere.dispose(); for (const geom of prisms.values()) geom.dispose(); shared.dispose(); imported.dispose();}};
+    return {T, Brush, tint, imported, importedImageMaterial, importedPBRMaterial, importedMeshMaterial, disposeImportedImages, dispose() {disposeImportedImages();box.dispose(); pebble.dispose(); sphere.dispose(); for (const geom of prisms.values()) geom.dispose(); shared.dispose(); imported.dispose();}};
   }
 
   function treeShape(b,p,rand,custom,theme) {

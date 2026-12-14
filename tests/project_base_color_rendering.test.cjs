@@ -21,6 +21,10 @@ test('project validation preserves image assets and checks texture references an
   assert.throws(()=>VibeEngine.validate(withoutUV),/UV/);
   const missing=structuredClone(scene);missing.assets[1].baseColorImageId='missing';
   assert.throws(()=>VibeEngine.validate(missing),/UV/);
+  const missingNormal=structuredClone(scene);missingNormal.assets[1].normalImageId='missing';
+  assert.throws(()=>VibeEngine.validate(missingNormal),/UV/);
+  const missingMetalRoughness=structuredClone(scene);missingMetalRoughness.assets[1].metalRoughnessImageId='missing';
+  assert.throws(()=>VibeEngine.validate(missingMetalRoughness),/UV/);
   const placedImage=structuredClone(scene);placedImage.objects.find(item=>item.type==='rock').assetId='image';
   assert.throws(()=>VibeEngine.validate(placedImage),/프로젝트 에셋/);
   const badPNG=structuredClone(scene);badPNG.assets[0].png='SGVsbG8=';
@@ -92,6 +96,34 @@ test('imported mesh materials apply and reuse roughness and metalness',()=>{
     assert.equal(textured.roughness,0.35);
     assert.equal(textured.metalness,0.65);
     assert.equal(textured.map.flipY,false);
+  } finally {
+    art.dispose();
+    THREE.TextureLoader=originalLoader;
+  }
+});
+
+test('PBR texture maps use the right color spaces and packed channels',()=>{
+  const originalLoader=THREE.TextureLoader;
+  THREE.TextureLoader=class { load(url){const texture=new THREE.Texture();texture.image={src:url};return texture;} };
+  const art=VibeArt.makeArt(THREE);
+  try {
+    const maps={
+      baseColor:{id:'base',png},
+      normal:{id:'normal',png},
+      metalRoughness:{id:'packed',png},
+    };
+    const material=art.importedPBRMaterial(maps,'top-left',0.4,0.2);
+    assert.equal(material.map.colorSpace,THREE.SRGBColorSpace,'base color decodes as sRGB');
+    assert.equal(material.normalMap.colorSpace,THREE.NoColorSpace,'normal data stays linear');
+    assert.equal(material.roughnessMap,material.metalnessMap,'packed texture feeds both glTF channels');
+    assert.equal(material.roughnessMap.colorSpace,THREE.NoColorSpace,'packed data stays linear');
+    assert.equal(material.normalMap.flipY,false,'all maps follow the mesh UV origin');
+    assert.equal(material.roughness,0.4);
+    assert.equal(material.metalness,0.2);
+    assert.equal(art.importedPBRMaterial(maps,'top-left',0.4,0.2),material,'identical map assignments reuse a material');
+    const samePNG={baseColor:{id:'same',png},normal:{id:'same',png}};
+    const separateSemantics=art.importedPBRMaterial(samePNG,'bottom-left');
+    assert.notEqual(separateSemantics.map,separateSemantics.normalMap,'one PNG uses separate sRGB and linear texture views');
   } finally {
     art.dispose();
     THREE.TextureLoader=originalLoader;

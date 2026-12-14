@@ -22,8 +22,9 @@ const (
 	gameProjectAssetBundleFoldersVersion = 22
 	gameProjectAudioAssetsVersion        = 23
 	gameProjectCameraModeVersion         = 24
-	gameProjectPBRMaterialVersion         = 25
-	gameProjectFormatVersion             = gameProjectPBRMaterialVersion
+	gameProjectPBRMaterialVersion        = 25
+	gameProjectPBRTextureMapsVersion     = 26
+	gameProjectFormatVersion             = gameProjectPBRTextureMapsVersion
 	gameUIVersion                        = 1
 	gameUIActionsVersion                 = 2
 	gameUIStringListVersion              = 3
@@ -53,7 +54,8 @@ func validGameUIVersion(version int) bool {
 // format 22 adds portable per-asset storage folders for project bundles;
 // format 23 adds bounded, project-local PCM WAV audio assets; format 24 adds
 // an authored default camera mode for standalone HTML games; format 25 adds
-// roughness and metalness settings to static mesh assets.
+// roughness and metalness settings to static mesh assets; format 26 adds
+// normal and packed metal-roughness texture references.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }

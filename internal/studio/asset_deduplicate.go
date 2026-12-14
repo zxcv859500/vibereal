@@ -16,18 +16,20 @@ type assetDedupSummary struct {
 }
 
 type assetDedupContent struct {
-	Kind             string    `json:"kind"`
-	Vertices         []float64 `json:"vertices,omitempty"`
-	Indices          []int     `json:"indices,omitempty"`
-	Normals          []float64 `json:"normals,omitempty"`
-	Texcoords        []float64 `json:"texcoords,omitempty"`
-	PNG              string    `json:"png,omitempty"`
-	AudioWAV         string    `json:"audioWav,omitempty"`
-	BaseColorImageID string    `json:"baseColorImageId,omitempty"`
-	UVOrigin         string    `json:"uvOrigin,omitempty"`
-	Roughness        *float64  `json:"roughness,omitempty"`
-	Metalness        *float64  `json:"metalness,omitempty"`
-	OBJSource        string    `json:"objSource,omitempty"`
+	Kind                  string    `json:"kind"`
+	Vertices              []float64 `json:"vertices,omitempty"`
+	Indices               []int     `json:"indices,omitempty"`
+	Normals               []float64 `json:"normals,omitempty"`
+	Texcoords             []float64 `json:"texcoords,omitempty"`
+	PNG                   string    `json:"png,omitempty"`
+	AudioWAV              string    `json:"audioWav,omitempty"`
+	BaseColorImageID      string    `json:"baseColorImageId,omitempty"`
+	NormalImageID         string    `json:"normalImageId,omitempty"`
+	MetalRoughnessImageID string    `json:"metalRoughnessImageId,omitempty"`
+	UVOrigin              string    `json:"uvOrigin,omitempty"`
+	Roughness             *float64  `json:"roughness,omitempty"`
+	Metalness             *float64  `json:"metalness,omitempty"`
+	OBJSource             string    `json:"objSource,omitempty"`
 }
 
 type assetDedupGroup struct {
@@ -48,6 +50,8 @@ func (p GameProject) assetDedupFingerprint(asset Asset) ([]byte, string, error) 
 		content.Normals = asset.Model.Normals
 		content.Texcoords = asset.Model.Texcoords
 		content.BaseColorImageID = asset.BaseColorImageID
+		content.NormalImageID = asset.NormalImageID
+		content.MetalRoughnessImageID = asset.MetalRoughnessImageID
 		content.UVOrigin = asset.UVOrigin
 		content.Roughness = asset.Roughness
 		content.Metalness = asset.Metalness
@@ -228,7 +232,7 @@ func rewriteAssetReferenceFields(value any, remove map[string]bool, keptID strin
 	case map[string]any:
 		if path, ok := node["path"].([]any); ok && len(path) > 0 {
 			field, _ := path[len(path)-1].(string)
-			if field == "assetId" || field == "baseColorImageId" {
+			if field == "assetId" || field == "baseColorImageId" || field == "normalImageId" || field == "metalRoughnessImageId" {
 				if id, ok := node["value"].(string); ok && remove[id] {
 					node["value"] = keptID
 					count++
@@ -236,7 +240,7 @@ func rewriteAssetReferenceFields(value any, remove map[string]bool, keptID strin
 			}
 		}
 		for key, child := range node {
-			if key == "assetId" || key == "baseColorImageId" {
+			if key == "assetId" || key == "baseColorImageId" || key == "normalImageId" || key == "metalRoughnessImageId" {
 				if id, ok := child.(string); ok && remove[id] {
 					node[key] = keptID
 					count++

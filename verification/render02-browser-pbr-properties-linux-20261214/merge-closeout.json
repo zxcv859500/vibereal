@@ -1,0 +1,73 @@
+{
+  "feature": "RENDER-02 Browser Studio scalar PBR authoring for imported static meshes",
+  "repository": "zxcv859500/vibereal",
+  "pull_request": 293,
+  "pull_request_url": "https://github.com/zxcv859500/vibereal/pull/293",
+  "base_sha": "5634071a9998d36613fca0243bc24d9b19bfaa52",
+  "reviewed_head_sha": "6fdb96f48c66e75266af860919c2b655d42c41ec",
+  "merge_method": "squash",
+  "merge_commit_sha": "65070af266119c931d653175cb81b1ad5058edf9",
+  "merged_at": "2026-12-14T22:05:35Z",
+  "independent_reviews": {
+    "code_r1": {
+      "head": "aba0c1be72f4840a73532217e9e2c8013cc49264",
+      "comment_id": 7715049471,
+      "finding": "Standalone Scene PBR inspector could not save format-25 properties.",
+      "resolution": "Hide PBR inputs in standalone Scene mode, explain that authoring requires a project, and cover standalone edit/save/reload in Chromium."
+    },
+    "code_r2": {
+      "head": "6fdb96f48c66e75266af860919c2b655d42c41ec",
+      "comment_id": 7715430356,
+      "result": "No actionable findings; R1 fix verified."
+    },
+    "evidence_r1": {
+      "head": "ea3814252c2ded4c9299a822feb2be3f123deff7",
+      "comment_id": 7715007964,
+      "finding": "Roadmap called an older commit the current PR head.",
+      "resolution": "Identify the tested source commit instead of claiming it is the PR head."
+    },
+    "evidence_r2": {
+      "head": "aba0c1be72f4840a73532217e9e2c8013cc49264",
+      "comment_id": 7715013065,
+      "result": "No actionable findings."
+    },
+    "evidence_r3": {
+      "head": "6fdb96f48c66e75266af860919c2b655d42c41ec",
+      "comment_id": 7715536494,
+      "result": "No actionable findings; logs, hashes, test claims, source SHA and limits verified."
+    }
+  },
+  "quota_free_verification": {
+    "summary": "verification/render02-browser-pbr-properties-linux-20261214/summary.json",
+    "source_commit_sha": "69feb7dfd0ec1053530de32095c293a7680b1c44",
+    "browser": "Cloud Linux Chromium with SwiftShader",
+    "scope": [
+      "targeted Go project/prefab/save-content/HTML tests",
+      "Node 16/16",
+      "go vet ./internal/studio",
+      "changed JavaScript syntax",
+      "Browser Studio project-format-25 save/reload and standalone HTML export",
+      "standalone Scene edit/save/reload guard",
+      "git diff --check"
+    ]
+  },
+  "github_actions": {
+    "manual_runs_started_rerun_or_cancelled": false,
+    "reviewed_head_pull_request_runs": [],
+    "reviewed_head_combined_statuses": [],
+    "merge_commit_push_runs": [],
+    "merge_commit_combined_statuses": [],
+    "local_results_reported_as_status_checks": false
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_at_merge_commit_before_closeout_docs": true
+  },
+  "remaining_acceptance": [
+    "Native Metal/OpenGL/D3D11 PBR rendering and packaged player",
+    "physical GPU and macOS/Windows UI/package acceptance",
+    "normal/metal/rough texture maps",
+    "transparency, color-space behavior and missing-resource diagnostics"
+  ]
+}
