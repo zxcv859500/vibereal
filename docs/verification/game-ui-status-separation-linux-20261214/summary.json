@@ -1,6 +1,6 @@
 {
   "feature": "Separate Game UI authoring readiness from runtime availability",
-  "recordedAtUTC": "2026-12-14T17:39:54Z",
+  "recordedAtUTC": "2026-12-14T17:47:18Z",
   "sourceBaseCommit": "13e7adcc734d23b0efe8887608c33fc97d8e94cd",
   "environment": {
     "platform": "Linux",
@@ -73,11 +73,66 @@
       "reviewer": "independent plan/evidence subagent",
       "commentId": 7708194774,
       "findings": [
-        "Quote the shell regex in persisted command/log and rerun it exactly.",
-        "Update pre-PR roadmap/handoff wording with an exact-head PR status snapshot."
+        "Shell quote the persisted test filter and capture a matching command/output.",
+        "Replace stale pre-PR roadmap/handoff status with a timestamped exact-head snapshot."
       ],
-      "resolution": "reran targeted tests with quoted regex and recorded PR state; final rereview pending",
-      "status": "fixed_pending_rereview"
+      "resolution": "Rerun the focused test with a quoted filter; update both records and mark the 17:39:54Z PR snapshot historical.",
+      "resolvedInHead": "20730f3c8843ac0f27176012dabe23dbba9032c1",
+      "status": "resolved"
+    },
+    {
+      "reviewedHead": "20730f3c8843ac0f27176012dabe23dbba9032c1",
+      "reviewer": "independent code subagent",
+      "commentId": 7708317348,
+      "findings": [],
+      "status": "no_actionable_findings"
+    },
+    {
+      "reviewedHead": "20730f3c8843ac0f27176012dabe23dbba9032c1",
+      "reviewer": "independent plan/evidence subagent",
+      "commentId": 7708319422,
+      "findings": [],
+      "status": "no_actionable_findings"
     }
-  ]
+  ],
+  "latestGitHubSnapshot": {
+    "observedAtUTC": "2026-12-14T17:44:52Z",
+    "pullRequest": {
+      "number": 291,
+      "url": "https://github.com/zxcv859500/vibereal/pull/291",
+      "state": "closed",
+      "merged": true,
+      "mergedAt": "2026-12-14T17:44:37Z",
+      "reviewedHeadSha": "20730f3c8843ac0f27176012dabe23dbba9032c1",
+      "mergeCommitSha": "7fbd284c4b3b2c3508f8b64d3e69375ce167d8ab",
+      "mergeMethod": "squash"
+    },
+    "reviewedHeadPullRequestWorkflowRuns": 0,
+    "reviewedHeadCombinedStatusContexts": 0,
+    "mergeCommitWorkflowRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0,
+    "conversationComments": [
+      7708137640,
+      7708194774,
+      7708317348,
+      7708319422
+    ],
+    "formalReviews": 0,
+    "inlineReviewThreads": 0
+  },
+  "branchCleanup": {
+    "remoteFeatureBranchDeleted": true,
+    "localFeatureBranchDeleted": true,
+    "remainingRemoteBranches": [
+      "origin/main"
+    ],
+    "staleLocalRemoteTrackingRefsRemoved": [
+      "review/pr268",
+      "review/pr269"
+    ]
+  },
+  "verificationArtifactSha256": {
+    "targeted.log": "7c6c9e97fb2aaede148b36b8db53c573bd0a3e245ff9ff3cb8aa1c4fce537462",
+    "merge-closeout.json": "68ea22a153b152ed6e23735d5459dd05b79758d9789d2297028fb6524743814f"
+  }
 }

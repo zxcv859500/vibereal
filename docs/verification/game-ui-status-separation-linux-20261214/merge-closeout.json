@@ -1,0 +1,48 @@
+{
+  "pullRequest": 291,
+  "url": "https://github.com/zxcv859500/vibereal/pull/291",
+  "title": "Keep Game UI readiness separate from runtime limits",
+  "state": "merged",
+  "reviewedHead": "20730f3c8843ac0f27176012dabe23dbba9032c1",
+  "mergeCommit": "7fbd284c4b3b2c3508f8b64d3e69375ce167d8ab",
+  "mergeMethod": "squash",
+  "mergedAtUTC": "2026-12-14T17:44:37Z",
+  "reviews": {
+    "codeR1": {
+      "commentId": 7708137640,
+      "findings": []
+    },
+    "evidenceR1": {
+      "commentId": 7708194774,
+      "findingsResolved": [
+        "shell-quoted verification command",
+        "current PR status in docs"
+      ]
+    },
+    "codeR2": {
+      "commentId": 7708317348,
+      "findings": []
+    },
+    "evidenceR2": {
+      "commentId": 7708319422,
+      "findings": []
+    }
+  },
+  "verification": "Targeted Linux desktop-pipe Game UI preview/edit/undo tests and git diff --check passed. The test command and output are recorded in summary.json and targeted.log.",
+  "githubChecks": {
+    "reviewedHeadPullRequestRuns": 0,
+    "reviewedHeadCombinedStatuses": 0,
+    "mergeCommitRuns": 0,
+    "mergeCommitCombinedStatuses": 0,
+    "actionsManuallyStarted": false
+  },
+  "cleanup": {
+    "remoteBranch": "feature/game-ui-status-separation-20261214",
+    "remoteDeleted": true,
+    "localDeleted": true
+  },
+  "platformLimits": [
+    "Full package suite was not rerun.",
+    "macOS/Windows GUI, GPU, device, packaging, signing and provider acceptance remain unverified."
+  ]
+}
