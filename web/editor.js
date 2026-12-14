@@ -2187,6 +2187,118 @@
     } catch (error) { notice("프로젝트를 열 수 없습니다. " + error.message); }
     finally { $("project-file").value = ""; }
   }
+  function projectRecoveryError(message = "") {
+    const error = $("project-recovery-error");
+    error.textContent = message;
+    error.hidden = !message;
+  }
+  function projectRecoverySize(size) {
+    if (size < 1024) return `${size} B`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KiB`;
+    return `${(size / (1024 * 1024)).toFixed(1)} MiB`;
+  }
+  function renderProjectRecovery(state) {
+    const list = $("project-recovery-list");
+    list.replaceChildren();
+    $("project-recovery-status").textContent = state.currentProjectAvailable
+      ? "현재 프로젝트를 읽을 수 있습니다. 복구 전에 자동 세대로 보관합니다."
+      : "현재 저장본을 읽을 수 없습니다. 아래 복구 지점에서 유효한 프로젝트를 선택해 복구할 수 있습니다.";
+    const canCreate = state.currentProjectAvailable && !needsSave && !queuedScene && !saveActive && !conflict;
+    $("project-checkpoint-name").disabled = !canCreate;
+    $("project-checkpoint-create").disabled = !canCreate;
+    const points = Array.isArray(state.points) ? state.points : [];
+    if (!points.length) {
+      list.append(el("div", "저장된 복구 지점이 없습니다.", "project-recovery-empty"));
+      return;
+    }
+    for (const point of points) {
+      const item = el("article", null, "project-recovery-item");
+      item.setAttribute("role", "listitem");
+      const main = el("div", null, "project-recovery-item-main");
+      const label = point.kind === "checkpoint" ? (point.label || "이름 있는 복구 지점") : "자동 저장 세대";
+      main.append(el("strong", label));
+      const date = new Date(point.createdAt);
+      const created = Number.isNaN(date.getTime()) ? "저장 시각을 확인할 수 없음" : date.toLocaleString("ko-KR");
+      main.append(el("small", `${point.name || "프로젝트"} · ${created} · ${projectRecoverySize(point.sizeBytes || 0)}`));
+      const actions = el("div", null, "project-recovery-item-actions");
+      const restore = el("button", "복구", "button play-button");
+      restore.type = "button";
+      restore.addEventListener("click", () => restoreProjectRecovery(point, label));
+      actions.append(restore);
+      if (point.kind === "checkpoint") {
+        const remove = el("button", "삭제", "button neutral");
+        remove.type = "button";
+        remove.addEventListener("click", () => deleteProjectCheckpoint(point));
+        actions.append(remove);
+      }
+      item.append(main, actions);
+      list.append(item);
+    }
+  }
+  async function loadProjectRecovery() {
+    const state = await backend("/api/project/recovery");
+    state.revision = state.revision || "";
+    renderProjectRecovery(state);
+    return state;
+  }
+  async function openProjectRecoveryDialog() {
+    projectRecoveryError("");
+    $("project-recovery-status").textContent = "복구 지점을 불러오는 중…";
+    $("project-recovery-list").replaceChildren();
+    $("project-recovery-dialog").showModal();
+    try {
+      if (!conflict && (needsSave || queuedScene || saveActive)) await flushSave();
+      await loadProjectRecovery();
+      if (needsSave || queuedScene || saveActive || conflict)
+        projectRecoveryError("브라우저 편집 내용이 앱 저장소에 저장되지 않았습니다. 프로젝트 파일로 먼저 백업한 뒤 복구 작업을 진행하세요.");
+    } catch (error) {
+      $("project-recovery-status").textContent = "복구 지점 목록을 불러오지 못했습니다.";
+      projectRecoveryError(error.message);
+    }
+  }
+  async function deleteProjectCheckpoint(point) {
+    if (!window.confirm(`‘${point.label || "이름 있는 복구 지점"}’을(를) 삭제할까요? 자동 저장 세대는 삭제할 수 없습니다.`)) return;
+    projectRecoveryError("");
+    try {
+      const state = await loadProjectRecovery();
+      const result = await backend("/api/project/recovery/checkpoints", "DELETE", {id:point.id,baseRevision:state.revision});
+      state.points = result.points || [];
+      renderProjectRecovery(state);
+    } catch (error) {
+      projectRecoveryError(error.message);
+      if (error.status === 409) await loadProjectRecovery().catch(() => {});
+    }
+  }
+  async function restoreProjectRecovery(point, label) {
+    if (!window.confirm(`‘${label}’을(를) 복구할까요? 읽을 수 있는 현재 저장본은 자동 세대로 보관한 뒤 교체합니다. 저장되지 않은 브라우저 편집 내용은 복구에 포함되지 않습니다.`)) return;
+    projectRecoveryError("");
+    try {
+      const state = await loadProjectRecovery();
+      const result = await backend("/api/project/recovery/restore", "POST", {id:point.id,kind:point.kind,baseRevision:state.revision});
+      if (!result.restored) throw new Error("프로젝트 복구 결과를 확인할 수 없습니다.");
+      location.reload();
+    } catch (error) {
+      projectRecoveryError(error.message);
+      if (error.status === 409) await loadProjectRecovery().catch(() => {});
+    }
+  }
+  async function createProjectCheckpoint(event) {
+    event.preventDefault();
+    projectRecoveryError("");
+    try {
+      if (needsSave || queuedScene || saveActive || conflict) throw new Error("현재 편집 내용이 먼저 저장되어야 복구 지점을 만들 수 있습니다.");
+      const state = await loadProjectRecovery();
+      const name = $("project-checkpoint-name").value;
+      const result = await backend("/api/project/recovery/checkpoints", "POST", {name,baseRevision:state.revision});
+      $("project-checkpoint-name").value = "";
+      state.points = result.points || [];
+      renderProjectRecovery(state);
+      $("project-recovery-status").textContent = `‘${name.trim()}’ 복구 지점을 저장했습니다.`;
+    } catch (error) {
+      projectRecoveryError(error.message);
+      if (error.status === 409) await loadProjectRecovery().catch(() => {});
+    }
+  }
   function toggleMenu(open) {
     $("project-menu").hidden = !open;
     $("project-menu-button").setAttribute("aria-expanded",String(open));
@@ -2320,6 +2432,7 @@
       if (button.dataset.action === "game-ui") openGameUIDialog();
       if (button.dataset.action === "quest-data") openQuestDataDialog();
       if (button.dataset.action === "audio-assets") openAudioAssetsDialog();
+      if (button.dataset.action === "project-recovery") openProjectRecoveryDialog();
       if (button.dataset.action === "save") saveFile();
     });
     $("project-menu").addEventListener("keydown",(event) => {
@@ -2332,6 +2445,7 @@
     $("audio-asset-import").addEventListener("click",()=>{audioImportTarget=null;$("audio-file").click();});
     $("audio-file").addEventListener("change",()=>importAudioAsset($("audio-file").files[0]));
     $("audio-assets-dialog").addEventListener("close",stopAudioAssetPreview);
+    $("project-checkpoint-form").addEventListener("submit",createProjectCheckpoint);
     $("project-camera-apply").addEventListener("click",saveProjectCameraMode);
     $("level-select").addEventListener("change",() => {
       switchBrowserLevel($("level-select").value).catch(error => {
@@ -2403,10 +2517,18 @@
         panel.append(list);
         const save = el("button", "프로젝트 파일 저장");
         save.onclick = () => download(new Blob([JSON.stringify(game)], {type:"application/json"}), fileName() + ".vibereal.json");
-        panel.append(save);
+        const recovery = el("button", "복구 지점 보기", "button neutral");
+        recovery.type = "button";
+        recovery.onclick = openProjectRecoveryDialog;
+        panel.append(save, recovery);
         document.querySelector(".studio").replaceChildren(panel);
         document.querySelectorAll(".app-header button").forEach(button => { button.disabled = button.id !== "export"; });
         $("export").onclick = exportGame;
+        $("project-recovery-close").addEventListener("click", () => $("project-recovery-dialog").close());
+        $("project-recovery-dialog").addEventListener("click", event => {
+          if (event.target.closest("[data-close]")) $("project-recovery-dialog").close();
+        });
+        $("project-checkpoint-form").addEventListener("submit", createProjectCheckpoint);
         return;
       }
       let saved = projectData?.scene || null;

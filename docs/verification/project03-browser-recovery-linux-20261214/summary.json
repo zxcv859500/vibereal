@@ -1,0 +1,160 @@
+{
+  "feature": "PROJECT-03 Browser Studio project recovery",
+  "captured_at": "2026-12-14T05:25:14Z",
+  "state": "Feature implementation and quota-free Linux verification are complete on branch project03-browser-recovery-flow-20261214. Pull request and independent reviews are pending.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "project03-browser-recovery-flow-20261214",
+  "base_commit": "ca23461b133f4111d671ccb74dee0775d22d3e51",
+  "implementation_commit": null,
+  "user_flow": "In Browser Studio, open Project > Recovery points, review automatic generations and named checkpoints, create or remove a named checkpoint, and restore a selected compatible generation. Recovery opens even when the current project file is invalid; restore uses the exact current-file revision token and replaces the corrupt bytes.",
+  "scope": [
+    "Expose existing automatic generations and named checkpoints in Browser Studio with list, create, named-checkpoint delete, and restore actions.",
+    "Archive the previous valid Browser Studio project before a write; refuse to overwrite when that archive cannot be stored.",
+    "Archive a readable current project before restoring; allow restore over an unreadable project only when its exact SHA-256 token still matches.",
+    "Bound recovery requests to 16 KiB, reject non-JSON and unknown fields, validate the selected point checksum/format, and preserve optimistic revision checks.",
+    "Document per-device storage and retention limits; checkpoints do not contain settings or credentials and are not included in portable project bundles."
+  ],
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run 'TestBrowserProjectRecovery|TestBrowserProjectSaveFailsClosed|TestProjectRecoveryRequest|TestProjectCheckpointCreateListRestoreAndDelete|TestProjectGenerationStoreThrottlesBoundsAndValidates|TestProjectGenerationRestoreAndCommitFailurePreserveCurrent|TestProjectGenerationCanRecoverCorruptStartupAutosave' -count=1",
+      "result": "passed",
+      "log": "logs/go-test.log",
+      "log_sha256": "0f906f6e218a865fa16795675d5e495cec1897906dfdca7b3acc4b35c37ddcdc"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestBrowserProjectRecovery|TestBrowserProjectSaveFailsClosed|TestProjectRecoveryRequest|TestProjectCheckpointCreateListRestoreAndDelete|TestProjectGenerationStoreThrottlesBoundsAndValidates|TestProjectGenerationRestoreAndCommitFailurePreserveCurrent|TestProjectGenerationCanRecoverCorruptStartupAutosave' -count=1",
+      "result": "passed",
+      "log": "logs/go-race.log",
+      "log_sha256": "2131ad9be439376cde4fed046d09e3d152a765ffa11fda447e18f1cb541b8eb0"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-project-recovery.cjs",
+      "result": "passed",
+      "log": "logs/node-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "logs/diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "go build -o build/qa-project03-browser-recovery-linux-20261214-r4/vibereal .",
+      "result": "passed",
+      "log": "logs/build.txt",
+      "log_sha256": "274e14b562c20874c6fa1e78fbb6d4c89a69b23fd2ba9a2a009f10311fa71139"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=<isolated instance.json> VIBEREAL_DATA_DIR=<isolated data directory> node tests/browser-project-recovery.cjs",
+      "result": "passed",
+      "log": "logs/browser-test.log",
+      "log_sha256": "df5894c9737a29e8479db13925115d4f694f1f2306fc480ac155a49cd0e07e9f",
+      "details": "Headless Chromium against the live built Go server: named checkpoint create/delete, automatic-generation restore, and restore over corrupt project.json."
+    },
+    {
+      "command": "node --test tests/documented-authoring-example.test.cjs",
+      "result": "passed",
+      "checks": 2,
+      "log": "logs/node-doc-test.log",
+      "log_sha256": "7327b0c0fecbd43c1b7916050c7c6c0af344530dfa2bb85f2ea57f4edfdec3bd"
+    }
+  ],
+  "environment": {
+    "platform": "Linux x86_64",
+    "go": "go1.26.11",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "system": "Linux 6.18.64 x86_64 GNU/Linux",
+    "log": "logs/environment.txt",
+    "log_sha256": "e8e685d7b9a41ca99ed8c547835e789f9aeb91e87181102c108ca93dc2672586"
+  },
+  "source_sha256": [
+    {
+      "path": "internal/studio/browser_project_recovery.go",
+      "sha256": "bf122a21917687481ad67dbcb7ac4c003aeef15630d07da76e27b196e4570f5b"
+    },
+    {
+      "path": "internal/studio/browser_project_recovery_test.go",
+      "sha256": "fed8f287e8c6a02d5d2790b9cbf14c8376dbab1ef7448509baee069f6f161713"
+    },
+    {
+      "path": "internal/studio/server.go",
+      "sha256": "dc74ec125de6fbd31ba4e053a092cea85c4e16485a6766dfc4f2ea8436771669"
+    },
+    {
+      "path": "web/editor.js",
+      "sha256": "ab3015a313689307cf725b2cb88fc266364b378f746596d4557cab53fd8adaa2"
+    },
+    {
+      "path": "web/editor.css",
+      "sha256": "6869bbf57357e401d37f0a955ee26dc765709a344abcf14426518b6fa76377ae"
+    },
+    {
+      "path": "web/index.html",
+      "sha256": "8d41a2d9af1581be72fc847c09a3e6e1267f290c0a361b9f0dbab617d6d2257a"
+    },
+    {
+      "path": "web/manual.html",
+      "sha256": "1f81a99954a4d5c20112fb9b196aea4e338729428b4b43559a6126dd0310b8ae"
+    },
+    {
+      "path": "tests/browser-project-recovery.cjs",
+      "sha256": "bab6d2632102cb0f45c3314526494fbcfbc3aee417c3fb2776c629947a011ef8"
+    },
+    {
+      "path": "package.json",
+      "sha256": "e817281f47203aa13c69107a857e7033a57e4dc46ba9134e94be85747a21acca"
+    },
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "sha256": "e7a7ca4f626e6f9af885d1697b4cd518745940a2baad759fb26f07d82b4cc5d9"
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "sha256": "4c1bcf619612dc6516b4f96ea8799f66e0309fff577fbb59384cd368e079cf5b"
+    },
+    {
+      "path": "docs/verification/doc03-contract-backed-authoring-example-linux-20261214/summary.json",
+      "sha256": "ca3d992587db85d3689cb9e1585a857f0c65e4d2a36268808e9fb209c36c29ac"
+    }
+  ],
+  "build": {
+    "path": "build/qa-project03-browser-recovery-linux-20261214-r4/vibereal",
+    "size_bytes": 64620675,
+    "sha256": "e0c9451fb5c14b4afdf7290c76fbc07ce7dab56caa5b12210522a3ef4ce8e0db",
+    "embedded_sources_match_current_tree": true
+  },
+  "prior_attempts": [
+    {
+      "attempt": "r2",
+      "result": "test assertion failed because it expected an internal size-limit detail, while the API intentionally returns a generic recovery-state error; assertion was corrected to the public response contract. Preserved log: build/qa-project03-browser-recovery-linux-20261214-r2/go-test.log."
+    }
+  ],
+  "pull_request": null,
+  "review": {
+    "code": "pending independent review",
+    "plan_evidence": "pending independent review"
+  },
+  "verification": {
+    "actions_manually_started_or_rerun": false,
+    "local_results_are_github_status_checks": false,
+    "provider_credentials_or_network_used": false
+  },
+  "platform_limits": [
+    "macOS AppKit and Windows Win32 builds and recovery UI acceptance remain open; no corresponding SDK/device was used.",
+    "Power-loss, forced termination, disk-full, and supported OS filesystem acceptance remain open on their target OS devices.",
+    "No provider credentials or service were used; provider acceptance is unrelated to this local recovery flow."
+  ],
+  "prior_project03_evidence": [
+    "../project03-generations-linux-20261206/summary.json",
+    "../project03-checkpoints-linux-20261206/summary.json"
+  ],
+  "write_note": "All source and log SHA-256 values were refreshed after the final source/documentation diff check; the tested Go/UI source is embedded in the recorded Linux executable."
+}

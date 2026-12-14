@@ -257,6 +257,7 @@ func (a *studio) routes() http.Handler {
 	mux.HandleFunc("GET /api/components", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]any{"components": browserComponentCatalog()})
 	})
+	a.projectRecoveryRoutes(mux)
 	mux.HandleFunc("PUT /api/project", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Scene          *Scene       `json:"scene"`
@@ -326,6 +327,17 @@ func (a *studio) routes() http.Handler {
 		if old.Game != nil && in.Scene != nil && !in.ReplaceProject {
 			failure(w, 409, errors.New("기존 멀티레벨 프로젝트를 단일 장면으로 덮어쓰지 않았습니다. 새 프로젝트를 명시적으로 열어 주세요."))
 			return
+		}
+		if old.Game != nil || old.Scene != nil {
+			previous, err := browserProjectDocument(old)
+			if err != nil {
+				failure(w, 500, errors.New("이전 프로젝트를 자동 복구 세대로 보관하지 못해 저장하지 않았습니다."))
+				return
+			}
+			if err := archiveProjectGeneration(a.dir, previous, time.Now().UTC(), false); err != nil {
+				failure(w, 500, errors.New("이전 프로젝트를 자동 복구 세대로 보관하지 못해 저장하지 않았습니다."))
+				return
+			}
 		}
 		next.Revision = rand.Text()
 		if err := writeJSONFile(filepath.Join(a.dir, "project.json"), next); err != nil {
