@@ -92,10 +92,27 @@
     "missing-resource diagnostics"
   ],
   "github": {
-    "pullRequest": null,
-    "workflowRuns": [],
+    "pullRequest": {
+      "number": 294,
+      "url": "https://github.com/zxcv859500/vibereal/pull/294",
+      "state": "open",
+      "base": "main",
+      "headBranch": "render02-pbr-texture-maps-20261214",
+      "headSha": "4330780ac6333129d53f2183848a4375e8a26cbd",
+      "createdAt": "2026-12-14T22:47:47Z"
+    },
+    "workflowRuns": [
+      {
+        "id": 49412513513,
+        "runNumber": 380,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
     "combinedStatuses": [],
-    "note": "This evidence snapshot was prepared before PR creation. Exact PR metadata and reviewed-head workflow/status are added after publication. No Actions workflow was started or rerun."
+    "note": "Exact-head snapshot queried at 2026-12-14 22:50Z: PR #294 is open at 4330780ac6333129d53f2183848a4375e8a26cbd; pull_request run #380 (49412513513) is queued and combined status has 0 contexts. The PR event automatically enqueued this run; Actions were not manually started or rerun. Local tests are not GitHub checks."
   },
   "logSHA256": {
     "browser-pbr-material.log": "87d3030accc5d5061788ea8ba54701b07c219c36283128ef5adeee1e8429486b",
