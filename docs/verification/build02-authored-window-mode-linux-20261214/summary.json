@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-14T08:58:35Z",
+  "verified_at": "2026-12-14T09:04:00Z",
   "feature": "BUILD-02 producer-authored native default window mode",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-authored-window-mode-20261214",
@@ -163,13 +163,13 @@
   },
   "logs": {
     "path": "docs/verification/build02-authored-window-mode-linux-20261214/commands.log",
-    "sha256": "37510ef36a45011f39980e896b7eb9050b90c05a908b564a89ee65461ed9c7ba"
+    "sha256": "80ad667ca6bbb59a6f6079451b690c54a3e61998d1e1d555fbda4b2536b68d77"
   },
   "source_sha256": {
     "docs/GAME-RELEASE-CONTRACT.ko.md": "ad6300855a41d12df9cb0c3fff477800b1674d08ec9715a9d7ebb660c7d05bd8",
     "docs/PLAYER-WINDOW-SETTINGS.ko.md": "eeffbb9dd80406638c2573302dc715a4b20a9df8a7cdcac6711388066ca90951",
-    "docs/REMAINING-WORK.ko.md": "8da50b2625bdcd2b60c12bfe1f55d6506385af94bf7e633ecaf448130c31e58c",
-    "docs/ROADMAP.ko.md": "bbfaa296fdeaf8b934b170a052bf86d9fd86123f390d4ebd59991c6cb4ab7bf0",
+    "docs/REMAINING-WORK.ko.md": "570e99d092a1389f2c39bea3858ec726b1b6215ae9ba3f3f41435e20ef92b4c3",
+    "docs/ROADMAP.ko.md": "9be93cd97187f934618c218bea2ec92906124a30a54c3dcdf999b35068a76006",
     "internal/gamebundle/windows_resources.go": "010a00761ccdd4fe4acf3ac01c93ef77a507e495d458ce635172414b5f5aa9e8",
     "internal/gamebundle/windows_resources_test.go": "38b6dc8c5d4b4f7e247e25fe2552083c5c6fdd23dd6a1b7a8a36802a8dfe13f7",
     "internal/gamerelease/settings.go": "eafce7032c2e24f0ff1c09d6db205cac3edad57364310f63298beb094b2d6028",
@@ -202,7 +202,7 @@
   "pull_request": {
     "number": 284,
     "url": "https://github.com/zxcv859500/vibereal/pull/284",
-    "state": "open",
+    "state": "merged",
     "base_branch": "main",
     "base_sha": "045397ce679a0c606dab6cd5ab3c0f3dfe88a984",
     "head_sha_at_snapshot": "21c0a8e230a1e8bf818a91e6e71fdd7a8c5acae3",
@@ -213,18 +213,11 @@
     "unresolved_inline_threads": 0,
     "conversation_comments": [
       7692878809,
-      7692887737
+      7692887737,
+      7693114756,
+      7693132628
     ],
     "review_rounds": [
-      {
-        "scope": "plan/evidence",
-        "round": 1,
-        "reviewed_head": "e153c9903f3155b5717b5f2702cf1745ad0c593b",
-        "comment_id": 7692878809,
-        "findings": 2,
-        "fixed_in": "35a484ebe184145f47b0ca24227364654cb922d2",
-        "re_review": "pending"
-      },
       {
         "scope": "code",
         "round": 1,
@@ -232,12 +225,32 @@
         "comment_id": 7692887737,
         "findings": 1,
         "fixed_in": "21c0a8e230a1e8bf818a91e6e71fdd7a8c5acae3",
-        "re_review": "pending"
+        "re_reviewed_head": "60bfe860e70726343a341b622ed01c536c2b383e",
+        "re_review_comment_id": 7693114756,
+        "remaining_findings": 0
+      },
+      {
+        "scope": "plan/evidence",
+        "round": 1,
+        "reviewed_head": "e153c9903f3155b5717b5f2702cf1745ad0c593b",
+        "comment_id": 7692878809,
+        "findings": 2,
+        "fixed_in": "35a484ebe184145f47b0ca24227364654cb922d2",
+        "re_reviewed_head": "60bfe860e70726343a341b622ed01c536c2b383e",
+        "re_review_comment_id": 7693132628,
+        "remaining_findings": 0
       }
-    ]
+    ],
+    "reviewed_head_sha": "60bfe860e70726343a341b622ed01c536c2b383e",
+    "merged_at": "2026-12-14T09:02:29Z",
+    "merge_method": "squash",
+    "merge_commit_sha": "ae61b672784eb76bd327d9daccabc00de926af82",
+    "merge_commit_workflow_runs": [],
+    "merge_commit_combined_statuses": []
   },
   "branch_cleanup": {
-    "local_feature_branch_deleted": false,
-    "remote_feature_branch_deleted": false
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "verified_at": "2026-12-14T09:02:40Z"
   }
 }

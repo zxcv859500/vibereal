@@ -38,3 +38,8 @@ PASS: python3 -B tests/native_player_window_settings.py — C99/C++17; independe
 PASS: python3 -B tests/native_player_window_settings_source.py — Windows size and mode paths each call only their matching writer; producer/export/help wiring remains present.
 PASS: python3 -B tests/windows_native_compile_fragments.py — portable Windows geometry and component fragments compile.
 PASS: git diff --check.
+
+
+PR #284 closeout (2026-12-14 09:02:29Z): final independent code/evidence re-reviews at head 60bfe860e70726343a341b622ed01c536c2b383e found no remaining actionable findings. Top-level review comments: code R1 7692887737, evidence R1 7692878809, code R2 7693114756, evidence R2 7693132628. PR #284 was squash-merged at the exact reviewed head into ae61b672784eb76bd327d9daccabc00de926af82. The reviewed head had no pull_request workflow runs or combined status contexts; the merge commit also had no workflow runs or combined status contexts. No GitHub Actions workflow was started or rerun; Cloud Linux results are not GitHub status checks.
+
+After confirming the PR's merged state and merge SHA, deleted remote branch build02-authored-window-mode-20261214 and local branch build02-authored-window-mode-20261214.
