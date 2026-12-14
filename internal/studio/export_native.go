@@ -137,7 +137,10 @@ func exportNativePlanWithTemplate(ctx context.Context, plan nativeExportPlan, ta
 		if len(data) > maxRuntimeTemplateBytes {
 			return errors.New("게임 실행 파일 템플릿이 너무 큽니다.")
 		}
-		data, err = gamebundle.BrandWindowsPlayer(data, target, plan.release.Title, plan.release.VersionString, plan.release.Build, plan.icons.ICO, plan.release.WindowPreset, plan.release.WindowMode, plan.release.GraphicsQuality)
+		data, err = gamebundle.BrandWindowsPlayerWithSettings(data, target, plan.release.Title, plan.release.VersionString, plan.release.Build, plan.icons.ICO, gamebundle.WindowsPlayerSettings{
+			WindowPreset: plan.release.WindowPreset, WindowMode: plan.release.WindowMode,
+			GraphicsQuality: plan.release.GraphicsQuality, InteractionKey: plan.release.InteractionKey,
+		})
 		if err != nil {
 			return err
 		}
@@ -393,6 +396,10 @@ func gameReleaseInfo(projectName string, release gamerelease.Settings, engine ga
 		_ = xml.EscapeText(&escapedEngine, []byte(engine.EngineVersion))
 		engineInfo = "<key>ViberealEngineVersion</key><string>" + escapedEngine.String() + "</string>\n<key>ViberealEngineBuild</key><string>" + strconv.Itoa(engine.EngineBuild) + "</string>\n"
 	}
+	interactionKey := release.InteractionKey
+	if !gamerelease.ValidInteractionKey(interactionKey) {
+		interactionKey = gamerelease.DefaultInteractionKey
+	}
 	return []byte(fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -407,9 +414,10 @@ func gameReleaseInfo(projectName string, release gamerelease.Settings, engine ga
 <key>ViberealDefaultWindowPreset</key><integer>%d</integer>
 <key>ViberealDefaultWindowMode</key><integer>%d</integer>
 <key>ViberealDefaultGraphicsQuality</key><integer>%d</integer>
+<key>ViberealDefaultInteractionKey</key><string>%s</string>
 %s<key>LSMinimumSystemVersion</key><string>12.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
-`, id[:8], escaped.String(), escaped.String(), release.Build, version.String(), release.WindowPreset, release.WindowMode, release.GraphicsQuality, engineInfo))
+`, id[:8], escaped.String(), escaped.String(), release.Build, version.String(), release.WindowPreset, release.WindowMode, release.GraphicsQuality, interactionKey, engineInfo))
 }

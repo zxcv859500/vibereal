@@ -4,7 +4,7 @@
 @implementation VRProjectReleaseEditor {
     VRProjectReleaseDraft *_draft;
     NSTextField *_titleField,*_versionField,*_buildField,*_iconLabel,*_feedback;
-    NSPopUpButton *_windowPresetPopup,*_windowModePopup,*_graphicsQualityPopup;
+    NSPopUpButton *_windowPresetPopup,*_windowModePopup,*_graphicsQualityPopup,*_interactionKeyPopup;
     NSButton *_save,*_reload;
     NSMutableArray<NSControl *> *_editControls;
     BOOL _finished,_touched;
@@ -14,7 +14,7 @@
     if((self=[super initWithWindow:window])){
         _draft=[[VRProjectReleaseDraft alloc] initWithState:state];_editControls=[NSMutableArray array];window.title=@"게임 배포 설정";window.delegate=self;window.releasedWhenClosed=NO;
         NSView *content=window.contentView;
-        NSTextField *note=[NSTextField wrappingLabelWithString:@"이름은 80자까지이며 비우면 프로젝트 이름을 사용합니다. 버전은 숫자 세 개, 빌드는 1~9999입니다. 창 크기·모드와 그래픽 품질은 게임 시작 기본값입니다."];
+        NSTextField *note=[NSTextField wrappingLabelWithString:@"이름은 80자까지이며 비우면 프로젝트 이름을 사용합니다. 버전은 숫자 세 개, 빌드는 1~9999입니다. 창 크기·모드, 그래픽 품질과 상호작용 키는 네이티브 게임 시작 기본값입니다."];
         note.frame=NSMakeRect(20,517,510,55);[content addSubview:note];
         NSArray *names=@[@"출시 이름",@"버전",@"빌드 번호"];
         NSMutableArray *fields=[NSMutableArray array];
@@ -33,12 +33,17 @@
         NSTextField *qualityLabel=[NSTextField labelWithString:@"기본 그래픽 품질"];qualityLabel.frame=NSMakeRect(20,280,95,24);[content addSubview:qualityLabel];
         _graphicsQualityPopup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(120,275,410,30) pullsDown:NO];for(NSString *name in @[@"표준 · 기본 샘플링",@"부드럽게 · 지원 시 최대 4× MSAA"])[_graphicsQualityPopup addItemWithTitle:name];
         [_graphicsQualityPopup setAccessibilityLabel:@"게임 플레이어 기본 그래픽 품질"];_graphicsQualityPopup.target=self;_graphicsQualityPopup.action=@selector(graphicsQualityChanged:);[content addSubview:_graphicsQualityPopup];[_editControls addObject:_graphicsQualityPopup];
-        _iconLabel=[NSTextField wrappingLabelWithString:@""];_iconLabel.frame=NSMakeRect(20,213,510,43);[content addSubview:_iconLabel];
-        [self button:@"PNG 선택…" action:@selector(chooseIcon:) frame:NSMakeRect(20,176,130,30) editable:YES];
-        [self button:@"기본 아이콘" action:@selector(removeIcon:) frame:NSMakeRect(155,176,130,30) editable:YES];
+        NSTextField *interactionLabel=[NSTextField labelWithString:@"기본 상호작용 키"];interactionLabel.frame=NSMakeRect(20,242,95,24);[content addSubview:interactionLabel];
+        _interactionKeyPopup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(120,237,410,30) pullsDown:NO];
+        for(char key='A';key<='Z';key++){if(key=='W'||key=='A'||key=='S'||key=='D'||key=='R')continue;NSString *code=[NSString stringWithFormat:@"Key%c",key];[_interactionKeyPopup addItemWithTitle:[NSString stringWithFormat:@"%c",key]];_interactionKeyPopup.lastItem.representedObject=code;}
+        for(char key='0';key<='9';key++){NSString *code=[NSString stringWithFormat:@"Digit%c",key];[_interactionKeyPopup addItemWithTitle:[NSString stringWithFormat:@"%c",key]];_interactionKeyPopup.lastItem.representedObject=code;}
+        [_interactionKeyPopup setAccessibilityLabel:@"네이티브 게임 플레이어 기본 상호작용 키"];_interactionKeyPopup.target=self;_interactionKeyPopup.action=@selector(interactionKeyChanged:);[content addSubview:_interactionKeyPopup];[_editControls addObject:_interactionKeyPopup];
+        _iconLabel=[NSTextField wrappingLabelWithString:@""];_iconLabel.frame=NSMakeRect(20,177,510,43);[content addSubview:_iconLabel];
+        [self button:@"PNG 선택…" action:@selector(chooseIcon:) frame:NSMakeRect(20,140,130,30) editable:YES];
+        [self button:@"기본 아이콘" action:@selector(removeIcon:) frame:NSMakeRect(155,140,130,30) editable:YES];
         NSTextField *limits=[NSTextField wrappingLabelWithString:@"아이콘: 256~1024px 정사각 PNG, 최대 4 MiB. 애니메이션 PNG는 지원하지 않습니다. 선택한 파일은 저장할 때 검사·복사하며 원본은 바꾸지 않습니다."];
-        limits.frame=NSMakeRect(20,124,510,47);[content addSubview:limits];
-        _feedback=[NSTextField wrappingLabelWithString:@""];_feedback.frame=NSMakeRect(20,77,510,34);_feedback.font=[NSFont systemFontOfSize:11];[content addSubview:_feedback];
+        limits.frame=NSMakeRect(20,88,510,47);[content addSubview:limits];
+        _feedback=[NSTextField wrappingLabelWithString:@""];_feedback.frame=NSMakeRect(20,41,510,34);_feedback.font=[NSFont systemFontOfSize:11];[content addSubview:_feedback];
         [self button:@"기본값 복원" action:@selector(defaults:) frame:NSMakeRect(15,8,110,30) editable:YES];
         _reload=[self button:@"저장본 다시 읽기" action:@selector(reload:) frame:NSMakeRect(130,8,145,30) editable:NO];
         NSButton *cancel=[self button:@"취소" action:@selector(cancel:) frame:NSMakeRect(335,8,90,30) editable:NO];cancel.keyEquivalent=@"\e";
@@ -50,8 +55,8 @@
 - (NSButton *)button:(NSString *)name action:(SEL)action frame:(NSRect)frame editable:(BOOL)editable {
     NSButton *b=[NSButton buttonWithTitle:name target:self action:action];b.frame=frame;[self.window.contentView addSubview:b];if(editable)[_editControls addObject:b];return b;
 }
-- (BOOL)readFields{return [_draft updateTitle:_titleField.stringValue version:_versionField.stringValue build:_buildField.stringValue]&&[_draft updateWindowPreset:(NSUInteger)MAX(0,_windowPresetPopup.indexOfSelectedItem)]&&[_draft updateWindowMode:(NSUInteger)MAX(0,_windowModePopup.indexOfSelectedItem)]&&[_draft updateGraphicsQuality:(NSUInteger)MAX(0,_graphicsQualityPopup.indexOfSelectedItem)];}
-- (void)refreshFields{_titleField.stringValue=_draft.title;_versionField.stringValue=_draft.versionString;_buildField.stringValue=_draft.buildText;[_windowPresetPopup selectItemAtIndex:(NSInteger)_draft.windowPreset];[_windowModePopup selectItemAtIndex:(NSInteger)_draft.windowMode];[_graphicsQualityPopup selectItemAtIndex:(NSInteger)_draft.graphicsQuality];_touched=NO;[self updateControls];}
+- (BOOL)readFields{return [_draft updateTitle:_titleField.stringValue version:_versionField.stringValue build:_buildField.stringValue]&&[_draft updateWindowPreset:(NSUInteger)MAX(0,_windowPresetPopup.indexOfSelectedItem)]&&[_draft updateWindowMode:(NSUInteger)MAX(0,_windowModePopup.indexOfSelectedItem)]&&[_draft updateGraphicsQuality:(NSUInteger)MAX(0,_graphicsQualityPopup.indexOfSelectedItem)]&&[_draft updateInteractionKey:_interactionKeyPopup.selectedItem.representedObject];}
+- (void)refreshFields{_titleField.stringValue=_draft.title;_versionField.stringValue=_draft.versionString;_buildField.stringValue=_draft.buildText;[_windowPresetPopup selectItemAtIndex:(NSInteger)_draft.windowPreset];[_windowModePopup selectItemAtIndex:(NSInteger)_draft.windowMode];[_graphicsQualityPopup selectItemAtIndex:(NSInteger)_draft.graphicsQuality];for(NSInteger i=0;i<_interactionKeyPopup.numberOfItems;i++){if([_interactionKeyPopup.itemArray[i].representedObject isEqualToString:_draft.interactionKey]){[_interactionKeyPopup selectItemAtIndex:i];break;}}_touched=NO;[self updateControls];}
 - (void)updateControls{
     for(NSControl *c in _editControls)c.enabled=!_draft.pending;
     _save.enabled=_draft.canSave;_reload.enabled=!_draft.pending&&!_draft.disconnected&&_draft.supported;
@@ -64,6 +69,7 @@
 - (void)windowPresetChanged:(id)sender{if(_draft.pending)return;[_draft updateWindowPreset:(NSUInteger)MAX(0,_windowPresetPopup.indexOfSelectedItem)];_touched=YES;[self updateControls];}
 - (void)windowModeChanged:(id)sender{if(_draft.pending)return;[_draft updateWindowMode:(NSUInteger)MAX(0,_windowModePopup.indexOfSelectedItem)];_touched=YES;[self updateControls];}
 - (void)graphicsQualityChanged:(id)sender{if(_draft.pending)return;[_draft updateGraphicsQuality:(NSUInteger)MAX(0,_graphicsQualityPopup.indexOfSelectedItem)];_touched=YES;[self updateControls];}
+- (void)interactionKeyChanged:(id)sender{if(_draft.pending)return;if([_draft updateInteractionKey:_interactionKeyPopup.selectedItem.representedObject]){_touched=YES;[self updateControls];}}
 - (void)chooseIcon:(id)sender{
     if(_draft.pending||self.window.attachedSheet)return;[self readFields];NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedFileTypes=@[@"png"];panel.allowsMultipleSelection=NO;panel.canChooseDirectories=NO;
     panel.message=@"256~1024px 정사각 PNG, 최대 4 MiB. 선택만으로 프로젝트에 저장되지 않습니다.";

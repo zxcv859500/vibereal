@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"vibereal.studio/editor/internal/gamerelease"
 )
 
 func testWindowsPNG(t *testing.T, size int, transparent bool) []byte {
@@ -292,6 +294,10 @@ func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte
 	if !ok || len(graphicsQuality.data) != 4 || winLE.Uint32(graphicsQuality.data) != uint32(quality) || graphicsQuality.codepage != 0 {
 		t.Fatal("wrong embedded creator graphics quality", graphicsQuality)
 	}
+	interactionKey, ok := newResources[winResourceKey{10, 15, 0x409}]
+	if !ok || string(interactionKey.data) != gamerelease.DefaultInteractionKey || interactionKey.codepage != 0 {
+		t.Fatal("wrong default embedded creator interaction key", interactionKey)
+	}
 	for k, v := range oldResources {
 		if k.kind == 16 || (ico != nil && (k.kind == 3 || k.kind == 14 && k.id == 1)) {
 			continue
@@ -326,6 +332,23 @@ func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte
 		}
 	}
 	return out
+}
+
+func TestBrandWindowsPlayerWithCreatorInteractionKey(t *testing.T) {
+	original := testWindowsPE(t, "windows-amd64", testWindowsResources(t))
+	out, err := BrandWindowsPlayerWithSettings(original, "windows-amd64", "Game", "1.2.3", 4, nil, WindowsPlayerSettings{InteractionKey: "KeyQ"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resource := inspectWindowsResources(t, out)[winResourceKey{10, 15, 0x409}]
+	if string(resource.data) != "KeyQ" {
+		t.Fatal("Windows player did not embed the configured interaction key", resource)
+	}
+	for _, invalid := range []string{"", "KeyW", "KeyR", "ArrowUp", "Key?", "keyQ"} {
+		if out, err := BrandWindowsPlayerWithSettings(original, "windows-amd64", "Game", "1.2.3", 4, nil, WindowsPlayerSettings{InteractionKey: invalid}); err == nil || out != nil {
+			t.Fatalf("accepted invalid interaction key %q", invalid)
+		}
+	}
 }
 
 func TestBrandWindowsPlayerResources(t *testing.T) {
@@ -459,6 +482,14 @@ func TestBrandWindowsPlayerRejectReservedGraphicsQualityResource(t *testing.T) {
 	resources[winResourceKey{10, 14, 0x409}] = winResource{data: []byte("template-owned")}
 	if out, err := BrandWindowsPlayer(testWindowsPE(t, "windows-amd64", resources), "windows-amd64", "Game", "1.0.0", 1, nil); err == nil || out != nil {
 		t.Fatal("overwrote a template-owned reserved graphics quality resource")
+	}
+}
+
+func TestBrandWindowsPlayerRejectReservedInteractionKeyResource(t *testing.T) {
+	resources := testWindowsResources(t)
+	resources[winResourceKey{10, 15, 0x409}] = winResource{data: []byte("template-owned")}
+	if out, err := BrandWindowsPlayer(testWindowsPE(t, "windows-amd64", resources), "windows-amd64", "Game", "1.0.0", 1, nil); err == nil || out != nil {
+		t.Fatal("overwrote a template-owned reserved interaction key resource")
 	}
 }
 

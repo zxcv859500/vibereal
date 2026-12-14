@@ -1,5 +1,6 @@
 """Guard macOS and Windows player wiring for per-game window settings."""
 from pathlib import Path
+import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,7 @@ def main() -> None:
     release_host = (ROOT / "internal/studio/desktop_game_release.go").read_text()
     release_export = (ROOT / "internal/studio/export_native.go").read_text()
     release_settings = (ROOT / "internal/gamerelease/settings.go").read_text()
+    interaction_keys = (ROOT / "native/desktop/shared/interaction_key.hpp").read_text()
 
     for snippet, label in (
         ('@"vibereal.window.v1."', "macOS per-game preference namespace"),
@@ -148,6 +150,16 @@ def main() -> None:
         ('[_viewport setRequestedGraphicsQuality:_creatorGraphicsQuality];', "macOS configures quality before opening the game backend"),
     ):
         require(mac, snippet, label)
+    require(mac, '@"ViberealDefaultInteractionKey"', "macOS reads the packaged creator interaction key")
+    require(mac_viewport, "interactionBinding(self.interactionKey)", "macOS validates and defaults exported interaction bindings")
+    require(mac_viewport, "interactionkey::valid(code)", "macOS rejects malformed packaged interaction bindings")
+    require((ROOT / "native/desktop/macos/ProjectReleaseEditor.m").read_text(), "기본 상호작용 키", "macOS release editor exposes creator interaction key")
+    require((ROOT / "native/desktop/macos/ProjectReleaseDraft.mm").read_text(), "updateInteractionKey:", "macOS draft persists and validates creator interaction key")
+    require(windows, "FindResourceW(app,MAKEINTRESOURCEW(15),RT_RCDATA)", "Windows reads the packaged creator interaction key")
+    require(windows, "interactionkey::fromVirtualKey(static_cast<unsigned int>(msg.wParam))", "Windows maps letter and numeric-pad keys to the shared interaction codes")
+    require(windows, "interaction == creatorInteractionKey", "Windows converts the selected key to an interaction pulse")
+    require(windows, "if (interaction == \"KeyE\") continue;", "Windows suppresses the legacy E shortcut when another creator key is selected")
+    require(interaction_keys, 'code == "KeyW"', "shared key validation reserves movement controls")
     for snippet, label in (
         ("supportsTextureSampleCount:4", "Metal checks 4x sample support"),
         ("d.rasterSampleCount = _metal.sampleCount", "Metal pipeline matches the chosen sample count"),
@@ -168,24 +180,28 @@ def main() -> None:
     ):
         require(windows_viewport, snippet, label)
     for snippet, label in (
-        ("MetadataVersion           = 3", "quality uses release metadata version 3"),
         ("GraphicsQuality int", "release metadata carries the creator quality"),
         ("VRPlayerGraphicsQualityStandard = 0", "standard remains the default quality"),
         ("VRPlayerGraphicsQualitySmooth = 1", "smooth is the only higher preset"),
         ("vrPlayerGraphicsQualityChooseSamples", "unsupported samples have a deterministic fallback"),
     ):
         require(release_settings + graphics_quality, snippet, label)
+    if not re.search(r"MetadataVersion\s*=\s*4", release_settings):
+        raise AssertionError("interaction key must use release metadata version 4")
+    if not re.search(r"InteractionKeyMetadataVersion\s*=\s*4", release_settings):
+        raise AssertionError("interaction key must be version-gated")
     for source, checks in (
-        (mac_release_editor, (("기본 그래픽 품질", "macOS quality label"), ("updateGraphicsQuality:", "macOS sends quality changes"))),
+        (mac_release_editor, (("기본 그래픽 품질", "macOS quality label"), ("updateGraphicsQuality:", "macOS sends quality changes"), ("updateInteractionKey:", "macOS sends creator interaction key changes"))),
         (mac_release_draft, (("graphicsQuality", "macOS stores quality draft"), ("vrPlayerGraphicsQualityValid", "macOS rejects invalid quality"))),
-        (win_release_dialog, (("기본 그래픽 품질", "Windows quality label"), ("GraphicsQuality", "Windows reads the quality selection"))),
-        (release_model, (("graphicsQuality", "shared model persists quality"),)),
-        (release_host, (("\"graphicsQuality\": effective.GraphicsQuality", "host returns saved quality"), ("ReleaseGraphicsQuality", "host validates and persists quality"))),
-        (release_export, (("ViberealDefaultGraphicsQuality", "Mac export embeds quality"), ("plan.release.GraphicsQuality", "Windows export receives quality"))),
+        (win_release_dialog, (("기본 그래픽 품질", "Windows quality label"), ("GraphicsQuality", "Windows reads the quality selection"), ("기본 상호작용 키", "Windows creator interaction key label"), ("interactionkey::choices()", "Windows uses shared allowed interaction choices"))),
+        (release_model, (("graphicsQuality", "shared model persists quality"), ("interactionkey::valid", "shared model validates creator key"), ("interactionKey", "shared model saves and receives creator key"))),
+        (release_host, (("\"graphicsQuality\": effective.GraphicsQuality", "host returns saved quality"), ("ReleaseGraphicsQuality", "host validates and persists quality"), ("\"interactionKey\": effective.InteractionKey", "host returns saved creator key"), ("ReleaseInteractionKey", "host validates and persists creator key"))),
+        (release_export, (("ViberealDefaultGraphicsQuality", "Mac export embeds quality"), ("plan.release.GraphicsQuality", "Windows export receives quality"), ("ViberealDefaultInteractionKey", "Mac export embeds creator key"), ("InteractionKey: plan.release.InteractionKey", "Windows export receives creator key"))),
     ):
         for snippet, label in checks:
             require(source, snippet, label)
     require(manual, "기본 그래픽 품질은", "manual describes the creator graphics default")
+    require(manual, "기본 상호작용 키는", "manual describes the native creator interaction key")
 
     require(manual, 'href="../docs/PLAYER-WINDOW-SETTINGS.ko.md"', "manual link to the player window-size guide")
     for snippet, label in (
@@ -198,7 +214,7 @@ def main() -> None:
     ):
         require(guide, snippet, label)
 
-    print("PASS: macOS and Windows player window and graphics-quality wiring")
+    print("PASS: macOS and Windows player window, graphics-quality, and interaction-key wiring")
 
 
 if __name__ == "__main__":

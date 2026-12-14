@@ -9,6 +9,7 @@
 #include "savegame_slots_dialog.hpp"
 #include "../shared/player_window_settings.hpp"
 #include "../shared/player_graphics_quality.hpp"
+#include "../shared/interaction_key.hpp"
 #include <windowsx.h>
 #include <commctrl.h>
 #include <algorithm>
@@ -37,6 +38,7 @@ uint32_t windowPreset = VRPlayerWindowPlatformDefault;
 uint32_t creatorWindowPreset = VRPlayerWindowPlatformDefault;
 uint32_t creatorWindowMode = VRPlayerWindowModeWindowed;
 uint32_t creatorGraphicsQuality = VRPlayerGraphicsQualityStandard;
+std::string creatorInteractionKey = "KeyE";
 VRPlayerWindowPreferences savedWindowPreferences{};
 VRPlayerWindowSize platformDefaultWindowSize{1100,740};
 runtimegpu::RecoveryGate graphicsRecovery;
@@ -603,7 +605,6 @@ std::string movement(WPARAM key) {
     case 'A': return "KeyA";
     case 'S': return "KeyS";
     case 'D': return "KeyD";
-    case 'E': return "KeyE";
     case VK_UP: return "ArrowUp";
     case VK_LEFT: return "ArrowLeft";
     case VK_DOWN: return "ArrowDown";
@@ -793,6 +794,9 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
         HGLOBAL loaded=LoadResource(app,graphicsQualityResource);const BYTE *raw=loaded?static_cast<const BYTE *>(LockResource(loaded)):nullptr;
         if(raw){const uint32_t quality=uint32_t(raw[0])|(uint32_t(raw[1])<<8)|(uint32_t(raw[2])<<16)|(uint32_t(raw[3])<<24);if(vrPlayerGraphicsQualityValid(quality))creatorGraphicsQuality=quality;}
     }
+    creatorInteractionKey="KeyE";
+    HRSRC interactionKeyResource=FindResourceW(app,MAKEINTRESOURCEW(15),RT_RCDATA);
+    if(interactionKeyResource){const DWORD size=SizeofResource(app,interactionKeyResource);if(size==4||size==6){HGLOBAL loaded=LoadResource(app,interactionKeyResource);const char *raw=loaded?static_cast<const char *>(LockResource(loaded)):nullptr;if(raw){std::string candidate(raw,size);if(interactionkey::valid(candidate))creatorInteractionKey=std::move(candidate);}}}
     HDC screen = GetDC(nullptr); dpi = GetDeviceCaps(screen,LOGPIXELSX); ReleaseDC(nullptr,screen);
     PlayerIcons gameIcons;
     if (!gameIcons.load(iconSource, px(32), px(16))) {
@@ -879,6 +883,14 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
         }
         if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP) {
             const bool down = msg.message == WM_KEYDOWN, repeat = (msg.lParam & (1LL<<30)) != 0;
+            const auto interaction = interactionkey::fromVirtualKey(static_cast<unsigned int>(msg.wParam));
+            if (!interaction.empty()) {
+                if (interaction == creatorInteractionKey) {
+                    if (down && !repeat && !paused && playing && active && !connectionFailed && !closeRequested && !viewport->runtimeUIBlocked()) { ++interacts; input(); }
+                    continue;
+                }
+                if (interaction == "KeyE") continue;
+            }
             const auto key = movement(msg.wParam);
             if (!key.empty()) {
                 if (down && !paused && playing && !viewport->runtimeUIBlocked()) keys.insert(key); else keys.erase(key);

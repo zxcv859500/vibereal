@@ -124,7 +124,7 @@ func TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles(t *testing.T) {
 		"duplicate release":        wrap(core, append([]byte(`{"build":7,`), release[1:]...)),
 		"null icon":                wrap(core, append([]byte(`{"icon":null,`), release[1:]...)),
 		"null build":               wrap(core, bytes.Replace(release, []byte(`"build":7`), []byte(`"build":null`), 1)),
-		"invalid metadata version": wrap(core, bytes.Replace(release, []byte(`"version":1`), []byte(`"version":4`), 1)),
+		"invalid metadata version": wrap(core, bytes.Replace(release, []byte(`"version":1`), []byte(`"version":5`), 1)),
 		"lone surrogate":           wrap(core, bytes.Replace(release, []byte(`"출시 게임"`), []byte(`"\ud800"`), 1)),
 		"invalid utf8":             wrap(core, bytes.Replace(release, []byte(`"출시 게임"`), []byte{'"', 0xff, '"'}, 1)),
 	}

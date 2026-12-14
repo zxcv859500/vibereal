@@ -168,6 +168,8 @@
     [full setAccessibilityLabel:@"전체 화면"];
     for (NSView *v in @[names, VRSpacer(), _score, _pause, restart, full]) [bar addArrangedSubview:v];
     _viewport = [[VRViewport alloc] initWithFrame:NSZeroRect];
+    id creatorInteractionKey=NSBundle.mainBundle.infoDictionary[@"ViberealDefaultInteractionKey"];
+    if([creatorInteractionKey isKindOfClass:NSString.class])_viewport.interactionKey=creatorInteractionKey;
     _viewport.alphaValue = 0;
     [_viewport.heightAnchor constraintGreaterThanOrEqualToConstant:250].active = YES;
     _status = VRLabel(@"게임을 준비하고 있습니다.", 12, NSFontWeightMedium);
