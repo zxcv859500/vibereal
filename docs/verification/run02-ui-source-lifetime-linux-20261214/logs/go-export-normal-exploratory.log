@@ -1,0 +1,120 @@
+=== RUN   TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave
+--- PASS: TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave (0.03s)
+=== RUN   TestExportRouteRejectsOversizedDynamicActorHTMLAndRemovesStagingFile
+--- PASS: TestExportRouteRejectsOversizedDynamicActorHTMLAndRemovesStagingFile (0.01s)
+=== RUN   TestWriteHTMLDynamicActorsForBrowser
+    export_dynamic_actors_test.go:99: set VIBEREAL_BROWSER_DYNAMIC_ACTORS_HTML_OUT to export the dynamic actor browser fixture
+--- SKIP: TestWriteHTMLDynamicActorsForBrowser (0.00s)
+=== RUN   TestExportRouteReturnsRetryableWhenQueueIsFullBeforeReadingBody
+--- PASS: TestExportRouteReturnsRetryableWhenQueueIsFullBeforeReadingBody (0.00s)
+=== RUN   TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation
+--- PASS: TestExportRoutePublishesTrackedQueueStatusAndCleansUpCancellation (0.00s)
+=== RUN   TestExportRouteKeepsConcurrentExportInTrackedQueue
+--- PASS: TestExportRouteKeepsConcurrentExportInTrackedQueue (0.01s)
+=== RUN   TestExportRouteStopsAssemblyAfterRequestCancellation
+--- PASS: TestExportRouteStopsAssemblyAfterRequestCancellation (0.00s)
+=== RUN   TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource
+--- PASS: TestExportRouteStreamsRuntimeResourcesBeforeOpeningNextResource (0.00s)
+=== RUN   TestExportGameReleasesProjectBeforeOpeningRuntimeResource
+=== RUN   TestExportGameReleasesProjectBeforeOpeningRuntimeResource/legacy_single_scene
+=== RUN   TestExportGameReleasesProjectBeforeOpeningRuntimeResource/compiled_project_and_game_ui
+--- PASS: TestExportGameReleasesProjectBeforeOpeningRuntimeResource (0.02s)
+    --- PASS: TestExportGameReleasesProjectBeforeOpeningRuntimeResource/legacy_single_scene (0.01s)
+    --- PASS: TestExportGameReleasesProjectBeforeOpeningRuntimeResource/compiled_project_and_game_ui (0.01s)
+=== RUN   TestExportGameRemovesStagedUIWhenRuntimeTemplateIsCanceled
+--- PASS: TestExportGameRemovesStagedUIWhenRuntimeTemplateIsCanceled (0.01s)
+=== RUN   TestHTMLTokenSourceReplacementMatchesSinglePassReplacement
+--- PASS: TestHTMLTokenSourceReplacementMatchesSinglePassReplacement (0.00s)
+=== RUN   TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource
+--- PASS: TestHTMLTokenSourceReplacementReleasesJSONBeforeRuntimeResource (0.00s)
+=== RUN   TestHTMLExportTemplateReplacementStopsAtCancellation
+--- PASS: TestHTMLExportTemplateReplacementStopsAtCancellation (0.00s)
+=== RUN   TestHTMLExportLimitWriterDoesNotWritePastLimit
+--- PASS: TestHTMLExportLimitWriterDoesNotWritePastLimit (0.00s)
+=== RUN   TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile
+--- PASS: TestExportRouteStreamsCompleteHTMLAndRemovesTemporaryFile (0.02s)
+=== RUN   TestExportRouteRejectsOversizedHTMLWithoutStartingDownload
+--- PASS: TestExportRouteRejectsOversizedHTMLWithoutStartingDownload (0.00s)
+=== RUN   TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody
+=== RUN   TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody/known_project_at_normal_queue_budget
+=== RUN   TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody/known_project_above_normal_queue_budget
+=== RUN   TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody/known_maximum_HTML_project
+=== RUN   TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody/unknown_project_length_reserves_maximum_HTML_input
+--- PASS: TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody (0.00s)
+    --- PASS: TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody/known_project_at_normal_queue_budget (0.00s)
+    --- PASS: TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody/known_project_above_normal_queue_budget (0.00s)
+    --- PASS: TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody/known_maximum_HTML_project (0.00s)
+    --- PASS: TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadingBody/unknown_project_length_reserves_maximum_HTML_input (0.00s)
+=== RUN   TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody
+--- PASS: TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody (0.00s)
+=== RUN   TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree
+--- PASS: TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree (0.25s)
+=== RUN   TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload
+--- PASS: TestWriteHTMLProjectJSONMatchesMergedRawMessagePayload (0.00s)
+=== RUN   TestHTMLJSONRuntimeLevelsFileWriterMatchesJSONMarshal
+--- PASS: TestHTMLJSONRuntimeLevelsFileWriterMatchesJSONMarshal (0.00s)
+=== RUN   TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics
+--- PASS: TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics (0.00s)
+=== RUN   TestHTMLTokenWriterReplacementStopsAfterCancellation
+--- PASS: TestHTMLTokenWriterReplacementStopsAfterCancellation (0.00s)
+=== RUN   TestHTMLJSONWritersRejectInvalidProjectJSON
+=== RUN   TestHTMLJSONWritersRejectInvalidProjectJSON/null
+=== RUN   TestHTMLJSONWritersRejectInvalidProjectJSON/[]
+=== RUN   TestHTMLJSONWritersRejectInvalidProjectJSON/{"value":oops}
+--- PASS: TestHTMLJSONWritersRejectInvalidProjectJSON (0.00s)
+    --- PASS: TestHTMLJSONWritersRejectInvalidProjectJSON/null (0.00s)
+    --- PASS: TestHTMLJSONWritersRejectInvalidProjectJSON/[] (0.00s)
+    --- PASS: TestHTMLJSONWritersRejectInvalidProjectJSON/{"value":oops} (0.00s)
+=== RUN   TestHTMLJSONValueWriterClearsUnsupportedValueAfterError
+--- PASS: TestHTMLJSONValueWriterClearsUnsupportedValueAfterError (0.00s)
+=== RUN   TestGameReleaseInfoEmbedsCreatorWindowPreset
+--- PASS: TestGameReleaseInfoEmbedsCreatorWindowPreset (0.00s)
+=== RUN   TestGameReleaseInfoEmbedsCreatorWindowMode
+--- PASS: TestGameReleaseInfoEmbedsCreatorWindowMode (0.00s)
+=== RUN   TestGameReleaseInfoEmbedsCreatorGraphicsQuality
+--- PASS: TestGameReleaseInfoEmbedsCreatorGraphicsQuality (0.00s)
+=== RUN   TestGameReleaseInfoEmbedsCreatorInteractionKey
+--- PASS: TestGameReleaseInfoEmbedsCreatorInteractionKey (0.00s)
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/13
+--- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding (0.21s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2 (0.05s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3 (0.05s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8 (0.05s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10 (0.01s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/13 (0.01s)
+=== RUN   TestHTMLGameUsesAuthoredProjectCameraDefault
+--- PASS: TestHTMLGameUsesAuthoredProjectCameraDefault (0.01s)
+=== RUN   TestGameReleaseHTMLDefaultsAndInheritedTitle
+--- PASS: TestGameReleaseHTMLDefaultsAndInheritedTitle (0.04s)
+=== RUN   TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency
+--- PASS: TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency (0.02s)
+=== RUN   TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade
+--- PASS: TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade (0.01s)
+=== RUN   TestHTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures
+--- PASS: TestHTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures (0.00s)
+=== RUN   TestGameReleaseHTMLExportsReferencedWAVAudio
+--- PASS: TestGameReleaseHTMLExportsReferencedWAVAudio (0.01s)
+=== RUN   TestGameReleaseHTMLRetainsUnsupportedFormat12Guard
+--- PASS: TestGameReleaseHTMLRetainsUnsupportedFormat12Guard (0.00s)
+=== RUN   TestGameReleaseHTMLFormat13CoreAndFeatureGates
+--- PASS: TestGameReleaseHTMLFormat13CoreAndFeatureGates (0.27s)
+=== RUN   TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides
+--- PASS: TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides (0.03s)
+=== RUN   TestGameReleaseHTMLPortalProgressIdentity
+--- PASS: TestGameReleaseHTMLPortalProgressIdentity (0.01s)
+=== RUN   TestWriteHTMLPortalProgressSampleForBrowser
+    export_release_html_test.go:703: set VIBEREAL_BROWSER_PROGRESS_HTML_OUT to export a portal-progress browser fixture
+--- SKIP: TestWriteHTMLPortalProgressSampleForBrowser (0.00s)
+=== RUN   TestWriteHTMLRuntimeLevelsJSONMatchesCompiledCatalogAndCollectsAssets
+--- PASS: TestWriteHTMLRuntimeLevelsJSONMatchesCompiledCatalogAndCollectsAssets (0.01s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.980s

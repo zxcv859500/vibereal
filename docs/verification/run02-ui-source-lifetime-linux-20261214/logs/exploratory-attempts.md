@@ -1,0 +1,6 @@
+# Exploratory attempts and corrections
+
+- The first resource-lifetime assertion expected only the staged UI file. Its dynamic-actor fixture correctly staged both `vibereal-game-ui-*.json` and `vibereal-runtime-levels-*.json`; the assertion now verifies both nonempty files and cleanup after success. The exact output is `go-targeted-expectation-failure.log`; the corrected subset passed in `go-targeted-before-image-fixture-update.log` and again in the final normal/race logs.
+- Initial peak-RSS exploration used a 1 MiB ancillary PNG chunk. The final fixture replaces it with a valid, referenced 512×512 RGBA PNG with real pseudo-random pixels and repeats the measurement three times. Earlier numbers are retained in the `*-ancillary-image-*-exploratory.log` files and are not the reported result.
+- A race build attempt placed its cache and linker temporary output in the same tmpfs and failed while linking with `no space left on device`. The final race command separates `GOCACHE=/tmp/run02-race-only` from `TMPDIR=/dev/shm` and passed. See `go-export-race-tmpfs-enospc-attempt.log`.
+- One broad normal-suite attempt placed both its new Go cache and test temp directories on the nearly full overlay; several tests could not create `t.TempDir()` with `no space left on device`. The same suite passed using `TMPDIR=/dev/shm`; final output is in `go-export-normal-final.log`.

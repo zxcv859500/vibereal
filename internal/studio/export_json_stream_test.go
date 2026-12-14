@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -76,6 +77,41 @@ func TestHTMLJSONRuntimeLevelsFileWriterMatchesJSONMarshal(t *testing.T) {
 	if !bytes.Equal(output.Bytes(), want) {
 		t.Fatalf("staged runtime levels = %s, want %s", output.Bytes(), want)
 	}
+}
+
+func TestStageHTMLJSONValueFileWriterStreamsAndConsumesSource(t *testing.T) {
+	value := any(map[string]any{"screens": []string{"title", "hud"}, "text": strings.Repeat("x", htmlExportWriteChunkBytes+3)})
+	file, path, err := stageHTMLJSONValueToFile(context.Background(), "vibereal-json-stage-*.json", &value)
+	if err != nil {
+		t.Fatal("stage JSON value:", err)
+	}
+	defer func() {
+		_ = file.Close()
+		_ = os.Remove(path)
+	}()
+	if value != nil {
+		t.Fatal("staging retained its source value")
+	}
+	var output bytes.Buffer
+	if err := htmlJSONStagedFileWriter(file, "staged JSON")(context.Background(), &output); err != nil {
+		t.Fatal("stream staged JSON:", err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(output.Bytes(), &got); err != nil {
+		t.Fatal("decode staged JSON:", err)
+	}
+	if got["text"] != strings.Repeat("x", htmlExportWriteChunkBytes+3) || fileInfoSize(t, path) != int64(output.Len()) {
+		t.Fatal("staged JSON changed while streaming")
+	}
+}
+
+func fileInfoSize(t *testing.T, path string) int64 {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal("stat staged JSON:", err)
+	}
+	return info.Size()
 }
 
 func TestHTMLTokenWriterReplacementPreservesRepeatedTokenSemantics(t *testing.T) {
