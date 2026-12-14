@@ -7,3 +7,7 @@ Implementation iteration findings fixed before the final verification run:
 - Browser assertions were adjusted to check the resulting restore status and rebased runtime actor references.
 
 The final verification below was run after these fixes. Earlier failing iterations are not counted as passing evidence.
+
+Independent code review R1 (PR #292, head 55114d3; comment 7710952498) found two P2 issues: a save could write after a delete/clear, and one malformed IndexedDB row could hide healthy slots and bypass overwrite confirmation. The runtime now serializes save/load/delete/clear operations; the slot UI disables other mutations while one is running; each malformed row is isolated, flagged, and deletable, while a failed list read disables saves until recovery. The final Chromium Game UI run after these fixes passed.
+
+The first added browser assertion initially checked overwrite availability while the reloaded page was still in the title phase, where saving is correctly disabled. The scenario now starts a new game before checking overwrite confirmation. The next run found that the Clear All button stayed disabled after an operation; the completion path now re-enables it, and the final run passed.

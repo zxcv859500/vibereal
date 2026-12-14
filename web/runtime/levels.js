@@ -45,7 +45,12 @@
     const catalogHashes=new Map((savegameBasis?.identity?.levels||[]).map(level=>[level.levelId,level.catalogHash]));
     const visits = new Map();
     const progressStore=options.progressStore||null;
-    let current = first,gameState={},runtimeActorSession=actorSession,quickTransitions=0,transitionTimes=[],uiVisit=0,uiSessionPhase='',progressRevision=0;
+    let current = first,gameState={},runtimeActorSession=actorSession,quickTransitions=0,transitionTimes=[],uiVisit=0,uiSessionPhase='',progressRevision=0,checkpointMutationTail=Promise.resolve();
+    function serializeCheckpointMutation(operation){
+      const next=checkpointMutationTail.then(operation,operation);
+      checkpointMutationTail=next.catch(()=>{});
+      return next;
+    }
     let lastGamepadInput={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
     function allowTransition(target, playTime) {
       const now=performance.now();
@@ -225,18 +230,20 @@
       }
       return result;
     }
-    async function saveCheckpointSlot(slot){
-      if(!canSaveCheckpoint())throw new Error('플레이 중이거나 일시 정지했을 때 전체 저장할 수 있습니다.');
-      const levelId=current,revision=progressRevision,identityLevels=checkpointIdentityLevels();
-      const [visit,captured]=await Promise.all([game.captureProgressVisit(),game.captureWorldCheckpoint(identityLevels)]);
-      if(progressRevision!==revision||current!==levelId||!canSaveProgress())throw new Error('레벨 이동이나 화면 전환 중에는 저장할 수 없습니다. 다시 시도하세요.');
-      const savedGameState={...gameState};
-      for(const [key,value] of Object.entries(visit.logic?.variables||{}))if(key.startsWith('game:'))savedGameState[key]=value;
-      const savedVisits=new Map(visits);savedVisits.set(levelId,visit);
-      const record=await savegameStore.saveSlot(slot,{levelId,contentHash:savegameBasis.identity.contentHash,sourceSession:captured.sourceSession,
-        phase:uiSessionPhase,checkpoint:captured.checkpoint,gameState:savedGameState,visits:Object.fromEntries(savedVisits)});
-      options.onProgressStatus?.('checkpoint-saved',{slot,record});
-      return record;
+    function saveCheckpointSlot(slot){
+      return serializeCheckpointMutation(async()=>{
+        if(!canSaveCheckpoint())throw new Error('플레이 중이거나 일시 정지했을 때 전체 저장할 수 있습니다.');
+        const levelId=current,revision=progressRevision,identityLevels=checkpointIdentityLevels();
+        const [visit,captured]=await Promise.all([game.captureProgressVisit(),game.captureWorldCheckpoint(identityLevels)]);
+        if(progressRevision!==revision||current!==levelId||!canSaveProgress())throw new Error('레벨 이동이나 화면 전환 중에는 저장할 수 없습니다. 다시 시도하세요.');
+        const savedGameState={...gameState};
+        for(const [key,value] of Object.entries(visit.logic?.variables||{}))if(key.startsWith('game:'))savedGameState[key]=value;
+        const savedVisits=new Map(visits);savedVisits.set(levelId,visit);
+        const record=await savegameStore.saveSlot(slot,{levelId,contentHash:savegameBasis.identity.contentHash,sourceSession:captured.sourceSession,
+          phase:uiSessionPhase,checkpoint:captured.checkpoint,gameState:savedGameState,visits:Object.fromEntries(savedVisits)});
+        options.onProgressStatus?.('checkpoint-saved',{slot,record});
+        return record;
+      });
     }
     function canSaveCheckpoint(){return !!savegameStore&&!!savegameBasis&&['playing','paused'].includes(uiSessionPhase)&&game.canCaptureProgressVisit?.()===true;}
     function rebaseVisitSessions(value,from,to){
@@ -248,26 +255,28 @@
       }
       return value;
     }
-    async function continueCheckpointSlot(slot){
-      if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');
-      const record=await savegameStore.loadSlot(slot);
-      if(!record)throw new Error('선택한 체크포인트 저장 슬롯이 비어 있습니다.');
-      if(record.dataVersion!==project.identity.dataVersion||record.contentHash!==savegameBasis.identity.contentHash)throw new Error('저장된 게임 버전 또는 원본 콘텐츠가 달라 불러올 수 없습니다.');
-      const next=sceneFor(record.levelId);if(!next)throw new Error('저장된 레벨이 현재 게임에 없습니다.');
-      progressRevision++;
-      const targetSession=newActorSession(),restoredVisits=JSON.parse(JSON.stringify(record.visits));
-      delete restoredVisits[record.levelId];
-      rebaseVisitSessions(restoredVisits,record.sourceSession,targetSession);
-      const restoredGameState=JSON.parse(JSON.stringify(record.gameState));
-      rebaseVisitSessions(restoredGameState,record.sourceSession,targetSession);
-      visits.clear();for(const [id,value] of Object.entries(restoredVisits))visits.set(id,value);
-      runtimeActorSession=targetSession;gameState=restoredGameState;current=record.levelId;
-      quickTransitions=0;transitionTimes=[];uiSessionPhase=record.phase;
-      options.onRuntimeReset?.();options.onLevel?.(next.name,multiple);
-      await new Promise((resolve,reject)=>game.enterLevel(next,{checkpoint:record.checkpoint,actorSession:targetSession,onReady:resolve,onFailure:reject}));
-      game.restoreGamepadInput({left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false});
-      options.onProgressStatus?.('checkpoint-continued',record);
-      return true;
+    function continueCheckpointSlot(slot){
+      return serializeCheckpointMutation(async()=>{
+        if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');
+        const record=await savegameStore.loadSlot(slot);
+        if(!record)throw new Error('선택한 체크포인트 저장 슬롯이 비어 있습니다.');
+        if(record.dataVersion!==project.identity.dataVersion||record.contentHash!==savegameBasis.identity.contentHash)throw new Error('저장된 게임 버전 또는 원본 콘텐츠가 달라 불러올 수 없습니다.');
+        const next=sceneFor(record.levelId);if(!next)throw new Error('저장된 레벨이 현재 게임에 없습니다.');
+        progressRevision++;
+        const targetSession=newActorSession(),restoredVisits=JSON.parse(JSON.stringify(record.visits));
+        delete restoredVisits[record.levelId];
+        rebaseVisitSessions(restoredVisits,record.sourceSession,targetSession);
+        const restoredGameState=JSON.parse(JSON.stringify(record.gameState));
+        rebaseVisitSessions(restoredGameState,record.sourceSession,targetSession);
+        visits.clear();for(const [id,value] of Object.entries(restoredVisits))visits.set(id,value);
+        runtimeActorSession=targetSession;gameState=restoredGameState;current=record.levelId;
+        quickTransitions=0;transitionTimes=[];uiSessionPhase=record.phase;
+        options.onRuntimeReset?.();options.onLevel?.(next.name,multiple);
+        await new Promise((resolve,reject)=>game.enterLevel(next,{checkpoint:record.checkpoint,actorSession:targetSession,onReady:resolve,onFailure:reject}));
+        game.restoreGamepadInput({left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false});
+        options.onProgressStatus?.('checkpoint-continued',record);
+        return true;
+      });
     }
     function deleteSavedSlot(slot){
       if(!progressStore)throw new Error('이 HTML 게임에는 수동 저장 슬롯이 없습니다.');
@@ -277,8 +286,8 @@
       if(!progressStore)throw new Error('이 HTML 게임에는 수동 저장 슬롯이 없습니다.');
       return progressStore.clearSlots();
     }
-    function deleteCheckpointSlot(slot){if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');return savegameStore.deleteSlot(slot);}
-    function clearCheckpointSlots(){if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');return savegameStore.clearSlots();}
+    function deleteCheckpointSlot(slot){if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');return serializeCheckpointMutation(()=>savegameStore.deleteSlot(slot));}
+    function clearCheckpointSlots(){if(!savegameStore)throw new Error('이 HTML 게임에는 전체 체크포인트 저장 슬롯이 없습니다.');return serializeCheckpointMutation(()=>savegameStore.clearSlots());}
     function setGamepadInput(value){
       const accepted=game.setGamepadInput(value);
       if(accepted)lastGamepadInput={...value};

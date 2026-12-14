@@ -50,7 +50,7 @@ try {
   const progressStatus=document.querySelector('#progress-status'),continueButton=document.querySelector('#continue');
   const saveSlotsButton=document.querySelector('#save-slots'),saveSlotsDialog=document.querySelector('#save-slots-dialog');
   const saveSlotList=document.querySelector('#save-slot-list'),saveSlotsStatus=document.querySelector('#save-slots-status');
-  let progressStore=null,savegameStore=null,runtimeReady=false,gameUIPhase='',lastCheckpointSaveAvailable=false,refreshSaveSlotsUI=async()=>{};
+  let progressStore=null,savegameStore=null,runtimeReady=false,gameUIPhase='',lastCheckpointSaveAvailable=false,checkpointSlotsBusy=false,refreshSaveSlotsUI=async()=>{};
   function syncCheckpointSaveAvailability(){
     const available=!!savegameStore&&runtimeReady&&['playing','paused'].includes(gameUIPhase);
     if(available===lastCheckpointSaveAvailable)return;
@@ -110,35 +110,40 @@ try {
     else continueButton.hidden=true;
     continueButton.onclick=()=>{try{game.continueSaved();}catch(error){progressStatus.textContent=error.message;}};
     async function refreshSaveSlots(){
+      if(checkpointSlotsBusy)return;
       saveSlotList.replaceChildren();
       const legacy=new Map(game.savedSlots().map(slot=>[slot.slot,slot]));
-      let full=new Map();
-      if(savegameStore){try{full=new Map((await game.savedCheckpointSlots()).map(slot=>[slot.slot,slot]));}
+      let full=new Map(),fullReadable=false;
+      if(savegameStore){try{full=new Map((await game.savedCheckpointSlots()).map(slot=>[slot.slot,slot]));fullReadable=true;}
         catch(error){saveSlotsStatus.textContent=error.message;}}
       for(let number=1;number<=3;number++){
         const checkpoint=full.get(number)||{slot:number,saved:false},old=legacy.get(number)||{slot:number,saved:false};
         const row=document.createElement('li'),summary=document.createElement('strong'),actions=document.createElement('div');
         actions.className='slot-actions';
         const pieces=[`슬롯 ${number}`];
-        if(checkpoint.saved)pieces.push(`전체 체크포인트 · ${checkpoint.levelId} · ${new Date(checkpoint.savedAt).toLocaleString()}${checkpoint.compatible?'':' · 게임 원본이 달라 불러올 수 없음'}`);
+        if(checkpoint.corrupt)pieces.push('손상된 전체 저장 · 삭제 후 다시 저장하세요');
+        else if(checkpoint.saved)pieces.push(`전체 체크포인트 · ${checkpoint.levelId} · ${new Date(checkpoint.savedAt).toLocaleString()}${checkpoint.compatible?'':' · 게임 원본이 달라 불러올 수 없음'}`);
         if(old.saved)pieces.push(`이전 진행 저장 · ${old.levelId} · ${new Date(old.savedAt).toLocaleString()}`);
-        if(!checkpoint.saved&&!old.saved)pieces.push('비어 있음');
+        if(!checkpoint.saved&&!checkpoint.corrupt&&!old.saved)pieces.push('비어 있음');
         summary.textContent=pieces.join(' | ');
-        const save=document.createElement('button');save.type='button';save.textContent=checkpoint.saved?'전체 저장 덮어쓰기':'전체 체크포인트 저장';save.disabled=!game.canSaveCheckpoint();
+        const save=document.createElement('button');save.type='button';save.textContent=checkpoint.saved?'전체 저장 덮어쓰기':checkpoint.corrupt?'손상된 저장 삭제 후 저장':'전체 체크포인트 저장';
+        save.disabled=!fullReadable||checkpoint.corrupt||!game.canSaveCheckpoint();
         save.onclick=async()=>{
           if((checkpoint.saved||old.saved)&&!window.confirm(`슬롯 ${number}에 전체 체크포인트를 덮어쓸까요?`))return;
-          save.disabled=true;
-          try{await game.saveCheckpointSlot(number);saveSlotsStatus.textContent=`슬롯 ${number}에 전체 체크포인트를 저장했습니다.`;await refreshSaveSlots();}
-          catch(error){saveSlotsStatus.textContent=error.message;save.disabled=false;}
+          await runCheckpointSlotMutation(async()=>{
+            try{await game.saveCheckpointSlot(number);saveSlotsStatus.textContent=`슬롯 ${number}에 전체 체크포인트를 저장했습니다.`;}
+            catch(error){saveSlotsStatus.textContent=error.message;}
+          });
         };
         actions.append(save);
         if(checkpoint.saved){
           const load=document.createElement('button');load.type='button';load.textContent='전체 상태 불러오기';load.disabled=!checkpoint.compatible;
           load.onclick=async()=>{
             if(game.canSaveProgress()&&!window.confirm('저장하지 않은 현재 진행은 사라집니다. 전체 체크포인트를 불러올까요?'))return;
-            load.disabled=true;
-            try{await game.continueCheckpointSlot(number);saveSlotsDialog.close();saveSlotsStatus.textContent='';}
-            catch(error){saveSlotsStatus.textContent=error.message;load.disabled=false;}
+            await runCheckpointSlotMutation(async()=>{
+              try{await game.continueCheckpointSlot(number);saveSlotsDialog.close();saveSlotsStatus.textContent='';}
+              catch(error){saveSlotsStatus.textContent=error.message;}
+            });
           };
           actions.append(load);
         }
@@ -151,12 +156,14 @@ try {
           };
           actions.append(loadOld);
         }
-        if(checkpoint.saved){
-          const remove=document.createElement('button');remove.type='button';remove.textContent='전체 저장 삭제';
+        if(checkpoint.saved||checkpoint.corrupt){
+          const remove=document.createElement('button');remove.type='button';remove.textContent=checkpoint.corrupt?'손상된 전체 저장 삭제':'전체 저장 삭제';
           remove.onclick=async()=>{
             if(!window.confirm(`슬롯 ${number}의 전체 체크포인트를 삭제할까요?`))return;
-            try{await game.deleteCheckpointSlot(number);saveSlotsStatus.textContent=`슬롯 ${number}의 전체 저장을 삭제했습니다.`;await refreshSaveSlots();}
-            catch(error){saveSlotsStatus.textContent=error.message;}
+            await runCheckpointSlotMutation(async()=>{
+              try{await game.deleteCheckpointSlot(number);saveSlotsStatus.textContent=`슬롯 ${number}의 전체 저장을 삭제했습니다.`;}
+              catch(error){saveSlotsStatus.textContent=error.message;}
+            });
           };
           actions.append(remove);
         }
@@ -172,6 +179,14 @@ try {
         row.append(summary,actions);saveSlotList.append(row);
       }
     }
+    async function runCheckpointSlotMutation(operation){
+      if(checkpointSlotsBusy)return;
+      checkpointSlotsBusy=true;
+      const clearButton=document.querySelector('#clear-save-slots');clearButton.disabled=true;
+      for(const button of saveSlotList.querySelectorAll('button'))button.disabled=true;
+      try{await operation();}
+      finally{checkpointSlotsBusy=false;clearButton.disabled=false;await refreshSaveSlots();}
+    }
     refreshSaveSlotsUI=refreshSaveSlots;
     saveSlotsButton.hidden=false;
     saveSlotsButton.onclick=async()=>{
@@ -179,8 +194,10 @@ try {
     };
     document.querySelector('#clear-save-slots').onclick=async()=>{
       if(!window.confirm('전체 체크포인트와 이전 진행 슬롯 1~3의 자료를 모두 삭제할까요?'))return;
-      try{if(savegameStore)await game.clearCheckpointSlots();if(progressStore)game.clearSavedSlots();saveSlotsStatus.textContent='모든 저장 슬롯을 삭제했습니다.';await refreshSaveSlots();}
-      catch(error){saveSlotsStatus.textContent=error.message;}
+      await runCheckpointSlotMutation(async()=>{
+        try{if(savegameStore)await game.clearCheckpointSlots();if(progressStore)game.clearSavedSlots();saveSlotsStatus.textContent='모든 저장 슬롯을 삭제했습니다.';}
+        catch(error){saveSlotsStatus.textContent=error.message;}
+      });
     };
     document.querySelector('#close-save-slots').onclick=()=>saveSlotsDialog.close();
   }else continueButton.hidden=true;

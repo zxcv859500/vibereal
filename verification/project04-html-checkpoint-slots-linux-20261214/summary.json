@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "feature": "PROJECT-04 standalone HTML full checkpoint save slots",
-  "captured_at_utc": "2026-12-14T19:07:23Z",
-  "status": "implementation_and_quota_free_linux_verification_complete_pr_not_yet_created",
+  "captured_at_utc": "2026-12-14T19:37:34Z",
+  "status": "r1_code_findings_fixed_and_targeted_verification_passed_r2_code_and_evidence_review_pending",
   "repository_root": "/workspace/vibereal",
   "branch": "feature/html-world-checkpoint-slots-20261214",
   "target_branch": "main",
@@ -51,7 +51,7 @@
       "name": "Chromium Game UI save/reload/restore/delete flow",
       "command": "node tests/browser-game-ui.cjs",
       "exit_code": 0,
-      "result": "Go-exported HTML, Game UI, portal flow and browser checkpoint slot flow passed in Chromium.",
+      "result": "Passed Chromium flow for Game UI checkpoint save/reopen/restore/delete, corrupt-slot isolation and recovery, overwrite confirmation, and disabled competing mutations during save.",
       "log": "logs/browser-game-ui.log"
     },
     {
@@ -63,9 +63,10 @@
     },
     {
       "name": "JavaScript syntax checks",
-      "command": "node --check on changed engine, runtime, IndexedDB helper and browser tests",
+      "command": "node -e 'for (const f of [\"web/engine.js\",\"web/runtime/client.js\",\"web/runtime/levels.js\",\"web/runtime/worker.js\",\"web/runtime/html-savegame.js\",\"tests/browser-game-ui.cjs\",\"tests/browser-dynamic-actors.cjs\"]) require(\"child_process\").execFileSync(process.execPath,[\"--check\",f])'",
       "exit_code": 0,
-      "log": "logs/syntax.log"
+      "log": "logs/syntax.log",
+      "result": "All seven changed JavaScript files passed Node syntax checks."
     },
     {
       "name": "diff whitespace check",
@@ -76,10 +77,18 @@
   ],
   "iteration_findings_fixed_before_final_verification": "See logs/iteration-findings.txt. Static runtime catalog matching, absent visit field matching, Game UI world identity, runtime readiness gating, exposed delete/clear API and restore status assertions were corrected before the final passing runs.",
   "github": {
-    "pull_request": null,
-    "actions_started_or_retried": false,
-    "github_status_check_claimed_for_local_runs": false,
-    "reviews": "not yet requested; independent code and evidence reviews are the next step after opening the feature PR"
+    "pull_request": 292,
+    "url": "https://github.com/zxcv859500/vibereal/pull/292",
+    "manual_actions_dispatched_or_retried": false,
+    "automatic_pr_workflow_run": {
+      "run_number": 379,
+      "run_id": 49368787240,
+      "status": "queued",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "local_results_are_github_checks": false,
+    "reviews": "Code R1 at the initial head found two P2 data-integrity issues (separate comment #7710952498); fixes and targeted checks passed locally. Code/evidence R2 reviews are pending at the updated head."
   },
   "not_verified": [
     "Firefox and Safari browser behavior.",
@@ -90,32 +99,85 @@
   "platform_follow_up": "Repository maintainer to exercise the feature on Firefox/Safari and macOS/Windows browsers and to verify packaged native-player save/reopen when the required platforms and templates are available. Native player acceptance remains separate from this standalone HTML slice.",
   "sha256": {
     "changed_source_and_document_files": {
-      "docs/CLOUD-HANDOFF.ko.md": "928fc4b14d0592b51cafe8268156b264daddddf1d24d11b37416e29178d576d9",
-      "docs/REMAINING-WORK.ko.md": "3fb53fcc486f3c652238cad06f28ab88add17f30df4fb40d7ee6e495c3c0d55e",
-      "docs/ROADMAP.ko.md": "8486ed09c5834aceca1bbb23fd567e6d142ea088dd1aa7f59664e318bde16460",
-      "docs/SAVEGAME-CONTRACT.ko.md": "9883d2e464a6c1833b2d96eb7a31791d9e3639d37474f44562a83b7ea76e05a1",
+      "docs/CLOUD-HANDOFF.ko.md": "54fa4d268ee9cf063845382b46ed538da6fcdbced1e5bcec9c4f18d36cd45b9b",
+      "docs/REMAINING-WORK.ko.md": "6b7d7bab6ce1e94819821c794d0dff14ef1248ee3e09f4eef1bb581b2e24c2c0",
+      "docs/ROADMAP.ko.md": "905c80b542640987ca355832c6214ff09ef307fb04b1291e1968b629bc5bdc10",
+      "docs/SAVEGAME-CONTRACT.ko.md": "46a0f1c931ed3a7e976e5f3c28026765174a2e2ffa359ad57994a1d35ef7e34b",
+      "docs/verification/game-ui-status-separation-linux-20261214/merge-closeout.json": "68ea22a153b152ed6e23735d5459dd05b79758d9789d2297028fb6524743814f",
+      "docs/verification/game-ui-status-separation-linux-20261214/summary.json": "3423e81f3e5276d94bbc443dd463457b441ca6d05e479f5647899c918000d80c",
       "internal/studio/export.go": "791614a4b16db3bdabffd1dfe7e2943c9d1d2b6b008b630fd18dd3bd6cc386d3",
       "internal/studio/export_release_html_test.go": "66d3d7b3cdf2656170c41ea2f028e2e27170c2c43a18e9eee82f859ea4c02e03",
       "internal/studio/export_runtime_levels.go": "c61d90a54faf1853d2c304b42d1562f39b55c1f1b22a4413835df94ff242c3b2",
       "internal/studio/savegame_basis_inputs.go": "dab6925f66c24bc8e98b38943ad704472df30f7889da3aa57f8bd8fd967f3ae9",
       "tests/browser-dynamic-actors.cjs": "5afe798dee8343b5d6fa4e5ad217443b21ebf2986dc918a893b0e160e6426ed9",
-      "tests/browser-game-ui.cjs": "ac174382c04552561cca430611e07ed04b178f2862e0e7bf7eb3b6fcba7803f5",
+      "tests/browser-game-ui.cjs": "8d328c7d11619836df87f65ff7fef1e3441d1748728a1bc494a7a6880bf38cd2",
       "web/engine.js": "945bf2a9574148dc2a4e215a0906ae45c1950cd95fd8f31d367e47ed48b04418",
-      "web/player.tmpl": "138d3f5f04e4318cd2046131b4bb63ed4d00819cdcd12ac1c8b09f40f426becf",
+      "web/player.tmpl": "2518ee2dbe727d1f29e824237f9ed3f7996422e10daf8dc6ac69b3a3bc8e0417",
       "web/runtime/client.js": "57b70735ca34634485994a72557473c28a10a2d75a57ac2762657af630ee905d",
-      "web/runtime/html-savegame.js": "c45eb6f160ffcaf9fe21b8f96f9073de213cfa3a0c398f45bb4179da780dd39f",
-      "web/runtime/levels.js": "e3ed2dc921dc70af270e863617074c3ecc5ae2739231fbfd7e55360bebe335bb",
+      "web/runtime/html-savegame.js": "66d0ed4ee82401cd27a8acdfb13895f8433409fa1bb38ff9792e2f31d1222645",
+      "web/runtime/levels.js": "2e9254cc357d8c2d7b63fb7aad800f13d8492f2e3ac58a218791d5d2eace3bb7",
       "web/runtime/worker.js": "b82e78b7e319915907315f9ee05119c358c2aa6408442dca88ba3745d90984c9"
     },
     "verification_logs": {
-      "verification/project04-html-checkpoint-slots-linux-20261214/logs/browser-dynamic-actors.log": "7851add6c56d05bb3623f1e340a51d75e67847dc1f6f9adc6f98d48a86668fe1",
-      "verification/project04-html-checkpoint-slots-linux-20261214/logs/browser-game-ui.log": "d96add692cde2de1f4297e2788f502d5b0548ed241a153adc796084eb7f9a952",
+      "verification/project04-html-checkpoint-slots-linux-20261214/logs/browser-dynamic-actors.log": "077d403be51cea9885278953f4a110d865c2782e039e4c4ab5a8e43e124e0519",
+      "verification/project04-html-checkpoint-slots-linux-20261214/logs/browser-game-ui.log": "13ff68bfb5e0bf5c2ced9b97e92cd124c3edba6b10e58cdfc8cff12e6c666507",
       "verification/project04-html-checkpoint-slots-linux-20261214/logs/diff-check.log": "759c12020cea18a3baf36c08ff12639ad6dbba34d7dc7a6c28567c0100bd2242",
-      "verification/project04-html-checkpoint-slots-linux-20261214/logs/go-targeted-normal.log": "6b16f6de425dc1654cc3991552e4c7c8ac07312d646ef5cbf7e0d2ca14c87701",
+      "verification/project04-html-checkpoint-slots-linux-20261214/logs/go-targeted-normal.log": "b6b1da6ab173df7d0ecd7a355304602af418500852dd7763a8dda6ae23c93563",
       "verification/project04-html-checkpoint-slots-linux-20261214/logs/go-targeted-race.log": "75546f14e692c190af102c824b305824909bf5180cfe5b90c520051f77a7e48c",
       "verification/project04-html-checkpoint-slots-linux-20261214/logs/go-vet.log": "2da780b218e2f58b3a1042d3deecaecb0aa4d2706930e8d0f77788ab9ab71ea1",
-      "verification/project04-html-checkpoint-slots-linux-20261214/logs/iteration-findings.txt": "0b6ec7ca72881ff808457dc71dea59e4201a943f3782360983f7cc61286920c8",
-      "verification/project04-html-checkpoint-slots-linux-20261214/logs/syntax.log": "5334f54e5b96526c696499d8396d300b7231bbf2bbd368ad98c5bc6e14ee059b"
+      "verification/project04-html-checkpoint-slots-linux-20261214/logs/iteration-findings.txt": "3249cffc6e1a8c6b08c86599e5b47a84362731a760cd13b5b6ad0c4c65108f75",
+      "verification/project04-html-checkpoint-slots-linux-20261214/logs/syntax.log": "9657cbf40d5186f4748669e6a705c1cb593a9e1c21eeec82b053078736531189"
     }
-  }
+  },
+  "implementation_commit": "55114d333a755300884ab04960b1c8756cb67880",
+  "pr_snapshot": {
+    "number": 292,
+    "url": "https://github.com/zxcv859500/vibereal/pull/292",
+    "state": "OPEN",
+    "is_draft": false,
+    "head_ref": "feature/html-world-checkpoint-slots-20261214",
+    "observed_head_sha": "55114d333a755300884ab04960b1c8756cb67880",
+    "base_ref": "main",
+    "mergeable": "MERGEABLE",
+    "merge_state_status": "UNSTABLE",
+    "workflow_run": {
+      "workflow": "Cloud native QA",
+      "run_number": 379,
+      "run_id": 49368787240,
+      "event": "pull_request",
+      "status": "queued",
+      "conclusion": null,
+      "head_sha": "55114d333a755300884ab04960b1c8756cb67880"
+    },
+    "combined_commit_status": {
+      "state": "pending",
+      "total_count": 0,
+      "contexts": []
+    },
+    "observation_note": "PR-triggered automatic workflow only; no Actions workflow was manually dispatched, rerun, or cancelled. Local Linux checks are not GitHub status checks.",
+    "snapshot_label": "Opening head observation before the R1 fix commit. Do not treat it as the latest head after this follow-up is pushed."
+  },
+  "first_pr_head": "55114d333a755300884ab04960b1c8756cb67880",
+  "r1_fixes": "Serialized save/load/delete/clear operations; disabled slot mutation controls while a mutation is active; isolated malformed IndexedDB records so healthy slots remain visible; disabled save on corrupt or unreadable slot state; exposed corrupt-row deletion.",
+  "review_rounds": [
+    {
+      "round": 1,
+      "review_type": "independent code review",
+      "reviewed_head": "55114d333a755300884ab04960b1c8756cb67880",
+      "comment_id": 7710952498,
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/292#issuecomment-7710952498",
+      "findings": [
+        "Concurrent save could write after delete/clear.",
+        "One malformed IndexedDB row could hide valid rows and bypass overwrite confirmation."
+      ],
+      "resolution": "Fixed in the follow-up source update; browser regressions for serialization, healthy-row visibility, corrupt-row delete and overwrite confirmation passed.",
+      "status": "R2 independent re-review pending."
+    },
+    {
+      "round": 1,
+      "review_type": "independent evidence review",
+      "reviewed_head": "55114d333a755300884ab04960b1c8756cb67880",
+      "status": "Initial SHA/log checks matched; final evidence verdict and R2 review at the updated head pending."
+    }
+  ]
 }

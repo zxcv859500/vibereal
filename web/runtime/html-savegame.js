@@ -99,15 +99,39 @@
       return record;
     }
     function listSlots(){
-      return transaction('readonly',store=>store.index('gameId').getAll(identity.gameId)).then(values=>{
-        const records=new Map(values.map(raw=>{const value=decode(raw);return [value.slot,value];}));
-        return Object.freeze(Array.from({length:SLOT_COUNT},(_,index)=>{
-          const slot=index+1,value=records.get(slot);
-          return Object.freeze(value?{slot,saved:true,savedAt:value.savedAt,levelId:value.levelId,
-            compatible:value.dataVersion===identity.dataVersion&&value.contentHash===contentHash,dataVersion:value.dataVersion,
-            contentHash:value.contentHash}:{slot,saved:false});
-        }));
-      });
+      return db().then(database=>new Promise((resolve,reject)=>{
+        let tx,values,keys,slots,settled=false;
+        const fail=error=>{if(settled)return;settled=true;reject(storageError(error));};
+        try{
+          tx=database.transaction(STORE,'readonly');
+          const index=tx.objectStore(STORE).index('gameId'),valuesRequest=index.getAll(identity.gameId),keysRequest=index.getAllKeys(identity.gameId);
+          const collect=()=>{
+            if(!values||!keys)return;
+            const records=new Map(),count=Math.min(values.length,keys.length);
+            for(let i=0;i<count;i++){
+              const raw=values[i],key=keys[i],slot=Array.isArray(key)&&key.length===2&&key[0]===identity.gameId?key[1]:raw?.slot;
+              if(!Number.isSafeInteger(slot)||slot<1||slot>SLOT_COUNT)continue;
+              try{
+                const value=decode(raw);
+                if(value.slot!==slot)throw new Error('IndexedDB key and slot value differ.');
+                records.set(slot,{slot,saved:true,savedAt:value.savedAt,levelId:value.levelId,
+                  compatible:value.dataVersion===identity.dataVersion&&value.contentHash===contentHash,dataVersion:value.dataVersion,
+                  contentHash:value.contentHash});
+              }catch{records.set(slot,{slot,saved:false,corrupt:true});}
+            }
+            slots=Object.freeze(Array.from({length:SLOT_COUNT},(_,index)=>Object.freeze(records.get(index+1)||{slot:index+1,saved:false})));
+          };
+          valuesRequest.onsuccess=()=>{values=valuesRequest.result;collect();};
+          keysRequest.onsuccess=()=>{keys=keysRequest.result;collect();};
+          tx.onerror=()=>fail(tx.error);
+          tx.onabort=()=>fail(tx.error);
+          tx.oncomplete=()=>{
+            if(settled)return;
+            if(!slots){fail(new Error('저장 슬롯 목록을 읽지 못했습니다.'));return;}
+            settled=true;resolve(slots);
+          };
+        }catch(error){fail(error);}
+      }));
     }
     function loadSlot(slot){checkSlot(slot);return transaction('readonly',store=>store.get([identity.gameId,slot])).then(decode);}
     function saveSlot(slot,input){

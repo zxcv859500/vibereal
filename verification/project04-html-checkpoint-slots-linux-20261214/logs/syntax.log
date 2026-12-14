@@ -1,2 +1,2 @@
-command: node --check on web/engine.js, web/runtime/client.js, web/runtime/levels.js, web/runtime/worker.js, web/runtime/html-savegame.js, tests/browser-game-ui.cjs, tests/browser-dynamic-actors.cjs
+command: node -e 'for (const f of ["web/engine.js","web/runtime/client.js","web/runtime/levels.js","web/runtime/worker.js","web/runtime/html-savegame.js","tests/browser-game-ui.cjs","tests/browser-dynamic-actors.cjs"]) require("child_process").execFileSync(process.execPath,["--check",f])'
 exit_code: 0
