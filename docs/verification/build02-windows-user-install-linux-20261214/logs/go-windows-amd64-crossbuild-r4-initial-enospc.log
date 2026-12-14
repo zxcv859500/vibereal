@@ -1,0 +1,4 @@
+sourceHead=d90c87cf7b86f8a0f9092087ed8b926c139bb593
+command: TMPDIR unset; GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/vibereal-build02-amd64-r4.exe .
+result: vibereal.studio/editor: mkdir /tmp/go-build2585602535/b001/: no space left on device
+The same current-source x64 build then passed with TMPDIR=/dev/shm; see go-windows-amd64-crossbuild-r4.log.

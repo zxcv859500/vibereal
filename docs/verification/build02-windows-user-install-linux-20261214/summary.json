@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-14T14:35:50Z",
+  "recordedAt": "2026-12-14T14:48:12Z",
   "feature": "BUILD-02 Windows current-user install, project Open with, safe removal",
   "branch": "build02-windows-user-install-20261214",
   "baseSha": "c47c8fb9a9689ba01464867430ea19a614928f5b",
-  "status": "R3_MACOS_CLI_SCOPE_FINDING_FIXED_LOCAL_R4_REVIEW_PENDING_NATIVE_ACCEPTANCE_OPEN",
+  "status": "R4_CURRENT_SOURCE_CROSSBUILDS_PASS_R5_REVIEW_PENDING_NATIVE_ACCEPTANCE_OPEN",
   "scope": [
     "Preserve the portable Windows EXE output and add an optional per-user installer ZIP for x64 and ARM64 release builds.",
     "Register the .vibereal project type in HKCU OpenWithProgids without changing the default app; launch with --open-project.",
@@ -53,12 +53,12 @@
     },
     {
       "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/vibereal-build02-amd64.exe .; inspect with file and sha256sum",
-      "status": "PASS: PE32+ x86-64; SHA-256 178cb8548cfdf253b793bf441c8b6c99166b68864c6a91b979a913d2c238747f",
+      "status": "PASS at prior R2 Go head 49bf24fd52c0615212a0180881be0416b1b320b2; superseded by the current-source R4 build below.",
       "log": "logs/go-windows-amd64-crossbuild.log"
     },
     {
       "command": "GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/vibereal-build02-arm64.exe .; inspect with file and sha256sum",
-      "status": "PASS: PE32+ ARM64; SHA-256 96c17193ff2d2a58d360c1dde01eb574ea02f89ba86a0dd54a1e16d6ab8ae0c2",
+      "status": "PASS at prior R2 Go head 49bf24fd52c0615212a0180881be0416b1b320b2; superseded by the current-source R4 build below.",
       "log": "logs/go-windows-arm64-crossbuild.log"
     },
     {
@@ -112,6 +112,28 @@
       "command": "git diff --check (R3 CLI guard)",
       "status": "PASS",
       "log": "logs/git-diff-check-r3.log"
+    },
+    {
+      "command": "TMPDIR unset; GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false at source head d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "status": "BLOCKED: root overlay temporary build directory hit ENOSPC; successful retry used TMPDIR=/dev/shm.",
+      "log": "logs/go-windows-amd64-crossbuild-r4-initial-enospc.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false; inspect with file and sha256sum at source head d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "status": "PASS: PE32+ x86-64; SHA-256 742fd7ed8dd2a5289f949d0c0e91f2f40f79e874facf397cb74192e69554e616",
+      "log": "logs/go-windows-amd64-crossbuild-r4.log",
+      "sourceHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -buildvcs=false; inspect with file and sha256sum at source head d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "status": "PASS: PE32+ ARM64; SHA-256 8cc214d55dff95aafa03bef5f54fc02d30e09b8ede00df584b393900b29dcd34",
+      "log": "logs/go-windows-arm64-crossbuild-r4.log",
+      "sourceHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593"
+    },
+    {
+      "command": "git diff --check (R4 evidence update)",
+      "status": "PASS",
+      "log": "logs/git-diff-check-r4.log"
     }
   ],
   "notVerified": [
@@ -142,9 +164,9 @@
     "automaticPullRequestRunObserved": true
   },
   "sourceSha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "68de53ae388943b82d3f6fe45928905e5b7881ff4a538c8a0bf2e9de6c34d8e3",
-    "docs/REMAINING-WORK.ko.md": "fb1e5dc985085dfe64e7601548ef4281006045468cb11f0855c013c6c4d001f7",
-    "docs/ROADMAP.ko.md": "988953506459532456c2911046400b755702da5dcb1137f12a75311324a8cd77",
+    "docs/CLOUD-HANDOFF.ko.md": "3004c0c5cfb329312b0be93e9e9d4b951e29f1557285a700baed46cbce98b3d6",
+    "docs/REMAINING-WORK.ko.md": "a065343e3f7800f4a2cba3d4fee9cc260b5b90a1bddb16bee7c886440f9d4137",
+    "docs/ROADMAP.ko.md": "9a7fa026fdbcb4d4d3180841a9de17186aaf7625c1821979aad16665cd6c9c78",
     "docs/WINDOWS-INSTALL.ko.md": "f3eb08a8a5a5bf1568b6b517f48b51f4ff398189678421fa444ecbc1b942690e",
     "internal/studio/app.go": "ca7c45e00d837a5c214913190e1619de13a68bbe6ca602b051daf2f18af0808a",
     "internal/studio/desktop.go": "de8f231c37106e5383575588fb2952a92123631be664a0dfc49a0eb80462c59d",
@@ -173,6 +195,7 @@
     "docs/verification/build02-windows-user-install-linux-20261214/logs/association-r2.log": "6f283ee6225d2cef4c0127d95456a6f954c45141c92b97dd89016cb1c630e8f4",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check-r4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/github-pr-run-367-static-verification.log": "7d46d52d2badea8f71b1d73cd4cf3b11f1b6f69aa8881223d36860753c10f996",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-open-project-cli-r3-retry.log": "f3aaceaaac895e70eca9892dde82a36f13ed64e6ad2f48a789ae687fa6f08206",
@@ -180,7 +203,10 @@
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-targeted.log": "85f88b083f3b3274249d4fa89669a31f0f98a3a9c76f4d41aae64c225663ad5e",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-build.log": "473e040350a8ddeb2d9923578ae6aebda44b350330161397ce314392ce61281f",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-crossbuild-r4-initial-enospc.log": "2b23e1221bf05df3f0b78defc5b3ec036437df840050775dddd71cba16b548da",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-crossbuild-r4.log": "e289ad27ba95b90701936e14ce6975737b897af47f62da37aaa9d26e016abd1a",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-amd64-crossbuild.log": "95607b39ddff5d90c98a251b2028af0800cca29ce4f84debce201bb36747d55f",
+    "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-arm64-crossbuild-r4.log": "d778d80be869cbd25772e9d002d64e6b3b27540fcb7909974c7b50e72f960f8e",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/go-windows-arm64-crossbuild.log": "a8271e49e23935661c432f13481c2b5e630d7086765c3352e68fd3d19e364b79",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/installer-r2.log": "43e416d88a9cb3e75b318789b34d8e3a5ab17d863a4606e6204b205094c29c34",
     "docs/verification/build02-windows-user-install-linux-20261214/logs/packaging-r2.log": "845b6bd15245b835527287973e46d56485d6b8f56d2696eb3e20ed6c6ec32c4e",
@@ -248,7 +274,8 @@
         "type": "code",
         "status": "actionable P2 fixed locally; R4 re-review pending",
         "reviewedHead": "c592ef38aa917592cf7b74579642fdcd08b58be9",
-        "finding": "The shared --open-project option was silently ignored by the macOS helper on first launch; restricted the option to Windows with a pre-startup usage error on other platforms."
+        "finding": "The shared --open-project option was silently ignored by the macOS helper on first launch; restricted the option to Windows with a pre-startup usage error on other platforms.",
+        "commentId": 7702641387
       },
       {
         "round": 3,
@@ -256,6 +283,21 @@
         "status": "no actionable findings",
         "reviewedHead": "c592ef38aa917592cf7b74579642fdcd08b58be9",
         "commentId": 7702465658
+      },
+      {
+        "round": 4,
+        "type": "code",
+        "status": "no actionable findings",
+        "reviewedHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+        "commentId": 7702851766
+      },
+      {
+        "round": 4,
+        "type": "plan/evidence",
+        "status": "actionable P2 fixed locally; R5 re-review pending",
+        "reviewedHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+        "finding": "The R3 Go source changes postdated the recorded Windows x64/ARM64 cross-build logs; reran both at the exact R3 source head.",
+        "commentId": 7702945940
       }
     ],
     "prBodyPolicy": "Unchanged; review and status corrections are recorded as separate top-level conversation comments.",
@@ -290,5 +332,39 @@
     "The editor CLI now enables --open-project only on Windows. On macOS and Linux it returns an explicit usage error before startup; help identifies the option as Windows-only and points to the unimplemented macOS bundle association as a separate feature.",
     "Added Linux CPU regressions for Windows acceptance, macOS/Linux rejection, exit code 2 and no startup. The initial Go test compile hit ENOSPC; after confirming no Go processes, cleared the regenerable Go cache and reran the same target successfully.",
     "macOS bundle/document association, first-launch file-open activation, native PowerShell parsing/runtime, Win32 helper compilation, and Windows registry/Explorer/device acceptance remain explicitly unverified."
+  ],
+  "reviewRound4": {
+    "reviewedHead": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+    "codeReview": "No actionable findings; comment #7702851766.",
+    "evidenceFinding": "P2: Windows x64/ARM64 Go build logs were from prior R2 source, not the R3 CLI guard source.",
+    "evidenceRemediation": "Reran both cross-builds against the exact reviewed Go source head; result logs include that source SHA.",
+    "reviewerSnapshot": {
+      "state": "open",
+      "headSha": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "runNumber": 370,
+      "runStatus": "pending",
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "conversationComments": 7
+    },
+    "evidenceCommentId": 7702945940,
+    "arm64HashCorrectionCommentId": 7702952766,
+    "freshSnapshotAfterReview": {
+      "observedAt": "2026-12-14T14:47:20Z",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "d90c87cf7b86f8a0f9092087ed8b926c139bb593",
+      "runNumber": 370,
+      "runStatus": "pending",
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "conversationComments": 8
+    }
+  },
+  "reviewRound4Remediations": [
+    "Reran the Windows Go editor host cross-builds at the exact R3 Go source head d90c87cf7b86f8a0f9092087ed8b926c139bb593. The x64 output is PE32+ x86-64 (SHA-256 742fd7ed8dd2a5289f949d0c0e91f2f40f79e874facf397cb74192e69554e616); the ARM64 output is PE32+ ARM64 (SHA-256 8cc214d55dff95aafa03bef5f54fc02d30e09b8ede00df584b393900b29dcd34).",
+    "The first x64 retry using root-overlay TMPDIR hit ENOSPC and is preserved separately. The same x64 build then passed with TMPDIR=/dev/shm. The Go build cache was cleared only after verifying no Go/compiler processes were active."
   ]
 }
