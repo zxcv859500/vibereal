@@ -1,0 +1,20 @@
+2026-12-14 Cloud Linux targeted verification
+Source base: 1cba9cf798c67819d37586692fecdec81587a12f
+Branch: build02-authored-graphics-quality-20261214
+
+PASS  python3 -B tests/native_player_window_settings.py
+      PASS: per-game player window defaults, graphics quality, and corrupt-value fallback
+PASS  python3 -B tests/native_project_release_model.py
+      PASS 95 shared release draft checks
+PASS  python3 -B tests/native_player_window_settings_source.py
+      PASS: macOS and Windows player window and graphics-quality wiring
+PASS  python3 -B tests/windows_native_compile_fragments.py
+      PASS: Windows window geometry and component-type C++ fragments compile
+PASS  go test ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1
+      PASS: all three targeted Go packages
+PASS  go test -race ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1
+      PASS: all three targeted Go packages under -race
+PASS  go vet ./internal/gamerelease ./internal/gamebundle ./internal/studio
+PASS  git diff --check
+
+Not run: full package/repository test suite; actual native release export against contract-6 templates; AppKit, Metal, macOS OpenGL, Win32, Direct3D, Windows OpenGL, physical display or GPU acceptance. The checkout's templates are stale (manifest v2/projectVersion 12; source requires template contract v6), and the Linux environment lacks Xcode/Apple SDK and a Windows C++ cross-toolchain. No GitHub Actions run was started; these local results are not GitHub checks.

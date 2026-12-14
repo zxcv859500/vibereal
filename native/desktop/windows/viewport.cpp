@@ -39,7 +39,7 @@ static Matrix model(const Pose &pose) {
     return result;
 }
 struct Viewport::State {
-    explicit State(HWND view) : hwnd(view) {
+    explicit State(HWND view,uint32_t quality) : hwnd(view),requestedSamples(vrPlayerGraphicsQualityRequestedSamples(quality)) {
         if(HDC screen=GetDC(view)){
             dpiScale=std::max(1.f,float(GetDeviceCaps(screen,LOGPIXELSX))/96.f);
             ReleaseDC(view,screen);
@@ -54,6 +54,8 @@ struct Viewport::State {
     ComPtr<ID3D11DeviceContext> ctx;
     ComPtr<IDXGISwapChain> swap;
     ComPtr<ID3D11RenderTargetView> target;
+    ComPtr<ID3D11RenderTargetView> backbufferTarget;
+    ComPtr<ID3D11Texture2D> backbuffer, sceneColor;
     ComPtr<ID3D11DepthStencilView> depth;
     ComPtr<ID3D11VertexShader> vs;
     ComPtr<ID3D11PixelShader> ps;
@@ -103,6 +105,8 @@ struct Viewport::State {
     }
     std::unordered_map<std::string, Pose> poses;
     unsigned width = 0, height = 0;
+    const unsigned requestedSamples;
+    unsigned sampleCount = 1;
     editorview::Camera editor;
     bool active = false;
     std::array<float, 3> targetPos{};
@@ -124,6 +128,7 @@ struct Viewport::State {
         pendingBuffers.clear();
         buffers.clear();
         target.Reset();
+        backbufferTarget.Reset();backbuffer.Reset();sceneColor.Reset();
         depth.Reset();
         layout.Reset();
         raster.Reset();
@@ -159,6 +164,7 @@ struct Viewport::State {
         glDisable(GL_CULL_FACE);
         glEnableClientState(GL_VERTEX_ARRAY);
         glEnableClientState(GL_COLOR_ARRAY);
+        sampleCount=1; // The legacy Windows pixel-format fallback is single-sampled.
         api = "opengl";
         return true;
     }
@@ -175,6 +181,7 @@ struct Viewport::State {
                                                    D3D11_SDK_VERSION, &sd, &swap, &device, nullptr, &ctx);
         if (FAILED(hr))
             return false;
+        sampleCount=1;
         static const char shader[] =
             "cbuffer Camera:register(b0){column_major float4x4 matrixVP;};"
             "struct Out{float4 c:COLOR0;float4 p:SV_POSITION;};"
@@ -256,28 +263,27 @@ struct Viewport::State {
         buffers.swap(built); return true;
     }
     bool resize(unsigned w, unsigned h) {
-        if (target && depth && w == width && h == height)
+        if (target && depth && backbuffer && w == width && h == height)
             return true;
         ctx->OMSetRenderTargets(0, nullptr, nullptr);
-        target.Reset();
-        depth.Reset();
+        target.Reset();backbufferTarget.Reset();backbuffer.Reset();sceneColor.Reset();depth.Reset();
         if (FAILED(swap->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0)))
             return false;
-        ComPtr<ID3D11Texture2D> color, stencil;
-        if (FAILED(swap->GetBuffer(0, IID_PPV_ARGS(color.GetAddressOf()))) ||
-            FAILED(device->CreateRenderTargetView(color.Get(), nullptr, &target)))
+        if (FAILED(swap->GetBuffer(0, IID_PPV_ARGS(backbuffer.GetAddressOf()))) ||
+            FAILED(device->CreateRenderTargetView(backbuffer.Get(), nullptr, &backbufferTarget)))
             return false;
-        D3D11_TEXTURE2D_DESC desc{};
-        desc.Width = w;
-        desc.Height = h;
-        desc.MipLevels = 1;
-        desc.ArraySize = 1;
-        desc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
-        desc.SampleDesc.Count = 1;
-        desc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
-        if (FAILED(device->CreateTexture2D(&desc, nullptr, &stencil)) ||
-            FAILED(device->CreateDepthStencilView(stencil.Get(), nullptr, &depth)))
-            return false;
+        const unsigned candidates[]={4,2,1};bool created=false;
+        for(const unsigned samples:candidates){
+            if(samples>requestedSamples)continue;
+            UINT levels=0;if(FAILED(device->CheckMultisampleQualityLevels(DXGI_FORMAT_R8G8B8A8_UNORM,samples,&levels))||!levels)continue;
+            D3D11_TEXTURE2D_DESC colorDesc{};colorDesc.Width=w;colorDesc.Height=h;colorDesc.MipLevels=1;colorDesc.ArraySize=1;colorDesc.Format=DXGI_FORMAT_R8G8B8A8_UNORM;colorDesc.SampleDesc.Count=samples;colorDesc.SampleDesc.Quality=samples>1?levels-1:0;colorDesc.Usage=D3D11_USAGE_DEFAULT;colorDesc.BindFlags=D3D11_BIND_RENDER_TARGET;
+            D3D11_TEXTURE2D_DESC depthDesc=colorDesc;depthDesc.Format=DXGI_FORMAT_D24_UNORM_S8_UINT;depthDesc.BindFlags=D3D11_BIND_DEPTH_STENCIL;
+            ComPtr<ID3D11Texture2D> color,stencil;ComPtr<ID3D11RenderTargetView> renderTarget;ComPtr<ID3D11DepthStencilView> depthTarget;
+            if(samples>1&&(FAILED(device->CreateTexture2D(&colorDesc,nullptr,&color))||FAILED(device->CreateRenderTargetView(color.Get(),nullptr,&renderTarget))))continue;
+            if(FAILED(device->CreateTexture2D(&depthDesc,nullptr,&stencil))||FAILED(device->CreateDepthStencilView(stencil.Get(),nullptr,&depthTarget)))continue;
+            sampleCount=samples;sceneColor=std::move(color);target=samples>1?std::move(renderTarget):backbufferTarget;depth=std::move(depthTarget);created=true;break;
+        }
+        if(!created)return false;
         width = w;
         height = h;
         return true;
@@ -351,7 +357,7 @@ struct Viewport::State {
     }
 };
 
-Viewport::Viewport(HWND view) : s(new State(view)) {}
+Viewport::Viewport(HWND view,uint32_t quality) : s(new State(view,quality)) {}
 Viewport::~Viewport() { s->close(); }
 bool Viewport::backend(const std::string &requested, std::wstring &error) {
     if (s->active || runtimeBusy()) {
@@ -756,6 +762,10 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         }
         const float dpi=s->dpiScale;
         s->guide(editorview::axesGuide(s->editor, w / dpi, h / dpi), editorview::identity, true);
+    }
+    if(!s->gl&&s->sampleCount>1){
+        s->ctx->OMSetRenderTargets(0,nullptr,nullptr);
+        s->ctx->ResolveSubresource(s->backbuffer.Get(),0,s->sceneColor.Get(),0,DXGI_FORMAT_R8G8B8A8_UNORM);
     }
     if(runtimeUIEnabled()){
         s->ui->draw();std::optional<bool> sampled;

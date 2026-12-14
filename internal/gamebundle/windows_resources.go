@@ -64,8 +64,8 @@ func winOverlap(a, sizeA, b, sizeB uint32) bool {
 // The returned PE checksum covers this PE only; after AppendProject, the caller
 // must call FinalizeWindowsChecksum on its still-private output file.
 func BrandWindowsPlayer(template []byte, target, title, versionString string, build int, iconICO []byte, windowSettings ...int) ([]byte, error) {
-	preset, mode := 0, 0
-	if len(windowSettings) > 2 {
+	preset, mode, quality := 0, 0, 0
+	if len(windowSettings) > 3 {
 		return nil, winError("게임 기본 창 설정 인자 수를 확인하세요.")
 	}
 	if len(windowSettings) > 0 {
@@ -74,11 +74,17 @@ func BrandWindowsPlayer(template []byte, target, title, versionString string, bu
 	if len(windowSettings) > 1 {
 		mode = windowSettings[1]
 	}
+	if len(windowSettings) > 2 {
+		quality = windowSettings[2]
+	}
 	if preset < 0 || preset > 3 {
 		return nil, winError("게임 기본 창 크기를 확인하세요.")
 	}
 	if mode < 0 || mode > 1 {
 		return nil, winError("게임 기본 창 모드를 확인하세요.")
+	}
+	if quality < 0 || quality > 1 {
+		return nil, winError("게임 기본 그래픽 품질을 확인하세요.")
 	}
 	if !utf8.ValidString(title) || utf8.RuneCountInString(title) < 1 || utf8.RuneCountInString(title) > 80 || strings.ContainsFunc(title, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
 		return nil, winError("게임 이름은 제어 문자가 없는 올바른 UTF-8 1~80자여야 합니다.")
@@ -120,6 +126,13 @@ func BrandWindowsPlayer(template []byte, target, title, versionString string, bu
 	windowModeData := make([]byte, 4)
 	winLE.PutUint32(windowModeData, uint32(mode))
 	image.resources[windowModeKey] = winResource{data: windowModeData}
+	graphicsQualityKey := winResourceKey{10, 14, 0x409}
+	if _, found := image.resources[graphicsQualityKey]; found {
+		return nil, winError("템플릿에 예약된 기본 그래픽 품질 리소스가 이미 있습니다.")
+	}
+	graphicsQualityData := make([]byte, 4)
+	winLE.PutUint32(graphicsQualityData, uint32(quality))
+	image.resources[graphicsQualityKey] = winResource{data: graphicsQualityData}
 	if iconICO != nil {
 		frames, err := parseWindowsICO(iconICO)
 		if err != nil {

@@ -1,0 +1,74 @@
+{
+  "recorded_at": "2026-12-14T09:37:21Z",
+  "branch": "build02-authored-graphics-quality-20261214",
+  "source_base_sha": "1cba9cf798c67819d37586692fecdec81587a12f",
+  "scope": "BUILD-02 producer-authored default graphics quality for native game players",
+  "platform": {
+    "os": "Linux",
+    "go": "go1.26.11 linux/amd64",
+    "python": "3.12.14",
+    "node": "v24.22.3",
+    "xcode": false,
+    "mingw": false,
+    "clangxx": false
+  },
+  "passed": [
+    {
+      "command": "python3 -B tests/native_player_window_settings.py",
+      "result": "pass",
+      "coverage": "shared C/C++ player defaults, graphics-quality normalization, 1x/4x requests, and 4x-to-2x-to-1x capability fallback"
+    },
+    {
+      "command": "python3 -B tests/native_project_release_model.py",
+      "result": "pass",
+      "coverage": "95 shared native release-draft checks"
+    },
+    {
+      "command": "python3 -B tests/native_player_window_settings_source.py",
+      "result": "pass",
+      "coverage": "macOS and Windows player, producer settings, export metadata/resource, and HTML exclusion source contracts"
+    },
+    {
+      "command": "python3 -B tests/windows_native_compile_fragments.py",
+      "result": "pass",
+      "coverage": "portable Windows window-settings dialog fragments and geometry"
+    },
+    {
+      "command": "go test ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1",
+      "result": "pass",
+      "coverage": "targeted settings validation, synthetic PE branding/resource checks, project save/reopen/reset protocol, and Mac plist export contract"
+    },
+    {
+      "command": "go test -race ./internal/gamerelease ./internal/gamebundle ./internal/studio -run '^(Test(Settings|BrandWindowsPlayer|GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseRealDesktopPipeSaveReopenUndoAndStale|GameReleaseInfoEmbedsCreatorGraphicsQuality))' -count=1",
+      "result": "pass",
+      "coverage": "same targeted Go package tests under the race detector"
+    },
+    {
+      "command": "go vet ./internal/gamerelease ./internal/gamebundle ./internal/studio",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    }
+  ],
+  "not_run": [
+    {
+      "check": "actual all-target Mac and Windows native release export",
+      "reason": "the checked-in capabilities manifest is version 2/projectVersion 12 while current source requires template contract version 6; the repository documents that the runtime templates predate the current contract. A matching editor package and rebuilt templates are unavailable."
+    },
+    {
+      "check": "macOS AppKit/Metal/OpenGL build and device acceptance",
+      "reason": "this Linux environment has no Xcode or Apple SDK"
+    },
+    {
+      "check": "Windows Win32/Direct3D/OpenGL build and device acceptance",
+      "reason": "this Linux environment has no MinGW/Windows SDK or clang++ cross-toolchain"
+    },
+    {
+      "check": "real GPU multisample allocation and rendered-image comparison",
+      "reason": "no supported Mac or Windows graphics device/display is available in this environment"
+    }
+  ],
+  "interpretation": "These are quota-free Cloud Linux results, not GitHub Actions runs or status checks. Source guards and portable fragments do not establish a native OS build or device/GPU acceptance."
+}

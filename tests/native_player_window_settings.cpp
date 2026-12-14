@@ -1,4 +1,5 @@
 #include "../native/desktop/shared/player_window_settings.hpp"
+#include "../native/desktop/shared/player_graphics_quality.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -66,5 +67,19 @@ int main() {
     require(vrPlayerWindowResolve(VRPlayerWindowLarge, windowsDefault).width == 1600 && vrPlayerWindowResolve(VRPlayerWindowLarge, windowsDefault).height == 900,
             "large preset uses its documented client size");
 
-    std::cout << "PASS: per-game player window size presets and corrupt-value fallback\n";
+    require(vrPlayerGraphicsQualityValid(VRPlayerGraphicsQualityStandard) &&
+            vrPlayerGraphicsQualityValid(VRPlayerGraphicsQualitySmooth) && !vrPlayerGraphicsQualityValid(2),
+            "only standard and smooth graphics defaults may be stored");
+    require(vrPlayerGraphicsQualityNormalized(UINT32_MAX) == VRPlayerGraphicsQualityStandard,
+            "corrupt graphics quality must normalize to standard");
+    require(vrPlayerGraphicsQualityRequestedSamples(VRPlayerGraphicsQualityStandard) == 1 &&
+            vrPlayerGraphicsQualityRequestedSamples(VRPlayerGraphicsQualitySmooth) == 4,
+            "creator graphics defaults map to 1x and a maximum 4x sample request");
+    require(vrPlayerGraphicsQualityChooseSamples(4, true, true) == 4 &&
+            vrPlayerGraphicsQualityChooseSamples(4, true, false) == 2 &&
+            vrPlayerGraphicsQualityChooseSamples(4, false, false) == 1 &&
+            vrPlayerGraphicsQualityChooseSamples(1, true, true) == 1,
+            "unsupported multisampling must fall back to the highest supported sample count");
+
+    std::cout << "PASS: per-game player window defaults, graphics quality, and corrupt-value fallback\n";
 }

@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include "../shared/viewport_camera.hpp"
 #include "../shared/runtime_catalog.hpp"
+#include "../shared/player_graphics_quality.hpp"
 
 struct Part {
     std::string id;
@@ -23,7 +24,7 @@ struct Pose {
 };
 class Viewport {
   public:
-    explicit Viewport(HWND);
+    explicit Viewport(HWND, uint32_t graphicsQuality = VRPlayerGraphicsQualityStandard);
     ~Viewport();
     bool backend(const std::string &requested, std::wstring &error);
     bool mesh(std::vector<Part>, std::wstring &error); // Initial diagnostic mesh only.

@@ -168,6 +168,16 @@ func TestGameReleaseInfoEmbedsCreatorWindowMode(t *testing.T) {
 	}
 }
 
+func TestGameReleaseInfoEmbedsCreatorGraphicsQuality(t *testing.T) {
+	for _, quality := range []int{0, 1} {
+		release := gamerelease.Settings{Version: 3, Title: "Quality Game", VersionString: "1.2.3", Build: 4, GraphicsQuality: quality}
+		info := nativeReleasePlist(t, gameReleaseInfo("source project", release, gamebundle.EngineIdentity{}))
+		if info["ViberealDefaultGraphicsQuality"] != strconv.Itoa(quality) {
+			t.Fatalf("Mac plist creator graphics quality=%v want %d", info["ViberealDefaultGraphicsQuality"], quality)
+		}
+	}
+}
+
 type nativeReleaseResourceID [3]uint32
 
 // This reader uses debug/pe and a separate resource traversal, never the
@@ -335,6 +345,9 @@ func nativeReleaseCheckMac(t *testing.T, raw, template []byte, projectName strin
 	if info["ViberealDefaultWindowPreset"] != strconv.Itoa(release.WindowPreset) {
 		t.Fatal("Mac creator window preset mismatch", info["ViberealDefaultWindowPreset"], release.WindowPreset)
 	}
+	if info["ViberealDefaultWindowMode"] != strconv.Itoa(release.WindowMode) || info["ViberealDefaultGraphicsQuality"] != strconv.Itoa(release.GraphicsQuality) {
+		t.Fatal("Mac creator window mode/graphics quality mismatch", info["ViberealDefaultWindowMode"], info["ViberealDefaultGraphicsQuality"])
+	}
 	for _, name := range []string{"Contents/MacOS/GameUI", "Contents/Resources/licenses.txt", "Contents/Resources/engine.json"} {
 		if !bytes.Equal(files[prefix+name], original[name]) {
 			t.Fatal("template helper/license/engine identity changed", name)
@@ -422,11 +435,15 @@ func nativeReleaseCheckWindows(t *testing.T, raw, template []byte, target string
 	key := nativeReleaseResourceID{16, 1, 0x409}
 	windowPresetKey := nativeReleaseResourceID{10, 12, 0x409}
 	windowModeKey := nativeReleaseResourceID{10, 13, 0x409}
+	graphicsQualityKey := nativeReleaseResourceID{10, 14, 0x409}
 	if _, exists := oldResources[windowPresetKey]; exists {
 		t.Fatal("Windows template already owns the reserved creator window preset resource")
 	}
 	if _, exists := oldResources[windowModeKey]; exists {
 		t.Fatal("Windows template already owns the reserved creator window mode resource")
+	}
+	if _, exists := oldResources[graphicsQualityKey]; exists {
+		t.Fatal("Windows template already owns the reserved creator graphics quality resource")
 	}
 	wantWindowPreset := make([]byte, 4)
 	binary.LittleEndian.PutUint32(wantWindowPreset, uint32(release.WindowPreset))
@@ -437,6 +454,11 @@ func nativeReleaseCheckWindows(t *testing.T, raw, template []byte, target string
 	binary.LittleEndian.PutUint32(wantWindowMode, uint32(release.WindowMode))
 	if !bytes.Equal(resources[windowModeKey], wantWindowMode) {
 		t.Fatal("Windows creator window mode mismatch", resources[windowModeKey], wantWindowMode)
+	}
+	wantGraphicsQuality := make([]byte, 4)
+	binary.LittleEndian.PutUint32(wantGraphicsQuality, uint32(release.GraphicsQuality))
+	if !bytes.Equal(resources[graphicsQualityKey], wantGraphicsQuality) {
+		t.Fatal("Windows creator graphics quality mismatch", resources[graphicsQualityKey], wantGraphicsQuality)
 	}
 	values, fixed := nativeReleaseVersion(t, resources[key])
 	engine, _ := nativeReleaseVersion(t, oldResources[key])
@@ -485,7 +507,7 @@ func nativeReleaseCheckWindows(t *testing.T, raw, template []byte, target string
 func TestNativeReleaseAllTargetsSettingsAndPayload(t *testing.T) {
 	for _, target := range []string{"macos-universal", "windows-amd64", "windows-arm64"} {
 		template := nativeReleaseTemplate(t, target)
-		for _, variant := range []string{"defaults", "explicit-defaults", "custom-title", "custom-icon", "inherited-title", "legacy-name-override", "window-default-only"} {
+		for _, variant := range []string{"defaults", "explicit-defaults", "custom-title", "custom-icon", "inherited-title", "legacy-name-override", "window-default-only", "graphics-quality-only"} {
 			t.Run(target+"/"+variant, func(t *testing.T) {
 				p := releaseProjectFixture(t, 12)
 				p.Name = "원본 프로젝트"
@@ -500,7 +522,11 @@ func TestNativeReleaseAllTargetsSettingsAndPayload(t *testing.T) {
 				p.ActiveLevelID = p.Levels[1].ID
 				p.Levels[1].Scene.Objects[1].AssetID = "used"
 				if variant != "defaults" {
-					p.Release = &gamerelease.Settings{Version: 1, VersionString: "1.0.0", Build: 1}
+					metadataVersion := 1
+					if variant == "graphics-quality-only" {
+						metadataVersion = 3
+					}
+					p.Release = &gamerelease.Settings{Version: metadataVersion, VersionString: "1.0.0", Build: 1}
 					if variant != "explicit-defaults" && variant != "window-default-only" {
 						p.Release.Title, p.Release.VersionString, p.Release.Build = "출시 <게임> & 🚀", "2.3.4", 7
 					}
@@ -508,6 +534,9 @@ func TestNativeReleaseAllTargetsSettingsAndPayload(t *testing.T) {
 						p.Release.WindowPreset = 3
 					} else if variant != "explicit-defaults" {
 						p.Release.WindowPreset = 2
+					}
+					if variant == "graphics-quality-only" {
+						p.Release.GraphicsQuality = 1
 					}
 					if variant == "custom-icon" {
 						p.Release.Icon = &gamerelease.Icon{PNG: base64.StdEncoding.EncodeToString(nativeReleasePNG(t))}

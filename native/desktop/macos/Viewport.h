@@ -22,6 +22,7 @@
 @property(nonatomic, copy) NSString *interactionKey;
 @property(nonatomic, readonly) NSString *backend;
 - (BOOL)useBackend:(NSString *)backend error:(NSString **)error;
+- (void)setRequestedGraphicsQuality:(NSUInteger)quality;
 @property(nonatomic, readonly) BOOL needsBackendRecovery;
 // Call only after the host reports playing=false. Keeps the IPC revision frontier.
 - (BOOL)recoverBackend:(NSString **)error;

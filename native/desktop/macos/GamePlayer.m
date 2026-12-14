@@ -8,6 +8,7 @@
 #import "SavegameSlotsEditor.h"
 #import "RuntimeAudio.h"
 #import "../shared/player_window_settings.hpp"
+#import "../shared/player_graphics_quality.hpp"
 #import <AppKit/AppKit.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <math.h>
@@ -47,6 +48,7 @@
     NSString *_windowSettingsDialogKey;
     uint32_t _windowPreset;
     uint32_t _creatorWindowPreset,_windowMode,_creatorWindowMode;
+    uint32_t _creatorGraphicsQuality;
     NSInteger _musicVolume, _effectsVolume;
     NSString *_audioVisitEpoch;
     uint64_t _lastAudioSequence;
@@ -107,6 +109,10 @@
     if([creatorMode isKindOfClass:NSNumber.class]&&CFGetTypeID((__bridge CFTypeRef)creatorMode)!=CFBooleanGetTypeID()&&
        !CFNumberIsFloatType((__bridge CFNumberRef)creatorMode)&&[creatorMode longLongValue]>=0&&[creatorMode longLongValue]<VRPlayerWindowModeCount)
         _creatorWindowMode=(uint32_t)[creatorMode longLongValue];
+    id creatorQuality=NSBundle.mainBundle.infoDictionary[@"ViberealDefaultGraphicsQuality"];
+    if([creatorQuality isKindOfClass:NSNumber.class]&&CFGetTypeID((__bridge CFTypeRef)creatorQuality)!=CFBooleanGetTypeID()&&
+       !CFNumberIsFloatType((__bridge CFNumberRef)creatorQuality)&&[creatorQuality longLongValue]>=0&&[creatorQuality longLongValue]<VRPlayerGraphicsQualityCount)
+        _creatorGraphicsQuality=(uint32_t)[creatorQuality longLongValue];
     // The separate GameUI executable must use the exported app's icon as well
     // as its Finder bundle. This is an authored resource, not an editor asset.
     NSString *iconPath=nil,*iconError=nil;BOOL iconRequested=NO;
@@ -236,6 +242,7 @@
     [_window makeFirstResponder:_viewport];
     [NSApp activateIgnoringOtherApps:YES];
     NSString *error = nil;
+    [_viewport setRequestedGraphicsQuality:_creatorGraphicsQuality];
     if (![_viewport useBackend:_backend error:&error] && ![_viewport useBackend:@"auto" error:&error]) {
         _status.stringValue = error ?: @"그래픽 장치를 시작할 수 없습니다.";
         if (_smoke) exit(2);
