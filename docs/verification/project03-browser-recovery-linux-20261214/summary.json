@@ -1,7 +1,7 @@
 {
   "feature": "PROJECT-03 Browser Studio project recovery",
-  "captured_at": "2026-12-14T05:34:11Z",
-  "state": "Cloud Linux verification is complete. The initial PR #280 observation is preserved at d6535a3f8e15e1eee90460fdfb37957cd4c55834; the latest recorded exact-head observation is 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7 at 2026-12-14T05:34:11Z, with run #350 successful. Code review R1 is clean; evidence review R1's status-freshness finding is being corrected for R2 re-review.",
+  "captured_at": "2026-12-14T05:41:28Z",
+  "state": "PR #280 merged at 2026-12-14T05:41:28Z as 8062a166892807a4b04f9e55052b9524490fd1a2 from final reviewed head 3382e8084202dc1601bdff2004df6e7332c5f2ee. Code R1/R2 and plan/evidence R2 were clean; the R1 evidence freshness finding was corrected. Cloud Linux implementation verification is complete; platform acceptance remains open as documented.",
   "repository": "zxcv859500/vibereal",
   "branch": "project03-browser-recovery-flow-20261214",
   "base_commit": "ca23461b133f4111d671ccb74dee0775d22d3e51",
@@ -114,11 +114,11 @@
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "0d8fa89ad1f98ef2173a67be036af24d6584b4a76d4bc25db9850a725054a9bb"
+      "sha256": "fa371435298d84603d64ec147ec7658ffbb117c663df4cde0170d5120050ace8"
     },
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "1040dd490e7dbfaeac2f47c04c6901437e65263e9e9becf19f9f14e7768e67bd"
+      "sha256": "f572526bc354672a7848d3682888e5664d1542126c7735b6b3f5e1591080ad48"
     },
     {
       "path": "docs/verification/doc03-contract-backed-authoring-example-linux-20261214/summary.json",
@@ -141,27 +141,30 @@
     "number": 280,
     "url": "https://github.com/zxcv859500/vibereal/pull/280",
     "title": "Add Browser Studio project recovery",
-    "state": "open",
+    "state": "merged",
     "base": "main",
     "base_sha": "ca23461b133f4111d671ccb74dee0775d22d3e51",
     "head": "project03-browser-recovery-flow-20261214",
-    "head_sha": "4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7",
-    "mergeable": true,
-    "observed_at": "2026-12-14T05:34:11Z"
+    "head_sha": "3382e8084202dc1601bdff2004df6e7332c5f2ee",
+    "merge_commit_sha": "8062a166892807a4b04f9e55052b9524490fd1a2",
+    "merged_at": "2026-12-14T05:41:28Z",
+    "observed_at": "2026-12-14T05:41:28Z"
   },
   "review": {
-    "code": "R1 at head 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7 found no actionable issues (https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688744625). Re-review after status snapshot correction is pending.",
-    "plan_evidence": "R1 at head 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7 found that the PR status summary was stale (https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688743057). The timestamped observation is being refreshed and R2 re-review is pending."
+    "code": "R1 and R2 at heads 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7 and 3382e8084202dc1601bdff2004df6e7332c5f2ee found no actionable issues (https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688744625; https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688843547).",
+    "plan_evidence": "R1 found a stale status snapshot; commit 3382e8084202dc1601bdff2004df6e7332c5f2ee timestamped the historical observations and R2 found no further issues (https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688743057; https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688866230)."
   },
   "verification": {
     "actions_manually_started_or_rerun": false,
     "local_results_are_github_status_checks": false,
     "provider_credentials_or_network_used": false,
     "pull_request_workflow_run": {
-      "run_number": 350,
+      "run_number": 351,
+      "run_id": 49220909064,
       "status": "completed",
       "conclusion": "success",
-      "observed_at": "2026-12-14T05:34:11Z"
+      "observed_at": "2026-12-14T05:41:09Z",
+      "scope": "Documentation-only change guard passed. Linux full regression and Mac/Windows native jobs were skipped."
     }
   },
   "platform_limits": [
@@ -214,6 +217,33 @@
       "conversation_comments": 2,
       "mergeable": true,
       "note": "Exact-head query after posting separate code/evidence R1 comments and before correcting the stale snapshot. R1 code had no findings; evidence R1 identified this stale status record. No Actions were manually started; local results are not GitHub status checks."
+    },
+    {
+      "observed_at": "2026-12-14T05:41:09Z",
+      "state": "open",
+      "head": "3382e8084202dc1601bdff2004df6e7332c5f2ee",
+      "pull_request_workflow_runs": [
+        {
+          "run_number": 351,
+          "name": "Cloud native QA",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 5,
+      "mergeable": true,
+      "note": "Final-readiness snapshot before merge. Code R1/R2 and plan/evidence R2 were clean; separate R1 freshness finding was fixed. Run #351 passed the documentation-only guard; Linux full regression and native Mac/Windows jobs were skipped. No Actions manually started; local results are not GitHub status checks."
+    },
+    {
+      "observed_at": "2026-12-14T05:41:28Z",
+      "state": "merged",
+      "head": "3382e8084202dc1601bdff2004df6e7332c5f2ee",
+      "merge_commit": "8062a166892807a4b04f9e55052b9524490fd1a2",
+      "merged_at": "2026-12-14T05:41:28Z",
+      "note": "GitHub PR metadata confirmed squash merge at the final reviewed head."
     }
   ],
   "review_rounds": [
@@ -230,10 +260,37 @@
       "findings": [
         "The latest-state fields and PROJECT-03 progress rows still presented the initial d6535a3 observation as current; refresh them with a timestamped exact-head observation and preserve the original observation as history."
       ],
-      "fix_commit": null,
-      "revalidation": "Refreshing the exact-head metadata/run/status/review/comment snapshot and progress rows; R2 evidence re-review pending."
+      "fix_commit": "3382e8084202dc1601bdff2004df6e7332c5f2ee",
+      "revalidation": "Added timestamped historical observations for the initial and follow-up heads, corrected the PROJECT-03 progress rows, and verified all source/log/build hashes. Evidence R2 found no further findings."
+    },
+    {
+      "round": "R2 code",
+      "reviewed_head": "3382e8084202dc1601bdff2004df6e7332c5f2ee",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688843547",
+      "findings": []
+    },
+    {
+      "round": "R2 plan/evidence",
+      "reviewed_head": "3382e8084202dc1601bdff2004df6e7332c5f2ee",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688866230",
+      "findings": []
     }
   ],
-  "latest_state_captured_at": "2026-12-14T05:34:11Z",
-  "status_snapshot_note": "The latest recorded exact-head observation is open/mergeable at 4828c8c7e4f4d04e1dfa710375f9a4055e2b50e7: run #350 completed successfully; combined statuses, formal reviews and inline threads were 0; two top-level review comments were present. This snapshot is timestamped and historical once the documentation correction creates a new head. No Actions were manually started; local Linux results are not GitHub status checks."
+  "latest_state_captured_at": "2026-12-14T05:41:28Z",
+  "status_snapshot_note": "PR #280 was verified merged at 2026-12-14T05:41:28Z as 8062a166892807a4b04f9e55052b9524490fd1a2 from final reviewed head 3382e8084202dc1601bdff2004df6e7332c5f2ee. The pre-merge exact-head query at 05:41:09Z showed run #351 success, no combined statuses, no formal reviews or inline threads, and five top-level comments. The merge commit had no push workflow runs or combined status contexts. Feature branches were deleted locally and remotely. No Actions were manually started; local Linux results are not GitHub status checks.",
+  "merge_closeout": {
+    "merge_method": "squash",
+    "final_reviewed_head": "3382e8084202dc1601bdff2004df6e7332c5f2ee",
+    "merge_commit": "8062a166892807a4b04f9e55052b9524490fd1a2",
+    "merged_at": "2026-12-14T05:41:28Z",
+    "final_readiness_comment": "https://github.com/zxcv859500/vibereal/pull/280#issuecomment-7688877364",
+    "merge_commit_workflow_runs": [],
+    "merge_commit_combined_status_contexts": [],
+    "branch_cleanup": {
+      "local_branch_deleted": true,
+      "remote_branch_deleted": true,
+      "local_main_sha": "8062a166892807a4b04f9e55052b9524490fd1a2",
+      "local_tree_clean": true
+    }
+  }
 }
