@@ -119,8 +119,8 @@
     ".github/scripts/native_qa.py": "eb1b94a1aa856d967ba30ba0bcc5d2bfc180610a347e5c19228bf124b5806400",
     "docs/GAME-RELEASE-CONTRACT.ko.md": "402cd27c57c08309f59a5f4c8cd43622db1c50df95f825232bf802c81b790a72",
     "docs/PLAYER-WINDOW-SETTINGS.ko.md": "4cff44368fb187e4efa17d7bbcc5efad312643f518dd4126a869139db54f794a",
-    "docs/REMAINING-WORK.ko.md": "cafaf2f82102f2a37a10cf5b4f2e0735fb172cfb04dca91e993917bec1d27b14",
-    "docs/ROADMAP.ko.md": "75e74f22932bdb5b6690fa2a3fa7e84a846fa95871dd98faf1fd61f803da7396",
+    "docs/REMAINING-WORK.ko.md": "8c4e8f7063ec7a1a9ce65691177e9ddeca7b6eab6c394c248b159da21441e1e2",
+    "docs/ROADMAP.ko.md": "4ba4eacd7d84f0352cfac723cba9b3aed7ee57ad1aa539febb151c9299834de2",
     "internal/gamebundle/windows_resources.go": "b838b584b4fa7f0607d6c7a9b1fe7fecda6f1ef86c9b166b34c026164ac4e824",
     "internal/gamebundle/windows_resources_test.go": "c4e8433138a6d9f03e4c8a6db6c914fad67540aeec8510a1d3522dbce70d3b80",
     "internal/gamerelease/settings.go": "48095434cd1b5b99a8df123481a8a106e0dd077390c2b1abb208aecfdbf96bd3",
@@ -195,12 +195,65 @@
         "scope": "Only the R1 status-row and evidence-summary changes were new; no product code paths changed."
       },
       "plan_evidence_review": {
-        "result": "actionable_p2_freshness_update_pending_rereview",
+        "result": "actionable_p2_freshness_update_resolved_in_r3",
         "comment_id": 7691605654,
         "finding": "Summary still showed the R1 head and no R2 results.",
         "disposition": "Updated this summary with the R2-head PR snapshot, empty workflow/status/review/thread results and R1/R2 comment IDs.",
-        "rereview": "pending"
+        "rereview": "no_actionable_findings",
+        "rereview_comment_id": 7691663154
+      }
+    },
+    {
+      "round": 3,
+      "reviewed_head": "b7499bbc1dfac89e41e4920042e275db04be92d0",
+      "code_review": {
+        "result": "no_actionable_findings",
+        "comment_id": 7691637527,
+        "scope": "Only the verification summary changed since R2; no product code changed."
+      },
+      "plan_evidence_review": {
+        "result": "no_actionable_findings",
+        "comment_id": 7691663154,
+        "resolved": "R2 freshness finding resolved by recording the exact R2 snapshot and comment IDs."
       }
     }
-  ]
+  ],
+  "merge_closeout": {
+    "recorded_at": "2026-12-14T08:01:51Z",
+    "pull_request": {
+      "number": 283,
+      "url": "https://github.com/zxcv859500/vibereal/pull/283",
+      "base_sha": "0e3b2fb3dbbb62a39f5f4f001c21cc94ec262e2f",
+      "final_reviewed_head": "b7499bbc1dfac89e41e4920042e275db04be92d0",
+      "state": "merged",
+      "mergeable_before_merge": true,
+      "merged_at": "2026-12-14T07:59:32Z",
+      "merge_method": "squash",
+      "merge_commit_sha": "a17ef5a35b58155deb4f483f7178129433f5d427",
+      "pre_merge_pull_request_runs": [],
+      "pre_merge_combined_status_contexts": [],
+      "pre_merge_formal_reviews": [],
+      "pre_merge_inline_threads": [],
+      "conversation_comment_ids": [
+        7691509323,
+        7691534985,
+        7691575788,
+        7691605654,
+        7691637527,
+        7691663154
+      ]
+    },
+    "merge_commit_push_runs": [],
+    "merge_commit_combined_status_contexts": [],
+    "github_actions_manually_started_or_rerun": false,
+    "local_results_are_github_checks": false,
+    "branch_cleanup": {
+      "local_feature_branch_deleted": true,
+      "remote_feature_branch_deleted": true
+    },
+    "platform_limitations_unchanged": [
+      "Contract-6 Mac/Windows templates were not available for full native export.",
+      "AppKit/Win32 builds, actual native GUI/player acceptance, GPU/device behavior remain open on their target platforms."
+    ]
+  }
 }
