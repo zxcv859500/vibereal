@@ -2,4 +2,4 @@
 > vibereal-studio-dev-tests@0.0.0 test:browser:pbr-material
 > node tests/browser-pbr-material.cjs
 
-Browser PBR authoring passed: mesh inspector, format 25 autosave, reload, and standalone HTML export.
+Browser PBR authoring passed: project-mode format 25 save/reload/HTML export and standalone scene save/reload guard.

@@ -1,8 +1,8 @@
 {
   "feature": "RENDER-02 browser editor scalar roughness and metalness for imported static meshes",
   "source_branch": "render02-browser-pbr-properties-20261214",
-  "source_commit": "993348e979888a9c9c11f87f4df73fd75436a283",
-  "verified_at": "2026-12-14T21:44:02Z",
+  "source_commit": "69feb7dfd0ec1053530de32095c293a7680b1c44",
+  "verified_at": "2026-12-14T22:03:47Z",
   "environment": {
     "os": "Cloud Linux",
     "browser": "Chromium with SwiftShader WebGL"
@@ -31,7 +31,7 @@
     {
       "command": "TMPDIR=/dev/shm VIBEREAL_INSTANCE=<isolated Linux instance.json> CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material",
       "result": "passed",
-      "coverage": "Select an imported mesh; edit both values; autosave to format 25; reload; export standalone HTML and confirm runtime payload retains both values.",
+      "coverage": "In project mode, edit both imported-mesh values; autosave to format 25; reload; export standalone HTML and confirm runtime payload. In standalone Scene mode, confirm PBR controls are hidden with an explanation and ordinary scene edits save and reload.",
       "log": "browser-pbr-material.log"
     },
     {
@@ -42,14 +42,15 @@
   "github_actions": "No workflow was started, rerun, or cancelled. Local Linux results are not GitHub status checks.",
   "limitations": [
     "Chromium used SwiftShader; physical GPU acceptance remains open.",
+    "Standalone Scene mode does not author PBR material fields; the inspector explains that an editable project is required.",
     "macOS/Windows native viewport, native player, packaging, and OS acceptance were not run. Native renderers do not apply these PBR properties yet.",
-    "This slice supports scalar roughness and metalness for imported static mesh assets in Browser Studio and standalone HTML. Normal/metal/rough texture maps, transparency, and native PBR rendering remain open."
+    "This slice supports scalar roughness and metalness for imported static mesh assets in Browser Studio project mode and standalone HTML. Normal/metal/rough texture maps, transparency, and native PBR rendering remain open."
   ],
   "evidence_sha256": {
-    "browser-pbr-material.log": "251dbd414637317ef48b98f028cd228886e545f8db44f586f27283f4fa8b9f97",
-    "go-targeted.log": "fa2ef83b7e8008553074468312f750d31947907a6ac3d692dc420419fa008e49",
+    "browser-pbr-material.log": "9aa55ded9482d9e017c7b72ee89ad9fa4c97586baafc8dc68bff57ef35631557",
+    "go-targeted.log": "1801efc141cbdc4918d8bacfb9b915bd11c04c0761692f5d48a724c3b3a61bfa",
     "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "node-targeted.log": "4c1379c4daae3af6b0f24de972b02ab599e5522b6b8d0f4c1bf46d5c2c251bd3"
+    "node-targeted.log": "c19b584d55c2211a7ed2d746a70b9b54a79da6e45d2225ac1d54eae9fb22fafe"
   }
 }
