@@ -63,7 +63,17 @@ func winOverlap(a, sizeA, b, sizeB uint32) bool {
 // and checksum validation. This is deliberately not an arbitrary PE editor.
 // The returned PE checksum covers this PE only; after AppendProject, the caller
 // must call FinalizeWindowsChecksum on its still-private output file.
-func BrandWindowsPlayer(template []byte, target, title, versionString string, build int, iconICO []byte) ([]byte, error) {
+func BrandWindowsPlayer(template []byte, target, title, versionString string, build int, iconICO []byte, windowPreset ...int) ([]byte, error) {
+	preset := 0
+	if len(windowPreset) > 1 {
+		return nil, winError("게임 기본 창 크기 인자 수를 확인하세요.")
+	}
+	if len(windowPreset) == 1 {
+		preset = windowPreset[0]
+	}
+	if preset < 0 || preset > 3 {
+		return nil, winError("게임 기본 창 크기를 확인하세요.")
+	}
 	if !utf8.ValidString(title) || utf8.RuneCountInString(title) < 1 || utf8.RuneCountInString(title) > 80 || strings.ContainsFunc(title, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
 		return nil, winError("게임 이름은 제어 문자가 없는 올바른 UTF-8 1~80자여야 합니다.")
 	}
@@ -90,6 +100,13 @@ func BrandWindowsPlayer(template []byte, target, title, versionString string, bu
 		return nil, err
 	}
 	image.resources[versionKey] = version
+	windowPresetKey := winResourceKey{10, 12, 0x409}
+	if _, found := image.resources[windowPresetKey]; found {
+		return nil, winError("템플릿에 예약된 기본 창 크기 리소스가 이미 있습니다.")
+	}
+	windowPresetData := make([]byte, 4)
+	winLE.PutUint32(windowPresetData, uint32(preset))
+	image.resources[windowPresetKey] = winResource{data: windowPresetData}
 	if iconICO != nil {
 		frames, err := parseWindowsICO(iconICO)
 		if err != nil {

@@ -44,6 +44,9 @@ func TestSettingsStrictDecodeAndPreserveReceiver(t *testing.T) {
 		strings.Replace(valid, `"build":7`, `"build":7.0`, 1),
 		strings.Replace(valid, `"build":7`, `"build":true`, 1),
 		strings.Replace(valid, `"build":7`, `"build":7,"icon":null`, 1),
+		strings.Replace(valid, `"build":7`, `"build":7,"windowPreset":4`, 1),
+		strings.Replace(valid, `"build":7`, `"build":7,"windowPreset":true`, 1),
+		strings.Replace(valid, `"build":7`, `"build":7,"windowPreset":1.0`, 1),
 		strings.Replace(valid, `"출시 🚀"`, `"\uD800"`, 1),
 		strings.Replace(valid, `"출시 🚀"`, `"\uDC00"`, 1),
 		strings.Replace(valid, `"출시 🚀"`, "\"\xff\"", 1),
@@ -65,11 +68,18 @@ func TestSettingsStrictDecodeAndPreserveReceiver(t *testing.T) {
 			t.Fatal(title, err)
 		}
 	}
+	var preset Settings
+	if err := json.Unmarshal([]byte(`{"version":1,"title":"","versionString":"1.0.0","build":1,"windowPreset":3}`), &preset); err != nil || preset.WindowPreset != 3 {
+		t.Fatal("creator window default did not round trip", preset, err)
+	}
 }
 
 func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
 	if !IsDefault(nil) || !IsDefault(&Settings{Version: 1, VersionString: DefaultVersion, Build: 1}) {
 		t.Fatal("default profile must not require a new document wrapper")
+	}
+	if IsDefault(&Settings{Version: 1, VersionString: DefaultVersion, Build: 1, WindowPreset: 1}) {
+		t.Fatal("a configured native window size must be retained")
 	}
 	for _, version := range []string{"0.0.0", "1.2.3", "65535.65535.65535"} {
 		if _, err := VersionParts(version); err != nil {
@@ -84,6 +94,11 @@ func TestSettingsLimitsDefaultsAndSnapshot(t *testing.T) {
 	for _, build := range []int{0, 10000, -1} {
 		if err := Validate(&Settings{Version: 1, VersionString: DefaultVersion, Build: build}); err == nil {
 			t.Fatal("invalid build accepted", build)
+		}
+	}
+	for _, preset := range []int{-1, 4} {
+		if err := Validate(&Settings{Version: 1, VersionString: DefaultVersion, Build: 1, WindowPreset: preset}); err == nil {
+			t.Fatal("invalid native window preset accepted", preset)
 		}
 	}
 	profile := &Settings{Version: 1, Title: strings.Repeat("🚀", 80), VersionString: "0.1.2", Build: 9999, Icon: &Icon{PNG: testIcon(t, 256, 256)}}

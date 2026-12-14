@@ -1,6 +1,7 @@
 #import "ProjectReleaseDraft.h"
 #import <CoreFoundation/CoreFoundation.h>
 #include "../shared/project_release_model.hpp"
+#include "../shared/player_window_settings.hpp"
 namespace {
 std::string bytes(NSString *s){NSData *d=[s dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];if(!d)throw std::runtime_error("완성되지 않은 Unicode 문자가 있습니다.");return std::string((const char *)d.bytes,d.length);}
 NSString *string(const std::string &s){return [[NSString alloc] initWithBytes:s.data() length:s.size() encoding:NSUTF8StringEncoding] ?: @"응답을 읽을 수 없습니다.";}
@@ -13,6 +14,7 @@ BOOL integral(id v){return [v isKindOfClass:NSNumber.class]&&CFGetTypeID((__brid
 - (NSString *)title{return string(_draft.title);}
 - (NSString *)versionString{return string(_draft.versionString);}
 - (NSString *)buildText{return string(_draft.buildText);}
+- (NSUInteger)windowPreset{return _draft.windowPreset;}
 - (NSString *)iconAction{return string(_draft.iconAction);}
 - (NSString *)iconPath{return string(_draft.iconPath);}
 - (NSString *)message{return string(_draft.message);}
@@ -29,6 +31,7 @@ BOOL integral(id v){return [v isKindOfClass:NSNumber.class]&&CFGetTypeID((__brid
     try{auto a=bytes(title),b=bytes(version),c=bytes(build);_draft.title=std::move(a);_draft.versionString=std::move(b);_draft.buildText=std::move(c);return YES;}
     catch(const std::exception &e){_draft.fail(e.what());return NO;}
 }
+- (BOOL)updateWindowPreset:(NSUInteger)preset {if(_draft.pending()||preset>=VRPlayerWindowPresetCount)return NO;_draft.windowPreset=(uint32_t)preset;return YES;}
 - (void)restoreDefaults{_draft.defaults();}
 - (void)removeIcon{_draft.removeIcon();}
 - (BOOL)chooseIcon:(NSString *)path error:(NSString **)error{try{_draft.chooseIcon(bytes(path));return YES;}catch(const std::exception &e){if(error)*error=string(e.what());return NO;}}
@@ -40,8 +43,9 @@ BOOL integral(id v){return [v isKindOfClass:NSNumber.class]&&CFGetTypeID((__brid
         // NSJSONSerialization can serialize floating1.0 as1. Check host integer
         // types before that bridge so it cannot repair malformed state metadata.
         if([packet[@"type"] isEqual:@"state"]){
-            id release=packet[@"gameRelease"];id icon=[release isKindOfClass:NSDictionary.class]?release[@"icon"]:nil;id support=[release isKindOfClass:NSDictionary.class]?release[@"support"]:nil;
+            id release=packet[@"gameRelease"];id icon=[release isKindOfClass:NSDictionary.class]?release[@"icon"]:nil;id support=[release isKindOfClass:NSDictionary.class]?release[@"support"]:nil;id preset=[release isKindOfClass:NSDictionary.class]?release[@"windowPreset"]:nil;
             if(![release isKindOfClass:NSDictionary.class]||!integral(release[@"build"])||![icon isKindOfClass:NSDictionary.class]||!integral(icon[@"width"])||!integral(icon[@"height"])||!integral(icon[@"bytes"])||![support isKindOfClass:NSDictionary.class]||!integral(support[@"fileFormat"]))return _draft.receive({{"type","state"}});
+            if(preset&&!integral(preset))return _draft.receive({{"type","state"}});
         }
         return _draft.receive(json(packet));
     }catch(const std::exception &e){_draft.supported=false;_draft.stale=true;_draft.fail(e.what());return NO;}

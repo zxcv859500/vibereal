@@ -33,6 +33,7 @@ bool customMode = false,lastUIBlocked=false,lastUISuspended=false;
 HWND audioSettingsWindow{}, musicSlider{}, effectsSlider{}, musicValue{}, effectsValue{};
 HWND windowSettingsWindow{}, windowSizeCombo{};
 uint32_t windowPreset = VRPlayerWindowPlatformDefault;
+uint32_t creatorWindowPreset = VRPlayerWindowPlatformDefault;
 VRPlayerWindowSize platformDefaultWindowSize{1100,740};
 runtimegpu::RecoveryGate graphicsRecovery;
 size_t vertices = 0, frames = 0;
@@ -171,16 +172,17 @@ void applyWindowPreset(uint32_t preset) {
 void loadWindowPreferences() {
     const auto identity=currentAudioPreferenceIdentity();
     if(identity==windowPreferenceIdentity)return;
-    windowPreferenceIdentity=identity;windowPreset=VRPlayerWindowPlatformDefault;
+    windowPreferenceIdentity=identity;uint32_t savedPreset=VRPlayerWindowPlatformDefault;bool hasSavedPreset=false;
     HKEY key{};const auto path=windowRegistrySubkey(identity);
     if(RegOpenKeyExW(HKEY_CURRENT_USER,path.c_str(),0,KEY_QUERY_VALUE,&key)==ERROR_SUCCESS){
         std::wstring savedIdentity;
         DWORD type=0,preset=VRPlayerWindowPlatformDefault,bytes=sizeof(preset);
         if(registryString(key,L"identity",savedIdentity)&&savedIdentity==wide(identity)&&
            RegQueryValueExW(key,L"preset",nullptr,&type,reinterpret_cast<BYTE *>(&preset),&bytes)==ERROR_SUCCESS&&
-           type==REG_DWORD&&bytes==sizeof(preset)&&vrPlayerWindowValidPreset(preset))windowPreset=preset;
+           type==REG_DWORD&&bytes==sizeof(preset)&&vrPlayerWindowValidPreset(preset)){savedPreset=preset;hasSavedPreset=true;}
         RegCloseKey(key);
     }
+    windowPreset=vrPlayerWindowInitialPreset(creatorWindowPreset,hasSavedPreset,savedPreset);
     applyWindowPreset(windowPreset);
     if(windowSizeCombo)SendMessageW(windowSizeCombo,CB_SETCURSEL,windowPreset,0);
 }
@@ -749,6 +751,12 @@ void initFont() {
 int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool test,
                   const std::wstring &iconSource) {
     instance = app; backend = requested; smoke = test;
+    creatorWindowPreset=VRPlayerWindowPlatformDefault;
+    HRSRC windowPresetResource=FindResourceW(app,MAKEINTRESOURCEW(12),RT_RCDATA);
+    if(windowPresetResource&&SizeofResource(app,windowPresetResource)==sizeof(DWORD)){
+        HGLOBAL loaded=LoadResource(app,windowPresetResource);const BYTE *raw=loaded?static_cast<const BYTE *>(LockResource(loaded)):nullptr;
+        if(raw){const uint32_t preset=uint32_t(raw[0])|(uint32_t(raw[1])<<8)|(uint32_t(raw[2])<<16)|(uint32_t(raw[3])<<24);if(vrPlayerWindowValidPreset(preset))creatorWindowPreset=preset;}
+    }
     HDC screen = GetDC(nullptr); dpi = GetDeviceCaps(screen,LOGPIXELSX); ReleaseDC(nullptr,screen);
     PlayerIcons gameIcons;
     if (!gameIcons.load(iconSource, px(32), px(16))) {

@@ -57,6 +57,9 @@ PYTHON_SUITES = (
     "native_audio_streaming",
     "native_audio_mixer",
     "native_mesh_thumbnail",
+    "native_player_window_settings",
+    "native_player_window_settings_source",
+    "native_project_release_model",
     "prefab_workshop_example",
 )
 # These CPU paths use the native test executable for engine child/jobs; they

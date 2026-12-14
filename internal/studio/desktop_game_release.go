@@ -40,7 +40,8 @@ func (p GameProject) gameReleaseState() fields {
 	return fields{
 		"configured": p.Release != nil && !gamerelease.IsDefault(p.Release),
 		"title":      title, "effectiveTitle": effective.Title,
-		"versionString": effective.VersionString, "build": effective.Build, "icon": icon,
+		"versionString": effective.VersionString, "build": effective.Build,
+		"windowPreset": effective.WindowPreset, "icon": icon,
 		"support": fields{
 			"fileFormat": gameReleaseFileVersion, "settingsVersion": 1,
 			"maxTitleRunes": gamerelease.MaxTitleRunes, "maxVersionComponent": 65535,
@@ -75,10 +76,11 @@ func validateGameReleaseCommandPacket(raw []byte, kind string) error {
 		Title               string          `json:"title"`
 		VersionString       string          `json:"versionString"`
 		Build               int             `json:"build"`
+		WindowPreset        int             `json:"windowPreset"`
 		IconAction          string          `json:"iconAction"`
 		IconPath            string          `json:"iconPath"`
 	}
-	if err := decodeRequired(raw, &request, "type", "ipc", "baseProjectRevision", "releaseRequestId", "title", "versionString", "build", "iconAction"); err != nil {
+	if err := decodeRequired(raw, &request, "type", "ipc", "baseProjectRevision", "releaseRequestId", "title", "versionString", "build", "windowPreset", "iconAction"); err != nil {
 		return err
 	}
 	props, err := objectFields(raw)
@@ -96,7 +98,7 @@ func validateGameReleaseCommandPacket(raw []byte, kind string) error {
 	if request.IconAction != "keep" && request.IconAction != "remove" && request.IconAction != "import" {
 		return errors.New("아이콘 작업은 keep, remove 또는 import여야 합니다.")
 	}
-	return gamerelease.Validate(&gamerelease.Settings{Version: 1, Title: request.Title, VersionString: request.VersionString, Build: request.Build})
+	return gamerelease.Validate(&gamerelease.Settings{Version: 1, Title: request.Title, VersionString: request.VersionString, Build: request.Build, WindowPreset: request.WindowPreset})
 }
 
 func (d *desktop) setGameRelease(op desktopInput) error {
@@ -119,7 +121,14 @@ func (d *desktop) setGameRelease(op desktopInput) error {
 		if op.ReleaseBuild == nil {
 			return errors.New("출시 빌드 번호가 필요합니다.")
 		}
-		settings := &gamerelease.Settings{Version: 1, Title: op.ReleaseTitle, VersionString: op.ReleaseVersionString, Build: *op.ReleaseBuild}
+		windowPreset := 0
+		if next.Release != nil {
+			windowPreset = next.Release.WindowPreset
+		}
+		if op.ReleaseWindowPreset != nil {
+			windowPreset = *op.ReleaseWindowPreset
+		}
+		settings := &gamerelease.Settings{Version: 1, Title: op.ReleaseTitle, VersionString: op.ReleaseVersionString, Build: *op.ReleaseBuild, WindowPreset: windowPreset}
 		if err := gamerelease.Validate(settings); err != nil {
 			return err
 		}

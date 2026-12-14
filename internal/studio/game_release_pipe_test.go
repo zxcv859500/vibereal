@@ -14,12 +14,12 @@ import (
 )
 
 func TestGameReleaseCommandStrictnessAndErrorCorrelation(t *testing.T) {
-	packet := fields{"type": "projectReleaseSet", "ipc": fields{"session": "session", "seq": 1}, "baseProjectRevision": "base", "releaseRequestId": "release_request", "title": "", "versionString": "1.0.0", "build": 1, "iconAction": "keep"}
+	packet := fields{"type": "projectReleaseSet", "ipc": fields{"session": "session", "seq": 1}, "baseProjectRevision": "base", "releaseRequestId": "release_request", "title": "", "versionString": "1.0.0", "build": 1, "windowPreset": 0, "iconAction": "keep"}
 	valid := gameUITestJSON(t, packet)
 	if err := validateGameReleaseCommandPacket(valid, "projectReleaseSet"); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"unknown", "missing title", "null title", "missing build", "null build", "fractional build", "duplicate title", "case alias", "keep path", "null path", "import missing path", "unpaired surrogate", "reset extra", "reset null revision"} {
+	for _, name := range []string{"unknown", "missing title", "null title", "missing build", "null build", "fractional build", "missing window preset", "null window preset", "fractional window preset", "invalid window preset", "duplicate title", "case alias", "keep path", "null path", "import missing path", "unpaired surrogate", "reset extra", "reset null revision"} {
 		t.Run(name, func(t *testing.T) {
 			var changed fields
 			if err := json.Unmarshal(valid, &changed); err != nil {
@@ -39,6 +39,14 @@ func TestGameReleaseCommandStrictnessAndErrorCorrelation(t *testing.T) {
 				changed["build"] = nil
 			case "fractional build":
 				changed["build"] = 1.5
+			case "missing window preset":
+				delete(changed, "windowPreset")
+			case "null window preset":
+				changed["windowPreset"] = nil
+			case "fractional window preset":
+				changed["windowPreset"] = 1.5
+			case "invalid window preset":
+				changed["windowPreset"] = 4
 			case "case alias":
 				changed["Title"] = "alias"
 			case "keep path":

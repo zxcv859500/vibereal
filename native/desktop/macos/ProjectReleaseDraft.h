@@ -2,10 +2,12 @@
 // Foundation adapter over the same portable draft used by Windows.
 @interface VRProjectReleaseDraft : NSObject
 @property(nonatomic,readonly) NSString *title, *versionString, *buildText, *iconAction, *iconPath, *message;
+@property(nonatomic,readonly) NSUInteger windowPreset;
 @property(nonatomic,readonly) NSDictionary *saved;
 @property(nonatomic,readonly) BOOL pending, dirty, canSave, disconnected, stale, supported, playing;
 - (instancetype)initWithState:(NSDictionary *)state;
 - (BOOL)updateTitle:(NSString *)title version:(NSString *)version build:(NSString *)build;
+- (BOOL)updateWindowPreset:(NSUInteger)preset;
 - (void)restoreDefaults;
 - (void)removeIcon;
 - (BOOL)chooseIcon:(NSString *)path error:(NSString **)error;

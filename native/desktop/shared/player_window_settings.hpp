@@ -28,6 +28,12 @@ static inline uint32_t vrPlayerWindowNormalizedPreset(uint32_t value) {
     return vrPlayerWindowValidPreset(value) ? value : (uint32_t)VRPlayerWindowPlatformDefault;
 }
 
+static inline uint32_t vrPlayerWindowInitialPreset(uint32_t creatorPreset, int hasValidUserPreset, uint32_t userPreset) {
+    return hasValidUserPreset && vrPlayerWindowValidPreset(userPreset)
+        ? userPreset
+        : vrPlayerWindowNormalizedPreset(creatorPreset);
+}
+
 static inline VRPlayerWindowSize vrPlayerWindowResolve(uint32_t preset, VRPlayerWindowSize platformDefault) {
     switch (vrPlayerWindowNormalizedPreset(preset)) {
         case VRPlayerWindowCompact: return VR_PLAYER_WINDOW_SIZE(960, 600);

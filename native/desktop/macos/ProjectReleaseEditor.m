@@ -4,24 +4,29 @@
 @implementation VRProjectReleaseEditor {
     VRProjectReleaseDraft *_draft;
     NSTextField *_titleField,*_versionField,*_buildField,*_iconLabel,*_feedback;
+    NSPopUpButton *_windowPresetPopup;
     NSButton *_save,*_reload;
     NSMutableArray<NSControl *> *_editControls;
     BOOL _finished,_touched;
 }
 - (instancetype)initWithState:(NSDictionary *)state {
-    NSWindow *window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,550,410) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
+    NSWindow *window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,550,470) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
     if((self=[super initWithWindow:window])){
         _draft=[[VRProjectReleaseDraft alloc] initWithState:state];_editControls=[NSMutableArray array];window.title=@"게임 배포 설정";window.delegate=self;window.releasedWhenClosed=NO;
         NSView *content=window.contentView;
-        NSTextField *note=[NSTextField wrappingLabelWithString:@"이름: 80자, 앞뒤 공백·줄바꿈 금지. 비우면 프로젝트 이름(같은 규칙). 기존 이름이 맞지 않으면 새 이름을 입력하세요. 버전: 숫자 세 개(각 0~65535), 빌드: 1~9999. 저장 후 내보내기에 반영됩니다."];
-        note.frame=NSMakeRect(20,337,510,55);[content addSubview:note];
+        NSTextField *note=[NSTextField wrappingLabelWithString:@"이름: 80자, 앞뒤 공백·줄바꿈 금지. 비우면 프로젝트 이름(같은 규칙). 버전은 숫자 세 개(각 0~65535), 빌드는 1~9999입니다. 기본 창 크기는 플레이어에 저장된 사용자 설정이 없을 때 사용합니다."];
+        note.frame=NSMakeRect(20,397,510,55);[content addSubview:note];
         NSArray *names=@[@"출시 이름",@"버전",@"빌드 번호"];
         NSMutableArray *fields=[NSMutableArray array];
         for(NSUInteger i=0;i<3;i++){
-            NSTextField *label=[NSTextField labelWithString:names[i]];label.frame=NSMakeRect(20,301-i*38,95,24);[content addSubview:label];
-            NSTextField *field=[NSTextField textFieldWithString:@""];field.frame=NSMakeRect(120,300-i*38,410,26);field.delegate=self;[field setAccessibilityLabel:names[i]];[content addSubview:field];[fields addObject:field];[_editControls addObject:field];
+            NSTextField *label=[NSTextField labelWithString:names[i]];label.frame=NSMakeRect(20,361-i*38,95,24);[content addSubview:label];
+            NSTextField *field=[NSTextField textFieldWithString:@""];field.frame=NSMakeRect(120,360-i*38,410,26);field.delegate=self;[field setAccessibilityLabel:names[i]];[content addSubview:field];[fields addObject:field];[_editControls addObject:field];
         }
         _titleField=fields[0];_versionField=fields[1];_buildField=fields[2];_titleField.placeholderString=@"프로젝트 이름 사용";
+        NSTextField *windowLabel=[NSTextField labelWithString:@"기본 창 크기"];windowLabel.frame=NSMakeRect(20,236,95,24);[content addSubview:windowLabel];
+        _windowPresetPopup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(120,231,410,30) pullsDown:NO];
+        for(NSString *name in @[@"플랫폼 기본 크기",@"컴팩트 · 960 × 600",@"HD · 1280 × 720",@"대형 · 1600 × 900"])[_windowPresetPopup addItemWithTitle:name];
+        [_windowPresetPopup setAccessibilityLabel:@"게임 플레이어 기본 창 크기"];_windowPresetPopup.target=self;_windowPresetPopup.action=@selector(windowPresetChanged:);[content addSubview:_windowPresetPopup];[_editControls addObject:_windowPresetPopup];
         _iconLabel=[NSTextField wrappingLabelWithString:@""];_iconLabel.frame=NSMakeRect(20,169,510,43);[content addSubview:_iconLabel];
         [self button:@"PNG 선택…" action:@selector(chooseIcon:) frame:NSMakeRect(20,132,130,30) editable:YES];
         [self button:@"기본 아이콘" action:@selector(removeIcon:) frame:NSMakeRect(155,132,130,30) editable:YES];
@@ -39,8 +44,8 @@
 - (NSButton *)button:(NSString *)name action:(SEL)action frame:(NSRect)frame editable:(BOOL)editable {
     NSButton *b=[NSButton buttonWithTitle:name target:self action:action];b.frame=frame;[self.window.contentView addSubview:b];if(editable)[_editControls addObject:b];return b;
 }
-- (BOOL)readFields{return [_draft updateTitle:_titleField.stringValue version:_versionField.stringValue build:_buildField.stringValue];}
-- (void)refreshFields{_titleField.stringValue=_draft.title;_versionField.stringValue=_draft.versionString;_buildField.stringValue=_draft.buildText;_touched=NO;[self updateControls];}
+- (BOOL)readFields{return [_draft updateTitle:_titleField.stringValue version:_versionField.stringValue build:_buildField.stringValue]&&[_draft updateWindowPreset:(NSUInteger)MAX(0,_windowPresetPopup.indexOfSelectedItem)];}
+- (void)refreshFields{_titleField.stringValue=_draft.title;_versionField.stringValue=_draft.versionString;_buildField.stringValue=_draft.buildText;[_windowPresetPopup selectItemAtIndex:(NSInteger)_draft.windowPreset];_touched=NO;[self updateControls];}
 - (void)updateControls{
     for(NSControl *c in _editControls)c.enabled=!_draft.pending;
     _save.enabled=_draft.canSave;_reload.enabled=!_draft.pending&&!_draft.disconnected&&_draft.supported;
@@ -50,6 +55,7 @@
     _feedback.stringValue=_draft.message ?: @"";
 }
 - (void)controlTextDidChange:(NSNotification *)note{_touched=YES;[self readFields];[self updateControls];}
+- (void)windowPresetChanged:(id)sender{if(_draft.pending)return;[_draft updateWindowPreset:(NSUInteger)MAX(0,_windowPresetPopup.indexOfSelectedItem)];_touched=YES;[self updateControls];}
 - (void)chooseIcon:(id)sender{
     if(_draft.pending||self.window.attachedSheet)return;[self readFields];NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedFileTypes=@[@"png"];panel.allowsMultipleSelection=NO;panel.canChooseDirectories=NO;
     panel.message=@"256~1024px 정사각 PNG, 최대 4 MiB. 선택만으로 프로젝트에 저장되지 않습니다.";
