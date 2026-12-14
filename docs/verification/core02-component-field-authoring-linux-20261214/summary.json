@@ -1,7 +1,7 @@
 {
   "feature": "CORE-02 custom component field authoring",
-  "captured_at": "2026-12-14T02:46:21Z",
-  "state": "PR #277 open; independent code and evidence reviews pending",
+  "captured_at": "2026-12-14T03:03:56Z",
+  "state": "R1 findings fixed and quota-free reverified; independent re-review pending",
   "repository": "zxcv859500/vibereal",
   "branch": "core02-component-field-authoring-20261214",
   "base_commit": "2f7938b5860b5f729512334f31861a34051fb3c0",
@@ -24,21 +24,21 @@
     {
       "command": "node --test tests/native-component-types-editor.test.cjs",
       "result": "passed",
-      "checks": 3,
+      "checks": 4,
       "log": "native-source-test.log",
-      "log_sha256": "5d8604377d09d878c08a49a50652542f78b640e02d3790e7c70e178b0ac7d76f"
+      "log_sha256": "af89f67d66097ec26445d868ea9a70277340f698c34ae0a70097606650615e0a"
     },
     {
       "command": "go test ./internal/studio -run 'TestComponentType' -count=1",
       "result": "passed",
       "log": "go-component-types.log",
-      "log_sha256": "ca271b73d2e4732ab0db97531bd93784bb909a8d615836c7104e8921199c9403"
+      "log_sha256": "0416f09e18bbc5cc5059154d49eaf57377e5e0af395089bb381d67468e6146f1"
     },
     {
       "command": "go test -race ./internal/studio -run 'TestComponentType' -count=1",
       "result": "passed",
       "log": "go-component-types-race.log",
-      "log_sha256": "6b554d258fe57b00f6ffe85f82c5de3c300d5fdb08e4e4e85d2a35cea6e08468"
+      "log_sha256": "e4540d538fdc828032c394e3b2112bc42f1d85da848ddd60528930e4078ff81e"
     },
     {
       "command": "go vet ./internal/studio",
@@ -54,19 +54,71 @@
     }
   ],
   "source_sha256": {
-    "native/desktop/macos/ComponentTypesEditor.m": "dddc58cddc5f6d38eecf5f26dd64f9fd7e6696b050a9e7f3304ddeeb7870ad16",
-    "native/desktop/windows/behavior_editor.cpp": "530f4cc87374c81ad2d1544e221cd2363f8dd45bf780c34f13dca1c9ba0c0bfc",
-    "tests/native-component-types-editor.test.cjs": "251a71d32f988af15fe746d34a8ef9352fbf78e6f5400c49c52395c29f813bf6",
-    "web/manual.html": "c4d09472025159ae9f1d872444cca879bdf12fac1686cbd354dfe51f58abbc56",
-    "docs/COMPONENT-TYPES-DESIGN.ko.md": "964f1dbe9b62c22f9ec158a24a5706f3d1a1e343c1e94cf13a16f81b6f041553"
+    "native/desktop/macos/ComponentTypesEditor.m": "f83c8671c01f5e04b98adf9c9648f47878960df7071cd02b4c8878c8b0d78f52",
+    "native/desktop/windows/behavior_editor.cpp": "2b568af196bc262c23eac23a808dab0b1b41fde8cb6322dac6ca742c13784f93",
+    "native/desktop/windows/behavior_forms.hpp": "6d7ef93e8d85cd2c916ac24de5ede620c6848178774cd4ae5a3bc3bc794700f4",
+    "native/desktop/windows/main.cpp": "34562f19baf1c054d500f1b73a460795f90561df121d71bfca0f48254b58cf86",
+    "tests/native-component-types-editor.test.cjs": "52709672a7fc3bd4c98b92a28242e4ea87b04461790f9bd77b298f56694c8cd8",
+    "web/manual.html": "d270a3fa148446c69c2b753f3e2eb51ffa250cb5bb09e7e2f3031984b5939990",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "964f1dbe9b62c22f9ec158a24a5706f3d1a1e343c1e94cf13a16f81b6f041553",
+    "docs/ROADMAP.ko.md": "6992493ac03c48fa79a42692caa2dbe898057d776a5310b3b6cbcafbdf2ac198",
+    "docs/REMAINING-WORK.ko.md": "1d3792b7ea4b83e8f9c0ce86d41a8b10a35683d5debee38f80eb2d0aca3021ff",
+    "internal/studio/logic_types.go": "c3bd062c9a16898f88b5ba25b5f4a66897c1f6117075900955a364a3353dba37"
   },
   "platform_limits": [
     "This Cloud Linux environment has no xcrun/macOS SDK, so AppKit compile and GUI acceptance were not run.",
     "LLVM-MinGW is unavailable, so Win32 x64/ARM64 compile and GUI acceptance were not run.",
     "GPU/device and live AI provider acceptance remain separate platform or credential-dependent work."
   ],
-  "github_actions": "No Actions workflow was manually started or rerun. This summary contains local Linux evidence only, not a GitHub status check.",
-  "review": "Independent code and evidence review pending after PR creation.",
+  "github_actions": "No Actions run was manually started, rerun, or canceled. Run #348 completed successfully on the docs-only synchronization at head bbba307; its guard passed 7/7 and all product QA jobs were skipped. Combined status had zero contexts. Local Linux checks below are evidence, not GitHub status checks.",
+  "review": "R1 findings fixed and quota-free Linux checks passed at 18bc522; code and evidence R2 re-review pending.",
   "pull_request": "https://github.com/zxcv859500/vibereal/pull/277",
-  "head_commit": "fa9645cee73bfbdce2923048c49190d5d4fb72bd"
+  "head_commit": "fa9645cee73bfbdce2923048c49190d5d4fb72bd",
+  "initial_implementation_commit": "fa9645cee73bfbdce2923048c49190d5d4fb72bd",
+  "review_history": [
+    {
+      "round": 1,
+      "reviewed_head": "bbba307f4537daf7d39d54d2b55cf85c251985b1",
+      "code_comment_id": 7686016817,
+      "evidence_comment_id": 7686018143,
+      "findings": [
+        "Mac mutable-ID selection could target another definition for delete/field mutation.",
+        "Manual listed the macOS menu for Windows.",
+        "Windows field initial JSON form limit was 4 KiB instead of supporting the 256 KiB shared JSON value limit.",
+        "Evidence metadata conflated the pre-PR verification timestamp with a later PR head."
+      ],
+      "remediation": "Stable Mac selection index; Windows initial JSON input raised to 256 KiB and serialized value checked against the same bound; platform-specific manual path; evidence snapshot and PR/workflow history separated.",
+      "remediation_commit": "18bc522bfd29b2b437fb9a06d90448cf17bb65ca",
+      "remediation_verification": {
+        "captured_at": "2026-12-14T03:03:56Z",
+        "node_source_tests": "4/4 passed",
+        "go_component_type_tests": "passed normal and race",
+        "go_vet": "passed",
+        "git_diff_check": "passed"
+      }
+    }
+  ],
+  "pull_request_observations": [
+    {
+      "observed_at": "2026-12-14T02:59:57Z",
+      "number": 277,
+      "state": "open",
+      "head": "bbba307f4537daf7d39d54d2b55cf85c251985b1",
+      "workflow_run": {
+        "id": 49200930516,
+        "number": 348,
+        "status": "completed",
+        "conclusion": "success",
+        "purpose": "verified documentation-only synchronize guard",
+        "guard_job_id": 151359874161,
+        "guard_job_conclusion": "success",
+        "guard_tests": "7/7 passed",
+        "guard_reason": "verified documentation-only synchronize",
+        "product_jobs": "skipped",
+        "combined_status_contexts": 0
+      },
+      "review_threads": 0
+    }
+  ],
+  "review_fix_commit": "18bc522bfd29b2b437fb9a06d90448cf17bb65ca"
 }
