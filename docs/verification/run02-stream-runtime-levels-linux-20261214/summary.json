@@ -5,7 +5,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "run02-stream-runtime-levels-20261214",
   "baseCommit": "d51bb987f04b7ba0a5f06bbaf8bed65a152a5c06",
-  "stage": "PR #276 is open. Independent code review R1 at 9c9f9412506cd26de262cd0e7ec9f6ea83d72399 found no actionable issues; evidence R1 P3 clarifications were fixed and await re-review.",
+  "stage": "PR #276 is open; independent code review is clean. Evidence R1 fixes were verified in R2, which found one remaining P3 corrected in this update; evidence re-review remains.",
   "scope": {
     "userFlow": "The shared Browser Studio and native desktop HTML export path compiles each authored level into its runtime behavior/prototype catalog and stages the final runtimeLevels JSON on disk, then streams it into the generated HTML.",
     "behavior": "Preserves sorted level IDs, omitted levels with no behavior, runtime-reached prefab asset inclusion, and the JSON representation of the prior in-memory catalog. It retains at most one compiled level catalog and its encoded JSON at a time instead of holding all levels together.",
@@ -115,7 +115,17 @@
     "logs/targeted-race.log": "8bb9ff2b27f746a83aa7235254d2b17d59ab49b6b367ff39f366184b06903d70"
   },
   "externalAcceptance": {
-    "githubActions": "No workflow was manually triggered. Pull request workflow status will be queried after opening the PR; local results are not GitHub checks.",
+    "githubActions": {
+      "recordedAt": "2026-12-14T02:01:46Z",
+      "headSha": "0c5b62804155006f77e24df212cf3ffa0d101f32",
+      "runNumber": 345,
+      "runId": 49195609404,
+      "status": "pending",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "manualWorkflowStarted": false,
+      "caveat": "Local results are not GitHub checks. This is an exact-head snapshot; query the latest PR head before merge."
+    },
     "notVerified": [
       "macOS",
       "Windows",
@@ -125,7 +135,7 @@
       "provider credentials or service acceptance"
     ]
   },
-  "updatedAt": "2026-12-14T02:01:15Z",
+  "updatedAt": "2026-12-14T02:03:33Z",
   "reviewCorrections": [
     {
       "recordedAt": "2026-12-14T02:01:15Z",
@@ -134,9 +144,17 @@
         "Clarified that the implementation is shared with native desktop export while RSS samples cover only the Browser Studio HTTP /api/export route.",
         "Replaced the gofmt placeholder with the exact command and all changed Go source paths."
       ],
-      "reReviewPending": true,
       "codeReviewComment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685089103",
-      "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685087720"
+      "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685087720",
+      "reReviewStatus": "Verified by independent evidence R2 at head 0c5b62804155006f77e24df212cf3ffa0d101f32."
+    },
+    {
+      "recordedAt": "2026-12-14T02:03:33Z",
+      "round": "independent plan/evidence R2 on PR #276 at head 0c5b62804155006f77e24df212cf3ffa0d101f32",
+      "finding": "The workflow status sentence still said it would be queried after PR creation despite the PR being open.",
+      "fix": "Recorded exact-head run #345 / 49195609404 as pending with null conclusion and zero combined status contexts; no manual run was started, and local output is not a GitHub check.",
+      "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/276#issuecomment-7685153068",
+      "reReviewPending": true
     }
   ]
 }
