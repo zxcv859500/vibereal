@@ -1,6 +1,7 @@
 package studioapp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -22,6 +23,8 @@ type htmlRuntimeLevel struct {
 	Prototypes []runtimePrototype `json:"prototypes"`
 	AssetIDs   []string           `json:"assetIds"`
 }
+
+type htmlJSONFieldWriter func(context.Context, io.Writer) error
 
 // Browser Studio HTML export reservations use a 16x estimate calibrated from
 // the measured maximum-structure fixture. The 512 MiB aggregate is per Studio
@@ -412,70 +415,53 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	var payload map[string]json.RawMessage
-	if err := json.Unmarshal(core, &payload); err != nil {
-		return err
-	}
-	core = nil
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	fields := make(map[string]htmlJSONFieldWriter, 5)
 	if authoringVersion >= gameComponentTypesVersion && authoringVersion <= gameProjectFormatVersion {
 		// The core payload runs as format 13, but its scenes may contain the
 		// built-in gameplay components and WAV actions introduced in later
 		// authoring formats. Carry only their validation capability across the
 		// downgrade; the simulation worker continues to receive format 13.
-		payload["authoringProjectVersion"] = json.RawMessage(`17`)
+		fields["authoringProjectVersion"] = htmlJSONLiteralWriter("17")
 	}
 	if p.Identity != nil {
-		identity, err := json.Marshal(p.Identity)
-		if err != nil {
-			return err
-		}
-		payload["identity"] = identity
+		identity := any(p.Identity)
+		fields["identity"] = htmlJSONValueWriter(&identity)
 	}
 	if actorReferencesEnabled {
-		payload["actorReferencesEnabled"] = json.RawMessage(`true`)
+		fields["actorReferencesEnabled"] = htmlJSONLiteralWriter("true")
 	}
-	if len(runtimeLevels) > 0 {
-		payload["runtimeLevels"], err = json.Marshal(runtimeLevels)
-		if err != nil {
-			return err
-		}
+	runtimeLevelsForJSON := runtimeLevels
+	if len(runtimeLevelsForJSON) > 0 {
+		fields["runtimeLevels"] = htmlJSONRuntimeLevelsWriter(&runtimeLevelsForJSON)
 	}
 	if authoredCameraMode != "" {
-		cameraMode, err := json.Marshal(authoredCameraMode)
-		if err != nil {
-			return err
-		}
-		payload["defaultPlayerCameraMode"] = cameraMode
+		cameraMode := any(authoredCameraMode)
+		fields["defaultPlayerCameraMode"] = htmlJSONValueWriter(&cameraMode)
 	}
 	templateText, err := a.readPlayerHTMLTemplate(ctx)
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	uiData, err := json.Marshal(gameUI)
-	if err != nil {
-		return err
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
 	name, icon := p.Name, release.Icon
-	payload = nil
+	gameUIForJSON := gameUI
 	gameUI = nil
 	runtimeLevels = nil
 	prefabViews = nil
 	authoredProject = GameProject{}
 	*p = GameProject{}
-	return a.playerHTMLWithGameUIJSONToContext(ctx, name, templateText, &data, &uiData, icon, dst)
+	dataWriter := func(ctx context.Context, dst io.Writer) error {
+		defer func() {
+			core = nil
+			fields = nil
+			runtimeLevels = nil
+		}()
+		return writeHTMLProjectJSONToContext(ctx, dst, core, fields)
+	}
+	uiWriter := htmlJSONValueWriter(&gameUIForJSON)
+	return a.playerHTMLWithGameUIWritersToContext(ctx, name, templateText, dataWriter, uiWriter, icon, dst)
 }
 
 func (a *studio) playerHTML(name string, payload any) (string, error) {
@@ -508,23 +494,12 @@ func (a *studio) playerHTMLWithGameUIToContext(ctx context.Context, name string,
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(*payload)
-	if err != nil {
-		return err
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	uiData, err := json.Marshal(*gameUI)
-	if err != nil {
-		return err
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
+	payloadValue, gameUIValue := *payload, *gameUI
 	*payload = nil
 	*gameUI = nil
-	return a.playerHTMLWithGameUIJSONToContext(ctx, name, templateText, &data, &uiData, icon, dst)
+	dataWriter := htmlJSONValueWriter(&payloadValue)
+	uiWriter := htmlJSONValueWriter(&gameUIValue)
+	return a.playerHTMLWithGameUIWritersToContext(ctx, name, templateText, dataWriter, uiWriter, icon, dst)
 }
 
 func (a *studio) readPlayerHTMLTemplate(ctx context.Context) (string, error) {
@@ -543,7 +518,7 @@ func (a *studio) readPlayerHTMLTemplate(ctx context.Context) (string, error) {
 	return templateText, nil
 }
 
-func (a *studio) playerHTMLWithGameUIJSONToContext(ctx context.Context, name, templateText string, data, uiData *[]byte, icon *gamerelease.Icon, dst io.Writer) error {
+func (a *studio) playerHTMLWithGameUIWritersToContext(ctx context.Context, name, templateText string, dataWriter, uiWriter htmlJSONFieldWriter, icon *gamerelease.Icon, dst io.Writer) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -555,12 +530,10 @@ func (a *studio) playerHTMLWithGameUIJSONToContext(ctx context.Context, name, te
 	}
 	tokens := []htmlTokenReplacement{
 		{token: "@@NAME@@", value: html.EscapeString(name)},
-		{token: "@@DATA@@", content: *data},
-		{token: "@@GAME_UI@@", content: *uiData},
+		{token: "@@DATA@@", write: dataWriter},
+		{token: "@@GAME_UI@@", write: uiWriter},
 		{token: "@@GAME_ICON@@", value: favicon},
 	}
-	*data = nil
-	*uiData = nil
 	for _, pair := range [][2]string{
 		{"@@GAME_UI_LAYOUT@@", "game-ui/layout.js"}, {"@@GAME_UI_RUNTIME@@", "game-ui/runtime.js"},
 		{"@@GAME_UI_LAYOUT_PLAYER@@", "game-ui/layout.js"},
@@ -603,6 +576,7 @@ type htmlTokenReplacement struct {
 	value   string
 	path    string
 	content []byte
+	write   htmlJSONFieldWriter
 }
 
 type htmlExportContextWriter struct {
@@ -685,14 +659,31 @@ func replaceHTMLTokenSourcesToContext(ctx context.Context, template string, repl
 	defer func() {
 		for index := range replacements {
 			replacements[index].content = nil
+			replacements[index].write = nil
 		}
 	}()
 	remainingContentTokens := make([]int, len(replacements))
+	remainingWriteTokens := make([]int, len(replacements))
+	cachedWriteContents := make([][]byte, len(replacements))
 	for index, replacement := range replacements {
 		if replacement.content != nil {
 			remainingContentTokens[index] = strings.Count(template, replacement.token)
+			if remainingContentTokens[index] == 0 {
+				replacements[index].content = nil
+			}
+		}
+		if replacement.write != nil {
+			remainingWriteTokens[index] = strings.Count(template, replacement.token)
+			if remainingWriteTokens[index] == 0 {
+				replacements[index].write = nil
+			}
 		}
 	}
+	defer func() {
+		for index := range cachedWriteContents {
+			cachedWriteContents[index] = nil
+		}
+	}()
 	position := 0
 	for position < len(template) {
 		if err := ctx.Err(); err != nil {
@@ -721,6 +712,28 @@ func replaceHTMLTokenSourcesToContext(ctx context.Context, template string, repl
 			if err := writeHTMLRuntimeResource(ctx, writer, files, replacement.path); err != nil {
 				return err
 			}
+		} else if replacement.write != nil {
+			if remainingWriteTokens[replacementIndex] > 1 || cachedWriteContents[replacementIndex] != nil {
+				if cachedWriteContents[replacementIndex] == nil {
+					var cache bytes.Buffer
+					cacheWriter := htmlExportContextWriter{ctx: ctx, dst: &cache}
+					if err := replacement.write(ctx, cacheWriter); err != nil {
+						return err
+					}
+					cachedWriteContents[replacementIndex] = cache.Bytes()
+				}
+				if _, err := writer.Write(cachedWriteContents[replacementIndex]); err != nil {
+					return err
+				}
+			} else if err := replacement.write(ctx, writer); err != nil {
+				return err
+			}
+			remainingWriteTokens[replacementIndex]--
+			if remainingWriteTokens[replacementIndex] == 0 {
+				replacements[replacementIndex].write = nil
+				cachedWriteContents[replacementIndex] = nil
+			}
+			replacement.write = nil
 		} else if replacement.content != nil {
 			if _, err := writer.Write(replacement.content); err != nil {
 				return err
