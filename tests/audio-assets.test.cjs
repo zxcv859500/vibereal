@@ -28,7 +28,7 @@ test('project WAV parser reports PCM metadata and keeps canonical asset shape',(
   const encoded=VibeAudioAssets.encodeFile('  효과음  ',bytes);
   assert.equal(encoded.name,'효과음');
   assert.deepEqual(encoded.info,VibeAudioAssets.inspectWAV(bytes));
-  const authoring={projectVersion:24,componentTypes:[]};
+  const authoring={projectVersion:25,componentTypes:[]};
   const validated=VibeEngine.validate(scene(),[],authoring);
   assert.deepEqual(validated.assets[0],{id:'audio_chime',name:'종소리',kind:'audio',audioWav:VibeAudioAssets.toBase64(wav())});
 });
@@ -40,7 +40,7 @@ test('project WAV validation rejects truncated, non-PCM, malformed and unsupport
   const badRate=base.slice();new DataView(badRate.buffer).setUint32(24,7999,true);
   for(const bytes of [new Uint8Array([1,2,3]),badRIFF,badFormat,badRate])assert.throws(()=>VibeAudioAssets.inspectWAV(bytes));
   const invalid=scene();invalid.assets[0].audioWav='!!!!';
-  const authoring={projectVersion:24,componentTypes:[]};
+  const authoring={projectVersion:25,componentTypes:[]};
   assert.throws(()=>VibeEngine.validate(invalid,[],authoring),/base64/);
   const mixed=scene();mixed.assets[0].png='x';
   assert.throws(()=>VibeEngine.validate(mixed,[],authoring),/형식/);
@@ -59,7 +59,7 @@ test('large project WAV does not consume the scene transport budget and library 
   const large=VibeAudioAssets.toBase64(wav({frames:2_400_000,sampleRate:48000}));
   assert.ok(large.length>3*1024*1024);
   const value=scene();value.assets[0].audioWav=large;
-  assert.equal(VibeEngine.validate(value,[],{projectVersion:24,componentTypes:[]}).assets[0].audioWav.length,large.length);
+  assert.equal(VibeEngine.validate(value,[],{projectVersion:25,componentTypes:[]}).assets[0].audioWav.length,large.length);
   assert.throws(()=>VibeAudioAssets.validateLibrary(Array.from({length:33},(_,i)=>({kind:'audio',audioWav:String(i)}))),/32개/);
   assert.throws(()=>VibeAudioAssets.validateLibrary([{kind:'audio',audioWav:'x'.repeat(16*1024*1024+1)}]),/16 MiB/);
 });

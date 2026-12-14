@@ -29,6 +29,20 @@ test('project validation preserves image assets and checks texture references an
   assert.throws(()=>VibeEngine.validate(tooMany),/한도/);
 });
 
+test('project validation preserves bounded PBR values only on mesh assets',()=>{
+  const scene=VibeEngine.starter();
+  const rock=scene.objects.find(item=>item.type==='rock');
+  scene.assets=[{id:'mesh',name:'PBR mesh',kind:'mesh',model:mesh,roughness:0,metalness:1}];
+  rock.assetId='mesh';
+  assert.deepEqual(VibeEngine.validate(scene).assets,[{id:'mesh',name:'PBR mesh',model:mesh,roughness:0,metalness:1}]);
+  for(const [key,value] of [['roughness',-0.01],['roughness',1.01],['metalness',-0.01],['metalness',1.01]]){
+    const invalid=structuredClone(scene);invalid.assets[0][key]=value;
+    assert.throws(()=>VibeEngine.validate(invalid),/거칠기|금속성/);
+  }
+  const image=structuredClone(scene);image.assets.push({id:'image',name:'image',kind:'image',png,metalness:0.4});
+  assert.throws(()=>VibeEngine.validate(image),/PNG/);
+});
+
 test('project PNG bytes do not consume the existing 3 MiB scene and runtime-object JSON budget',()=>{
   const scene=VibeEngine.starter();
   const payload='iVBORw0KGgo'+'A'.repeat(4*1024*1024-11);
@@ -56,6 +70,28 @@ test('imported mesh geometry samples its assigned project PNG through UV coordin
     assert.deepEqual(Array.from(rendered.geometry.index.array),[0,1,2]);
     assert.deepEqual(Array.from(rendered.geometry.getAttribute('uv').array),mesh.texcoords);
     assert.equal(rendered.material.vertexColors,true);
+  } finally {
+    art.dispose();
+    THREE.TextureLoader=originalLoader;
+  }
+});
+
+test('imported mesh materials apply and reuse roughness and metalness',()=>{
+  const originalLoader=THREE.TextureLoader;
+  THREE.TextureLoader=class { load(url){const texture=new THREE.Texture();texture.image={src:url};return texture;} };
+  const art=VibeArt.makeArt(THREE);
+  try {
+    const material=art.importedMeshMaterial(0.2,0.8);
+    assert.equal(material.roughness,0.2);
+    assert.equal(material.metalness,0.8);
+    assert.equal(art.importedMeshMaterial(0.2,0.8),material,'identical authored values share a material');
+    const object={id:'pbr',type:'rock',x:0,y:0,z:0,scale:1,color:'#ffffff'};
+    const rendered=VibeArt.asset(art,object,VibeArt.palettes.grove,'grove',mesh,material);
+    assert.equal(rendered.material,material,'untextured meshes use the edited PBR material');
+    const textured=art.importedImageMaterial('image',png,'top-left',0.35,0.65);
+    assert.equal(textured.roughness,0.35);
+    assert.equal(textured.metalness,0.65);
+    assert.equal(textured.map.flipY,false);
   } finally {
     art.dispose();
     THREE.TextureLoader=originalLoader;

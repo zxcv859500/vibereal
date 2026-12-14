@@ -18,15 +18,17 @@ import (
 )
 
 type Asset struct {
-	ID               string `json:"id"`
-	Name             string `json:"name"`
-	Kind             string `json:"kind,omitempty"`
-	Model            Mesh   `json:"model,omitempty"`
-	PNG              string `json:"png,omitempty"`
-	AudioWAV         string `json:"audioWav,omitempty"`
-	BaseColorImageID string `json:"baseColorImageId,omitempty"`
-	UVOrigin         string `json:"uvOrigin,omitempty"`
-	BundleFolder     string `json:"bundleFolder,omitempty"`
+	ID               string   `json:"id"`
+	Name             string   `json:"name"`
+	Kind             string   `json:"kind,omitempty"`
+	Model            Mesh     `json:"model,omitempty"`
+	PNG              string   `json:"png,omitempty"`
+	AudioWAV         string   `json:"audioWav,omitempty"`
+	BaseColorImageID string   `json:"baseColorImageId,omitempty"`
+	UVOrigin         string   `json:"uvOrigin,omitempty"`
+	BundleFolder     string   `json:"bundleFolder,omitempty"`
+	Roughness        *float64 `json:"roughness,omitempty"`
+	Metalness        *float64 `json:"metalness,omitempty"`
 }
 
 const (
@@ -44,15 +46,17 @@ func (a Asset) assetKind() string {
 
 func (a Asset) MarshalJSON() ([]byte, error) {
 	type wire struct {
-		ID               string `json:"id"`
-		Name             string `json:"name"`
-		Kind             string `json:"kind,omitempty"`
-		Model            *Mesh  `json:"model,omitempty"`
-		PNG              string `json:"png,omitempty"`
-		AudioWAV         string `json:"audioWav,omitempty"`
-		BaseColorImageID string `json:"baseColorImageId,omitempty"`
-		UVOrigin         string `json:"uvOrigin,omitempty"`
-		BundleFolder     string `json:"bundleFolder,omitempty"`
+		ID               string   `json:"id"`
+		Name             string   `json:"name"`
+		Kind             string   `json:"kind,omitempty"`
+		Model            *Mesh    `json:"model,omitempty"`
+		PNG              string   `json:"png,omitempty"`
+		AudioWAV         string   `json:"audioWav,omitempty"`
+		BaseColorImageID string   `json:"baseColorImageId,omitempty"`
+		UVOrigin         string   `json:"uvOrigin,omitempty"`
+		BundleFolder     string   `json:"bundleFolder,omitempty"`
+		Roughness        *float64 `json:"roughness,omitempty"`
+		Metalness        *float64 `json:"metalness,omitempty"`
 	}
 	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind, BundleFolder: a.BundleFolder}
 	switch a.assetKind() {
@@ -60,12 +64,17 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		result.Model = &a.Model
 		result.BaseColorImageID = a.BaseColorImageID
 		result.UVOrigin = a.UVOrigin
+		result.Roughness = a.Roughness
+		result.Metalness = a.Metalness
 	case "image":
-		if a.BaseColorImageID != "" {
+		if a.BaseColorImageID != "" || a.Roughness != nil || a.Metalness != nil {
 			return nil, errors.New("PNG 이미지 에셋에는 재질 참조를 저장할 수 없습니다.")
 		}
 		result.PNG = a.PNG
 	case "audio":
+		if a.Roughness != nil || a.Metalness != nil {
+			return nil, errors.New("WAV 오디오 에셋에는 재질 속성을 저장할 수 없습니다.")
+		}
 		result.AudioWAV = a.AudioWAV
 	default:
 		return nil, errors.New("에셋 종류를 확인하세요.")
@@ -99,14 +108,20 @@ func (a Asset) validateStructure() error {
 		if a.BaseColorImageID != "" && !idPattern.MatchString(a.BaseColorImageID) {
 			return errors.New("기본색 이미지 에셋 ID를 확인하세요.")
 		}
+		if a.Roughness != nil && !within(*a.Roughness, 0, 1) {
+			return errors.New("재질 거칠기는 0~1 사이여야 합니다.")
+		}
+		if a.Metalness != nil && !within(*a.Metalness, 0, 1) {
+			return errors.New("재질 금속성은 0~1 사이여야 합니다.")
+		}
 		return a.Model.validate()
 	case "image":
-		if a.Kind != "image" || a.AudioWAV != "" || a.BaseColorImageID != "" || a.UVOrigin != "" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "image" || a.AudioWAV != "" || a.BaseColorImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("PNG 이미지 에셋의 형식을 확인하세요.")
 		}
 		return nil
 	case "audio":
-		if a.Kind != "audio" || a.AudioWAV == "" || len(a.AudioWAV) > base64.StdEncoding.EncodedLen(maxProjectAssetWAVFileBytes) || a.PNG != "" || a.BaseColorImageID != "" || a.UVOrigin != "" || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "audio" || a.AudioWAV == "" || len(a.AudioWAV) > base64.StdEncoding.EncodedLen(maxProjectAssetWAVFileBytes) || a.PNG != "" || a.BaseColorImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("WAV 오디오 에셋의 형식을 확인하세요.")
 		}
 		wav, err := base64.StdEncoding.Strict().DecodeString(a.AudioWAV)
@@ -222,6 +237,31 @@ func projectHasAssetBundleFolders(project GameProject) bool {
 	return false
 }
 
+func projectHasPBRMaterialSettings(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.Roughness != nil || asset.Metalness != nil {
+			return true
+		}
+	}
+	for _, level := range project.Levels {
+		for _, asset := range level.Scene.Assets {
+			if asset.Roughness != nil || asset.Metalness != nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func sceneHasPBRMaterialSettings(scene Scene) bool {
+	for _, asset := range scene.Assets {
+		if asset.Roughness != nil || asset.Metalness != nil {
+			return true
+		}
+	}
+	return false
+}
+
 func validateProjectAssetSources(version int, assets []Asset, sources map[string]string) error {
 	if len(sources) != 0 && version < gameProjectAssetSourceVersion {
 		return errors.New("OBJ 원본 보존에는 프로젝트 형식 18이 필요합니다.")
@@ -266,16 +306,23 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		BaseColorImageID string          `json:"baseColorImageId,omitempty"`
 		UVOrigin         string          `json:"uvOrigin,omitempty"`
 		BundleFolder     string          `json:"bundleFolder,omitempty"`
+		Roughness        *float64        `json:"roughness,omitempty"`
+		Metalness        *float64        `json:"metalness,omitempty"`
 	}
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Roughness: wire.Roughness, Metalness: wire.Metalness}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
 	_, audioPresent := fields["audioWav"]
 	_, imageIDPresent := fields["baseColorImageId"]
 	_, uvOriginPresent := fields["uvOrigin"]
+	_, roughnessPresent := fields["roughness"]
+	_, metalnessPresent := fields["metalness"]
+	if err := rejectNullFields(data, "roughness", "metalness"); err != nil {
+		return err
+	}
 	if rawFolder, present := fields["bundleFolder"]; present && bytes.Equal(bytes.TrimSpace(rawFolder), []byte("null")) {
 		return errors.New("에셋 저장 폴더는 null일 수 없습니다.")
 	}
@@ -294,11 +341,11 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 			return err
 		}
 	case "image":
-		if wire.Kind != "image" || !pngPresent || audioPresent || modelPresent || imageIDPresent || uvOriginPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
+		if wire.Kind != "image" || !pngPresent || audioPresent || modelPresent || imageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
 			return errors.New("PNG 이미지 에셋에는 png 문자열만 저장해야 합니다.")
 		}
 	case "audio":
-		if wire.Kind != "audio" || !audioPresent || pngPresent || modelPresent || imageIDPresent || uvOriginPresent || bytes.Equal(bytes.TrimSpace(fields["audioWav"]), []byte("null")) {
+		if wire.Kind != "audio" || !audioPresent || pngPresent || modelPresent || imageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || bytes.Equal(bytes.TrimSpace(fields["audioWav"]), []byte("null")) {
 			return errors.New("WAV 오디오 에셋에는 audioWav 문자열만 저장해야 합니다.")
 		}
 	default:

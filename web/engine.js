@@ -78,6 +78,17 @@
     world.add(ambient,sun,sun.target);
     let content=null, records=new Map(), runtimeAssetsByID=new Map(), extent=bounds(scene), selected=null, selectedIds=[], selectionGizmo=null, selectionHandles=null;
     let transformTool='translate',transformSpace='world',transformPivot='shared',transformSnap=false,transformDrag=null;
+    function materialForObject(object, libraryAsset) {
+      if(!renderer||!libraryAsset)return null;
+      const roughness=libraryAsset.roughness??0.96,metalness=libraryAsset.metalness??0;
+      const image=libraryAsset.baseColorImageId?runtimeAssetsByID.get(libraryAsset.baseColorImageId):null;
+      if(image?.kind==='image'){
+        const uvOrigin=libraryAsset.uvOrigin||(/\.(?:gltf|glb)$/i.test(libraryAsset.model?.name||'')?'top-left':'bottom-left');
+        return art.importedImageMaterial(image.id,image.png,uvOrigin,roughness,metalness);
+      }
+      if(roughness!==0.96||metalness!==0)return art.importedMeshMaterial(roughness,metalness);
+      return null;
+    }
     const transformOverlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
     transformOverlay.classList.add('transform-overlay');transformOverlay.setAttribute('aria-hidden','true');
     container.appendChild(transformOverlay);
@@ -281,9 +292,7 @@
       if(!prototype)throw new Error('실행 액터의 표시 원본을 찾을 수 없습니다: '+record.prototypeId);
       const o={...prototype.object,id:record.id,...(record.parentId?{parentId:record.parentId}:{})};
       if(!record.parentId)delete o.parentId;
-      const libraryAsset=runtimeAssetsByID.get(o.assetId),image=libraryAsset?.baseColorImageId?runtimeAssetsByID.get(libraryAsset.baseColorImageId):null;
-      const uvOrigin=libraryAsset?.uvOrigin||(/\.(?:gltf|glb)$/i.test(libraryAsset?.model?.name||'')?'top-left':'bottom-left');
-      const imageMaterial=image?.kind==='image'&&renderer?art.importedImageMaterial(image.id,image.png,uvOrigin):null;
+      const libraryAsset=runtimeAssetsByID.get(o.assetId),imageMaterial=materialForObject(o,libraryAsset);
       const mesh=asset(art,{...o,scale:1},palettes[scene.theme],scene.theme,libraryAsset?.model,imageMaterial);
       if(pose?.matrix)setMatrix(mesh,pose.matrix);else mesh.position.set(o.x,o.y,o.z);
       content.add(mesh);
@@ -343,9 +352,7 @@
       const assetsByID=new Map((scene.assets || []).map(a=>[a.id,a]));runtimeAssetsByID=assetsByID;
       const matrices=authoredMatrices();
       for(const o of scene.objects){
-        const libraryAsset=assetsByID.get(o.assetId),image=libraryAsset?.baseColorImageId ? assetsByID.get(libraryAsset.baseColorImageId) : null;
-        const uvOrigin=libraryAsset?.uvOrigin || (/\.(?:gltf|glb)$/i.test(libraryAsset?.model?.name || '') ? 'top-left' : 'bottom-left');
-        const imageMaterial=image?.kind==='image'&&renderer ? art.importedImageMaterial(image.id,image.png,uvOrigin) : null;
+        const libraryAsset=assetsByID.get(o.assetId),imageMaterial=materialForObject(o,libraryAsset);
         const mesh=asset(art,{...o,scale:1},p,scene.theme,libraryAsset?.model,imageMaterial);
         setMatrix(mesh,matrices.get(o.id));
         content.add(mesh);
