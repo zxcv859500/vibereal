@@ -1,7 +1,7 @@
 {
   "feature": "BUILD-02 creator-selectable player save location",
-  "captured_at": "2026-12-14T12:51:55Z",
-  "state": "PR #287 is open at reviewed head 0cdf7c1. Code R2 found no actionable issues and its PR Conversation comment is #7699386520. Evidence R2 found two stale-status issues; the PR body now records current-head run #363, and ROADMAP/REMAINING-WORK/CLOUD-HANDOFF plus this summary are being synchronized. Evidence R3 is required on the resulting head. Run #363 was pending with zero combined contexts at the exact-head read 2026-12-14T12:45:09Z; no Actions run was manually started or rerun.",
+  "captured_at": "2026-12-14T12:58:55Z",
+  "state": "PR #287 is open. Code R3 is clean at e75c982. Evidence R3 found the PR body and live remaining-work row described a previous action as current; the body now labels all run records as historical exact-head observations, and the live docs record evidence R4 as the next review. The exact-head snapshot at e75c982 observed automatic run #364 pending with 0 combined contexts. Evidence R4 and final exact-head review are pending; no Actions run was manually started or rerun.",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-authored-save-location-20261214",
   "base_commit": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
@@ -131,15 +131,15 @@
     "Concrete template blocker/action: packaging maintainers need an Apple SDK/Xcode-capable macOS build and Windows SDK toolchain to regenerate contract-7 player artifacts, refresh the embedded capabilities manifest, and run all-target export acceptance."
   ],
   "review": {
-    "code_review": "R1 findings fixed and R2 clean at 0cdf7c1 (comment #7699386520); docs-only confirmation at new head pending.",
-    "plan_evidence_review": "R1 findings corrected; R2 found stale PR/run and live-plan status, corrected in PR body and current plan/docs; evidence R3 pending.",
-    "github_actions": "Automatic PR runs observed: #363 pending at 12:45:09Z for head 0cdf7c1. No run manually started or rerun.",
+    "code_review": "R1/R2 fixes verified; R2 and R3 have no code findings. The next independent code review is a docs-only confirmation at the resulting head.",
+    "plan_evidence_review": "R1/R2 findings fixed; R3 body wording corrected and live docs/summary updated. Evidence R4 is pending at the resulting head.",
+    "github_actions": "Historical exact-head snapshots are recorded. The latest recorded run is #364 pending for head e75c982 at 12:52:05Z with 0 combined contexts; no run manually started or rerun.",
     "github_status_check_claim": false
   },
   "source_sha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "f635dec683da89865ad8496bdd57f1a7859515af937ef165b7fffc4ea84ac14d",
-    "docs/REMAINING-WORK.ko.md": "17379a777218314fa4b39e22f02258f71db5477d4efc348f2b31d89c4c3d7a4e",
-    "docs/ROADMAP.ko.md": "22536899df80b82d3b648e5713b93391def10cf2579fdb562eb3efba7dfd8e3c",
+    "docs/CLOUD-HANDOFF.ko.md": "9aed2b9a0ad80124ead99f1ea1dc14cc244e12e2c2315b1fc363a00e199f4e38",
+    "docs/REMAINING-WORK.ko.md": "14378a454e53f51c3bc77eeb10e31c6c67d303383290dead96f2232a4d5d8c70",
+    "docs/ROADMAP.ko.md": "62bde7fce5beba7ec5aa3c288f4285a98ba574c49b2ad016b6dda9694069c83e",
     "internal/gamebundle/capabilities.go": "7c925d181fe71a8954629e4fb03da4ccfa4f54e21ddaf7445dd31cbc1cf63840",
     "internal/gamebundle/capabilities_test.go": "49f3b945b5e2bb84100ed8dc30d3f6a395462b59827b8a1b576f2acc7ae31601",
     "internal/gamerelease/settings.go": "a806b9d70c1a7ddeb17d977ec60c6c2fe9de8412561edfd59e5e45e64ef33f10",
@@ -193,10 +193,10 @@
     "base": "main",
     "base_sha": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
     "reviewed_r1_head": "2485a8a076d691918ada893df8ff505cc09ca4e4",
-    "head_at_latest_snapshot": "0cdf7c16a538f1f7b3e101b2a2a96fcb0a9d5fd0",
+    "head_at_latest_snapshot": "e75c982d0d6160296e2cd1ec11b705786161895d",
     "mergeable": true,
     "updated_at_at_metadata_snapshot": "2026-12-14T12:43:47Z",
-    "latest_state_captured_at": "2026-12-14T12:45:09Z"
+    "latest_state_captured_at": "2026-12-14T12:52:05Z"
   },
   "pull_request_observations": [
     {
@@ -276,6 +276,22 @@
       "formal_reviews": 0,
       "inline_threads": 0,
       "note": "Exact-head read before code R2 comment #7699386520; evidence R2 independently confirmed the same open head, pending run and empty status/reviews/threads."
+    },
+    {
+      "observed_at": "2026-12-14T12:52:05Z",
+      "head_sha": "e75c982d0d6160296e2cd1ec11b705786161895d",
+      "event": "pull_request",
+      "workflow_run": {
+        "id": 49290498277,
+        "run_number": 364,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 4,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "note": "Exact-head snapshot from evidence R3. Code R3 comment #7699536463 and evidence R3 comment #7699653779 were posted after this read."
     }
   ],
   "review_rounds": [
@@ -334,6 +350,30 @@
           "Live roadmap and remaining-work rows plus CLOUD-HANDOFF and summary now record code R2 clean and evidence R3 as next."
         ],
         "re_review": "evidence R3 required after docs/evidence push"
+      }
+    },
+    {
+      "round": 3,
+      "code": {
+        "reviewer": "independent subagent build02_window_code_review",
+        "reviewed_head": "e75c982d0d6160296e2cd1ec11b705786161895d",
+        "result": "No actionable code findings; no product code changed after clean R2.",
+        "comment_id": 7699536463,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699536463",
+        "tests_run_by_reviewer": false
+      },
+      "plan_evidence": {
+        "reviewer": "independent subagent build02_window_evidence_review",
+        "reviewed_head": "e75c982d0d6160296e2cd1ec11b705786161895d",
+        "result": "Two P2 stale-status findings: PR body read #363 as current although #364 belonged to reviewed head; REMAINING-WORK still described the completed docs refresh and R3 as next. Other hashes, test records, and platform limitations were accurate.",
+        "comment_id": 7699653779,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699653779",
+        "fixes": [
+          "PR body now labels runs #360/#361/#363/#364 as historical exact-head snapshots and explicitly says they do not describe later heads.",
+          "ROADMAP, REMAINING-WORK, and CLOUD-HANDOFF current status now says code R3 is clean and evidence R4 is the next review after this docs-only refresh."
+        ],
+        "body_updated_at": "2026-12-14T12:58:28Z",
+        "re_review": "evidence R4 at resulting head required"
       }
     }
   ]
