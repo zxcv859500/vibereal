@@ -154,8 +154,8 @@
     "number": 283,
     "url": "https://github.com/zxcv859500/vibereal/pull/283",
     "base_sha": "0e3b2fb3dbbb62a39f5f4f001c21cc94ec262e2f",
-    "reviewed_head": "3f7c1f426d45bab858b7b59a7f0f704a4f2b5706",
-    "snapshot_at": "2026-12-14T07:53:10Z",
+    "reviewed_head": "9e8312d955b5b9181063864adbab70416f05e943",
+    "snapshot_at": "2026-12-14T07:56:29Z",
     "state": "open",
     "mergeable": true,
     "pull_request_workflow_runs": [],
@@ -164,7 +164,9 @@
     "inline_review_threads": [],
     "conversation_comment_ids": [
       7691509323,
-      7691534985
+      7691534985,
+      7691575788,
+      7691605654
     ]
   },
   "review_rounds": [
@@ -181,6 +183,22 @@
         "comment_id": 7691509323,
         "finding": "REMAINING-WORK still said PR creation/review/merge were pending after PR #283 had been opened.",
         "disposition": "Updated the row to link PR #283 and state that independent reviews are in progress; actual current-template export and native acceptance remain open.",
+        "rereview": "pending"
+      }
+    },
+    {
+      "round": 2,
+      "reviewed_head": "9e8312d955b5b9181063864adbab70416f05e943",
+      "code_review": {
+        "result": "no_actionable_findings",
+        "comment_id": 7691575788,
+        "scope": "Only the R1 status-row and evidence-summary changes were new; no product code paths changed."
+      },
+      "plan_evidence_review": {
+        "result": "actionable_p2_freshness_update_pending_rereview",
+        "comment_id": 7691605654,
+        "finding": "Summary still showed the R1 head and no R2 results.",
+        "disposition": "Updated this summary with the R2-head PR snapshot, empty workflow/status/review/thread results and R1/R2 comment IDs.",
         "rereview": "pending"
       }
     }
