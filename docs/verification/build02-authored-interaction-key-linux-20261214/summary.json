@@ -109,5 +109,28 @@
     "tests/native_project_release_mac.mm": "b3ffe64fc7146bf4dd8459aceaf279ea47ad2ce0b87f88c975499a414271339d",
     "tests/native_release_export.py": "912ce0b8cdc6c0102135e23d289fa390b276ed5a98a1f6fba543ead30d5b20f1",
     "web/manual.html": "f70c8394406a42d11b8c4d4ef3b8fbb09149acbfb830281b1d149339b9f8e91c"
+  },
+  "pr_snapshot": {
+    "observed_at_utc": "2026-12-14T10:49:57Z",
+    "number": 286,
+    "url": "https://github.com/zxcv859500/vibereal/pull/286",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "1e61e315c7f78c956435d46e2adbf288ff5c393b",
+    "head_sha": "2766f908977c849b9f6d69cc6dc0647981556d2c",
+    "workflow_runs": [
+      {
+        "id": 49268513456,
+        "run_number": 355,
+        "name": "Cloud native QA",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "actions_manually_started": false
   }
 }
