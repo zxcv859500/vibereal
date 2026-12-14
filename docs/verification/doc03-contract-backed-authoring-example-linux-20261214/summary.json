@@ -1,7 +1,7 @@
 {
   "feature": "DOC-03 contract-backed authoring example",
-  "captured_at": "2026-12-14T04:27:37Z",
-  "state": "PR #279 remains open at code-and-evidence fix commit 5779f91585fd79fe20a371b4f1eaf2d58c4619c7. R1 code had no findings; both R1 evidence findings are fixed and revalidated. R2 code/evidence re-review is pending.",
+  "captured_at": "2026-12-14T04:30:16Z",
+  "state": "PR #279 was open and mergeable at exact head 943170b813ea16d554203448a5c9c9852939ce2b at 04:30:16Z. R1 code/evidence fixes are present; R2 code review is clean. R2 evidence review asks that this fresh exact-head snapshot be recorded before it can be clean.",
   "repository": "zxcv859500/vibereal",
   "branch": "doc03-contract-backed-authoring-example-20261214",
   "base_commit": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
@@ -57,8 +57,8 @@
     "docs/COMPONENT-TYPES-DESIGN.ko.md": "178245582b370d429d47956827f1664bd31febe75ce88ff4d6ea0caa3c06ba0c",
     "docs/PROJECT-FUNCTION-CONTRACT.ko.md": "5aeb7a4d8beab90495a7d019c45c292e05648c14017e2039f8946f76648552e5",
     "web/manual.html": "40a5f228dc475881ba490cfdc9cde9070b626cc5f2c061fda49dbbb7b00a0949",
-    "docs/ROADMAP.ko.md": "e3ff4888625a30bc8a78b713a001a7de2fd5b0455a16faf2280125dafed383be",
-    "docs/REMAINING-WORK.ko.md": "50da296ab69bbc3c05bc9cced99b44e399b0e354c9734837507e8c17c6b18cad",
+    "docs/ROADMAP.ko.md": "42d2b1cac5adbff2f452339d1a2f48df652329f13917d29449f94a7f530c7161",
+    "docs/REMAINING-WORK.ko.md": "065830cdf072ada0347cb664fab417261d6385cf37100e90b741acf2aa7c36d6",
     "docs/verification/doc02-component-authoring-help-linux-20261214/summary.json": "bdc5e2aa1235b21e14cdc7009b5fd7746d1c9f24dba1dc894c7290c8c100702c",
     "docs/verification/doc02-component-authoring-help-linux-20261214/merge-closeout.json": "6e30876f455f27237a08f2850c1548ae608e17fe39bb0699c25a991a0dc1e751"
   },
@@ -77,8 +77,8 @@
     "provider_credentials_or_network_used": false
   },
   "review": {
-    "code": "R1 found no actionable code issue on head af0a178e0a9ea0a8678d4358dc92ee15c83b535c (https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687497225).",
-    "plan_evidence": "R1 fixes are in commit 5779f91585fd79fe20a371b4f1eaf2d58c4619c7: the summary/roadmap now record PR #279 and exact-head state, and the guide anchor matches the heading with a regression assertion. Browser Node 41/41, targeted Studio Go, race, vet and diff checks pass. R2 re-review pending (R1 https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687523075)."
+    "code": "R1 and R2 found no actionable code issues. R2 verified the new guide-heading/link assertion and reran Node 41/41, targeted Studio Go, and race tests (https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687647663).",
+    "plan_evidence": "R1 findings were fixed in 5779f91585fd79fe20a371b4f1eaf2d58c4619c7. R2 confirmed source/log hashes, #278 closeout, link fix, and limits, and requested refresh of summary/roadmap from 5779f9 to current exact head 943170b before clean review (https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687684448)."
   },
   "platform_limits": [
     "macOS AppKit build and GUI acceptance remain open without a macOS SDK/xcrun environment.",
@@ -101,9 +101,9 @@
     "base": "main",
     "base_sha": "98bca6b3ea841ffdce69613fdbfa9293ae13640d",
     "head": "doc03-contract-backed-authoring-example-20261214",
-    "head_sha": "5779f91585fd79fe20a371b4f1eaf2d58c4619c7",
+    "head_sha": "943170b813ea16d554203448a5c9c9852939ce2b",
     "mergeable": true,
-    "observed_at": "2026-12-14T04:27:37Z"
+    "observed_at": "2026-12-14T04:30:16Z"
   },
   "historical_hash_note": "The DOC-02 summary source_sha256 values refer to the exact reviewed PR #278 snapshot. This DOC-03 feature updates some of the same documentation files; the immutable PR #278 merge commit is recorded in its closeout file.",
   "pull_request_observations": [
@@ -130,6 +130,18 @@
       "conversation_comments": 2,
       "mergeable": true,
       "note": "After pushing R1 evidence fixes; Node/Go/race/vet checks pass. R2 code/evidence re-review pending. No Actions manually started."
+    },
+    {
+      "observed_at": "2026-12-14T04:30:16Z",
+      "state": "open",
+      "head": "943170b813ea16d554203448a5c9c9852939ce2b",
+      "pull_request_workflow_runs": [],
+      "combined_status_contexts": 0,
+      "review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 2,
+      "mergeable": true,
+      "note": "Fresh exact-head snapshot for R2 evidence review; no Actions manually started. R2 code review result had not yet been posted to the PR at this observation."
     }
   ],
   "review_rounds": [
@@ -151,7 +163,25 @@
       ],
       "fix_commit": "5779f91585fd79fe20a371b4f1eaf2d58c4619c7",
       "revalidation": "Corrected open PR metadata/status in summary and roadmap, fixed heading fragment, and added a regression assertion. Browser Node 41/41, targeted Studio Go, race, go vet and staged diff checks passed. Exact-head observation at 04:27:37Z; R2 re-review pending."
+    },
+    {
+      "round": "R2 code",
+      "reviewed_head": "943170b813ea16d554203448a5c9c9852939ce2b",
+      "code_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687647663",
+      "code_findings": [],
+      "fix_commit": null,
+      "revalidation": "New heading/link regression assertion matches target; Node 41/41, targeted Studio Go and race tests passed."
+    },
+    {
+      "round": "R2 evidence",
+      "reviewed_head": "943170b813ea16d554203448a5c9c9852939ce2b",
+      "evidence_comment": "https://github.com/zxcv859500/vibereal/pull/279#issuecomment-7687684448",
+      "evidence_findings": [
+        "summary.json and roadmap latest snapshot ended at 5779f91/04:27:37Z; PR was now open/mergeable at exact head 943170b. Refresh both records before clean review."
+      ],
+      "fix_commit": "pending",
+      "revalidation": "Refreshing summary and roadmap with 04:30:16Z exact-head metadata/runs/status/reviews/threads; R3 evidence re-review required."
     }
   ],
-  "latest_state_captured_at": "2026-12-14T04:27:37Z"
+  "latest_state_captured_at": "2026-12-14T04:30:16Z"
 }
