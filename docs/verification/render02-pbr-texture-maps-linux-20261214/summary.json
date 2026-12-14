@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "feature": "RENDER-02 Browser Studio PBR texture maps",
   "verificationDate": "2026-12-14",
-  "sourceCommit": "6d679301e4c02d1e650bbd42fdbe35d2868f7717",
+  "sourceCommit": "9fe47348bd286c3f69bc0e81b14bbfb6878245a1",
   "sourceBranch": "render02-pbr-texture-maps-20261214",
   "contract": {
     "projectFormat": 26,
@@ -23,40 +23,41 @@
     "go": "go test/vet on Linux",
     "node": "Node.js local test runner",
     "browser": "Chromium with SwiftShader WebGL",
-    "githubActionsStarted": false,
     "localResultsAreGitHubChecks": false,
     "macOSWindowsNativeAcceptance": "not run; requires each platform's SDK/toolchain and actual GUI/GPU/device acceptance",
-    "nativeGPUAcceptance": "not run"
+    "nativeGPUAcceptance": "not run",
+    "githubActionsManuallyStarted": false,
+    "githubActionsPullRequestEventEnqueuedRun": 49412513513
   },
   "commands": [
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go test -v ./internal/studio -run 'TestProjectPBRTextureMaps|TestProjectBaseColorImage|TestProjectAssetUsageIncludesLevelsPrefabsAndBaseColor|TestAssetReplaceAndDeleteRewritesBaseColorDependencies' -count=1",
       "result": "passed",
       "details": "Format-26 promotion/roundtrip, PNG dependency closure, invalid type/UV/missing-ID rejection, image deletion protection, map reference replacement, usage reporting, and existing base-color behavior passed.",
-      "log": "go-targeted.log"
+      "log": "go-targeted-r3.log"
     },
     {
       "command": "node --test tests/project_base_color_rendering.test.cjs tests/levels.test.cjs tests/gameplay-roles.test.cjs tests/runtime_mesh_catalog.test.cjs",
       "result": "passed",
       "details": "50/50 tests passed, including packed channel assignment, sRGB versus linear texture state, standalone material creation, per-level PNG closure, format 26 catalog support, and explicit savegame mesh rejection.",
-      "log": "node-targeted.log"
+      "log": "node-targeted-r3.log"
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-tmp VIBEREAL_INSTANCE=<isolated instance.json> CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material",
+      "command": "TMPDIR=/dev/shm/vibereal-render02-import-r2-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-render02-import-r3-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material",
       "result": "passed",
-      "details": "Chromium project-mode map selection, autosave, reload, format-26 preservation, HTML payload PNG closure, and standalone-scene save/reload guard.",
-      "log": "browser-pbr-material.log"
+      "details": "Chromium started from a fresh format-24 Browser Studio project with no image assets; rejected a map without UVs, APNG chunks, and a 2049-pixel dimension without changing the project; imported and assigned normal and packed metal-rough PNGs; verified autosave, reload, format-26 preservation, standalone HTML payload PNG closure, and the standalone-scene save/reload guard. PNG chunk bounds/CRC/APNG checks run before createImageBitmap.",
+      "log": "browser-pbr-material-r3.log"
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go vet ./internal/studio",
       "result": "passed",
-      "log": "go-vet.log"
+      "log": "go-vet-r3.log"
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -count=1",
       "result": "failed",
       "durationSeconds": 126.99,
-      "details": "13 top-level test groups outside the feature-targeted selection failed in this broad package run. Those groups were not rerun against the baseline, so this record does not claim they predate the feature. All changed-feature Go tests passed in the targeted run above. The complete output is preserved; the listed failures concern platform resource fixtures, AI/provider, WAV, authoring lifecycle, gameplay recipe, OBJ source editing, and checkpoint paths outside the PBR feature selection.",
+      "details": "Earlier broad package run: 13 top-level groups outside the feature-targeted selection failed. These groups were not rerun against baseline, so cause and pre-existence are not claimed. The feature Go selection passed again after the importer change.",
       "failedTopLevelTests": [
         "TestPrefabWAVActionsRetainRuntimeAsset",
         "TestAuthoringLifecycleStateCatalogAndUsage",
@@ -77,13 +78,18 @@
     {
       "command": "TMPDIR=/dev/shm/vibereal-node-tmp npm test",
       "result": "failed",
-      "details": "813 tests: 811 passed and 2 failed outside the PBR feature: viewport modifier-key selection expected a selected actor, and a multi-level WAV HTML test failed because its test VibeComponents stub lacks objectHasRole. The feature-targeted Node tests passed.",
+      "details": "Earlier broad run: 813 tests, 811 passed and 2 failed outside the targeted feature selection. The baseline was not checked, so cause and pre-existence are not claimed. The feature-related 50-test selection passed again after the importer change.",
       "log": "node-full.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-pbr-material.cjs",
+      "result": "passed",
+      "details": "Browser editor and Chromium regression syntax checks passed."
     }
   ],
   "artifact": {
     "binary": "Cloud Linux standalone server used for the browser test; stored temporarily in /dev/shm and not included in the project.",
-    "binarySHA256": "bc8cf2ef6eaf17564cd7a7b12169b561ca2e7301b2ed6c2e3f3f01ae4e0ff7de"
+    "binarySHA256": "2159fb5e7fe38338abdcf0b3ac40c0ceb50a2dd1d6777ad0f28be214731a933d"
   },
   "remainingAcceptance": [
     "macOS and Windows native builds, GPU viewport and packaged-player material rendering",
@@ -98,21 +104,51 @@
       "state": "open",
       "base": "main",
       "headBranch": "render02-pbr-texture-maps-20261214",
-      "headSha": "4330780ac6333129d53f2183848a4375e8a26cbd",
-      "createdAt": "2026-12-14T22:47:47Z"
+      "headSha": "9fe47348bd286c3f69bc0e81b14bbfb6878245a1",
+      "snapshotAt": "2026-12-14T23:33Z"
     },
-    "workflowRuns": [
+    "workflowRuns": [],
+    "combinedStatuses": [],
+    "historicalRuns": [
       {
+        "commitSha": "4330780ac6333129d53f2183848a4375e8a26cbd",
         "id": 49412513513,
         "runNumber": 380,
-        "name": "Cloud native QA",
         "event": "pull_request",
-        "status": "queued",
-        "conclusion": null
+        "status": "in_progress",
+        "conclusion": null,
+        "observedAt": "2026-12-14T22:49Z"
       }
     ],
-    "combinedStatuses": [],
-    "note": "Exact-head snapshot queried at 2026-12-14 22:50Z: PR #294 is open at 4330780ac6333129d53f2183848a4375e8a26cbd; pull_request run #380 (49412513513) is queued and combined status has 0 contexts. The PR event automatically enqueued this run; Actions were not manually started or rerun. Local tests are not GitHub checks."
+    "note": "Exact code head 9fe4734 was open/mergeable at the 2026-12-14 23:33Z snapshot with no pull_request workflow runs and no combined status contexts. Earlier exact heads 55d7fed and db1c4b1 also had no runs/status contexts when checked. The initial PR head 4330780ac6333129d53f2183848a4375e8a26cbd automatically enqueued run #380 (49412513513), observed in_progress at 22:49Z. No Actions run or re-run was manually started. Local results are not GitHub checks; later review-head state will be reported in a separate PR Conversation comment.",
+    "historicalSnapshots": [
+      {
+        "headSha": "55d7fed090ee25e7fe3117edc46fe978ec7857e3",
+        "observedAt": "2026-12-14T22:57Z",
+        "workflowRuns": [],
+        "combinedStatuses": []
+      },
+      {
+        "headSha": "db1c4b1570f2f2b42c3656dc0d3d61ba56dc54d4",
+        "observedAt": "2026-12-14T23:25Z",
+        "workflowRuns": [],
+        "combinedStatuses": []
+      },
+      {
+        "headSha": "4330780ac6333129d53f2183848a4375e8a26cbd",
+        "observedAt": "2026-12-14T22:49Z",
+        "workflowRuns": [
+          {
+            "id": 49412513513,
+            "runNumber": 380,
+            "event": "pull_request",
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "combinedStatuses": []
+      }
+    ]
   },
   "logSHA256": {
     "browser-pbr-material.log": "87d3030accc5d5061788ea8ba54701b07c219c36283128ef5adeee1e8429486b",
@@ -120,6 +156,37 @@
     "go-targeted.log": "06d3cecad16cc2fb9199137de525664c5960203bfe2cbe460f463fdac10caee3",
     "go-vet.log": "f355f8d0215291e6939da49677084693a614d7f927260d8c9ef2601ceee17d5c",
     "node-full.log": "97802a5118dbb4ff4cff23766620fa8aef26fcce2d980ff83805042f6c0f67ef",
-    "node-targeted.log": "3233aa05ed77b82177cf981075b473456c42119ea5359cac71578842329a1d97"
+    "node-targeted.log": "3233aa05ed77b82177cf981075b473456c42119ea5359cac71578842329a1d97",
+    "browser-pbr-material-r2.log": "87d3030accc5d5061788ea8ba54701b07c219c36283128ef5adeee1e8429486b",
+    "go-targeted-r2.log": "897f7821a99fc61d2f4ac06ca9d7b2b0d53d9664a8e4ae5a3dde3956498e0bb2",
+    "go-vet-r2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node-targeted-r2.log": "e83a73246730d6ced729a0d1f91f972530518b59a1a723e784dd6b94a0e9e0da",
+    "browser-pbr-material-r3.log": "87d3030accc5d5061788ea8ba54701b07c219c36283128ef5adeee1e8429486b",
+    "go-targeted-r3.log": "7d0a9efd1e4cc5efddaa84733a2355e81bf2e83b4cb82acbbf680d47c9adf4c1",
+    "node-targeted-r3.log": "56a871d05cf5107c7b3c3516bcb55acf8cdccb4b6e4a280752f4c6027a2977e2",
+    "go-vet-r3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "reviewFindings": {
+    "codeR1": {
+      "commentId": 7716715653,
+      "finding": "Browser Studio had no way to add project PNG assets for normal/packed metal-rough maps.",
+      "fixedIn": "db1c4b1570f2f2b42c3656dc0d3d61ba56dc54d4"
+    },
+    "evidenceR1": {
+      "commentId": 7716676049,
+      "findings": [
+        "distinguish current status from historical head snapshots",
+        "clarify no manual Actions versus the automatic PR-event run",
+        "avoid implying broad test failures were pre-existing or caused by this feature"
+      ],
+      "fixedIn": "db1c4b1570f2f2b42c3656dc0d3d61ba56dc54d4"
+    },
+    "codeR2": {
+      "commentId": 7717471423,
+      "finding": "Reject APNG and bound IHDR dimensions before browser decoding to avoid failed autosaves and oversized decode attempts.",
+      "fixedIn": "9fe47348bd286c3f69bc0e81b14bbfb6878245a1"
+    },
+    "codeR3": "re-review pending at the final documentation head",
+    "evidenceR2": "pending"
   }
 }
