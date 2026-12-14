@@ -1,0 +1,25 @@
+BUILD-02 producer-authored native default window size — Cloud Linux checks
+Repository: zxcv859500/vibereal
+Base: 0e3b2fb3dbbb62a39f5f4f001c21cc94ec262e2f
+Implementation commit: c6927679bcef7b4dc7db03256440de2a4e844752
+Environment: Cloud Linux x86_64, Go 1.26.11, Python 3.12, g++/C++17, cc/C99
+
+PASS: GOMAXPROCS=2 go test -count=1 -p 1 ./internal/gamerelease ./internal/gamebundle
+PASS: GOMAXPROCS=2 go test -count=1 -p 1 -run '^Test(GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseLegacyFormatsAndEnvelopeRoundTrip|GameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|GameReleaseDefaultEnvelopeAndFileByteLimit|GameReleaseCopiesAndAIChangesPreserveMetadata|GameReleaseInfoEmbedsCreatorWindowPreset|GameReleaseHTMLUsesCorePayloadAndAuthoredBranding|GameReleaseHTMLDefaultsAndInheritedTitle|GameReleaseHTMLRetainsUnsupportedFormat12Guard)$' ./internal/studio
+PASS: GOMAXPROCS=2 go vet -p 1 ./internal/gamerelease ./internal/gamebundle ./internal/studio
+PASS: python3 -B tests/native_project_release_model.py — compiled with C++17, -Wall -Wextra -Werror -pedantic-errors; 90 shared draft checks
+PASS: python3 -B tests/native_player_window_settings.py — shared C99/C++17 preference tests
+PASS: python3 -B tests/native_player_window_settings_source.py — macOS/Windows player and producer-settings source guards
+PASS: python3 -B tests/windows_native_compile_fragments.py — portable Windows C++ source fragments
+PASS: python3 -B -m unittest discover -s .github/scripts -p 'test_native_qa.py' -v — 20 tests
+PASS: native QA driver manifest check — all 30 Python suite entries have source files
+PASS: PYTHONDONTWRITEBYTECODE=1 python3 -B -m py_compile tests/native_release_export.py tests/native_project_release_model.py tests/native_player_window_settings_source.py
+PASS: git diff --check origin/main...HEAD
+
+LIMITATION: An unfiltered `go test -count=1 -p 1 ./internal/gamerelease ./internal/gamebundle ./internal/studio` run was interrupted while the broad studio suite was still running; gamerelease and gamebundle had passed. The focused studio regression command above passed.
+
+LIMITATION: `GOMAXPROCS=2 go test -count=1 -p 1 -run '^Test(GameReleaseDesktop|GameReleaseCommandStrictnessAndErrorCorrelation|GameReleaseLegacyFormatsAndEnvelopeRoundTrip|GameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|GameReleaseDefaultEnvelopeAndFileByteLimit|GameReleaseCopiesAndAIChangesPreserveMetadata|NativeReleaseAllTargetsSettingsAndPayload|GameReleaseHTMLUsesCorePayloadAndAuthoredBranding|GameReleaseHTMLDefaultsAndInheritedTitle|GameReleaseHTMLRetainsUnsupportedFormat12Guard)$' ./internal/studio` could not complete `TestNativeReleaseAllTargetsSettingsAndPayload` on this checkout because current private Mac/Windows release fixtures are absent under internal/studio/testdata/native-release. The test reported missing macOS template / Windows engine version resource for all variants. The checked-in internal/gamebundle/assets manifest is legacy contract v2, not the current contract 6; it was not relabeled or used as a current artifact. Synthetic Windows PE tests and a template-free Mac plist test were run instead.
+
+LIMITATION: No xcrun/Apple SDK, LLVM-MinGW, Windows cross compiler, native GUI, or GPU is available here. macOS/Windows app builds, actual native UI behavior, and full current-template exports remain unverified.
+
+No GitHub Actions run was started, rerun, or claimed. The source commit includes [skip ci]; local results are not GitHub status checks.

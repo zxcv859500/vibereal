@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-12-14T07:44:45Z",
+  "feature": "BUILD-02 producer-authored native game default window size",
+  "repository": "zxcv859500/vibereal",
+  "branch": "build02-release-window-default-20261214",
+  "base_sha": "0e3b2fb3dbbb62a39f5f4f001c21cc94ec262e2f",
+  "implementation_sha": "c6927679bcef7b4dc7db03256440de2a4e844752",
+  "environment": {
+    "provider": "Cloud Linux",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "architecture": "x86_64",
+    "go": "go version go1.26.11 linux/amd64",
+    "python": "3.12.14",
+    "cxx": "g++ (Debian 14.2.0-19) 14.2.0",
+    "cc": "cc (Debian 14.2.0-19) 14.2.0",
+    "filesystem_before_evidence": "32 GiB overlay; 623 MiB available"
+  },
+  "scope": {
+    "implemented": [
+      "Added a producer-selected native default window preset (platform default, 960x600, 1280x720, 1600x900) to Mac and Windows game release settings.",
+      "Persisted the setting in release metadata v1 / project file format 14. Older settings without windowPreset decode as platform default; the setting alone now makes the release envelope nondefault.",
+      "Saved per-user player window choices take precedence, including an explicit platform-default choice. Missing or malformed user values fall back to the producer default.",
+      "Embedded the Mac value in Info.plist and Windows value in RCDATA resource ID 12 / language 0x409. HTML export excludes this native-player setting.",
+      "Added host/draft/export tests, portable player preference tests, source guards, manual/help/contract updates, and registered the checks in the Linux native QA suite."
+    ],
+    "not_claimed": [
+      "This completes only the producer default window-size part of BUILD-02; creator window mode, quality, input, save location, installer/uninstaller, file association, and user-data policy remain.",
+      "No native Mac/Windows UI, GPU, real native export package, or supported-device acceptance is claimed."
+    ]
+  },
+  "checks": [
+    {
+      "command": "go test -count=1 -p 1 ./internal/gamerelease ./internal/gamebundle",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "focused Go release host/project/export/HTML tests in internal/studio (exact command in commands.log)",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "go vet -p 1 ./internal/gamerelease ./internal/gamebundle ./internal/studio",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3 -B tests/native_project_release_model.py",
+      "exit_code": 0,
+      "status": "passed",
+      "details": "C++17; 90 shared release-draft checks, including a preset-only configured receipt."
+    },
+    {
+      "command": "python3 -B tests/native_player_window_settings.py",
+      "exit_code": 0,
+      "status": "passed",
+      "details": "C99 and C++17; saved user preset precedence and malformed-value fallback."
+    },
+    {
+      "command": "python3 -B tests/native_player_window_settings_source.py",
+      "exit_code": 0,
+      "status": "passed",
+      "details": "Producer form, host/export dataflow, per-user override and platform source guards."
+    },
+    {
+      "command": "python3 -B tests/windows_native_compile_fragments.py",
+      "exit_code": 0,
+      "status": "passed",
+      "details": "Portable Win32 geometry/component C++ fragments."
+    },
+    {
+      "command": "python3 -B -m unittest discover -s .github/scripts -p 'test_native_qa.py' -v",
+      "exit_code": 0,
+      "status": "passed",
+      "details": "20 tests."
+    },
+    {
+      "command": "native QA suite source-file manifest check",
+      "exit_code": 0,
+      "status": "passed",
+      "details": "All 30 registered Python suites resolve."
+    },
+    {
+      "command": "python3 -B -m py_compile of changed Python checks",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "git diff --check origin/main...HEAD",
+      "exit_code": 0,
+      "status": "passed",
+      "checked_head": "c6927679bcef7b4dc7db03256440de2a4e844752"
+    },
+    {
+      "command": "unfiltered go test ./internal/gamerelease ./internal/gamebundle ./internal/studio",
+      "exit_code": null,
+      "status": "interrupted",
+      "details": "The two smaller packages passed; broad studio tests were stopped, and focused studio tests then passed."
+    },
+    {
+      "command": "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "exit_code": 1,
+      "status": "blocked_by_missing_current_templates",
+      "details": "The current Mac/Windows test fixtures are absent in the checkout. Failure was missing template/engine version resource; synthetic Windows resource and template-free Mac plist tests passed."
+    }
+  ],
+  "platform_limitations": {
+    "macos": "xcrun and Apple SDK are absent. AppKit build, actual Mac template export and GUI/persistence acceptance remain open.",
+    "windows": "LLVM-MinGW and Windows cross compilers are absent. Full x64/ARM64 builds, Win32 GUI/registry behavior and current PE template export remain open.",
+    "templates": "Checked-in package assets use legacy capability manifest version 2; current release tests require regenerated contract 6 fixtures from Mac packaging.",
+    "github_actions": "No workflow was started or rerun. No local result is represented as a GitHub check. The commit message includes [skip ci]."
+  },
+  "logs": {
+    "path": "docs/verification/build02-release-window-default-linux-20261214/commands.log",
+    "sha256": "2f1d80323a8e3075a6cd89dd2f9a534810dc387296885f891b763cdb1bd9f122"
+  },
+  "source_sha256": {
+    ".github/scripts/native_qa.py": "eb1b94a1aa856d967ba30ba0bcc5d2bfc180610a347e5c19228bf124b5806400",
+    "docs/GAME-RELEASE-CONTRACT.ko.md": "402cd27c57c08309f59a5f4c8cd43622db1c50df95f825232bf802c81b790a72",
+    "docs/PLAYER-WINDOW-SETTINGS.ko.md": "4cff44368fb187e4efa17d7bbcc5efad312643f518dd4126a869139db54f794a",
+    "docs/REMAINING-WORK.ko.md": "132dd233af3b1dba9fb1b4b9dbc98ff437a47c921d5afba468fe0943272ac40c",
+    "docs/ROADMAP.ko.md": "75e74f22932bdb5b6690fa2a3fa7e84a846fa95871dd98faf1fd61f803da7396",
+    "internal/gamebundle/windows_resources.go": "b838b584b4fa7f0607d6c7a9b1fe7fecda6f1ef86c9b166b34c026164ac4e824",
+    "internal/gamebundle/windows_resources_test.go": "c4e8433138a6d9f03e4c8a6db6c914fad67540aeec8510a1d3522dbce70d3b80",
+    "internal/gamerelease/settings.go": "48095434cd1b5b99a8df123481a8a106e0dd077390c2b1abb208aecfdbf96bd3",
+    "internal/gamerelease/settings_test.go": "cd5c8aeac19eba46ce03e8efcfe68349e2d92a0a2a0154514badfe2f9155bc44",
+    "internal/studio/desktop.go": "c0f8d94b629d492efad93915b37855b6ab71c5300e0486acc8e5b48a871bdd30",
+    "internal/studio/desktop_game_release.go": "a538806e21f9db219fe6c270473c7210437f37bae80dc8fc474b690335d93f0d",
+    "internal/studio/desktop_game_release_test.go": "e233256626323f3007e04a28db545975ce468a43beae06105a1bf1e6522e5cd1",
+    "internal/studio/export_native.go": "3b6d89d72902f97c08dd9efdafe05e93c263e3e428dcaca8057f045bfba82cf3",
+    "internal/studio/export_native_release_test.go": "02510f94a6c1692190f9ca4a41b74197a5759d23be9de16a4b05edc0a0052874",
+    "internal/studio/export_release_html_test.go": "31add39e2ae752af358776170ab94961f973111b9f67179c91337605ab72342d",
+    "internal/studio/game_release_pipe_test.go": "b27b7a662a05352d999d633d31fd2e05a0e7e77bd98f54889a5edcf0e8a692ae",
+    "internal/studio/game_release_project_test.go": "1fc8e0e758862d92d4f941b27587deceefcd1019d055ad51ce76eae6e7160ffe",
+    "native/desktop/macos/GamePlayer.m": "22a23f1dd8044f3f2194179e9a6f7470890c9f3c9e36ad163064a689dcf9ac75",
+    "native/desktop/macos/ProjectReleaseDraft.h": "f9e646ae09ea684fd8e55a1be425447928f6e68187c386e96a8ffd0c895bbf9c",
+    "native/desktop/macos/ProjectReleaseDraft.mm": "219e1c33caa6a20805f346e831fc264bc65b437a18ebbbf185183d287ec3cf7d",
+    "native/desktop/macos/ProjectReleaseEditor.m": "7b84e83b2c634b2f2e0b3245782519ca0ff6a7151ba162e3684e5cc6ddcc0f15",
+    "native/desktop/shared/player_window_settings.hpp": "778879825c658d117285fc105010da6ccf94f93933924a027ea30b145d029226",
+    "native/desktop/shared/project_release_model.hpp": "941b7e2374ffd32464f1fa69b83e2e8db846cb323ba82462f7592e41aa6ca3e2",
+    "native/desktop/windows/player.cpp": "951a054f18b2dd70b3cfae07de8af5f598492a7cd8fddce6dfd5a71b51616230",
+    "native/desktop/windows/project_release_dialog.cpp": "8181684607481789e5dab5275bdaf9b234bcaafaec2fd880dcf37125a4cb6bbe",
+    "tests/native_player_window_settings.cpp": "db62669c3fb585b2a6d12884dfac51d1536c18f868bae67bcbfa1e13c5985da5",
+    "tests/native_player_window_settings_source.py": "84dbbd17ed19c475a327f99bcb25d39484a6da8916bc8385a65c4bcff7328bf4",
+    "tests/native_project_release.cpp": "d309f39611875cd02cecc1f98023956d0e88c86c57821ba6ca19caf40ed3f047",
+    "tests/native_project_release_mac.mm": "9db80b8ffd71a153d958d895fb06a42904f62ee6b8d9abe298ba182ec1203ee1",
+    "tests/native_project_release_model.py": "c3f0cbc93a1cfca599e7d7b4ceb150ce5f174e7723ea3cef929c9b6877a6514a",
+    "tests/native_release_export.py": "9e6daa6272e788f414caec3cc151bdc2acf22c6bf4b9cd6e80da8dcb2907db84",
+    "web/manual.html": "52c8c501aa270c22712b79e731e255727aa1b1d399aaf1e3317b91df09ee47cd",
+    "web/native-help.ko.txt": "9376818b65bab5e4a92c9f4bfa1614a03f70845a4a90a4b994746e48b2b9ea2e"
+  }
+}
