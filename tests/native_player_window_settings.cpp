@@ -17,6 +17,14 @@ int main() {
             "only the four documented window presets may be stored");
     require(vrPlayerWindowNormalizedPreset(UINT32_MAX) == VRPlayerWindowPlatformDefault,
             "corrupt preference values must fall back to the platform default");
+    require(vrPlayerWindowInitialPreset(VRPlayerWindowHD, 0, VRPlayerWindowLarge) == VRPlayerWindowHD,
+            "creator default applies when the player has no saved preference");
+    require(vrPlayerWindowInitialPreset(VRPlayerWindowHD, 1, VRPlayerWindowCompact) == VRPlayerWindowCompact,
+            "an explicit player preference overrides the creator default");
+    require(vrPlayerWindowInitialPreset(VRPlayerWindowHD, 1, VRPlayerWindowPlatformDefault) == VRPlayerWindowPlatformDefault,
+            "an explicit platform default overrides the creator default");
+    require(vrPlayerWindowInitialPreset(VRPlayerWindowHD, 1, UINT32_MAX) == VRPlayerWindowHD,
+            "a corrupt player preference falls back to the creator default");
     require(vrPlayerWindowResolve(VRPlayerWindowPlatformDefault, macDefault).width == 1120 &&
             vrPlayerWindowResolve(VRPlayerWindowPlatformDefault, macDefault).height == 740,
             "macOS keeps its existing default content size");

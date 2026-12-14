@@ -33,9 +33,9 @@ func releaseDesktopFixture(t *testing.T, version int) *desktop {
 }
 
 func releaseSetOp(d *desktop) desktopInput {
-	build := 7
+	build, windowPreset := 7, 2
 	return desktopInput{Type: "projectReleaseSet", BaseProjectRevision: d.projectRevision, ReleaseRequestID: "release_test",
-		ReleaseTitle: "출시 제목", ReleaseVersionString: "2.3.4", ReleaseBuild: &build, ReleaseIconAction: "keep"}
+		ReleaseTitle: "출시 제목", ReleaseVersionString: "2.3.4", ReleaseBuild: &build, ReleaseWindowPreset: &windowPreset, ReleaseIconAction: "keep"}
 }
 
 func releaseCommandPacket(t *testing.T, d *desktop, op desktopInput) (fields, error) {
@@ -74,6 +74,7 @@ func TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave(t *testing.T) {
 	before := bytes.Clone(d.document)
 	op := releaseSetOp(d)
 	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild = "", "1.0.0", 1
+	*op.ReleaseWindowPreset = 0
 	unchanged := desktopUISnapshot(t, d)
 	packet, err := releaseCommandPacket(t, d, op)
 	if err != nil {
@@ -92,6 +93,9 @@ func TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave(t *testing.T) {
 	assertReleaseReceipt(t, packet, d, op)
 	if d.project.Version != 3 || len(d.undo) != 1 || d.project.Name != "테스트 섬" {
 		t.Fatal("release edit changed project identity or history")
+	}
+	if d.project.Release == nil || d.project.Release.WindowPreset != 2 || packet["gameRelease"].(map[string]any)["windowPreset"] != float64(2) {
+		t.Fatal("creator window default was not saved and returned to the editor", packet)
 	}
 	configured := bytes.Clone(d.document)
 	loaded, err := d.app.readProject()
@@ -130,6 +134,30 @@ func TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave(t *testing.T) {
 	}
 	assertReleaseReceipt(t, packet, d, op)
 	unchanged()
+}
+
+func TestGameReleaseDesktopWindowPresetCanBeConfiguredAlone(t *testing.T) {
+	d := releaseDesktopFixture(t, 1)
+	op := releaseSetOp(d)
+	op.ReleaseTitle, op.ReleaseVersionString, *op.ReleaseBuild, *op.ReleaseWindowPreset = "", gamerelease.DefaultVersion, 1, 3
+	packet, err := releaseCommandPacket(t, d, op)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertReleaseReceipt(t, packet, d, op)
+	if d.project.Release == nil || d.project.Release.WindowPreset != 3 || packet["gameRelease"].(map[string]any)["configured"] != true {
+		t.Fatal("a window-only release setting was not retained", packet)
+	}
+	loaded, err := d.app.readProject()
+	if err != nil || loaded.Game.Release == nil || loaded.Game.Release.WindowPreset != 3 {
+		t.Fatal("a window-only release setting did not reopen", err)
+	}
+	*op.ReleaseWindowPreset = 0
+	op.ReleaseRequestID = "release_reset_default_window"
+	packet, err = releaseCommandPacket(t, d, op)
+	if err != nil || d.project.Release != nil || packet["gameRelease"].(map[string]any)["configured"] != false {
+		t.Fatal("returning the only nondefault release setting to default did not remove the envelope", err, packet)
+	}
 }
 
 func TestGameReleaseDesktopIconSnapshotKeepRemoveAndStatePrivacy(t *testing.T) {
@@ -190,7 +218,7 @@ func TestGameReleaseDesktopIconSnapshotKeepRemoveAndStatePrivacy(t *testing.T) {
 }
 
 func TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory(t *testing.T) {
-	for _, name := range []string{"stale", "request id", "missing revision", "missing build", "invalid title", "invalid version", "invalid build", "invalid icon action", "extra path", "missing file", "not png", "non-square", "too small", "too large", "directory", "playing", "player", "save failure"} {
+	for _, name := range []string{"stale", "request id", "missing revision", "missing build", "invalid title", "invalid version", "invalid build", "invalid window preset", "invalid icon action", "extra path", "missing file", "not png", "non-square", "too small", "too large", "directory", "playing", "player", "save failure"} {
 		t.Run(name, func(t *testing.T) {
 			d := releaseDesktopFixture(t, 12)
 			op := releaseSetOp(d)
@@ -211,6 +239,8 @@ func TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory(t *testing.T) {
 				op.ReleaseVersionString = "01.0.0"
 			case "invalid build":
 				*op.ReleaseBuild = 10000
+			case "invalid window preset":
+				*op.ReleaseWindowPreset = 4
 			case "invalid icon action":
 				op.ReleaseIconAction = "replace"
 			case "extra path":

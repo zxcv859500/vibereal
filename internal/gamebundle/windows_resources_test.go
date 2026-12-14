@@ -205,18 +205,22 @@ func testChecksum(raw []byte, field int) uint32 {
 	return uint32(sum) + uint32(len(raw))
 }
 
-func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte, engineVersion string, engineBuild uint16) []byte {
+func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte, engineVersion string, engineBuild uint16, presets ...int) []byte {
 	t.Helper()
 	before := bytes.Clone(original)
 	title := "별빛 탐험 🚀"
-	out, err := BrandWindowsPlayer(original, target, title, "65535.0.42", 9999, ico)
+	preset := 0
+	if len(presets) > 0 {
+		preset = presets[0]
+	}
+	out, err := BrandWindowsPlayer(original, target, title, "65535.0.42", 9999, ico, preset)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(original, before) {
 		t.Fatal("mutated template")
 	}
-	second, err := BrandWindowsPlayer(original, target, title, "65535.0.42", 9999, ico)
+	second, err := BrandWindowsPlayer(original, target, title, "65535.0.42", 9999, ico, preset)
 	if err != nil || !bytes.Equal(out, second) {
 		t.Fatal("not deterministic", err)
 	}
@@ -270,6 +274,10 @@ func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte
 		t.Fatal("resource/header size incoherence")
 	}
 	oldResources, newResources := inspectWindowsResources(t, original), inspectWindowsResources(t, out)
+	windowPreset, ok := newResources[winResourceKey{10, 12, 0x409}]
+	if !ok || len(windowPreset.data) != 4 || winLE.Uint32(windowPreset.data) != uint32(preset) || windowPreset.codepage != 0 {
+		t.Fatal("wrong embedded creator window preset", windowPreset)
+	}
 	for k, v := range oldResources {
 		if k.kind == 16 || (ico != nil && (k.kind == 3 || k.kind == 14 && k.id == 1)) {
 			continue
@@ -315,7 +323,7 @@ func TestBrandWindowsPlayerResources(t *testing.T) {
 					ico = testWindowsICO(t)
 				}
 				original := testWindowsPE(t, target, testWindowsResources(t))
-				out := verifyWindowsBrand(t, original, target, ico, "1.17.0", 18)
+				out := verifyWindowsBrand(t, original, target, ico, "1.17.0", 18, 2)
 				resources := inspectWindowsResources(t, out)
 				if custom {
 					group := resources[winResourceKey{14, 1, 0x409}].data
@@ -390,11 +398,24 @@ func TestBrandWindowsPlayerIdentityValidation(t *testing.T) {
 	if _, err := BrandWindowsPlayer(original, "windows-amd64", strings.Repeat("🚀", 80), "0.65535.0", 9999, nil); err != nil {
 		t.Fatal(err)
 	}
+	for _, preset := range []int{-1, 4} {
+		if out, err := BrandWindowsPlayer(original, "windows-amd64", "Game", "1.0.0", 1, nil, preset); err == nil || out != nil {
+			t.Fatal("accepted invalid creator window preset", preset)
+		}
+	}
 	r := testWindowsResources(t)
 	r[winResourceKey{16, 1, 0x409}] = winResource{data: testWindowsVersion(t, 65535)}
 	out, err := BrandWindowsPlayer(testWindowsPE(t, "windows-amd64", r), "windows-amd64", "Game", "1.0.0", 1, nil)
 	if err != nil || !bytes.Contains(out, winUTF16Bytes("65535\x00")) {
 		t.Fatal("engine build range wrongly narrowed", err)
+	}
+}
+
+func TestBrandWindowsPlayerRejectReservedWindowPresetResource(t *testing.T) {
+	resources := testWindowsResources(t)
+	resources[winResourceKey{10, 12, 0x409}] = winResource{data: []byte("template-owned")}
+	if out, err := BrandWindowsPlayer(testWindowsPE(t, "windows-amd64", resources), "windows-amd64", "Game", "1.0.0", 1, nil); err == nil || out != nil {
+		t.Fatal("overwrote a template-owned reserved window resource")
 	}
 }
 

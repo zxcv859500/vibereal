@@ -13,7 +13,7 @@ import (
 )
 
 func releaseSettingsFixture() *gamerelease.Settings {
-	return &gamerelease.Settings{Version: 1, Title: "출시 게임", VersionString: "2.3.4", Build: 7}
+	return &gamerelease.Settings{Version: 1, Title: "출시 게임", VersionString: "2.3.4", Build: 7, WindowPreset: 2}
 }
 
 func releaseProjectFixture(t *testing.T, version int) GameProject {

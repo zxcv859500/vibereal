@@ -9,6 +9,7 @@
 #import "RuntimeAudio.h"
 #import "../shared/player_window_settings.hpp"
 #import <AppKit/AppKit.h>
+#import <CoreFoundation/CoreFoundation.h>
 #import <math.h>
 
 @interface GamePlayer ()
@@ -43,6 +44,7 @@
     NSString *_windowSettingsKey;
     NSString *_windowSettingsDialogKey;
     uint32_t _windowPreset;
+    uint32_t _creatorWindowPreset;
     NSInteger _musicVolume, _effectsVolume;
     NSString *_audioVisitEpoch;
     uint64_t _lastAudioSequence;
@@ -95,6 +97,10 @@
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     [self menus];
+    id creatorPreset=NSBundle.mainBundle.infoDictionary[@"ViberealDefaultWindowPreset"];
+    if([creatorPreset isKindOfClass:NSNumber.class]&&CFGetTypeID((__bridge CFTypeRef)creatorPreset)!=CFBooleanGetTypeID()&&
+       !CFNumberIsFloatType((__bridge CFNumberRef)creatorPreset)&&[creatorPreset longLongValue]>=0&&[creatorPreset longLongValue]<VRPlayerWindowPresetCount)
+        _creatorWindowPreset=(uint32_t)[creatorPreset longLongValue];
     // The separate GameUI executable must use the exported app's icon as well
     // as its Finder bundle. This is an authored resource, not an editor asset.
     NSString *iconPath=nil,*iconError=nil;BOOL iconRequested=NO;
@@ -341,7 +347,9 @@
     _windowSettingsKey=key;
     NSDictionary *saved=[[NSUserDefaults standardUserDefaults] dictionaryForKey:key];
     NSNumber *value=[saved[@"preset"] isKindOfClass:NSNumber.class]?saved[@"preset"]:nil;
-    _windowPreset=vrPlayerWindowNormalizedPreset(value.unsignedIntValue);
+    const BOOL hasSaved=value&&CFGetTypeID((__bridge CFTypeRef)value)!=CFBooleanGetTypeID()&&
+        !CFNumberIsFloatType((__bridge CFNumberRef)value)&&value.longLongValue>=0&&value.longLongValue<VRPlayerWindowPresetCount;
+    _windowPreset=vrPlayerWindowInitialPreset(_creatorWindowPreset,hasSaved,hasSaved?(uint32_t)value.longLongValue:VRPlayerWindowPlatformDefault);
     [self applyWindowPreset:_windowPreset];
     if(_windowSettingsWindow){
         _windowSettingsDialogKey=[key copy];

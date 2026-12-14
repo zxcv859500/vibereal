@@ -1,12 +1,12 @@
-# 게임 출시 이름·버전·아이콘 · 개발 계약
+# 게임 출시 이름·버전·아이콘·기본 창 크기 · 개발 계약
 
-2026년 12월 2일. BUILD-02의 게임 출시 설정을 구현 중이다. 이 문서의 설계와 소스 진행은 공식 1.13 배포 기능이나 지원 기기 인수 완료를 뜻하지 않는다. 창·품질·입력·저장 위치·설치/제거·파일 연결은 같은 BUILD-02의 남은 범위다.
+2026년 12월 14일. BUILD-02의 게임 출시 설정을 구현 중이다. 이 문서의 설계와 소스 진행은 공식 1.13 배포 기능이나 지원 기기 인수 완료를 뜻하지 않는다. 품질·입력·저장 위치·설치/제거·파일 연결은 같은 BUILD-02의 남은 범위다.
 
 2026년 12월 14일 보충: 네이티브 플레이어에는 프로젝트 내보내기 데이터와 분리된 현재 사용자별 창 안쪽 크기 선택이 추가되었다. 이 사용자 설정은 모니터 디스플레이 모드를 바꾸지 않으며, 제작자가 프로젝트에 저장하는 창 모드·품질·입력·저장 위치 설정을 대신하지 않는다. Mac/Windows 네이티브 빌드와 실제 창 조작 인수는 별도다. [플레이어 창 크기 안내](PLAYER-WINDOW-SETTINGS.ko.md)
 
 ## 제작자가 사용하는 흐름
 
-Mac의 **프로젝트 → 게임 배포 설정…**, Windows의 **파일 → 게임 배포 설정…**에서 출시 이름·버전·빌드 번호·아이콘을 정한다. 이름을 비우면 현재 프로젝트 이름을 따른다. 프로젝트 작업용 이름과 출시 이름은 별개다. 시작 레벨·레벨 이름·에셋은 이 설정으로 바뀌지 않는다.
+Mac의 **프로젝트 → 게임 배포 설정…**, Windows의 **파일 → 게임 배포 설정…**에서 출시 이름·버전·빌드 번호·아이콘·기본 창 크기를 정한다. 이름을 비우면 현재 프로젝트 이름을 따른다. 프로젝트 작업용 이름과 출시 이름은 별개다. 시작 레벨·레벨 이름·에셋은 이 설정으로 바뀌지 않는다.
 
 기존 프로젝트 이름에 앞뒤 공백·줄바꿈 등 출시 이름에 허용하지 않는 문자가 있으면 별도 출시 이름을 입력한다. 원래 작업용 프로젝트 이름을 바꿀 필요는 없다. 플레이를 중지한 상태에서 설정하며, 저장·오류·프로젝트 변경 뒤에도 필요한 초안을 보존한다.
 
@@ -16,6 +16,9 @@ Mac의 **프로젝트 → 게임 배포 설정…**, Windows의 **파일 → 게
 | 출시 버전 | `1.0.0` | `major.minor.patch`의 숫자 세 개, 각각 0~65535. 선행 0·접미사 금지 |
 | 게임 빌드 번호 | `1` | 정수 1~9999 |
 | 아이콘 | 기본 게임 아이콘 | 정사각형 PNG, 한 변 256~1024픽셀, 원본 4 MiB 이하. APNG 불가. 높은 해상도에는 1024픽셀 권장 |
+| 기본 창 크기 | 플랫폼 기본 크기 | 플랫폼 기본 크기, 컴팩트 960×600, HD 1280×720, 대형 1600×900 |
+
+기본 창 크기는 해당 게임에 저장된 현재 사용자 선택이 없을 때만 사용한다. 사용자가 플랫폼 기본 크기를 명시적으로 선택한 값도 저장된 사용자 설정이며 제작자 기본값보다 우선한다. 비어 있거나 범위가 잘못된 사용자 값은 제작자 기본값으로 복구한다. 플랫폼 기본 크기는 Mac 1120×740 콘텐츠 포인트, Windows 1100×740 클라이언트 논리 픽셀이다. 물리 디스플레이 모드·해상도와 브라우저 viewport는 바꾸지 않는다.
 
 PNG 선택과 기본값 복원은 창 안의 초안만 바꾼다. **저장**을 눌렀을 때 한 번 검증·저장하고 해당 요청의 성공 응답에서만 완료 처리한다. 취소는 원본을 유지한다. 오류·프로젝트 수정 충돌·연결 종료 때 초안을 보존한다. 창을 열어 기본값을 그대로 저장하면 새 형식이나 불필요한 되돌리기 항목을 만들지 않는다.
 
@@ -34,6 +37,7 @@ PNG 선택과 기본값 복원은 창 안의 초안만 바꾼다. **저장**을 
     "title": "",
     "versionString": "1.2.3",
     "build": 7,
+    "windowPreset": 2,
     "icon": { "png": "검증한 PNG의 표준 base64" }
   }
 }
@@ -45,15 +49,15 @@ PNG 선택과 기본값 복원은 창 안의 초안만 바꾼다. **저장**을 
 
 ## 화면과 호스트의 통신
 
-`projectReleaseSet`은 `baseProjectRevision`, `releaseRequestId`, `title`, `versionString`, `build`, `iconAction`을 요구한다. 아이콘 동작은 `keep`, `remove`, `import`이며 `import`에서만 `iconPath`를 전달한다. `projectReleaseReset`은 수정 번호와 요청 ID를 요구한다. 호스트가 전체 후보를 검증하고 한 번 commit한다. PNG 경로와 원본 bytes는 AI에 전달하지 않는다.
+`projectReleaseSet`은 `baseProjectRevision`, `releaseRequestId`, `title`, `versionString`, `build`, `windowPreset`, `iconAction`을 요구한다. `windowPreset`은 플랫폼 기본 `0`, 컴팩트 `1`, HD `2`, 대형 `3`이다. 아이콘 동작은 `keep`, `remove`, `import`이며 `import`에서만 `iconPath`를 전달한다. `projectReleaseReset`은 수정 번호와 요청 ID를 요구한다. 호스트가 전체 후보를 검증하고 한 번 commit한다. PNG 경로와 원본 bytes는 AI에 전달하지 않는다.
 
-state의 `gameRelease`에는 설정 여부·원문/유효 이름·버전·빌드와 아이콘 크기/해시 요약만 보내며 PNG 전체나 원본 경로를 보내지 않는다. 성공한 `gameReleaseReceipt`의 요청 ID·종류·프로젝트 수정 번호를 확인한다. 오류 notice는 `releaseRequestId`로 구별한다. 다른 요청의 응답이나 오래된 상태로 창을 닫거나 초안을 덮어쓰지 않는다.
+state의 `gameRelease`에는 설정 여부·원문/유효 이름·버전·빌드·기본 창 크기와 아이콘 크기/해시 요약만 보내며 PNG 전체나 원본 경로를 보내지 않는다. 성공한 `gameReleaseReceipt`의 요청 ID·종류·프로젝트 수정 번호를 확인한다. 오류 notice는 `releaseRequestId`로 구별한다. 다른 요청의 응답이나 오래된 상태로 창을 닫거나 초안을 덮어쓰지 않는다.
 
 ## 네이티브 게임의 결과
 
 내보내기는 불변 설정 사본으로 시작한다. 배포 데이터는 파일14의 바깥 정보를 제거한 기존 게임 자료이며 출시 이름을 적용한다. 명령행의 고정 출력 파일명은 유지하고, 편집기의 저장 창 기본 이름과 Mac 앱 이름·실제 게임 창 제목에는 출시 이름을 사용한다. 버전은 게임 데이터 형식·엔진 통신 버전과 다르다.
 
-Mac은 게임 `Info.plist`의 표시 이름·출시 버전·빌드와 `Game.icns`를 생성하고 리소스 봉인에 반영한다. 빌드 번호의 공통 상한9999는 Mac 번들 버전 제약을 고려한 제품 규칙이다. [Apple 번들 키](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html)
+Mac은 게임 `Info.plist`의 표시 이름·출시 버전·빌드·`ViberealDefaultWindowPreset`과 `Game.icns`를 생성하고 리소스 봉인에 반영한다. Windows는 RCDATA ID 12/language `0x409`에 little-endian 32-bit preset을 담는다. 두 플레이어는 저장된 사용자 값이 없으면 이 값을 적용한다. 유효한 사용자 값은 플랫폼 기본값을 명시적으로 선택한 경우도 포함해 제작자 기본값보다 우선한다. HTML 내보내기에는 네이티브 플레이어 기본값을 포함하지 않는다. 빌드 번호의 공통 상한9999는 Mac 번들 버전 제약을 고려한 제품 규칙이다. [Apple 번들 키](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html)
 
 Windows는 검증한 플레이어 템플릿의 마지막 리소스 섹션을 다시 만들고 게임 이름·출시 버전·빌드·아이콘을 기록한다. 다른 코드·내장 helper·manifest 등은 보존하며 전체 파일의 체크섬을 프로젝트 footer 추가 뒤 계산한다. 원래 엔진 버전/빌드는 별도 `ViberealEngineVersion`·`ViberealEngineBuild` 문자열로 보존한다. 임의의 EXE·인증서·기존 overlay가 있는 템플릿을 편집하는 도구는 아니다. [PE 형식](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format), [리소스 종류](https://learn.microsoft.com/en-us/windows/win32/menurc/resource-types)
 

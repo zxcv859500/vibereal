@@ -61,7 +61,7 @@ func TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding(t *testing.T) {
 			if err := json.Unmarshal(raw, &fields); err != nil {
 				t.Fatal(err)
 			}
-			if fields["release"] != nil || fields["project"] != nil || fields["levels"] == nil {
+			if fields["release"] != nil || fields["project"] != nil || fields["levels"] == nil || bytes.Contains(raw, []byte("windowPreset")) {
 				t.Fatal("saved-file wrapper leaked into HTML runtime")
 			}
 			core, err := parseProject(raw)
