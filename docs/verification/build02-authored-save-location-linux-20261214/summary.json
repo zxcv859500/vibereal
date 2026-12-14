@@ -1,7 +1,7 @@
 {
   "feature": "BUILD-02 creator-selectable player save location",
-  "captured_at": "2026-12-14T12:21:55Z",
-  "state": "Implementation commit is on the feature branch. Targeted quota-free Cloud Linux checks pass. The full internal/studio suite fails in 13 test functions after 124.792 seconds; no base-branch comparison was run, so those failures are not classified as pre-existing. Independent PR reviews and PR creation are pending.",
+  "captured_at": "2026-12-14T12:43:02Z",
+  "state": "PR #287 is open. Code/evidence R1 reviewed initial head 2485a8a; code findings were fixed in 357f8bb, PR-body accuracy findings were corrected, and live plan-status corrections are now recorded in this follow-up. Targeted Studio regression, affected-package go vet, and source/document whitespace checks pass. Code/evidence R2 must review the resulting head. The broad internal/studio suite remains failed in 13 functions after 124.792s without base comparison.",
   "repository": "zxcv859500/vibereal",
   "branch": "build02-authored-save-location-20261214",
   "base_commit": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
@@ -92,29 +92,54 @@
       "base_comparison": "not run; failures are not classified as pre-existing",
       "log": "go-studio-full.log",
       "log_sha256": "49c9f376341d7391aeacd61df4bed11d3fd1a4a8e669f947c6dd5c5ac74defd5"
+    },
+    {
+      "name": "R1 code-fix targeted Studio regression",
+      "command": "go test ./internal/studio -run '^(TestGameReleaseDesktop.*|TestGameReleaseCommandStrictnessAndErrorCorrelation|TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale|TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip|TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|TestGameReleaseDefaultEnvelopeAndFileByteLimit|TestGameReleaseCopiesAndAIChangesPreserveMetadata|TestPackagedReleasePreservesCoreReadersAndUIAdmission|TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata|TestPackagedRuntimeEnvelopeCarriesPortableSaveLocationAndDefaultsOlderFiles|TestPackagedRuntimeEnvelopeRejectsMalformedOrUnsupportedMetadata|TestPortableGameSaveRootAvoidsMacAppBundleAndTracksExecutableFolder|TestPortablePlayerSaveStoreUsesAuthoredRootWithoutChangingEditorDefault|TestPortableSaveRootRejectsNonAbsoluteAndMissingExecutables|TestRuntimeSaveSlotRefreshUsesPortablePlayerStore|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestProjectEnvelopeVersionsAreReservedFromCoreProjects)$' -count=1",
+      "result": "passed",
+      "duration_seconds": 1.742,
+      "log": "go-studio-review-r1.log",
+      "log_sha256": "8085301d0c0335afb0d02d0e33717c4eab0f0948c886c4b31fef842008d87e70"
+    },
+    {
+      "name": "R1 affected-package vet",
+      "command": "go vet ./internal/gamebundle ./internal/gamerelease ./internal/savegame ./internal/studio",
+      "result": "passed",
+      "duration_seconds": 1.28,
+      "log": "go-vet-review-r1.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "R1 source/document whitespace check, raw full-suite logs excluded",
+      "command": "git diff --check -- . ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full.log' ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full-envelope-version-experiment.log'",
+      "result": "passed",
+      "duration_seconds": 0.015,
+      "log": "diff-check-r1.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ],
   "verification_notes": [
     "The full-suite failure is reported separately from the passing feature-targeted checks; it is not represented as a successful regression run.",
     "The exploratory runtime-envelope file-version experiment collided with reserved project core format 17 and is preserved in a separate log. The final implementation retains file version 16 and uses runtime protocol 2.",
-    "Raw captured Go logs retain original output bytes, including trailing whitespace; source/document whitespace checking excludes only those raw logs."
+    "Raw captured Go logs retain original output bytes, including trailing whitespace; source/document whitespace checking excludes only those raw logs.",
+    "After R1 fixes, the focused Studio regression selection passed in 1.742s and affected-package go vet passed in 1.280s. Raw outputs are recorded in go-studio-review-r1.log and go-vet-review-r1.log."
   ],
   "platform_limits": [
     "This Cloud Linux session did not compile or run the AppKit or Win32 native UI, GPU, or device acceptance paths.",
     "The checked-in embedded capabilities manifest is contract 2/project 12/engine 5; the new source requires player template contract 7. Matching contract-7 packaged Mac/Windows artifacts are absent, so new packaged export acceptance remains blocked until updated templates are produced and tested.",
-    "Portable folder writeability, relocation, and save persistence must be accepted on macOS and Windows user devices; Linux path tests do not prove those host filesystem behaviors."
+    "Portable folder writeability, relocation, and save persistence must be accepted on macOS and Windows user devices; Linux path tests do not prove those host filesystem behaviors.",
+    "Concrete template blocker/action: packaging maintainers need an Apple SDK/Xcode-capable macOS build and Windows SDK toolchain to regenerate contract-7 player artifacts, refresh the embedded capabilities manifest, and run all-target export acceptance."
   ],
   "review": {
-    "pull_request": "not yet opened",
-    "code_review": "pending",
-    "plan_evidence_review": "pending",
-    "github_actions": "not started by this task",
+    "code_review": "R1 completed; findings fixed in 357f8bb; code R2 pending.",
+    "plan_evidence_review": "R1 completed with PR body and live plan-status corrections; evidence R2 pending.",
+    "github_actions": "Automatic pull_request runs observed; no run manually started or rerun by this task.",
     "github_status_check_claim": false
   },
   "source_sha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "1dba2f2d803d3ec4ec9154887df86ee987a1a67c3afb9b78d91f4ef351f0d14d",
-    "docs/REMAINING-WORK.ko.md": "7a8a540187e3be1945a0056549c6e556c39dd7bc4f9d3febbef5fd36a11277c0",
-    "docs/ROADMAP.ko.md": "76ee4986f98abec25de5b43193c316d84316599dc90cef276f97fd9716df5a23",
+    "docs/CLOUD-HANDOFF.ko.md": "bc7d9d0e03c6a0f00b723ec1f00d55229b15a9a8da9d17101aa0ba7009ac2109",
+    "docs/REMAINING-WORK.ko.md": "c96334fa18491e29c017df0cd478a99de227dd58ab1a5fc22c124d70269aa70b",
+    "docs/ROADMAP.ko.md": "98f8abd78f7df88a84d4c17b53475365e9ef54a7cdcb1222d181ce071bbf8f9c",
     "internal/gamebundle/capabilities.go": "7c925d181fe71a8954629e4fb03da4ccfa4f54e21ddaf7445dd31cbc1cf63840",
     "internal/gamebundle/capabilities_test.go": "49f3b945b5e2bb84100ed8dc30d3f6a395462b59827b8a1b576f2acc7ae31601",
     "internal/gamerelease/settings.go": "a806b9d70c1a7ddeb17d977ec60c6c2fe9de8412561edfd59e5e45e64ef33f10",
@@ -122,15 +147,15 @@
     "internal/savegame/store.go": "465a0cce0c7e64d26f31fb59a31360f1974b801155faaa69d0e0272d720acb51",
     "internal/savegame/store_test.go": "0f7dafce0ddd84e243cc9c5344200611621d32eeaf1d8d49d61758cd71aec957",
     "internal/studio/desktop.go": "683aa9f839b8463696827272ffc211ad165c86638162fad06c2816c5aa0ba2ec",
-    "internal/studio/desktop_game_release.go": "d1e6adad4d75ba2c160347737154adb4c83149933c486fd60acb6dfc9aad5c35",
-    "internal/studio/desktop_game_release_test.go": "6f1f78303ae4b886a25132272cbca441c484734b9151167d765e83ce8c04cc06",
+    "internal/studio/desktop_game_release.go": "24299780393a52ac8c850f0db9fa81dc1e819bddafbe0e553c2ec722cc507e6f",
+    "internal/studio/desktop_game_release_test.go": "e55fb0d2192a2804ad71ed0a8f29cef7eff392ebbabffaf4a10e09a82e2b543b",
     "internal/studio/desktop_savegame.go": "2b6bb9c5824bd7114ad8a8ce59bdc28d784b58c5612881830fe0616043668822",
-    "internal/studio/desktop_savegame_runtime.go": "0f3f54b94b450a8bbe9e6c4f4fa4d0c8a3fc8f153f9e3e372a4474395d1f07da",
+    "internal/studio/desktop_savegame_runtime.go": "3a5233fe89b0c37f60d1d71b591920d0f9ca87fef5cc73e4072bb772d6de5595",
     "internal/studio/game_release_pipe_test.go": "c45be1c346d346e7dc6e070cb44c4f27216fe399d1d6236566778b5ed8b12863",
     "internal/studio/game_release_project_test.go": "782062c5539e4609a4d5cf1ed8f6042d04fce6fb03bd6e6aecb0516fa317654e",
     "internal/studio/game_runtime_project.go": "eb7bf5793c4302fb2869df235a8a7543bb98436ccda2cc80e163deb79e85d190",
     "internal/studio/game_save_location.go": "3268f95d0d5a6bf95238fced8e9a817be0d2fe9f304bd32d8b15892c13d71c9f",
-    "internal/studio/game_save_location_test.go": "a1161188ab6fc3a53ad0d1469f40df0ccc312ff82666902adca196a23ce2be33",
+    "internal/studio/game_save_location_test.go": "72e37d68dd9d7fd497a5f19fa5b9f0a8bd21f60825fd53f6e1af7fd66b9fa6e1",
     "internal/studio/levels.go": "9ce81b3ef275787f15802c939b90d5943277a6a740ab4c184e0ef7c5386ce7d6",
     "internal/studio/player.go": "1748f183d710f7e0371f9154e89b96c2d1bb7bc0bee42e17f0bf8dcb2db6f8c8",
     "internal/studio/player_release_test.go": "2c66f8a5aa39aa00b59a3fc4ae95152b2127afe69aaefc6ff611103a4f586a5c",
@@ -146,15 +171,114 @@
     "web/manual.html": "2016ea9a8d1b71a9e2eaa9cb9f3954613f7555431ba3a3413779e045ed9106cd"
   },
   "verification_log_sha256": {
-    "commands.log": "dc6c25b34dc364c9f554e17a9f125c189836d034e9d5754a40c9b8a73ba556e9",
+    "commands.log": "e944bbe7ae11c143c109f40ee40b3d63c6cc8ee5538c1c837c9759f6b3511123",
+    "diff-check-r1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "go-small-packages.log": "6323c48dd9f334aa4868da2b464cd6b5dbba0bed09a98c3e5be0ec0082f9114f",
     "go-studio-full-envelope-version-experiment.log": "882ebd777a3d5cd377c00506928b9fc26ef8c9235ef020e992ce09ce5d5fa94d",
     "go-studio-full.log": "49c9f376341d7391aeacd61df4bed11d3fd1a4a8e669f947c6dd5c5ac74defd5",
+    "go-studio-review-r1.log": "8085301d0c0335afb0d02d0e33717c4eab0f0948c886c4b31fef842008d87e70",
     "go-studio-targeted.log": "b27c082af4d32afa16af038a495676b4f7c564afe4aa053e7f6cea0ff9f8a266",
+    "go-vet-review-r1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "native-release-model.log": "862b61e8b2942bacd08ff770e78d3c9cb1e47a084e16e7805d243838d34f3f2d",
     "native-source-guard.log": "c230b1b696cb4e3a1087dfd4d2eab2e7f47d314b11d468587446857e36e916a2",
     "python-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-  }
+  },
+  "pull_request": {
+    "number": 287,
+    "url": "https://github.com/zxcv859500/vibereal/pull/287",
+    "state": "open",
+    "merged": false,
+    "base": "main",
+    "base_sha": "f6fcd057fc30d8418647a1348d60ee9deb9fd7ae",
+    "reviewed_r1_head": "2485a8a076d691918ada893df8ff505cc09ca4e4",
+    "head_at_latest_snapshot": "357f8bb108307048c03536a84b05481d505ddb9f",
+    "mergeable": true,
+    "updated_at_at_metadata_snapshot": "2026-12-14T12:38:30Z"
+  },
+  "pull_request_observations": [
+    {
+      "head_sha": "2485a8a076d691918ada893df8ff505cc09ca4e4",
+      "event": "pull_request",
+      "workflow_run": {
+        "id": 49285220645,
+        "run_number": 360,
+        "status": "queued",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 0,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "note": "Initial read after PR creation; run was automatic."
+    },
+    {
+      "head_sha": "2485a8a076d691918ada893df8ff505cc09ca4e4",
+      "event": "pull_request",
+      "workflow_run": {
+        "id": 49285220645,
+        "run_number": 360,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 1,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "note": "Read-only snapshot reported by independent evidence R1 reviewer; comment was code review R1 #7698996874."
+    },
+    {
+      "observed_at": "2026-12-14T12:38:30Z",
+      "head_sha": "357f8bb108307048c03536a84b05481d505ddb9f",
+      "event": "pull_request",
+      "workflow_run": {
+        "id": 49288079709,
+        "run_number": 361,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 1,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "note": "Read-only exact-head snapshot; GitHub automatically queued the run. No Actions run was manually started or rerun."
+    }
+  ],
+  "review_rounds": [
+    {
+      "round": 1,
+      "code": {
+        "reviewer": "independent subagent build02_window_code_review",
+        "reviewed_head": "2485a8a076d691918ada893df8ff505cc09ca4e4",
+        "result": "Two actionable code issues recorded: reviewer found unchanged metadata v4 with a custom interaction key was promoted to v5; author follow-up found portable player save post-commit refresh read editor/user-data scope.",
+        "comment_id": 7698996874,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7698996874",
+        "resolution_commit": "357f8bb108307048c03536a84b05481d505ddb9f",
+        "fixes": [
+          "Preserve v4 when the effective interaction key and other persisted fields are unchanged, leaving saveLocation omitted.",
+          "Refresh packaged-player slot snapshots through the runtime-selected scope and opener."
+        ],
+        "retest": [
+          "Targeted release/runtime/portable-save-location Studio tests passed (1.742s).",
+          "go vet affected packages passed (1.280s)."
+        ],
+        "re_review": "pending at resulting head"
+      },
+      "plan_evidence": {
+        "reviewer": "independent subagent build02_window_evidence_review",
+        "reviewed_head": "2485a8a076d691918ada893df8ff505cc09ca4e4",
+        "result": "Three actionable evidence presentation/status findings. All 32 source hashes and 10 log hashes matched at the reviewed head; the 13 full-suite failures and duration were accurate, and no base comparison was claimed.",
+        "comment_id": 7699221765,
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/287#issuecomment-7699221765",
+        "findings": [
+          "Clarify that workflow runs were automatic and distinguish them from manual Actions triggers.",
+          "Link raw go-studio-full.log separately from summary.json.",
+          "Update live roadmap/handoff status with open PR, R1 fixes, and next R2 review."
+        ],
+        "resolution": "PR body corrected at 2026-12-14T12:39:46Z; live plan status updated in the working tree and will be included with this evidence refresh.",
+        "re_review": "pending at resulting head"
+      }
+    }
+  ]
 }

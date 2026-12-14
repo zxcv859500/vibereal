@@ -42,3 +42,9 @@ ok  	vibereal.studio/editor/internal/studio	0.670s
 
 [go-vet-review-r1] exit=0 duration_seconds=1.280
 $ go vet ./internal/gamebundle ./internal/gamerelease ./internal/savegame ./internal/studio
+
+[diff-check-review-r1] exit=0 duration_seconds=0.016
+$ git diff --check -- . ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full.log' ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full-envelope-version-experiment.log'
+
+[diff-check-review-r1-final] exit=0 duration_seconds=0.015
+$ git diff --check -- . ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full.log' ':!docs/verification/build02-authored-save-location-linux-20261214/go-studio-full-envelope-version-experiment.log'
