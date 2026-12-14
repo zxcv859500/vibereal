@@ -1,0 +1,139 @@
+{
+  "feature": "PROJECT-04 standalone HTML full checkpoint save slots",
+  "repository": "zxcv859500/vibereal",
+  "pr_number": 292,
+  "pr_url": "https://github.com/zxcv859500/vibereal/pull/292",
+  "state": "MERGED",
+  "reviewed_head_sha": "3742247c989201dc0e0b0b38199e9e43ed7cbf39",
+  "source_and_test_head_sha": "c29e7678132d0e8be00bf9d1eb895839caa563b5",
+  "merge_commit_sha": "bec3714d985ac0603167b3d20e682428f503c383",
+  "merge_method": "squash",
+  "merged_at_utc": "2026-12-14T20:50:57Z",
+  "pre_merge_snapshot": {
+    "observed_at_utc": "2026-12-14T20:50:22Z",
+    "state": "OPEN",
+    "mergeable": "MERGEABLE",
+    "merge_state_status": "CLEAN",
+    "pull_request_runs": 0,
+    "combined_status_contexts": 0,
+    "check_runs": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "conversation_comment_count": 11
+  },
+  "reviews": [
+    {
+      "type": "code",
+      "round": 4,
+      "result": "clean",
+      "comment_id": 7713386763
+    },
+    {
+      "type": "evidence",
+      "round": 4,
+      "initial_findings": [
+        "snapshot timestamp predates reviewed head",
+        "historical run conclusion/job details omitted"
+      ],
+      "fix_comments": [
+        7713381773,
+        7713450767
+      ]
+    },
+    {
+      "type": "evidence",
+      "round": 5,
+      "result": "clean",
+      "comment_id": 7713469074
+    }
+  ],
+  "verification": {
+    "environment": "Cloud Linux amd64",
+    "tested_source_head_sha": "c29e7678132d0e8be00bf9d1eb895839caa563b5",
+    "reviewed_head_change": "summary-only; source/test files unchanged",
+    "results": [
+      {
+        "name": "targeted Go normal",
+        "log": "logs/go-targeted-normal.log",
+        "result": "pass"
+      },
+      {
+        "name": "targeted Go race",
+        "log": "logs/go-targeted-race.log",
+        "result": "pass"
+      },
+      {
+        "name": "go vet",
+        "log": "logs/go-vet.log",
+        "result": "pass"
+      },
+      {
+        "name": "Chromium save/migration/cross-tab/corrupt recovery",
+        "log": "logs/browser-game-ui.log",
+        "result": "pass"
+      },
+      {
+        "name": "Chromium dynamic actors",
+        "log": "logs/browser-dynamic-actors.log",
+        "result": "pass"
+      },
+      {
+        "name": "JavaScript syntax",
+        "log": "logs/syntax.log",
+        "result": "pass"
+      },
+      {
+        "name": "git diff --check at source head",
+        "log": "logs/diff-check.log",
+        "result": "pass"
+      }
+    ],
+    "local_results_are_github_checks": false
+  },
+  "github_validation": {
+    "reviewed_head_runs": [],
+    "reviewed_head_status_contexts": 0,
+    "merge_commit_runs": [],
+    "merge_commit_status_contexts": 0,
+    "historical_run": {
+      "number": 379,
+      "id": 49368787240,
+      "head_sha": "55114d333a755300884ab04960b1c8756cb67880",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "name": "Check whether this push changes native QA inputs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build current native package and verify Mac CPU paths",
+          "conclusion": "cancelled"
+        },
+        {
+          "name": "Actual Windows x64 host and savegame checks",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Linux full regression against the same native package",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    "manual_actions_started_retried_or_cancelled": false
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_sha": "bec3714d985ac0603167b3d20e682428f503c383",
+    "origin_main_sha": "bec3714d985ac0603167b3d20e682428f503c383",
+    "verified_at_utc": "2026-12-14T21:03:09Z"
+  },
+  "remaining_platform_acceptance": [
+    "Firefox and Safari behavior",
+    "Real origin-specific IndexedDB quota/eviction behavior",
+    "macOS and Windows browser storage behavior",
+    "Native packaged player save/reopen with manifest v5"
+  ],
+  "blocker_owner_action": "Repository maintainer must use Xcode/xcrun and LLVM-MinGW to rebuild the Mac and Windows players and manifest v5, then test GUI/GPU/filesystem and packaged close/reopen on both platforms; use Firefox/Safari and real origins for browser/quota acceptance."
+}
