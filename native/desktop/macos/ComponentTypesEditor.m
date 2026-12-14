@@ -57,11 +57,7 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     NSPopUpButton *_typePopup;
     NSTextField *_typeID,*_typeName,*_fieldNote;
     NSStackView *_fieldsStack;
-    NSString *_selectedID;
-}
-- (NSDictionary *)definitionForID:(NSString *)identifier {
-    for(NSDictionary *definition in _definitions)if([definition isKindOfClass:NSDictionary.class]&&[definition[@"id"] isEqual:identifier])return definition;
-    return nil;
+    NSInteger _selectedIndex;
 }
 - (instancetype)initWithDefinitions:(NSArray *)definitions {
     if((self=[super initWithTitle:@"사용자 컴포넌트 정의" size:NSMakeSize(900,680)])) {
@@ -84,7 +80,7 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
         NSStackView *actions=VRStack(NSUserInterfaceLayoutOrientationHorizontal,8);
         [actions addArrangedSubview:VRBehaviorButton(@"필드 추가",self,@selector(addField:))];[actions addArrangedSubview:VRBehaviorButton(@"고급 JSON 편집…",self,@selector(editAdvancedJSON:))];
         [actions addArrangedSubview:VRSpacer()];[self.body addArrangedSubview:actions];VRFullWidth(actions,self.body);
-        [self reloadTypesSelecting:_definitions.firstObject[@"id"]];
+        [self reloadTypesSelectingIndex:_definitions.count?0:NSNotFound];
     }
     return self;
 }
@@ -92,15 +88,16 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     for(NSView *view in [_fieldsStack.arrangedSubviews copy]){[_fieldsStack removeArrangedSubview:view];[view removeFromSuperview];}
     [_fieldRows removeAllObjects];
 }
-- (void)reloadTypesSelecting:(NSString *)identifier {
+- (void)reloadTypesSelectingIndex:(NSInteger)index {
     [_typePopup removeAllItems];
-    for(NSDictionary *definition in _definitions){if(![definition isKindOfClass:NSDictionary.class])continue;NSString *typeID=[definition[@"id"] isKindOfClass:NSString.class]?definition[@"id"]:@"";NSString *title=[NSString stringWithFormat:@"%@ · %@",[definition[@"name"] isKindOfClass:NSString.class]?definition[@"name"]:typeID,typeID];NSMenuItem *item=[[NSMenuItem alloc]initWithTitle:title action:nil keyEquivalent:@""];item.representedObject=typeID;[_typePopup.menu addItem:item];}
-    if(!identifier.length){NSDictionary *first=[_definitions.firstObject isKindOfClass:NSDictionary.class]?_definitions.firstObject:nil;identifier=[first[@"id"] isKindOfClass:NSString.class]?first[@"id"]:nil;}
-    _selectedID=identifier;for(NSMenuItem *item in _typePopup.itemArray)if([item.representedObject isEqual:identifier]){[_typePopup selectItem:item];break;}
+    for(NSUInteger i=0;i<_definitions.count;i++){NSDictionary *definition=[_definitions[i] isKindOfClass:NSDictionary.class]?_definitions[i]:@{};NSString *typeID=[definition[@"id"] isKindOfClass:NSString.class]?definition[@"id"]:@"";NSString *title=[NSString stringWithFormat:@"%@ · %@",[definition[@"name"] isKindOfClass:NSString.class]?definition[@"name"]:typeID,typeID];NSMenuItem *item=[[NSMenuItem alloc]initWithTitle:title action:nil keyEquivalent:@""];item.representedObject=@(i);[_typePopup.menu addItem:item];}
+    if(_definitions.count==0)index=NSNotFound;else if(index<0||index>=(NSInteger)_definitions.count)index=0;
+    _selectedIndex=index;if(index!=NSNotFound)[_typePopup selectItemAtIndex:index];
     [self loadSelected];
 }
 - (void)syncSelected:(NSString **)error {
-    NSMutableDictionary *definition=[[self definitionForID:_selectedID] mutableCopy];if(!definition)return;
+    if(_selectedIndex<0||_selectedIndex>=(NSInteger)_definitions.count)return;
+    NSMutableDictionary *definition=[[_definitions objectAtIndex:_selectedIndex] mutableCopy];if(![definition isKindOfClass:NSMutableDictionary.class])return;
     definition[@"id"]=_typeID.stringValue;definition[@"name"]=_typeName.stringValue;
     if(VRComponentSimpleDefinition(definition)) {
         NSMutableArray *fields=[NSMutableArray array];NSMutableDictionary *initial=[NSMutableDictionary dictionary];NSMutableSet *seen=[NSMutableSet set];
@@ -113,13 +110,14 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
             [fields addObject:@{@"name":name,@"type":VRComponentFieldType(kind)}];initial[name]=value;
         }
         if(fields.count<1||fields.count>32){if(error)*error=@"record 필드는 1~32개여야 합니다.";return;}
+        NSData *initialData=[NSJSONSerialization dataWithJSONObject:initial options:NSJSONWritingFragmentsAllowed error:nil];
+        if(!initialData||initialData.length>(256<<10)){if(error)*error=@"record 초기 JSON은 256 KiB 이하여야 합니다.";return;}
         definition[@"typeSchema"]=@{@"version":@1,@"root":@{@"kind":@"record",@"fields":fields}};definition[@"initial"]=initial;
     }
-    NSUInteger index=[_definitions indexOfObjectPassingTest:^BOOL(NSDictionary *item,NSUInteger idx,BOOL *stop){return [item[@"id"] isEqual:_selectedID];}];
-    if(index!=NSNotFound){_definitions[index]=definition;_selectedID=definition[@"id"];}
+    _definitions[_selectedIndex]=definition;
 }
 - (void)loadSelected {
-    [self clearFieldRows];NSDictionary *definition=[self definitionForID:_selectedID];BOOL simple=VRComponentSimpleDefinition(definition ?: @{});
+    [self clearFieldRows];NSDictionary *definition=_selectedIndex>=0&&_selectedIndex<(NSInteger)_definitions.count&&[_definitions[_selectedIndex] isKindOfClass:NSDictionary.class]?_definitions[_selectedIndex]:nil;BOOL simple=VRComponentSimpleDefinition(definition ?: @{});
     _typeID.stringValue=definition[@"id"] ?: @"";_typeName.stringValue=definition[@"name"] ?: @"";
     _typeID.enabled=definition!=nil;_typeName.enabled=definition!=nil;
     if(!definition){_fieldNote.stringValue=@"타입을 추가해 필드 작성 폼을 시작하세요.";return;}
@@ -129,9 +127,8 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     for(NSDictionary *field in fields)[self appendFieldNamed:field[@"name"] type:VRComponentFieldKind(field[@"type"]) initial:initial[field[@"name"]] ?: NSNull.null];
 }
 - (void)selectType:(id)sender {
-    NSString *previous=_selectedID,*next=_typePopup.selectedItem.representedObject;NSString *error=nil;[self syncSelected:&error];if(error){[self showError:error];[self reloadTypesSelecting:previous];return;}
-    if([next isEqual:previous])next=_selectedID;
-    [self reloadTypesSelecting:next];
+    NSInteger previous=_selectedIndex,next=_typePopup.selectedItem?[_typePopup.selectedItem.representedObject integerValue]:NSNotFound;NSString *error=nil;[self syncSelected:&error];if(error){[self showError:error];[self reloadTypesSelectingIndex:previous];return;}
+    [self reloadTypesSelectingIndex:next];
 }
 - (void)addType:(id)sender {
     NSString *error=nil;[self syncSelected:&error];if(error){[self showError:error];return;}
@@ -140,12 +137,12 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     NSInteger n=1;NSString *typeID;do{typeID=[NSString stringWithFormat:@"component-%ld",(long)n++];}while([ids containsObject:typeID]);
     NSDictionary *field=@{@"name":@"value",@"type":@{@"kind":@"string"}};
     [_definitions addObject:[@{@"id":typeID,@"name":@"새 사용자 컴포넌트",@"typeSchema":@{@"version":@1,@"root":@{@"kind":@"record",@"fields":@[field]}},@"initial":@{@"value":@""}} mutableCopy]];
-    [self reloadTypesSelecting:typeID];
+    [self reloadTypesSelectingIndex:(NSInteger)_definitions.count-1];
 }
 - (void)removeType:(id)sender {
     NSString *error=nil;[self syncSelected:&error];if(error){[self showError:error];return;}
-    NSUInteger index=[_definitions indexOfObjectPassingTest:^BOOL(NSDictionary *item,NSUInteger idx,BOOL *stop){return [item[@"id"] isEqual:_selectedID];}];if(index==NSNotFound)return;
-    [_definitions removeObjectAtIndex:index];NSString *next=_definitions.count?_definitions[MIN(index,_definitions.count-1)][@"id"]:nil;[self reloadTypesSelecting:next];
+    if(_selectedIndex<0||_selectedIndex>=(NSInteger)_definitions.count)return;NSUInteger index=(NSUInteger)_selectedIndex;
+    [_definitions removeObjectAtIndex:index];[self reloadTypesSelectingIndex:_definitions.count?(NSInteger)MIN(index,_definitions.count-1):NSNotFound];
 }
 - (void)appendFieldNamed:(NSString *)name type:(NSString *)kind initial:(id)initial {
     NSStackView *row=VRStack(NSUserInterfaceLayoutOrientationHorizontal,7);NSTextField *nameField=[NSTextField textFieldWithString:name ?: @""];nameField.placeholderString=@"필드 ID";nameField.identifier=@"component-field-name";
@@ -157,7 +154,7 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     [_fieldsStack addArrangedSubview:row];VRFullWidth(row,_fieldsStack);[_fieldRows addObject:@{@"row":row,@"name":nameField,@"kind":kindPopup,@"initial":initialField}];
 }
 - (void)addField:(id)sender {
-    NSString *error=nil;[self syncSelected:&error];if(error){[self showError:error];return;}NSDictionary *definition=[self definitionForID:_selectedID];if(!definition)return;
+    NSString *error=nil;[self syncSelected:&error];if(error){[self showError:error];return;}NSDictionary *definition=_selectedIndex>=0&&_selectedIndex<(NSInteger)_definitions.count?_definitions[_selectedIndex]:nil;if(!definition)return;
     if(!VRComponentSimpleDefinition(definition)){[self showError:@"중첩 schema는 고급 JSON 편집에서 수정하세요."];return;}
     if(_fieldRows.count>=32){[self showError:@"record 필드는 32개까지입니다."];return;}
     NSMutableSet *names=[NSMutableSet set];for(NSDictionary *row in _fieldRows)[names addObject:[row[@"name"] stringValue]];NSInteger n=1;NSString *name;do{name=[NSString stringWithFormat:@"field%ld",(long)n++];}while([names containsObject:name]);
@@ -182,7 +179,7 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     NSError *parseError=nil;id parsed=[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers|NSJSONReadingFragmentsAllowed error:&parseError];
     if(![parsed isKindOfClass:NSArray.class]){[self showError:@"사용자 컴포넌트 정의에 유효한 JSON 배열을 입력하세요."];return;}
     for(id definition in parsed)if(![definition isKindOfClass:NSDictionary.class]||![definition[@"id"] isKindOfClass:NSString.class]||![definition[@"name"] isKindOfClass:NSString.class]){[self showError:@"각 타입 정의에 문자열 ID와 표시 이름이 필요합니다."];return;}
-    _definitions=[VRBehaviorCopy(parsed) mutableCopy];[self reloadTypesSelecting:_definitions.firstObject[@"id"]];
+    _definitions=[VRBehaviorCopy(parsed) mutableCopy];[self reloadTypesSelectingIndex:_definitions.count?0:NSNotFound];
 }
 - (NSDictionary *)draftWithError:(NSString **)error {
     if(error)*error=nil;[self syncSelected:error];if(error&&*error)return nil;

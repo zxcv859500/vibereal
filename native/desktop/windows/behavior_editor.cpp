@@ -713,11 +713,11 @@ Json componentFieldType(const std::string &kind) {
 }
 std::string componentFieldKind(const Json &type) {
     if(!type.is_object())return {};
-    const auto kind=type.value("kind","");
+    const auto kindValue=type.value("kind",Json());if(!kindValue.is_string())return {};const auto kind=kindValue.get<std::string>();
     if(kind=="array"||kind=="map") {
         const auto child=type.value(kind=="array"?"items":"values",Json::object());
         if(!child.is_object())return {};
-        const auto leaf=child.value("kind","");
+        const auto leafValue=child.value("kind",Json());if(!leafValue.is_string())return {};const auto leaf=leafValue.get<std::string>();
         if(leaf=="boolean"||leaf=="number"||leaf=="string")return kind+":"+leaf;
         return {};
     }
@@ -736,9 +736,9 @@ bool componentFieldValueMatches(const std::string &kind,const Json &value) {
 bool componentTypeHasSimpleFields(const Json &definition) {
     if(!definition.is_object())return false;
     const auto schema=definition.value("typeSchema",Json::object());
-    if(!schema.is_object()||schema.value("version",0)!=1||!schema.contains("root")||!schema.at("root").is_object())return false;
+    if(!schema.is_object()||!schema.contains("version")||!schema.at("version").is_number_integer()||schema.at("version").get<int>()!=1||!schema.contains("root")||!schema.at("root").is_object())return false;
     const auto &root=schema.at("root");
-    if(root.value("kind","")!="record"||!root.contains("fields")||!root.at("fields").is_array()||root.at("fields").empty())return false;
+    if(!root.contains("kind")||!root.at("kind").is_string()||root.at("kind").get<std::string>()!="record"||!root.contains("fields")||!root.at("fields").is_array()||root.at("fields").empty())return false;
     for(const auto &field:root.at("fields"))if(!field.is_object()||!field.contains("name")||!field.at("name").is_string()||!field.contains("type")||componentFieldKind(field.at("type")).empty())return false;
     return true;
 }
@@ -810,13 +810,14 @@ class ComponentTypesEditor : public Modal {
         Json oldValue=initial.value(oldName,oldKind=="boolean"?Json(false):oldKind=="number"?Json(0):oldKind=="string"?Json(""):oldKind.rfind("array:",0)==0?Json::array():Json::object());
         Json kinds=Json::array();for(const auto &[value,title]:componentFieldKinds())kinds.push_back(option(value,title));
         Json fieldSpecs=Json::array({spec("name","필드 ID","string",oldName),spec("kind","데이터 종류","enum",oldKind),spec("initialJSON","초기값(JSON)","string",oldValue.dump())});
-        fieldSpecs[0]["maxLength"]=64;fieldSpecs[1]["options"]=kinds;fieldSpecs[2]["multiline"]=true;fieldSpecs[2]["maxLength"]=4096;
+        fieldSpecs[0]["maxLength"]=64;fieldSpecs[1]["options"]=kinds;fieldSpecs[2]["multiline"]=true;fieldSpecs[2]["maxLength"]=256<<10;
         Properties form(env,window,add?L"필드 추가":L"필드 편집",fieldSpecs,Json{{"name",oldName},{"kind",oldKind},{"initialJSON",oldValue.dump()}},L"필드 하나의 이름·종류·초기값을 편집합니다. 배열·맵 초기값은 JSON 배열·객체로 입력하세요.");if(!form.run())return;
         const auto name=form.result.at("name").get<std::string>(),kind=form.result.at("kind").get<std::string>();if(!validID(name))throw std::runtime_error("필드 ID는 영문·숫자·밑줄·하이픈으로 지정하세요.");
         for(size_t i=0;i<fields.size();++i)if((add||int(i)!=selected)&&fields[i].value("name","")==name)throw std::runtime_error("중복된 필드 ID입니다.");
         Json value;try{value=Json::parse(form.result.at("initialJSON").get<std::string>());}catch(...){throw std::runtime_error("초기값 JSON을 확인하세요.");}
         if(!componentFieldValueMatches(kind,value))throw std::runtime_error("초기값 JSON과 선택한 데이터 종류가 맞지 않습니다.");
         Json field={{"name",name},{"type",componentFieldType(kind)}};Json nextInitial=initial.is_object()?initial:Json::object();if(oldName!=name)nextInitial.erase(oldName);nextInitial[name]=std::move(value);
+        if(nextInitial.dump().size()>(256u<<10))throw std::runtime_error("record 초기 JSON은 256 KiB 이하여야 합니다.");
         if(add)fields.push_back(std::move(field));else fields[selected]=std::move(field);definitions[index]["initial"]=std::move(nextInitial);refreshTypes(index);
     }
     void removeField() {
