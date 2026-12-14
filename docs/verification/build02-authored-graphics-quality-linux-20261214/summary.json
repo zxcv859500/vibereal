@@ -79,6 +79,8 @@
   "interpretation": "These are quota-free Cloud Linux results, not GitHub Actions runs or status checks. Source guards and portable fragments do not establish a native OS build or device/GPU acceptance.",
   "tested_commit": "2306a0eeebdc00594738e2de918cc679cc611151",
   "tested_tree_sha": "f651432d088a974391f3511ac4cffbdf78cfb2b3",
+  "hash_snapshot_head_sha": "849f19ded43f76cba7a70069400942b84b5f7c5c",
+  "hash_snapshot_scope": "SHA-256 values pin the PR diff files as they existed at the exact reviewed head, excluding this self-referential summary file; post-merge status additions are documented separately in merge-closeout.json.",
   "review_round_1": {
     "reviewed_head": "260451232ec6cc41422e039afc4350ab066dd8e9",
     "code_comment_id": 7694331185,

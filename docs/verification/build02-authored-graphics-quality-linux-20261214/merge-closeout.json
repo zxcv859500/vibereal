@@ -1,0 +1,50 @@
+{
+  "pull_request": 285,
+  "url": "https://github.com/zxcv859500/vibereal/pull/285",
+  "title": "[BUILD-02] 게임 기본 그래픽 품질 추가",
+  "base_sha": "1cba9cf798c67819d37586692fecdec81587a12f",
+  "reviewed_head_sha": "849f19ded43f76cba7a70069400942b84b5f7c5c",
+  "merge_method": "squash",
+  "merge_sha": "22366bc51bcbbc88f2134568f9f53f6f641cb2ba",
+  "merged_at": "2026-12-14T09:53:12Z",
+  "review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "260451232ec6cc41422e039afc4350ab066dd8e9",
+      "code_comment_id": 7694331185,
+      "evidence_comment_id": 7694341274,
+      "findings": [
+        "P1: Windows D3D11 MSAA resolve left no output target bound before runtime UI rendering.",
+        "P2: the initial verification timestamp predated implementation commit, and tested source/log hashes were absent."
+      ],
+      "fix_commit": "2306a0eeebdc00594738e2de918cc679cc611151"
+    },
+    {
+      "round": 2,
+      "head_sha": "849f19ded43f76cba7a70069400942b84b5f7c5c",
+      "code_comment_id": 7694482690,
+      "evidence_comment_id": 7694486954,
+      "result": "no actionable findings"
+    }
+  ],
+  "verification": {
+    "local_summary": "summary.json",
+    "workflow_runs_reviewed_head": [],
+    "combined_status_reviewed_head": [],
+    "workflow_runs_merge_commit_push": [],
+    "combined_status_merge_commit": [],
+    "github_actions_started": false,
+    "local_results_are_github_checks": false
+  },
+  "branch_cleanup": {
+    "remote_branch": "build02-authored-graphics-quality-20261214",
+    "remote_deleted": true,
+    "local_branch": "build02-authored-graphics-quality-20261214",
+    "local_deleted": true
+  },
+  "remaining_acceptance": [
+    "Current checked-in native runtime templates are contract version 2 while source requires contract version 6; rebuild and validate full Mac/Windows packaging with matching templates.",
+    "Build and run the AppKit, Metal, macOS OpenGL, Win32, Direct3D 11 and Windows OpenGL paths on their target platforms.",
+    "Verify multisample allocation fallback and rendered UI/game imagery on supported physical GPUs and displays."
+  ]
+}
