@@ -7,7 +7,7 @@
 
 // Immutable, device-independent preparation for the native 2D compositor.
 // Source projection coordinates already include layout scale. No tree layout
-// is repeated here. Pixel buffers are top-down premultiplied RGBA8 (UNORM).
+// is repeated here. UI GPU buffers are top-down premultiplied RGBA8 (UNORM).
 namespace gameuipaint {
 using Json = nlohmann::json;
 constexpr uint64_t MaxResidentBytes = 32u * 1024u * 1024u;
@@ -72,13 +72,14 @@ Plan prepareScreens(const Json &projections, const Json &images,
                     uint32_t pixelWidth, uint32_t pixelHeight);
 
 // Decode/shaping providers return only contentWidth*contentHeight RGBA pixels.
-// This validates premultiplication and extends the last pixel/row into POT
-// padding, avoiding NPOT requirements and edge bleed on linear filtering.
+// UI callers validate premultiplication; material-data callers preserve their
+// channel values. Both extend the last pixel/row into POT padding.
 PixelBuffer pad(const std::string &key, uint32_t contentWidth, uint32_t contentHeight,
-                const std::vector<uint8_t> &rgba);
-// Canonical PNG conversion shared by every platform: ignore color profiles,
-// use the high byte of 16-bit channels, then round(c*a/255) to premultiply.
+                const std::vector<uint8_t> &rgba, bool premultiplied = true);
+// Canonical PNG conversion shared by every platform: ignore color profiles
+// and use the high byte of 16-bit channels. UI GPU textures premultiply alpha;
+// material maps retain unassociated RGB so alpha and PBR data channels remain distinct.
 // retainedPixelBytes is the completed buffers still owned by this preparation.
-PixelBuffer decodeImage(const ImageJob &, uint64_t retainedPixelBytes = 0);
+PixelBuffer decodeImage(const ImageJob &, uint64_t retainedPixelBytes = 0, bool premultiplyAlpha = true);
 void validate(const Plan &, const std::vector<PixelBuffer> &);
 } // namespace gameuipaint

@@ -241,10 +241,10 @@ Plan prepareScreens(const Json &projections,const Json &images,uint32_t pixelWid
     return result;
 }
 
-PixelBuffer pad(const std::string &key,uint32_t contentWidth,uint32_t contentHeight,const std::vector<uint8_t> &rgba) {
+PixelBuffer pad(const std::string &key,uint32_t contentWidth,uint32_t contentHeight,const std::vector<uint8_t> &rgba,bool premultiplied) {
     const uint32_t w=powerOfTwo(contentWidth),h=powerOfTwo(contentHeight);
     require(rgba.size()==textureBytes(contentWidth,contentHeight),"UI decoded pixel byte count");
-    for(size_t i=0;i<rgba.size();i+=4)require(rgba[i]<=rgba[i+3]&&rgba[i+1]<=rgba[i+3]&&rgba[i+2]<=rgba[i+3],"UI pixels must be premultiplied RGBA");
+    if(premultiplied)for(size_t i=0;i<rgba.size();i+=4)require(rgba[i]<=rgba[i+3]&&rgba[i+1]<=rgba[i+3]&&rgba[i+2]<=rgba[i+3],"UI pixels must be premultiplied RGBA");
     PixelBuffer out{key,w,h,std::vector<uint8_t>(size_t(textureBytes(w,h)))};
     for(uint32_t y=0;y<h;++y)for(uint32_t x=0;x<w;++x) {
         const size_t from=(size_t(std::min(y,contentHeight-1))*contentWidth+std::min(x,contentWidth-1))*4;

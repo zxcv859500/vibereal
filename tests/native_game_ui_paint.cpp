@@ -80,6 +80,11 @@ int main(int argc,char **argv){try{
         if(item.value("reject",false)){rejects([&]{decodeImage(p.images[0]);},"reject malformed PNG "+item.at("name").get<std::string>());continue;}
         auto decoded=decodeImage(p.images[0]);const auto expected=item.at("expected").get<std::vector<uint8_t>>();
         check(std::equal(expected.begin(),expected.end(),decoded.rgba.begin()),"canonical PNG pixels "+item.at("name").get<std::string>());
+        if(item.at("name")=="RGBA8 alpha") {
+            const auto straight=decodeImage(p.images[0],0,false);
+            check(straight.rgba[4]==0&&straight.rgba[5]==255&&straight.rgba[6]==0&&straight.rgba[7]==128,
+                  "material PNG decode preserves unassociated RGB while UI decode stays premultiplied");
+        }
         if(item.contains("expectedLast")) {
             const auto last=item.at("expectedLast").get<std::vector<uint8_t>>();
             check(std::equal(last.begin(),last.end(),decoded.rgba.end()-4),"maximum PNG final pixel");

@@ -433,10 +433,13 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
             (unsigned long)[audioInfo[@"sampleRate"] unsignedIntegerValue], channels,
             (unsigned long)[audioInfo[@"bits"] unsignedIntegerValue], [audioInfo[@"durationMS"] doubleValue] / 1000.0];
     } else {
-        _meshInfo.stringValue = image ? @"PNG 이미지" : mesh ? [NSString stringWithFormat:@"삼각형 %lu개", (unsigned long)([mesh[@"indices"] count] / 3)] : @"";
+        _meshInfo.stringValue = image ? @"PNG 이미지" : mesh ? [NSString stringWithFormat:@"삼각형 %lu개 · 거칠기 %.2f · 금속성 %.2f",
+            (unsigned long)([mesh[@"indices"] count] / 3),
+            [asset[@"roughness"] isKindOfClass:NSNumber.class] ? [asset[@"roughness"] doubleValue] : 0.96,
+            [asset[@"metalness"] isKindOfClass:NSNumber.class] ? [asset[@"metalness"] doubleValue] : 0.0] : @"";
     }
     _meshInfo.toolTip = hash.length ? [NSString stringWithFormat:@"콘텐츠 SHA-256: %@", hash] : @"";
-    _preview.toolTip = image ? @"프로젝트에서 공유하는 PNG 이미지 미리보기" : audio ? @"프로젝트 안에 보관된 PCM WAV 오디오" : @"정적 메시 미리보기";
+    _preview.toolTip = image ? @"프로젝트에서 공유하는 PNG 이미지 미리보기" : audio ? @"프로젝트 안에 보관된 PCM WAV 오디오" : @"정적 메시의 프로젝트 PBR 재질 CPU 미리보기입니다. 기본색·법선·금속/거칠기 맵과 알파 모드를 반영합니다. GPU 뷰포트와 게임 렌더링은 후속 연결 범위입니다.";
     if (audio) {
         _previewPNG = nil;
         _previewMesh = nil;
@@ -457,18 +460,26 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
             _preview.image = nil;
             return;
         }
-        NSString *texturePNG = @"";
-        NSString *baseColorID = VRString(asset[@"baseColorImageId"]);
-        for (NSDictionary *candidate in _assets) {
-            if ([candidate[@"id"] isEqual:baseColorID] && [candidate[@"kind"] isEqual:@"image"]) {
-                texturePNG = VRString(candidate[@"png"]) ?: @"";
-                break;
-            }
-        }
+        NSString *(^pngForImageID)(id) = ^NSString *(id imageID) {
+            if (![imageID isKindOfClass:NSString.class] || ![imageID length]) return @"";
+            for (NSDictionary *candidate in self->_assets)
+                if ([candidate[@"id"] isEqual:imageID] && [candidate[@"kind"] isEqual:@"image"])
+                    return VRString(candidate[@"png"]) ?: @"";
+            return @"";
+        };
+        NSDictionary *material = @{
+            @"baseColorPNG" : pngForImageID(asset[@"baseColorImageId"]),
+            @"normalPNG" : pngForImageID(asset[@"normalImageId"]),
+            @"metalRoughnessPNG" : pngForImageID(asset[@"metalRoughnessImageId"]),
+            @"uvOrigin" : VRString(asset[@"uvOrigin"]) ?: @"",
+            @"roughness" : [asset[@"roughness"] isKindOfClass:NSNumber.class] ? asset[@"roughness"] : @0.96,
+            @"metalness" : [asset[@"metalness"] isKindOfClass:NSNumber.class] ? asset[@"metalness"] : @0,
+            @"alphaMode" : VRString(asset[@"alphaMode"]) ?: @"OPAQUE",
+            @"alphaCutoff" : [asset[@"alphaCutoff"] isKindOfClass:NSNumber.class] ? asset[@"alphaCutoff"] : @0.5
+        };
         NSDictionary *previewSnapshot = @{
             @"model" : mesh,
-            @"texturePNG" : texturePNG,
-            @"uvOrigin" : VRString(asset[@"uvOrigin"]) ?: @""
+            @"material" : material
         };
         if (!_previewPNG && [_previewMesh isEqual:previewSnapshot])
             return;
@@ -501,7 +512,7 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     [operation addExecutionBlock:^{
         NSBlockOperation *currentOperation = weakOperation;
         NSBitmapImageRep *bitmap = VRModelThumbnail(
-            previewSnapshot[@"model"], previewSnapshot[@"texturePNG"], previewSnapshot[@"uvOrigin"],
+            previewSnapshot[@"model"], previewSnapshot[@"material"],
             ^BOOL { return !currentOperation || currentOperation.cancelled; });
         [[NSOperationQueue mainQueue] addOperationWithBlock:^{
             VRProjectAssets *library = weakSelf;

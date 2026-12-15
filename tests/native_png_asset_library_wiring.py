@@ -93,14 +93,19 @@ assert '프로젝트 폴더 이동…' in mac_assets and '원본 파일 경로�
 assert 'NSString *revision = [_projectRevision copy];' in mac_assets
 assert '@"baseProjectRevision" : revision' in mac_assets
 assert 'duplicateCount' in mac_assets and 'duplicateIds' not in mac_assets
-assert 'texturePNG' in mac_assets and 'uvOrigin' in mac_assets
+assert 'baseColorPNG' in mac_assets and 'normalPNG' in mac_assets and 'metalRoughnessPNG' in mac_assets
+assert 'roughness' in mac_assets and 'metalness' in mac_assets and 'alphaMode' in mac_assets
 assert 'VRModelThumbnail(' in mac_thumbnail and 'meshthumbnail::render' in mac_thumbnail
 assert 'cancelled && cancelled()' in mac_thumbnail
 assert 'model["name"]' in mac_thumbnail
+assert 'model["normals"]' in mac_thumbnail
 assert 'mesh_thumbnail.cpp' in mac_build and 'mesh_thumbnail.cpp' in windows_build
 assert 'meshthumbnail::render' in windows_assets
-assert '_assetLibraryTexturePNG' in windows_assets and '_assetLibraryUVOrigin' in windows_assets
-assert 'gameuipaint::decodeImage(job)' in thumbnail
+assert all(field in windows_assets for field in (
+    '_assetLibraryTexturePNG', '_assetLibraryNormalPNG', '_assetLibraryMetalRoughnessPNG',
+    '_assetLibraryUVOrigin', 'material.roughness', 'material.metalness', 'material.alphaMode',
+))
+assert 'gameuipaint::decodeImage(job, retainedPixelBytes, false)' in thumbnail
 assert 'uvOrigin == "top-left"' in thumbnail and 'texV = 1 - texV' in thumbnail
 assert 'legacyTopLeftOrigin(model)' in thumbnail
 assert '_assetLibraryUVOrigin"] = asset->value("uvOrigin", std::string{});' in windows_assets

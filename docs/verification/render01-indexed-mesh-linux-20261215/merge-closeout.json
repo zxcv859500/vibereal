@@ -1,0 +1,53 @@
+{
+  "recordedAt": "2026-12-15T03:52:09Z",
+  "pullRequest": 297,
+  "url": "https://github.com/zxcv859500/vibereal/pull/297",
+  "state": "closed",
+  "merged": true,
+  "reviewedHead": "e32489fa1085a0dd45287d40d670c681b8f431c8",
+  "mergeCommit": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
+  "mergedAt": "2026-12-15T03:26:17Z",
+  "reviewComments": {
+    "codeR3": "https://github.com/zxcv859500/vibereal/pull/297#issuecomment-7722229738",
+    "evidenceR3": "https://github.com/zxcv859500/vibereal/pull/297#issuecomment-7722275021",
+    "result": "No actionable findings"
+  },
+  "github": {
+    "reviewedHeadPullRequestRuns": [
+      {
+        "id": 49454486144,
+        "runNumber": 386,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null,
+        "observedAt": "2026-12-15T03:52:09Z"
+      }
+    ],
+    "reviewedHeadCombinedStatusContexts": 0,
+    "mergeCommitPushRuns": [],
+    "mergeCommitCombinedStatusContexts": 0,
+    "actionsManuallyStarted": false,
+    "localResultsAreGithubChecks": false
+  },
+  "cleanup": {
+    "localBranchDeleted": true,
+    "remoteBranchDeleted": true,
+    "mainAtMergeCommit": true
+  },
+  "localVerification": "See summary.json and review-round evidence. The Linux indexed-mesh implementation passed its quota-free targeted checks; this does not verify macOS/Windows SDK builds or GPU/device/package acceptance.",
+  "externalAcceptance": [
+    {
+      "owner": "repository maintainer",
+      "action": "Build the AppKit/Metal/OpenGL desktop host on macOS with Xcode and verify indexed mesh display, picking and device recreation on supported hardware."
+    },
+    {
+      "owner": "repository maintainer",
+      "action": "Build the Win32/D3D11/OpenGL desktop host with LLVM-MinGW and verify indexed mesh display, picking and device recreation on supported hardware."
+    },
+    {
+      "owner": "repository maintainer",
+      "action": "Regenerate and launch the macOS, Windows x64 and Windows ARM64 packaged player templates; record actual device results."
+    }
+  ]
+}

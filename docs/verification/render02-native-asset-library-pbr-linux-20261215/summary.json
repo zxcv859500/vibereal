@@ -1,0 +1,244 @@
+{
+  "recordedAt": "2026-12-15T04:26:52Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "render02-native-asset-library-pbr-20261215",
+  "baseCommit": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
+  "status": "This evidence report contains timestamped historical GitHub observations, not a live status feed. The 2026-12-15T04:26:52Z snapshot records PR #298 open at head 18148ce with run #392 pending and zero combined status contexts. Evidence R4 requested that this observation be added; this follow-up records it for independent R5 verification.",
+  "feature": "Pass saved base-color, normal and packed metal-roughness PNGs, UV origin, roughness, metalness and alpha mode/cutoff into the shared CPU asset-library mesh thumbnail on macOS and Windows. This does not connect the GPU viewport or packaged player.",
+  "verification": [
+    {
+      "command": "python3 tests/native_mesh_thumbnail.py",
+      "result": "PASS: textured mesh thumbnail, UV origin, PBR maps/factors, alpha and fallback contract",
+      "log": "logs/mesh-thumbnail.log"
+    },
+    {
+      "command": "python3 tests/native_game_ui_paint.py",
+      "result": "PASS: 78 native UI paint/PNG assertions; the default UI decode remains premultiplied and the explicit material decode preserves unassociated RGB",
+      "log": "logs/native-ui-paint.log"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "result": "PASS: macOS and Windows asset-library PBR fields are wired into the shared thumbnail",
+      "log": "logs/native-wiring.log"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_mesh_thumbnail.py tests/native_png_asset_library_wiring.py",
+      "result": "PASS",
+      "log": "logs/python-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS; no whitespace errors",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "developmentFindings": [
+    "First focused run showed the shared PNG padding helper correctly rejected straight-alpha data under the UI contract. Added an explicit data-channel path; UI decoding keeps premultiplication by default, while material map RGB stays unassociated.",
+    "The focused alpha-mode assertion then passed once texture loading retained the unassociated source channels."
+  ],
+  "platformLimits": {
+    "cloudHost": "Linux",
+    "xcrun": "not installed; macOS AppKit/Objective-C++ and Metal builds not run",
+    "mingw": "not installed; Windows/Win32 native build not run",
+    "gpuDeviceAcceptance": "not run",
+    "packagedGameRenderer": "not connected or verified",
+    "docker": "not used for these focused quota-free checks"
+  },
+  "actions": {
+    "manuallyStarted": false,
+    "localResultsAreGithubChecks": false
+  },
+  "sourceManifest": "source-sha256.json",
+  "logManifest": "logs-sha256.json",
+  "featureCommit": "47864e1ea5cf61a5f9f71847624cb86b6f057678",
+  "githubSnapshots": [
+    {
+      "observedAt": "2026-12-15T04:00:24Z",
+      "pullRequest": 298,
+      "state": "open",
+      "mergeable": true,
+      "headSha": "47864e1ea5cf61a5f9f71847624cb86b6f057678",
+      "pullRequestRuns": [
+        {
+          "id": 49459385525,
+          "number": 387,
+          "name": "Cloud native QA",
+          "status": "queued",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationComments": 0,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:01:15Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "reviewedHead": "edcae255825e6300bf05b50140fe6c7b1cedb132",
+      "pullRequestRuns": [
+        {
+          "id": 49459611135,
+          "number": 388,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationCommentsBeforeReviewNotes": 0,
+      "conversationCommentsAfterReviewNotes": 2,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:07:09Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "mergeable": true,
+      "reviewedHead": "19913ed12f3707c444afc023b3e615299a216f6e",
+      "pullRequestRuns": [
+        {
+          "id": 49460460660,
+          "number": 389,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationCommentsBeforeReviewRound2": 2,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:11:51Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "mergeable": true,
+      "reviewedHead": "11edd79b94213e5ad27af6968495d9af5538c57f",
+      "pullRequestRuns": [
+        {
+          "id": 49461004623,
+          "number": 390,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationComments": 4,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:17:35Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "mergeable": true,
+      "reviewedHead": "788490f2ed794dcdd2b7ad3befaf7f6f2953869f",
+      "pullRequestRuns": [
+        {
+          "id": 49461231034,
+          "number": 391,
+          "name": "Cloud native QA",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationCommentsBeforeReviewRound3": 4,
+      "conversationCommentsAfterReviewRound3": 6,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:26:52Z",
+      "pullRequestMetadataObservedAt": "2026-12-15T04:26:23Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "mergeable": true,
+      "reviewedHead": "18148ce37e538929f889973dfaade14f2b120f1d",
+      "pullRequestRuns": [
+        {
+          "id": 49462120542,
+          "number": 392,
+          "name": "Cloud native QA",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationComments": 6,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
+    }
+  ],
+  "reviewRound1": {
+    "reviewedHead": "edcae255825e6300bf05b50140fe6c7b1cedb132",
+    "codeCommentId": 7722961964,
+    "codeFindings": "No actionable findings",
+    "evidenceCommentId": 7722966803,
+    "evidenceFinding": "The PR progress notes and RENDER-02 rows still represented initial head 47864e1 and run #387 as current after a documentation-only push. Correct by labelling #387 as the initial head and adding the edcae25/#388 snapshot.",
+    "reReview": "Required after evidence correction"
+  },
+  "pullRequestInitialSnapshotAt": "2026-12-15T04:00:24Z",
+  "pullRequestInitialSnapshot": {
+    "number": 298,
+    "url": "https://github.com/zxcv859500/vibereal/pull/298",
+    "state": "open",
+    "base": "main",
+    "baseSha": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
+    "head": "47864e1ea5cf61a5f9f71847624cb86b6f057678"
+  },
+  "reviewRound2": {
+    "reviewedHead": "19913ed12f3707c444afc023b3e615299a216f6e",
+    "codeCommentId": 7723083572,
+    "codeFindings": "No actionable findings; source code unchanged from Code R1",
+    "evidenceCommentId": 7723087538,
+    "evidenceFinding": "The top-level pullRequest.head still appeared current and summary.status still said the R1 fix was in progress, although the R1 correction is in this head. Label the 04:00 initial PR fields as historical, append the 04:07 head/run #389 snapshot and state that R1 is fixed and R2 evidence re-review is underway.",
+    "reReview": "Required after evidence correction",
+    "findingFix": {
+      "commit": "11edd79b94213e5ad27af6968495d9af5538c57f",
+      "change": "Renamed the original pullRequest object to pullRequestInitialSnapshotAt/pullRequestInitialSnapshot and appended the exact 19913ed / run #389 snapshot. Status now says R1 fixed and R2 evidence re-review pending."
+    },
+    "historicalFinalRunState": {
+      "observedAt": "2026-12-15T04:17:35Z",
+      "head": "11edd79b94213e5ad27af6968495d9af5538c57f",
+      "runNumber": 390,
+      "runId": 49461004623,
+      "status": "completed",
+      "conclusion": "cancelled"
+    }
+  },
+  "reviewRound3": {
+    "reviewedHead": "788490f2ed794dcdd2b7ad3befaf7f6f2953869f",
+    "codeCommentId": 7723245356,
+    "codeFindings": "No actionable findings",
+    "evidenceCommentId": 7723249215,
+    "evidenceFinding": "The 04:11 entry described run #390 as a before-fix snapshot and the RENDER-02 table called it current without identifying head/time. Run #390 belongs to fix head 11edd79; a later query found it completed/cancelled. Current reviewed head 788490f has run #391 pending, combined contexts 0. Relabel #390 as historical at 04:11 on 11edd79 and add the #391 snapshot.",
+    "fix": "This follow-up labels both head/run pairs and documents their observed status and times."
+  },
+  "reviewRound4": {
+    "reviewedHead": "18148ce37e538929f889973dfaade14f2b120f1d",
+    "codeFindings": "No actionable findings; source code is unchanged",
+    "evidenceFinding": "The latest evidence entry stopped at head 788490f / run #391. Add a timestamped snapshot of head 18148ce / run #392 pending, with status, review, and comment counts.",
+    "fix": "Added the exact head/run #392 observation at 2026-12-15T04:26:52Z, clearly scoped as a historical snapshot. Independent R5 verification is required."
+  }
+}

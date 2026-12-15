@@ -1,0 +1,10 @@
+{
+  "recordedAt": "2026-12-15T03:58:00Z",
+  "files": {
+    "docs/verification/render02-native-asset-library-pbr-linux-20261215/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/render02-native-asset-library-pbr-linux-20261215/logs/mesh-thumbnail.log": "4c9e45cd06f1e3f69db87c76f7a0cda43c1b3fd07d6cf3159ab1a97f9229d416",
+    "docs/verification/render02-native-asset-library-pbr-linux-20261215/logs/native-ui-paint.log": "706391beedb4f465e8e74c2b90db40a01aac99124ae2d08c2efc5c8fd3b4d84f",
+    "docs/verification/render02-native-asset-library-pbr-linux-20261215/logs/native-wiring.log": "c12efaef0066740f8d9fc6c4d224abada1fbe00f90d4483dc6a7ea07d17ee58a",
+    "docs/verification/render02-native-asset-library-pbr-linux-20261215/logs/python-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

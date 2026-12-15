@@ -240,15 +240,26 @@ void AssetLibrary::details(const Json &scene) {
     if (!baseColorEligible)
         stats += L"   ·   UV 없음";
     else if (hasBaseColor)
-        stats += L"   ·   기본색 " + wide(baseColor->at("name").get<std::string>()) + L" · 브라우저·라이브러리 미리보기";
+        stats += L"   ·   기본색 " + wide(baseColor->at("name").get<std::string>()) + L" · PBR 라이브러리 미리보기";
     else
         stats += L"   ·   기본색 PNG 없음";
+    const auto roughness = asset->value("roughness", 0.96);
+    const auto metalness = asset->value("metalness", 0.0);
+    stats += L"   ·   거칠기 " + std::to_wstring(roughness).substr(0, 4) + L"   금속성 " + std::to_wstring(metalness).substr(0, 4);
     stats += hashSuffix;
     stats += folderName.empty() ? L" · 기본 저장 위치" : L" · 폴더 " + wide(folderName);
     if (duplicateCount) stats += L" · 같은 내용 " + std::to_wstring(duplicateCount) + L"개";
     SetWindowTextW(summary, stats.c_str());
     Json preview = *asset;
     preview["_assetLibraryTexturePNG"] = hasBaseColor ? baseColor->value("png", std::string{}) : std::string{};
+    auto linkedImagePNG = [&](const char *field) {
+        const auto imageID = asset->value(field, std::string{});
+        const auto *image = find(scene, imageID);
+        return image && image->value("kind", std::string{}) == "image"
+            ? image->value("png", std::string{}) : std::string{};
+    };
+    preview["_assetLibraryNormalPNG"] = linkedImagePNG("normalImageId");
+    preview["_assetLibraryMetalRoughnessPNG"] = linkedImagePNG("metalRoughnessImageId");
     preview["_assetLibraryUVOrigin"] = asset->value("uvOrigin", std::string{});
     if (!previewModel || *previewModel != preview)
         requestPreview(std::make_shared<const Json>(std::move(preview)));
@@ -386,8 +397,16 @@ void AssetLibrary::bakePreview(const Json &asset, Image &output, uint64_t genera
     const auto &model = asset.at("model");
     std::vector<uint8_t> rgba;
     try {
-        rgba = meshthumbnail::render(model, asset.value("_assetLibraryTexturePNG", std::string{}),
-                                     asset.value("_assetLibraryUVOrigin", std::string("bottom-left")), side, side,
+        meshthumbnail::Material material;
+        material.baseColorPNG = asset.value("_assetLibraryTexturePNG", std::string{});
+        material.normalPNG = asset.value("_assetLibraryNormalPNG", std::string{});
+        material.metalRoughnessPNG = asset.value("_assetLibraryMetalRoughnessPNG", std::string{});
+        material.uvOrigin = asset.value("_assetLibraryUVOrigin", std::string("bottom-left"));
+        material.roughness = asset.value("roughness", .96);
+        material.metalness = asset.value("metalness", 0.0);
+        material.alphaMode = asset.value("alphaMode", std::string("OPAQUE"));
+        material.alphaCutoff = asset.value("alphaCutoff", .5);
+        rgba = meshthumbnail::render(model, material, side, side,
                                      [&] { return generation != revision.load(std::memory_order_relaxed); });
     } catch (...) {
         return;
