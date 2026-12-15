@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "feature": "RENDER-02 native editor viewport scalar PBR",
+  "repository": "zxcv859500/vibereal",
+  "pull_request": {
+    "number": 299,
+    "url": "https://github.com/zxcv859500/vibereal/pull/299",
+    "state": "merged",
+    "merge_method": "squash",
+    "base_sha": "5b04e4484e43ea35c850b4c5646b68cde3b433e2",
+    "reviewed_head_sha": "8b8ae64291a00fb6e83b4e2e9dd2de30065d5261",
+    "merge_sha": "3fd79e4cf1be4a40801e99f60175c66f7ae9fa1c",
+    "merged_at_utc": "2026-12-15T06:05:52Z"
+  },
+  "reviews": [
+    {
+      "round": 1,
+      "head_sha": "90ae73ad68f3cd8d9542604d50654f9c149eee7b",
+      "code_findings": [
+        "Smoke packet did not match embedded protocol v1 viewer.",
+        "Missing normals skipped geometric face-normal fallback."
+      ],
+      "evidence_findings": [
+        "Roadmap showed initial head/run as current."
+      ],
+      "comments": [
+        7725058842,
+        7725062553
+      ]
+    },
+    {
+      "round": 2,
+      "head_sha": "536d1f21aa1ece3f66d578e7482dee3d2bb7cf3f",
+      "code": "no actionable findings",
+      "evidence_findings": [
+        "Python syntax and git diff command exit codes were not separately recorded."
+      ],
+      "comments": [
+        7725253011,
+        7725305312
+      ]
+    },
+    {
+      "round": 3,
+      "head_sha": "8b8ae64291a00fb6e83b4e2e9dd2de30065d5261",
+      "code": "no actionable findings",
+      "evidence": "no actionable findings",
+      "comments": [
+        7725352572,
+        7725387117
+      ]
+    }
+  ],
+  "verification": {
+    "summary": "summary.json",
+    "node_engine_tests": "38/38 pass",
+    "targeted_go_protocol_tests": "pass",
+    "native_protocol_contract": "pass; tests both v1 and v2 packet layouts",
+    "packaging_workflow_tests": "16/16 pass",
+    "syntax_and_diff_checks": "node --check, py_compile, git diff --check pass with separate exit-code logs",
+    "linux_c_syntax": "blocked before compilation by missing /usr/include/GL/gl.h",
+    "reviewed_head_workflow": {
+      "run_number": 397,
+      "id": 49475991924,
+      "status_at_final_observation": "pending",
+      "conclusion": null
+    },
+    "reviewed_head_combined_status_contexts": 0,
+    "formal_github_reviews": 0,
+    "inline_review_threads": 0,
+    "merge_sha_workflow_runs": [],
+    "merge_sha_combined_status_contexts": 0,
+    "manual_actions_started": false,
+    "local_results_are_github_checks": false
+  },
+  "remaining_external_acceptance": [
+    {
+      "blocker": "No Xcode/macOS SDK or supported Apple GPU available in Cloud Linux.",
+      "owner": "repository maintainer",
+      "action": "Build the packaged viewer with Xcode; verify Metal output, viewport limits and device recovery on supported Mac hardware."
+    },
+    {
+      "blocker": "No LLVM-MinGW/Windows SDK or supported Windows GPU available in Cloud Linux.",
+      "owner": "repository maintainer",
+      "action": "Build D3D11/OpenGL viewers and verify rendering/device recovery on supported Windows x64/ARM64 hardware."
+    },
+    {
+      "blocker": "Packaged native player PBR is not implemented in this feature slice.",
+      "owner": "next feature unit",
+      "action": "Implement scalar/map PBR for the packaged player, then validate on supported platforms."
+    }
+  ],
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "main_merge_sha": "3fd79e4cf1be4a40801e99f60175c66f7ae9fa1c"
+  }
+}
