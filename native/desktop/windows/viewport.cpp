@@ -754,7 +754,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         if(s->gl){
             glLoadMatrixf(matrix.data());glVertexPointer(3,GL_FLOAT,24,part.vertices.data());
             glColorPointer(3,GL_FLOAT,24,part.vertices.data()+3);
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
+            // This viewport uses Windows OpenGL 1.1 client-side arrays.
             if(part.indices.empty())glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(part.vertices.size()/6));
             else glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(part.indices.size()),GL_UNSIGNED_INT,part.indices.data());
         }else{

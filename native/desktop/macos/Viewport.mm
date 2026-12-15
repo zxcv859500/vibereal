@@ -532,7 +532,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         [_gl.openGLContext makeCurrentContext];
         if (!_vao) {
             if (error) *error = @"OpenGL 메시 정점 배열을 준비하지 못했습니다.";
-            [self releaseParts:draws]; return nil;
+            return nil;
         }
         // In a 3.2 core context the element-buffer binding belongs to a VAO;
         // bind the same VAO used by drawGL before staging indexed resources.
