@@ -107,6 +107,23 @@ test('old scenes round-trip and model geometry has independent storage and budge
   assert.throws(() => engine.validate(scene), /전체/);
 });
 
+test('browser hemisphere environment lighting follows the active scene theme',()=>{
+  const h=gameHarness(false,undefined,undefined,undefined,undefined,engine.starter('grove'));
+  const hemisphere=()=>h.world().children.find(node=>node.isHemisphereLight);
+  const assertLighting=(sky,ground)=>{
+    assert.equal('#'+hemisphere().color.getHexString(),sky,'theme ambient color lights the sky hemisphere');
+    assert.equal('#'+hemisphere().groundColor.getHexString(),ground,'theme haze color lights the ground hemisphere');
+  };
+  try{
+    h.start(engine.starter('grove'));
+    assertLighting('#dcebe2','#d2dfcf');
+    h.game.setScene(engine.starter('dusk'));h.tick();
+    assertLighting('#f5d8d4','#dfbeb0');
+    h.game.setScene(engine.starter('frost'));h.tick();
+    assertLighting('#e2eeff','#d3e3e8');
+  }finally{h.game.dispose();}
+});
+
 test('project asset references round-trip, render imported topology and account for every placed copy', () => {
   const scene = engine.starter();
   const asset = {id:'garden',name:'정원 의자',model:engine.importOBJ(concaveObj,'seat.obj')};
