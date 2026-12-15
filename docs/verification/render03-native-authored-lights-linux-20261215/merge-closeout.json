@@ -1,0 +1,189 @@
+{
+  "feature": "RENDER-03 native authored directional/point/spot lights",
+  "pr": {
+    "number": 308,
+    "url": "https://github.com/zxcv859500/vibereal/pull/308",
+    "title": "RENDER-03: Render authored lights in native editor and players",
+    "state": "merged"
+  },
+  "base_sha": "f2f7dca4d3ecf19832108dee894ededd27652206",
+  "implementation_commit": "9fd8598db02ed1467f28c284070be910e4fd8ce",
+  "latest_code_fix_commit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
+  "verification_source_tree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
+  "reviewed_head_sha": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7",
+  "merge": {
+    "method": "squash",
+    "sha": "16b70a2ddb354eef23c0ca290fb1db1f0ab53aa8",
+    "tree_sha": "b6b19dc4c813e31a5dfcbc639797ce730d30e77b",
+    "merged_at": "2026-12-15T20:57:09Z"
+  },
+  "reviews": [
+    {
+      "round": 1,
+      "kind": "Code",
+      "head_sha": "fdc5c3e79fb6f901aeefe4150f84ebbc46ce8674",
+      "comment_id": 7748389844,
+      "result": "P2 fixed in 30c512b: macOS Metal/OpenGL use PBR direct only on PBR meshes; legacy meshes use Lambert."
+    },
+    {
+      "round": 1,
+      "kind": "Evidence/plan",
+      "head_sha": "fdc5c3e79fb6f901aeefe4150f84ebbc46ce8674",
+      "comment_id": 7748391520,
+      "result": "P2 shell-quoting/status/diff range findings fixed; resolution #7748528048."
+    },
+    {
+      "round": 2,
+      "kind": "Code",
+      "head_sha": "235fcf5d750f288fd03ac0177277407d5f62cfb6",
+      "comment_id": 7748550725,
+      "result": "clean"
+    },
+    {
+      "round": 2,
+      "kind": "Evidence/plan",
+      "head_sha": "235fcf5d750f288fd03ac0177277407d5f62cfb6",
+      "comment_id": 7748587056,
+      "result": "P2 summary command/snapshot findings fixed in c5629ff; resolution #7748739151."
+    },
+    {
+      "round": 3,
+      "kind": "Code",
+      "head_sha": "453e39e8e8f72d1a9dd8d6aad79ee590c3b952ac",
+      "comment_id": 7748997742,
+      "result": "P2 zero-penumbra smoothstep edge finding fixed in 2643235."
+    },
+    {
+      "round": 3,
+      "kind": "Evidence/plan",
+      "head_sha": "453e39e8e8f72d1a9dd8d6aad79ee590c3b952ac",
+      "comment_id": 7748992470,
+      "result": "P2 stale snapshot finding fixed in 407603a docs."
+    },
+    {
+      "round": 4,
+      "kind": "Code",
+      "head_sha": "407603afdab10ec6f215256ae5b7944bbf3b735e",
+      "comment_id": 7749216867,
+      "result": "clean"
+    },
+    {
+      "round": 4,
+      "kind": "Evidence/plan",
+      "head_sha": "407603afdab10ec6f215256ae5b7944bbf3b735e",
+      "comment_id": 7749268969,
+      "result": "P2 run #454 created before 20:41:59Z no-run snapshot; corrected in #7749276939 and 208660f."
+    },
+    {
+      "round": 5,
+      "kind": "Evidence/plan",
+      "head_sha": "208660ffdde1e4aeb3b29dc15bf221ef8acadfb4",
+      "comment_id": 7749433365,
+      "result": "P2 run #455 created before 20:48:42Z no-run snapshot; corrected in #7749439514 and 6dfe13f."
+    },
+    {
+      "round": 6,
+      "kind": "Evidence/plan",
+      "head_sha": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7",
+      "comment_id": 7749531980,
+      "result": "clean"
+    }
+  ],
+  "pre_merge_snapshot": {
+    "observed_at": "2026-12-15T20:56:56Z",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "f2f7dca4d3ecf19832108dee894ededd27652206",
+    "head_sha": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7",
+    "workflow_runs": [
+      {
+        "run_number": 456,
+        "run_id": 49644806927,
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 18,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "final_pre_merge_comment_id": 7749559171,
+    "note": "Both independent review threads were clean, no inline threads remained, and exact head was rechecked before squash merge. No manual Actions run or wait."
+  },
+  "reviewed_head_workflow_result": {
+    "run_number": 456,
+    "run_id": 49644806927,
+    "head_sha": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "Check whether this push changes native QA inputs",
+        "conclusion": "success",
+        "successful_steps": [
+          "Verify documentation-only change guard",
+          "Compare exact pushed commits"
+        ]
+      },
+      {
+        "name": "Build current native package and verify Mac CPU paths",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Linux full regression against the same native package",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Actual Windows x64 host and savegame checks",
+        "conclusion": "skipped"
+      }
+    ],
+    "last_updated_at": "2026-12-15T20:57:29Z",
+    "terminal_observed_at": "2026-12-15T20:58:22Z"
+  },
+  "merge_commit_push_runs": [],
+  "merge_commit_combined_status_contexts": 0,
+  "verification": {
+    "summary": "summary.json",
+    "source_manifest": "source-manifest.json",
+    "local_checks": "local-checks.json",
+    "passed": [
+      "focused enginewire/studio Go tests for authored light validation/export and shadow rejection",
+      "go vet ./internal/enginewire ./internal/studio",
+      "shared native runtime catalog CPU runner: 70 checks",
+      "native PBR source guards",
+      "zero-penumbra source/behavior and PBR guards: 8/8",
+      "git diff --check from base to code fix"
+    ],
+    "not_run": [
+      "full repository regression",
+      "Metal/GLSL/HLSL compilation on target toolchains",
+      "macOS/Windows native SDK builds and GUI acceptance",
+      "GPU/device rendering comparison",
+      "package/recovery/signing acceptance"
+    ],
+    "local_results_are_github_checks": false,
+    "github_actions_note": "Run #456 passed only the documentation-only native QA guard and exact-push comparison; native product jobs were skipped."
+  },
+  "branch_cleanup": {
+    "local_branch": "render03-native-authored-lights-20261215",
+    "local_deleted": true,
+    "remote_deleted": true,
+    "stale_tracking_refs_pruned": true,
+    "local_main_sha": "16b70a2ddb354eef23c0ca290fb1db1f0ab53aa8",
+    "origin_main_sha": "16b70a2ddb354eef23c0ca290fb1db1f0ab53aa8"
+  },
+  "external_acceptance": {
+    "owner": "repository maintainer",
+    "actions": [
+      "Build and compile Metal/OpenGL on supported macOS SDKs, exercise authored lights/shaders and GPU output, and verify packaged player.",
+      "Build and compile Direct3D 11 on supported Windows SDKs, exercise authored lights/shaders and GPU output, and verify packaged player.",
+      "Compare real GPU/device output and package/recovery/signing acceptance."
+    ],
+    "remaining_implementation": [
+      "Native real-time shadows",
+      "Native environment lighting and reflections; advanced GI remains a separate later step."
+    ]
+  },
+  "post_merge_comment_id": 7749617349
+}

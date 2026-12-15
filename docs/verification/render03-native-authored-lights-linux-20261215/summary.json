@@ -1,7 +1,7 @@
 {
   "feature": "RENDER-03 native authored directional, point, and spot lights",
-  "status": "Code R4 is clean; Evidence R5 workflow lookup race is documented at head 208660f/run #455 pending, with Evidence R6 re-review next",
-  "observedAtUtc": "2026-12-15T20:51:44+00:00",
+  "status": "PR #308 merged at 20:57:09Z as 16b70a2; reviewed head run #456 later completed success only for the documentation-only guard; product jobs were skipped",
+  "observedAtUtc": "2026-12-15T20:58:22+00:00",
   "branch": "render03-native-authored-lights-20261215",
   "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
   "sourceTree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
@@ -312,6 +312,94 @@
       "formalReviews": 0,
       "inlineThreads": 0,
       "note": "Exact refreshed read at 20:51:44Z. Initial read at 20:48:42Z returned no run even though #455 was created 14 seconds earlier; separate correction comment #7749439514 records the indexing race. Evidence R5 finding comment #7749433365 and correction comment were posted after this snapshot. Prior head 407603a/#454 queued and 453e39e/#453 docs-guard success remain separate history."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:56:56+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7",
+      "workflowRun": {
+        "id": 49644806927,
+        "runNumber": 456,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 18,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Pre-merge metadata recheck after Code R4/Evidence R6 clean comments and before merge; the final pre-merge note is #7749559171."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:57:23+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "closed",
+      "merged": true,
+      "mergeable": false,
+      "headSha": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7",
+      "mergeCommitSha": "16b70a2ddb354eef23c0ca290fb1db1f0ab53aa8",
+      "mergedAt": "2026-12-15T20:57:09Z",
+      "workflowRun": {
+        "id": 49644806927,
+        "runNumber": 456,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "mergePushRuns": [],
+      "mergeCommitCombinedStatusContexts": 0,
+      "conversationComments": 18,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Post-merge read: the reviewed-head run had advanced to in_progress; no run or status contexts were returned for the squash merge SHA."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:58:22+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "closed",
+      "merged": true,
+      "mergeable": false,
+      "headSha": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7",
+      "mergeCommitSha": "16b70a2ddb354eef23c0ca290fb1db1f0ab53aa8",
+      "mergedAt": "2026-12-15T20:57:09Z",
+      "workflowRun": {
+        "id": 49644806927,
+        "runNumber": 456,
+        "status": "completed",
+        "conclusion": "success",
+        "jobResults": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "successfulSteps": [
+              "Verify documentation-only change guard",
+              "Compare exact pushed commits"
+            ]
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "lastUpdatedAt": "2026-12-15T20:57:29Z"
+      },
+      "mergePushRuns": [],
+      "mergeCommitCombinedStatusContexts": 0,
+      "conversationComments": 19,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Terminal run result inspected after completion; only the documentation-only QA guard succeeded. Product build/regression jobs were skipped. Local/remote branch cleanup was verified separately."
     }
   ],
   "reviewRounds": [
@@ -487,7 +575,40 @@
         "evidenceComment": 7749433365,
         "snapshotCorrectionComment": 7749439514
       }
+    },
+    {
+      "round": 6,
+      "reviewedHead": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7",
+      "reviewers": [
+        "Evidence/plan"
+      ],
+      "codeStatus": "Code R4 at 407603a was clean (#7749216867); no source changed afterward.",
+      "evidence": {
+        "result": "no actionable findings",
+        "comment": 7749531980
+      },
+      "followUp": {
+        "snapshotComment": 7749480349,
+        "preMergeComment": 7749559171,
+        "mergeComment": 7749617349
+      }
     }
   ],
-  "prePRObservedAtUtc": "2026-12-15T20:03:59+00:00"
+  "prePRObservedAtUtc": "2026-12-15T20:03:59+00:00",
+  "mergeCloseout": "merge-closeout.json",
+  "merge": {
+    "method": "squash",
+    "sha": "16b70a2ddb354eef23c0ca290fb1db1f0ab53aa8",
+    "treeSha": "b6b19dc4c813e31a5dfcbc639797ce730d30e77b",
+    "mergedAtUtc": "2026-12-15T20:57:09Z",
+    "reviewedHead": "6dfe13f86e93e92e467d2687bef8eb0a061eeee7"
+  },
+  "branchCleanup": {
+    "localBranch": "render03-native-authored-lights-20261215",
+    "localDeleted": true,
+    "remoteDeleted": true,
+    "staleTrackingRefsPruned": true,
+    "localMainSha": "16b70a2ddb354eef23c0ca290fb1db1f0ab53aa8",
+    "originMainSha": "16b70a2ddb354eef23c0ca290fb1db1f0ab53aa8"
+  }
 }
