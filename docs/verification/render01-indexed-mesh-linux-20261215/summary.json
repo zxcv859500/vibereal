@@ -32,7 +32,7 @@
       "log": "logs/go-enginechild.log"
     },
     {
-      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/studio -run TestDesktopReaderBoundsUnterminatedLine|TestDesktopWelcome",
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/studio -run 'TestDesktopReaderBoundsUnterminatedLine|TestDesktopWelcome'",
       "result": "passed",
       "log": "logs/go-studio.log"
     },
@@ -112,8 +112,8 @@
     "manuallyStarted": false,
     "localResultsAreGithubChecks": false
   },
-  "sourceManifest": "source-sha256.json (initial PR head) and source-sha256-r1-fixes.json (current worktree)",
-  "logManifest": "logs-sha256.json (initial) and logs-sha256-r1.json (current worktree)",
+  "sourceManifest": "source-sha256.json (initial PR head) and source-sha256-r1-fixes.json (current worktree) and source-sha256-r2.json (R2 evidence fix snapshot)",
+  "logManifest": "logs-sha256.json (initial) and logs-sha256-r1.json (current worktree) and logs-sha256-r2.json (R2 evidence fix snapshot)",
   "githubSnapshots": [
     {
       "observedAt": "2026-12-15T03:12:51Z",
@@ -158,6 +158,30 @@
       },
       "actionsManuallyStarted": false,
       "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T03:20:38Z",
+      "pullRequest": 297,
+      "pullRequestState": "open",
+      "headSha": "5fd2ad146ef1d3c6d003dfe926e390df67e1cd57",
+      "run": {
+        "id": 49453642990,
+        "number": 385,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/49453642990"
+      },
+      "jobsObservedByEvidenceReview": {
+        "documentationGuard": "success",
+        "macPackage": "queued"
+      },
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedThreads": 0,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
     }
   ],
   "reviewRound1": {
@@ -189,5 +213,15 @@
       "GPU/device/package acceptance"
     ],
     "status": "Fixes are on the local branch; push and independent R2 review remain."
+  },
+  "reviewRound2": {
+    "reviewedHead": "5fd2ad146ef1d3c6d003dfe926e390df67e1cd57",
+    "codeCommentId": 7722133758,
+    "evidenceCommentId": 7722169505,
+    "codeFindings": "No actionable findings; both R1 platform compile issues are fixed.",
+    "evidenceFinding": "One Go Studio -run regex still had an unquoted pipe in summary.json line 35.",
+    "findingFix": "Quoted the remaining Go Studio -run pattern and updated the current RENDER-01 review status rows.",
+    "verification": "All 3 go test -run regex commands are shell-quoted; git diff --check passed.",
+    "status": "R2 evidence finding fixed and checked in this worktree; push and Code/Evidence R3 remain."
   }
 }
