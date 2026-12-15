@@ -1,9 +1,9 @@
 {
-  "recordedAt": "2026-12-15T04:11:51Z",
+  "recordedAt": "2026-12-15T04:17:35Z",
   "repository": "zxcv859500/vibereal",
   "branch": "render02-native-asset-library-pbr-20261215",
   "baseCommit": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
-  "status": "PR #298 is open. Code R2 was clean. The Evidence R2 finding about untimestamped initial PR metadata is fixed in follow-up commit 11edd79; Code/Evidence R3 will verify this correction.",
+  "status": "PR #298 is open. Code R3 is clean; the Evidence R3 wording/status finding is corrected in this follow-up, which records run #390 on head 11edd79 as cancelled and run #391 on head 788490f as pending. Evidence R4 will verify the correction.",
   "feature": "Pass saved base-color, normal and packed metal-roughness PNGs, UV origin, roughness, metalness and alpha mode/cutoff into the shared CPU asset-library mesh thumbnail on macOS and Windows. This does not connect the GPU viewport or packaged player.",
   "verification": [
     {
@@ -142,6 +142,29 @@
       "conversationComments": 4,
       "actionsManuallyStarted": false,
       "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:17:35Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "mergeable": true,
+      "reviewedHead": "788490f2ed794dcdd2b7ad3befaf7f6f2953869f",
+      "pullRequestRuns": [
+        {
+          "id": 49461231034,
+          "number": 391,
+          "name": "Cloud native QA",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationCommentsBeforeReviewRound3": 4,
+      "conversationCommentsAfterReviewRound3": 6,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
     }
   ],
   "reviewRound1": {
@@ -171,6 +194,22 @@
     "findingFix": {
       "commit": "11edd79b94213e5ad27af6968495d9af5538c57f",
       "change": "Renamed the original pullRequest object to pullRequestInitialSnapshotAt/pullRequestInitialSnapshot and appended the exact 19913ed / run #389 snapshot. Status now says R1 fixed and R2 evidence re-review pending."
+    },
+    "historicalFinalRunState": {
+      "observedAt": "2026-12-15T04:17:35Z",
+      "head": "11edd79b94213e5ad27af6968495d9af5538c57f",
+      "runNumber": 390,
+      "runId": 49461004623,
+      "status": "completed",
+      "conclusion": "cancelled"
     }
+  },
+  "reviewRound3": {
+    "reviewedHead": "788490f2ed794dcdd2b7ad3befaf7f6f2953869f",
+    "codeCommentId": 7723245356,
+    "codeFindings": "No actionable findings",
+    "evidenceCommentId": 7723249215,
+    "evidenceFinding": "The 04:11 entry described run #390 as a before-fix snapshot and the RENDER-02 table called it current without identifying head/time. Run #390 belongs to fix head 11edd79; a later query found it completed/cancelled. Current reviewed head 788490f has run #391 pending, combined contexts 0. Relabel #390 as historical at 04:11 on 11edd79 and add the #391 snapshot.",
+    "fix": "This follow-up labels both head/run pairs and documents their observed status and times."
   }
 }
