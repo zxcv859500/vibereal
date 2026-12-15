@@ -1,0 +1,95 @@
+{
+  "feature": "RENDER-02 packaged-player missing PBR map diagnosis",
+  "pr": {
+    "number": 307,
+    "url": "https://github.com/zxcv859500/vibereal/pull/307",
+    "title": "RENDER-02: diagnose missing PBR maps in packaged players",
+    "state": "merged"
+  },
+  "base_sha": "0f0446418a151ce3658a1bc8d64011d2a110d8b2",
+  "source_commit": "7e3f0bedeed88d6626cd4ff6cd58e968f018f439",
+  "reviewed_head_sha": "6b8082d470f21fb96a239dc66ef0727857d60d66",
+  "merge": {
+    "method": "squash",
+    "sha": "d57dcd5ec5ce4ab0752530c0e8c732d755ff4654",
+    "tree_sha": "7df02e4793e28b391cacf8575a4fe1e4e1fa4e93",
+    "merged_at": "2026-12-15T19:10:16Z"
+  },
+  "reviews": [
+    {
+      "round": 1,
+      "kind": "Code",
+      "head_sha": "6b8082d470f21fb96a239dc66ef0727857d60d66",
+      "comment_id": 7746639942,
+      "result": "clean"
+    },
+    {
+      "round": 1,
+      "kind": "Evidence/plan",
+      "head_sha": "6b8082d470f21fb96a239dc66ef0727857d60d66",
+      "comment_id": 7746637870,
+      "result": "clean"
+    }
+  ],
+  "pre_merge_snapshot": {
+    "observed_at": "2026-12-15T19:09:51Z",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "0f0446418a151ce3658a1bc8d64011d2a110d8b2",
+    "head_sha": "6b8082d470f21fb96a239dc66ef0727857d60d66",
+    "workflow_runs": [
+      {
+        "run_number": 448,
+        "run_id": 49623017316,
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 3,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "comment_ids": [
+      7746557553,
+      7746637870,
+      7746639942
+    ],
+    "note": "Observed immediately before merge after both independent reviews were recorded. Run #448 was pending, not terminal; no wait, manual start, or rerun was performed."
+  },
+  "verification": {
+    "summary": "summary.json",
+    "passed": [
+      "focused enginewire Go tests",
+      "focused studio Go test",
+      "go vet ./internal/enginewire ./internal/studio",
+      "native PBR runtime source guard 5/5",
+      "node --check web/runtime/mesh.js",
+      "git diff --check"
+    ],
+    "not_run": [
+      "broad go test ./internal/studio",
+      "macOS and Windows native builds",
+      "actual GPU/device rendering and packaged-app recovery/signing acceptance"
+    ],
+    "local_results_are_github_checks": false
+  },
+  "cleanup": {
+    "local_branch_deleted": true,
+    "remote_branch_deleted": true,
+    "local_main_sha": "d57dcd5ec5ce4ab0752530c0e8c732d755ff4654",
+    "origin_main_sha": "d57dcd5ec5ce4ab0752530c0e8c732d755ff4654",
+    "remaining_remote_heads": [
+      "main"
+    ]
+  },
+  "external_acceptance": {
+    "owner": "repository maintainer",
+    "actions": [
+      "build with Xcode/Metal on macOS",
+      "build with Windows SDK/cross compiler",
+      "run packaged players on supported GPU/device and inspect rendering and resource/device recovery",
+      "record package and signing acceptance"
+    ],
+    "state": "open; unavailable in Cloud Linux"
+  }
+}

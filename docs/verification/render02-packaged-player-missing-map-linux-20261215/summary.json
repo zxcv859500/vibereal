@@ -99,8 +99,62 @@
     "inline_review_threads": 0,
     "note": "This is the initial code-head observation before the evidence/roadmap follow-up commit. Run #447 was queued, not terminal; no polling, wait, manual start, or rerun was performed."
   },
-  "review_rounds": [],
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer": "Code",
+      "reviewed_head": "6b8082d470f21fb96a239dc66ef0727857d60d66",
+      "comment_id": 7746639942,
+      "result": "No actionable findings. Traced runtime image resolution, catalog and MASK/BLEND validation, failure propagation into macOS/Windows packaged-player status paths, and diagnostic regression coverage."
+    },
+    {
+      "round": 1,
+      "reviewer": "Evidence/plan",
+      "reviewed_head": "6b8082d470f21fb96a239dc66ef0727857d60d66",
+      "comment_id": 7746637870,
+      "result": "No actionable findings. Source/log manifests match, commands and claims match raw logs, timestamped PR/run snapshots are distinguished accurately, and platform limitations are explicit."
+    }
+  ],
   "source_manifest": "source-manifest.json",
   "log_manifest": "log-manifest.json",
-  "review_status": "Independent Code and Evidence review will be requested at the final evidence head."
+  "review_status": "Independent Code and Evidence/plan review round 1 was clean at the exact merged head.",
+  "pre_merge_snapshot": {
+    "observed_at": "2026-12-15T19:09:51Z",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "0f0446418a151ce3658a1bc8d64011d2a110d8b2",
+    "head_sha": "6b8082d470f21fb96a239dc66ef0727857d60d66",
+    "workflow_runs": [
+      {
+        "run_number": 448,
+        "run_id": 49623017316,
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 3,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "comment_ids": [
+      7746557553,
+      7746637870,
+      7746639942
+    ],
+    "note": "Observed immediately before merge after both independent reviews were recorded. Run #448 was pending, not terminal; no wait, manual start, or rerun was performed."
+  },
+  "merge": {
+    "pr_number": 307,
+    "url": "https://github.com/zxcv859500/vibereal/pull/307",
+    "reviewed_head_sha": "6b8082d470f21fb96a239dc66ef0727857d60d66",
+    "merge_method": "squash",
+    "merge_sha": "d57dcd5ec5ce4ab0752530c0e8c732d755ff4654",
+    "merged_at": "2026-12-15T19:10:16Z",
+    "merge_tree_sha": "7df02e4793e28b391cacf8575a4fe1e4e1fa4e93",
+    "local_main_synced": true,
+    "origin_main_synced": true,
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "workflow_run_status_at_last_pre_merge_observation": "pending; conclusion not observed; not a GitHub product validation result"
+  }
 }
