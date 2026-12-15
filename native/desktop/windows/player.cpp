@@ -466,7 +466,7 @@ void packet(Packet packet) {
     if(type=="runtimeUIAck"){viewport->runtimeUIAck(data);paused=viewport->runtimeUIPhase()=="paused";keys.clear();input();SetWindowTextW(pauseButton,paused?L"계속하기":L"일시 정지");return;}
     if(type=="runtimePrepare"){
         savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;
-        size_t count=0;for(const auto &part:packet.parts)count+=part.vertices.size()/6;
+        size_t count=0;for(const auto &part:packet.parts)count+=part.vertices.size()/part.stride();
         const Json epoch=data.at("visitEpoch"),revision=data.at("resourceRevision");
         viewport->runtimePrepare(data,std::move(packet.parts),[epoch,revision,count](bool ok,std::wstring error){
             Json ack={{"type","runtimePrepared"},{"visitEpoch",epoch},{"resourceRevision",revision},{"ok",ok}};
@@ -521,7 +521,7 @@ void packet(Packet packet) {
         recoverGraphics();
     } else if (type == "mesh") {
         vertices = 0;
-        for (const auto &part : packet.parts) vertices += part.vertices.size()/6;
+        for (const auto &part : packet.parts) vertices += part.vertices.size()/part.stride();
         viewport->meshAsync(std::move(packet.parts),[](bool ok,std::wstring error){
             if(!ok){
                 if(viewport->needsGraphicsRecovery())graphicsFailureStatus(error);else status(error);

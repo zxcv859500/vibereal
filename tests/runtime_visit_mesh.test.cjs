@@ -5,11 +5,11 @@ global.encodeVertices=values=>Buffer.from(values.buffer,values.byteOffset,values
 const object=(id,extra={})=>({id,type:'entity',name:id,x:0,y:0,z:0,scale:1,components:{},...extra});
 const hero=object('hero',{components:{controller:{speed:4,jump:6}}});
 const scene=(assets=[])=>({version:5,name:'runtime visit',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[hero],assets});
-const count=part=>part.indices?Buffer.from(part.indices,'base64').length/4:Buffer.from(part.vertices,'base64').length/24;
+const count=part=>part.indices?Buffer.from(part.indices,'base64').length/4:Buffer.from(part.vertices,'base64').length/(part.pbr?36:24);
 const model=n=>({name:'triangle',vertices:[-1,0,-1,1,0,-1,0,2,1],indices:Array.from({length:n*3},(_,i)=>i%3)});
 
 test('runtime visit includes exactly the real legacy environment and immutable shared prototype geometry',()=>{
-  const input={scene:scene([{id:'triangle',name:'triangle',model:model(1)}]),prototypes:[{id:'hero',object:hero},
+  const input={scene:scene([{id:'triangle',name:'triangle',model:model(1),roughness:.3,metalness:.4}]),prototypes:[{id:'hero',object:hero},
     {id:'a',object:object('shape',{type:'rock',components:undefined,assetId:'triangle',scale:2,body:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0}})},
     {id:'b',object:object('copy',{type:'rock',components:undefined,assetId:'triangle',x:9})}]};
   // Use a JSON transport-shaped input rather than undefined optional keys.
@@ -17,6 +17,7 @@ test('runtime visit includes exactly the real legacy environment and immutable s
   const result=VibeMesh.bakeRuntimeVisit(clean),old=VibeMesh.bake(clean.scene);
   assert.equal(result.parts[0].id,result.environmentMeshKey);assert.equal(result.parts[0].vertices,old.parts[0].vertices);
   assert.equal(result.parts.length,2);assert.equal(result.prototypeMeshes[0].meshKey,null);
+  assert.deepEqual(result.parts[1].pbr,{roughness:.3,metalness:.4});
   assert.equal(result.prototypeMeshes[1].meshKey,result.prototypeMeshes[2].meshKey);
   assert.deepEqual(result.colliders,[{prototypeId:'a',half:[1,1,1],offset:[0,1,0]}]);
   assert.equal(JSON.stringify(clean),before);

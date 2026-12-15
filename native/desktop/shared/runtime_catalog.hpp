@@ -121,8 +121,11 @@ inline void transition(const Registry &a,const Registry &b){
         else require(actor.generation>=a.nextGeneration,"runtime actor resurrection");
     }
 }
-struct ResourceView {std::string id;const float *data=nullptr;size_t vertexCount=0;const uint32_t *indices=nullptr;size_t indexCount=0;};
-struct Resource {std::string id;size_t vertexCount=0,drawCount=0;};
+struct ResourceView {
+    std::string id;const float *data=nullptr;size_t vertexCount=0;const uint32_t *indices=nullptr;size_t indexCount=0;
+    size_t stride=6;bool pbr=false;float roughness=.96f,metalness=0;
+};
+struct Resource {std::string id;size_t vertexCount=0,drawCount=0,stride=6;bool pbr=false;float roughness=.96f,metalness=0;};
 class State;
 struct Catalog {
     std::string epoch,theme;uint64_t revision=0;Context config;size_t environment=0,residentVertices=0,residentDrawElements=0;
@@ -164,10 +167,12 @@ class State {
                     drawCount>=3&&drawCount%3==0&&drawCount<=MaxVertices-result->residentDrawElements&&
                     (v.indexCount==0?v.vertexCount%3==0:v.indices!=nullptr),"runtime resource budget");
             require(v.vertexCount==0||v.data!=nullptr,"runtime resource data");
+            require(v.stride==(v.pbr?9u:6u)&&std::isfinite(v.roughness)&&v.roughness>=0&&v.roughness<=1&&std::isfinite(v.metalness)&&v.metalness>=0&&v.metalness<=1,"runtime material format");
             require(resources.emplace(v.id,result->resources.size()).second,"duplicate runtime resource");
-            for(size_t i=0;i<v.vertexCount*6;++i)require(std::isfinite(v.data[i])&&std::abs(v.data[i])<=1e6f&&(i%6<3||(v.data[i]>=0&&v.data[i]<=1)),"runtime resource position/color range");
+            for(size_t i=0;i<v.vertexCount*v.stride;++i){const size_t component=i%v.stride;require(std::isfinite(v.data[i])&&std::abs(v.data[i])<=1e6f&&(component<3||(component<6&&v.data[i]>=0&&v.data[i]<=1)||(v.pbr&&component>=6&&v.data[i]>=-1&&v.data[i]<=1)),"runtime resource position/color/normal range");}
+            if(v.pbr)for(size_t i=0;i<v.vertexCount;++i){const float x=v.data[i*9+6],y=v.data[i*9+7],z=v.data[i*9+8],length=x*x+y*y+z*z;require(length>=.8f&&length<=1.2f,"runtime PBR normal");}
             for(size_t i=0;i<v.indexCount;++i)require(v.indices[i]<v.vertexCount,"runtime index outside resource");
-            result->resources.push_back({v.id,v.vertexCount,drawCount});result->residentVertices+=v.vertexCount;result->residentDrawElements+=drawCount;
+            result->resources.push_back({v.id,v.vertexCount,drawCount,v.stride,v.pbr,v.roughness,v.metalness});result->residentVertices+=v.vertexCount;result->residentDrawElements+=drawCount;
         }
         require(resources.count(environment),"runtime environment resource");result->environment=resources.at(environment);
         const auto &mapping=header.at("prototypeMeshes");array(mapping,MaxPrototypes);require(mapping.size()==result->config.prototypes.size(),"runtime prototype resource set");
@@ -185,7 +190,7 @@ class State {
         if(result->epoch==epoch_){
             const auto existing=preparing_?preparing_:(pending_?pending_:published_);
             require((gate_||preparing_)&&existing&&existing->epoch==result->epoch&&existing->revision==result->revision&&existing->header==header&&existing->resources.size()==result->resources.size(),"runtime repeated epoch changed/cancelled");
-            for(size_t i=0;i<result->resources.size();++i)require(existing->resources[i].id==result->resources[i].id&&existing->resources[i].vertexCount==result->resources[i].vertexCount,"runtime repeated resources changed");
+            for(size_t i=0;i<result->resources.size();++i){const auto&a=existing->resources[i];const auto&b=result->resources[i];require(a.id==b.id&&a.vertexCount==b.vertexCount&&a.stride==b.stride&&a.pbr==b.pbr&&a.roughness==b.roughness&&a.metalness==b.metalness,"runtime repeated resources changed");}
             require(bool(equalBytes)&&equalBytes(*existing),"runtime repeated resource bytes changed");return existing;
         }
         require(result->revision>revision_,"runtime prepare resource revision regression");

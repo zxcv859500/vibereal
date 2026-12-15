@@ -2894,7 +2894,7 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 if (type == "mesh") {
                     meshVertices = 0;
                     for (auto &part : p.parts)
-                        meshVertices += part.vertices.size() / 6;
+                        meshVertices += part.vertices.size() / part.stride();
                 }
                 applyPacket(std::move(p));
                 if (type == "state" && !initialProjectPath.empty() && !initialProjectOpenSent) {

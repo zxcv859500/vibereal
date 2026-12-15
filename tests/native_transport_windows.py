@@ -343,10 +343,13 @@ def main():
     # plans. These exercise real decoding/queue boundaries when Windows exists.
     triangle=base64.b64encode(struct.pack('<18f',*[0.0]*18)).decode()
     quad=base64.b64encode(struct.pack('<24f',*[0.0]*24)).decode()
+    pbr_values=[0,0,0,.7,.4,.2,0,1,0,1,0,0,.7,.4,.2,0,1,0,0,0,1,.7,.4,.2,0,1,0]
+    pbr_triangle=base64.b64encode(struct.pack('<27f',*pbr_values)).decode()
     quad_indices=base64.b64encode(struct.pack('<6I',0,1,2,0,2,3)).decode()
     def runtime_packet():
         return dict(type="runtimePrepare",visitEpoch="visit_1",resourceRevision=1,
-                    parts=[dict(id="env",vertices=triangle),dict(id="indexed",vertices=quad,indices=quad_indices)])
+                    parts=[dict(id="env",vertices=triangle),dict(id="indexed",vertices=quad,indices=quad_indices),
+                           dict(id="pbr",vertices=pbr_triangle,pbr=dict(roughness=.18,metalness=.72))])
     def runtime_prepare(peer):
         peer.ready();packet=runtime_packet();packet["parts"] += [dict(id=f"m{i}",vertices=triangle) for i in range(300)]
         peer.send(packet);peer.send(dict(type="runtimeCancel",visitEpoch="visit_1",resourceRevision=1))
@@ -354,8 +357,9 @@ def main():
         received=[d for d in peer.diagnostics if d.get("type")=="received"]
         decoded=next(d for d in received if d["packet"]["type"]=="runtimePrepare")
         resources={r["id"]:r for r in decoded["resources"]}
-        assert len(decoded["resources"])==302 and all(r["vertices"]==3 for r in decoded["resources"].values() if r["id"]!="indexed"),decoded
-        assert resources["indexed"]==dict(id="indexed",vertices=4,indices=6),decoded
+        assert len(decoded["resources"])==303 and all(r["vertices"]==3 for r in decoded["resources"].values() if r["id"]!="indexed"),decoded
+        assert resources["indexed"]==dict(id="indexed",vertices=4,indices=6,pbr=False,roughness=.96,metalness=0),decoded
+        assert resources["pbr"]==dict(id="pbr",vertices=3,indices=0,pbr=True,roughness=.18,metalness=.72),decoded
         assert "parts" not in decoded["packet"] and any(d["packet"]["type"]=="runtimeCancel" for d in received)
     case("runtime catalog decoding exceeds legacy part count",runtime_prepare)
     def runtime_boundary(peer):
@@ -389,12 +393,16 @@ def main():
         ("nonfinite geometry",lambda p:p["parts"][0].update(vertices=base64.b64encode(struct.pack('<18f',float('nan'),*[0.0]*17)).decode())),
         ("out of range index",lambda p:p["parts"].append(dict(id="bad",vertices=quad,indices=base64.b64encode(struct.pack('<6I',0,1,2,0,2,4)).decode()))),
         ("partial index triangle",lambda p:p["parts"].append(dict(id="bad",vertices=quad,indices=base64.b64encode(struct.pack('<4I',0,1,2,3)).decode()))),
+        ("PBR extra material field",lambda p:p["parts"][2]["pbr"].update(extra=True)),
+        ("PBR missing material field",lambda p:p["parts"][2]["pbr"].pop("metalness")),
+        ("PBR factor out of range",lambda p:p["parts"][2]["pbr"].update(roughness=1.01)),
+        ("PBR stride mismatch",lambda p:p["parts"][2].update(vertices=triangle)),
         ("catalog part count",lambda p:p.update(parts=[dict(id=f"m{i}",vertices=triangle) for i in range(4354)])),
     ]:
         def reject_runtime(peer,mutate=mutate):
             peer.ready();packet=runtime_packet();mutate(packet);peer.send(packet);peer.wait()
         case("reject runtime "+title,reject_runtime)
-    for feature in ("runtime.registry.v1","mesh.catalog.v1","game.ui.runtime.v1","runtime.debugger.v1"):
+    for feature in ("runtime.registry.v1","mesh.catalog.v1","runtime.pbr.v1","game.ui.runtime.v1","runtime.debugger.v1"):
         def reject_feature(peer,feature=feature):peer.welcome(lambda welcome:welcome["features"].remove(feature));peer.wait()
         case("require "+feature,reject_feature)
     def oversized(peer):

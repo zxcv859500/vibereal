@@ -17,7 +17,7 @@ static double now(void) {
 }
 static NSArray *features(void) {
     return @[ @"scene.v12", @"mesh.v2", @"mesh.indexed.v1", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
-              @"runtime.registry.v1", @"mesh.catalog.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
+              @"runtime.registry.v1", @"mesh.catalog.v1", @"runtime.pbr.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
 }
 static NSDictionary *limits(void) {
     return @{
@@ -379,18 +379,31 @@ static NSData *encode(id packet) {
         NSUInteger geometryBytes = 0, indexBytesTotal = 0, totalVertices = 0, totalDrawElements = 0;
         for (id part in p[@"parts"]) {
             BOOL indexed = [part isKindOfClass:NSDictionary.class] && part[@"indices"] != nil;
+            BOOL hasPBR = runtimeCatalog && [part isKindOfClass:NSDictionary.class] && part[@"pbr"] != nil;
+            NSUInteger vertexStride = hasPBR ? 36 : 24;
+            NSMutableArray *allowedPartKeys = [@[@"id", @"vertices"] mutableCopy];
+            if (indexed) [allowedPartKeys addObject:@"indices"];
+            if (hasPBR) [allowedPartKeys addObject:@"pbr"];
             if (![part isKindOfClass:NSDictionary.class] || ![part[@"id"] isKindOfClass:NSString.class] ||
                 ![part[@"vertices"] isKindOfClass:NSString.class] ||
                 (indexed && ![part[@"indices"] isKindOfClass:NSString.class]) ||
-                (runtimeCatalog && !keys(part, indexed ? @[@"id", @"vertices", @"indices"] : @[@"id", @"vertices"]))) {
+                (runtimeCatalog && !keys(part, allowedPartKeys))) {
                 [self fail:@"메시 데이터 형식이 잘못되었습니다."];
+                return NO;
+            }
+            NSDictionary *pbr = hasPBR && [part[@"pbr"] isKindOfClass:NSDictionary.class] ? part[@"pbr"] : nil;
+            double roughness = [pbr[@"roughness"] doubleValue], metalness = [pbr[@"metalness"] doubleValue];
+            if (hasPBR && (!pbr || !keys(pbr, @[@"roughness", @"metalness"]) ||
+                ![pbr[@"roughness"] isKindOfClass:NSNumber.class] || ![pbr[@"metalness"] isKindOfClass:NSNumber.class] ||
+                !isfinite(roughness) || roughness < 0 || roughness > 1 || !isfinite(metalness) || metalness < 0 || metalness > 1)) {
+                [self fail:@"실행 PBR 재질의 roughness·metalness 범위가 잘못되었습니다."];
                 return NO;
             }
             NSString *text = part[@"vertices"];
             NSUInteger bound = (text.length / 4) * 3;
-            // Six float32 values per resident vertex, including environment.
+            // Runtime geometry has either six legacy floats or nine PBR floats.
             // Check before allocation as well as the exact decoded byte count.
-            if (runtimeCatalog && bound > 600000 * 24 - geometryBytes + 2) {
+            if (runtimeCatalog && bound > 600000 * 36 - geometryBytes + 2) {
                 [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
                 return NO;
             }
@@ -405,7 +418,7 @@ static NSData *encode(id packet) {
                 [self fail:@"메시의 Base64 데이터가 잘못되었습니다."];
                 return NO;
             }
-            if (bytes.length % 24 || (!indexed && bytes.length % 72)) {
+            if (bytes.length % vertexStride || (!indexed && bytes.length % (vertexStride * 3))) {
                 [self fail:@"메시 삼각형 데이터의 크기가 잘못되었습니다."];
                 return NO;
             }
@@ -415,13 +428,14 @@ static NSData *encode(id packet) {
                 [self fail:@"실행 메시의 Base64 자료가 비어 있거나 정규 형식이 아닙니다."];
                 return NO;
             }
-            if (runtimeCatalog && bytes.length > 600000 * 24 - geometryBytes) {
+            if (runtimeCatalog && bytes.length > 600000 * 36 - geometryBytes) {
                 [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
                 return NO;
             }
             geometryBytes += bytes.length;
-            NSUInteger vertexCount = bytes.length / 24, drawCount = vertexCount;
+            NSUInteger vertexCount = bytes.length / vertexStride, drawCount = vertexCount;
             NSMutableDictionary *decodedPart = [@{@"id" : part[@"id"], @"bytes" : bytes} mutableCopy];
+            if (hasPBR) decodedPart[@"pbr"] = pbr;
             NSData *indexData = nil;
             if (indexed) {
                 NSString *indexText = part[@"indices"];

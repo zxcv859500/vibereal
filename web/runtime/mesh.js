@@ -95,26 +95,32 @@
   // identities. Lighting is baked in the prototype's local basis, not recomputed
   // by a shader after a pose changes. Only byte-identical vertex colors/geometry
   // share a resource; this is not material instancing or dynamic lighting.
-  function bakeRuntimeCatalog(input) {
-    function keys(value, allowed, required, label) {
-      if(!value || typeof value!=='object' || Array.isArray(value))throw new Error(label+' 형식을 확인하세요.');
-      for(const key of Object.keys(value))if(!allowed.includes(key))throw new Error(label+'의 알 수 없는 속성: '+key);
-      for(const key of required)if(!Object.hasOwn(value,key))throw new Error(label+'의 필수 속성: '+key);
-    }
-    keys(input,['prototypes','assets','theme'],['prototypes','theme'],'실행 메시 카탈로그');
-    const {prototypes,theme}=input, assets=input.assets===undefined?[]:input.assets;
+  function runtimeFields(value, allowed, required, label) {
+    if(!value || typeof value!=='object' || Array.isArray(value))throw new Error(label+' 형식을 확인하세요.');
+    for(const key of Object.keys(value))if(!allowed.includes(key))throw new Error(label+'의 알 수 없는 속성: '+key);
+    for(const key of required)if(!Object.hasOwn(value,key))throw new Error(label+'의 필수 속성: '+key);
+  }
+  function runtimePrototypeItems(prototypes) {
     if(!Array.isArray(prototypes)||prototypes.length>4352)throw new Error('실행 원본은 4,352개 이하의 배열이어야 합니다.');
-    if(!Array.isArray(assets))throw new Error('프로젝트 에셋 목록을 확인하세요.');
-    if(assets.some(entry=>entry?.baseColorImageId||entry?.normalImageId||entry?.metalRoughnessImageId))throw new Error('실행 메시 준비에는 기본색 이미지와 프로젝트 PBR 텍스처 맵이 아직 지원되지 않습니다.');
-    const {palettes,makeArt,asset}=globalThis.VibeArt;
-    if(typeof theme!=='string'||!Object.hasOwn(palettes,theme))throw new Error('실행 메시 테마를 확인하세요.');
-    if(globalThis.VibeComponents.jsonBytes(input)>3*1024*1024)throw new Error('실행 메시 카탈로그는 JSON UTF-8 합계 3 MiB까지입니다.');
-    const ids=new Set(), items=Array.from(prototypes,prototype=>{
-      keys(prototype,['id','object'],['id','object'],'실행 원본');
+    const ids=new Set();
+    return Array.from(prototypes,prototype=>{
+      runtimeFields(prototype,['id','object'],['id','object'],'실행 원본');
       if(typeof prototype.id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(prototype.id)||ids.has(prototype.id))throw new Error('실행 원본 ID가 중복되었거나 올바르지 않습니다.');
       ids.add(prototype.id);return prototype.object;
     });
+  }
+  function bakeRuntimeCatalog(input) {
+    runtimeFields(input,['prototypes','assets','theme'],['prototypes','theme'],'실행 메시 카탈로그');
+    const {prototypes,theme}=input, assets=input.assets===undefined?[]:input.assets;
+    if(!Array.isArray(assets))throw new Error('프로젝트 에셋 목록을 확인하세요.');
+    const {palettes,makeArt,asset}=globalThis.VibeArt;
+    if(typeof theme!=='string'||!Object.hasOwn(palettes,theme))throw new Error('실행 메시 테마를 확인하세요.');
+    if(globalThis.VibeComponents.jsonBytes(input)>3*1024*1024)throw new Error('실행 메시 카탈로그는 JSON UTF-8 합계 3 MiB까지입니다.');
+    const items=runtimePrototypeItems(prototypes);
     const objects=globalThis.VibeEngine.validateRuntimeObjects(items,assets,{parented:true});
+    const assetById=new Map(assets.map(entry=>[entry.id,entry]));
+    const usedAssetIds=new Set(objects.map(object=>object.assetId).filter(Boolean));
+    if(assets.some(entry=>usedAssetIds.has(entry.id)&&(entry?.baseColorImageId||entry?.normalImageId||entry?.metalRoughnessImageId)))throw new Error('네이티브 실행은 사용 중인 PBR 텍스처 맵을 아직 지원하지 않습니다. 프로젝트 텍스처는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
     const models=new Map(assets.map(entry=>[entry.id,entry.model]));
     const parts=[],prototypeMeshes=[],colliders=[],prepared=new Map(),encodedResources=new Map();
     const T=globalThis.THREE, palette=palettes[theme], art=makeArt(T);
@@ -130,7 +136,10 @@
         // Placement, parents and body settings do not change local geometry.
         // JSON normally collapses -0 to 0; preserve that bit in the preparation
         // cache too, so it never aliases two different Float32 vertex buffers.
-        const signature=JSON.stringify([obj.id,obj.type,obj.color,obj.components?.render?.shape,!!obj.portal,obj.assetId,obj.model],(_key,value)=>Object.is(value,-0)?{negativeZero:true}:value);
+        const sourceAsset=obj.assetId?assetById.get(obj.assetId):null;
+        const pbr=sourceAsset&&(Object.hasOwn(sourceAsset,'roughness')||Object.hasOwn(sourceAsset,'metalness'))?{roughness:sourceAsset.roughness??0.96,metalness:sourceAsset.metalness??0}:null;
+        if(pbr&&(!Number.isFinite(pbr.roughness)||pbr.roughness<0||pbr.roughness>1||!Number.isFinite(pbr.metalness)||pbr.metalness<0||pbr.metalness>1))throw new Error('실행 메시의 roughness·metalness 범위는 0~1이어야 합니다.');
+        const signature=JSON.stringify([obj.id,obj.type,obj.color,obj.components?.render?.shape,!!obj.portal,obj.assetId,obj.model,pbr],(_key,value)=>Object.is(value,-0)?{negativeZero:true}:value);
         let resource=prepared.get(signature);
         if(!resource){
           const mesh=asset(art,{...obj,scale:1},palette,theme,models.get(obj.assetId));
@@ -139,16 +148,22 @@
             const {position,normal,color}=geometry.attributes,count=position.count,index=geometry.index;
             const drawCount=index?.count ?? count;
             if(!Number.isSafeInteger(count)||count<3||!Number.isSafeInteger(drawCount)||drawCount<3||drawCount%3)throw new Error('실행 메시의 삼각형을 확인하세요.');
-            const values=new Float32Array(count*6);
+            const values=new Float32Array(count*(pbr?9:6));
             let next=0;
             for(let i=0;i<count;i++){
               values[next++]=position.getX(i);values[next++]=position.getY(i);values[next++]=position.getZ(i);
               let nx=normal.getX(i),ny=normal.getY(i),nz=normal.getZ(i);
-              const normalLength=Math.hypot(nx,ny,nz)||1;nx/=normalLength;ny/=normalLength;nz/=normalLength;
-              const sun=Math.max(0,nx*light.x+ny*light.y+nz*light.z)*1.05,sky=0.47+0.15*ny;
-              pigment.setRGB(color.getX(i)*(sky+sunlight.r*sun),color.getY(i)*(sky+sunlight.g*sun),color.getZ(i)*(sky+sunlight.b*sun));
-              pigment.convertLinearToSRGB();
-              values[next++]=Math.min(1,pigment.r);values[next++]=Math.min(1,pigment.g);values[next++]=Math.min(1,pigment.b);
+              const normalLength=Math.hypot(nx,ny,nz);
+              if(!Number.isFinite(normalLength)||normalLength<1e-8){nx=0;ny=pbr?1:0;nz=0;}else{nx/=normalLength;ny/=normalLength;nz/=normalLength;}
+              if(pbr){
+                values[next++]=Math.min(1,Math.max(0,color.getX(i)));values[next++]=Math.min(1,Math.max(0,color.getY(i)));values[next++]=Math.min(1,Math.max(0,color.getZ(i)));
+                values[next++]=nx;values[next++]=ny;values[next++]=nz;
+              }else{
+                const sun=Math.max(0,nx*light.x+ny*light.y+nz*light.z)*1.05,sky=0.47+0.15*ny;
+                pigment.setRGB(color.getX(i)*(sky+sunlight.r*sun),color.getY(i)*(sky+sunlight.g*sun),color.getZ(i)*(sky+sunlight.b*sun));
+                pigment.convertLinearToSRGB();
+                values[next++]=Math.min(1,pigment.r);values[next++]=Math.min(1,pigment.g);values[next++]=Math.min(1,pigment.b);
+              }
             }
             if(!values.every(Number.isFinite))throw new Error('실행 메시 좌표와 색상은 유한한 숫자여야 합니다.');
             const vertices=globalThis.encodeVertices(values);
@@ -159,13 +174,14 @@
             // base64 for either stream. The array fallback supports test hooks.
             const encodedVertices=typeof vertices==='string'?vertices:JSON.stringify(Array.from(new Uint32Array(values.buffer)));
             const encodedIndices=typeof indices==='string'?indices:indexValues?JSON.stringify(Array.from(indexValues)):'';
-            const encoded=encodedVertices+'\0'+encodedIndices;
+            const encoded=encodedVertices+'\0'+encodedIndices+'\0'+JSON.stringify(pbr);
             let meshKey=encodedResources.get(encoded);
             if(meshKey===undefined){
               if(residentVertices+count>600000||residentDrawElements+drawCount>600000)throw new Error('실행 메시 카탈로그에는 삼각형 200,000개까지 준비할 수 있습니다.');
               residentVertices+=count;residentDrawElements+=drawCount;meshKey='mesh_'+parts.length;
               encodedResources.set(encoded,meshKey);parts.push({id:meshKey,vertices});
               if(encodedIndices)parts[parts.length-1].indices=indices;
+              if(pbr)parts[parts.length-1].pbr=pbr;
             }
             geometry.computeBoundingBox();
             const box=geometry.boundingBox;
@@ -187,10 +203,15 @@
   function bakeRuntimeVisit(input){
     if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['scene','prototypes','projectFunctions'].includes(k)))throw new Error('실행 화면 준비 입력을 확인하세요.');
     const scene=globalThis.VibeEngine.validate(input.scene,input.projectFunctions||[]);
-    const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:(scene.assets||[]).filter(asset=>asset.kind!=='image'),prototypes:input.prototypes});
+    const sceneAssets=scene.assets||[];
+    const objects=globalThis.VibeEngine.validateRuntimeObjects(runtimePrototypeItems(input.prototypes),sceneAssets,{parented:true});
+    const usedAssetIds=new Set(objects.map(object=>object.assetId).filter(Boolean));
+    if(sceneAssets.some(entry=>usedAssetIds.has(entry.id)&&(entry?.baseColorImageId||entry?.normalImageId||entry?.metalRoughnessImageId)))throw new Error('네이티브 실행은 사용 중인 PBR 텍스처 맵을 아직 지원하지 않습니다. 프로젝트 텍스처는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
+    const runtimeAssets=sceneAssets.filter(asset=>asset.kind!=='image'&&usedAssetIds.has(asset.id));
+    const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:runtimeAssets,prototypes:input.prototypes});
     const environment=bake(scene,input.projectFunctions||[],true).parts[0];
     environment.id='environment';
-    const drawElements=part=>part.indices?((part.indices.length*3/4-(part.indices.endsWith('==')?2:part.indices.endsWith('=')?1:0))/4):typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/24:part.vertices.length/6;
+    const drawElements=part=>part.indices?((part.indices.length*3/4-(part.indices.endsWith('==')?2:part.indices.endsWith('=')?1:0))/4):typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/(part.pbr?36:24):part.vertices.length/(part.pbr?9:6);
     if([environment,...catalog.parts].reduce((sum,part)=>sum+drawElements(part),0)>600000)throw new Error('환경과 실행 메시 카탈로그는 합계 정점 600,000개까지 준비할 수 있습니다.');
     return {...catalog,parts:[environment,...catalog.parts],environmentMeshKey:environment.id};
   }

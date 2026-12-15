@@ -75,6 +75,56 @@ func TestRuntimePrepareIndexedMeshUsesDrawBudgetAndValidatesIndices(t *testing.T
 	}
 }
 
+func TestRuntimePrepareScalarPBRStrideNormalsAndMaterialRange(t *testing.T) {
+	value := runtimePrepareFixture(3)
+	vertices := make([]byte, 3*36)
+	for i := 0; i < 3; i++ {
+		binary.LittleEndian.PutUint32(vertices[i*36+12:], math.Float32bits(0.7))
+		binary.LittleEndian.PutUint32(vertices[i*36+16:], math.Float32bits(0.4))
+		binary.LittleEndian.PutUint32(vertices[i*36+20:], math.Float32bits(0.2))
+		binary.LittleEndian.PutUint32(vertices[i*36+28:], math.Float32bits(1))
+	}
+	value.Parts[1].Vertices = base64.StdEncoding.EncodeToString(vertices)
+	value.Parts[1].PBR = &RuntimePBRMaterial{Roughness: 0.18, Metalness: 0.72}
+	raw, _ := json.Marshal(value)
+	if _, counts, err := ValidateRuntimePrepare(raw); err != nil || counts["shared"] != 3 {
+		t.Fatalf("valid PBR resource rejected: counts=%v err=%v", counts, err)
+	}
+	for _, invalid := range []string{
+		strings.Replace(string(raw), `"pbr":{"roughness":0.18,"metalness":0.72}`, `"pbr":{"roughness":0.18,"metalness":0.72,"extra":true}`, 1),
+		strings.Replace(string(raw), `"pbr":{"roughness":0.18,"metalness":0.72}`, `"pbr":{"roughness":0.18}`, 1),
+		strings.Replace(string(raw), `"pbr":{"roughness":0.18,"metalness":0.72}`, `"pbr":null`, 1),
+	} {
+		if _, _, err := ValidateRuntimePrepare([]byte(invalid)); err == nil {
+			t.Fatal("invalid PBR object shape was accepted")
+		}
+	}
+
+	for name, mutate := range map[string]func(*RuntimePrepare){
+		"roughness outside range": func(v *RuntimePrepare) { v.Parts[1].PBR.Roughness = 1.01 },
+		"metalness below range":   func(v *RuntimePrepare) { v.Parts[1].PBR.Metalness = -0.01 },
+		"legacy stride marked PBR": func(v *RuntimePrepare) {
+			v.Parts[1].Vertices = base64.StdEncoding.EncodeToString(make([]byte, 3*24))
+		},
+		"non unit normal": func(v *RuntimePrepare) {
+			bad := append([]byte(nil), vertices...)
+			binary.LittleEndian.PutUint32(bad[32:], math.Float32bits(2))
+			v.Parts[1].Vertices = base64.StdEncoding.EncodeToString(bad)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad := value
+			bad.Parts = append([]RuntimePart(nil), value.Parts...)
+			bad.Parts[1].PBR = &RuntimePBRMaterial{Roughness: value.Parts[1].PBR.Roughness, Metalness: value.Parts[1].PBR.Metalness}
+			mutate(&bad)
+			encoded, _ := json.Marshal(bad)
+			if _, _, err := ValidateRuntimePrepare(encoded); err == nil {
+				t.Fatal("invalid PBR resource was accepted")
+			}
+		})
+	}
+}
+
 func TestRuntimePrepareRejectsMalformedCatalogWithoutPartialResult(t *testing.T) {
 	cases := map[string]func(*RuntimePrepare){
 		"duplicate resource":        func(v *RuntimePrepare) { v.Parts = append(v.Parts, v.Parts[0]) },

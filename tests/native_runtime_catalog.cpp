@@ -1,4 +1,5 @@
 #include "../native/desktop/shared/runtime_catalog.hpp"
+#include "../native/desktop/shared/viewport_camera.hpp"
 #include <fstream>
 #include <iostream>
 #include <cstring>
@@ -41,6 +42,16 @@ int main(int argc,char**argv){try{
     State badResources;many[1].vertexCount=600000;rejects([&]{badResources.planPrepare(prepare(),many);},"resident budget before reads");
     State strict;auto nullConfig=prepare();nullConfig["registryConfig"]["actors"]=nullptr;rejects([&]{strict.planPrepare(nullConfig,resources);},"null config actors");State finite;triangle[0]=std::numeric_limits<float>::infinity();rejects([&]{finite.planPrepare(prepare(),resources);},"nonfinite geometry");triangle[0]=0;
     State color;triangle[3]=1.01f;rejects([&]{color.planPrepare(prepare(),resources);},"RGB outside linear range");triangle[3]=0;
+    auto scaled=editorview::identity;scaled[0]=2;scaled[5]=3;scaled[10]=4;scaled[12]=7;
+    const auto normal=editorview::normalMatrix(scaled);check(std::abs(normal[0]-.5f)<1e-6f&&std::abs(normal[5]-(1.f/3))<1e-6f&&std::abs(normal[10]-.25f)<1e-6f&&normal[12]==0,"inverse transpose normal matrix");
+    std::vector<float> pbrVertices{0,0,0,.7f,.4f,.2f,0,1,0,1,0,0,.7f,.4f,.2f,0,1,0,0,0,1,.7f,.4f,.2f,0,1,0};
+    std::vector<ResourceView> pbrResources{{"env",triangle.data(),3},{"mesh",pbrVertices.data(),3,nullptr,0,9,true,.18f,.72f}};
+    auto pbrHeader=prepare();for(auto &mapping:pbrHeader["prototypeMeshes"])if(!mapping["meshKey"].is_null())mapping["meshKey"]="mesh";
+    State pbrState;auto pbrCatalog=pbrState.planPrepare(pbrHeader,pbrResources);check(pbrCatalog->resources[1].pbr&&pbrCatalog->resources[1].stride==9&&std::abs(pbrCatalog->resources[1].roughness-.18f)<1e-6f&&std::abs(pbrCatalog->resources[1].metalness-.72f)<1e-6f,"runtime PBR material metadata");
+    const editorview::Bounds pbrBounds(pbrVertices.data(),3,9);float pbrDepth=std::numeric_limits<float>::infinity();
+    check(editorview::intersectMesh({{.25f,1,.25f},{0,-1,0},true},pbrBounds,pbrVertices.data(),3,pbrDepth,nullptr,0,pbrBounds.stride)&&std::abs(pbrDepth-1)<1e-6f,"PBR stride ray picking");
+    auto badPBR=pbrResources;badPBR[1].roughness=1.01f;State pbrRange;rejects([&]{pbrRange.planPrepare(pbrHeader,badPBR);},"runtime PBR roughness range");
+    auto badNormal=pbrVertices;badNormal[8]=2;badPBR=pbrResources;badPBR[1].data=badNormal.data();State pbrNormal;rejects([&]{pbrNormal.planPrepare(pbrHeader,badPBR);},"runtime PBR normal range");
     std::vector<float> indexedVertices(24,0);std::vector<uint32_t> indices{0,1,2,0,2,3};
     std::vector<ResourceView> indexedResources{{"env",triangle.data(),3},{"mesh",indexedVertices.data(),4,indices.data(),indices.size()}};
     State indexed;auto ip=indexed.planPrepare(prepare(),indexedResources);check(ip->residentVertices==7&&ip->residentDrawElements==9,"indexed resident and draw counts are separate");indexed.beginPrepare(ip);indexed.acceptPrepared(ip);check(indexed.planFrame(makeFrame())->drawVertices==15,"shared indexed mesh charges submitted indices per actor");

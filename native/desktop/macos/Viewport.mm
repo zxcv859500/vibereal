@@ -62,26 +62,39 @@ static Mat objectScale(NSDictionary *object) {
         result.columns[i][i] = uniform * (axis.count == 3 ? [axis[i] floatValue] : 1);
     return result;
 }
-struct Uniform {
-    Mat mvp;
-    float selected;
+struct alignas(16) Uniform {
+    Mat mvp; float selected,pbr,roughness,metalness;
+    Mat model,normal;
+    float camera[4],light[4];
 };
 static NSString *metalShader = @R"shader(
 #include <metal_stdlib>
 using namespace metal;
-struct V {packed_float3 p,c;}; struct U {float4x4 mvp; float selected;};
-struct Out {float4 p [[position]]; float3 c;};
-vertex Out vs(const device V* mesh [[buffer(0)]], constant U& u [[buffer(1)]], uint i [[vertex_id]]) {
-  Out o; o.p=u.mvp*float4(float3(mesh[i].p),1.0); o.p.z=(o.p.z+o.p.w)*0.5;
-  o.c=mix(float3(mesh[i].c),float3(1.0,0.83,0.42),u.selected*0.26); return o;
+struct U {float4x4 mvp;float selected;float pbr;float roughness;float metalness;float4x4 model;float4x4 normal;float4 camera;float4 light;};
+struct Out {float4 p [[position]];float3 c;float3 n;float3 world;};
+vertex Out vs(const device float* mesh [[buffer(0)]], constant U& u [[buffer(1)]], uint i [[vertex_id]]) {
+  uint stride=u.pbr>0.5?9:6;float3 p=float3(mesh[i*stride],mesh[i*stride+1],mesh[i*stride+2]);
+  Out o;o.p=u.mvp*float4(p,1.0);o.p.z=(o.p.z+o.p.w)*0.5;
+  o.c=mix(float3(mesh[i*stride+3],mesh[i*stride+4],mesh[i*stride+5]),float3(1.0,0.83,0.42),u.selected*0.26);
+  o.n=u.pbr>0.5?normalize((u.normal*float4(mesh[i*stride+6],mesh[i*stride+7],mesh[i*stride+8],0)).xyz):float3(0,1,0);
+  o.world=(u.model*float4(p,1)).xyz;return o;
 }
-fragment float4 fs(Out v [[stage_in]]) { return float4(v.c,1); }
+float3 toSRGB(float3 c){c=max(c,0.0);float3 low=c*12.92,high=1.055*pow(c,float3(1.0/2.4))-0.055;return mix(low,high,step(float3(0.0031308),c));}
+fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]]) {
+  if(u.pbr<0.5)return float4(v.c,1);const float PI=3.14159265;float3 N=normalize(v.n),L=normalize(u.light.xyz),V=normalize(u.camera.xyz-v.world),H=normalize(L+V);
+  float nl=max(0.0,dot(N,L)),nv=max(0.001,dot(N,V)),nh=max(0.0,dot(N,H)),vh=max(0.0,dot(V,H));float r=max(0.045,u.roughness),m=clamp(u.metalness,0.0,1.0),a=r*r,a2=a*a;
+  float D=a2/(PI*pow(max(0.001,nh*nh*(a2-1.0)+1.0),2.0)),k=pow(r+1.0,2.0)/8.0,G=(nv/(nv*(1.0-k)+k))*(nl/(nl*(1.0-k)+k));
+  float3 f0=mix(float3(0.04),v.c,m),F=f0+(1.0-f0)*pow(1.0-vh,5.0),spec=D*G*F/max(0.001,4.0*nv*nl),diffuse=(1.0-F)*(1.0-m)*v.c/PI;
+  float3 color=v.c*0.16+(diffuse+spec)*nl*2.4;color=color/(1.0+color);return float4(toSRGB(color),1);
+}
 )shader";
 static const char *glVertex = R"(#version 150
-in vec3 pos; in vec3 color; uniform mat4 mvp; uniform float selected; out vec3 pigment;
-void main(){gl_Position=mvp*vec4(pos,1.0);pigment=mix(color,vec3(1.0,0.83,0.42),selected*0.26);})";
+in vec3 pos;in vec3 color;in vec3 normal;uniform mat4 mvp;uniform mat4 model;uniform mat4 normalMatrix;uniform float selected;uniform float pbr;uniform float roughness;uniform float metalness;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec3 pigment;out vec3 worldNormal;out vec3 worldPosition;
+void main(){gl_Position=mvp*vec4(pos,1.0);pigment=mix(color,vec3(1.0,0.83,0.42),selected*0.26);worldNormal=pbr>0.5?normalize((normalMatrix*vec4(normal,0)).xyz):vec3(0,1,0);worldPosition=(model*vec4(pos,1)).xyz;})";
 static const char *glFragment = R"(#version 150
-in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
+in vec3 pigment;in vec3 worldNormal;in vec3 worldPosition;uniform float pbr;uniform float roughness;uniform float metalness;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec4 fragColor;
+vec3 toSRGB(vec3 c){c=max(c,vec3(0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));}
+void main(){if(pbr<0.5){fragColor=vec4(pigment,1);return;}const float PI=3.14159265;vec3 N=normalize(worldNormal),L=normalize(lightDirection),V=normalize(cameraPosition-worldPosition),H=normalize(L+V);float nl=max(0,dot(N,L)),nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(V,H)),r=max(.045,roughness),m=clamp(metalness,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),pigment,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*pigment/PI,c=pigment*.16+(diffuse+spec)*nl*2.4;c=c/(1+c);fragColor=vec4(toSRGB(c),1);})";
 
 @interface GLCanvas : NSOpenGLView
 @property(nonatomic, copy) void (^render)(void);
@@ -106,6 +119,9 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
 @property(nonatomic) GLuint glIndices;
 @property(nonatomic) NSInteger count;
 @property(nonatomic) NSInteger indexCount;
+@property(nonatomic) BOOL pbr;
+@property(nonatomic) float roughness;
+@property(nonatomic) float metalness;
 @end
 @implementation DrawPart
 @end
@@ -159,7 +175,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     id<MTLDepthStencilState> _depth;
     id<MTLCommandQueue> _queue;
     GLuint _program, _vao, _guideBuffer;
-    GLint _mvp, _tint;
+    GLint _mvp, _tint, _modelUniform, _normalUniform, _pbrUniform, _roughnessUniform, _metalnessUniform, _cameraUniform, _lightUniform;
     NSString *_backend, *_selected, *_actor;
     NSDictionary *_scene, *_objects, *_poses, *_transforms;
     NSSet *_hidden;
@@ -404,6 +420,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             }
             glBindAttribLocation(_program, 0, "pos");
             glBindAttribLocation(_program, 1, "color");
+            glBindAttribLocation(_program, 2, "normal");
             glLinkProgram(_program);
             GLint ok = 0;
             glGetProgramiv(_program, GL_LINK_STATUS, &ok);
@@ -412,6 +429,10 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 glGenBuffers(1, &_guideBuffer);
                 _mvp = glGetUniformLocation(_program, "mvp");
                 _tint = glGetUniformLocation(_program, "selected");
+                _modelUniform=glGetUniformLocation(_program,"model");_normalUniform=glGetUniformLocation(_program,"normalMatrix");
+                _pbrUniform=glGetUniformLocation(_program,"pbr");_roughnessUniform=glGetUniformLocation(_program,"roughness");
+                _metalnessUniform=glGetUniformLocation(_program,"metalness");_cameraUniform=glGetUniformLocation(_program,"cameraPosition");
+                _lightUniform=glGetUniformLocation(_program,"lightDirection");
                 _backend = name;
             }
         }
@@ -548,17 +569,20 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     for (NSDictionary *entry in parts) {
         NSData *data = entry[@"bytes"];
         NSData *indexData=entry[@"indexBytes"];
-        if (![data isKindOfClass:NSData.class] || data.length % (6 * sizeof(float)) ||
+        NSDictionary *pbr = [entry[@"pbr"] isKindOfClass:NSDictionary.class] ? entry[@"pbr"] : nil;
+        const NSUInteger stride = pbr ? 9 : 6;
+        if (![data isKindOfClass:NSData.class] || data.length % (stride * sizeof(float)) ||
             (indexData && (![indexData isKindOfClass:NSData.class] || indexData.length % (3 * sizeof(uint32_t)))) ) {
             if (error) *error = @"메시 정점 자료의 크기가 잘못되었습니다.";
             [self releaseParts:draws]; return nil;
         }
         DrawPart *d = [DrawPart new];
         d.key = entry[@"id"] ?: @"";
-        d.count = data.length / (6 * sizeof(float));
+        d.pbr = pbr != nil; d.roughness = pbr ? [pbr[@"roughness"] floatValue] : .96f; d.metalness = pbr ? [pbr[@"metalness"] floatValue] : 0;
+        d.count = data.length / (stride * sizeof(float));
         d.bytes = data;
         d.indexBytes=indexData;d.indexCount=indexData.length/sizeof(uint32_t);
-        d->bounds = editorview::Bounds((const float *)data.bytes, d.count);
+        d->bounds = editorview::Bounds((const float *)data.bytes, d.count, stride);
         [draws addObject:d];
         if (_metal && data.length) {
             d.metal = [_metal.device newBufferWithBytes:data.bytes
@@ -894,9 +918,10 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
            matrix:(Mat)transform {
     if (vertices.empty())
         return;
-    Uniform u = {transform, 0};
+    Uniform u{};u.mvp=transform;u.model=matrix_identity_float4x4;u.normal=matrix_identity_float4x4;
     [encoder setVertexBytes:vertices.data() length:vertices.size() * sizeof(editorview::Vertex) atIndex:0];
     [encoder setVertexBytes:&u length:sizeof(u) atIndex:1];
+    [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
     [encoder drawPrimitives:primitive vertexStart:0 vertexCount:vertices.size()];
 }
 - (void)drawGuide:(const editorview::Vertices &)vertices gl:(GLenum)primitive matrix:(Mat)transform {
@@ -904,6 +929,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         return;
     glUniformMatrix4fv(_mvp, 1, GL_FALSE, (float *)&transform);
     glUniform1f(_tint, 0);
+    glUniform1f(_pbrUniform,0);
+    glDisableVertexAttribArray(2);glVertexAttrib3f(2,0,1,0);
     glBindBuffer(GL_ARRAY_BUFFER, _guideBuffer);
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(editorview::Vertex), vertices.data(),
                  GL_STREAM_DRAW);
@@ -943,11 +970,19 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     [enc setDepthStencilState:_depth];
     if (_wireframeEnabled && !_playing && !_runtime.hasPublishedFrame)
         [enc setTriangleFillMode:MTLTriangleFillModeLines];
+    const auto cameraData=[self currentCamera];const auto cameraAxes=cameraData.axes();
+    const auto cameraEye=editorview::add(cameraData.pivot,cameraAxes.back,cameraData.distance(self.aspect));
+    const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
+    const float lightDirection[4]={-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.metal) {
-            Uniform u = {simd_mul(camera, model), selected};
+            Uniform u{};u.mvp=simd_mul(camera,model);u.selected=selected;u.pbr=p.pbr?1:0;u.roughness=p.roughness;u.metalness=p.metalness;
+            u.model=model;u.normal=nativeMatrix(editorview::normalMatrix(sharedMatrix(model)));
+            u.camera[0]=cameraEye[0];u.camera[1]=cameraEye[1];u.camera[2]=cameraEye[2];u.camera[3]=1;
+            std::memcpy(u.light,lightDirection,sizeof(lightDirection));
             [enc setVertexBuffer:p.metal offset:0 atIndex:0];
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
+            [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
             if(p.indexCount)[enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:p.indexCount indexType:MTLIndexTypeUInt32 indexBuffer:p.metalIndices indexBufferOffset:0];
             else [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:p.count];
         }
@@ -1070,16 +1105,27 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     glDepthMask(GL_TRUE);
     if (_wireframeEnabled && !_playing && !_runtime.hasPublishedFrame)
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    const auto cameraData=[self currentCamera];const auto cameraAxes=cameraData.axes();
+    const auto cameraEye=editorview::add(cameraData.pivot,cameraAxes.back,cameraData.distance(self.aspect));
+    const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
+    const float lightDirection[3]={-.9f/lightLength,1.75f/lightLength,.65f/lightLength};
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.gl) {
             Mat transform = simd_mul(camera, model);
+            Mat normal=nativeMatrix(editorview::normalMatrix(sharedMatrix(model)));
             glUniformMatrix4fv(_mvp, 1, GL_FALSE, (float *)&transform);
             glUniform1f(_tint, selected);
+            glUniformMatrix4fv(_modelUniform,1,GL_FALSE,(float *)&model);glUniformMatrix4fv(_normalUniform,1,GL_FALSE,(float *)&normal);
+            glUniform1f(_pbrUniform,p.pbr?1:0);glUniform1f(_roughnessUniform,p.roughness);glUniform1f(_metalnessUniform,p.metalness);
+            glUniform3fv(_cameraUniform,1,cameraEye.data());glUniform3fv(_lightUniform,1,lightDirection);
             glBindBuffer(GL_ARRAY_BUFFER, p.gl);
+            const GLsizei stride=static_cast<GLsizei>((p.pbr?9:6)*sizeof(float));
             glEnableVertexAttribArray(0);
-            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, (void *)0);
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void *)0);
             glEnableVertexAttribArray(1);
-            glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 24, (void *)12);
+            glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void *)12);
+            if(p.pbr){glEnableVertexAttribArray(2);glVertexAttribPointer(2,3,GL_FLOAT,GL_FALSE,stride,(void *)24);}
+            else {glDisableVertexAttribArray(2);glVertexAttrib3f(2,0,1,0);}
             if(p.indexCount){glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,p.glIndices);glDrawElements(GL_TRIANGLES,(GLsizei)p.indexCount,GL_UNSIGNED_INT,(void *)0);}
             else {glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);glDrawArrays(GL_TRIANGLES, 0, (GLsizei)p.count);}
         }
@@ -1193,7 +1239,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             continue;
         const auto local = editorview::inModel(ray, sharedMatrix([self model:part.key]));
         if (editorview::intersectMesh(local, part->bounds, (const float *)part.bytes.bytes, part.count,
-                                      depth,(const uint32_t *)part.indexBytes.bytes,part.indexCount))
+                                      depth,(const uint32_t *)part.indexBytes.bytes,part.indexCount,part->bounds.stride))
             selected = part.key;
     }
     self.pick(selected);

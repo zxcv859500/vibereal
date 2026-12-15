@@ -14,9 +14,14 @@ import (
 const MaxRuntimeVertices = 600000
 
 type RuntimePart struct {
-	ID       string `json:"id"`
-	Vertices string `json:"vertices"`
-	Indices  string `json:"indices,omitempty"`
+	ID       string              `json:"id"`
+	Vertices string              `json:"vertices"`
+	Indices  string              `json:"indices,omitempty"`
+	PBR      *RuntimePBRMaterial `json:"pbr,omitempty"`
+}
+type RuntimePBRMaterial struct {
+	Roughness float64 `json:"roughness"`
+	Metalness float64 `json:"metalness"`
 }
 type RuntimePrototypeMesh struct {
 	PrototypeID string  `json:"prototypeId"`
@@ -135,23 +140,36 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 	counts, totalVertices, totalDrawElements := make(map[string]int), 0, 0
 	for _, rawPart := range parts {
 		var part RuntimePart
-		partFields, fieldErr := Object(rawPart, "id vertices indices", "id vertices")
-		if fieldErr != nil || Decode(rawPart, &part, "id vertices indices", "id vertices") != nil || !ValidID(part.ID) || counts[part.ID] != 0 {
+		partFields, fieldErr := Object(rawPart, "id vertices indices pbr", "id vertices")
+		if fieldErr != nil || Decode(rawPart, &part, "id vertices indices pbr", "id vertices") != nil || !ValidID(part.ID) || counts[part.ID] != 0 {
 			return value, nil, bad
+		}
+		if _, hasPBR := partFields["pbr"]; hasPBR && part.PBR == nil {
+			return value, nil, bad
+		}
+		stride := 24
+		if part.PBR != nil {
+			if _, err := Object(partFields["pbr"], "roughness metalness", "roughness metalness"); err != nil {
+				return value, nil, bad
+			}
+			stride = 36
+			if !finite(part.PBR.Roughness, 1) || !finite(part.PBR.Metalness, 1) || part.PBR.Roughness < 0 || part.PBR.Roughness > 1 || part.PBR.Metalness < 0 || part.PBR.Metalness > 1 {
+				return value, nil, bad
+			}
 		}
 		_, hasIndices := partFields["indices"]
 		if hasIndices && part.Indices == "" {
 			return value, nil, bad
 		}
 		// Reject over-budget encodings before allocating a decoded buffer.
-		if len(part.Vertices) > base64.StdEncoding.EncodedLen((MaxRuntimeVertices-totalVertices)*24) {
+		if len(part.Vertices) > base64.StdEncoding.EncodedLen((MaxRuntimeVertices-totalVertices)*stride) {
 			return value, nil, bad
 		}
 		data, err := base64.StdEncoding.Strict().DecodeString(part.Vertices)
-		if err != nil || len(data) == 0 || len(data)%24 != 0 || base64.StdEncoding.EncodeToString(data) != part.Vertices {
+		if err != nil || len(data) == 0 || len(data)%stride != 0 || base64.StdEncoding.EncodeToString(data) != part.Vertices {
 			return value, nil, bad
 		}
-		count := len(data) / 24
+		count := len(data) / stride
 		drawCount := count
 		var indexData []byte
 		if part.Indices != "" {
@@ -176,10 +194,23 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 		if totalVertices > MaxRuntimeVertices || totalDrawElements > MaxRuntimeVertices {
 			return value, nil, bad
 		}
+		floatsPerVertex := stride / 4
 		for i := 0; i < len(data); i += 4 {
 			v := float64(math.Float32frombits(binary.LittleEndian.Uint32(data[i : i+4])))
-			if !finite(v, 1e6) || (i/4%6 >= 3 && (v < 0 || v > 1)) {
+			component := i / 4 % floatsPerVertex
+			if !finite(v, 1e6) || (component >= 3 && component < 6 && (v < 0 || v > 1)) || (part.PBR != nil && component >= 6 && (v < -1.001 || v > 1.001)) {
 				return value, nil, bad
+			}
+		}
+		if part.PBR != nil {
+			for i := 0; i < len(data); i += stride {
+				nx := float64(math.Float32frombits(binary.LittleEndian.Uint32(data[i+24 : i+28])))
+				ny := float64(math.Float32frombits(binary.LittleEndian.Uint32(data[i+28 : i+32])))
+				nz := float64(math.Float32frombits(binary.LittleEndian.Uint32(data[i+32 : i+36])))
+				lengthSq := nx*nx + ny*ny + nz*nz
+				if lengthSq < 0.8 || lengthSq > 1.2 {
+					return value, nil, bad
+				}
 			}
 		}
 		counts[part.ID] = drawCount

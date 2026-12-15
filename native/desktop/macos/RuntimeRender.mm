@@ -97,6 +97,7 @@ static NSString *message(const std::exception &error) {
     for (NSUInteger i = 0; i < parts.count; ++i)
         if (![existing[i][@"id"] isEqual:parts[i][@"id"]] ||
             ![existing[i][@"bytes"] isEqualToData:parts[i][@"bytes"]] ||
+            !((existing[i][@"pbr"] || parts[i][@"pbr"]) ? [existing[i][@"pbr"] isEqual:parts[i][@"pbr"]] : YES) ||
             ((existing[i][@"indexBytes"] || parts[i][@"indexBytes"]) &&
              ![existing[i][@"indexBytes"] isEqualToData:parts[i][@"indexBytes"]])) return NO;
     return YES;
@@ -139,11 +140,14 @@ static NSString *message(const std::exception &error) {
             require([part isKindOfClass:NSDictionary.class] && [part[@"id"] isKindOfClass:NSString.class] &&
                     [part[@"bytes"] isKindOfClass:NSData.class], "runtime decoded resource required");
             NSData *bytes = part[@"bytes"];
-            require(bytes.length % 24 == 0, "runtime vertex byte size");
+            NSDictionary *pbr = [part[@"pbr"] isKindOfClass:NSDictionary.class] ? part[@"pbr"] : nil;
+            const size_t stride = pbr ? 9 : 6;
+            require(bytes.length % (stride * sizeof(float)) == 0, "runtime vertex byte size");
             NSData *indices = part[@"indexBytes"];
             require(!indices || ([indices isKindOfClass:NSData.class] && indices.length % 12 == 0), "runtime index byte size");
-            views.push_back({[part[@"id"] UTF8String], static_cast<const float *>(bytes.bytes), bytes.length / 24,
-                indices ? static_cast<const uint32_t *>(indices.bytes) : nullptr, indices.length / 4});
+            views.push_back({[part[@"id"] UTF8String], static_cast<const float *>(bytes.bytes), bytes.length / (stride * sizeof(float)),
+                indices ? static_cast<const uint32_t *>(indices.bytes) : nullptr, indices.length / 4, stride, bool(pbr),
+                pbr ? [pbr[@"roughness"] floatValue] : .96f, pbr ? [pbr[@"metalness"] floatValue] : 0.f});
         }
         NSMutableDictionary *header = [packet mutableCopy]; [header removeObjectForKey:@"parts"];
         const auto catalog = _state.planPrepare(jsonObject(header), views, [&](const Catalog &existing) {
