@@ -1,6 +1,6 @@
 {
   "feature": "RENDER-03 browser theme-aware environment lighting",
-  "status": "PR #310 open at the last recorded snapshot; Code R3 clean; Evidence R3 resolved in the recorded docs/comment",
+  "status": "PR #310 open at the last recorded snapshot; Code R4 clean; Evidence R4 requests separate recording of the later #476 in-progress and terminal observations",
   "branch": "feature/render03-environment-lighting-20261216",
   "base_branch": "main",
   "tested_source_commit": "d4fc45011c6ba158dd0224aeb68b87ba5bb62266",
@@ -8,8 +8,8 @@
     "number": 310,
     "url": "https://github.com/zxcv859500/vibereal/pull/310",
     "state": "open",
-    "last_recorded_head_sha": "9ee9e9ba58bd9a70c94500f3d333d2ecefec6682",
-    "last_recorded_at": "2026-12-15T23:50:21Z"
+    "last_recorded_head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
+    "last_recorded_at": "2026-12-15T23:54:18Z"
   },
   "review_rounds": [
     {
@@ -53,6 +53,19 @@
       "findings": ["P2: link Evidence R2 resolution #7753710157 and add the exact febc03b current snapshot to the summary/docs"],
       "resolution_comment_id": 7753792154,
       "resolution_state": "Fixed in commit 9ee9e9b: link Evidence R2 resolution #7753710157 and record the exact febc03b snapshot below; the separate post-push snapshot is comment #7753792154."
+    },
+    {
+      "round": "Code R4",
+      "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
+      "comment_id": 7753834278,
+      "findings": []
+    },
+    {
+      "round": "Plan/Evidence R4",
+      "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
+      "comment_id": 7753850873,
+      "findings": ["P2: preserve the later 23:52:54Z in-progress observation for run #476 and the later terminal result as separate snapshots; do not overwrite the 23:51:56Z no-run observation"],
+      "resolution_state": "The separate in-progress and terminal observations are recorded below with the run log; a resolution comment will provide the post-push head snapshot."
     }
   ],
   "workflow_observations": [
@@ -83,6 +96,35 @@
       "pull_request_run": {"number": 475, "id": 49677668839, "status": "pending", "conclusion": null},
       "combined_status_contexts": 0,
       "note": "Exact-head observation only; this is historical after the next docs push. Actions were not started, rerun, or awaited. Local Linux verification remains separate from GitHub checks."
+    },
+    {
+      "observed_at": "2026-12-15T23:51:56Z",
+      "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
+      "pull_request_run": null,
+      "combined_status_contexts": 0,
+      "note": "An initial read returned no pull_request run for this exact SHA. A later query found run #476; preserve both observations."
+    },
+    {
+      "observed_at": "2026-12-15T23:52:54Z",
+      "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
+      "pull_request_run": {"number": 476, "id": 49677925650, "status": "in_progress", "conclusion": null},
+      "combined_status_contexts": 0,
+      "note": "Separate later exact-SHA observation reported by Evidence R4; it does not replace the earlier empty lookup."
+    },
+    {
+      "observed_at": "2026-12-15T23:54:18Z",
+      "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
+      "pull_request_run": {"number": 476, "id": 49677925650, "status": "completed", "conclusion": "success"},
+      "combined_status_contexts": 0,
+      "jobs": {
+        "documentation_change_guard": "success: 7 tests; run_native=false",
+        "macos_native_package": "skipped",
+        "linux_full_regression": "skipped",
+        "windows_x64_product_checks": "skipped"
+      },
+      "raw_log": "logs/workflow-run-476-docs-guard.log",
+      "raw_log_sha256": "adf6b1507c1a9fe1bcbe717b1a2384ec03cea1d6e9f0b070da6638937378a087",
+      "note": "Terminal result and job logs were inspected. The docs guard is not product verification. Actions were not manually started or rerun."
     }
   ],
   "scope": {
