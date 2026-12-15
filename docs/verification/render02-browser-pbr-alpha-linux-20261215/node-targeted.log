@@ -1,0 +1,63 @@
+✔ format-17 gameplay roles validate and route through legacy collection and exit behavior (41.898356ms)
+✔ generic hazard role uses the built-in survive collision path (7.968501ms)
+✔ gameplay roles reject old projects, unknown roles, and portals on non-exits (1.841386ms)
+✔ authoring catalog accepts stored project formats 17 through 27 and rejects the next format (0.571028ms)
+✔ legacy actor profiles carry bounded physics, control, and role sensor defaults (0.43957ms)
+✔ explicitly converted legacy actors preserve default runtime positions and gameplay state (102.582117ms)
+✔ offline command editor can assign an explicit gameplay role in format 17 (21.218709ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML format13 runtime keeps format17 gameplay roles in complete-level validation (172.681733ms)
+✔ HTML level wrapper forwards interaction key rebinding to the viewport engine (27.582079ms)
+✔ HTML level wrapper forwards complete standalone action bindings (55.637829ms)
+✔ HTML level wrapper forwards supported player camera modes (19.692685ms)
+✔ HTML level wrapper forwards validated gamepad state to the viewport engine (18.549183ms)
+✔ standalone levels keep all PNG dependencies of their placed PBR meshes (3.529223ms)
+✔ standalone format-13 scenes bind PBR maps to the imported mesh material (12.569774ms)
+✔ HTML portal autosave resumes the latest level with shared quest state and restart clears it (81.620866ms)
+✔ HTML manual slots capture and restore the current logical visit while restart only clears autosave (47.964551ms)
+✔ HTML level restarts resynchronize held gamepad state without replaying actions (0.663718ms)
+✔ HTML portal transitions resynchronize held gamepad state without replaying actions (0.467172ms)
+✔ format13 HTML carries only Game UI referenced shared state into the next level (0.75207ms)
+✔ format13 HTML title starts deferred, new game and title return create clean start-level sessions (0.829786ms)
+✔ HTML start/portal cycles stop after 16 transitions even when every load takes a minute (437.99346ms)
+✔ HTML rejects invalid portal play time before changing the visit (0.809065ms)
+✔ HTML project 9 transports one property library across old/new caller levels and restores visit values (109.083575ms)
+✔ HTML admits format13 core projects only with their required project function library (9.384543ms)
+✔ standalone HTML runtime rejects an invalid authored player camera default (0.20615ms)
+✔ standalone worker compiles format13 composite behavior before simulation start (4.621974ms)
+✔ HTML carries format13 health and inventory gameplay across levels without Game UI (186.144188ms)
+✔ HTML timed portal cycles stop at transition 33 within ten real seconds (303.957118ms)
+✔ a quarter second of actual simulation resets only the consecutive automatic transition budget (433.015761ms)
+✔ HTML transition timestamps expire exactly at the ten-second window boundary (318.582339ms)
+✔ HTML coordinator carries format-6 scalar state without replaying captured event data (32.944686ms)
+✔ HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers (57.914449ms)
+✔ HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels (154.018274ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ project validation preserves image assets and checks texture references and UVs (23.132033ms)
+✔ project validation preserves bounded PBR values only on mesh assets (2.673186ms)
+✔ project validation preserves supported base-color alpha modes and cutoffs (10.427346ms)
+✔ project PNG bytes do not consume the existing 3 MiB scene and runtime-object JSON budget (100.689013ms)
+✔ imported mesh geometry samples its assigned project PNG through UV coordinates (5.702758ms)
+✔ imported mesh materials apply and reuse roughness and metalness (1.892233ms)
+✔ PBR texture maps use the right color spaces and packed channels (1.347705ms)
+✔ base-color alpha modes select opaque, cutout, and blended material state (1.165251ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ runtime catalog matches existing actual meshes at identity in all themes and keeps terrain separate (201.954672ms)
+✔ mesh keys are independent of actors; exact bytes share, color and procedural seed variants stay distinct (4.657577ms)
+✔ renderless actors retain null mapping and component shapes need no visual bounds or controller witness (1.78384ms)
+✔ geometry preparation and array test encoders preserve signed-zero vertex bits before sharing (1.598061ms)
+✔ validated project assets and inline geometry remain unchanged, including frozen inputs (20.095511ms)
+✔ strict catalog, prototype, object, asset, option and model inputs fail before geometry preparation (1.372531ms)
+✔ 4,352 prototype limit is independent of live actor limit and UTF-8 source size is bounded (214.939849ms)
+✔ runtime visit excludes unused PNG payloads and refuses unrendered base-color materials (80.969066ms)
+✔ browser project validation preserves safe asset folders and rejects unsafe paths (2.222078ms)
+✔ resident budget counts unique actual triangles, accepts 200,000 and rejects one additional triangle (1513.960401ms)
+✔ failure disposes preparation resources and leaves prior results and source untouched (3.571004ms)
+ℹ tests 52
+ℹ suites 0
+ℹ pass 52
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2725.332882
