@@ -55,11 +55,14 @@ struct AuthoredLight {
     std::array<float,3> color{};
     float intensity=0,distance=0,angle=.5f,penumbra=0,decay=2;
     bool castShadow=false;
+    int shadowResolution=512;
 };
 struct ResolvedLight {
     std::string objectId,kind;
     std::array<float,3> color{},position{},direction{};
     float intensity=0,distance=0,angle=.5f,penumbra=0,decay=2;
+    bool castShadow=false;
+    int shadowResolution=512;
 };
 inline float linearChannel(unsigned value) {
     const float c=static_cast<float>(value)/255.f;
@@ -68,8 +71,8 @@ inline float linearChannel(unsigned value) {
 inline std::vector<AuthoredLight> parseAuthoredLights(const Json &entries,const std::set<std::string> *owners=nullptr,bool allowUnsupportedShadows=false) {
     array(entries,8);std::vector<AuthoredLight> result;std::set<std::string> seen;
     for(const auto &entry:entries){
-        fields(entry,{"objectId","kind","color","intensity","distance","angle","penumbra","decay","castShadow"},
-                      {"objectId","kind","color","intensity","distance","angle","penumbra","decay","castShadow"});
+        fields(entry,{"objectId","kind","color","intensity","distance","angle","penumbra","decay","castShadow","shadowResolution"},
+                      {"objectId","kind","color","intensity","distance","angle","penumbra","decay","castShadow","shadowResolution"});
         AuthoredLight light;light.objectId=id(entry.at("objectId"));light.kind=entry.at("kind").get<std::string>();
         require((light.kind=="directional"||light.kind=="point"||light.kind=="spot")&&seen.insert(light.objectId).second,"runtime light kind/duplicate");
         if(owners)require(owners->count(light.objectId),"runtime light actor reference");
@@ -78,14 +81,17 @@ inline std::vector<AuthoredLight> parseAuthoredLights(const Json &entries,const 
         light.intensity=static_cast<float>(number(entry.at("intensity"),50));light.distance=static_cast<float>(number(entry.at("distance"),100));
         light.angle=static_cast<float>(number(entry.at("angle"),1.55));light.penumbra=static_cast<float>(number(entry.at("penumbra"),1));light.decay=static_cast<float>(number(entry.at("decay"),2));
         require(light.intensity>=0&&light.distance>=0&&light.angle>=.01f&&light.penumbra>=0&&light.penumbra<=1&&light.decay>=0,"runtime light range");
-        require(entry.at("castShadow").is_boolean()&&(allowUnsupportedShadows||!entry.at("castShadow").get<bool>()),"native authored light shadows unsupported");
+        require(entry.at("castShadow").is_boolean(),"runtime light shadow flag");
         light.castShadow=entry.at("castShadow").get<bool>();
+        light.shadowResolution=static_cast<int>(integer(entry.at("shadowResolution"),256,2048));
+        require(light.shadowResolution==256||light.shadowResolution==512||light.shadowResolution==1024||light.shadowResolution==2048,"runtime light shadow resolution");
+        require(allowUnsupportedShadows||!light.castShadow||light.kind=="directional","native point/spot shadows unsupported");
         result.push_back(std::move(light));
     }
     return result;
 }
 inline ResolvedLight resolveLight(const AuthoredLight &light,const std::array<float,16> &matrix) {
-    ResolvedLight result;result.objectId=light.objectId;result.kind=light.kind;result.color=light.color;result.intensity=light.intensity;result.distance=light.distance;result.angle=light.angle;result.penumbra=light.penumbra;result.decay=light.decay;
+    ResolvedLight result;result.objectId=light.objectId;result.kind=light.kind;result.color=light.color;result.intensity=light.intensity;result.distance=light.distance;result.angle=light.angle;result.penumbra=light.penumbra;result.decay=light.decay;result.castShadow=light.castShadow;result.shadowResolution=light.shadowResolution;
     for(size_t i=0;i<3;++i){result.position[i]=matrix[12+i];result.direction[i]=-matrix[4+i];}
     const float length=std::sqrt(result.direction[0]*result.direction[0]+result.direction[1]*result.direction[1]+result.direction[2]*result.direction[2]);
     require(std::isfinite(length)&&length>1e-8f,"runtime light direction");for(auto &v:result.direction)v/=length;

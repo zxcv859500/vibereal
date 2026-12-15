@@ -1,0 +1,36 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "run_number": 469,
+  "run_id": 49670618689,
+  "head_sha": "495e009d8d82b15e0f8df1ee078780d24096faa2",
+  "event": "pull_request synchronize (automatic)",
+  "observed_at": "2026-12-15T23:09:54Z",
+  "status": "completed",
+  "conclusion": "success",
+  "combined_status_contexts": 0,
+  "manual_start_or_rerun": false,
+  "jobs": [
+    {
+      "name": "Check whether this push changes native QA inputs",
+      "conclusion": "success",
+      "log": "logs/qa-change-guard-r469.log",
+      "results": [
+        "Seven docs-change guard tests passed.",
+        "qa_change_guard.py returned run_native=false for the docs-only synchronize."
+      ]
+    },
+    {
+      "name": "Build current native package and verify Mac CPU paths",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Linux full regression against the same native package",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Actual Windows x64 host and savegame checks",
+      "conclusion": "skipped"
+    }
+  ],
+  "claim": "Automatic docs-change guard passed; native Mac/Linux/Windows product verification did not run."
+}

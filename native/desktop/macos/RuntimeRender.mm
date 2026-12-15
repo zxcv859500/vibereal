@@ -231,7 +231,7 @@ static NSString *message(const std::exception &error) {
         for(const auto &light:plan->lights){
             NSMutableArray *position=[NSMutableArray arrayWithCapacity:3],*direction=[NSMutableArray arrayWithCapacity:3],*color=[NSMutableArray arrayWithCapacity:3];
             for(size_t i=0;i<3;++i){[position addObject:@(light.position[i])];[direction addObject:@(light.direction[i])];[color addObject:@(light.color[i])];}
-            [lights addObject:@{@"objectId":[NSString stringWithUTF8String:light.objectId.c_str()],@"kind":[NSString stringWithUTF8String:light.kind.c_str()],@"position":position,@"direction":direction,@"color":color,@"intensity":@(light.intensity),@"distance":@(light.distance),@"angle":@(light.angle),@"penumbra":@(light.penumbra),@"decay":@(light.decay)}];
+            [lights addObject:@{@"objectId":[NSString stringWithUTF8String:light.objectId.c_str()],@"kind":[NSString stringWithUTF8String:light.kind.c_str()],@"position":position,@"direction":direction,@"color":color,@"intensity":@(light.intensity),@"distance":@(light.distance),@"angle":@(light.angle),@"penumbra":@(light.penumbra),@"decay":@(light.decay),@"castShadow":@(light.castShadow),@"shadowResolution":@(light.shadowResolution)}];
         }
         NSArray *focus = @[@(plan->cameraFocus[0]), @(plan->cameraFocus[1]), @(plan->cameraFocus[2])];
         NSString *theme = [NSString stringWithUTF8String:plan->catalog->theme.c_str()];

@@ -1,0 +1,70 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "run_number": 460,
+  "run_id": 49660528616,
+  "head_sha": "1f9efae82e1560feb635405849d82fcb9fb0788b",
+  "event": "pull_request synchronize (automatic)",
+  "status": "completed",
+  "conclusion": "failure",
+  "combined_status_contexts": 0,
+  "observed_at": "2026-12-15T22:16:12Z",
+  "runner": {
+    "os": "macOS 15.8.3",
+    "image": "macos-15-arm64",
+    "xcode": "16.4"
+  },
+  "jobs": [
+    {
+      "name": "Check whether this push changes native QA inputs",
+      "conclusion": "success"
+    },
+    {
+      "name": "Build current native package and verify Mac CPU paths",
+      "conclusion": "failure",
+      "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+      "failure": "package-release exit 1 while compiling macOS Viewport.mm"
+    },
+    {
+      "name": "Linux full regression against the same native package",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Actual Windows x64 host and savegame checks",
+      "conclusion": "skipped"
+    }
+  ],
+  "compiler_errors": [
+    {
+      "path": "native/desktop/macos/Viewport.mm",
+      "line": 509,
+      "message": "use of undeclared identifier 'NSOpenGLPFASRGB'",
+      "introduced_in_pr": false,
+      "present_at_base": "75b7085741eac481cfd14f60a67165e451519066"
+    },
+    {
+      "path": "native/desktop/macos/Viewport.mm",
+      "line": 1204,
+      "message": "property 'count' not found on object of type 'id' for _runtime.resources.count",
+      "introduced_in_pr": true
+    },
+    {
+      "path": "native/desktop/macos/Viewport.mm",
+      "line": 1374,
+      "message": "property 'count' not found on object of type 'id' for _runtime.resources.count",
+      "introduced_in_pr": true
+    }
+  ],
+  "artifact": {
+    "id": 16936577888,
+    "name": "native-macos-evidence-1f9efae82e1560feb635405849d82fcb9fb0788b",
+    "sha256": "0edef0eca693a2f7d8c2814eab0cb64bdcc439e7f69ad95a0dfb33ca7b66de3d",
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/49660528616/artifacts/16936577888"
+  },
+  "local_evidence": [
+    "logs/macos-helper-build-r460.log",
+    "logs/macos-package-release-r460.stdout.log",
+    "logs/macos-package-release-r460.stderr.log",
+    "logs/macos-build-failure-r460.json"
+  ],
+  "manual_start_or_rerun": false
+}

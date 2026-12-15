@@ -1,0 +1,43 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "event": "pull_request",
+  "head_sha": "dd25cb45bafe43196bbc73db2b0a62586671982c",
+  "run_number": 459,
+  "run_id": 49657427219,
+  "observed_at": "2026-12-15T22:06:28Z",
+  "status": "completed",
+  "conclusion": "success",
+  "combined_status_contexts": 0,
+  "jobs": [
+    {
+      "name": "Check whether this push changes native QA inputs",
+      "status": "completed",
+      "conclusion": "success",
+      "scope": "Documentation-only guard; 7 Python tests passed and qa_change_guard returned run_native=false."
+    },
+    {
+      "name": "Build current native package and verify Mac CPU paths",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Actual Windows x64 host and savegame checks",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Linux full regression against the same native package",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "manual_start_or_rerun": false,
+  "job_steps": [
+    "Set up job: success",
+    "actions/checkout: success",
+    "Verify documentation-only change guard: success",
+    "Compare exact pushed commits: success",
+    "Complete job: success"
+  ],
+  "log_artifact": "workflow-run-459-summary.json"
+}

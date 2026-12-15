@@ -329,10 +329,10 @@ func projectHasAuthoredLights(project GameProject) bool {
 	return false
 }
 
-func projectHasShadowLights(project GameProject) bool {
+func projectHasUnsupportedNativeShadowLights(project GameProject) bool {
 	for _, level := range project.Levels {
 		for _, object := range level.Scene.Objects {
-			if object.Components != nil && object.Components.Light != nil && object.Components.Light.CastShadow {
+			if object.Components != nil && object.Components.Light != nil && object.Components.Light.CastShadow && object.Components.Light.Kind != "directional" {
 				return true
 			}
 		}
@@ -340,13 +340,13 @@ func projectHasShadowLights(project GameProject) bool {
 	return false
 }
 
-func sceneHasShadowedAuthoredLight(raw json.RawMessage) bool {
+func sceneHasUnsupportedNativeShadow(raw json.RawMessage) bool {
 	var scene Scene
 	if json.Unmarshal(raw, &scene) != nil {
 		return false
 	}
 	for _, object := range scene.Objects {
-		if object.Components != nil && object.Components.Light != nil && object.Components.Light.CastShadow {
+		if object.Components != nil && object.Components.Light != nil && object.Components.Light.CastShadow && object.Components.Light.Kind != "directional" {
 			return true
 		}
 	}
