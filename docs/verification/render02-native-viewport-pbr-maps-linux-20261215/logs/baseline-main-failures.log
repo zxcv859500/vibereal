@@ -1,0 +1,243 @@
+Baseline commit: 9c8833d5ed5b61031fceb45f5fb5c29a83e4673f
+Command: node --test tests/gameplay-roles.test.cjs tests/html-audio.test.cjs tests/quest-data.test.cjs
+Exit: 1
+
+✔ format-17 gameplay roles validate and route through legacy collection and exit behavior (133.508937ms)
+✔ generic hazard role uses the built-in survive collision path (120.100771ms)
+✔ gameplay roles reject old projects, unknown roles, and portals on non-exits (17.878518ms)
+✖ authoring catalog accepts stored project formats 17 through 27 and rejects the next format (117.3956ms)
+✔ legacy actor profiles carry bounded physics, control, and role sensor defaults (1.542426ms)
+✔ explicitly converted legacy actors preserve default runtime positions and gameplay state (534.486205ms)
+✔ offline command editor can assign an explicit gameplay role in format 17 (52.377995ms)
+✔ standalone WAV playback waits for a gesture, loops, pauses with the game, and stops cleanly (122.418933ms)
+✔ standalone WAV playback caps voices at eight and drops events after a stop boundary (30.646221ms)
+✔ HTML mixer persists per-game music/effects volumes and spatial effects follow actor and listener poses (84.335694ms)
+✔ invalid saved mixer settings fall back to safe defaults and inaccessible storage does not block playback (2.574216ms)
+✔ runtime accepts the legacy in-memory audioWAV alias as well as canonical project audioWav (1.55182ms)
+✔ standalone player exposes saved music and effects sliders when the project has WAV audio (0.90563ms)
+✖ multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines (15.170521ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ quest editor exposes only supported shared declarations and maps string-list descriptors (32.314727ms)
+✔ quest data apply synchronizes every level while preserving local and unsupported variables (12.238979ms)
+✔ quest data history restores game declarations and format versions across levels without replacing local data (23.904357ms)
+✔ quest data validation rejects duplicate IDs, wrong values, oversize lists, and collisions with preserved variables (1.106512ms)
+✖ browser project menu persists quest data with revision protection and keeps a repairable draft on rejection (6.704068ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 16
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2022.22947
+
+✖ failing tests:
+
+test at tests/gameplay-roles.test.cjs:48:1
+✖ authoring catalog accepts stored project formats 17 through 27 and rejects the next format (117.3956ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (/dev/shm/vibereal-main-baseline/tests/gameplay-roles.test.cjs:52:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /프로젝트 버전/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests/html-audio.test.cjs:163:1
+✖ multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines (15.170521ms)
+  TypeError [Error]: globalThis.VibeComponents.objectHasRole is not a function
+      at evalmachine.<anonymous>:118:141
+      at Array.filter (<anonymous>)
+      at evalmachine.<anonymous>:118:100
+      at Array.map (<anonymous>)
+      at Object.mount (evalmachine.<anonymous>:118:42)
+      at TestContext.<anonymous> (/dev/shm/vibereal-main-baseline/tests/html-audio.test.cjs:191:29)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+
+test at tests/quest-data.test.cjs:115:1
+✖ browser project menu persists quest data with revision protection and keeps a repairable draft on rejection (6.704068ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /VibeEngine\.validate\(next,sourceProject\?\.projectFunctions \|\| \[\],projectAuthoring\(sourceProject\)\)/. Input:
+  
+  '(() => {\n' +
+    '  "use strict";\n' +
+    '  const $ = (id) => document.getElementById(id);\n' +
+    '  const types = {\n' +
+    '    player: "플레이어", crystal: "수정", tree: "나무", rock: "바위",\n' +
+    '    gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불", entity: "엔티티",\n' +
+    '  };\n' +
+    '  const bodyTypes = new Set(window.VibeComponents.actorProfiles.filter(profile=>profile.rigidBody).map(profile=>profile.type));\n' +
+    '  const ruleNames = {collect:"수정 수집", race:"시간제 레이스", survive:"생존"};\n' +
+    '  const themeNames = {grove: "숲", dusk: "황혼", frost: "설원"};\n' +
+    '  const iconPaths = {\n' +
+    `    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>',\n` +
+    `    folder: '<path d="M3 7V5h6l2 2h10v12H3z"/>',\n` +
+    `    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',\n` +
+    `    "file-plus": '<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 15h6m-3-3v6"/>',\n` +
+    `    save: '<path d="M3 4h15l3 3v13H3zM7 4v6h10V4M7 20v-6h10v6"/>',\n` +
+    `    "chevron-down": '<path d="m6 9 6 6 6-6"/>',\n` +
+    `    undo: '<path d="m8 4-5 5 5 5M3 9h9a7 7 0 0 1 7 7v3"/>',\n` +
+    `    redo: '<path d="m16 4 5 5-5 5m5-5h-9a7 7 0 0 0-7 7v3"/>',\n` +
+    `    settings: '<path d="m9 3 .6 2.5-1.9 1.1-2.1-.8-2.4 4 1.8 1.6v2.1l-1.8 1.6 2.4 4 2.2-.8 1.8 1 .6 2.3h4l.6-2.4 1.8-1 2.2.8 2.3-4-1.8-1.6v-2.1l1.8-1.6-2.3-4-2.2.8-1.9-1.1L14 3z"/><circle cx="12" cy="12" r="3"/>',\n` +
+    `    help: '<circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.5 2.5 0 1 1 4 2.2c-1.3.8-1.7 1.2-1.7 2.8m0 3h.01"/>',\n` +
+    `    export: '<path d="M12 14V3m-4 4 4-4 4 4M4 14v6h16v-6"/>',\n` +
+    `    "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m7.5 12 3 3 6-6"/>',\n` +
+    `    play: '<path fill="currentColor" stroke="none" d="M5 3.5a1 1 0 0 1 1.5-.8l14 8.5a1 1 0 0 1 0 1.6l-14 8.5a1 1 0 0 1-1.5-.8z"/>',\n` +
+    `    stop: '<rect x="4" y="4" width="16" height="16" rx="1.5" fill="currentColor" stroke="none"/>',\n` +
+    `    layers: '<path d="m12 3 10 5-10 5L2 8zm-9 9 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',\n` +
+    `    plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>',\n` +
+    `    scene: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 16 5-5 3 3 3-4 5 6"/>',\n` +
+    `    search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',\n` +
+    `    mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v5"/>',\n` +
+    `    box: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>',\n` +
+    `    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',\n` +
+    `    logical: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7"/>',\n` +
+    `    view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',\n` +
+    `    expand: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',\n` +
+    `    shrink: '<path d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/>',\n` +
+    `    crystal: '<path d="m12 2 7 8-7 12-7-12zm0 0 2 8-2 12-2-12zM5 10h14"/>',\n` +
+    `    flag: '<path d="M5 21V3c5-3 8 3 14 0v11c-6 3-9-3-14 0"/>',\n` +
+    `    sliders: '<path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',\n` +
+    `    spark: '<path d="m10 3 2.4 6.6L19 12l-6.6 2.4L10 21l-2.4-6.6L1 12l6.6-2.4zM19 2l.9 2.1L22 5l-2.1.9L19 8l-.9-2.1L16 5l2.1-.9z"/>',\n` +
+    `    link: '<path d="m10 14 4-4m-3-2 3-3a4 4 0 1 1 5 5l-3 3m-3 3-3 3a4 4 0 1 1-5-5l3-3"/>',\n` +
+    `    "arrow-up": '<path d="M12 19V5m-6 6 6-6 6 6"/>',\n` +
+    `    arrow: '<path d="M5 17 18 5M9 5h9v9"/>',\n` +
+    `    player: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3z"/>',\n` +
+    `    tree: '<path d="m12 2 6 8h-3l5 6H4l5-6H6zM12 16v6"/>',\n` +
+    `    rock: '<path d="m3 15 5-9 8-2 5 11-5 5H7zM8 6l3 7 10 2m-10-2-4 7"/>',\n` +
+    `    gate: '<path d="M3 21V9l9-7 9 7v12h-4V11l-5-4-5 4v10z"/>',\n` +
+    `    platform: '<path d="m2 11 10-5 10 5-10 5zm0 0v4l10 5 10-5v-4"/>',\n` +
+    `    hazard: '<path d="m12 3 10 17H2zM12 8v5m0 3h.01"/>',\n` +
+    `    lamp: '<path d="M8 7h8l2 9-6 3-6-3zM8 7l4-4 4 4M12 19v3"/>',\n` +
+    `    focus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',\n` +
+    `    trash: '<path d="M3 6h18M8 6V3h8v3m-11 0 1 15h12l1-15M10 10v7m4-7v7"/>',\n` +
+    `    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',\n` +
+    `    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',\n` +
+    `    screen: '<rect x="2.5" y="3.5" width="19" height="17" rx="2"/><path d="M7 8h10M7 12h6m-6 4h10"/>',\n` +
+    '  };\n' +
+    '  function el(tag, text, className) {\n' +
+    '    const element = document.createElement(tag);\n' +
+    '    if (text != null) element.textContent = text;\n' +
+    '    if (className) element.className = className;\n' +
+    '    return element;\n' +
+    '  }\n' +
+    '  function paintIcon(element, name) {\n' +
+    '    element.dataset.icon = name;\n' +
+    '    element.setAttribute("aria-hidden", "true");\n' +
+    '    // SVG content comes exclusively from the static icon dictionary above.\n' +
+    `    element.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + (iconPaths[name] || iconPaths.box) + '</svg>';\n` +
+    '    return element;\n' +
+    '  }\n' +
+    '  const icon = (name) => paintIcon(el("i"), name);\n' +
+    '  document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));\n' +
+    '  let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;\n' +
+    '  let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;\n' +
+    '  let settings = {provider: "local", model: "", endpoint: "", hasKey: false};\n' +
+    '  let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;\n' +
+    '  let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";\n' +
+    '  let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;\n' +
+    '  let settingsTab = "ai";\n' +
+    '  let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;\n' +
+    '  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;\n' +
+    '  let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;\n' +
+    '  let projectImageImportTarget = null, projectImageSaving = false;\n' +
+    '  let gameUIEditor = null;\n' +
+    '  let draggedObjectId = null;\n' +
+    '  let objectClipboard = null;\n' +
+    '  const undoStack = [], redoStack = [];\n' +
+    '  const objectDragType = "application/x-vibereal-object-id";\n' +
+    '  const copy = (value) => JSON.parse(JSON.stringify(value));\n' +
+    '  const currentObject = () => scene?.objects.find((object) => object.id === selectedId);\n' +
+    '  function projectLevel(project, levelId = project?.activeLevelId) {\n' +
+    '    return project?.levels?.find((level) => level.id === levelId) || null;\n' +
+    '  }\n' +
+    '  function sceneFromProject(project, levelId = project?.activeLevelId) {\n' +
+    '    const level = projectLevel(project, levelId);\n' +
+    '    if (!level) throw new Error("편집할 레벨을 찾을 수 없습니다.");\n' +
+    '    const value = copy(level.scene);\n' +
+    '    if (project.assets?.length) value.assets = copy(project.assets);\n' +
+    '    return value;\n' +
+    '  }\n' +
+    '  function projectAuthoring(project) {\n' +
+    '    if (!project) return {};\n' +
+    '    const authoring = {projectVersion:project.version};\n' +
+    '    if (project.componentTypes) authoring.componentTypes = project.componentTypes;\n' +
+    '    return authoring;\n' +
+    '  }\n' +
+    '  function storeProjectScene(project, sceneValue, levelId = project?.activeLevelId) {\n' +
+    '    const level = projectLevel(project, levelId);\n' +
+    '    if (!level) throw new Error("저장할 레벨을 찾을 수 없습니다.");\n' +
+    '    const value = copy(sceneValue);\n' +
+    '    delete value.assets;\n' +
+    '    level.scene = value;\n' +
+    '  }\n' +
+    '  function projectSnapshot(sceneValue = scene, sourceProject = browserProject) {\n' +
+    '    if (!sourceProject) return null;\n' +
+    '    const project = copy(sourceProject);\n' +
+    '    if (Array.isArray(sceneValue.assets)) project.assets = copy(sceneValue.assets);\n' +
+    '    storeProjectScene(project, sceneValue);\n' +
+    '    if (project.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))\n' +
+    '      project.version = Math.max(project.version || 1, 25);\n' +
+    '    if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))\n' +
+    '      project.version = Math.max(project.version || 1, 26);\n' +
+    '    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))\n' +
+    '      project.version = Math.max(project.version || 1, 28);\n' +
+    '    return project;\n' +
+    '  }\n' +
+    '  function projectForAuthoredLights(sceneValue) {\n' +
+    '    const levelScene=copy(sceneValue),assets=Array.isArray(levelScene.assets)?copy(levelScene.assets):[];\n' +
+    '    delete levelScene.assets;\n' +
+    '    return {version:28,name:sceneValue.name,startLevelId:"level-1",activeLevelId:"level-1",assets,\n' +
+    '      levels:[{id:"level-1",scene:levelScene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};\n' +
+    '  }\n' +
+    '  function currentProjectDocument(sceneValue = scene) {\n' +
+    '    return projectSnapshot(sceneValue) || sceneValue;\n' +
+    '  }\n' +
+    '  function browserProjectSupported(project) {\n' +
+    '    return Boolean(project && Array.isArray(project.levels) && project.levels.length > 0\n' +
+    '      && (!project.assetSources || Object.keys(project.assetSources).length === 0)\n' +
+    '      && (!project.prefabs || project.prefabs.length === 0)\n' +
+    '      && (!project.prefabInstances || project.prefabInstances.length === 0)\n' +
+    '      && (!project.prefabRuleOrders || Object.keys(project.prefabRuleOrders).length === 0)\n' +
+    '      && (!project.componentTypes || project.componentTypes.length === 0)\n' +
+    '      && !project.identity && !project.release);\n' +
+    '  }\n' +
+    '  const providerName = () => ({local: "로컬 명령", openai: "OpenAI", ollama: "Ollama"})[settings.provider] || "로컬 명령";\n' +
+    '  const backend = async (path, method = "GET", body, signal, headers = {}) => {\n' +
+    '    const options = {method, cache: "no-store", signal};\n' +
+    '    if (body !== undefined) {\n' +
+    '      options.headers = {"Content-Type": "application/json", ...headers};\n' +
+    '      options.body = JSON.stringify(body);\n' +
+    '    } else if (Object.keys(headers).length) {\n' +
+    '      options.headers = headers;\n' +
+    '    }\n' +
+    '    const response = await fetch(path, options);\n' +
+    '    const json = await response.json().catch(() => ({}));\n' +
+    '    if (!response.ok) '... 141439 more characters
+  
+      at TestContext.<anonymous> (/dev/shm/vibereal-main-baseline/tests/quest-data.test.cjs:122:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `(() => {\n  "use strict";\n  const $ = (id) => document.getElementById(id);\n  const types = {\n    player: "플레이어", crystal: "수정", tree: "나무", rock: "바위",\n    gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불", entity: "엔티티",\n  };\n  const bodyTypes = new Set(window.VibeComponents.actorProfiles.filter(profile=>profile.rigidBody).map(profile=>profile.type));\n  const ruleNames = {collect:"수정 수집", race:"시간제 레이스", survive:"생존"};\n  const themeNames = {grove: "숲", dusk: "황혼", frost: "설원"};\n  const iconPaths = {\n    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>',\n    folder: '<path d="M3 7V5h6l2 2h10v12H3z"/>',\n    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',\n    "file-plus": '<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 15h6m-3-3v6"/>',\n    save: '<path d="M3 4h15l3 3v13H3zM7 4v6h10V4M7 20v-6h10v6"/>',\n    "chevron-down": '<path d="m6 9 6 6 6-6"/>',\n    undo: '<path d="m8 4-5 5 5 5M3 9h9a7 7 0 0 1 7 7v3"/>',\n    redo: '<path d="m16 4 5 5-5 5m5-5h-9a7 7 0 0 0-7 7v3"/>',\n    settings: '<path d="m9 3 .6 2.5-1.9 1.1-2.1-.8-2.4 4 1.8 1.6v2.1l-1.8 1.6 2.4 4 2.2-.8 1.8 1 .6 2.3h4l.6-2.4 1.8-1 2.2.8 2.3-4-1.8-1.6v-2.1l1.8-1.6-2.3-4-2.2.8-1.9-1.1L14 3z"/><circle cx="12" cy="12" r="3"/>',\n    help: '<circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.5 2.5 0 1 1 4 2.2c-1.3.8-1.7 1.2-1.7 2.8m0 3h.01"/>',\n    export: '<path d="M12 14V3m-4 4 4-4 4 4M4 14v6h16v-6"/>',\n    "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m7.5 12 3 3 6-6"/>',\n    play: '<path fill="currentColor" stroke="none" d="M5 3.5a1 1 0 0 1 1.5-.8l14 8.5a1 1 0 0 1 0 1.6l-14 8.5a1 1 0 0 1-1.5-.8z"/>',\n    stop: '<rect x="4" y="4" width="16" height="16" rx="1.5" fill="currentColor" stroke="none"/>',\n    layers: '<path d="m12 3 10 5-10 5L2 8zm-9 9 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',\n    plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>',\n    scene: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 16 5-5 3 3 3-4 5 6"/>',\n    search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',\n    mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v5"/>',\n    box: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>',\n    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',\n    logical: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7"/>',\n    view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',\n    expand: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',\n    shrink: '<path d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/>',\n    crystal: '<path d="m12 2 7 8-7 12-7-12zm0 0 2 8-2 12-2-12zM5 10h14"/>',\n    flag: '<path d="M5 21V3c5-3 8 3 14 0v11c-6 3-9-3-14 0"/>',\n    sliders: '<path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',\n    spark: '<path d="m10 3 2.4 6.6L19 12l-6.6 2.4L10 21l-2.4-6.6L1 12l6.6-2.4zM19 2l.9 2.1L22 5l-2.1.9L19 8l-.9-2.1L16 5l2.1-.9z"/>',\n    link: '<path d="m10 14 4-4m-3-2 3-3a4 4 0 1 1 5 5l-3 3m-3 3-3 3a4 4 0 1 1-5-5l3-3"/>',\n    "arrow-up": '<path d="M12 19V5m-6 6 6-6 6 6"/>',\n    arrow: '<path d="M5 17 18 5M9 5h9v9"/>',\n    player: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3z"/>',\n    tree: '<path d="m12 2 6 8h-3l5 6H4l5-6H6zM12 16v6"/>',\n    rock: '<path d="m3 15 5-9 8-2 5 11-5 5H7zM8 6l3 7 10 2m-10-2-4 7"/>',\n    gate: '<path d="M3 21V9l9-7 9 7v12h-4V11l-5-4-5 4v10z"/>',\n    platform: '<path d="m2 11 10-5 10 5-10 5zm0 0v4l10 5 10-5v-4"/>',\n    hazard: '<path d="m12 3 10 17H2zM12 8v5m0 3h.01"/>',\n    lamp: '<path d="M8 7h8l2 9-6 3-6-3zM8 7l4-4 4 4M12 19v3"/>',\n    focus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',\n    trash: '<path d="M3 6h18M8 6V3h8v3m-11 0 1 15h12l1-15M10 10v7m4-7v7"/>',\n    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',\n    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',\n    screen: '<rect x="2.5" y="3.5" width="19" height="17" rx="2"/><path d="M7 8h10M7 12h6m-6 4h10"/>',\n  };\n  function el(tag, text, className) {\n    const element = document.createElement(tag);\n    if (text != null) element.textContent = text;\n    if (className) element.className = className;\n    return element;\n  }\n  function paintIcon(element, name) {\n    element.dataset.icon = name;\n    element.setAttribute("aria-hidden", "true");\n    // SVG content comes exclusively from the static icon dictionary above.\n    element.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + (iconPaths[name] || iconPaths.box) + '</svg>';\n    return element;\n  }\n  const icon = (name) => paintIcon(el("i"), name);\n  document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));\n  let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;\n  let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;\n  let settings = {provider: "local", model: "", endpoint: "", hasKey: false};\n  let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;\n  let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";\n  let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;\n  let settingsTab = "ai";\n  let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;\n  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;\n  let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;\n  let projectImageImportTarget = null, projectImageSaving = false;\n  let gameUIEditor = null;\n  let draggedObjectId = null;\n  let objectClipboard = null;\n  const undoStack = [], redoStack = [];\n  const objectDragType = "application/x-vibereal-object-id";\n  const copy = (value) => JSON.parse(JSON.stringify(value));\n  const currentObject = () => scene?.objects.find((object) => object.id === selectedId);\n  function projectLevel(project, levelId = project?.activeLevelId) {\n    return project?.levels?.find((level) => level.id === levelId) || null;\n  }\n  function sceneFromProject(project, levelId = project?.activeLevelId) {\n    const level = projectLevel(project, levelId);\n    if (!level) throw new Error("편집할 레벨을 찾을 수 없습니다.");\n    const value = copy(level.scene);\n    if (project.assets?.length) value.assets = copy(project.assets);\n    return value;\n  }\n  function projectAuthoring(project) {\n    if (!project) return {};\n    const authoring = {projectVersion:project.version};\n    if (project.componentTypes) authoring.componentTypes = project.componentTypes;\n    return authoring;\n  }\n  function storeProjectScene(project, sceneValue, levelId = project?.activeLevelId) {\n    const level = projectLevel(project, levelId);\n    if (!level) throw new Error("저장할 레벨을 찾을 수 없습니다.");\n    const value = copy(sceneValue);\n    delete value.assets;\n    level.scene = value;\n  }\n  function projectSnapshot(sceneValue = scene, sourceProject = browserProject) {\n    if (!sourceProject) return null;\n    const project = copy(sourceProject);\n    if (Array.isArray(sceneValue.assets)) project.assets = copy(sceneValue.assets);\n    storeProjectScene(project, sceneValue);\n    if (project.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))\n      project.version = Math.max(project.version || 1, 25);\n    if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))\n      project.version = Math.max(project.version || 1, 26);\n    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))\n      project.version = Math.max(project.version || 1, 28);\n    return project;\n  }\n  function projectForAuthoredLights(sceneValue) {\n    const levelScene=copy(sceneValue),assets=Array.isArray(levelScene.assets)?copy(levelScene.assets):[];\n    delete levelScene.assets;\n    return {version:28,name:sceneValue.name,startLevelId:"level-1",activeLevelId:"level-1",assets,\n      levels:[{id:"level-1",scene:levelScene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};\n  }\n  function currentProjectDocument(sceneValue = scene) {\n    return projectSnapshot(sceneValue) || sceneValue;\n  }\n  function browserProjectSupported(project) {\n    return Boolean(project && Array.isArray(project.levels) && project.levels.length > 0\n      && (!project.assetSources || Object.keys(project.assetSources).length === 0)\n      && (!project.prefabs || project.prefabs.length === 0)\n      && (!project.prefabInstances || project.prefabInstances.length === 0)\n      && (!project.prefabRuleOrders || Object.keys(project.prefabRuleOrders).length === 0)\n      && (!project.componentTypes || project.componentTypes.length === 0)\n      && !project.identity && !project.release);\n  }\n  const providerName = () => ({local: "로컬 명령", openai: "OpenAI", ollama: "Ollama"})[settings.provider] || "로컬 명령";\n  const backend = async (path, method = "GET", body, signal, headers = {}) => {\n    const options = {method, cache: "no-store", signal};\n    if (body !== undefined) {\n      options.headers = {"Content-Type": "application/json", ...headers};\n      options.body = JSON.stringify(body);\n    } else if (Object.keys(headers).length) {\n      options.headers = headers;\n    }\n    const response = await fetch(path, options);\n    const json = await response.json().catch(() => ({}));\n    if (!response.ok) `... 141439 more characters,
+    expected: /VibeEngine\.validate\(next,sourceProject\?\.projectFunctions \|\| \[\],projectAuthoring\(sourceProject\)\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+

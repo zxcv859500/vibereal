@@ -674,7 +674,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             for(NSUInteger role=0;role<textureRoles.count;++role){
                 NSString *mapID=textureIDs[role];if(!mapID.length)continue;NSString *name=textureRoles[role];
                 NSData *png=entry[[name stringByAppendingString:@"PNG"]];NSNumber *width=entry[[name stringByAppendingString:@"Width"]],*height=entry[[name stringByAppendingString:@"Height"]];NSString *origin=entry[[name stringByAppendingString:@"UVOrigin"]];
-                NSString *cacheKey=[NSString stringWithFormat:@"%@:%@",name,mapID];
+                NSString *cacheKey=[NSString stringWithFormat:@"%@:%@",role==0?@"baseColor":@"linear",mapID];
                 if(role==0){d.baseColorPNG=png;d.baseColorWidth=width.unsignedIntValue;d.baseColorHeight=height.unsignedIntValue;d.baseColorUVOrigin=origin;}
                 else if(role==1){d.normalPNG=png;d.normalWidth=width.unsignedIntValue;d.normalHeight=height.unsignedIntValue;d.normalUVOrigin=origin;}
                 else{d.metalRoughnessPNG=png;d.metalRoughnessWidth=width.unsignedIntValue;d.metalRoughnessHeight=height.unsignedIntValue;d.metalRoughnessUVOrigin=origin;}
@@ -711,7 +711,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             for(NSUInteger role=0;role<textureRoles.count;++role){
                 NSString *mapID=textureIDs[role];if(!mapID.length)continue;NSString *name=textureRoles[role];
                 NSData *png=entry[[name stringByAppendingString:@"PNG"]];NSNumber *width=entry[[name stringByAppendingString:@"Width"]],*height=entry[[name stringByAppendingString:@"Height"]];NSString *origin=entry[[name stringByAppendingString:@"UVOrigin"]];
-                NSString *cacheKey=[NSString stringWithFormat:@"%@:%@",name,mapID];NSData *existing=texturePayloads[cacheKey];GLuint texture=[glTextureCache[cacheKey] unsignedIntValue];
+                NSString *cacheKey=[NSString stringWithFormat:@"%@:%@",role==0?@"baseColor":@"linear",mapID];NSData *existing=texturePayloads[cacheKey];GLuint texture=[glTextureCache[cacheKey] unsignedIntValue];
                 if(existing&&![existing isEqualToData:png]){if(error)*error=@"같은 PBR 텍스처 ID에 서로 다른 이미지가 연결되었습니다.";[self releaseParts:draws];return nil;}
                 if(!texture){
                     try{auto pixels=gameuipaint::decodeMaterialPNG(mapID.UTF8String,std::vector<uint8_t>((const uint8_t *)png.bytes,(const uint8_t *)png.bytes+png.length),width.unsignedIntValue,height.unsignedIntValue,origin.UTF8String,retainedTextureBytes);retainedTextureBytes+=pixels.rgba.size();

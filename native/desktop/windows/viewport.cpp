@@ -302,10 +302,9 @@ struct Viewport::State {
             RuntimeTextureViews textureViews{};
             const std::array<std::string,3> textureIDs{part.textureID,part.normalTextureID,part.metalRoughnessTextureID};
             const std::array<std::shared_ptr<const RuntimeTextureData>,3> textures{part.texture,part.normalTexture,part.metalRoughnessTexture};
-            const std::array<const char *,3> roles{"base:","normal:","metalrough:"};
             for(size_t role=0;role<textures.size();++role){
                 if(!textures[role])continue;
-                const auto key=std::string(roles[role])+textureIDs[role];auto found=textureCache.find(key);
+                const auto key=std::string(role==0?"base:":"linear:")+textureIDs[role];auto found=textureCache.find(key);
                 if(found!=textureCache.end()){textureViews[role]=found->second;continue;}
                 auto pixels=gameuipaint::decodeMaterialPNG(textureIDs[role],textures[role]->png,textures[role]->width,textures[role]->height,textures[role]->uvOrigin,retainedTextureBytes);
                 retainedTextureBytes+=pixels.rgba.size();
@@ -534,6 +533,7 @@ bool Viewport::mesh(std::vector<Part> next, std::wstring &error) {
     return true;
 }
 void Viewport::meshAsync(std::vector<Part> next,std::function<void(bool,std::wstring)> completion){
+    if(s->gl&&std::any_of(next.begin(),next.end(),[](const Part &part){return bool(part.normalTexture||part.metalRoughnessTexture);})){if(completion)completion(false,L"OpenGL 1.1 편집 뷰포트는 기본색 맵만 표시합니다. 법선·metal/roughness 맵은 Direct3D 11을 선택하세요.");return;}
     stopRuntime();s->discardPending();
     try{
         s->pendingLegacyTheme=s->legacyTheme;

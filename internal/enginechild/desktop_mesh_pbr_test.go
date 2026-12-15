@@ -1,0 +1,104 @@
+package enginechild
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"os"
+	"testing"
+	"time"
+)
+
+// Exercises the authoring mesh path in the production Goja VM. Browser texture
+// loaders are unavailable in this worker; the bake must return only UV geometry
+// and image references for the host to resolve.
+func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 120*time.Second)
+	defer cancel()
+	vm, err := newVM(ctx, os.DirFS("../../web"), "scene/transforms.js", "scene/components.js", "scene/format.js", "vendor/three.min.js", "render/art.js", "runtime/mesh.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bindMeshEncoder(vm)
+	value, err := vm.RunString(`JSON.stringify((()=>{
+		const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/E7sAAAAASUVORK5CYII=';
+		const model={name:'textured triangle',vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],normals:[0,0,1,0,0,1,0,0,1],texcoords:[0,0,1,0,0,1]};
+		const assets=[
+			{id:'mesh_asset',name:'textured mesh',kind:'mesh',model,uvOrigin:'top-left',baseColorImageId:'base_image',normalImageId:'base_image',metalRoughnessImageId:'base_image',roughness:.4,metalness:.3},
+			{id:'base_image',name:'Base map',kind:'image',png},
+		];
+		const object={id:'mesh_object',type:'rock',name:'textured mesh',x:0,y:0,z:0,scale:1,assetId:'mesh_asset'};
+		const support={id:'support',type:'tree',name:'support',x:2,y:0,z:0,scale:1};
+		const player={id:'player',type:'player',name:'player',x:0,y:0,z:0,scale:1};
+		const gate={id:'gate',type:'gate',name:'gate',x:0,y:0,z:-3,scale:1};
+		const scene={version:5,name:'viewport pbr',theme:'grove',goal:0,speed:4.2,objects:[object,support,player,gate],assets};
+		const opaque=VibeMesh.bake(scene);
+		const mask=VibeMesh.bake({...scene,assets:assets.map(a=>a.id==='mesh_asset'?{...a,alphaMode:'MASK'}:a)});
+		return {opaque,mask};
+	})())`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type pbr struct {
+		BaseColorTextureId      string
+		NormalTextureId         string
+		MetalRoughnessTextureId string
+	}
+	type part struct {
+		ID       string
+		Vertices string
+		Indices  string
+		PBR      pbr
+	}
+	type texture struct {
+		ID       string
+		ImageID  string
+		UVOrigin string
+	}
+	type bake struct {
+		Parts    []part
+		Textures []texture
+		Warnings []string
+	}
+	var result struct {
+		Opaque bake
+		Mask   bake
+	}
+	if err := json.Unmarshal([]byte(value.String()), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Opaque.Textures) != 1 || len(result.Opaque.Warnings) != 0 || len(result.Mask.Textures) != 1 || len(result.Mask.Warnings) != 1 {
+		t.Fatalf("unexpected texture catalog or alpha warning: opaque=%+v mask=%+v", result.Opaque, result.Mask)
+	}
+	var foundOpaque, foundMask bool
+	for _, part := range result.Opaque.Parts {
+		if part.ID != "mesh_object" {
+			continue
+		}
+		foundOpaque = true
+		if part.PBR.BaseColorTextureId == "" || part.PBR.BaseColorTextureId != part.PBR.NormalTextureId || part.PBR.NormalTextureId != part.PBR.MetalRoughnessTextureId || part.Vertices == "" || part.Indices == "" {
+			t.Fatalf("opaque PBR part lost maps or UV geometry: %+v", part)
+		}
+		decoded, decodeErr := base64.StdEncoding.Strict().DecodeString(part.Vertices)
+		if decodeErr != nil || len(decoded) != 3*11*4 {
+			t.Fatalf("PBR vertices must use 11 floats per vertex, bytes=%d err=%v", len(decoded), decodeErr)
+		}
+	}
+	for _, part := range result.Mask.Parts {
+		if part.ID != "mesh_object" {
+			continue
+		}
+		foundMask = true
+		if part.PBR.BaseColorTextureId != "" || part.PBR.NormalTextureId == "" || part.PBR.NormalTextureId != part.PBR.MetalRoughnessTextureId {
+			t.Fatalf("MASK should omit only base-color texture: %+v", part.PBR)
+		}
+	}
+	if !foundOpaque || !foundMask {
+		t.Fatal("textured authoring mesh was not baked")
+	}
+	for _, texture := range result.Opaque.Textures {
+		if texture.ImageID == "" || texture.UVOrigin != "top-left" {
+			t.Fatalf("unresolved texture reference or UV origin: %+v", texture)
+		}
+	}
+}

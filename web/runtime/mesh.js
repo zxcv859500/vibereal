@@ -9,24 +9,27 @@
     const extent = globalThis.VibeEngine.bounds(scene);
     const palette = palettes[scene.theme];
     const art = makeArt(T);
-    const parts = [], colliders = [];
+    const parts = [], colliders = [], textures = [], warnings = [];
     const transforms=globalThis.VibeTransforms.world(scene.objects);
     const light = new T.Vector3(-0.9, 1.75, 0.65).normalize();
     const sunlight = new T.Color(palette.sun);
     const haze = new T.Color(palette.haze);
     const pigment = new T.Color();
+    const assets=new Map((scene.assets||[]).map(entry=>[entry.id,entry]));
+    const textureSlots=new Map(),warningSet=new Set();
     let total = 0;
 
     // Positions stay relative to the object origin. Its live translation and
     // quaternion are applied by the native renderer when drawing each part.
-    function part(id, meshes) {
+    function part(id, meshes, pbr=null) {
       const worldMatrix=transforms.get(id);
       const inverse=worldMatrix ? globalThis.VibeTransforms.inverse(worldMatrix) : null;
       const count = meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count, 0);
       const drawCount = meshes.reduce((sum,mesh)=>sum+(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count),0);
       total += drawCount;
       if (total > 600000) throw new Error('한 장면에 삼각형 200,000개까지 표시할 수 있습니다.');
-      const values = new Float32Array(count * 6);
+      const textured=!!pbr;
+      const values = new Float32Array(count * (textured?11:6));
       const indexed = meshes.some(mesh=>!!mesh.geometry.index);
       const indexValues = indexed ? new Uint32Array(drawCount) : null;
       let next = 0;
@@ -34,6 +37,7 @@
       for (const mesh of meshes) {
         const geometry = mesh.geometry;
         const {position, normal, color} = geometry.attributes;
+        const uv=geometry.attributes.uv;
         const sourceIndex=geometry.index;
         const scale = mesh.scale.x;
         const distant = mesh.userData.distant;
@@ -42,21 +46,31 @@
           values[next++] = position.getY(i) * scale;
           values[next++] = position.getZ(i) * scale;
           let nx=normal.getX(i),ny=normal.getY(i),nz=normal.getZ(i);
-          if(inverse){
+          if(inverse&&!textured){
             const x=inverse[0]*nx+inverse[1]*ny+inverse[2]*nz;
             const y=inverse[4]*nx+inverse[5]*ny+inverse[6]*nz;
             const z=inverse[8]*nx+inverse[9]*ny+inverse[10]*nz;
             const size=Math.hypot(x,y,z) || 1;nx=x/size;ny=y/size;nz=z/size;
           }
-          const sun = Math.max(0, nx*light.x + ny*light.y + nz*light.z) * 1.05;
-          const sky = 0.47 + 0.15*ny;
-          pigment.setRGB(color.getX(i)*(sky+sunlight.r*sun),
-            color.getY(i)*(sky+sunlight.g*sun), color.getZ(i)*(sky+sunlight.b*sun));
-          if (distant) pigment.lerp(haze, 0.40);
-          pigment.convertLinearToSRGB();
-          values[next++] = Math.min(1, pigment.r);
-          values[next++] = Math.min(1, pigment.g);
-          values[next++] = Math.min(1, pigment.b);
+          if(textured){
+            if(!uv||uv.count!==position.count)throw new Error('PBR 텍스처 맵을 사용하는 메시에는 정점마다 UV 좌표가 필요합니다.');
+            values[next++]=Math.min(1,Math.max(0,color.getX(i)));
+            values[next++]=Math.min(1,Math.max(0,color.getY(i)));
+            values[next++]=Math.min(1,Math.max(0,color.getZ(i)));
+            const normalLength=Math.hypot(nx,ny,nz)||1;
+            values[next++]=nx/normalLength;values[next++]=ny/normalLength;values[next++]=nz/normalLength;
+            values[next++]=uv.getX(i);values[next++]=uv.getY(i);
+          }else{
+            const sun = Math.max(0, nx*light.x + ny*light.y + nz*light.z) * 1.05;
+            const sky = 0.47 + 0.15*ny;
+            pigment.setRGB(color.getX(i)*(sky+sunlight.r*sun),
+              color.getY(i)*(sky+sunlight.g*sun), color.getZ(i)*(sky+sunlight.b*sun));
+            if (distant) pigment.lerp(haze, 0.40);
+            pigment.convertLinearToSRGB();
+            values[next++] = Math.min(1, pigment.r);
+            values[next++] = Math.min(1, pigment.g);
+            values[next++] = Math.min(1, pigment.b);
+          }
         }
         if(indexValues){
           for(let i=0;i<(sourceIndex?.count ?? position.count);i++)
@@ -67,6 +81,7 @@
       }
       const part={id,vertices:globalThis.encodeVertices(values)};
       if(indexValues)part.indices=globalThis.encodeVertices(indexValues);
+      if(pbr)part.pbr=pbr;
       parts.push(part);
     }
 
@@ -77,7 +92,47 @@
     const models = new Map((scene.assets || []).map(a => [a.id, a.model]));
     for (const obj of scene.objects) {
       if(obj.type==='entity'&&!obj.components?.render)continue;
-      const mesh = asset(art, {...obj,scale:1}, palette, scene.theme, models.get(obj.assetId));
+      const sourceAsset=assets.get(obj.assetId);
+      const imageFor=id=>{
+        if(!id)return null;
+        const image=assets.get(id);
+        if(!image||image.kind!=='image'||typeof image.png!=='string'||!image.png)throw new Error('PBR 재질이 참조하는 PNG 에셋을 찾을 수 없습니다.');
+        return image;
+      };
+      const alphaMode=sourceAsset?.alphaMode||'OPAQUE';
+      let baseImage=imageFor(sourceAsset?.baseColorImageId),normalImage=imageFor(sourceAsset?.normalImageId),metalRoughnessImage=imageFor(sourceAsset?.metalRoughnessImageId);
+      if(baseImage&&alphaMode!=='OPAQUE'){
+        const warning='기본색 투명도 MASK/BLEND는 네이티브 뷰포트에서 지원되지 않아 불투명 재질로 표시합니다.';
+        if(!warningSet.has(obj.assetId)){warnings.push(warning);warningSet.add(obj.assetId);}
+        baseImage=null;
+      }
+      const uvOrigin=sourceAsset?.uvOrigin||'bottom-left';
+      const hasTextureMaps=!!(baseImage||normalImage||metalRoughnessImage);
+      let pbr=null,material=null;
+      if(hasTextureMaps){
+        const roughness=sourceAsset?.roughness??0.96,metalness=sourceAsset?.metalness??0;
+        pbr={roughness,metalness};
+        for(const [role,field,image] of [
+          ['baseColor','baseColorTextureId',baseImage],
+          ['normal','normalTextureId',normalImage],
+          ['metalRoughness','metalRoughnessTextureId',metalRoughnessImage]]){
+          if(!image)continue;
+          const key=image.id+'\0'+uvOrigin;
+          let slot=textureSlots.get(key);
+          if(!slot){
+            slot='viewport_texture_'+textures.length;
+            textureSlots.set(key,slot);
+            textures.push({id:slot,imageId:image.id,uvOrigin});
+          }
+          pbr[field]=slot;
+        }
+        // The engine worker only bakes vertex data. It must not instantiate
+        // browser texture loaders; native upload resolves these map references
+        // against the separate, bounded PNG catalog below.
+        material={map:baseImage?{}:null,normalMap:normalImage?{}:null,
+          roughnessMap:metalRoughnessImage?{}:null,metalnessMap:metalRoughnessImage?{}:null};
+      }
+      const mesh = asset(art, {...obj,scale:1}, palette, scene.theme, models.get(obj.assetId),material);
       if (obj.body) {
         mesh.geometry.computeBoundingBox();
         const box = mesh.geometry.boundingBox;
@@ -85,10 +140,10 @@
           half:box.getSize(new T.Vector3()).multiplyScalar(obj.scale/2).toArray(),
           offset:box.getCenter(new T.Vector3()).multiplyScalar(obj.scale).toArray()});
       }
-      part(obj.id, [mesh]);
+      part(obj.id, [mesh],pbr);
     }
     art.dispose();
-    return {parts, colliders, extent};
+    return {parts, colliders, extent, textures, warnings};
   }
 
   // Prepares immutable, unit-local geometry resources separately from live actor

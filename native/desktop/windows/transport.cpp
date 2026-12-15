@@ -25,7 +25,7 @@ constexpr size_t RequestBytes = 24u << 20, MessageBytes = 64u << 20;
 constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 64u << 20;
 constexpr uint64_t MaxInteger = 9007199254740991ULL;
 constexpr ULONGLONG HeartbeatMs = 2000, TimeoutMs = 10000, HandshakeMs = 5000, WriteTimeoutMs = 5000;
-const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
+const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "mesh.pbr.textureMaps.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
 const Json Limits = {{"requestBytes", RequestBytes}, {"messageBytes", MessageBytes},
     {"pendingMessages", PendingMessages}, {"pendingBytes", PendingBytes}, {"sendPendingBytes", SendBytes},
     {"heartbeatMs", HeartbeatMs}, {"timeoutMs", TimeoutMs}, {"handshakeMs", HandshakeMs}, {"writeTimeoutMs", WriteTimeoutMs}};
@@ -96,11 +96,12 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
     Packet packet{std::move(data), {}};
     const bool runtime=packet.data.at("type")=="runtimePrepare";
     if (packet.data.at("type") != "mesh" && !runtime) return packet;
+    const bool editorPBR=packet.data.at("type")=="mesh";
     const auto &parts = packet.data.at("parts");
     if (!parts.is_array() || parts.size() > (runtime ? 4353u : 257u)) throw std::runtime_error("mesh parts");
     std::unordered_map<std::string,std::shared_ptr<RuntimeTextureData>> textures;
     size_t texturePNGBytes=0;uint64_t textureRGBABytes=0;
-    if(runtime&&packet.data.contains("textures")){
+    if((runtime||editorPBR)&&packet.data.contains("textures")){
         const auto &entries=packet.data.at("textures");if(!entries.is_array()||entries.size()>128)throw std::runtime_error("runtime texture catalog");
         for(const auto &entry:entries){
             keys(entry,{"id","width","height","png","uvOrigin"});
@@ -127,18 +128,18 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
     size_t runtimeVertices=0,runtimeDrawElements=0;
     for (const auto &entry : parts) {
         const bool hasIndices=entry.is_object()&&entry.contains("indices");
-        const bool hasPBR=entry.is_object()&&entry.contains("pbr");
+        const bool hasPBR=(runtime||editorPBR)&&entry.is_object()&&entry.contains("pbr");
         const bool hasBaseColorTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("baseColorTextureId");
         const bool hasNormalTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("normalTextureId");
         const bool hasMetalRoughnessTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("metalRoughnessTextureId");
         const bool hasTexture=hasBaseColorTexture||hasNormalTexture||hasMetalRoughnessTexture;
-        if(runtime){
+        if(runtime||editorPBR){
             if(!entry.is_object()||(entry.size()!=2u+(hasIndices?1u:0u)+(hasPBR?1u:0u))||!entry.contains("id")||!entry.contains("vertices")||(hasIndices&&!entry.at("indices").is_string()))throw std::runtime_error("runtime part fields");
             if(hasPBR){const auto &pbr=entry.at("pbr");const size_t expected=2u+size_t(hasBaseColorTexture)+size_t(hasNormalTexture)+size_t(hasMetalRoughnessTexture);if(!pbr.is_object()||pbr.size()!=expected||!pbr.contains("roughness")||!pbr.contains("metalness")||(hasBaseColorTexture&&!pbr.at("baseColorTextureId").is_string())||(hasNormalTexture&&!pbr.at("normalTextureId").is_string())||(hasMetalRoughnessTexture&&!pbr.at("metalRoughnessTextureId").is_string())||!pbr.at("roughness").is_number()||!pbr.at("metalness").is_number())throw std::runtime_error("runtime PBR fields");}
         }
         const size_t stride=hasTexture?11u:hasPBR?9u:6u;
         const auto &encoded = entry.at("vertices").get_ref<const std::string &>();
-        if (runtime) {
+        if (runtime||editorPBR&&hasPBR) {
             if(encoded.size()%4)throw std::runtime_error("runtime base64 length");
             size_t padding=0;
             for(size_t i=0;i<encoded.size();++i){
@@ -183,7 +184,7 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
             if(!CryptStringToBinaryA(encodedIndices.data(),DWORD(encodedIndices.size()),CRYPT_STRING_BASE64,reinterpret_cast<BYTE *>(part.indices.data()),&indexBytes,nullptr,nullptr))throw std::runtime_error("runtime index encoding");
             drawCount=part.indices.size();for(uint32_t index:part.indices)if(index>=vertexCount)throw std::runtime_error("runtime index range");
         }else if(vertexCount%3)throw std::runtime_error("mesh triangle count");
-        if(runtime){
+        if(runtime||editorPBR){
             if((runtimeVertices+=vertexCount)>runtimecatalog::MaxVertices||(runtimeDrawElements+=drawCount)>runtimecatalog::MaxVertices)throw std::runtime_error("runtime geometry budget");
         }
         packet.parts.push_back(std::move(part));

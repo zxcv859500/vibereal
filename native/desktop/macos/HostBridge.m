@@ -16,7 +16,7 @@ static double now(void) {
     return t.tv_sec + t.tv_nsec / 1e9;
 }
 static NSArray *features(void) {
-    return @[ @"scene.v12", @"mesh.v2", @"mesh.indexed.v1", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
+    return @[ @"scene.v12", @"mesh.v2", @"mesh.indexed.v1", @"mesh.pbr.textureMaps.v1", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
               @"runtime.registry.v1", @"mesh.catalog.v1", @"runtime.pbr.v1", @"runtime.pbr.baseColorTexture.v1", @"runtime.pbr.normalMap.v1", @"runtime.pbr.metalRoughnessMap.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
 }
 static NSDictionary *limits(void) {
@@ -362,6 +362,8 @@ static NSData *encode(id packet) {
     }
     NSUInteger cost = data.length + 1;
     BOOL runtimeCatalog = [type isEqual:@"runtimePrepare"];
+    BOOL editorPBR = [type isEqual:@"mesh"];
+    BOOL textureCatalog = runtimeCatalog || editorPBR;
     if (runtimeCatalog || [type isEqual:@"runtimeCancel"]) {
         NSString *epoch = p[@"visitEpoch"];
         uint64_t revision;
@@ -380,7 +382,7 @@ static NSData *encode(id packet) {
         }
         NSMutableDictionary<NSString *, NSDictionary *> *texturesByID = [NSMutableDictionary dictionary];
         NSUInteger texturePNGBytes = 0; uint64_t textureRGBABytes = 0;
-        if (runtimeCatalog && p[@"textures"] != nil) {
+        if (textureCatalog && p[@"textures"] != nil) {
             NSArray *textures = p[@"textures"];
             if (![textures isKindOfClass:NSArray.class] || textures.count > 128) {
                 [self fail:@"실행 기본색 텍스처 카탈로그 형식이 잘못되었습니다."]; return NO;
@@ -422,7 +424,7 @@ static NSData *encode(id packet) {
         NSUInteger geometryBytes = 0, indexBytesTotal = 0, totalVertices = 0, totalDrawElements = 0;
         for (id part in p[@"parts"]) {
             BOOL indexed = [part isKindOfClass:NSDictionary.class] && part[@"indices"] != nil;
-            BOOL hasPBR = runtimeCatalog && [part isKindOfClass:NSDictionary.class] && part[@"pbr"] != nil;
+            BOOL hasPBR = (runtimeCatalog || editorPBR) && [part isKindOfClass:NSDictionary.class] && part[@"pbr"] != nil;
             NSDictionary *pbr = hasPBR && [part[@"pbr"] isKindOfClass:NSDictionary.class] ? part[@"pbr"] : nil;
             BOOL hasBaseColorTexture = pbr[@"baseColorTextureId"] != nil;
             BOOL hasNormalTexture = pbr[@"normalTextureId"] != nil;
@@ -435,7 +437,7 @@ static NSData *encode(id packet) {
             if (![part isKindOfClass:NSDictionary.class] || ![part[@"id"] isKindOfClass:NSString.class] ||
                 ![part[@"vertices"] isKindOfClass:NSString.class] ||
                 (indexed && ![part[@"indices"] isKindOfClass:NSString.class]) ||
-                (runtimeCatalog && !keys(part, allowedPartKeys))) {
+                ((runtimeCatalog || editorPBR) && !keys(part, allowedPartKeys))) {
                 [self fail:@"메시 데이터 형식이 잘못되었습니다."];
                 return NO;
             }
@@ -461,7 +463,7 @@ static NSData *encode(id packet) {
             // Runtime geometry has six legacy floats, nine scalar-PBR floats,
             // or eleven PBR-plus-UV floats.
             // Check before allocation as well as the exact decoded byte count.
-            if (runtimeCatalog && bound > 600000 * 44 - geometryBytes + 2) {
+            if ((runtimeCatalog || editorPBR) && bound > 600000 * 44 - geometryBytes + 2) {
                 [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
                 return NO;
             }
@@ -482,11 +484,11 @@ static NSData *encode(id packet) {
             }
             // Triangle resources decode to a multiple of three bytes, so their
             // canonical Base64 never has padding or ignored extra characters.
-            if (runtimeCatalog && (!bytes.length || text.length != bytes.length / 3 * 4)) {
+            if ((runtimeCatalog || (editorPBR && hasPBR)) && (!bytes.length || text.length != bytes.length / 3 * 4)) {
                 [self fail:@"실행 메시의 Base64 자료가 비어 있거나 정규 형식이 아닙니다."];
                 return NO;
             }
-            if (runtimeCatalog && bytes.length > 600000 * 44 - geometryBytes) {
+            if ((runtimeCatalog || editorPBR) && bytes.length > 600000 * 44 - geometryBytes) {
                 [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
                 return NO;
             }
@@ -538,7 +540,7 @@ static NSData *encode(id packet) {
                 decodedPart[@"indexBytes"] = indexData;
                 cost += indexData.length;
             }
-            if (runtimeCatalog && ((totalVertices += vertexCount) > 600000 || (totalDrawElements += drawCount) > 600000)) {
+            if ((runtimeCatalog || editorPBR) && ((totalVertices += vertexCount) > 600000 || (totalDrawElements += drawCount) > 600000)) {
                 [self fail:@"실행 메시 카탈로그가 정점·그리기 한도를 넘었습니다."];
                 return NO;
             }
