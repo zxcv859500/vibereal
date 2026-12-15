@@ -72,6 +72,14 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("viewportalpha::Mode alphaMode", shared)
         self.assertIn("a.alphaMode==b.alphaMode&&a.alphaCutoff==b.alphaCutoff", shared)
 
+    def test_packaged_player_alpha_help_matches_runtime_support(self):
+        help_text = (ROOT / "web/native-help.ko.txt").read_text()
+        contract = (ROOT / "docs/PROJECT-ASSET-CONTRACT.ko.md").read_text()
+        self.assertIn("네이티브 플레이어는 OPAQUE·MASK·BLEND", help_text)
+        self.assertIn("Windows OpenGL 1.1 폴백은 BLEND", help_text)
+        self.assertIn("macOS 패키지 플레이어와 Windows D3D11은 OPAQUE·MASK·BLEND", contract)
+        self.assertNotIn("MASK/BLEND alpha 모드는 네이티브 플레이어에서 지원하지 않습니다", help_text)
+
     def test_macos_player_uploads_and_shades_pbr_vertices(self):
         renderer = (ROOT / "native/desktop/macos/Viewport.mm").read_text()
         transport = (ROOT / "native/desktop/macos/RuntimeRender.mm").read_text()
