@@ -1,0 +1,2 @@
+$ env GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/enginechild -run TestDesktopMeshPBRMapsEngineVM\|TestRuntimeMeshCatalogEngineVM -count=1
+ok  	vibereal.studio/editor/internal/enginechild	34.466s

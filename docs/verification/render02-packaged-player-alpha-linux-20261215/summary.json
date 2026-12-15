@@ -1,0 +1,155 @@
+{
+  "objective": "RENDER-02 packaged-player MASK/BLEND alpha",
+  "status": "Implemented and locally verified on Cloud Linux. Feature PR has not yet been opened. Platform SDK/GPU/package acceptance remains external.",
+  "branch": "render02-packaged-player-alpha-20261215",
+  "implementation_commit": "c6a3d5dd07aaf7fe8dd82195a7af6d773b8aefdf",
+  "base_commit": "44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12",
+  "environment": {
+    "host": "Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "cxx": "g++ (Debian 14.2.0-19) 14.2.0",
+    "temporary_build_space": "/dev/shm",
+    "repository": "/workspace/vibereal"
+  },
+  "implementation_scope": [
+    "Runtime mesh baking forwards MASK/BLEND alpha only when the packaged-player handshake negotiated mesh.pbr.alphaMode.v1; legacy hosts reject non-OPAQUE alpha rather than silently dropping it.",
+    "Runtime IPC wire validation preserves alphaMode and MASK alphaCutoff, requires a base-color texture for non-OPAQUE alpha, rejects null/empty/unknown modes and invalid cutoffs, and resolves image references before strict runtime prepare validation.",
+    "The shared native runtime catalog validates and retains alpha mode/cutoff and treats changes to either field within a repeated resource epoch as changed resource data.",
+    "macOS player runtime resources carry alpha metadata to the existing MASK cutoff and sorted BLEND draw paths. Windows transports preserve alpha metadata; D3D11 and MASK-capable fallback paths consume it. Windows OpenGL 1.1 rejects BLEND with an explicit Direct3D 11 instruction.",
+    "Updated the project asset contract and native help for packaged-player MASK/BLEND, the Windows OpenGL 1.1 BLEND limitation, and compatibility with hosts that do not negotiate alpha; a regression source guard keeps this guidance aligned."
+  ],
+  "verification": [
+    {
+      "name": "Go runtime wire validation",
+      "command": "GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/enginewire -run 'TestRuntimePrepare|TestRuntimeMeshAlpha' -count=1",
+      "result": "PASS: runtime prepare wire and alpha contract tests.",
+      "log": "logs/enginewire.log"
+    },
+    {
+      "name": "Production Goja packaged-player mesh bake",
+      "command": "GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/enginechild -run 'TestDesktopMeshPBRMapsEngineVM|TestRuntimeMeshCatalogEngineVM' -count=1",
+      "result": "PASS: runtime MASK and BLEND retain maps/cutoff; players without the capability reject alpha materials.",
+      "log": "logs/enginechild.log"
+    },
+    {
+      "name": "Studio texture reference resolution",
+      "command": "GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins|TestRuntimeSeedPreservesPlaybackMetadataOutsideStrictAuthoringScene' -count=1",
+      "result": "PASS: alpha metadata survives image-to-texture reference resolution.",
+      "log": "logs/studio.log"
+    },
+    {
+      "name": "Static analysis",
+      "command": "GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/enginewire ./internal/studio ./internal/enginechild",
+      "result": "PASS.",
+      "log": "logs/vet.log"
+    },
+    {
+      "name": "Portable shared native runtime catalog",
+      "command": "g++ -std=c++17 -O1 tests/native_runtime_catalog.cpp -o /dev/shm/vibereal-runtime-catalog-alpha && /dev/shm/vibereal-runtime-catalog-alpha tests/fixtures/actor-registry.json",
+      "result": "PASS: 64 shared CPU checks, including MASK cutoff, BLEND, and texture requirement; no GPU or Windows execution.",
+      "log": "logs/native-catalog.log"
+    },
+    {
+      "name": "Portable viewport alpha contract",
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_alpha.py",
+      "result": "PASS: alpha mode validation, cutoff default, and transparent draw ordering.",
+      "log": "logs/native-alpha.log"
+    },
+    {
+      "name": "Native runtime/render source guards",
+      "command": "TMPDIR=/dev/shm python3 tests/native_runtime_pbr_source.py",
+      "result": "PASS: 5/5 source checks, including packaged-player user help and asset contract.",
+      "log": "logs/runtime-source.log"
+    },
+    {
+      "name": "Native viewport alpha source guards",
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_alpha_source.py",
+      "result": "PASS: 5/5 source checks.",
+      "log": "logs/viewport-source.log"
+    },
+    {
+      "name": "JavaScript syntax",
+      "command": "node --check web/runtime/mesh.js",
+      "result": "PASS.",
+      "log": "logs/javascript.log"
+    },
+    {
+      "name": "Whitespace/error check",
+      "command": "git diff --check 44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12 d5d4b3756d86710dea957bfb2696c02831a2657d",
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "not_run": [
+    "Broad Studio/enginechild package suites were not run; only the focused feature suites and vet listed above.",
+    "GitHub Actions was not manually started, rerun, or polled as a gate."
+  ],
+  "unverified": [
+    "Cloud Linux has no Xcode/Metal SDK or Windows SDK/cross compiler, so native Mac/Windows product compilation, GPU pixels, supported-device behavior, packaged-app launch, and resource/device recovery remain unverified.",
+    "Windows OpenGL 1.1 does not support BLEND in this path; the player reports the Direct3D 11 fallback message."
+  ],
+  "pull_request": {
+    "state": "not opened at evidence creation time",
+    "note": "Local verification is not a GitHub status check. Exact PR metadata, workflow run/status, comments, reviews, and threads will be recorded after PR creation."
+  },
+  "source_manifest": {
+    "path": "source-manifest.json",
+    "sha256": "053132bdb7f8f2e21c7f710f8de953e7fe1fd0aaf5994e3e09045c227133e58a",
+    "file_count": 16,
+    "source_commit": "d5d4b3756d86710dea957bfb2696c02831a2657d"
+  },
+  "log_manifest": [
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/diff-check.log",
+      "bytes": 106,
+      "sha256": "3f0902c5afcc6e7f1d4122202ccf79e5069e3fb6a05e3eebafbecae94572c668"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/enginechild.log",
+      "bytes": 205,
+      "sha256": "1f9896195f2d0887c007288324db16ef45910865451860f27a16a333b1a1587b"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/enginewire.log",
+      "bytes": 180,
+      "sha256": "ba629d91876bcced2337c8a67b41dde32217499d01284e492733a2c377dde0fd"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/javascript.log",
+      "bytes": 46,
+      "sha256": "fb92c506dc67395712cd3715d566aee1b853ba56a953d766eddc4b8f5458ba59"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/native-alpha.log",
+      "bytes": 136,
+      "sha256": "b7e44bd8395c9fde267fc97d7d1e65c942c24a3865d2535ccef59c0ef8a8169c"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/native-catalog.log",
+      "bytes": 354,
+      "sha256": "cc5e7c80fc2a9e9f051ecdcf250721f3acfffa05f240e3c5cc81baa272258e57"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/runtime-source.log",
+      "bytes": 103,
+      "sha256": "464e0ee629edf74de09ef21e4232fbcedc26588ff7cc23c470f47fe2da88c255"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/studio.log",
+      "bytes": 251,
+      "sha256": "d4e0cec0be03a6d6d015d1182ea9db8ce00cb3cacc2af6c1ad85673f186e6958"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/vet.log",
+      "bytes": 106,
+      "sha256": "8c3e0849701cf63b24e9bd7a7766617ec510f1040d5c310ea13c04d13f63e6db"
+    },
+    {
+      "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/viewport-source.log",
+      "bytes": 171,
+      "sha256": "e1d7802b1901eedfe577a1acc5d3d629d24c86a43cbba929451d844c6fed2fe4"
+    }
+  ],
+  "verified_source_commit": "d5d4b3756d86710dea957bfb2696c02831a2657d"
+}

@@ -1,0 +1,2 @@
+$ env TMPDIR=/dev/shm python3 tests/native_viewport_alpha.py
+PASS: alpha-mode validation, cutoff default, and transparent draw ordering
