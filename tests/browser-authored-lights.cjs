@@ -115,7 +115,7 @@ async function main(){
     await page.waitForFunction(()=>window.__shortRangeShadowProbe!==null,null,{timeout:20000});
     const shortRangeShadow=await page.evaluate(()=>window.__shortRangeShadowProbe);
     assert.equal(shortRangeShadow.far,.05,'a finite point shadow range remains the authored light distance');
-    assert.ok(shortRangeShadow.near>0&&shortRangeShadow.near<shortRangeShadow.far,'a short point shadow range has a positive near plane below far');
+    assert.ok(shortRangeShadow.near>0&&shortRangeShadow.near<.01&&shortRangeShadow.far===.05,'the inner 0.01 units of a short point shadow range remain inside its frustum');
     await page.evaluate(()=>{window.__shortRangeShadowEngine.dispose();window.__shortRangeShadowHost.remove();window.THREE.WebGLRenderer=window.__shortRangeShadowOriginalRenderer;});
     const downloadPromise=page.waitForEvent('download');
     await page.locator('#export').click();

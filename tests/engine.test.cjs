@@ -1186,7 +1186,7 @@ test('format 28 authored lights attach to entity transforms and expose the nativ
     assert.equal(directional?.isDirectionalLight,true);
     assert.equal(point?.isPointLight,true);assert.equal(point.distance,8);
     assert.equal(spot?.isSpotLight,true);assert.equal(spot.angle,.4);assert.equal(spot.castShadow,true);
-    assert.equal(spot.shadow.camera.far,.05);assert.ok(spot.shadow.camera.near>0&&spot.shadow.camera.near<spot.shadow.camera.far,'short authored shadow ranges keep a valid positive frustum');
+    assert.equal(spot.shadow.camera.far,.05);assert.ok(spot.shadow.camera.near>0&&spot.shadow.camera.near<.01,'short authored shadow ranges keep the near light range inside a valid frustum');
     assert.equal(spot.shadow.mapSize.x,1024);assert.equal(spot.target.parent,h.mesh('spot'),'spot direction follows the authored entity rotation');
     assert.equal(h.game.nativeFrame().unsupportedAuthoredLights,true,'native preview reports that its static lighting frame omits authored sources');
   }finally{h.game.dispose();}

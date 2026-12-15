@@ -113,7 +113,7 @@
         light.shadow.normalBias = 0.025;
         light.shadow.camera.far = component.kind === 'directional' ? Math.max(48, reach * 4) : component.distance || Math.max(48, reach * 4);
         // Keep Three.js's shadow-camera frustum valid for short finite light ranges.
-        light.shadow.camera.near = Math.min(0.1, light.shadow.camera.far * 0.5);
+        light.shadow.camera.near = Math.min(0.1, light.shadow.camera.far * 0.0001);
         if (component.kind === 'directional') {
           const extent = Math.max(24, reach * 1.3);
           Object.assign(light.shadow.camera, {left:-extent,right:extent,top:extent,bottom:-extent});
