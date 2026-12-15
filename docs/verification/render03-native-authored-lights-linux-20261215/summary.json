@@ -1,7 +1,7 @@
 {
   "feature": "RENDER-03 native authored directional, point, and spot lights",
-  "status": "R3 code and evidence findings fixed in commit 2643235; independent R4 code and evidence re-reviews follow on the published correction head",
-  "observedAtUtc": "2026-12-15T20:39:03+00:00",
+  "status": "R4 Code review is clean; the Evidence R4 run snapshot correction is recorded at head 407603a and Evidence R5 re-review follows",
+  "observedAtUtc": "2026-12-15T20:45:30+00:00",
   "branch": "render03-native-authored-lights-20261215",
   "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
   "sourceTree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
@@ -268,6 +268,28 @@
       "formalReviews": 0,
       "inlineThreads": 0,
       "note": "Exact snapshot before PR comment #7748884188; the snapshot comment and separate Code/Evidence R3 findings comments were added afterward."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:45:30+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "407603afdab10ec6f215256ae5b7944bbf3b735e",
+      "workflowRun": {
+        "id": 49642563670,
+        "runNumber": 454,
+        "status": "queued",
+        "conclusion": null,
+        "workflow": "Cloud native QA",
+        "event": "pull_request",
+        "createdAt": "2026-12-15T20:41:56Z"
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 11,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Exact read at 20:45:30Z. Earlier comment #7749182877 at 20:41:59Z incorrectly said no run; #454 had been created three seconds earlier. Code R4 comment #7749216867 was already present; Evidence R4 finding #7749268969 and correction comment #7749276939 came afterward. Run #453 on 453e39e remains a separate historical documentation-guard success."
     }
   ],
   "reviewRounds": [
@@ -380,6 +402,40 @@
         "snapshotComment": 7748884188,
         "codeComment": 7748997742,
         "evidenceComment": 7748992470
+      }
+    },
+    {
+      "round": 4,
+      "reviewedHead": "407603afdab10ec6f215256ae5b7944bbf3b735e",
+      "reviewers": [
+        "Code",
+        "Evidence/plan"
+      ],
+      "code": {
+        "result": "no actionable findings",
+        "comment": 7749216867
+      },
+      "evidence": {
+        "findings": [
+          "P2: exact-head snapshot comment #7749182877 said no run at 20:41:59Z, but run #454 for this SHA was created at 20:41:56Z and queued; checked-in records lacked this exact observation."
+        ],
+        "comment": 7749268969
+      },
+      "resolution": {
+        "codeFinding": "No code change required after R3 fix; Code R4 confirmed hard-cutoff and soft-penumbra behavior across Metal/macOS GL/Windows D3D11 legacy and PBR.",
+        "evidenceFinding": "Corrected the live snapshot in separate PR comment #7749276939 and added a timestamped 20:45:30Z head 407603a/run #454 queued record to the summary and current-state docs; #453 remains historical.",
+        "resolutionComment": 7749276939,
+        "revalidation": [
+          "all 19 source-manifest hashes and 8 log hashes verified by Evidence R4",
+          "R3 behavior/source tests 8/8; recorded result and command match",
+          "base-to-fix diff-check exit 0"
+        ],
+        "next": "request Evidence R5 re-review after publishing the corrected snapshot"
+      },
+      "followUp": {
+        "codeComment": 7749216867,
+        "evidenceComment": 7749268969,
+        "snapshotCorrectionComment": 7749276939
       }
     }
   ],
