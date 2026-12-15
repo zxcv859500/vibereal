@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"unicode/utf8"
@@ -213,20 +214,31 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 			if _, present := pbrFields["alphaCutoff"]; present && part.PBR.AlphaCutoff == nil {
 				return value, nil, bad
 			}
-			if (mode != "OPAQUE" && mode != "MASK" && mode != "BLEND") ||
-				(mode != "OPAQUE" && part.PBR.BaseColorTextureID == "") ||
-				(part.PBR.AlphaCutoff != nil && (mode != "MASK" || !finite(*part.PBR.AlphaCutoff, 1) || *part.PBR.AlphaCutoff < 0 || *part.PBR.AlphaCutoff > 1)) {
+			if mode != "OPAQUE" && mode != "MASK" && mode != "BLEND" {
+				return value, nil, bad
+			}
+			if mode != "OPAQUE" && part.PBR.BaseColorTextureID == "" {
+				return value, nil, fmt.Errorf("실행 메시 파트 ID ‘%s’의 %s 알파 모드에 기본색 PNG 텍스처가 연결되지 않았습니다.", part.ID, mode)
+			}
+			if part.PBR.AlphaCutoff != nil && (mode != "MASK" || !finite(*part.PBR.AlphaCutoff, 1) || *part.PBR.AlphaCutoff < 0 || *part.PBR.AlphaCutoff > 1) {
 				return value, nil, bad
 			}
 			stride = 36
-			for _, textureID := range []string{part.PBR.BaseColorTextureID, part.PBR.NormalTextureID, part.PBR.MetalRoughnessTextureID} {
-				if textureID == "" {
+			for _, reference := range []struct{ role, id string }{
+				{role: "기본색", id: part.PBR.BaseColorTextureID},
+				{role: "법선", id: part.PBR.NormalTextureID},
+				{role: "금속·거칠기", id: part.PBR.MetalRoughnessTextureID},
+			} {
+				if reference.id == "" {
 					continue
 				}
-				if !ValidID(textureID) || !textureIDs[textureID] {
+				if !ValidID(reference.id) {
 					return value, nil, bad
 				}
-				usedTextures[textureID] = true
+				if !textureIDs[reference.id] {
+					return value, nil, fmt.Errorf("실행 메시 파트 ID ‘%s’의 %s 텍스처 자원 ID ‘%s’를 카탈로그에서 찾을 수 없습니다.", part.ID, reference.role, reference.id)
+				}
+				usedTextures[reference.id] = true
 				stride = 44
 			}
 			if !finite(part.PBR.Roughness, 1) || !finite(part.PBR.Metalness, 1) || part.PBR.Roughness < 0 || part.PBR.Roughness > 1 || part.PBR.Metalness < 0 || part.PBR.Metalness > 1 {

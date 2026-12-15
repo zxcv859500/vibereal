@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -94,10 +95,20 @@ func TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins(t *testing.T) {
 	}
 	if _, err := runtimePBRTextures([]enginewire.RuntimePart{{ID: "missing", PBR: &enginewire.RuntimePBRMaterial{NormalImageID: "absent"}}}, imageScene); err == nil {
 		t.Fatal("missing image reference accepted")
+	} else if message := err.Error(); !strings.Contains(message, "파트 ID ‘missing’") || !strings.Contains(message, "법선") || !strings.Contains(message, "absent") {
+		t.Fatalf("missing image diagnostic lacks the mesh part, map role, or image ID: %s", message)
 	}
 	brokenScene, _ := json.Marshal(fields{"assets": []Asset{{ID: "bad_image", Name: "Bad map", Kind: "image", PNG: "not-base64"}}})
 	if _, err := runtimePBRTextures([]enginewire.RuntimePart{{ID: "bad", PBR: &enginewire.RuntimePBRMaterial{MetalRoughnessImageID: "bad_image"}}}, brokenScene); err == nil {
 		t.Fatal("invalid referenced PNG accepted")
+	} else if message := err.Error(); !strings.Contains(message, "파트 ID ‘bad’") || !strings.Contains(message, "금속·거칠기") || !strings.Contains(message, "bad_image") {
+		t.Fatalf("invalid PNG diagnostic lacks the mesh part, map role, or image ID: %s", message)
+	}
+	wrongKindScene := []byte(`{"assets":[{"id":"not_png","name":"Not PNG","kind":"audio","audioWav":"UklGRg=="}]}`)
+	if _, err := runtimePBRTextures([]enginewire.RuntimePart{{ID: "wrong_kind", PBR: &enginewire.RuntimePBRMaterial{BaseColorImageID: "not_png"}}}, wrongKindScene); err == nil {
+		t.Fatal("non-image asset accepted as a base-color PNG")
+	} else if message := err.Error(); !strings.Contains(message, "파트 ID ‘wrong_kind’") || !strings.Contains(message, "기본색") || !strings.Contains(message, "not_png") {
+		t.Fatalf("wrong-kind diagnostic lacks the mesh part, map role, or image ID: %s", message)
 	}
 }
 

@@ -74,6 +74,8 @@ func TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences(t *test
 			encoded, _ := json.Marshal(bad)
 			if _, counts, err := ValidateRuntimePrepare(encoded); err == nil || counts != nil {
 				t.Fatal("invalid texture mapping returned a usable runtime catalog")
+			} else if name == "unknown texture" && (!strings.Contains(err.Error(), "파트 ID ‘shared’") || !strings.Contains(err.Error(), "법선") || !strings.Contains(err.Error(), "missing")) {
+				t.Fatalf("missing runtime map diagnostic lacks the part, role, or texture ID: %s", err)
 			}
 		})
 	}
@@ -113,6 +115,8 @@ func TestRuntimePrepareRejectsAlphaWithoutBaseColorAndInvalidCutoffs(t *testing.
 			encoded, _ := json.Marshal(bad)
 			if _, counts, err := ValidateRuntimePrepare(encoded); err == nil || counts != nil {
 				t.Fatal("invalid runtime alpha material returned a usable catalog")
+			} else if name == "missing base color map" && (!strings.Contains(err.Error(), "파트 ID ‘shared’") || !strings.Contains(err.Error(), "MASK") || !strings.Contains(err.Error(), "기본색 PNG")) {
+				t.Fatalf("missing base-color diagnostic lacks the part or alpha mode: %s", err)
 			}
 		})
 	}
