@@ -332,4 +332,4 @@ Windows 호환 환경에서의 검증은 Windows 실기기와 제조사별 그�
 
 ### 당시 플랫폼 확인 범위
 
-Windows x64 호환 실행은 Microsoft Windows 실기기 및 각 GPU 제조사의 네이티브 드라이버 테스트와 구분한다. Windows x64·ARM64 실기기, Intel Mac 실기기, 외부에 배포한 파일의 OS 공증·게시자 인증은 이번 검증 범위에 포함되지 않았다. 설치된 브라우저와 GPU 드라이버에 따라 편집기의 실제 그래픽 백엔드가 다를 수 있다. 이 PC의 네이티브 프레임은 앱의 그래픽 설정이나 `python3 tools/verify_native.py`로 확인할 수 있다.
+Windows x64 호환 실행은 Microsoft Windows 실기기 및 각 GPU 제조사의 네이티브 드라이버 테스트와 구분한다. Windows x64·ARM64 실기기, Intel Mac 실기기, 외부에 배포한 파일의 OS 공증·게시자 인증은 이번 검증 범위에 포함되지 않았다. 설치된 브라우저와 GPU 드라이버에 따라 편집기의 실제 그래픽 백엔드가 다를 수 있다. 이 PC의 네이티브 프레임은 앱의 그래픽 설정이나 `python3 tools/verify_native.py`로 확인할 수 있다. smoke 명령은 각 플랫폼 폴더의 `preview-protocol` 표시에 따라 기존 protocol v1 또는 빌드된 protocol v2 형식의 삼각형 프레임을 보낸다.

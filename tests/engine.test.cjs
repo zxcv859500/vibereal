@@ -800,9 +800,17 @@ test('native preview frame v2 carries scalar PBR inputs, world normals and expli
   try{
     h.start(engine.starter());
     const mesh=h.mesh('player-1');
-    mesh.geometry=mesh.geometry.clone();mesh.geometry.deleteAttribute('normal');
+    mesh.geometry=new three.BufferGeometry();
+    mesh.geometry.setAttribute('position',new three.Float32BufferAttribute([0,0,0,0,1,0,0,0,1],3));
     mesh.material=new three.MeshStandardMaterial({color:0x804020,roughness:0.37,metalness:0.62,side:three.DoubleSide});
     const frame=h.game.nativeFrame(),stride=13,materialColor=mesh.material.color;
+    h.world().updateMatrixWorld(true);
+    const positions=mesh.geometry.attributes.position;
+    const faceA=new three.Vector3().fromBufferAttribute(positions,0).applyMatrix4(mesh.matrixWorld);
+    const faceB=new three.Vector3().fromBufferAttribute(positions,1).applyMatrix4(mesh.matrixWorld);
+    const faceC=new three.Vector3().fromBufferAttribute(positions,2).applyMatrix4(mesh.matrixWorld);
+    const expectedNormal=faceB.sub(faceA).cross(faceC.sub(faceA)).normalize();
+    assert.ok(Math.abs(expectedNormal.z)<0.99,'the world-space test triangle is not aligned with the default +Z normal');
     assert.equal(frame.header.length,33);
     assert.equal(frame.header[32],2,'the header identifies the fixed v2 vertex contract');
     assert.ok(Array.from(frame.header).every(Number.isFinite));
@@ -815,6 +823,8 @@ test('native preview frame v2 carries scalar PBR inputs, world normals and expli
          Math.abs(vertex[offset+5]-materialColor.b)<1e-5&&Math.abs(vertex[offset+9]-0.37)<1e-6&&Math.abs(vertex[offset+10]-0.62)<1e-6&&vertex[offset+11]===1){
         const normalLength=Math.hypot(vertex[offset+6],vertex[offset+7],vertex[offset+8]);
         assert.ok(normalLength>0.99&&normalLength<1.01,'missing source normals receive a world-space triangle normal');
+        const actualNormal=new three.Vector3(vertex[offset+6],vertex[offset+7],vertex[offset+8]);
+        assert.ok(actualNormal.distanceTo(expectedNormal)<1e-5,'the fallback uses the actual non-+Z world-space triangle normal');
         assert.ok(vertex[offset+12]>=0&&vertex[offset+12]<=1,'fog factor stays in the protocol range');
         found=true;break;
       }

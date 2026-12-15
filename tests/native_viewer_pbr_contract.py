@@ -1,5 +1,7 @@
 from pathlib import Path
 import re
+import runpy
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 engine = (ROOT / "web/engine.js").read_text(encoding="utf-8")
@@ -7,6 +9,7 @@ editor = (ROOT / "web/editor.js").read_text(encoding="utf-8")
 graphics = (ROOT / "internal/studio/graphics.go").read_text(encoding="utf-8")
 viewer = (ROOT / "native/viewer.c").read_text(encoding="utf-8")
 smoke = (ROOT / "tools/verify_native.py").read_text(encoding="utf-8")
+smoke_helpers = runpy.run_path(str(ROOT / "tools/verify_native.py"))
 native_builder = (ROOT / "tools/native.py").read_text(encoding="utf-8")
 
 assert re.search(r"#define FRAME_VERSION 2\.0f", viewer)
@@ -42,6 +45,17 @@ assert "memcpy(uniforms.camera_pos,camera_position,sizeof(camera_position))" in 
 assert 'write_text("2\\n",encoding="ascii")' in native_builder
 for platform in ("macos", "windows-amd64", "windows-arm64"):
     assert (ROOT / f"native/bin/{platform}/preview-protocol").read_text(encoding="ascii").strip() == "1"
-assert "struct.pack(\"<72f\"" in smoke
+legacy_frame = smoke_helpers["smoke_frame"](1)
+v2_frame = smoke_helpers["smoke_frame"](2)
+assert len(legacy_frame) == 37 * 4 and len(v2_frame) == 72 * 4
+assert smoke_helpers["preview_protocol"](ROOT / "native/bin/macos") == 1
+assert smoke_helpers["preview_protocol"](ROOT / "native/bin/windows-amd64") == 1
+with tempfile.TemporaryDirectory() as directory:
+    marker_folder = Path(directory)
+    (marker_folder / "preview-protocol").write_text("2\n", encoding="ascii")
+    assert smoke_helpers["preview_protocol"](marker_folder) == 2
+assert "smoke_frame(preview_protocol(folder))" in smoke
+assert "struct.pack(\"<37f\"" in smoke and "struct.pack(\"<72f\"" in smoke
+assert "raise ValueError(f\"unsupported native preview protocol {protocol}\")" in smoke
 
 print("native viewer PBR v2 packet/shader source contract: PASS")

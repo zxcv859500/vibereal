@@ -233,5 +233,88 @@
     "conversation_comments_before_review": 0,
     "manual_actions_run_started": false
   },
-  "feature_commit": "3006478f024326c53ed4cc99900609006790f60f"
+  "feature_commit": "3006478f024326c53ed4cc99900609006790f60f",
+  "review_round_1": {
+    "recorded_at_utc": "2026-12-15T05:55:31Z",
+    "reviewed_head_before_fixes": "90ae73ad68f3cd8d9542604d50654f9c149eee7b",
+    "findings_addressed": [
+      "Make the native smoke command read each embedded viewer protocol marker and build a compatible v1 or v2 triangle packet; contract coverage exercises both packet layouts and protocol markers.",
+      "Derive PBR face normals when geometry has no normal attribute; the Node test compares against the transformed non-+Z face normal.",
+      "Label the PR #299 05:41Z head/run entry as an initial historical snapshot in the roadmap."
+    ],
+    "tested_source_sha256_by_path": {
+      "docs/ROADMAP.ko.md": "34d284230b14218e6dd9e97b049242efa1af80570ce12e8acb0d64467e487d97",
+      "docs/VERIFICATION.ko.md": "e8b2a2b02680e7337d1cf9b8e3f74db676d929d0f8e3666f8c9d1c51202f0162",
+      "tests/engine.test.cjs": "bdca3ad88e3e53f6cc78ccfeb4b757aeb8ead9ff871ccdd841ba0e5d361721b9",
+      "tests/native_viewer_pbr_contract.py": "d13eef6e36dfda22a4cbbb61608c711b12b3588088df9b9b175d3614ab73915c",
+      "tools/verify_native.py": "6e400b58eb4caf8ff907a3e7d92c44faaa0740210c6d74cf207cf21614dcf027",
+      "web/engine.js": "47fc3296ff3d9a4cc020897495169c10eeba5b9d9ab9b769deaca150ace07cae"
+    },
+    "combined_path_hash_sha256": "61cdc47fcc1508c79db9dc34835014a63a566554aeecc4c32c55929209630fc2",
+    "combined_path_hash_format": "UTF-8 lines of sorted path, one space, lowercase SHA-256, newline",
+    "commands": [
+      {
+        "argv": [
+          "node",
+          "--test",
+          "tests/engine.test.cjs"
+        ],
+        "exit_code": 0,
+        "result": "38/38 pass",
+        "log": "logs/node-engine-r1-fix.log"
+      },
+      {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "./internal/studio",
+          "-run",
+          "TestNativeFrameWireFormat|TestGraphicsPreferenceDefaultsAndPlatforms",
+          "-count=1"
+        ],
+        "exit_code": 0,
+        "result": "pass",
+        "log": "logs/go-targeted-r1-fix.log"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/native_viewer_pbr_contract.py"
+        ],
+        "exit_code": 0,
+        "result": "protocol v1/v2 smoke frame and native source contract pass",
+        "log": "logs/native-pbr-contract-r1-fix.log"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/packaging_workflow.py"
+        ],
+        "exit_code": 0,
+        "result": "16/16 pass",
+        "log": "logs/packaging-workflow-r1-fix.log"
+      },
+      {
+        "argv": [
+          "node",
+          "--check",
+          "web/engine.js"
+        ],
+        "exit_code": 0,
+        "result": "pass; Python syntax and git diff checks also pass",
+        "log": "logs/syntax-diff-r1-fix.log"
+      }
+    ],
+    "log_sha256": {
+      "logs/node-engine-r1-fix.log": "3e13bef9cd22072cd13fb329082099b2174b46017c90ca3c85a444fe9419fe80",
+      "logs/go-targeted-r1-fix.log": "c0652e0696747aa8556c221374df693da9b2255ee072a21efd3994838e9ad164",
+      "logs/native-pbr-contract-r1-fix.log": "fa25d999429ccfde5f1d678e4146d5ecd7461b478449d45afc0a970733b86b9d",
+      "logs/packaging-workflow-r1-fix.log": "fd453a5c4a75f3b60c277adc78e5281f75cb92b26279421a4f599bc1ed399302",
+      "logs/syntax-diff-r1-fix.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "github_actions_started_manually": false,
+    "local_results_are_github_checks": false
+  }
 }

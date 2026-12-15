@@ -1499,7 +1499,7 @@
           if(normals){
             normal.fromBufferAttribute(normals,i).applyNormalMatrix(normalMatrix);
           }
-          if(pbrMaterial&&normal.lengthSq()<1e-12){
+          if(pbrMaterial&&(!normals||normal.lengthSq()<1e-12)){
             const faceOffset=j-((j-start)%3);
             if(faceOffset!==pbrFaceOffset){
               const a=geom.index?geom.index.getX(faceOffset):faceOffset;
