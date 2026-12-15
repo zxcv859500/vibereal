@@ -1,9 +1,9 @@
 {
   "feature": "RENDER-02 packaged-player OPAQUE base-color PNG maps",
-  "recordedAtUTC": "2026-12-15T09:05:07Z",
+  "recordedAtUTC": "2026-12-15T09:32:51Z",
   "repository": "zxcv859500/vibereal",
   "baseCommit": "6bed5d3634d107d7d329accce3fe254bd8fde52f",
-  "testedCommit": "0fe6b2344c3c66cdb824b8af82a7899169e0f51e",
+  "testedCommit": "cdad069b648804f4ecb4be7fdf84edd5b5d35002",
   "branch": "render02-packaged-player-base-color-map-20261215",
   "pullRequest": {
     "number": 301,
@@ -12,7 +12,11 @@
     "plannedBase": "main",
     "initialHead": "1acf076bd16d23e98efb637a2278c56ed5a76600",
     "currentHeadWithMacCParserFix": "2ce4393f338952e88d185fc2a650effbc8e7e197",
-    "description": "One user-facing flow: preserve the referenced image asset and UVs from the project runtime catalog, transport bounded PNG data, then sample it in the native packaged player."
+    "description": "One user-facing flow: preserve the referenced image asset and UVs from the project runtime catalog, transport bounded PNG data, then sample it in the native packaged player.",
+    "currentHeadWithWindowsGLCompatibilityFix": "e17f9be902103f388399ed9f2f3ccae5496e9fe2",
+    "currentObservedHead": "e17f9be902103f388399ed9f2f3ccae5496e9fe2",
+    "currentHeadWithMetalTextureBindingFix": "3e61fd483e469d232c07becf635a96117c36b232",
+    "currentHeadWithR2Fixes": "cdad069b648804f4ecb4be7fdf84edd5b5d35002"
   },
   "previousFeatureCloseout": {
     "pullRequest": 300,
@@ -135,6 +139,27 @@
       "exitCode": 0,
       "result": "passed",
       "log": "logs/diff-after-run-402.log"
+    },
+    {
+      "name": "portable native PBR/player source guard after Windows GL 1.1 compatibility fix",
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "exitCode": 0,
+      "result": "3 tests passed; guards require legacy GL_RGBA upload and reject unsupported GL_SRGB8_ALPHA8 in the Windows fallback",
+      "log": "logs/native-pbr-source-after-windows-gl-fix.log"
+    },
+    {
+      "name": "whitespace validation after Windows GL 1.1 compatibility fix",
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "passed",
+      "log": "logs/diff-after-windows-gl-fix.log"
+    },
+    {
+      "name": "portable native PBR/player source guard after Metal texture-binding fix",
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "exitCode": 0,
+      "result": "3 tests passed; source guards require guide and untextured Metal draws to bind the white texture and sampler",
+      "log": "logs/native-pbr-source-after-r2-fixes.log"
     }
   ],
   "failuresAndEnvironmentNotes": [
@@ -161,6 +186,11 @@
       "artifactSha256": "c0fe2d3c066371c2c89c55df70e35fb36724ae236794836aca8eccfd055ef6ab",
       "dependentWindowsAndLinuxJobs": "skipped",
       "manualRerun": false
+    },
+    {
+      "source": "macOS Metal platform limitation",
+      "cause": "Cloud Linux has no Xcode/Metal SDK/device; the new binding is covered by a source guard only, not Metal API validation or GPU output.",
+      "log": "logs/native-pbr-source-after-r2-fixes.log"
     }
   ],
   "externalAcceptance": {
@@ -218,10 +248,14 @@
     "native-ui-png.log": "38c92871d81a866c1c3c41e575a7397c159308a44b58f02f56e2900482941d5e",
     "node-runtime-catalog.log": "bbe5cf1fdf36c1b5ec821b668681a4940c021630d78f5d2f0ebd1fd5f81f1ffa",
     "node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "summary-json-validation.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "summary-json-validation.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff-after-windows-gl-fix.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-pbr-source-after-windows-gl-fix.log": "edb4e2159c923ea45a32656078835cdf531c3d7b414c670dd786978875cb0678",
+    "diff-after-r2-fixes.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-pbr-source-after-r2-fixes.log": "edb4e2159c923ea45a32656078835cdf531c3d7b414c670dd786978875cb0678"
   },
   "localResultsAreGitHubChecks": false,
-  "currentCodeAndDocsHead": "2ce4393f338952e88d185fc2a650effbc8e7e197",
+  "currentCodeAndDocsHead": "cdad069b648804f4ecb4be7fdf84edd5b5d35002",
   "prePullRequestSnapshot": {
     "recordedAtUTC": "2026-12-15T09:05:07Z",
     "state": "implementation verified; feature PR not opened yet",
@@ -262,13 +296,32 @@
       "formalReviews": 0,
       "inlineReviewThreads": 0,
       "manualActionsRunOrRerun": false
+    },
+    {
+      "observedAtUTC": "2026-12-15T09:26:10Z",
+      "pullRequest": 301,
+      "state": "open",
+      "mergeable": true,
+      "head": "e17f9be902103f388399ed9f2f3ccae5496e9fe2",
+      "pullRequestWorkflow": {
+        "runNumber": 404,
+        "runId": 49507454728,
+        "status": "in_progress",
+        "conclusion": null,
+        "combinedStatusContexts": 0
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 0,
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "manualActionsRunOrRerun": false
     }
   ],
   "currentSourceSha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "9ba2ce5227d994866aa0dcc712a1c26ae0ec591b926f52793975958a4756e94f",
-    "docs/PROJECT-ASSET-CONTRACT.ko.md": "f847c29ccfefa2d9ee50e7f12637cedb07b76701d464e305436cb2e93cd6a66a",
-    "docs/REMAINING-WORK.ko.md": "659c097ce90ae44f0b2da8fcac7514db82e12219cf497b7db02a2213b47d42d4",
-    "docs/ROADMAP.ko.md": "572a27f70e7f27297aad5476ba02eb728966817668f72d7e76858d892ba46e93",
+    "docs/CLOUD-HANDOFF.ko.md": "a7a6ad1216007882f7a7dc4a532b560323b561b66f213dc6dfc8047654ca72a1",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "f173f5617a8e31e3882a4d91200e4c50b8d942cd056fc3d242a492e98e1958e0",
+    "docs/REMAINING-WORK.ko.md": "fe15cf6307dc272a17766de2f54ff3ac30d18c089d5b85ca535273375f5a304d",
+    "docs/ROADMAP.ko.md": "25a246f7f6c9c437fc01bdb563e41de65a598c2ae1d66b8a0bb45bd4a082a8b3",
     "internal/enginewire/runtime_catalog.go": "260e2143686b47e5e9c9b9c31b70b4eb160f820ed4ab5223ea887d9b685e1f23",
     "internal/enginewire/runtime_catalog_test.go": "6f3c054141dfdadecc5bdd11d289d26d79e8253c05e70518b2229078bfd4121a",
     "internal/studio/desktop_runtime.go": "de0ff696d7f26f11239ecf5e791f593de49218d0c0a9fcb5e9791d855a63f9b0",
@@ -276,19 +329,62 @@
     "internal/studio/desktop_transport.go": "1b20ddea0ec4ad97810f398a08fbac5891c95d75d83d03b9c8514864e0203ef2",
     "native/desktop/macos/HostBridge.m": "b12552fb99a8995deb24c785f56cf568b19b03cfab1e0a53b2732cd17eb41e5d",
     "native/desktop/macos/RuntimeRender.mm": "72fe4f669cb45033b1d8dc39995f4523dbedc32ecabd5d518514871b31e93c96",
-    "native/desktop/macos/Viewport.mm": "53b3271cbbd6992dfef378a0d0db70963c1875c14922916c570ab4ce4d99c6da",
+    "native/desktop/macos/Viewport.mm": "f52c12265f32164854b7e5e23a3c19e5c4e6f7a8554312b073437e4d9c4586f1",
     "native/desktop/shared/game_ui_paint.hpp": "042585809321e1fbb91f5a7effc46db3f0a24f5004593138e823d7055a7cc2ca",
     "native/desktop/shared/game_ui_png.cpp": "39b2890faa2b1ac74a925e1b8ce312681f2858ea330c2cc609d680a97fccb27c",
     "native/desktop/shared/runtime_catalog.hpp": "05cb7e4a83143217f3ea48bd9d05a9099d989bd170cede40bb9b6238cd6a7b09",
     "native/desktop/windows/transport.cpp": "81ae02671621c8e164a82d41f13e38bec688d9de25f8799e7ff0532fc77a5936",
-    "native/desktop/windows/viewport.cpp": "cbcb1db6b3badbbe8081c1b0aedb9517cc4d81ae61d7891d21fdc4e075558490",
+    "native/desktop/windows/viewport.cpp": "baee91db91cbb1f1d49c033ebc6f3836c40c818c8672f1105f002a89e3ac4ea1",
     "native/desktop/windows/viewport.hpp": "8e2d846f5873552ddc7c588c665a6ae2e7fb94df1660ec4499c92ac3d105e1dc",
     "tests/native_game_ui_paint.cpp": "727de1137601b6731afa147b0391901aae6f0124ccd2f662a3627dacdedd99cb",
     "tests/native_game_ui_paint.py": "b78fab3a94b088d0f00ce81aac83afa6df5bfa5ce6a0e27d9762d2a55ee21076",
     "tests/native_runtime_catalog.cpp": "4afd27d0557f666fb349a56ab4c1433a49da4ca2345f5b180cee93895ff71541",
-    "tests/native_runtime_pbr_source.py": "ff9047cac57e78dc2ed69f38d69f02820f14436ca8940d21a74cc348b0231267",
+    "tests/native_runtime_pbr_source.py": "cdba6e0a7e78e972549509018c75acfff8a105bf5e3e13e5d3206b15c2775d14",
     "tests/runtime_mesh_catalog.test.cjs": "e362b44f66be0ad731690e0559d3b6d8f6b6f173a91ad8fa8d1227fe768d080d",
     "web/native-help.ko.txt": "2c5f8082fafca39a6fe8a42d0f6f61e894b3ef123b3357d6c3d9800852149d94",
     "web/runtime/mesh.js": "188a0324f7015c5942bac523f6ba4b7a66a8028215961aa079eea2bd3a78f686"
-  }
+  },
+  "independentReviewRounds": [
+    {
+      "round": "Code R1",
+      "reviewedHead": "1acf076bd16d23e98efb637a2278c56ed5a76600",
+      "findings": [
+        "P1: Objective-C C file used C++ functional casts; fixed with C casts and guarded by source test.",
+        "P2: Windows OpenGL 1.1 fallback requested GL_SRGB8_ALPHA8 without extension support; changed to legacy GL_RGBA upload and guarded against regression."
+      ],
+      "fixHeads": [
+        "2ce4393f338952e88d185fc2a650effbc8e7e197",
+        "e17f9be902103f388399ed9f2f3ccae5496e9fe2"
+      ],
+      "conversationCommentPosted": false
+    },
+    {
+      "round": "Evidence R1",
+      "reviewedHead": "1acf076bd16d23e98efb637a2278c56ed5a76600",
+      "findings": [
+        "P1: run #402 Mac helper compile failure and skipped dependent jobs; retained actual log/artifact and corrected C casts.",
+        "P2: summary needed a post-PR run snapshot; added exact e17f9be/run #404 observation.",
+        "P2: project asset contract and native help were stale; both now describe OPAQUE base-color support and excluded maps."
+      ],
+      "conversationCommentPosted": false
+    },
+    {
+      "round": "Code R2",
+      "reviewedHead": "e17f9be902103f388399ed9f2f3ccae5496e9fe2",
+      "findings": [
+        "Metal fragment fs requires texture and sampler bindings; drawGuide:metal omitted both and untextured mesh passed nil texture."
+      ],
+      "fixCommit": "3e61fd483e469d232c07becf635a96117c36b232",
+      "status": "fix committed; exact-head re-review requested at cdad069b648804f4ecb4be7fdf84edd5b5d35002"
+    },
+    {
+      "round": "Evidence R2",
+      "reviewedHead": "e17f9be902103f388399ed9f2f3ccae5496e9fe2",
+      "findings": [
+        "summary omitted the current Windows GL fix and exact-head run #404 snapshot; R2 also verified run #402 failure/skips/artifact and historic source/log hashes."
+      ],
+      "fixCommit": "cdad069b648804f4ecb4be7fdf84edd5b5d35002",
+      "status": "snapshot/source hashes refreshed; exact-head re-review requested after push"
+    }
+  ]
 }
