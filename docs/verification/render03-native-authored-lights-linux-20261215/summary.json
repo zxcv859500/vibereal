@@ -1,7 +1,7 @@
 {
   "feature": "RENDER-03 native authored directional, point, and spot lights",
-  "status": "R4 Code review is clean; the Evidence R4 run snapshot correction is recorded at head 407603a and Evidence R5 re-review follows",
-  "observedAtUtc": "2026-12-15T20:45:30+00:00",
+  "status": "Code R4 is clean; Evidence R5 workflow lookup race is documented at head 208660f/run #455 pending, with Evidence R6 re-review next",
+  "observedAtUtc": "2026-12-15T20:51:44+00:00",
   "branch": "render03-native-authored-lights-20261215",
   "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
   "sourceTree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
@@ -290,6 +290,28 @@
       "formalReviews": 0,
       "inlineThreads": 0,
       "note": "Exact read at 20:45:30Z. Earlier comment #7749182877 at 20:41:59Z incorrectly said no run; #454 had been created three seconds earlier. Code R4 comment #7749216867 was already present; Evidence R4 finding #7749268969 and correction comment #7749276939 came afterward. Run #453 on 453e39e remains a separate historical documentation-guard success."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:51:44+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "208660ffdde1e4aeb3b29dc15bf221ef8acadfb4",
+      "workflowRun": {
+        "id": 49643862365,
+        "runNumber": 455,
+        "status": "pending",
+        "conclusion": null,
+        "workflow": "Cloud native QA",
+        "event": "pull_request",
+        "createdAt": "2026-12-15T20:48:28Z"
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 13,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Exact refreshed read at 20:51:44Z. Initial read at 20:48:42Z returned no run even though #455 was created 14 seconds earlier; separate correction comment #7749439514 records the indexing race. Evidence R5 finding comment #7749433365 and correction comment were posted after this snapshot. Prior head 407603a/#454 queued and 453e39e/#453 docs-guard success remain separate history."
     }
   ],
   "reviewRounds": [
@@ -436,6 +458,34 @@
         "codeComment": 7749216867,
         "evidenceComment": 7749268969,
         "snapshotCorrectionComment": 7749276939
+      }
+    },
+    {
+      "round": 5,
+      "reviewedHead": "208660ffdde1e4aeb3b29dc15bf221ef8acadfb4",
+      "reviewers": [
+        "Evidence/plan"
+      ],
+      "codeStatus": "No code changed after clean Code R4 at 407603afdab10ec6f215256ae5b7944bbf3b735e.",
+      "evidence": {
+        "findings": [
+          "P2: initial workflow lookup at 20:48:42Z returned no run, but run #455 for exact head 208660f was created at 20:48:28Z and pending; checked-in records lacked this exact observation."
+        ],
+        "comment": 7749433365
+      },
+      "resolution": {
+        "evidenceFinding": "Added refreshed 20:51:44Z head 208660f/run #455 pending snapshot; documented that the earlier no-result read was an indexing race; preserved 407603a/#454 and 453e39e/#453 as separate prior-head history.",
+        "resolutionComment": 7749439514,
+        "revalidation": [
+          "19 source-manifest hashes and 8 log hashes match",
+          "zero-penumbra command/result and 8/8 test output match local-checks argv/log",
+          "base-to-fix diff-check passed"
+        ],
+        "next": "publish corrected snapshot and request Evidence R6 re-review"
+      },
+      "followUp": {
+        "evidenceComment": 7749433365,
+        "snapshotCorrectionComment": 7749439514
       }
     }
   ],
