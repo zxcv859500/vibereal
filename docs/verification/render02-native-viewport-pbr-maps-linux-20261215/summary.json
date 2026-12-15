@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 native editor viewport PBR texture maps",
-  "status": "PR #304 remains open and mergeable at head edb91d8. Round 2 code/evidence findings are fixed at source commit 7116929, with resolution comment #7739996786. Code R3 is clean (#7740186254). Evidence R3 found two P2 freshness issues in the PR snapshot and roadmap row (#7740242873); correcting them and requesting Evidence R4.",
+  "status": "PR #304 is open and mergeable. R2 source fix 7116929 and resolution #7739996786 are complete. Code R3 was clean (#7740186254). Evidence R3 findings #7740242873 were fixed in evidence commit 79f1b33 by adding the timestamped reviewed-head snapshot and updating the RENDER-02 roadmap row. Evidence R4 re-review remains pending.",
   "branch": "feature/render02-native-viewport-pbr-maps-20261215",
   "implementation_commit": "35cc9903d2d660ba612d6493eaaaeab14585edcc",
   "base_head": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
@@ -265,11 +265,14 @@
       ],
       "code_resolution_comment_id": 7740186254,
       "evidence_findings_comment_id": 7740242873,
-      "fix_commit": null,
-      "fixes": [],
+      "fix_commit": "79f1b334efb8c395f2915f9671ff2856fbb789d3",
+      "fixes": [
+        "Added a timestamped PR metadata/run/status/comment/review/thread snapshot for the exact R3-reviewed head edb91d8.",
+        "Updated the RENDER-02 roadmap entry with the R2 source fix, round 2 resolution comment, current review sequence, PR #433 evidence, and external acceptance boundary."
+      ],
       "verification_logs": [],
       "resolution_comment_id": null,
-      "re_review": "pending Evidence R4 after recording the reviewed-head snapshot and updating the roadmap row."
+      "re_review": "Evidence R4 pending after the R3 freshness corrections at commit 79f1b33."
     }
   ],
   "fix_commits": [
@@ -398,5 +401,25 @@
     "round3_code_clean_comment_id": 7740186254,
     "round3_evidence_findings_comment_id": 7740242873,
     "note": "Historical read-only snapshot captured before applying the two Evidence R3 findings. It records the exact reviewed head edb91d8 at 15:32:23Z."
+  },
+  "pull_request_snapshot_after_r3_fix_before_r4": {
+    "number": 304,
+    "url": "https://github.com/zxcv859500/vibereal/pull/304",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
+    "head_sha": "79f1b334efb8c395f2915f9671ff2856fbb789d3",
+    "observed_at": "2026-12-15T15:34:43Z",
+    "workflow_runs_for_head": [],
+    "combined_status": {
+      "state": "pending",
+      "contexts": 0
+    },
+    "conversation_comments": 4,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "round3_code_clean_comment_id": 7740186254,
+    "round3_evidence_findings_comment_id": 7740242873,
+    "note": "Timestamped snapshot after the R3 evidence fixes and before Evidence R4 re-review. Run #433 belongs to initial head cfde7eb; a one-shot status read at 15:24:23Z still showed its Linux full-regression job in_progress."
   }
 }
