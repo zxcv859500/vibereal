@@ -110,6 +110,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasPBRAlphaMode(next) && next.Version < gameProjectPBRAlphaModeVersion {
 		return errors.New("메시 기본색 이미지 알파 모드에는 프로젝트 형식 27이 필요합니다.")
 	}
+	if projectHasAuthoredLights(next) && next.Version < gameProjectAuthoredLightsVersion {
+		return errors.New("광원 컴포넌트에는 프로젝트 형식 28이 필요합니다.")
+	}
 	if next.DefaultCameraMode != "" && next.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")
 	}
@@ -267,6 +270,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 		next.promoteVersion()
 		return json.Marshal(next)
 	}
+	if projectHasAuthoredLights(*p) && p.Version < gameProjectAuthoredLightsVersion {
+		next := p.editable()
+		next.promoteVersion()
+		return json.Marshal(next)
+	}
 	if p.UI != nil && p.Version >= 1 && p.Version < gameUIProjectVersion {
 		// Import never repairs an under-versioned UI. A new authored library
 		// promotes only the writer's copy, preserving the prior undo document.
@@ -314,7 +322,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, errors.New("메시 기본색 이미지 알파 모드에는 프로젝트 형식 27의 프로젝트 파일이 필요합니다.")
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -415,6 +423,9 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasPBRAlphaMode(*p) && p.Version < gameProjectPBRAlphaModeVersion {
 		return errors.New("메시 기본색 이미지 알파 모드에는 프로젝트 형식 27이 필요합니다.")
+	}
+	if projectHasAuthoredLights(*p) && p.Version < gameProjectAuthoredLightsVersion {
+		return errors.New("광원 컴포넌트에는 프로젝트 형식 28이 필요합니다.")
 	}
 	if p.DefaultCameraMode != "" && p.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")

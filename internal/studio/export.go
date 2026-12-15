@@ -512,7 +512,11 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		// built-in gameplay components and WAV actions introduced in later
 		// authoring formats. Carry only their validation capability across the
 		// downgrade; the simulation worker continues to receive format 13.
-		fields["authoringProjectVersion"] = htmlJSONLiteralWriter("17")
+		validationVersion := gameComponentTypesVersion
+		if authoringVersion >= gameProjectAuthoredLightsVersion {
+			validationVersion = gameProjectAuthoredLightsVersion
+		}
+		fields["authoringProjectVersion"] = htmlJSONLiteralWriter(fmt.Sprint(validationVersion))
 	}
 	if p.Identity != nil {
 		identity := any(p.Identity)

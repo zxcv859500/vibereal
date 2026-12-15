@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "workItem": "RENDER-03",
+  "feature": "Browser Studio and standalone HTML authored directional, point, and spot lights; project format 28",
+  "status": "Implementation and quota-free Linux verification complete; feature PR creation and independent review pending.",
+  "source": {
+    "repository": "zxcv859500/vibereal",
+    "workingDirectory": "/workspace/vibereal",
+    "branch": "feature/render03-browser-light-authoring-20261215",
+    "baseCommit": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+    "originMainAtStart": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+    "inheritedDocumentation": "Two local-only PR #300/#301 closeout records absent from origin/main are included in this feature PR diff so their existing merge state is preserved; the feature branch had not been published before this reset."
+  },
+  "environment": {
+    "os": "Linux x86_64 (Cloud workspace)",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79 (Debian GNU/Linux 13)",
+    "temporaryBuildStorage": "/dev/shm (the workspace overlay had only 8.4 MiB free)"
+  },
+  "implementedScope": [
+    "Strict format-28 light component validation and project version promotion; saves and reloads authored light properties.",
+    "Browser Studio controls for light kind, color, intensity, distance, spot angle/penumbra, decay, shadow casting, and bounded shadow resolution.",
+    "Directional, point, and spot Three.js light nodes attached to authored entity transforms; one shadow-casting light and eight lights maximum per level.",
+    "Standalone HTML export carries the light data and authoring format marker; HTML runtime accepts the marker.",
+    "AI authoring schema exposes the light only for format 28 and constrains shadow resolution to integer options.",
+    "Prefab lights are rejected to keep generated light counts bounded; native export reports that this feature is unsupported rather than dropping it silently."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs tests/engine.test.cjs",
+      "result": "PASS: 59 tests, 0 failures, 0 skipped.",
+      "log": "logs/node-focused.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test -v ./internal/studio -run 'Test(AuthoredLight|ComponentCatalogDefaultsAreAcceptedByRuntime|ProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|GameReleaseHTMLFormat13CoreAndFeatureGates|GameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade)' -count=1",
+      "result": "PASS: authored light format/promotion/strict fields/cost bounds, AI schema and patch format gate, prefab rejection, native export boundary, project format boundaries, HTML runtime gates, and component catalog/runtime checks; all selected tests and subtests passed.",
+      "log": "logs/go-focused-verbose.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/studio",
+      "result": "PASS.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-test/instance.json node tests/browser-authored-lights.cjs",
+      "result": "PASS: Chromium authored a spot light, promoted a legacy single-scene file to format 28, saved/reloaded the light values, captured directional/point/spot Three.js light nodes and the configured 1024 px spot shadow map during a real SwiftShader WebGL render frame, verified standalone HTML payload data, and started the exported HTML runtime without page errors.",
+      "log": "logs/browser-playwright.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/engine.js && node --check web/scene/components.js && node --check web/scene/format.js && node --check web/runtime/levels.js && node --check tests/browser-authored-lights.cjs && git diff --check",
+      "result": "PASS.",
+      "log": null
+    }
+  ],
+  "limits": [
+    "Headless Chromium used SwiftShader software WebGL. The browser test captured the actual directional/point/spot light nodes and configured shadow-map size from the Three.js renderer frame, but did not compare rendered pixels, shadow image quality, hardware GPU timing, or device recovery.",
+    "Native editor viewport and native package player do not support authored lights; package export explicitly rejects affected projects.",
+    "Environment lighting, image-based reflections, and advanced global illumination are not implemented by this slice.",
+    "macOS/Windows SDK builds, supported GPU/device output, shadow quality/performance, native editor/package acceptance, signing, and provider credentials were not tested. Owner/action: repository maintainer to use supported OS SDKs and GPU devices to open the documented directional/point/spot plus shadow fixture, record visual/cost/device-recovery results, and then implement native and environment/reflection follow-up slices."
+  ],
+  "automation": {
+    "githubActionsStartedOrRerun": false,
+    "localResultsPublishedAsGitHubChecks": false,
+    "pullRequest": "Not created yet; the next step is feature PR creation followed by independent code and evidence reviews recorded as separate PR Conversation comments."
+  },
+  "verifiedAt": "2026-12-15T10:53:14Z",
+  "logSHA256": {
+    "logs/browser-playwright.log": "7626c714fd8ed812add5f767bfa1918ca0c6d41f0feb42d205ac691030b15a3a",
+    "logs/go-focused-verbose.log": "29ac451524a743d2100bfc281113b72071072842adca5ebfc0b55c8effa55557",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-focused.log": "74bba80347ddd972bf19dc92887f5e4c6efe8e04cb36f6c99dc079df2926ee8f",
+    "logs/webgl-probe.log": "8ebdcea337e78b6d8ae9e51c31cd978208cce903ca9f19690f0feea13ef9e53d"
+  }
+}

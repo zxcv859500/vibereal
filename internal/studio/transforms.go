@@ -140,6 +140,9 @@ func (p *GameProject) promoteVersion() {
 	if projectHasPBRAlphaMode(*p) {
 		p.Version = max(p.Version, gameProjectPBRAlphaModeVersion)
 	}
+	if projectHasAuthoredLights(*p) {
+		p.Version = max(p.Version, gameProjectAuthoredLightsVersion)
+	}
 	if projectHasAssetBundleFolders(*p) {
 		p.Version = max(p.Version, gameProjectAssetBundleFoldersVersion)
 	}

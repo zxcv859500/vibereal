@@ -8,7 +8,7 @@
   function mount(container, input, options={}) {
     const {validate,bounds}=window.VibeEngine;
     const {palettes,makeArt,asset,terrain,background}=window.VibeArt;
-    const authoring=options.authoring|| (Number.isInteger(options.projectVersion)?{projectVersion:options.projectVersion}:undefined);
+    let authoring=options.authoring|| (Number.isInteger(options.projectVersion)?{projectVersion:options.projectVersion}:undefined);
     const projectFunctionAuthoring={...(authoring||{})};
     if((options.projectVersion??10)<17)delete projectFunctionAuthoring.componentTypes;
     const projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions,options.projectVersion??10,projectFunctionAuthoring);
@@ -90,6 +90,39 @@
       if(maps.baseColor||maps.normal||maps.metalRoughness)return art.importedPBRMaterial(maps,uvOrigin,roughness,metalness,libraryAsset.alphaMode||'OPAQUE',libraryAsset.alphaCutoff??0.5);
       if(roughness!==0.96||metalness!==0)return art.importedMeshMaterial(roughness,metalness);
       return null;
+    }
+    function addAuthoredLight(component, objectMesh, reach) {
+      if (!component) return null;
+      const color = new T.Color(component.color);
+      let light;
+      if (component.kind === 'directional') light = new T.DirectionalLight(color, component.intensity);
+      else if (component.kind === 'point') light = new T.PointLight(color, component.intensity, component.distance, component.decay);
+      else light = new T.SpotLight(color, component.intensity, component.distance, component.angle, component.penumbra, component.decay);
+      light.name = 'vibe-authored-light';
+      light.position.set(0,0,0);
+      light.castShadow = component.castShadow;
+      objectMesh.add(light);
+      if (light.target) {
+        light.target.position.set(0, -1, 0);
+        objectMesh.add(light.target);
+      }
+      if (light.castShadow) {
+        const resolution = component.shadowResolution;
+        light.shadow.mapSize.set(resolution, resolution);
+        light.shadow.bias = -0.0003;
+        light.shadow.normalBias = 0.025;
+        light.shadow.camera.near = 0.1;
+        light.shadow.camera.far = component.distance || Math.max(48, reach * 4);
+        if (component.kind === 'directional') {
+          const extent = Math.max(24, reach * 1.3);
+          Object.assign(light.shadow.camera, {left:-extent,right:extent,top:extent,bottom:-extent});
+        } else if (component.kind === 'spot') {
+          light.shadow.camera.fov = Math.min(175, component.angle * 2 * 180 / Math.PI);
+        }
+        light.shadow.camera.updateProjectionMatrix();
+      }
+      light.userData.authoredLight = true;
+      return light;
     }
     const transformOverlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
     transformOverlay.classList.add('transform-overlay');transformOverlay.setAttribute('aria-hidden','true');
@@ -276,6 +309,7 @@
       if(!content) return;
       world.remove(content);
       content.traverse(o=>{
+        if(o.isLight)o.shadow?.map?.dispose();
         if(!o.isMesh)return;
         o.geometry.dispose();
         if(o.userData.editorLogicalEntityMarker)o.material.dispose();
@@ -297,12 +331,13 @@
       const libraryAsset=runtimeAssetsByID.get(o.assetId),imageMaterial=materialForObject(o,libraryAsset);
       const mesh=asset(art,{...o,scale:1},palettes[scene.theme],scene.theme,libraryAsset?.model,imageMaterial);
       if(pose?.matrix)setMatrix(mesh,pose.matrix);else mesh.position.set(o.x,o.y,o.z);
+      const light=addAuthoredLight(o.components?.light,mesh,Math.max(extent.rx,extent.rz)*1.55);
       content.add(mesh);
-      const entry={o,mesh,generation:record.generation,prototypeId:record.prototypeId};
+      const entry={o,mesh,light,generation:record.generation,prototypeId:record.prototypeId};
       if(typeof options.onSelect==='function'&&o.type==='entity'&&!o.components?.render){
         const marker=new T.Mesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xa98df0,depthTest:false,depthWrite:false}));
         marker.name='vibe-logical-entity-marker';marker.userData={objectId:o.id,editorLogicalEntityMarker:true};
-        marker.renderOrder=20;marker.position.copy(mesh.position);content.add(marker);entry.marker=marker;
+        marker.renderOrder=20;marker.position.copy(mesh.position);if(o.components?.light){marker.material.color.set(o.components.light.color);marker.scale.setScalar(.12);}content.add(marker);entry.marker=marker;
       }
       if(VibeComponents.objectHasRole(o,'exit')&&!o.model&&!o.assetId){
         const opening=new T.Shape();opening.moveTo(-0.83,0.14);opening.lineTo(0.83,0.14);opening.lineTo(0.83,2.38);opening.absarc(0,2.38,0.83,0,Math.PI);opening.closePath();
@@ -313,7 +348,7 @@
     }
     function removeRuntimeActor(id,entry) {
       content?.remove(entry.mesh);
-      entry.mesh.traverse(node=>{if(node.isMesh)node.geometry?.dispose();});
+      entry.mesh.traverse(node=>{if(node.isLight)node.shadow?.map?.dispose();if(node.isMesh)node.geometry?.dispose();});
       if(entry.marker){content?.remove(entry.marker);entry.marker.geometry.dispose();entry.marker.material.dispose();}
       records.delete(id);
       if(actor===entry)actor=null;
@@ -345,7 +380,9 @@
       const reach=Math.max(extent.rx,extent.rz)*1.55;
       world.fog=new T.Fog(p.haze,50,100);
       canvas.style.background='linear-gradient(158deg,'+p.sky[0]+' 0%,'+p.sky[1]+' 59%,'+p.sky[2]+' 100%)';
-      ambient.color.set(p.ambient); sun.color.set(p.sun);
+      const authoredLights=scene.objects.filter(object=>object.components?.light);
+      ambient.color.set(p.ambient); ambient.intensity=authoredLights.length?0.68:1.86;
+      sun.visible=authoredLights.length===0; sun.color.set(p.sun);
       sun.position.set(-reach*0.9,reach*1.75,reach*0.65);
       Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:reach*5});
       sun.shadow.camera.updateProjectionMatrix();
@@ -357,12 +394,14 @@
         const libraryAsset=assetsByID.get(o.assetId),imageMaterial=materialForObject(o,libraryAsset);
         const mesh=asset(art,{...o,scale:1},p,scene.theme,libraryAsset?.model,imageMaterial);
         setMatrix(mesh,matrices.get(o.id));
+        const light=addAuthoredLight(o.components?.light,mesh,reach);
         content.add(mesh);
-        const entry={o,mesh};
+        const entry={o,mesh,light};
         if(typeof options.onSelect==='function'&&o.type==='entity'&&!o.components?.render){
           const marker=new T.Mesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xa98df0,depthTest:false,depthWrite:false}));
           marker.name='vibe-logical-entity-marker';marker.userData={objectId:o.id,editorLogicalEntityMarker:true};
-          marker.renderOrder=20;marker.position.copy(mesh.position);marker.scale.setScalar(.08);
+          marker.renderOrder=20;marker.position.copy(mesh.position);marker.scale.setScalar(o.components?.light ? .12 : .08);
+          if(o.components?.light)marker.material.color.set(o.components.light.color);
           content.add(marker);entry.marker=marker;
         }
         if(VibeComponents.objectHasRole(o,'exit') && !o.model && !o.assetId){
@@ -1100,6 +1139,12 @@
     function setScene(next) {
       finishTransformDrag(false);
       finishShapeDrag(false);
+      if(next.objects?.some(object=>object.components?.light)&&(!authoring||authoring.projectVersion<28)){
+        authoring={...(authoring||{}),projectVersion:28,componentTypes:authoring?.componentTypes||[]};
+        projectFunctionAuthoring.projectVersion=28;
+        projectFunctionAuthoring.componentTypes=authoring.componentTypes;
+        options.projectVersion=28;
+      }
       const confirmed=validate(next,projectFunctions,authoring);
       stop(false);
       const largeChange=scene.theme!==confirmed.theme || scene.name!==confirmed.name;
@@ -1561,7 +1606,8 @@
         header.set(light.toArray(),22);header.set([lightColor.r,lightColor.g,lightColor.b],25);
         header[28]=sun.intensity;header.set([tint.r,tint.g,tint.b],29);header[32]=2;
       }
-      return {vertices,matrix,pivot,header,previewProtocolVersion:frameVersion,hasPBRMaterials,unsupportedTextureMaps,unsupportedAlpha};
+      const unsupportedAuthoredLights=scene.objects.some(object=>!!object.components?.light);
+      return {vertices,matrix,pivot,header,previewProtocolVersion:frameVersion,hasPBRMaterials,unsupportedTextureMaps,unsupportedAlpha,unsupportedAuthoredLights};
     }
 
     function dispose(){

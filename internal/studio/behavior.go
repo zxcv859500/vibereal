@@ -18,6 +18,7 @@ type Components struct {
 	Trigger    *TriggerComponent          `json:"trigger,omitempty"`
 	Controller *ControllerComponent       `json:"controller,omitempty"`
 	Gameplay   *GameplayComponent         `json:"gameplay,omitempty"`
+	Light      *LightComponent            `json:"light,omitempty"`
 	Custom     map[string]json.RawMessage `json:"custom,omitempty"`
 }
 type RenderComponent struct {
@@ -59,6 +60,21 @@ type ControllerComponent struct {
 // same bounded collectible, hazard, or exit path used by legacy actors.
 type GameplayComponent struct {
 	Role string `json:"role"`
+}
+
+// LightComponent describes one bounded authored light source. Direction is
+// the entity's local -Y axis; shadows are opt-in and the scene validator caps
+// shadow-casting lights to keep browser rendering cost predictable.
+type LightComponent struct {
+	Kind             string  `json:"kind"`
+	Color            string  `json:"color"`
+	Intensity        float64 `json:"intensity"`
+	Distance         float64 `json:"distance"`
+	Angle            float64 `json:"angle"`
+	Penumbra         float64 `json:"penumbra"`
+	Decay            float64 `json:"decay"`
+	CastShadow       bool    `json:"castShadow"`
+	ShadowResolution int     `json:"shadowResolution"`
 }
 
 func capsuleDimensions(shape string, size Vector3) bool {
@@ -143,7 +159,7 @@ type LogicAction struct {
 
 func (v *Components) UnmarshalJSON(b []byte) error {
 	type wire Components
-	if e := rejectNullFields(b, "render", "collider", "trigger", "controller", "gameplay", "custom"); e != nil {
+	if e := rejectNullFields(b, "render", "collider", "trigger", "controller", "gameplay", "light", "custom"); e != nil {
 		return e
 	}
 	props, err := objectFields(b)
@@ -187,6 +203,10 @@ func (v *GameplayComponent) UnmarshalJSON(b []byte) error {
 	type wire GameplayComponent
 	return decodeRequired(b, (*wire)(v), "role")
 }
+func (v *LightComponent) UnmarshalJSON(b []byte) error {
+	type wire LightComponent
+	return decodeRequired(b, (*wire)(v), "kind", "color", "intensity", "distance", "angle", "penumbra", "decay", "castShadow", "shadowResolution")
+}
 
 func cloneComponents(components *Components) *Components {
 	if components == nil {
@@ -213,6 +233,10 @@ func cloneComponents(components *Components) *Components {
 	if components.Gameplay != nil {
 		value := *components.Gameplay
 		clone.Gameplay = &value
+	}
+	if components.Light != nil {
+		value := *components.Light
+		clone.Light = &value
 	}
 	if components.Custom != nil {
 		clone.Custom = make(map[string]json.RawMessage, len(components.Custom))
@@ -445,6 +469,17 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 			return errors.New("게임 역할은 collectible, hazard, exit 중 하나여야 합니다.")
 		}
 	}
+	if c.Light != nil {
+		light := c.Light
+		if version < gameProjectAuthoredLightsVersion {
+			return errors.New("광원 컴포넌트에는 프로젝트 형식 28이 필요합니다.")
+		}
+		if !slices.Contains([]string{"directional", "point", "spot"}, light.Kind) || !colorPattern.MatchString(light.Color) ||
+			!within(light.Intensity, 0, 50) || !within(light.Distance, 0, 100) || !within(light.Angle, .01, 1.55) ||
+			!within(light.Penumbra, 0, 1) || !within(light.Decay, 0, 2) || !slices.Contains([]int{256, 512, 1024, 2048}, light.ShadowResolution) {
+			return errors.New("광원의 종류·색·밝기·범위·원뿔·그림자 설정을 확인하세요.")
+		}
+	}
 	if o.Portal != nil && !o.hasRole("exit") {
 		return errors.New("포탈 연결은 출구 역할에서만 사용할 수 있습니다.")
 	}
@@ -577,6 +612,7 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 		return err
 	}
 	objects := map[string]Object{}
+	authoredLights, shadowLights := 0, 0
 	for _, o := range s.Objects {
 		objects[o.ID] = o
 		var definitions []ComponentTypeDefinition
@@ -588,6 +624,18 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 		if e := o.validateComponents(definitions, projectVersion); e != nil {
 			return fmt.Errorf("%s: %w", o.Name, e)
 		}
+		if o.Components != nil && o.Components.Light != nil {
+			authoredLights++
+			if o.Components.Light.CastShadow {
+				shadowLights++
+			}
+		}
+	}
+	if authoredLights > 8 {
+		return errors.New("한 레벨에는 광원을 8개까지 추가할 수 있습니다.")
+	}
+	if shadowLights > 1 {
+		return errors.New("그림자 투사 광원은 한 레벨에 하나까지 설정할 수 있습니다.")
 	}
 	l := s.Logic
 	if l == nil {

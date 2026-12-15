@@ -475,6 +475,9 @@
       else if(obj.model){totalVertices+=obj.model.vertices.length;totalIndices+=obj.model.indices.length;}
       return obj;
     });
+    const authoredLights=objects.filter(object=>object.components?.light);
+    if(authoredLights.length>8)throw new Error('한 레벨에는 광원을 8개까지 추가할 수 있습니다.');
+    if(authoredLights.filter(object=>object.components.light.castShadow).length>1)throw new Error('그림자 투사 광원은 한 레벨에 하나까지 설정할 수 있습니다. 해상도와 렌더링 비용을 조절하세요.');
     globalThis.VibeTransforms.world(objects);
     for (const {model, uses} of library.values()) {
       if(!model)continue;

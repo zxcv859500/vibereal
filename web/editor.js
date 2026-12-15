@@ -119,7 +119,15 @@
       project.version = Math.max(project.version || 1, 25);
     if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
       project.version = Math.max(project.version || 1, 26);
+    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))
+      project.version = Math.max(project.version || 1, 28);
     return project;
+  }
+  function projectForAuthoredLights(sceneValue) {
+    const levelScene=copy(sceneValue),assets=Array.isArray(levelScene.assets)?copy(levelScene.assets):[];
+    delete levelScene.assets;
+    return {version:28,name:sceneValue.name,startLevelId:"level-1",activeLevelId:"level-1",assets,
+      levels:[{id:"level-1",scene:levelScene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
   }
   function currentProjectDocument(sceneValue = scene) {
     return projectSnapshot(sceneValue) || sceneValue;
@@ -374,11 +382,13 @@
     // Format 12 custom scenes can run with zero controllers. Promote older
     // custom scenes when edited so deleting their controller can be saved.
     if (next.rules?.mode === "custom" && (next.version || 1) < 12) next.version = 12;
-    const checked = window.VibeEngine.validate(next,sourceProject?.projectFunctions || [],projectAuthoring(sourceProject));
-    const document = sourceProject ? projectSnapshot(checked, sourceProject) : checked;
-    const limit = sourceProject ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
-    if (new Blob([JSON.stringify(sourceProject ? {game:document,baseRevision:diskRevision || ""} : {scene:document,baseRevision:diskRevision || ""})]).size > limit)
-      throw new Error(sourceProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
+    const hasLights=next.objects?.some(object=>object.components?.light);
+    const validationProject=hasLights?(sourceProject?(sourceProject.version<28?{...sourceProject,version:28}:sourceProject):projectForAuthoredLights(next)):sourceProject;
+    const checked = window.VibeEngine.validate(next,validationProject?.projectFunctions || [],projectAuthoring(validationProject));
+    const document = validationProject ? projectSnapshot(checked, validationProject) : checked;
+    const limit = validationProject ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
+    if (new Blob([JSON.stringify(validationProject ? {game:document,baseRevision:diskRevision || ""} : {scene:document,baseRevision:diskRevision || ""})]).size > limit)
+      throw new Error(validationProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
     return checked;
   }
   function apply(next, selection = selectedId, record = true, selectionSet = selectedIds, persist = true, projectGameData = null, projectUIState = null) {
@@ -388,6 +398,7 @@
       if (undoStack.length > 80) undoStack.shift();
       redoStack.length = 0;
     }
+    if (!browserProject && checked.objects.some(object=>object.components?.light)) browserProject=projectForAuthoredLights(checked);
     if (browserProject) {
       if (Array.isArray(checked.assets)) browserProject.assets = copy(checked.assets);
       storeProjectScene(browserProject, checked);
@@ -397,6 +408,8 @@
         browserProject.version = Math.max(browserProject.version || 1, 26);
       if (browserProject.assets?.some(asset => asset && (asset.alphaMode !== undefined || asset.alphaCutoff !== undefined)))
         browserProject.version = Math.max(browserProject.version || 1, 27);
+      if (checked.objects.some(object=>object.components?.light))
+        browserProject.version = Math.max(browserProject.version || 1, 28);
     }
     scene = checked;
     selectedIds = [...new Set((Array.isArray(selectionSet) ? selectionSet : [selectionSet]).filter(id => scene.objects.some(item => item.id === id)))];
@@ -1844,7 +1857,7 @@
   }
   function rememberComponentField(owner, descriptor, controls) {
     componentRawFields[owner] ||= {};
-    componentRawFields[owner][descriptor.key] = descriptor.type === "vector" ? controls.map(input => input.value) : controls[0].value;
+    componentRawFields[owner][descriptor.key] = descriptor.type === "vector" ? controls.map(input => input.value) : descriptor.type === "boolean" ? controls[0].checked : controls[0].value;
   }
   function renderComponentFields() {
     const current = $("component-current"), add = $("component-add-select"), fields = $("component-fields");
@@ -1888,12 +1901,24 @@
         }
         select.value = componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default;
         select.dataset.componentKey = descriptor.key; wrapper.append(select);
+      } else if (descriptor.type === "integerEnum") {
+        const select = el("select");
+        for (const choice of descriptor.options || []) {
+          const option = el("option", choice.label); option.value = String(choice.value); select.append(option);
+        }
+        select.value = String(componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default);
+        select.dataset.componentKey = descriptor.key; wrapper.append(select);
       } else if (descriptor.type === "number") {
         const input = el("input"); input.type = "number";
         if (descriptor.min != null) input.min = descriptor.min;
         if (descriptor.max != null) input.max = descriptor.max;
         input.step = descriptor.integer ? "1" : "any"; input.value = componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default;
         input.required = true; input.dataset.componentKey = descriptor.key; wrapper.append(input);
+      } else if (descriptor.type === "color" || descriptor.type === "boolean") {
+        const input = el("input"); input.type = descriptor.type === "boolean" ? "checkbox" : "color";
+        if (descriptor.type === "boolean") input.checked = componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default;
+        else input.value = componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default;
+        input.dataset.componentKey = descriptor.key; wrapper.append(input);
       } else if (descriptor.type === "vector") {
         const vector = el("span", null, "component-vector"); vector.setAttribute("role", "group"); vector.setAttribute("aria-label", descriptor.label);
         const vectorValue = componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default;
@@ -1970,12 +1995,22 @@
             if (!Array.isArray(raw) || raw.length !== 3) throw new Error(descriptor.label + " 값을 확인하세요.");
             value = raw.map(numberValue);
           } else if (descriptor.type === "number") value = numberValue(raw);
+          else if (descriptor.type === "boolean") {
+            if (typeof raw !== "boolean") throw new Error(descriptor.label + " 값을 확인하세요.");
+            value = raw;
+          } else if (descriptor.type === "color") {
+            if (typeof raw !== "string" || !/^#[a-fA-F0-9]{6}$/.test(raw)) throw new Error(descriptor.label + "은 #RRGGBB 색상이어야 합니다.");
+            value = raw.toLowerCase();
+          }
           else if (descriptor.type === "lines") {
             try { value = JSON.parse(raw); } catch { throw new Error(descriptor.label + "은 JSON 배열이어야 합니다."); }
             if (!Array.isArray(value)) throw new Error(descriptor.label + "은 JSON 배열이어야 합니다.");
           } else if (descriptor.type === "enum") {
             value = raw;
             if (!(descriptor.options || []).some(option => option.value === value)) throw new Error(descriptor.label + "을 선택하세요.");
+          } else if (descriptor.type === "integerEnum") {
+            value = Number(raw);
+            if (!Number.isInteger(value) || !(descriptor.options || []).some(option => option.value === value)) throw new Error(descriptor.label + "을 선택하세요.");
           } else continue;
           if (!Object.hasOwn(componentDraft[definition.id], descriptor.key) && JSON.stringify(descriptor.default) === JSON.stringify(value)) delete edited[descriptor.key];
           else edited[descriptor.key] = value;
@@ -2124,6 +2159,7 @@
       if(protocol===1&&frame.hasPBRMaterials)limitations.push("내장 렌더러는 이전 형식이라 PBR 조명은 새 패키지 빌드 후 적용됩니다.");
       if(frame.unsupportedTextureMaps)limitations.push("연결된 텍스처 맵은 표시하지 않습니다.");
       if(frame.unsupportedAlpha)limitations.push("투명·마스크 효과는 정확히 표시되지 않습니다.");
+      if(frame.unsupportedAuthoredLights)limitations.push("이 네이티브 뷰포트는 추가 광원을 표시하지 않습니다. 브라우저 뷰포트와 HTML 게임에서 확인하세요.");
       const message = [data.message || "네이티브 뷰포트를 열었습니다.",...limitations].join(" ");
       if (inSettings) graphicsStatus(message);
       else notice(message);
@@ -2708,7 +2744,7 @@
       const [projectResult, settingsResult, componentResult] = await Promise.allSettled([backend("/api/project"),backend("/api/settings"),backend("/api/components")]);
       if (settingsResult.status === "fulfilled") settings = settingsResult.value;
       if (componentResult.status === "fulfilled" && Array.isArray(componentResult.value.components))
-        componentCatalog = componentResult.value.components.filter(component => ["render","collider","trigger","controller"].includes(component.id));
+        componentCatalog = componentResult.value.components.filter(component => ["render","collider","trigger","controller","light"].includes(component.id));
       renderProviderBadge();
       const projectData = projectResult.status === "fulfilled" ? projectResult.value : null;
       const game = projectData?.game;
