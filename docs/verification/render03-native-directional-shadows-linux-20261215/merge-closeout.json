@@ -1,0 +1,80 @@
+{
+  "feature": "RENDER-03 native directional shadows",
+  "pull_request": 309,
+  "pull_request_url": "https://github.com/zxcv859500/vibereal/pull/309",
+  "state": "merged",
+  "merge_method": "squash",
+  "reviewed_head_sha": "0b7052e4da543387e8ab4faef2bad94120aa1006",
+  "merge_commit_sha": "42a90f74303131ffacb6929fb3f02e0f30d63998",
+  "merged_at": "2026-12-15T23:16:00Z",
+  "reviews": [
+    {
+      "kind": "code",
+      "round": "R12",
+      "head_sha": "0b7052e4da543387e8ab4faef2bad94120aa1006",
+      "comment_id": 7753005764,
+      "findings": []
+    },
+    {
+      "kind": "plan/evidence",
+      "round": "R12",
+      "head_sha": "0b7052e4da543387e8ab4faef2bad94120aa1006",
+      "comment_id": 7753026986,
+      "findings": []
+    }
+  ],
+  "final_pre_merge_snapshot": {
+    "observed_at": "2026-12-15T23:15:01Z",
+    "pull_request_state": "open",
+    "mergeable": true,
+    "head_sha": "0b7052e4da543387e8ab4faef2bad94120aa1006",
+    "workflow_run": {
+      "run_id": 49671452172,
+      "run_number": 471,
+      "status": "completed",
+      "conclusion": "success",
+      "job_results": {
+        "documentation_change_guard": "success (7 tests; run_native=false)",
+        "macos_native_package": "skipped",
+        "linux_full_regression": "skipped",
+        "windows_x64_product_checks": "skipped"
+      },
+      "log_path": "logs/workflow-run-471-docs-guard.log",
+      "log_sha256": "1d5f77e02b72614b4f520a8e3702a5d8d3ffd997c014c678915ac6c1f5fcff40"
+    },
+    "combined_status_contexts": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "conversation_comment_id": 7753043948
+  },
+  "quota_free_cloud_linux_verification": {
+    "scope": "focused checks only; not the full project regression",
+    "go_focused_tests": "pass",
+    "go_vet": "pass",
+    "shared_cpp_directional_shadow_camera_runtime_catalog": "71 checks passed",
+    "native_source_guards": "18/18 passed across four suites",
+    "authored_lights_node_tests": "2/2 passed",
+    "git_diff_check": "pass",
+    "tested_source_commit": "e0a3ed6",
+    "summary_path": "summary.json"
+  },
+  "external_acceptance": {
+    "macos_opengl_srgb_drawable_and_color_alpha": {
+      "status": "open",
+      "owner": "repository maintainer with a supported macOS OpenGL device and SDK",
+      "action": "Query GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING for GL_BACK_LEFT; verify linear-to-sRGB output, clear color, and alpha blending. If the drawable is linear, add a supported fallback or document the backend limitation. NSOpenGLPFASRGB is undeclared by Xcode 16.4 and must not be restored."
+    },
+    "macos_windows_gpu_device_package_signing": {
+      "status": "open",
+      "owner": "repository maintainer",
+      "action": "Build and exercise supported Metal/OpenGL and D3D11 paths on their actual SDK/device/package/signing environments; Cloud Linux did not verify these."
+    }
+  },
+  "branch_cleanup": {
+    "local_main_sha": "42a90f74303131ffacb6929fb3f02e0f30d63998",
+    "origin_main_sha": "42a90f74303131ffacb6929fb3f02e0f30d63998",
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "worktree_clean_after_merge": true
+  }
+}

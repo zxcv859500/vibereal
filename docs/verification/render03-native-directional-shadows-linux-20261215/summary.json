@@ -502,7 +502,8 @@
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/qa-change-guard-r468.log": "4754cdb2037e10db926464f2e3c470198aba65a45fb39de2f658f6438731dc04",
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-468-summary.json": "5eed0e389ed94ce1a738ef90e374361984c3b64789b99d4699ee124cb4cc6967",
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/qa-change-guard-r469.log": "134bd3c182a4d0a22e9e9d50858bd8f3147220c6dd0a3efc727af0a74344e91b",
-    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-469-summary.json": "b1092f09d64fe04592c8bc6537766af7ace219c09c1fffb01fa8137720ca5ebe"
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-469-summary.json": "b1092f09d64fe04592c8bc6537766af7ace219c09c1fffb01fa8137720ca5ebe",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-471-docs-guard.log": "1d5f77e02b72614b4f520a8e3702a5d8d3ffd997c014c678915ac6c1f5fcff40"
   },
   "review_rounds": [
     {
@@ -706,6 +707,20 @@
       ],
       "state": "Fixed in 8b8d61d; resolution comment #7752970962 documents the exact-head observation and #469 history.",
       "resolution_comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752970962"
+    },
+    {
+      "round": "Code R12",
+      "head_sha": "0b7052e4da543387e8ab4faef2bad94120aa1006",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7753005764",
+      "findings": [],
+      "state": "No actionable code finding; only evidence/docs changed since Code R11."
+    },
+    {
+      "round": "Evidence R12",
+      "head_sha": "0b7052e4da543387e8ab4faef2bad94120aa1006",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7753026986",
+      "findings": [],
+      "state": "No actionable evidence finding; source/log hashes and R11 resolution ledger were verified."
     }
   ],
   "r1_fix_commit": "aa533515c98fb40a2680034d670dee0de0485d11",
@@ -716,5 +731,14 @@
     "blocker": "NSOpenGLPFASRGB is undeclared in the macOS 15.5 SDK used by Xcode 16.4; restoring it makes package compilation fail. AppKit/CGL headers checked by Code R3 review provide no supported sRGB pixel-format attribute replacement.",
     "owner": "Repository maintainer with a supported macOS OpenGL device/SDK",
     "action": "On macOS, query GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING for GL_BACK_LEFT; confirm whether the default drawable is GL_SRGB, and verify linear-to-sRGB output, clear color, and alpha blending. If it is GL_LINEAR, add a supported fallback or document the unsupported backend behavior before claiming Mac OpenGL color acceptance."
+  },
+  "final_disposition": {
+    "state": "merged",
+    "reviewed_head_sha": "0b7052e4da543387e8ab4faef2bad94120aa1006",
+    "merge_commit_sha": "42a90f74303131ffacb6929fb3f02e0f30d63998",
+    "merged_at": "2026-12-15T23:16:00Z",
+    "closeout": "merge-closeout.json",
+    "final_run_number": 471,
+    "final_run_conclusion": "success (documentation-change guard only; native product jobs skipped)"
   }
 }
