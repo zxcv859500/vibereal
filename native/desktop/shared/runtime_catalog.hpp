@@ -50,6 +50,47 @@ template<size_t N> inline std::array<double,N> vector(const Json &j,double bound
     require(j.is_array() && j.size()==N,"runtime vector size"); std::array<double,N> result{};
     for(size_t i=0;i<N;++i)result[i]=number(j[i],bound); return result;
 }
+struct AuthoredLight {
+    std::string objectId,kind;
+    std::array<float,3> color{};
+    float intensity=0,distance=0,angle=.5f,penumbra=0,decay=2;
+    bool castShadow=false;
+};
+struct ResolvedLight {
+    std::string objectId,kind;
+    std::array<float,3> color{},position{},direction{};
+    float intensity=0,distance=0,angle=.5f,penumbra=0,decay=2;
+};
+inline float linearChannel(unsigned value) {
+    const float c=static_cast<float>(value)/255.f;
+    return c<=.04045f?c/12.92f:std::pow((c+.055f)/1.055f,2.4f);
+}
+inline std::vector<AuthoredLight> parseAuthoredLights(const Json &entries,const std::set<std::string> *owners=nullptr,bool allowUnsupportedShadows=false) {
+    array(entries,8);std::vector<AuthoredLight> result;std::set<std::string> seen;
+    for(const auto &entry:entries){
+        fields(entry,{"objectId","kind","color","intensity","distance","angle","penumbra","decay","castShadow"},
+                      {"objectId","kind","color","intensity","distance","angle","penumbra","decay","castShadow"});
+        AuthoredLight light;light.objectId=id(entry.at("objectId"));light.kind=entry.at("kind").get<std::string>();
+        require((light.kind=="directional"||light.kind=="point"||light.kind=="spot")&&seen.insert(light.objectId).second,"runtime light kind/duplicate");
+        if(owners)require(owners->count(light.objectId),"runtime light actor reference");
+        const auto color=entry.at("color").get<std::string>();require(color.size()==7&&color[0]=='#',"runtime light color");
+        for(size_t i=0;i<3;++i){unsigned value=0;for(size_t j=1+i*2;j<3+i*2;++j){const char c=color[j];unsigned digit=c>='0'&&c<='9'?unsigned(c-'0'):c>='a'&&c<='f'?unsigned(c-'a'+10):c>='A'&&c<='F'?unsigned(c-'A'+10):16;require(digit<16,"runtime light color digit");value=value*16+digit;}light.color[i]=linearChannel(value);}
+        light.intensity=static_cast<float>(number(entry.at("intensity"),50));light.distance=static_cast<float>(number(entry.at("distance"),100));
+        light.angle=static_cast<float>(number(entry.at("angle"),1.55));light.penumbra=static_cast<float>(number(entry.at("penumbra"),1));light.decay=static_cast<float>(number(entry.at("decay"),2));
+        require(light.intensity>=0&&light.distance>=0&&light.angle>=.01f&&light.penumbra>=0&&light.penumbra<=1&&light.decay>=0,"runtime light range");
+        require(entry.at("castShadow").is_boolean()&&(allowUnsupportedShadows||!entry.at("castShadow").get<bool>()),"native authored light shadows unsupported");
+        light.castShadow=entry.at("castShadow").get<bool>();
+        result.push_back(std::move(light));
+    }
+    return result;
+}
+inline ResolvedLight resolveLight(const AuthoredLight &light,const std::array<float,16> &matrix) {
+    ResolvedLight result;result.objectId=light.objectId;result.kind=light.kind;result.color=light.color;result.intensity=light.intensity;result.distance=light.distance;result.angle=light.angle;result.penumbra=light.penumbra;result.decay=light.decay;
+    for(size_t i=0;i<3;++i){result.position[i]=matrix[12+i];result.direction[i]=-matrix[4+i];}
+    const float length=std::sqrt(result.direction[0]*result.direction[0]+result.direction[1]*result.direction[1]+result.direction[2]*result.direction[2]);
+    require(std::isfinite(length)&&length>1e-8f,"runtime light direction");for(auto &v:result.direction)v/=length;
+    return result;
+}
 inline std::string base36(uint64_t n) {
     std::string s; do{s.insert(s.begin(),"0123456789abcdefghijklmnopqrstuvwxyz"[n%36]);n/=36;}while(n);return s;
 }
@@ -131,7 +172,7 @@ struct Resource {std::string id;size_t vertexCount=0,drawCount=0,stride=6;bool p
 class State;
 struct Catalog {
     std::string epoch,theme;uint64_t revision=0;Context config;size_t environment=0,residentVertices=0,residentDrawElements=0;
-    std::vector<Resource> resources;std::map<std::string,std::optional<size_t>> prototypeResources;
+    std::vector<Resource> resources;std::map<std::string,std::optional<size_t>> prototypeResources;std::vector<AuthoredLight> lights;
   private:
     Catalog()=default;Catalog(const Catalog&)=delete;friend class State;
     const State *owner=nullptr;Json header;
@@ -139,7 +180,7 @@ struct Catalog {
 using CatalogPtr=std::shared_ptr<const Catalog>;
 struct Draw {size_t resource=0;std::string actorId;uint64_t generation=0;std::array<float,16> matrix{};};
 struct FramePlan {
-    CatalogPtr catalog;Registry registry;std::vector<Draw> draws;std::array<float,3> cameraFocus{};size_t drawVertices=0;
+    CatalogPtr catalog;Registry registry;std::vector<Draw> draws;std::vector<ResolvedLight> lights;std::array<float,3> cameraFocus{};size_t drawVertices=0;
   private:
     FramePlan()=default;FramePlan(const FramePlan&)=delete;friend class State;uint64_t serial=0;const State *owner=nullptr;
 };
@@ -154,13 +195,14 @@ class State {
     FramePtr frame()const{return frame_;}bool receiving()const{return gate_;}
     CatalogPtr validatePrepare(const Json &header,const std::vector<ResourceView>&views,
                            const std::function<bool(const Catalog&)> &equalBytes={})const{
-        fields(header,{"type","visitEpoch","resourceRevision","registryConfig","theme","environmentMeshKey","prototypeMeshes","textures"},
+        fields(header,{"type","visitEpoch","resourceRevision","registryConfig","theme","environmentMeshKey","prototypeMeshes","textures","lights"},
                       {"type","visitEpoch","resourceRevision","registryConfig","theme","environmentMeshKey","prototypeMeshes"});
         require(header.at("type")=="runtimePrepare","runtime prepare type");
         auto result=std::shared_ptr<Catalog>(new Catalog);result->owner=this;result->header=header;
         result->epoch=id(header.at("visitEpoch"));result->revision=integer(header.at("resourceRevision"),1);result->config=context(header.at("registryConfig"));
         require(header.at("theme").is_string(),"runtime theme type");result->theme=header.at("theme").get<std::string>();
         require(result->theme=="grove"||result->theme=="dusk"||result->theme=="frost","runtime theme");
+        if(header.contains("lights")){std::set<std::string> owners;for(const auto &[key,value]:result->config.seed)owners.insert(key);result->lights=parseAuthoredLights(header.at("lights"),&owners);}
         std::map<std::string,bool> textures;size_t texturePNGBytes=0;uint64_t textureRGBABytes=0;
         if(header.contains("textures")){
             const auto &entries=header.at("textures");array(entries,128);
@@ -284,12 +326,13 @@ class State {
         if(!status.at("remaining").is_null())require(number(status.at("remaining"),600)>=0,"runtime remaining");
         const std::array<float,16> identity{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         result->draws.push_back({catalog->environment,"",0,identity});result->drawVertices=catalog->resources[catalog->environment].drawCount;
-        const auto &poses=f.at("poses");array(poses,MaxActors);require(poses.size()==r.actors.size(),"runtime pose set size");std::set<std::string> seen;
+        const auto &poses=f.at("poses");array(poses,MaxActors);require(poses.size()==r.actors.size(),"runtime pose set size");std::set<std::string> seen;std::map<std::string,std::array<float,16>> matrices;
         for(const auto &pose:poses){
             fields(pose,{"id","p","q","matrix"},{"id","p","q","matrix"});const auto key=id(pose.at("id"));
             require(r.actors.count(key)&&seen.insert(key).second,"runtime pose ID");const auto p=vector<3>(pose.at("p"),1e6);vector<4>(pose.at("q"),2);const auto m=vector<16>(pose.at("matrix"),1e6);
             const auto det=m[0]*(m[5]*m[10]-m[9]*m[6])-m[4]*(m[1]*m[10]-m[9]*m[2])+m[8]*(m[1]*m[6]-m[5]*m[2]);
             require(m[3]==0&&m[7]==0&&m[11]==0&&m[15]==1&&std::abs(det)>=1e-12&&p[0]==m[12]&&p[1]==m[13]&&p[2]==m[14],"runtime affine pose");
+            std::array<float,16> lightMatrix{};for(size_t i=0;i<16;++i)lightMatrix[i]=static_cast<float>(m[i]);matrices.emplace(key,lightMatrix);
             if(key==expectedController)require(p==focus,"runtime camera position");
             const auto &a=r.actors.at(key);const auto resource=catalog->prototypeResources.at(a.prototypeId);
             if(resource&&r.effective.at(key)&&!hidden.count(key)){
@@ -297,6 +340,7 @@ class State {
                 Draw d{*resource,key,a.generation,{}};for(size_t i=0;i<16;++i)d.matrix[i]=static_cast<float>(m[i]);result->draws.push_back(std::move(d));
             }
         }
+        for(const auto &light:catalog->lights){const auto actor=r.actors.find(light.objectId);if(actor==r.actors.end()||!r.effective.at(light.objectId)||hidden.count(light.objectId))continue;const auto matrix=matrices.find(light.objectId);require(matrix!=matrices.end(),"runtime light pose");result->lights.push_back(resolveLight(light,matrix->second));}
         return result;
     }
     // Validate before the platform's noexcept bundle swap. No allocation follows

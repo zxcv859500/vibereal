@@ -74,6 +74,8 @@ class Viewport {
     void setWireframeEnabled(bool enabled);
     void select(const std::string &id);
     void setTheme(const std::string &theme);
+    void authoredLights(const nlohmann::json &scene);
+    std::wstring authoredLightWarning() const;
     void resetCamera();
     void pan(float dx, float dy);
     void orbit(float dx, float dy);

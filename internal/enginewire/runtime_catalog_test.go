@@ -122,6 +122,35 @@ func TestRuntimePrepareRejectsAlphaWithoutBaseColorAndInvalidCutoffs(t *testing.
 	}
 }
 
+func TestRuntimePrepareAuthoredLightsAreStrictAndShadowless(t *testing.T) {
+	value := runtimePrepareFixture(3)
+	value.Lights = []RuntimeLight{{ObjectID: "hero", Kind: "spot", Color: "#f0a430", Intensity: 3, Distance: 20, Angle: .65, Penumbra: .2, Decay: 2}}
+	raw, _ := json.Marshal(value)
+	checked, _, err := ValidateRuntimePrepare(raw)
+	if err != nil || len(checked.Lights) != 1 || checked.Lights[0].ObjectID != "hero" {
+		t.Fatalf("valid authored light rejected: %#v %v", checked.Lights, err)
+	}
+	for name, mutate := range map[string]func(*RuntimePrepare){
+		"unknown owner":   func(v *RuntimePrepare) { v.Lights[0].ObjectID = "absent" },
+		"shadow request":  func(v *RuntimePrepare) { v.Lights[0].CastShadow = true },
+		"invalid kind":    func(v *RuntimePrepare) { v.Lights[0].Kind = "area" },
+		"invalid color":   func(v *RuntimePrepare) { v.Lights[0].Color = "#gggggg" },
+		"intensity bound": func(v *RuntimePrepare) { v.Lights[0].Intensity = 50.1 },
+		"duplicate owner": func(v *RuntimePrepare) { v.Lights = append(v.Lights, v.Lights[0]) },
+		"light cap":       func(v *RuntimePrepare) { v.Lights = make([]RuntimeLight, MaxRuntimeLights+1) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad := value
+			bad.Lights = append([]RuntimeLight(nil), value.Lights...)
+			mutate(&bad)
+			encoded, _ := json.Marshal(bad)
+			if _, counts, err := ValidateRuntimePrepare(encoded); err == nil || counts != nil {
+				t.Fatalf("invalid light catalog accepted: counts=%v", counts)
+			}
+		})
+	}
+}
+
 func TestRuntimePrepareSharedResourcesAndResidentBoundary(t *testing.T) {
 	for _, vertices := range []int{3, 599997, 600000} {
 		value := runtimePrepareFixture(vertices)

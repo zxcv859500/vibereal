@@ -1,0 +1,82 @@
+{
+  "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
+  "sourceTree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
+  "files": [
+    {
+      "path": "internal/enginewire/runtime_catalog.go",
+      "sha256": "7e04ff1d518d6a89889052eb46381644d4735afad63da724583cdb4b2aaee8d9"
+    },
+    {
+      "path": "internal/enginewire/runtime_catalog_test.go",
+      "sha256": "4068108b2b3022a8b2048a33cb2471213b4b9bb40e4b0352b1d58ec844acce7d"
+    },
+    {
+      "path": "internal/studio/assets.go",
+      "sha256": "a69a59f9956c8cefedf37be8493a392e8c9e7c339e78ec5483a2a7bce6d41f83"
+    },
+    {
+      "path": "internal/studio/authored_lights_test.go",
+      "sha256": "bcdfbfc60f20c0fec882ce80d632110fcc68c32449601ba65656580decbcc601"
+    },
+    {
+      "path": "internal/studio/desktop.go",
+      "sha256": "05df8bb8b398b56acdcbba9ed1c52b3418bbc2a2e3bfcf67c0fa10e86b81263a"
+    },
+    {
+      "path": "internal/studio/desktop_runtime.go",
+      "sha256": "311cde70fd77e776183dba68e8d2952b93d0aa7d0ee7048046d5a462eb064c73"
+    },
+    {
+      "path": "internal/studio/desktop_runtime_test.go",
+      "sha256": "967b550c8fb914983afbf8f23bcebc777f44626590d42f8907c4b2c3dccede94"
+    },
+    {
+      "path": "internal/studio/export_native.go",
+      "sha256": "7883179c94fae906c25f405b8f23ffee5667f5a319dbe4c0c00715a6a3946482"
+    },
+    {
+      "path": "native/desktop/macos/RuntimeRender.h",
+      "sha256": "27a5fba12cdd6fb1868f3545d97afa57550a2df845e01f94a03b77f025ccc2a3"
+    },
+    {
+      "path": "native/desktop/macos/RuntimeRender.mm",
+      "sha256": "d4e943b2b8b8249a93da34abba1901955f67b88a68c893278b3722cfabf8ff2b"
+    },
+    {
+      "path": "native/desktop/macos/Viewport.mm",
+      "sha256": "69c9deeee09ae1e7232009f73d137c53bb571340f3829a5a0c0a0095262ebfdd"
+    },
+    {
+      "path": "native/desktop/shared/runtime_catalog.hpp",
+      "sha256": "aeb9435a0bc1035452c924be88b50b502e298aaacf5895d8708eaf7be2c2bd25"
+    },
+    {
+      "path": "native/desktop/windows/main.cpp",
+      "sha256": "7f43e3b3412409854d05e38c6a2a46b3dcf1c3f44fc07391c4b0e374f877f835"
+    },
+    {
+      "path": "native/desktop/windows/player.cpp",
+      "sha256": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0"
+    },
+    {
+      "path": "native/desktop/windows/viewport.cpp",
+      "sha256": "4cd5080936a3aa84ab7614111b36dd79b9d9e0d2ad79dad4dfd41870baaa1c1a"
+    },
+    {
+      "path": "native/desktop/windows/viewport.hpp",
+      "sha256": "91502239638a8ce6b898f3deb6854fca838fd754d93457599c3daa3048bc952d"
+    },
+    {
+      "path": "tests/native_runtime_catalog.cpp",
+      "sha256": "ee38f031c9b23565a77a98dababf9dc248d4441cb5f18741b54c1245dd2da1e8"
+    },
+    {
+      "path": "tests/native_runtime_lights_source.py",
+      "sha256": "adb6f3dd376b9f59009576a7ca8f2f284a05b7e7ebe8935fff5e5fba8bf6e277"
+    },
+    {
+      "path": "tests/native_runtime_pbr_source.py",
+      "sha256": "53b5aade8bf5bca68a7d57dab7ffa4fc6060b742ff0d01e180759282928ea8a3"
+    }
+  ]
+}

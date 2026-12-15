@@ -1,0 +1,493 @@
+{
+  "feature": "RENDER-03 native authored directional, point, and spot lights",
+  "status": "Code R4 is clean; Evidence R5 workflow lookup race is documented at head 208660f/run #455 pending, with Evidence R6 re-review next",
+  "observedAtUtc": "2026-12-15T20:51:44+00:00",
+  "branch": "render03-native-authored-lights-20261215",
+  "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
+  "sourceTree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
+  "baseCommit": "f2f7dca4d3ecf19832108dee894ededd27652206",
+  "baseTree": "a4bff3f9dfa1efd9a856446007ebc25a78a1f5fc",
+  "sourceManifest": "source-manifest.json",
+  "localChecks": "local-checks.json",
+  "logs": [
+    {
+      "path": "logs/diff-check.log",
+      "sha256": "6a1ffbc639a6c9fd85701d46219ee9511887623c889a1bf337908c7dd4976c6f"
+    },
+    {
+      "path": "logs/focused-go-tests.log",
+      "sha256": "276dc31258f13962b7984642a01e1d74db1ccd8497a85abd06bdf972a617a835"
+    },
+    {
+      "path": "logs/go-vet.log",
+      "sha256": "e2d3f26519602248d0cf407753c273d8da8d70a13e503552f06c1c41bf87cb8c"
+    },
+    {
+      "path": "logs/native-pbr-source-guards.log",
+      "sha256": "e61b9f33d537c378ed67d2905742e0f84c624aa4d24a829e418c6d9487621743"
+    },
+    {
+      "path": "logs/shared-catalog-build.log",
+      "sha256": "5dabcb6b639d18de59b6dd7c8ad75972da889da9e55d4408f7dfde4a3e7c90c4"
+    },
+    {
+      "path": "logs/shared-catalog-run.log",
+      "sha256": "6166f813e9bc339d2f771064276692c618b5e854b8e5a17d2af5a011d9f1ed4c"
+    },
+    {
+      "path": "logs/render03-r3-spot-falloff-tests.log",
+      "sha256": "38a4f8c0386f6b04e0a11158cd6c0aee9eaff567e61394c8639d26934e3f576c"
+    },
+    {
+      "path": "logs/render03-r3-diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "implemented": [
+    "Authored directional, point, and spot lights are bounded to eight and strictly validated across Go host and shared native runtime catalog.",
+    "Editor scene transforms and live runtime actor poses determine light position and local negative-Y direction; hidden or inactive runtime light owners do not illuminate.",
+    "macOS Metal/OpenGL and Windows Direct3D 11 receive the light data and shade legacy and PBR meshes; PBR uses per-light diffuse and specular response.",
+    "Native packaged players carry authored light catalogs; unsupported shadow requests fail with a Korean explanation. Native editor previews surface the no-shadow limit.",
+    "Windows OpenGL 1.1 explains that authored lights are unsupported in editor preview and rejects runtime launch with Direct3D 11 guidance.",
+    "Native export accepts shadowless authored lights and rejects projects that request unsupported native shadows."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/enginewire ./internal/studio -run 'TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest|TestRuntimePrepareAuthoredLightsAreStrictAndShadowless|TestNativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues|TestAuthoredLightProjectFormatPromotionAndNativeExportBoundary' -count=1",
+      "result": "pass"
+    },
+    {
+      "command": "go vet ./internal/enginewire ./internal/studio",
+      "result": "pass"
+    },
+    {
+      "command": "g++ -std=c++17 -O1 tests/native_runtime_catalog.cpp -o /tmp/vibereal-runtime-catalog-lights; /tmp/vibereal-runtime-catalog-lights tests/fixtures/actor-registry.json",
+      "result": "pass; 70 shared CPU/catalog/transaction checks"
+    },
+    {
+      "command": "python3 -m unittest tests.native_runtime_pbr_source",
+      "result": "pass; five static source guard tests"
+    },
+    {
+      "command": "git diff --check f2f7dca4d3ecf19832108dee894ededd27652206 30c512b7f679712617d0c32541bb9f622592e751",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -m unittest tests.native_runtime_lights_source tests.native_runtime_pbr_source -v",
+      "result": "pass; eight source/behavior checks, including zero-penumbra hard cutoff and degenerate shader-edge guards",
+      "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
+      "log": "logs/render03-r3-spot-falloff-tests.log"
+    },
+    {
+      "command": "git diff --check f2f7dca4d3ecf19832108dee894ededd27652206 2643235c958a4df26e9a409fa0a5be67d0bc045a",
+      "result": "pass",
+      "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
+      "log": "logs/render03-r3-diff-check.log"
+    }
+  ],
+  "notVerified": [
+    "Full repository regression suite was not run.",
+    "Native source guard checks wiring only; Metal, GLSL, and HLSL shaders were not compiled in this Linux environment.",
+    "No macOS AppKit/Metal or Windows SDK/D3D11/OpenGL GUI/device/GPU run, packaged native app, GPU resource recovery, performance, or signing acceptance was performed.",
+    "Native real-time shadows, environment lighting, and reflections remain outside this light-rendering slice."
+  ],
+  "externalAcceptance": [
+    {
+      "owner": "repository maintainer",
+      "action": "Build and run the same authored-light fixture on supported macOS and Windows SDK/GPU devices; record visible directional/point/spot results, shader diagnostics, device recovery, package acceptance, and platform behavior."
+    }
+  ],
+  "pullRequestSnapshots": [
+    {
+      "observedAtUtc": "2026-12-15T20:12:00+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "fdc5c3e79fb6f901aeefe4150f84ebbc46ce8674",
+      "workflowRun": {
+        "runNumber": 449,
+        "id": 49635317764,
+        "status": "queued",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationCommentsBeforeReview": 0,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "This is a timestamped initial PR observation; the earlier 20:03:59Z snapshot records pre-PR preparation."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:17:20+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "30c512b7f679712617d0c32541bb9f622592e751",
+      "workflowRuns": [],
+      "combinedStatusContexts": 0,
+      "conversationComments": 2,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Post-R1-fix snapshot. No pull_request workflow run or combined status was returned for this head; the two top-level comments are the separate Code R1 and Evidence R1 notes."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:17:20+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "235fcf5d750f288fd03ac0177277407d5f62cfb6",
+      "workflowRun": {
+        "runNumber": 451,
+        "id": 49637680594,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 2,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "This pre-Code-R2-comment observation was recorded by Evidence review R2."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:20:08+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "235fcf5d750f288fd03ac0177277407d5f62cfb6",
+      "workflowRun": {
+        "runNumber": 451,
+        "id": 49637680594,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 4,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Snapshot after Code R2 comment #7748550725 and before Evidence R2 comment #7748587056."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:25:03+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "c5629ffb1fb9ffc4afdef6742e9c8f376a3ec419",
+      "workflowRuns": [],
+      "combinedStatusContexts": 0,
+      "conversationComments": 5,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Snapshot before Evidence R2 resolution comment #7748739151; after that comment, top-level Conversation comments count became 6."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:28:19+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "c5629ffb1fb9ffc4afdef6742e9c8f376a3ec419",
+      "workflowRun": {
+        "id": 49639193282,
+        "runNumber": 452,
+        "status": "completed",
+        "conclusion": "success",
+        "workflow": "Cloud native QA",
+        "event": "pull_request",
+        "jobResults": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "passedSteps": [
+              "Verify documentation-only change guard",
+              "Compare exact pushed commits"
+            ]
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ]
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 6,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Exact PR snapshot after Evidence R2 resolution comment #7748739151. The only successful Actions job was the documentation-only input guard; Mac, Linux full regression, and Windows jobs were skipped. No Actions run was manually started or rerun."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:30:11+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "453e39e8e8f72d1a9dd8d6aad79ee590c3b952ac",
+      "workflowRun": {
+        "id": 49640125086,
+        "runNumber": 453,
+        "status": "completed",
+        "conclusion": "success",
+        "workflow": "Cloud native QA",
+        "event": "pull_request",
+        "jobResults": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "passedSteps": [
+              "Verify documentation-only change guard",
+              "Compare exact pushed commits"
+            ]
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ]
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 6,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Exact snapshot before PR comment #7748884188; the snapshot comment and separate Code/Evidence R3 findings comments were added afterward."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:45:30+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "407603afdab10ec6f215256ae5b7944bbf3b735e",
+      "workflowRun": {
+        "id": 49642563670,
+        "runNumber": 454,
+        "status": "queued",
+        "conclusion": null,
+        "workflow": "Cloud native QA",
+        "event": "pull_request",
+        "createdAt": "2026-12-15T20:41:56Z"
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 11,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Exact read at 20:45:30Z. Earlier comment #7749182877 at 20:41:59Z incorrectly said no run; #454 had been created three seconds earlier. Code R4 comment #7749216867 was already present; Evidence R4 finding #7749268969 and correction comment #7749276939 came afterward. Run #453 on 453e39e remains a separate historical documentation-guard success."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:51:44+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "208660ffdde1e4aeb3b29dc15bf221ef8acadfb4",
+      "workflowRun": {
+        "id": 49643862365,
+        "runNumber": 455,
+        "status": "pending",
+        "conclusion": null,
+        "workflow": "Cloud native QA",
+        "event": "pull_request",
+        "createdAt": "2026-12-15T20:48:28Z"
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 13,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Exact refreshed read at 20:51:44Z. Initial read at 20:48:42Z returned no run even though #455 was created 14 seconds earlier; separate correction comment #7749439514 records the indexing race. Evidence R5 finding comment #7749433365 and correction comment were posted after this snapshot. Prior head 407603a/#454 queued and 453e39e/#453 docs-guard success remain separate history."
+    }
+  ],
+  "reviewRounds": [
+    {
+      "round": 1,
+      "reviewedHead": "fdc5c3e79fb6f901aeefe4150f84ebbc46ce8674",
+      "reviewer": "Evidence/plan",
+      "findings": [
+        "P2: current-state docs still said PR creation was next after PR #308 opened.",
+        "P2: shell command in focused Go test log needed quoting; diff-check needed to target committed code range."
+      ],
+      "action": "Rerun focused tests with shell-safe log; record base..source diff-check; add timestamped PR snapshot to docs; request R2 at updated head.",
+      "resolution": {
+        "codeFinding": "Mac Metal/OpenGL now choose PBR direct specular only for PBR materials and Lambert for legacy meshes; source guards cover both branches.",
+        "evidenceFindings": "Current PR status/docs updated; focused test log is shell-quoted; diff check targets the committed base..source range.",
+        "resolutionCommit": "30c512b7f679712617d0c32541bb9f622592e751",
+        "revalidation": [
+          "focused Go tests passed",
+          "go vet passed",
+          "shared native catalog CPU runner passed (70 checks)",
+          "native source guards passed (5/5)",
+          "base..source diff-check passed"
+        ],
+        "reviewComments": {
+          "code": 7748389844,
+          "evidence": 7748391520,
+          "resolution": 7748528048
+        },
+        "reviewedHeadAfterFix": "30c512b7f679712617d0c32541bb9f622592e751"
+      }
+    },
+    {
+      "round": 2,
+      "reviewedHead": "235fcf5d750f288fd03ac0177277407d5f62cfb6",
+      "reviewers": [
+        "Code",
+        "Evidence/plan"
+      ],
+      "code": {
+        "result": "no actionable findings",
+        "comment": 7748550725
+      },
+      "evidence": {
+        "findings": [
+          "P2: summary diff-check command did not match local-checks.json/log.",
+          "P2: current summary timestamp/head and Remaining Work R2 head were stale."
+        ],
+        "comment": 7748587056
+      },
+      "resolution": {
+        "result": "both Evidence R2 bookkeeping findings resolved; Code R2 had no actionable findings",
+        "docsCommit": "c5629ffb1fb9ffc4afdef6742e9c8f376a3ec419",
+        "resolutionComment": 7748739151,
+        "changes": [
+          "summary diff-check command now matches local-check argv and log",
+          "pre-PR observation remains historical while PR snapshots carry exact head/run/status",
+          "Remaining Work records the exact R2 review head"
+        ],
+        "verification": [
+          "18 source-manifest file digests match",
+          "six log digests match",
+          "summary command equals local-check argv"
+        ],
+        "next": "request independent R3 code and evidence reviews after publishing the updated evidence snapshot"
+      },
+      "followUp": {
+        "codeComment": 7748550725,
+        "evidenceComment": 7748587056,
+        "resolutionComment": 7748739151,
+        "resolutionCommit": "c5629ffb1fb9ffc4afdef6742e9c8f376a3ec419",
+        "resolutionCommentPending": false
+      }
+    },
+    {
+      "round": 3,
+      "reviewedHead": "453e39e8e8f72d1a9dd8d6aad79ee590c3b952ac",
+      "reviewers": [
+        "Code",
+        "Evidence/plan"
+      ],
+      "code": {
+        "findings": [
+          "P2: zero-penumbra spot lights called smoothstep with equal cone edges, which is undefined across Metal/GL/D3D11."
+        ],
+        "comment": 7748997742
+      },
+      "evidence": {
+        "findings": [
+          "P2: checked-in current-state records stopped at c5629ff/run #452 even though PR head 453e39e had run #453."
+        ],
+        "comment": 7748992470
+      },
+      "resolution": {
+        "codeFinding": "Added a shared shader spotFalloff contract: degenerate/equal edges use step; nondegenerate penumbrae use explicit clamped Hermite interpolation. Added CPU boundary and shader-source guards.",
+        "evidenceFinding": "Added the exact 20:30:11Z PR #308 head 453e39e/run #453 snapshot to summary and current-state records, preserving c5629ff/#452 as historical.",
+        "resolutionCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
+        "resolutionTree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
+        "revalidation": [
+          "python3 -m unittest tests.native_runtime_lights_source tests.native_runtime_pbr_source -v: 8 checks passed",
+          "git diff --check f2f7dca4d3ecf19832108dee894ededd27652206 2643235c958a4df26e9a409fa0a5be67d0bc045a: passed"
+        ],
+        "reviewComments": {
+          "snapshot": 7748884188,
+          "code": 7748997742,
+          "evidence": 7748992470
+        },
+        "next": "publish the code/evidence correction and request independent R4 Code/Evidence review at its exact head"
+      },
+      "followUp": {
+        "snapshotComment": 7748884188,
+        "codeComment": 7748997742,
+        "evidenceComment": 7748992470
+      }
+    },
+    {
+      "round": 4,
+      "reviewedHead": "407603afdab10ec6f215256ae5b7944bbf3b735e",
+      "reviewers": [
+        "Code",
+        "Evidence/plan"
+      ],
+      "code": {
+        "result": "no actionable findings",
+        "comment": 7749216867
+      },
+      "evidence": {
+        "findings": [
+          "P2: exact-head snapshot comment #7749182877 said no run at 20:41:59Z, but run #454 for this SHA was created at 20:41:56Z and queued; checked-in records lacked this exact observation."
+        ],
+        "comment": 7749268969
+      },
+      "resolution": {
+        "codeFinding": "No code change required after R3 fix; Code R4 confirmed hard-cutoff and soft-penumbra behavior across Metal/macOS GL/Windows D3D11 legacy and PBR.",
+        "evidenceFinding": "Corrected the live snapshot in separate PR comment #7749276939 and added a timestamped 20:45:30Z head 407603a/run #454 queued record to the summary and current-state docs; #453 remains historical.",
+        "resolutionComment": 7749276939,
+        "revalidation": [
+          "all 19 source-manifest hashes and 8 log hashes verified by Evidence R4",
+          "R3 behavior/source tests 8/8; recorded result and command match",
+          "base-to-fix diff-check exit 0"
+        ],
+        "next": "request Evidence R5 re-review after publishing the corrected snapshot"
+      },
+      "followUp": {
+        "codeComment": 7749216867,
+        "evidenceComment": 7749268969,
+        "snapshotCorrectionComment": 7749276939
+      }
+    },
+    {
+      "round": 5,
+      "reviewedHead": "208660ffdde1e4aeb3b29dc15bf221ef8acadfb4",
+      "reviewers": [
+        "Evidence/plan"
+      ],
+      "codeStatus": "No code changed after clean Code R4 at 407603afdab10ec6f215256ae5b7944bbf3b735e.",
+      "evidence": {
+        "findings": [
+          "P2: initial workflow lookup at 20:48:42Z returned no run, but run #455 for exact head 208660f was created at 20:48:28Z and pending; checked-in records lacked this exact observation."
+        ],
+        "comment": 7749433365
+      },
+      "resolution": {
+        "evidenceFinding": "Added refreshed 20:51:44Z head 208660f/run #455 pending snapshot; documented that the earlier no-result read was an indexing race; preserved 407603a/#454 and 453e39e/#453 as separate prior-head history.",
+        "resolutionComment": 7749439514,
+        "revalidation": [
+          "19 source-manifest hashes and 8 log hashes match",
+          "zero-penumbra command/result and 8/8 test output match local-checks argv/log",
+          "base-to-fix diff-check passed"
+        ],
+        "next": "publish corrected snapshot and request Evidence R6 re-review"
+      },
+      "followUp": {
+        "evidenceComment": 7749433365,
+        "snapshotCorrectionComment": 7749439514
+      }
+    }
+  ],
+  "prePRObservedAtUtc": "2026-12-15T20:03:59+00:00"
+}
