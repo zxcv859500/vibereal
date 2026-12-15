@@ -1,0 +1,4 @@
+dfdcee97e5a478b7c876f1f28f5fd79c2b3b56b4ffd21b615a25c04343e289a6  docs/verification/render02-pbr-texture-diagnostics-linux-20261215/go-targeted.log
+3602f0e56e61e7f2b297a45eeedfefef527d827486ea9af3bbaae6ea4459a69b  docs/verification/render02-pbr-texture-diagnostics-linux-20261215/node-targeted.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/verification/render02-pbr-texture-diagnostics-linux-20261215/go-vet.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/verification/render02-pbr-texture-diagnostics-linux-20261215/syntax-diff-check.log

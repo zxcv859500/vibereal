@@ -1,0 +1,6 @@
+GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp-render02 go test -v ./internal/studio -run 'TestProject(PBRTextureMapsRejectInvalidLinksAndUnderVersion|PBRTextureDiagnosticsListAndBoundBrokenLinks|PBRTextureDiagnosticsIdentifyNonMeshAsset|BaseColorImageRejectsInvalidLinksAndProtectsUse)$' -count=1
+node --test tests/project_base_color_rendering.test.cjs
+GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp-render02 go vet ./internal/studio
+node --check web/scene/format.js
+node --check tests/project_base_color_rendering.test.cjs
+git diff --check

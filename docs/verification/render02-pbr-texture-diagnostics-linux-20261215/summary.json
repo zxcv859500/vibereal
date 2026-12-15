@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "feature": "RENDER-02 PBR texture link diagnostics",
+  "verificationDate": "2026-12-15",
+  "sourceCommit": "f731eaaf3ef6b4268391d8819f1c9388b3e0ab5c",
+  "sourceBranch": "render02-texture-diagnostics-20261215",
+  "sourceHashes": "source-hashes.txt",
+  "logHashes": "log-hashes.txt",
+  "contract": {
+    "entryPoint": "Strict project asset validation used by Browser Studio and Go project loading",
+    "diagnostics": [
+      "PBR reference attached to a non-mesh asset",
+      "Referenced image ID is missing",
+      "Referenced asset is not a PNG image asset",
+      "Mesh has no UV coordinates"
+    ],
+    "messageContext": "Mesh/asset name and ID, base-color/normal/metal-roughness role, and missing or wrong image ID where applicable",
+    "ordering": "Deterministic asset input order, then base-color, normal, metal-roughness role order",
+    "limit": "At most 16 visible diagnostics followed by the count of omitted diagnostics",
+    "behavior": "Invalid projects remain rejected; the opening UI forwards validation errors through its project-open notice",
+    "platformBoundary": "This slice diagnoses browser/Go project validation only. Native GPU viewport, packaged-player PBR, real GPU/device and macOS/Windows acceptance remain open."
+  },
+  "environment": {
+    "runner": "Codex Cloud Linux",
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "temporaryGoCache": "/dev/shm/vibereal-gocache",
+    "temporaryGoBuildDirectory": "/dev/shm/vibereal-gotmp-render02",
+    "localResultsAreGitHubChecks": false,
+    "githubActionsManuallyStarted": false
+  },
+  "commands": [
+    {
+      "command": "Targeted Go project/base-color/PBR validation tests, including bounded and non-mesh diagnostics",
+      "result": "passed",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs",
+      "result": "passed",
+      "details": "8/8 tests passed; missing base-color, normal, and metal-roughness references are listed together with role and image ID; wrong-kind and missing-UV messages are checked.",
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/scene/format.js; node --check tests/project_base_color_rendering.test.cjs; git diff --check",
+      "result": "passed",
+      "log": "syntax-diff-check.log"
+    }
+  ],
+  "browserOpenFlow": {
+    "automatedBrowserRun": "not run",
+    "inspection": "web/editor.js openProject catches validation failures and displays the original error in the project-open notice; checkedAsset links are covered by the Node validator tests."
+  },
+  "fullStudioGoSuite": "Not run; targeted validators and regressions were selected for this feature. The full suite is not claimed as passing.",
+  "pullRequestAtInitialEvidenceCapture": "Not opened yet; PR metadata, workflow runs, combined status, reviews, and inline threads will be recorded after opening.",
+  "reviewRounds": [],
+  "githubActions": "No workflow was manually started. Local quota-free results are not GitHub status checks."
+}
