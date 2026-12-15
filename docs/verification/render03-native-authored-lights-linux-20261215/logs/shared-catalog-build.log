@@ -1,0 +1,1 @@
+$ g++ -std=c++17 -O1 tests/native_runtime_catalog.cpp -o /tmp/vibereal-runtime-catalog-lights

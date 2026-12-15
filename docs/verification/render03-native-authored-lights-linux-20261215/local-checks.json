@@ -1,0 +1,83 @@
+{
+  "sourceCommit": "9fd85989db02ed1467f28c284070be910e4fd8ce",
+  "sourceTree": "f79768adcb463754fa3e04afd26859ef615a7e28",
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "go": "go version go1.26.11 linux/amd64",
+    "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+    "macOSSDK": null,
+    "hlslCompiler": null,
+    "glslCompiler": null
+  },
+  "results": [
+    {
+      "name": "focused-go-tests",
+      "command": [
+        "go",
+        "test",
+        "./internal/enginewire",
+        "./internal/studio",
+        "-run",
+        "TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest|TestRuntimePrepareAuthoredLightsAreStrictAndShadowless|TestNativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues|TestAuthoredLightProjectFormatPromotionAndNativeExportBoundary",
+        "-count=1"
+      ],
+      "exitCode": 0,
+      "log": "logs/focused-go-tests.log"
+    },
+    {
+      "name": "go-vet",
+      "command": [
+        "go",
+        "vet",
+        "./internal/enginewire",
+        "./internal/studio"
+      ],
+      "exitCode": 0,
+      "log": "logs/go-vet.log"
+    },
+    {
+      "name": "shared-catalog-build",
+      "command": [
+        "g++",
+        "-std=c++17",
+        "-O1",
+        "tests/native_runtime_catalog.cpp",
+        "-o",
+        "/tmp/vibereal-runtime-catalog-lights"
+      ],
+      "exitCode": 0,
+      "log": "logs/shared-catalog-build.log"
+    },
+    {
+      "name": "shared-catalog-run",
+      "command": [
+        "/tmp/vibereal-runtime-catalog-lights",
+        "tests/fixtures/actor-registry.json"
+      ],
+      "exitCode": 0,
+      "log": "logs/shared-catalog-run.log"
+    },
+    {
+      "name": "native-pbr-source-guards",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "tests.native_runtime_pbr_source"
+      ],
+      "exitCode": 0,
+      "log": "logs/native-pbr-source-guards.log"
+    },
+    {
+      "name": "diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "log": "logs/diff-check.log"
+    }
+  ]
+}

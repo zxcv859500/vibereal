@@ -1,0 +1,80 @@
+{
+  "feature": "RENDER-03 native authored directional, point, and spot lights",
+  "status": "implemented and quota-free verified on Cloud Linux; feature PR/review pending",
+  "observedAtUtc": "2026-12-15T20:03:59+00:00",
+  "branch": "render03-native-authored-lights-20261215",
+  "sourceCommit": "9fd85989db02ed1467f28c284070be910e4fd8ce",
+  "sourceTree": "f79768adcb463754fa3e04afd26859ef615a7e28",
+  "baseCommit": "f2f7dca4d3ecf19832108dee894ededd27652206",
+  "baseTree": "a4bff3f9dfa1efd9a856446007ebc25a78a1f5fc",
+  "sourceManifest": "source-manifest.json",
+  "localChecks": "local-checks.json",
+  "logs": [
+    {
+      "path": "logs/diff-check.log",
+      "sha256": "3d4d50cd32af92c6d4df37c1df74a96622fca8cfb5643a155c91f034a42f2068"
+    },
+    {
+      "path": "logs/focused-go-tests.log",
+      "sha256": "1acd74284b51dd50ee46cbfad3cc66c1f899c6d79112c440ced78ba31a0180f6"
+    },
+    {
+      "path": "logs/go-vet.log",
+      "sha256": "e2d3f26519602248d0cf407753c273d8da8d70a13e503552f06c1c41bf87cb8c"
+    },
+    {
+      "path": "logs/native-pbr-source-guards.log",
+      "sha256": "ae30841b1434f0c4fe9118dbf75581a474899c190c042454ac1a9d66963e20fb"
+    },
+    {
+      "path": "logs/shared-catalog-build.log",
+      "sha256": "5dabcb6b639d18de59b6dd7c8ad75972da889da9e55d4408f7dfde4a3e7c90c4"
+    },
+    {
+      "path": "logs/shared-catalog-run.log",
+      "sha256": "6166f813e9bc339d2f771064276692c618b5e854b8e5a17d2af5a011d9f1ed4c"
+    }
+  ],
+  "implemented": [
+    "Authored directional, point, and spot lights are bounded to eight and strictly validated across Go host and shared native runtime catalog.",
+    "Editor scene transforms and live runtime actor poses determine light position and local negative-Y direction; hidden or inactive runtime light owners do not illuminate.",
+    "macOS Metal/OpenGL and Windows Direct3D 11 receive the light data and shade legacy and PBR meshes; PBR uses per-light diffuse and specular response.",
+    "Native packaged players carry authored light catalogs; unsupported shadow requests fail with a Korean explanation. Native editor previews surface the no-shadow limit.",
+    "Windows OpenGL 1.1 explains that authored lights are unsupported in editor preview and rejects runtime launch with Direct3D 11 guidance.",
+    "Native export accepts shadowless authored lights and rejects projects that request unsupported native shadows."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/enginewire ./internal/studio -run TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest|TestRuntimePrepareAuthoredLightsAreStrictAndShadowless|TestNativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues|TestAuthoredLightProjectFormatPromotionAndNativeExportBoundary -count=1",
+      "result": "pass"
+    },
+    {
+      "command": "go vet ./internal/enginewire ./internal/studio",
+      "result": "pass"
+    },
+    {
+      "command": "g++ -std=c++17 -O1 tests/native_runtime_catalog.cpp -o /tmp/vibereal-runtime-catalog-lights; /tmp/vibereal-runtime-catalog-lights tests/fixtures/actor-registry.json",
+      "result": "pass; 70 shared CPU/catalog/transaction checks"
+    },
+    {
+      "command": "python3 -m unittest tests.native_runtime_pbr_source",
+      "result": "pass; five static source guard tests"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    }
+  ],
+  "notVerified": [
+    "Full repository regression suite was not run.",
+    "Native source guard checks wiring only; Metal, GLSL, and HLSL shaders were not compiled in this Linux environment.",
+    "No macOS AppKit/Metal or Windows SDK/D3D11/OpenGL GUI/device/GPU run, packaged native app, GPU resource recovery, performance, or signing acceptance was performed.",
+    "Native real-time shadows, environment lighting, and reflections remain outside this light-rendering slice."
+  ],
+  "externalAcceptance": [
+    {
+      "owner": "repository maintainer",
+      "action": "Build and run the same authored-light fixture on supported macOS and Windows SDK/GPU devices; record visible directional/point/spot results, shader diagnostics, device recovery, package acceptance, and platform behavior."
+    }
+  ]
+}
