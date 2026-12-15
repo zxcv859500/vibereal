@@ -1,8 +1,8 @@
 {
   "base_commit": "ed3ad28d42ca911c1975fe3b8914dda53736e420",
-  "source_commit": "eb775837efb331ce21369e29506e38ab5324c2b0",
-  "source_tree": "5b3ae935410f5b5038f2fbd322a95ec4386ff013",
-  "file_count": 25,
+  "source_commit": "1859bb4d7d2929150626d75635801ec21ee824ee",
+  "source_tree": "a2c59e2bd7f1b0e2a6c5ef703f96660575ac92d6",
+  "file_count": 27,
   "files": {
     ".github/scripts/native_qa.py": {
       "sha256": "b3a33f87a86a88a4cb8d2e75025413c2f2cdf1ec8a86496b7a5a0abbcbffa04c",
@@ -28,25 +28,33 @@
       "sha256": "613d7c702c3420c85ca963f0b8192e50fc8b9c4e03c4dd08ce800da1fd1730ee",
       "bytes": 9928
     },
+    "native/desktop/macos/GameUIRenderPass.mm": {
+      "sha256": "aa43de17fca43b3fed9a667c88beb675bbc0f9bd64f599cb56cee615127c1288",
+      "bytes": 18146
+    },
     "native/desktop/macos/HostBridge.m": {
       "sha256": "fdbb903a35727653ffc0c8a0b26e004322c4fbb2c0c9b16f73227cd3c09028de",
       "bytes": 39909
     },
     "native/desktop/macos/Viewport.mm": {
-      "sha256": "efe0477e85c87cc00c7663a4fd16ac83340f17f13d0553b877dbef427828d10e",
-      "bytes": 89971
+      "sha256": "a14c524d3df32c13d49db10c2691b8b96d6f8765e89702b8e36826fcca62acde",
+      "bytes": 90292
     },
     "native/desktop/shared/viewport_alpha.hpp": {
-      "sha256": "a02834842a23c0bdf7c69a5c7f2eb8aee56c3e88a7a4e753620531a02e7dcef2",
-      "bytes": 1396
+      "sha256": "4fbd0c2e1a87175e0a54dda7e9342d1c45b3f71803f6187af9bf589b2d7338fc",
+      "bytes": 1961
+    },
+    "native/desktop/windows/game_ui_render_pass.cpp": {
+      "sha256": "f1f501da8a19c51667b6c7e0eb426e8346f5ea1d4ad3b513294a42c1decde2cc",
+      "bytes": 19094
     },
     "native/desktop/windows/transport.cpp": {
       "sha256": "caf1948cc3e8d26e1f4cec72e8001530b2bc0fbeea9e89a2bc69104b14182b47",
       "bytes": 34944
     },
     "native/desktop/windows/viewport.cpp": {
-      "sha256": "ce93b88e0343a65983cbb8ac1a1f8a38b3f504e7de1e6649f500fa77afd98da6",
-      "bytes": 66183
+      "sha256": "799295f48962ff363229681629f1daffa2ade37fd56483be8daf7f46a2d30d04",
+      "bytes": 66989
     },
     "native/desktop/windows/viewport.hpp": {
       "sha256": "28f65e5fbc9559c8eac0fe017a7ea20d16a2bafe08efa4ca62867b9a33bf8008",
@@ -81,16 +89,16 @@
       "bytes": 17470
     },
     "tests/native_viewport_alpha.cpp": {
-      "sha256": "eece7476a4a18717e982760335c748e1c0a11e889aad32da8b6f610b9ce6bc21",
-      "bytes": 1315
+      "sha256": "68feac8fa690fc4d72ccb098a48992503cf50dca07190648bc85c0fc9bbe2b7b",
+      "bytes": 1536
     },
     "tests/native_viewport_alpha.py": {
       "sha256": "70f96441cb8508385abfd8620b38636ed4cfdf12a3759ae6a5b7863a28ae6c4d",
       "bytes": 997
     },
     "tests/native_viewport_alpha_source.py": {
-      "sha256": "f987dbcdd9729bb135b76db4a88da96c20d354e345cac74f7958e249ee03f84e",
-      "bytes": 4185
+      "sha256": "d9992d6df5937498a08e938a30d89b81c9de1c45ad7c3134a8b6a0e32ebb78fc",
+      "bytes": 5659
     },
     "tests/native_viewport_pbr_maps_source.py": {
       "sha256": "148e78a8193aad30f577d21a1fbb69c7a153fe391aa42c74a95bc6135e97d21f",

@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 native editor viewport MASK/BLEND alpha",
-  "status": "Implemented and quota-free Linux targeted verification passed at source commit eb775837efb331ce21369e29506e38ab5324c2b0. The feature PR and independent reviews are pending. Packaged-player MASK/BLEND, missing-map diagnosis, and external OS/device acceptance remain open.",
+  "status": "Implemented with quota-free Linux targeted verification. PR #305 is open at code-fix head 1859bb4d7d2929150626d75635801ec21ee824ee; Code and Evidence round 1 findings have been corrected in code and PR/docs. The exact-head read at 2026-12-15T16:57:07Z returned no workflow runs or status contexts. Packaged-player MASK/BLEND, missing-map diagnosis, and external OS/device acceptance remain open.",
   "branch": "feature/render02-native-viewport-alpha-20261215",
   "implementation_commit": "eb775837efb331ce21369e29506e38ab5324c2b0",
   "base_commit": "ed3ad28",
@@ -13,7 +13,7 @@
   "implementation_scope": [
     "The desktop handshake negotiates the optional mesh.pbr.alphaMode.v1 feature. Older hosts keep the prior opaque/no-base-color-map fallback and receive no new PBR fields.",
     "MASK and BLEND alpha mode, MASK cutoff, and a required base-color map are validated at the native IPC boundary for editor meshes. Runtime/player remains OPAQUE-only.",
-    "macOS Metal and OpenGL plus Windows Direct3D 11 and OpenGL 1.1 apply MASK discard, BLEND alpha compositing, depth-write rules, and stable far-to-near ordering of transparent draw parts.",
+    "macOS Metal/OpenGL and Windows Direct3D 11 use sRGB color attachments for linear-light MASK/BLEND rendering. The Win32 OpenGL 1.1 fallback cannot guarantee an sRGB drawable and keeps BLEND opaque.",
     "Windows runtime frames that have no editor bounds avoid per-frame vertex scans unless a transparent part actually needs a sort depth. Opaque and MASK order remains stable."
   ],
   "verification": [
@@ -46,15 +46,30 @@
       "command": "git diff --check",
       "result": "PASS",
       "log": "logs/diff.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_alpha.py",
+      "result": "PASS: C++17 alpha/cutoff/order contract and the known linear-light composite; 50% sRGB gray under 50% white encodes to about 0.802, while gamma-space interpolation yields 0.75.",
+      "log": "logs/alpha-linear-contract.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_alpha_source.py",
+      "result": "PASS: 5 source checks cover sRGB attachments, linear shader outputs, premultiplied UI conversion, and the Win32 GL fallback boundary.",
+      "log": "logs/alpha-linear-source.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_pbr_maps_source.py && TMPDIR=/dev/shm python3 tests/native_pipe_runtime_fixture.py",
+      "result": "PASS: PBR peer guards 4/4 and runtime peer fixture 4/4 on the updated code tree.",
+      "log": "logs/alpha-linear-pbr-peers.log and logs/alpha-linear-runtime-peer.log"
     }
   ],
   "broader_regression": {
     "command": "go test -p 1 ./internal/studio ./internal/enginechild",
     "result": "NOT COMPLETED: the Cloud Linux overlay had no free space. The internal/studio package reported many TempDir ENOSPC failures; the run was interrupted after that package failed, before the enginechild package completed. Targeted tests above were rerun with TMPDIR and GOCACHE on /dev/shm and passed.",
     "additional_observed_failures": [
-      "TestPrefabWAVActionsRetainRuntimeAsset failed an unrelated legacy gameplay-logic validation.",
-      "TestSavegameWorldCheckpointActualCompiledGoja failed an unrelated game:questLog fixture validation.",
-      "TestPropertiesProviderGrammarAndValidatedSharedUpgrade reported unexpected retry counts for both provider cases."
+      "TestPrefabWAVActionsRetainRuntimeAsset reported a gameplay-logic validation failure during the interrupted attempt; it was not compared against base, so attribution is unknown.",
+      "TestSavegameWorldCheckpointActualCompiledGoja reported a game:questLog fixture validation failure during the interrupted attempt; it was not compared against base, so attribution is unknown.",
+      "TestPropertiesProviderGrammarAndValidatedSharedUpgrade reported unexpected retry counts during the interrupted attempt; it was not compared against base, so attribution is unknown."
     ],
     "log": "No full raw log retained; this attempt is not represented as a clean suite."
   },
@@ -70,16 +85,53 @@
   "unverified": [
     "No Xcode/Metal SDK, Windows SDK, or supported native GPU/device is available in Cloud Linux. macOS/Windows compilation, native viewport pixels, physical texture orientation, and device acceptance were not verified.",
     "BLEND ordering is by draw-part bounds center, not per triangle. Intersecting, concave, or internally overlapping transparent meshes can still exhibit sorting artifacts.",
-    "Packaged-player MASK/BLEND behavior is a separate remaining feature."
+    "Packaged-player MASK/BLEND behavior is a separate remaining feature.",
+    "The Win32 OpenGL 1.1 fallback has no guaranteed sRGB drawable and intentionally displays BLEND parts opaque; Windows D3D11 is the supported linear-light BLEND path."
   ],
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "e54b6f0480df7a699ba0ed131ad574c75c5215e02b2899ef49aa29f39ffe1f84",
-    "file_count": 25,
-    "scope": "Hashes and byte counts for the 25 source/test files changed from ed3ad28 at implementation commit eb775837efb331ce21369e29506e38ab5324c2b0. Evidence files are excluded."
+    "sha256": "f29f7ed0c498f16a0abe8b78bcc3cd659cd708134cc5d1e2b0ead70eee63389e",
+    "file_count": 27,
+    "scope": "Hashes and byte counts for all 27 source/test files changed from ed3ad28 at code-fix commit 1859bb4d7d2929150626d75635801ec21ee824ee. Evidence files are excluded."
   },
   "pull_request": {
-    "state": "not opened yet",
-    "note": "Open a feature-sized PR after this evidence is committed. Local test results are not GitHub status checks; no Actions run was manually started or rerun."
-  }
+    "number": 305,
+    "url": "https://github.com/zxcv859500/vibereal/pull/305",
+    "state": "open",
+    "draft": false,
+    "mergeable": true,
+    "base": "main",
+    "base_sha": "ed3ad28d42ca911c1975fe3b8914dda53736e420",
+    "head": "feature/render02-native-viewport-alpha-20261215",
+    "head_sha": "1859bb4d7d2929150626d75635801ec21ee824ee",
+    "created_at": "2026-12-15T16:41:25Z",
+    "snapshot_at": "2026-12-15T16:57:07Z",
+    "workflow_runs": [],
+    "combined_status_contexts": 0,
+    "conversation_comments": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "At this exact-head read, the GitHub connector returned no pull_request run and no combined status contexts. The body was corrected at 16:57:59Z. Local targeted checks are recorded separately and are not GitHub checks. No Actions run was started or rerun."
+  },
+  "linear_blend_fix_commit": "1859bb4d7d2929150626d75635801ec21ee824ee",
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer": "Code",
+      "reviewed_head": "c5fda664d7c758fed14fb47d5ceae10b013c0f2e",
+      "finding": "P2: Mac Metal/OpenGL and Windows D3D11 shaders encoded PBR output to sRGB before blending into linear UNORM targets, causing gamma-space compositing and dark translucent pixels.",
+      "resolution_commit": "1859bb4d7d2929150626d75635801ec21ee824ee",
+      "resolution": "Added sRGB render targets with linear shader output on Mac Metal/OpenGL and Windows D3D11, premultiplied UI conversion, a portable known-color composite regression, and a source guard. Win32 OpenGL 1.1 fallback keeps BLEND opaque."
+    },
+    {
+      "round": 1,
+      "reviewer": "Evidence",
+      "reviewed_head": "c5fda664d7c758fed14fb47d5ceae10b013c0f2e",
+      "findings": [
+        "P2: PR and latest docs lacked the 16:41Z PR #305 snapshot; the earlier 16:39Z entry was historical. Added a timestamped exact-head snapshot in the handoff, roadmap, remaining-work, and summary records.",
+        "P2: the incomplete Go run failures were called pre-existing without base comparison. Removed that attribution from the PR description and recorded that the failed tests were not compared against base."
+      ],
+      "resolution_commit": "Evidence commit pending after the current PR snapshot is recorded."
+    }
+  ]
 }
