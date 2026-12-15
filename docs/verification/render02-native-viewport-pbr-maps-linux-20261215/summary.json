@@ -1,10 +1,10 @@
 {
   "objective": "RENDER-02 native editor viewport PBR texture maps",
-  "status": "Implementation and quota-free Linux checks complete; PR preparation in progress.",
+  "status": "PR #304 is open. Code review round 1 finding is fixed in 3894fd1d366aad774382ccc4b522bb129cb25d3a; the stale PR-status evidence finding is corrected in this revision. Independent current-head re-review and posting the round resolution comment are pending.",
   "branch": "feature/render02-native-viewport-pbr-maps-20261215",
   "implementation_commit": "35cc9903d2d660ba612d6493eaaaeab14585edcc",
   "base_head": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
-  "source_tree": "81e8f23e029904637e7f80b0a378566c441d65d6",
+  "source_tree": "4cd63391a6bd9e76b7c6b0cc46664336eda4cf8d",
   "environment": {
     "workspace": "/workspace/vibereal",
     "host": "Cloud Linux",
@@ -61,6 +61,26 @@
       "command": "gofmt -w internal/studio/desktop.go internal/studio/desktop_transport.go internal/studio/desktop_mesh_pbr_test.go internal/enginechild/desktop_mesh_pbr_test.go && git diff --check",
       "result": "PASS",
       "log": "logs/gofmt-diff.log"
+    },
+    {
+      "command": "go test ./internal/enginechild -run ^TestDesktopMeshPBRMapsEngineVM$ -count=1 after R1 fix",
+      "result": "PASS: one PNG assigned to base-color, normal and packed metal/roughness deduplicates to one catalog entry and all three references remain intact",
+      "log": "logs/round1-enginechild-pbr.log"
+    },
+    {
+      "command": "go test ./internal/studio -run ^TestDesktopMeshTextureResolution -count=1 after R1 fix",
+      "result": "PASS",
+      "log": "logs/round1-studio-texture-resolution.log"
+    },
+    {
+      "command": "python3 tests/native_viewport_pbr_maps_source.py after R1 fix",
+      "result": "PASS: 3/3, including shared linear native cache keys for normal and metal/roughness roles",
+      "log": "logs/round1-native-source-guards.log"
+    },
+    {
+      "command": "node --check web/runtime/mesh.js && node --check web/render/art.js && git diff --check after R1 fix",
+      "result": "PASS",
+      "log": "logs/round1-syntax-diff.log"
     }
   ],
   "broader_regression": {
@@ -82,11 +102,91 @@
   ],
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "4848ec4d235917e94a0f9b033109a717b794f0b52c44e5d7dd88cc3b2ae9b805",
-    "file_count": 19,
-    "scope": "Hashes and byte-counts all 19 non-evidence files changed from base 9c8833d5ed5b61031fceb45f5fb5c29a83e4673f at tested source commit 35cc9903d2d660ba612d6493eaaaeab14585edcc; excludes this evidence directory."
+    "sha256": "2b916366a24559f23fb3966cc353c31998d1cf94b095ab1f3ca20ab28bb58dca",
+    "file_count": 20,
+    "scope": "Hashes and byte-counts all 20 non-evidence files changed from base 9c8833d5ed5b61031fceb45f5fb5c29a83e4673f at tested source commit 3894fd1d366aad774382ccc4b522bb129cb25d3a; excludes this evidence directory."
   },
   "pull_request": {
-    "state": "not opened yet"
-  }
+    "number": 304,
+    "url": "https://github.com/zxcv859500/vibereal/pull/304",
+    "state": "open",
+    "draft": false,
+    "base": "main",
+    "base_sha": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
+    "initial_head_sha": "cfde7eb262b0940c4669d5ef1474f3942f2b78dc",
+    "created_at": "2026-12-15T14:46:58Z",
+    "snapshot_note": "Historical initial snapshot before any review comments: PR head cfde7eb. The exact polling timestamp was not recorded. Run created_at/updated_at below are GitHub timestamps and this snapshot is not a current-head claim.",
+    "workflow_runs": [
+      {
+        "run_number": 433,
+        "id": 49567218042,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null,
+        "head_sha": "cfde7eb262b0940c4669d5ef1474f3942f2b78dc",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/49567218042",
+        "created_at": "2026-12-15T14:47:02Z",
+        "updated_at": "2026-12-15T14:47:16Z"
+      }
+    ],
+    "combined_status": {
+      "state": "pending",
+      "contexts": 0
+    },
+    "check_runs": [
+      {
+        "name": "Check whether this push changes native QA inputs",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-15T14:47:05Z",
+        "completed_at": "2026-12-15T14:47:13Z"
+      },
+      {
+        "name": "Build current native package and verify Mac CPU paths",
+        "status": "in_progress",
+        "conclusion": null,
+        "started_at": "2026-12-15T14:47:15Z"
+      }
+    ],
+    "conversation_comments": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "PR #304 creation automatically triggered pull_request run #433. At the initial read-only snapshot, the run was in progress and no formal check contexts or PR comments/reviews/threads existed. No Actions were manually started, rerun, or cancelled.",
+    "r1_code_fix_commit": "3894fd1d366aad774382ccc4b522bb129cb25d3a"
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewed_head_sha": "cfde7eb262b0940c4669d5ef1474f3942f2b78dc",
+      "code_findings": [
+        {
+          "severity": "P2",
+          "summary": "A 2K PNG reused across base color, normal and packed metal/roughness was decoded as three native resources and could exceed the 32 MiB native resident texture cap."
+        }
+      ],
+      "evidence_findings": [
+        {
+          "severity": "P2",
+          "summary": "The summary incorrectly said PR preparation was in progress and that no PR had been opened."
+        }
+      ],
+      "fix_commit": "3894fd1d366aad774382ccc4b522bb129cb25d3a",
+      "fixes": [
+        "macOS Metal/OpenGL and Windows D3D11 caches now share the same linear resource for normal and metal/roughness maps while retaining a distinct sRGB base-color resource.",
+        "The real Goja bake fixture assigns one PNG to all three roles and asserts one catalog entry and three intact references.",
+        "A native source guard covers both macOS linear-role cache keys and Windows D3D11 cache key.",
+        "The evidence summary now identifies PR #304 and preserves the initial PR/run state as a timestamped-context historical snapshot; precise poll time is explicitly not claimed."
+      ],
+      "verification_logs": [
+        "logs/round1-enginechild-pbr.log",
+        "logs/round1-studio-texture-resolution.log",
+        "logs/round1-native-source-guards.log",
+        "logs/round1-syntax-diff.log"
+      ],
+      "re_review": "pending"
+    }
+  ],
+  "fix_commits": [
+    "3894fd1d366aad774382ccc4b522bb129cb25d3a"
+  ]
 }

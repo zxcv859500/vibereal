@@ -1,22 +1,22 @@
 {
   "base_head": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
-  "tested_source_commit": "35cc9903d2d660ba612d6493eaaaeab14585edcc",
-  "tested_source_tree": "81e8f23e029904637e7f80b0a378566c441d65d6",
+  "tested_source_commit": "3894fd1d366aad774382ccc4b522bb129cb25d3a",
+  "tested_source_tree": "4cd63391a6bd9e76b7c6b0cc46664336eda4cf8d",
   "files": [
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "54bb0f134e2ff0509f94af0a154adaa53f93655b8ff86572a07726a555e28411",
-      "bytes": 549931
+      "sha256": "53b67da2c32b7f0259745809109ac576ad7997262aaea3e7bb3fb05244a199da",
+      "bytes": 550101
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "82ea9a7cd673c9d87c5b5d9490b1279be5afacea14462e9476ee3d8d3001c341",
-      "bytes": 600893
+      "sha256": "015d564ab375fbd432978137c82afc91143a0dad7e7a9c072963f5d87a7e9d8c",
+      "bytes": 601109
     },
     {
       "path": "internal/enginechild/desktop_mesh_pbr_test.go",
-      "sha256": "50d96714e7417d86df9891ff83bad6ac136686ae1aefdf27c66864bd91f9c765",
-      "bytes": 3978
+      "sha256": "4d42d0e94bc4bf5d6edeaf956b3011c23933b7c2e48506d09a6aeb0f874c1f3d",
+      "bytes": 3961
     },
     {
       "path": "internal/studio/desktop.go",
@@ -39,14 +39,19 @@
       "bytes": 38786
     },
     {
+      "path": "native/desktop/macos/Viewport.mm",
+      "sha256": "6eb02837bc6ba761ebdf488871f84f6d357381d47c84d6276d2f85e1cdc0f1fe",
+      "bytes": 85893
+    },
+    {
       "path": "native/desktop/windows/transport.cpp",
       "sha256": "93d9bbe9412fd90cbf0881a3c0fc0defc253e7c9249c6f8189e3069432c2eb20",
       "bytes": 33693
     },
     {
       "path": "native/desktop/windows/viewport.cpp",
-      "sha256": "11c13a4190b1a0e174c31252ac6ac625766a8e65cfb1e44e35ea648f3a720904",
-      "bytes": 62102
+      "sha256": "19dd43b552ae2edb2ab66177c1fc01367c4d62dd222782b51a94456f2b5f1941",
+      "bytes": 62031
     },
     {
       "path": "tests/native_pipe.py",
@@ -85,8 +90,8 @@
     },
     {
       "path": "tests/native_viewport_pbr_maps_source.py",
-      "sha256": "a0a46ca0d8d264a13858c60de89285da1304a06f446fe997fb3fd0c06d21bedf",
-      "bytes": 3006
+      "sha256": "8f836e4e4188b5159588ad8e087142d0fb572f426d48d7dab4a303347ccc85d0",
+      "bytes": 3411
     },
     {
       "path": "web/render/art.js",
