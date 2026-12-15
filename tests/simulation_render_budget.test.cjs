@@ -116,7 +116,7 @@ test('decoded baked metadata counts instances independently from byte-identical 
   global.encodeVertices=values=>Buffer.from(values.buffer,values.byteOffset,values.byteLength).toString('base64');
   const f=fixture([hero(),box('a')],[box('b')],{hero:0,a:3,b:3});
   const baked=VibeMesh.bakeRuntimeCatalog({theme:f.source.theme,prototypes:f.context.prototypes});
-  assert.equal(baked.parts.length,1);const vertexCounts=new Map(baked.parts.map(p=>[p.id,Buffer.from(p.vertices,'base64').length/24]));
+  assert.equal(baked.parts.length,1);const vertexCounts=new Map(baked.parts.map(p=>[p.id,p.indices?Buffer.from(p.indices,'base64').length/4:Buffer.from(p.vertices,'base64').length/24]));
   const count=vertexCounts.values().next().value;assert.ok(count>=3&&count%3===0);
   f.context.renderBudget={environmentVertices:600000-2*count,prototypeVertices:baked.prototypeMeshes.map(p=>({prototypeId:p.prototypeId,vertices:p.meshKey===null?0:vertexCounts.get(p.meshKey)}))};
   const {runtime:r}=start(f);spawn(r,[{prototypeId:'b',transform:{position:[3,0,0]}}]);

@@ -274,12 +274,24 @@
     if(model){
       const colors={tree:p.needle[2],gate:p.cliff[1],player:'#c2643a',crystal:p.gem,
         rock:p.cliff[1],lamp:p.flame,hazard:'#bd7469',platform:p.cliff[2]};
+      const geometry=new T.BufferGeometry();
       const {vertices,indices}=model;
-      const pigment=c || colors[o.type] || p.cliff[1];
-      for(let i=0;i<indices.length;i+=3){
-        const a=indices[i]*3,bx=indices[i+1]*3,d=indices[i+2]*3;
-        b.tri(vertices.slice(a,a+3),vertices.slice(bx,bx+3),vertices.slice(d,d+3),pigment);
-      }
+      const pigment=new T.Color(c || colors[o.type] || p.cliff[1]);
+      geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geometry.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:vertices.length/3},()=>[pigment.r,pigment.g,pigment.b]).flat(),3));
+      geometry.setIndex(indices);
+      if(Array.isArray(model.normals)&&model.normals.length===vertices.length)
+        geometry.setAttribute('normal',new T.Float32BufferAttribute(model.normals,3));
+      else geometry.computeVertexNormals();
+      if(Array.isArray(model.texcoords)&&model.texcoords.length===vertices.length/3*2)
+        geometry.setAttribute('uv',new T.Float32BufferAttribute(model.texcoords,2));
+      geometry.computeBoundingBox();geometry.computeBoundingSphere();
+      const mesh=new T.Mesh(geometry,imageMaterial || art.imported);
+      mesh.castShadow=mesh.receiveShadow=true;
+      mesh.userData.objectId=o.id;
+      mesh.position.set(o.x,o.y,o.z);mesh.scale.setScalar(o.scale);
+      if(o.type==='player')mesh.rotation.y=0.65;
+      return mesh;
     } else switch (o.type) {
       case 'tree': treeShape(b,p,rand,c,theme); break;
       case 'gate': {

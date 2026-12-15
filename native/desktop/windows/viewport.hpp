@@ -14,6 +14,7 @@
 struct Part {
     std::string id;
     std::vector<float> vertices; // interleaved local position, linear color
+    std::vector<uint32_t> indices; // empty means non-indexed triangle list
 };
 struct Pose {
     std::array<float, 3> p{};

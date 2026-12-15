@@ -1,0 +1,24 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ imported native meshes retain shared topology and shade vertices from authored normals (12.493392ms)
+✔ runtime catalog matches existing actual meshes at identity in all themes and keeps terrain separate (180.119159ms)
+✔ mesh keys are independent of actors; exact bytes share, color and procedural seed variants stay distinct (2.540784ms)
+✔ renderless actors retain null mapping and component shapes need no visual bounds or controller witness (1.971151ms)
+✔ geometry preparation and array test encoders preserve signed-zero vertex bits before sharing (1.288399ms)
+✔ validated project assets and inline geometry remain unchanged, including frozen inputs (22.737949ms)
+✔ strict catalog, prototype, object, asset, option and model inputs fail before geometry preparation (1.230092ms)
+✔ 4,352 prototype limit is independent of live actor limit and UTF-8 source size is bounded (159.152269ms)
+✔ runtime visit excludes unused PNG payloads and refuses unrendered base-color materials (57.211717ms)
+✔ browser project validation preserves safe asset folders and rejects unsafe paths (2.242507ms)
+✔ resident budget counts unique actual triangles, accepts 200,000 and rejects one additional triangle (168.807458ms)
+✔ failure disposes preparation resources and leaves prior results and source untouched (1.81684ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ runtime visit includes exactly the real legacy environment and immutable shared prototype geometry (117.751777ms)
+✔ runtime resident budget includes environment once and accepts exact 600000 decoded vertices (269.624488ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 726.483693

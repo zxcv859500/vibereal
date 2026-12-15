@@ -1,23 +1,23 @@
 # 네이티브 UI와 호스트의 통신 계약
 
-**1.13.0 build 14의 UI 통신 버전 1 계약**이다. 필수 기능은 scene.v10/behavior.v6이며 1.12의 scene.v9/behavior.v5, 1.11의 scene.v8/behavior.v4, 1.10의 scene.v7/behavior.v3, 1.9의 scene.v6/behavior.v2, 1.8의 scene.v5/behavior.v1과 구분한다. 전송 버전과 한도는 그대로이며 UI·호스트·게임 템플릿을 함께 갱신한다. 1.7.0 build 8은 이 협상을 지원하지 않으므로 UI·호스트·플레이어를 같은 배포본으로 사용한다. RUN-01의 구현·검증 범위와 미확인 실기기는 [로드맵](ROADMAP.ko.md)과 [배포 검증](VERIFICATION.ko.md)에 기록한다.
+현재 개발 소스의 UI 통신 버전은 1이며 필수 기능은 scene.v12, mesh.v2, mesh.indexed.v1, behavior.v7, input.edges.v1, heartbeat.v1, prefabs.v1, runtime.registry.v1, mesh.catalog.v1, game.ui.runtime.v1, runtime.debugger.v1이다. `mesh.indexed.v1`은 삼각형별 정점 복제를 요구하지 않는 선택적 메시 표현을 협상한다. 호스트의 UI 요청 한도는 24 MiB, 송신 대기 한도는 32 MiB다. 공개 1.13.0 build 14보다 새로운 개발 계약이므로 UI와 호스트를 같은 소스 빌드에서 사용한다. 게임 플레이어 템플릿과 실제 Metal·OpenGL·D3D11 장치의 인수는 이 문서의 소스 계약만으로 완료 처리하지 않는다. 개발 범위와 미확인 인수는 [로드맵](ROADMAP.ko.md), [남은 작업](REMAINING-WORK.ko.md), [배포 검증](VERIFICATION.ko.md)에 기록한다.
 
 ## 경계와 형식
 
-AppKit/Win32 UI와 프로젝트를 보유한 Go 호스트는 로컬 표준 입출력 파이프로 통신한다. UTF-8 JSON 객체 하나와 LF 하나가 한 메시지다. HTTP 서버는 필요 없다. 호스트와 플레이·작업 자식의 별도 계약은 [IPC 규약](IPC.ko.md)을 따른다. 프로젝트 형식 10, 메시 형식 2, 행동 형식 6과 이 통신의 버전은 서로 다른 값이다.
+AppKit/Win32 UI와 프로젝트를 보유한 Go 호스트는 로컬 표준 입출력 파이프로 통신한다. UTF-8 JSON 객체 하나와 LF 하나가 한 메시지다. HTTP 서버는 필요 없다. 호스트와 플레이·작업 자식의 별도 계약은 [IPC 규약](IPC.ko.md)을 따른다. 프로젝트 형식, 엔진 메시 형식, 장면·행동 기능 버전과 이 통신 버전은 서로 다른 값이다.
 
 버전·기능 협상 전에는 프로젝트 준비·편집·플레이 명령을 실행하지 않는다. UI는 기존 ready와 사용자 명령을 제한된 큐에 보류한다. 연결 순서는 다음과 같다.
 
 ```json
-{"type":"hello","protocol":"vibereal.desktop","minVersion":1,"maxVersion":1,"role":"editor","features":["scene.v10","mesh.v2","behavior.v6","input.edges.v1","heartbeat.v1"]}
+{"type":"hello","protocol":"vibereal.desktop","minVersion":1,"maxVersion":1,"role":"editor","features":["scene.v12","mesh.v2","mesh.indexed.v1","behavior.v7","input.edges.v1","heartbeat.v1","prefabs.v1","runtime.registry.v1","mesh.catalog.v1","game.ui.runtime.v1","runtime.debugger.v1"]}
 ```
 
-`role`은 편집기에서 `editor`, 내보낸 게임에서 `player`다. 호스트 실행 역할과 같아야 한다. 기능은 최대 32개, 각 1~64자의 공백·제어문자 없는 ASCII(33~126)이며 중복을 허용하지 않는다. 위 다섯 기능이 필수이며 알 수 없는 선택 기능은 무시한다. 지원 범위에 버전 1이 포함돼야 하며 버전 범위의 정수는 1~65,535다.
+`role`은 편집기에서 `editor`, 내보낸 게임에서 `player`다. 호스트 실행 역할과 같아야 한다. 기능은 최대 32개, 각 1~64자의 공백·제어문자 없는 ASCII(33~126)이며 중복을 허용하지 않는다. 예시의 기능은 현재 소스 계약에서 모두 필수이며 알 수 없는 추가 기능은 무시한다. 지원 범위에 버전 1이 포함돼야 하며 버전 범위의 정수는 1~65,535다.
 
 호스트는 다음 welcome을 한 번 보낸다. `session`은 연결마다 새로 만든 26자 ASCII 영숫자 값이다. 인증 자격 증명이 아닌, 이전 연결의 메시지를 구분하는 식별자다.
 
 ```json
-{"type":"welcome","protocol":"vibereal.desktop","version":1,"role":"editor","session":"EXAMPLE0123456789012345678","features":["scene.v10","mesh.v2","behavior.v6","input.edges.v1","heartbeat.v1"],"limits":{"requestBytes":14680064,"messageBytes":67108864,"pendingMessages":64,"pendingBytes":100663296,"sendPendingBytes":16777216,"heartbeatMs":2000,"timeoutMs":10000,"handshakeMs":5000,"writeTimeoutMs":5000}}
+{"type":"welcome","protocol":"vibereal.desktop","version":1,"role":"editor","session":"EXAMPLE0123456789012345678","features":["scene.v12","mesh.v2","mesh.indexed.v1","behavior.v7","input.edges.v1","heartbeat.v1"],"limits":{"requestBytes":25165824,"messageBytes":67108864,"pendingMessages":64,"pendingBytes":100663296,"sendPendingBytes":33554432,"heartbeatMs":2000,"timeoutMs":10000,"handshakeMs":5000,"writeTimeoutMs":5000}}
 ```
 
 v1의 한도는 고정이다. 네이티브 UI는 누락·잘못된 값·더 작은 값도 계약 불일치로 거부한다. 향후 한도 협상을 추가하면 별도로 버전을 관리한다. JSON 계약 필드의 중복 키·잘못된 대소문자·null과 문서 뒤의 추가 데이터는 거부한다. 버전·한도·seq·nonce는 JSON 정수 표기로 전달하며 `1.0`이나 지수 표기·문자열·참/거짓으로 대체하지 않는다.
@@ -38,12 +38,12 @@ hello/welcome 이후의 모든 메시지는 최상위 `ipc` 객체를 가진다.
 
 | 대상 | v1 한도·처리 |
 | --- | --- |
-| UI → 호스트 메시지 | LF를 제외한 UTF-8 JSON 전체 최대 14 MiB. ipc 바이트도 포함한다. |
+| UI → 호스트 메시지 | LF를 제외한 UTF-8 JSON 전체 최대 24 MiB. ipc 바이트도 포함한다. 인덱스 메시의 정점과 32비트 인덱스를 함께 보낼 수 있다. |
 | 호스트 → UI 메시지 | LF 제외 최대 64 MiB. 32 MiB 프로젝트와 메시 데이터를 수용한다. |
-| UI 송신 큐 | 송신 중 메시지를 포함해 최대 64개·16 MiB. LF를 포함한다. |
+| UI 송신 큐 | 송신 중 메시지를 포함해 최대 64개·32 MiB. LF를 포함한다. |
 | UI 수신 큐 | 전달 중 배치를 포함해 최대 64개·96 MiB. LF 포함 wire와 별도 디코딩한 메시 데이터의 payload를 합산한다. |
 | 호스트 송신 큐 | 송신 중 메시지를 포함해 최대 64개·96 MiB. LF를 포함한다. |
-| 호스트 수신 큐 | 최대 8개 메시지와 처리 중/읽는 중 메시지를 보유한다. 각 메시지의 14 MiB 제한을 읽는 중 적용한다. |
+| 호스트 수신 큐 | 최대 8개 메시지와 처리 중/읽는 중 메시지를 보유한다. 각 메시지의 24 MiB 제한을 읽는 중 적용한다. |
 | 초기 협상 | 5초 내 완료. |
 | 생존 확인 | UI는 2초마다 ping을 보내고 호스트는 같은 nonce의 pong을 보낸다. 각 방향에서 유효 메시지가 10초 동안 없으면 연결 실패. |
 | 읽기·쓰기 정체 | 전송 중인 메시지에서 5초 동안 진행이 없으면 실패. 입력이 없는 정상 대기는 생존 확인으로 처리한다. |

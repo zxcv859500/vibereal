@@ -15,18 +15,18 @@ import (
 
 const (
 	desktopProtocol         = "vibereal.desktop"
-	desktopRequestBytes     = 14 << 20
+	desktopRequestBytes     = 24 << 20
 	desktopMessageBytes     = 64 << 20
 	desktopPendingMessages  = 64
 	desktopPendingBytes     = 96 << 20
-	desktopSendPendingBytes = 16 << 20
+	desktopSendPendingBytes = 32 << 20
 	desktopMaxSequence      = int64(1<<53 - 1)
 	desktopHandshakeTimeout = 5 * time.Second
 	desktopPeerTimeout      = 10 * time.Second
 	desktopWriteTimeout     = 5 * time.Second
 )
 
-var desktopFeatures = []string{"scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1", "runtime.debugger.v1"}
+var desktopFeatures = []string{"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1", "runtime.debugger.v1"}
 var desktopClock = time.Now()
 
 func desktopElapsed() int64 { return time.Since(desktopClock).Nanoseconds() }
@@ -149,7 +149,7 @@ func readDesktop(ctx context.Context, in io.Reader) *desktopReader {
 						length = end
 					}
 					if len(line)+length > desktopRequestBytes {
-						post(desktopRead{err: errors.New("통신 요청이 14 MiB 한도를 넘었습니다.")})
+						post(desktopRead{err: errors.New("통신 요청이 24 MiB 한도를 넘었습니다.")})
 						return
 					}
 					line = append(line, remaining[:length]...)

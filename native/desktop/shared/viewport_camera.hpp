@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstddef>
 #include <limits>
 #include <string_view>
@@ -232,14 +233,17 @@ struct Bounds {
     }
 };
 inline bool intersectMesh(const Ray &r, const Bounds &bounds, const float *vertices, size_t count,
-                          float &nearest) {
+                          float &nearest, const uint32_t *indices=nullptr, size_t indexCount=0) {
     if (!bounds.hit(r, nearest))
         return false;
     bool hit = false;
-    for (size_t i = 0; i + 2 < count; i += 3) {
-        const float *p = vertices + i * 6;
-        Vec a{p[0], p[1], p[2]}, ab{p[6] - p[0], p[7] - p[1], p[8] - p[2]},
-            ac{p[12] - p[0], p[13] - p[1], p[14] - p[2]};
+    const size_t elements=indexCount?indexCount:count;
+    for (size_t i = 0; i + 2 < elements; i += 3) {
+        const size_t ia=indices?indices[i]:i,ib=indices?indices[i+1]:i+1,ic=indices?indices[i+2]:i+2;
+        if(ia>=count||ib>=count||ic>=count)continue;
+        const float *aVertex=vertices+ia*6,*bVertex=vertices+ib*6,*cVertex=vertices+ic*6;
+        Vec a{aVertex[0],aVertex[1],aVertex[2]}, ab{bVertex[0]-aVertex[0],bVertex[1]-aVertex[1],bVertex[2]-aVertex[2]},
+            ac{cVertex[0]-aVertex[0],cVertex[1]-aVertex[1],cVertex[2]-aVertex[2]};
         const Vec h = cross(r.direction, ac);
         const float det = dot(ab, h);
         if (std::abs(det) < 1e-8f)

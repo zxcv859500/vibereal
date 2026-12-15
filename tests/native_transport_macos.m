@@ -62,7 +62,7 @@ int main(int argc, char **argv) {
                               .length;
                       [bridge send:@{
                           @"type" : @"testLarge",
-                          @"text" : [@"x" stringByPaddingToLength:14680064 - size
+                          @"text" : [@"x" stringByPaddingToLength:25165824 - size
                                                        withString:@"x"
                                                   startingAtIndex:0]
                       }];
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
                   if ([action isEqual:@"oversized"])
                       [bridge send:@{
                           @"type" : @"testLarge",
-                          @"text" : [@"x" stringByPaddingToLength:14680064 withString:@"x" startingAtIndex:0]
+                          @"text" : [@"x" stringByPaddingToLength:25165824 withString:@"x" startingAtIndex:0]
                       }];
                   if ([action isEqual:@"sleep"])
                       usleep(750000);
@@ -79,9 +79,10 @@ int main(int argc, char **argv) {
               }
               if ([p[@"type"] isEqual:@"mesh"] || [p[@"type"] isEqual:@"runtimePrepare"]) {
                   NSUInteger bytes = 0;
+                  NSUInteger indices = 0;
                   for (NSDictionary *part in p[@"parts"])
-                      { NSCAssert([part[@"bytes"] isKindOfClass:NSData.class], @"decoded mesh"); bytes += [part[@"bytes"] length]; }
-                  logEvent(@{@"type" : p[@"type"], @"parts" : @([p[@"parts"] count]), @"bytes" : @(bytes)});
+                      { NSCAssert([part[@"bytes"] isKindOfClass:NSData.class], @"decoded mesh"); bytes += [part[@"bytes"] length]; indices += [part[@"indexBytes"] length]; }
+                  logEvent(@{@"type" : p[@"type"], @"parts" : @([p[@"parts"] count]), @"bytes" : @(bytes), @"indices" : @(indices)});
               } else
                   logEvent(p);
             }

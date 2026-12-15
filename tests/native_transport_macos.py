@@ -15,9 +15,9 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURES = ['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1','game.ui.runtime.v1','runtime.debugger.v1']
-LIMITS = dict(requestBytes=14680064,messageBytes=67108864,pendingMessages=64,pendingBytes=100663296,
-              sendPendingBytes=16777216,heartbeatMs=2000,timeoutMs=10000,handshakeMs=5000,writeTimeoutMs=5000)
+FEATURES = ['scene.v12','mesh.v2','mesh.indexed.v1','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1','game.ui.runtime.v1','runtime.debugger.v1']
+LIMITS = dict(requestBytes=25165824,messageBytes=67108864,pendingMessages=64,pendingBytes=100663296,
+              sendPendingBytes=33554432,heartbeatMs=2000,timeoutMs=10000,handshakeMs=5000,writeTimeoutMs=5000)
 SESSION = '0123456789ABCDEFGHIJKLMNOP'
 
 class Peer:
@@ -152,7 +152,7 @@ def check(binary,name):
         elif name=='heartbeatTimeout':peer.finish(min_ticks=700)
         elif name=='boundary':
             peer.send({'type':'notice','action':'boundary'});packet=peer.next();assert packet['type']=='testLarge'
-            assert len(json.dumps(packet,separators=(',',':')).encode())==14680064
+            assert len(json.dumps(packet,separators=(',',':')).encode())==25165824
             peer.send({'type':'notice','action':'quit'});assert peer.next()['type']=='quit';peer.p.stdin.close();peer.finish(error=False)
         elif name=='unknownType':peer.send({'type':'futureUnknown'});peer.finish()
         elif name=='oversized':peer.send({'type':'notice','action':'oversized'});peer.finish()
@@ -177,14 +177,16 @@ def check(binary,name):
             packet={'type':'runtimePrepare','visitEpoch':'visit_1','resourceRevision':1,
                     'registryConfig':{'session':'session','levelId':'level','catalog':[],'actors':[]},
                     'theme':'grove','environmentMeshKey':'env','prototypeMeshes':[],
-                    'parts':[{'id':'env','vertices':base64.b64encode(triangle).decode()}]}
+                    'parts':[{'id':'env','vertices':base64.b64encode(triangle).decode(),
+                              'indices':base64.b64encode(struct.pack('<3I',0,1,2)).decode()}]}
             what=name.split(':')[1]
             if what=='tooManyParts':packet['parts']*=4354
             elif what=='unknownPartKey':packet['parts'][0]['extra']=True
             elif what=='invalidBase64':packet['parts'][0]['vertices']='%%%='
             elif what=='nonfinite':packet['parts'][0]['vertices']=base64.b64encode(struct.pack('<f',float('nan'))+triangle[4:]).decode()
-            elif what=='boundary':packet['parts'][0]['vertices']=base64.b64encode(triangle*200000).decode()
-            elif what=='overBudget':packet['parts'][0]['vertices']=base64.b64encode(triangle*200001).decode()
+            elif what=='badIndex':packet['parts'][0]['indices']=base64.b64encode(struct.pack('<3I',0,1,3)).decode()
+            elif what=='boundary':packet['parts'][0]['vertices']=base64.b64encode(triangle*200000).decode();packet['parts'][0].pop('indices')
+            elif what=='overBudget':packet['parts'][0]['vertices']=base64.b64encode(triangle*200001).decode();packet['parts'][0].pop('indices')
             elif what=='barrier':
                 peer.send({'type':'notice','action':'sleep'});time.sleep(.1)
                 peer.send({'type':'frame','frame':{'index':1}})
@@ -199,6 +201,7 @@ def check(binary,name):
                 prepares=[p for p in events if p.get('type')=='runtimePrepare']
                 assert len(prepares)==1 and prepares[0]['parts']==1,events
                 assert prepares[0]['bytes']==(14400000 if what=='boundary' else 72),prepares
+                assert prepares[0]['indices']==(12 if what=='valid' else 0),prepares
                 if what=='barrier':
                     ordered=[p for p in events if p.get('type') in ('frame','runtimePrepare')]
                     assert [p['type'] for p in ordered]==['frame','runtimePrepare','frame'],ordered
@@ -228,7 +231,7 @@ def main():
         subprocess.run(['xcrun','clang','-fobjc-arc','-O1','-mmacosx-version-min=12.0',str(ROOT/'tests/native_transport_macos.m'),str(ROOT/'native/desktop/macos/HostBridge.m'),str(ROOT/'native/desktop/macos/HostBridgeJSON.m'),'-framework','Foundation','-o',str(binary)],check=True)
         names=['normal','player','gameUIResponses','runtimeUI','bareError','emptyError','unknownType','boundary','duplicateKey','handshakeTimeout','wrongSession','duplicateSeq','fractionSeq','floatSeq','floatPong','alias','booleanSeq','missingIPC','wrongPong','trailing','invalidUTF8','partialEOF','partialTimeout','heartbeatTimeout','oversized','writeTimeout','queueOverflow','invalidMesh','receiveOverflow','frameCoalescing']
         names+=['welcome:'+x for x in ['version','boolean','floatVersion','floatLimit','role','missingFeature','duplicateFeature','unicodeFeature','emptyFeature','limit','case','null','session']]
-        names+=['runtime:'+x for x in ['valid','tooManyParts','unknownPartKey','invalidBase64','nonfinite','barrier']]
+        names+=['runtime:'+x for x in ['valid','tooManyParts','unknownPartKey','invalidBase64','nonfinite','badIndex','barrier']]
         with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
             list(pool.map(lambda name:check(binary,name),names))
         for name in ('wireOversize','decodedMeshOverflow','runtime:boundary','runtime:overBudget'):check(binary,name)

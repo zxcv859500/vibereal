@@ -7,8 +7,8 @@
 #import <time.h>
 #import <unistd.h>
 
-static const NSUInteger RequestBytes = 14680064, MessageBytes = 67108864, PendingBytes = 100663296,
-                        SendBytes = 16777216, PendingCount = 64;
+static const NSUInteger RequestBytes = 25165824, MessageBytes = 67108864, PendingBytes = 100663296,
+                        SendBytes = 33554432, PendingCount = 64;
 static const uint64_t MaxInteger = 9007199254740991ULL;
 static double now(void) {
     struct timespec t;
@@ -16,7 +16,7 @@ static double now(void) {
     return t.tv_sec + t.tv_nsec / 1e9;
 }
 static NSArray *features(void) {
-    return @[ @"scene.v12", @"mesh.v2", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
+    return @[ @"scene.v12", @"mesh.v2", @"mesh.indexed.v1", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
               @"runtime.registry.v1", @"mesh.catalog.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
 }
 static NSDictionary *limits(void) {
@@ -376,17 +376,19 @@ static NSData *encode(id packet) {
             return NO;
         }
         NSMutableArray *parts = [NSMutableArray array];
-        NSUInteger geometryBytes = 0;
+        NSUInteger geometryBytes = 0, indexBytesTotal = 0, totalVertices = 0, totalDrawElements = 0;
         for (id part in p[@"parts"]) {
+            BOOL indexed = [part isKindOfClass:NSDictionary.class] && part[@"indices"] != nil;
             if (![part isKindOfClass:NSDictionary.class] || ![part[@"id"] isKindOfClass:NSString.class] ||
                 ![part[@"vertices"] isKindOfClass:NSString.class] ||
-                (runtimeCatalog && !keys(part, @[@"id", @"vertices"]))) {
+                (indexed && ![part[@"indices"] isKindOfClass:NSString.class]) ||
+                (runtimeCatalog && !keys(part, indexed ? @[@"id", @"vertices", @"indices"] : @[@"id", @"vertices"]))) {
                 [self fail:@"메시 데이터 형식이 잘못되었습니다."];
                 return NO;
             }
             NSString *text = part[@"vertices"];
             NSUInteger bound = (text.length / 4) * 3;
-            // Six float32 values per non-indexed vertex, including environment.
+            // Six float32 values per resident vertex, including environment.
             // Check before allocation as well as the exact decoded byte count.
             if (runtimeCatalog && bound > 600000 * 24 - geometryBytes + 2) {
                 [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
@@ -403,7 +405,7 @@ static NSData *encode(id packet) {
                 [self fail:@"메시의 Base64 데이터가 잘못되었습니다."];
                 return NO;
             }
-            if (bytes.length % 72) {
+            if (bytes.length % 24 || (!indexed && bytes.length % 72)) {
                 [self fail:@"메시 삼각형 데이터의 크기가 잘못되었습니다."];
                 return NO;
             }
@@ -418,6 +420,44 @@ static NSData *encode(id packet) {
                 return NO;
             }
             geometryBytes += bytes.length;
+            NSUInteger vertexCount = bytes.length / 24, drawCount = vertexCount;
+            NSMutableDictionary *decodedPart = [@{@"id" : part[@"id"], @"bytes" : bytes} mutableCopy];
+            NSData *indexData = nil;
+            if (indexed) {
+                NSString *indexText = part[@"indices"];
+                NSUInteger indexBound = (indexText.length / 4) * 3;
+                if (!indexText.length || indexText.length % 4 || indexBound > 600000 * 4 - indexBytesTotal + 2) {
+                    [self fail:@"메시 인덱스 데이터가 통신 메모리 한도를 넘었습니다."];
+                    return NO;
+                }
+                @synchronized(self) {
+                    if (indexBound > PendingBytes - cost || cost + indexBound > PendingBytes - _inBytes) {
+                        [self fail:@"메시 인덱스 데이터가 통신 메모리 한도를 넘었습니다."];
+                        return NO;
+                    }
+                }
+                indexData = [[NSData alloc] initWithBase64EncodedString:indexText options:0];
+                if (!indexData || !indexData.length || indexData.length % 12 || indexText.length != indexData.length / 3 * 4 ||
+                    indexData.length > 600000 * 4 - indexBytesTotal) {
+                    [self fail:@"메시 인덱스 자료의 Base64 형식이나 한도가 잘못되었습니다."];
+                    return NO;
+                }
+                drawCount = indexData.length / sizeof(uint32_t);
+                for (NSUInteger i = 0; i < indexData.length; i += sizeof(uint32_t)) {
+                    uint32_t index; memcpy(&index, (const char *)indexData.bytes + i, sizeof(index));
+                    if (index >= vertexCount) {
+                        [self fail:@"메시 인덱스가 정점 범위를 벗어났습니다."];
+                        return NO;
+                    }
+                }
+                indexBytesTotal += indexData.length;
+                decodedPart[@"indexBytes"] = indexData;
+                cost += indexData.length;
+            }
+            if (runtimeCatalog && ((totalVertices += vertexCount) > 600000 || (totalDrawElements += drawCount) > 600000)) {
+                [self fail:@"실행 메시 카탈로그가 정점·그리기 한도를 넘었습니다."];
+                return NO;
+            }
             for (NSUInteger i = 0; i < bytes.length; i += sizeof(float)) {
                 float number;
                 memcpy(&number, (const char *)bytes.bytes + i, sizeof(float));
@@ -429,7 +469,7 @@ static NSData *encode(id packet) {
             cost += bytes.length;
             if (!bytes.length && !runtimeCatalog)
                 continue;
-            [parts addObject:@{@"id" : part[@"id"], @"bytes" : bytes}];
+            [parts addObject:decodedPart];
         }
         p[@"parts"] = parts;
     }
@@ -550,7 +590,7 @@ static NSData *encode(id packet) {
                         p[@"ipc"] = @{@"session" : _session, @"seq" : @(++_sendSeq)};
                         NSData *data = encode(p);
                         if (!data || data.length > RequestBytes) {
-                            [self fail:@"보낼 메시지가 14 MiB 통신 한도를 넘었습니다."];
+                            [self fail:@"보낼 메시지가 24 MiB 통신 한도를 넘었습니다."];
                             break;
                         }
                         writing = [data mutableCopy];

@@ -14,7 +14,25 @@ const body={kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0};
 const catalog=(objects,extra={})=>({theme:'grove',prototypes:objects.map((o,i)=>({id:'prototype_'+i,object:o})),...extra});
 const bake=input=>VibeMesh.bakeRuntimeCatalog(input);
 function freeze(value){if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;}
-function decoded(part){const bytes=Buffer.from(part.vertices,'base64');assert.equal(bytes.length%72,0);return Array.from({length:bytes.length/4},(_,i)=>bytes.readFloatLE(i*4));}
+function decoded(part){const bytes=Buffer.from(part.vertices,'base64');assert.equal(bytes.length%24,0);return Array.from({length:bytes.length/4},(_,i)=>bytes.readFloatLE(i*4));}
+function drawElements(part){return part.indices?Buffer.from(part.indices,'base64').length/4:Buffer.from(part.vertices,'base64').length/24;}
+
+test('imported native meshes retain shared topology and shade vertices from authored normals',()=>{
+  const smooth={name:'smooth quad',vertices:[-1,0,0,1,0,0,1,1,0,-1,1,0],indices:[0,1,2,0,2,3],
+    normals:[0,1,0,0,-1,0,0,0,1,0,0,-1],texcoords:[0,0,1,0,1,1,0,1]};
+  const asset={id:'smooth_asset',name:'smooth quad',model:smooth},source=object('smooth','rock',{assetId:asset.id});
+  const baked=VibeMesh.bakeRuntimeCatalog({theme:'grove',assets:[asset],prototypes:[{id:'smooth_proto',object:source}]});
+  const part=baked.parts[0],vertices=decoded(part),indices=Buffer.from(part.indices,'base64');
+  assert.equal(Buffer.from(part.vertices,'base64').length/24,4);
+  assert.equal(indices.length/4,6);
+  assert.deepEqual(Array.from({length:6},(_,i)=>indices.readUInt32LE(i*4)),smooth.indices);
+  assert.notDeepEqual(vertices.slice(3,6),vertices.slice(9,12),'different source normals produce different smooth vertex lighting');
+  const art=VibeArt.makeArt(THREE),mesh=VibeArt.asset(art,source,VibeArt.palettes.grove,'grove',smooth);
+  assert.equal(mesh.geometry.index.count,smooth.indices.length);
+  assert.equal(mesh.geometry.attributes.normal.count,smooth.vertices.length/3);
+  assert.equal(mesh.geometry.attributes.uv.count,smooth.texcoords.length/2);
+  mesh.geometry.dispose();art.dispose();
+});
 
 test('runtime catalog matches existing actual meshes at identity in all themes and keeps terrain separate',()=>{
   const objects=['player','gate','tree','rock','platform','lamp','hazard','crystal'].map((type,i)=>object('actor_'+i,type));
@@ -127,7 +145,7 @@ test('resident budget counts unique actual triangles, accepts 200,000 and reject
   const objects=Array.from({length:24},(_,i)=>object('source','rock',{assetId:'large',color:'#'+(0x100000+i*0x10000).toString(16)}));
   objects.push(object('source','rock',{assetId:'tail'}));
   const input=catalog(objects,{assets}),next=bake(input);
-  assert.equal(next.parts.reduce((count,p)=>count+Buffer.from(p.vertices,'base64').length/24,0),600000);
+  assert.equal(next.parts.reduce((count,p)=>count+drawElements(p),0),600000);
   input.prototypes.push({id:'duplicate',object:{...objects[0],id:'other',scale:4}});
   assert.equal(bake(input).parts.length,25);
   input.prototypes.push({id:'over',object:object('over','rock',{assetId:'one'})});

@@ -16,6 +16,7 @@ const MaxRuntimeVertices = 600000
 type RuntimePart struct {
 	ID       string `json:"id"`
 	Vertices string `json:"vertices"`
+	Indices  string `json:"indices,omitempty"`
 }
 type RuntimePrototypeMesh struct {
 	PrototypeID string  `json:"prototypeId"`
@@ -131,23 +132,48 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 	if err != nil {
 		return value, nil, err
 	}
-	counts, total := make(map[string]int), 0
+	counts, totalVertices, totalDrawElements := make(map[string]int), 0, 0
 	for _, rawPart := range parts {
 		var part RuntimePart
-		if Decode(rawPart, &part, "id vertices", "id vertices") != nil || !ValidID(part.ID) || counts[part.ID] != 0 {
+		partFields, fieldErr := Object(rawPart, "id vertices indices", "id vertices")
+		if fieldErr != nil || Decode(rawPart, &part, "id vertices indices", "id vertices") != nil || !ValidID(part.ID) || counts[part.ID] != 0 {
+			return value, nil, bad
+		}
+		_, hasIndices := partFields["indices"]
+		if hasIndices && part.Indices == "" {
 			return value, nil, bad
 		}
 		// Reject over-budget encodings before allocating a decoded buffer.
-		if len(part.Vertices) > base64.StdEncoding.EncodedLen((MaxRuntimeVertices-total)*24) {
+		if len(part.Vertices) > base64.StdEncoding.EncodedLen((MaxRuntimeVertices-totalVertices)*24) {
 			return value, nil, bad
 		}
 		data, err := base64.StdEncoding.Strict().DecodeString(part.Vertices)
-		if err != nil || len(data) == 0 || len(data)%72 != 0 || base64.StdEncoding.EncodeToString(data) != part.Vertices {
+		if err != nil || len(data) == 0 || len(data)%24 != 0 || base64.StdEncoding.EncodeToString(data) != part.Vertices {
 			return value, nil, bad
 		}
 		count := len(data) / 24
-		total += count
-		if total > MaxRuntimeVertices {
+		drawCount := count
+		var indexData []byte
+		if part.Indices != "" {
+			if len(part.Indices) > base64.StdEncoding.EncodedLen((MaxRuntimeVertices-totalDrawElements)*4) {
+				return value, nil, bad
+			}
+			indexData, err = base64.StdEncoding.Strict().DecodeString(part.Indices)
+			if err != nil || len(indexData) == 0 || len(indexData)%12 != 0 || base64.StdEncoding.EncodeToString(indexData) != part.Indices {
+				return value, nil, bad
+			}
+			drawCount = len(indexData) / 4
+			for i := 0; i < len(indexData); i += 4 {
+				if binary.LittleEndian.Uint32(indexData[i:i+4]) >= uint32(count) {
+					return value, nil, bad
+				}
+			}
+		} else if count%3 != 0 {
+			return value, nil, bad
+		}
+		totalVertices += count
+		totalDrawElements += drawCount
+		if totalVertices > MaxRuntimeVertices || totalDrawElements > MaxRuntimeVertices {
 			return value, nil, bad
 		}
 		for i := 0; i < len(data); i += 4 {
@@ -156,7 +182,7 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 				return value, nil, bad
 			}
 		}
-		counts[part.ID] = count
+		counts[part.ID] = drawCount
 	}
 	if counts[value.EnvironmentMeshKey] == 0 {
 		return value, nil, bad

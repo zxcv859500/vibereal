@@ -1,0 +1,117 @@
+{
+  "recordedAt": "2026-12-15T02:45:00Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "render01-native-render-contract-20261215",
+  "baseCommit": "e6f88333a7a0c07cec911005548d48601271ceb5",
+  "status": "Cloud Linux indexed-mesh vertical slice implemented and verified; feature PR and independent reviews pending at this snapshot.",
+  "feature": "Imported indexed mesh topology and normal-derived smooth shading are carried from Browser/Editor preview through runtime baking, Go host IPC, shared native catalog and picking, and Metal/OpenGL/D3D11 source draw paths.",
+  "verification": [
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs tests/runtime_visit_mesh.test.cjs",
+      "result": "14 passed, 0 failed",
+      "log": "logs/node-runtime-mesh.log"
+    },
+    {
+      "command": "node --test tests/engine.test.cjs",
+      "result": "37 passed, 0 failed",
+      "log": "logs/node-editor-engine.log"
+    },
+    {
+      "command": "node --test tests/simulation_render_budget.test.cjs",
+      "result": "9 passed, 0 failed",
+      "log": "logs/node-render-budget.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/enginewire -run TestRuntimePrepare|TestLifecycleStartStrictEnvelope",
+      "result": "passed",
+      "log": "logs/go-enginewire.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/enginechild -run TestRuntimeMeshCatalogEngineVM",
+      "result": "passed",
+      "log": "logs/go-enginechild.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/studio -run TestDesktopReaderBoundsUnterminatedLine|TestDesktopWelcome",
+      "result": "passed",
+      "log": "logs/go-studio.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/gamebundle",
+      "result": "passed",
+      "log": "logs/go-gamebundle.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go vet ./internal/enginewire ./internal/enginechild ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go build -o /dev/shm/vibereal-app .",
+      "result": "passed; Linux host binary only",
+      "log": "logs/go-build.log"
+    },
+    {
+      "command": "python3 tests/desktop_transport.py /dev/shm/vibereal-app",
+      "result": "16 actual-host transport fault scenarios passed",
+      "log": "logs/desktop-transport.log"
+    },
+    {
+      "command": "g++ -std=c++17 -O2 tests/native_runtime_catalog.cpp; run with empty cases fixture",
+      "result": "43 checks passed; CPU/shared contract only",
+      "log": "logs/native-runtime-catalog.log"
+    },
+    {
+      "command": "g++ -std=c++17 -O2 tests/viewport_camera.cpp; run",
+      "result": "432 ray/projection and affine picking checks passed",
+      "log": "logs/viewport-camera.log"
+    },
+    {
+      "command": "python3 tests/native_pipe_fixture.py",
+      "result": "4 passed",
+      "log": "logs/native-pipe-fixture.log"
+    },
+    {
+      "command": "python3 tests/native_pipe_runtime_fixture.py",
+      "result": "4 passed",
+      "log": "logs/native-pipe-runtime-fixture.log"
+    },
+    {
+      "command": "python3 tests/native_indexed_render_source.py",
+      "result": "2 passed",
+      "log": "logs/native-indexed-source.log"
+    },
+    {
+      "command": "python3 -m py_compile changed Python tests",
+      "result": "passed",
+      "log": "logs/python-syntax.log"
+    },
+    {
+      "command": "gofmt -d changed Go files; git diff --check",
+      "result": "passed; no output",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "notRun": [
+    "go test ./...",
+    "full internal/studio regression suite",
+    "macOS/Xcode/Metal/OpenGL device build or GUI/GPU execution",
+    "Windows/MinGW/D3D11/OpenGL device build or GUI/GPU execution",
+    "packaged-player regeneration or macOS/Windows packaged acceptance"
+  ],
+  "platformLimits": {
+    "cloud": "Linux only",
+    "macOSSDK": "unavailable (xcrun absent)",
+    "windowsCompiler": "unavailable (MinGW absent)",
+    "clang": "unavailable",
+    "wine": "unavailable",
+    "gpuAcceptance": "not executed"
+  },
+  "packageTemplatesRegenerated": false,
+  "actions": {
+    "manuallyStarted": false,
+    "localResultsAreGithubChecks": false
+  },
+  "sourceManifest": "source-sha256.json",
+  "logManifest": "logs-sha256.json"
+}

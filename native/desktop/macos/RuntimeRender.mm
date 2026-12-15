@@ -96,7 +96,9 @@ static NSString *message(const std::exception &error) {
     if (!existing || existing.count != parts.count) return NO;
     for (NSUInteger i = 0; i < parts.count; ++i)
         if (![existing[i][@"id"] isEqual:parts[i][@"id"]] ||
-            ![existing[i][@"bytes"] isEqualToData:parts[i][@"bytes"]]) return NO;
+            ![existing[i][@"bytes"] isEqualToData:parts[i][@"bytes"]] ||
+            ((existing[i][@"indexBytes"] || parts[i][@"indexBytes"]) &&
+             ![existing[i][@"indexBytes"] isEqualToData:parts[i][@"indexBytes"]])) return NO;
     return YES;
 }
 - (void)uploadAwaiting:(NSUInteger)serial {
@@ -138,7 +140,10 @@ static NSString *message(const std::exception &error) {
                     [part[@"bytes"] isKindOfClass:NSData.class], "runtime decoded resource required");
             NSData *bytes = part[@"bytes"];
             require(bytes.length % 24 == 0, "runtime vertex byte size");
-            views.push_back({[part[@"id"] UTF8String], static_cast<const float *>(bytes.bytes), bytes.length / 24});
+            NSData *indices = part[@"indexBytes"];
+            require(!indices || ([indices isKindOfClass:NSData.class] && indices.length % 12 == 0), "runtime index byte size");
+            views.push_back({[part[@"id"] UTF8String], static_cast<const float *>(bytes.bytes), bytes.length / 24,
+                indices ? static_cast<const uint32_t *>(indices.bytes) : nullptr, indices.length / 4});
         }
         NSMutableDictionary *header = [packet mutableCopy]; [header removeObjectForKey:@"parts"];
         const auto catalog = _state.planPrepare(jsonObject(header), views, [&](const Catalog &existing) {

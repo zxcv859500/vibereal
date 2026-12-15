@@ -40,9 +40,9 @@ def host(mode):
 
     print(json.dumps(dict(type='welcome', protocol='vibereal.desktop', version=1,
                           role='editor', session=session, features=Studio.features,
-                          limits=dict(requestBytes=14 << 20, messageBytes=64 << 20,
+                          limits=dict(requestBytes=24 << 20, messageBytes=64 << 20,
                                       pendingMessages=64, pendingBytes=96 << 20,
-                                      sendPendingBytes=16 << 20, heartbeatMs=2000,
+                                      sendPendingBytes=32 << 20, heartbeatMs=2000,
                                       timeoutMs=10000, handshakeMs=5000, writeTimeoutMs=5000))), flush=True)
     data = dict(visitEpoch='fixture-visit', resourceRevision=7)
     if mode != 'legacy':

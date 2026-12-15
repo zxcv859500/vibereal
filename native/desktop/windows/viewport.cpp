@@ -67,7 +67,7 @@ struct Viewport::State {
     std::vector<editorview::Bounds> bounds;
     std::string theme = "grove", legacyTheme = "grove", selected;
     bool wire = false;
-    std::vector<ComPtr<ID3D11Buffer>> buffers;
+    std::vector<ComPtr<ID3D11Buffer>> buffers,indexBuffers;
     std::vector<Part> parts;
     runtimecatalog::State runtime;
     runtimecatalog::CatalogPtr runtimeCatalog, pendingCatalog;
@@ -78,7 +78,7 @@ struct Viewport::State {
     std::vector<Part> pendingParts;
     std::vector<editorview::Bounds> pendingBounds;
     std::string pendingLegacyTheme;
-    std::vector<ComPtr<ID3D11Buffer>> pendingBuffers;
+    std::vector<ComPtr<ID3D11Buffer>> pendingBuffers,pendingIndexBuffers;
     ComPtr<ID3D11Query> retiredDraws, recoveryDraws;
     runtimegpu::StageGate stageGate;
     bool gpuFault=false;
@@ -86,7 +86,7 @@ struct Viewport::State {
     std::function<void(bool,std::wstring)> prepareCompletion;
     void discardPending() {
         KillTimer(hwnd,Viewport::RuntimePollTimer);stageGate.cancel();retiredDraws.Reset();
-        pendingCatalog.reset();pendingParts.clear();pendingBuffers.clear();pendingBounds.clear();prepareCompletion={};
+        pendingCatalog.reset();pendingParts.clear();pendingBuffers.clear();pendingIndexBuffers.clear();pendingBounds.clear();prepareCompletion={};
     }
     void beginGPUStage() {
       try {
@@ -102,6 +102,7 @@ struct Viewport::State {
     }
     void unbindGeometry() {
         if(ctx){ID3D11Buffer *none=nullptr;UINT stride=0,offset=0;ctx->IASetVertexBuffers(0,1,&none,&stride,&offset);}
+        if(ctx)ctx->IASetIndexBuffer(nullptr,DXGI_FORMAT_R32_UINT,0);
     }
     std::unordered_map<std::string, Pose> poses;
     unsigned width = 0, height = 0;
@@ -126,7 +127,8 @@ struct Viewport::State {
         if (ctx)
             ctx->ClearState();
         pendingBuffers.clear();
-        buffers.clear();
+        buffers.clear();indexBuffers.clear();
+        pendingIndexBuffers.clear();
         target.Reset();
         backbufferTarget.Reset();backbuffer.Reset();sceneColor.Reset();
         depth.Reset();
@@ -236,12 +238,14 @@ struct Viewport::State {
         api = "d3d11";
         return true;
     }
-    bool buildBuffers(const std::vector<Part> &next, std::vector<ComPtr<ID3D11Buffer>> &built) {
+    bool buildBuffers(const std::vector<Part> &next, std::vector<ComPtr<ID3D11Buffer>> &built,
+                      std::vector<ComPtr<ID3D11Buffer>> &builtIndices) {
         if (!device)
             return true;
         for (auto &part : next) {
             if (part.vertices.empty()) {
                 built.emplace_back();
+                builtIndices.emplace_back();
                 continue;
             }
             D3D11_BUFFER_DESC desc{};
@@ -254,13 +258,21 @@ struct Viewport::State {
             if (FAILED(device->CreateBuffer(&desc, &data, &buf)))
                 return false;
             built.emplace_back(std::move(buf));
+            if(part.indices.empty())builtIndices.emplace_back();
+            else{
+                D3D11_BUFFER_DESC indexDesc{};indexDesc.ByteWidth=static_cast<UINT>(part.indices.size()*sizeof(uint32_t));
+                indexDesc.Usage=D3D11_USAGE_IMMUTABLE;indexDesc.BindFlags=D3D11_BIND_INDEX_BUFFER;
+                D3D11_SUBRESOURCE_DATA indexData{};indexData.pSysMem=part.indices.data();ComPtr<ID3D11Buffer> indexBuffer;
+                if(FAILED(device->CreateBuffer(&indexDesc,&indexData,&indexBuffer)))return false;
+                builtIndices.emplace_back(std::move(indexBuffer));
+            }
         }
         return true;
     }
     bool upload(const std::vector<Part> &next) {
-        std::vector<ComPtr<ID3D11Buffer>> built;
-        if (!buildBuffers(next, built)) return false;
-        buffers.swap(built); return true;
+        std::vector<ComPtr<ID3D11Buffer>> built,builtIndices;
+        if (!buildBuffers(next, built, builtIndices)) return false;
+        buffers.swap(built);indexBuffers.swap(builtIndices);return true;
     }
     bool resize(unsigned w, unsigned h) {
         if (target && depth && backbuffer && w == width && h == height)
@@ -411,14 +423,14 @@ bool Viewport::mesh(std::vector<Part> next, std::wstring &error) {
     std::string theme=s->legacyTheme;
     std::vector<editorview::Bounds> bounds;
     for (const auto &part : next) bounds.emplace_back(part.vertices.data(), part.vertices.size() / 6);
-    std::vector<ComPtr<ID3D11Buffer>> buffers;
-    if (!s->buildBuffers(next, buffers)) {
+    std::vector<ComPtr<ID3D11Buffer>> buffers,indexBuffers;
+    if (!s->buildBuffers(next, buffers,indexBuffers)) {
         error = L"그래픽 메모리에 장면을 올릴 수 없습니다.";
         return false;
     }
     s->runtime.clear(); s->runtimeCatalog.reset(); s->runtimeDraw.reset();
     s->unbindGeometry();
-    s->bounds.swap(bounds); s->buffers.swap(buffers); s->parts.swap(next);s->theme.swap(theme);
+    s->bounds.swap(bounds); s->buffers.swap(buffers);s->indexBuffers.swap(indexBuffers); s->parts.swap(next);s->theme.swap(theme);
     return true;
 }
 void Viewport::meshAsync(std::vector<Part> next,std::function<void(bool,std::wstring)> completion){
@@ -442,7 +454,9 @@ void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> ne
         std::vector<runtimecatalog::ResourceView> resources;
         for (const auto &part : next) {
             runtimecatalog::require(part.vertices.size() % 6 == 0, "runtime vertex stride");
-            resources.push_back({part.id, part.vertices.data(), part.vertices.size() / 6});
+            runtimecatalog::require(part.indices.empty()||part.indices.size()%3==0,"runtime index stride");
+            resources.push_back({part.id, part.vertices.data(), part.vertices.size() / 6,
+                part.indices.empty()?nullptr:part.indices.data(),part.indices.size()});
         }
         candidate = s->runtime.planPrepare(worldHeader, resources, [&](const runtimecatalog::Catalog &catalog) {
             const auto *old = s->pendingCatalog.get() == &catalog ? &s->pendingParts :
@@ -451,7 +465,8 @@ void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> ne
             for (size_t i=0;i<next.size();++i) {
                 const auto &a=(*old)[i], &b=next[i];
                 if(a.id!=b.id || a.vertices.size()!=b.vertices.size() ||
-                   (!a.vertices.empty() && std::memcmp(a.vertices.data(),b.vertices.data(),a.vertices.size()*sizeof(float)))) return false;
+                   (!a.vertices.empty() && std::memcmp(a.vertices.data(),b.vertices.data(),a.vertices.size()*sizeof(float)))||
+                   a.indices!=b.indices) return false;
             }
             return true;
         });
@@ -500,15 +515,15 @@ void Viewport::pollRuntime() {
     try{
         if(poll!=runtimegpu::Poll::Ready)s->gpuFault=true;
         runtimecatalog::require(poll==runtimegpu::Poll::Ready,"runtime GPU completion failed or timed out");
-        std::vector<ComPtr<ID3D11Buffer>> built;
-        const bool uploaded=s->buildBuffers(s->pendingParts,built);
+        std::vector<ComPtr<ID3D11Buffer>> built,builtIndices;
+        const bool uploaded=s->buildBuffers(s->pendingParts,built,builtIndices);
         if(!uploaded)s->gpuFault=true;
         runtimecatalog::require(uploaded,"runtime GPU upload failed");
         if(s->pendingCatalog){
-            s->runtime.acceptPrepared(s->pendingCatalog);s->pendingBuffers.swap(built);
+            s->runtime.acceptPrepared(s->pendingCatalog);s->pendingBuffers.swap(built);s->pendingIndexBuffers.swap(builtIndices);
         }else{
             s->runtime.clear();s->runtimeCatalog.reset();s->runtimeDraw.reset();s->unbindGeometry();
-            s->parts.swap(s->pendingParts);s->buffers.swap(built);s->bounds.swap(s->pendingBounds);
+            s->parts.swap(s->pendingParts);s->buffers.swap(built);s->indexBuffers.swap(builtIndices);s->bounds.swap(s->pendingBounds);
             s->theme.swap(s->pendingLegacyTheme);s->pendingParts.clear();s->pendingBounds.clear();
         }
         if(completion)completion(true,{});
@@ -536,14 +551,17 @@ bool Viewport::runtimeWorldFrame(const nlohmann::json &frame, bool &applied, std
         runtimecatalog::require(publish || plan->catalog==s->runtimeCatalog,"runtime GPU catalog unavailable");
         const auto &parts=publish?s->pendingParts:s->parts;
         const auto &buffers=publish?s->pendingBuffers:s->buffers;
+        const auto &indexBuffers=publish?s->pendingIndexBuffers:s->indexBuffers;
         for(const auto &draw:plan->draws) runtimecatalog::require(draw.resource<parts.size() &&
-            (!s->device || (draw.resource<buffers.size() && (parts[draw.resource].vertices.empty() || buffers[draw.resource]))),"runtime GPU resource unavailable");
+            (!s->device || (draw.resource<buffers.size() && indexBuffers.size()==buffers.size() &&
+             (parts[draw.resource].vertices.empty() || buffers[draw.resource])&&
+             (parts[draw.resource].indices.empty()||indexBuffers[draw.resource]))),"runtime GPU resource unavailable");
         std::string theme=plan->catalog->theme;
         s->runtime.commitFrame(plan);
         if(publish){
             s->unbindGeometry();
-            s->parts.swap(s->pendingParts);s->buffers.swap(s->pendingBuffers);
-            s->pendingParts.clear();s->pendingBuffers.clear();s->pendingCatalog.reset();
+            s->parts.swap(s->pendingParts);s->buffers.swap(s->pendingBuffers);s->indexBuffers.swap(s->pendingIndexBuffers);
+            s->pendingParts.clear();s->pendingBuffers.clear();s->pendingIndexBuffers.clear();s->pendingCatalog.reset();
             s->bounds.clear();s->poses.clear();s->runtimeCatalog=plan->catalog;
         }
         s->theme.swap(theme);s->runtimeDraw=std::move(plan);
@@ -663,7 +681,8 @@ std::string Viewport::pick(int x, int y) const {
         if (!part.id.empty() && (it == s->poses.end() || it->second.hidden))
             continue;
         const auto r = it == s->poses.end() ? ray : editorview::inModel(ray, model(it->second));
-        if (editorview::intersectMesh(r, s->bounds[i], part.vertices.data(), part.vertices.size() / 6, depth))
+        if (editorview::intersectMesh(r, s->bounds[i], part.vertices.data(), part.vertices.size() / 6, depth,
+                                      part.indices.data(),part.indices.size()))
             nearest = part.id;
     }
     return nearest;
@@ -734,11 +753,15 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         const auto matrix=editorview::product(vp,world);
         if(s->gl){
             glLoadMatrixf(matrix.data());glVertexPointer(3,GL_FLOAT,24,part.vertices.data());
-            glColorPointer(3,GL_FLOAT,24,part.vertices.data()+3);glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(part.vertices.size()/6));
+            glColorPointer(3,GL_FLOAT,24,part.vertices.data()+3);
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
+            if(part.indices.empty())glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(part.vertices.size()/6));
+            else glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(part.indices.size()),GL_UNSIGNED_INT,part.indices.data());
         }else{
             UINT stride=24,offset=0;s->ctx->IASetVertexBuffers(0,1,s->buffers[i].GetAddressOf(),&stride,&offset);
             s->ctx->UpdateSubresource(s->constant.Get(),0,nullptr,matrix.data(),0,0);
-            s->ctx->Draw(static_cast<UINT>(part.vertices.size()/6),0);
+            if(part.indices.empty()){s->ctx->IASetIndexBuffer(nullptr,DXGI_FORMAT_R32_UINT,0);s->ctx->Draw(static_cast<UINT>(part.vertices.size()/6),0);}
+            else{s->ctx->IASetIndexBuffer(s->indexBuffers[i].Get(),DXGI_FORMAT_R32_UINT,0);s->ctx->DrawIndexed(static_cast<UINT>(part.indices.size()),0,0);}
         }
     };
     if(s->runtimeDraw){

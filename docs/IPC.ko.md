@@ -10,7 +10,7 @@
 
 **1.12.0 build 13**은 프로젝트 9·행동 5·카탈로그 5·expressions 3으로 실행 중 속성 조회와 actor 인자의 필요 기능 조건을 추가한다. 필수 기능은 scene.v9/behavior.v5이며 UI 1·엔진/작업 3·메시 2·템플릿 계약 2는 유지한다. 이는 1.12 당시 계약이며 이전 행동 형식의 의미는 보존한다. helper·호스트·세 게임 템플릿은 같은 계약을 사용한다. 대상별 실행 근거와 미확인 환경은 [로드맵](ROADMAP.ko.md)·[배포 검증](VERIFICATION.ko.md)에서 구분한다.
 
-**현재 1.13.0 build 14**는 프로젝트 10·행동 6·카탈로그 6·expressions 4로 대기·이름 작업 시작/취소·로컬 위치/회전 보간을 추가한다. 필수 기능은 scene.v10/behavior.v6, 엔진 ready와 템플릿의 projectVersion은 10이다. UI 1·엔진/작업 3·메시 2·템플릿 계약 2는 유지한다. 아래 최신 협상·카탈로그·ready 예시는 이 계약을 따르며 이전 장면/행동 예시의 낮은 최소 형식은 그대로 유효하다. [시간 동작 계약](TIMELINE-CONTRACT.ko.md) · [공식 게시 기록](../build/qa-timeline-release-publication-report.json)
+**공개 1.13.0 build 14**는 프로젝트 10·행동 6·카탈로그 6·expressions 4로 대기·이름 작업 시작/취소·로컬 위치/회전 보간을 추가한다. 개발 소스는 프로젝트 13·장면 13·엔진/작업 13과 메시 형식 3을 사용하며, 메시 형식 3은 리소스별 32비트 인덱스 배열을 선택적으로 전송한다. 엔진 ready의 `meshVersion`도 3이다. UI 통신은 1이며 `mesh.indexed.v1`을 포함한 기능 목록은 [네이티브 전송 계약](DESKTOP-TRANSPORT.ko.md)에 적었다. 이 개발 계약을 공개 플레이어 템플릿이 지원한다고 간주하지 않는다. 세 대상 플레이어의 재생성·해시 갱신과 실제 macOS/Windows 인수는 별도 남아 있다. 아래 ready 예시는 개발 소스 계약을 따른다. [시간 동작 계약](TIMELINE-CONTRACT.ko.md) · [공식 게시 기록](../build/qa-timeline-release-publication-report.json)
 
 ## 프로세스와 파이프
 
@@ -48,7 +48,7 @@ UI와 호스트는 같은 제품 배포물에 들어가며 실행 시에도 계�
 콘텐츠 드로어는 `assetImport`에 OBJ·glTF·GLB 파일 `path`를 보낸다. OBJ 해석은 제작 자식 프로세스에서 실행하며 glTF/GLB는 호스트에서 파일·버퍼 크기를 제한해 파싱한다. 결과는 `state.scene.assets`의 `{id,name,model}`에 들어간다. `assetPlace`, `assetRename`, `assetDelete`는 선택한 `assetId`를 보내고 이름 변경 때만 새 `name`을 추가한다. 배치한 액터의 `assetId`가 모델을 참조하며, 라이브러리에서 삭제하면 호스트가 각 인스턴스에 기존 메시를 복사해 외형을 보존한다. `resetModel`은 `selection`으로 지정한 액터의 모델만 기본 외형으로 되돌린다. 기존 프로젝트의 액터별 `model`도 그대로 읽는다. `assetReimport`는 `assetId`와 새 정적 모델 파일 `path`를 전달한다. 호스트는 새 메시의 검증이 끝난 뒤 에셋의 모델만 교체하고, 연결된 액터의 렌더 메시와 명시적 강체의 충돌 영역을 다시 계산한다. 공용 에셋을 담은 단일 장면 파일은 최소 버전 2이며, 새 트랜스폼을 사용하는 장면은 버전 4를 유지한다.
 
 macOS·Windows의 `assetImport`와 `assetReimport`는 OBJ·glTF·GLB 정적 메시를 공용 에셋으로 저장하고 기존 에셋 ID와 모든 사용처를 보존한다. 형식 18의 최상위 `assetSources` 맵은 OBJ 파일의 원본 UTF-8만 에셋 ID로 연결한다. 형식 19 메시에는 선택적 법선·UV 배열이 저장된다. 이름 변경은 OBJ 원본 연결을 유지하며, 삭제 또는 OBJ가 아닌 파일로 재가져오기는 기존 OBJ 원본을 정리한다. 액터 단독 `obj` 교체는 공용 라이브러리에 들어가지 않는다. 휴대용 `.vibereal`은 OBJ 원본을 `sources/<asset-id>.obj`와 SHA-256 manifest entry로 분리한다. 형식 지원·크기 제한·게임 배포 제외는 [프로젝트 에셋 계약](PROJECT-ASSET-CONTRACT.ko.md)을 따른다.
-네이티브 프로젝트 에셋 드로어는 `state.assetSourceIds`에 원본을 가진 ID만 표시하며 원본 본문은 상태 전체에 방송하지 않는다. `assetSourceGet`은 `assetId`와 `baseProjectRevision`을 받고, 해당 편집기 창에 `assetSourceEditor`(이름·원본·revision 포함)로 응답한다. `assetSourceEdit`은 수정된 원본을 보내며 처리 완료 후 `assetSourceSaved`가 오면 편집기를 닫는다. 파싱·저장 실패의 일반 notice는 창 초안을 유지한 채 재시도를 허용한다. 최대 JSON 요청 크기는 OBJ 최대 크기의 이스케이프 확장까지 수용하도록 네이티브 편집기·Go 호스트가 함께 14 MiB로 제한한다.
+네이티브 프로젝트 에셋 드로어는 `state.assetSourceIds`에 원본을 가진 ID만 표시하며 원본 본문은 상태 전체에 방송하지 않는다. `assetSourceGet`은 `assetId`와 `baseProjectRevision`을 받고, 해당 편집기 창에 `assetSourceEditor`(이름·원본·revision 포함)로 응답한다. `assetSourceEdit`은 수정된 원본을 보내며 처리 완료 후 `assetSourceSaved`가 오면 편집기를 닫는다. 파싱·저장 실패의 일반 notice는 창 초안을 유지한 채 재시도를 허용한다. UI→호스트 JSON 요청 크기는 인덱스 메시의 정점·32비트 인덱스 스트림을 함께 수용하도록 네이티브 편집기·Go 호스트가 함께 24 MiB로 제한한다. 엔진 작업의 별도 `jobRequest` 한도는 14 MiB다.
 
 설정 저장에는 `type:"settings"`, 저장된 연결 확인에는 `type:"testSettings"`를 사용한다. 내장 모드의 `provider` 값은 `local`이다. OpenAI 방식은 `https://api.openai.com/v1`을 사용하고, Ollama의 기본 주소는 `http://127.0.0.1:11434`다. Ollama 주소에는 이 기기의 localhost 또는 루프백 IP를 지정한다. 빈 키 입력은 기존 키를 유지하고, 삭제 요청은 `clearKey`로 구분한다. [설정 검증과 자격 증명 보관](../internal/studio/settings.go)
 
@@ -149,7 +149,7 @@ UI는 `exportNative`에 `target`과 `path`를 보낸다. 대상 값은 `macos-un
 엔진은 장면 검증과 런타임 초기화가 끝나면 프레임보다 먼저 다음 `ready`를 보낸다. 호스트는 프로토콜·프로젝트·메시 버전과 모든 바이트 한도가 일치하는지 확인한다. 초기화 실패 때는 ready 대신 error를 보내고 종료할 수 있다. ready가 없거나 다른 계약이면 플레이를 시작하지 않는다.
 
 ```jsonl
-{"version":3,"type":"ready","projectVersion":10,"meshVersion":2,"limits":{"scene":3145728,"start":4194304,"input":2048,"frame":524288,"jobRequest":14680064,"jobResponse":33554432}}
+{"version":3,"type":"ready","projectVersion":13,"meshVersion":3,"limits":{"scene":3145728,"start":4194304,"input":2048,"frame":524288,"jobRequest":14680064,"jobResponse":33554432}}
 {"version":3,"type":"frame","seq":1,"frame":{"status":{"mode":"play","collected":0,"goal":0,"remaining":null,"message":""},"poses":[{"id":"player","p":[0,0,0],"q":[0,0.3193,0,0.9477],"matrix":[0.79608,0,-0.6052,0,0,1,0,0,0.6052,0,0.79608,0,0,0,0,1]},{"id":"gate","p":[4,0,0],"q":[0,0,0,1],"matrix":[1,0,0,0,0,1,0,0,0,0,1,0,4,0,0,1]}],"hidden":[],"playTime":0}}
 {"version":3,"type":"error","seq":2,"message":"엔진 입력의 키를 확인하세요."}
 ```

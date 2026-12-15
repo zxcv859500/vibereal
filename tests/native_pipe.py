@@ -18,7 +18,7 @@ import time
 
 
 class Studio:
-    features = ["scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1","prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1", "runtime.debugger.v1"]
+    features = ["scene.v12", "mesh.v2","mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1","prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1", "runtime.debugger.v1"]
 
     def __init__(self, binary, directory, arguments=None, *, auto_runtime_ack=True,
                  ui_viewport=(1280, 720)):
@@ -56,9 +56,9 @@ class Studio:
             assert welcome["protocol"] == "vibereal.desktop" and welcome["version"] == 1
             assert welcome["role"] == role and set(self.features) <= set(welcome["features"])
             assert welcome["limits"] == {
-                "requestBytes": 14 << 20, "messageBytes": 64 << 20,
+                "requestBytes": 24 << 20, "messageBytes": 64 << 20,
                 "pendingMessages": 64, "pendingBytes": 96 << 20,
-                "sendPendingBytes": 16 << 20, "heartbeatMs": 2000,
+                "sendPendingBytes": 32 << 20, "heartbeatMs": 2000,
                 "timeoutMs": 10000, "handshakeMs": 5000, "writeTimeoutMs": 5000}
             self.heartbeat = threading.Thread(target=self.ping, daemon=True)
             self.heartbeat.start()
