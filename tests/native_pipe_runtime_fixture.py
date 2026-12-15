@@ -17,6 +17,7 @@ def host(mode):
     hello = json.loads(sys.stdin.readline())
     assert 'game.ui.runtime.v1' in hello['features'], hello
     assert 'runtime.pbr.v1' in hello['features'], hello
+    assert 'mesh.pbr.textureMaps.v1' in hello['features'], hello
     assert 'runtime.debugger.v1' in hello['features'], hello
     session = '0123456789ABCDEFGHIJKLMNOP'
     sequence = 0

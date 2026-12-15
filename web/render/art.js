@@ -252,7 +252,7 @@
       else if(shape&&shape!=='model')return asset(art,{...o,type:shape,model:undefined},p,theme,undefined);
       if(shape==='box'||shape==='sphere'||!shape){const mesh=b.mesh();mesh.userData.objectId=o.id;mesh.position.set(o.x,o.y,o.z);mesh.scale.setScalar(o.scale);return mesh;}
     }
-    if(model && imageMaterial?.map && Array.isArray(model.texcoords) && model.texcoords.length===model.vertices.length/3*2){
+    if(model && imageMaterial && (imageMaterial.map||imageMaterial.normalMap||imageMaterial.roughnessMap||imageMaterial.metalnessMap) && Array.isArray(model.texcoords) && model.texcoords.length===model.vertices.length/3*2){
       const geometry=new T.BufferGeometry();
       const pigment=new T.Color(c || '#ffffff');
       const colors=Array.from({length:model.vertices.length/3},()=>[pigment.r,pigment.g,pigment.b]).flat();

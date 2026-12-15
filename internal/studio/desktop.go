@@ -17,6 +17,7 @@ import (
 
 	"vibereal.studio/editor/internal/enginehost"
 	"vibereal.studio/editor/internal/enginewire"
+	"vibereal.studio/editor/internal/gameuipng"
 )
 
 type fields = map[string]any
@@ -108,8 +109,60 @@ type desktopInput struct {
 
 type meshResult struct {
 	Parts     json.RawMessage       `json:"parts"`
+	Textures  []desktopMeshTexture  `json:"textures,omitempty"`
+	Warnings  []string              `json:"warnings,omitempty"`
 	Colliders []enginehost.Collider `json:"colliders"`
 }
+type desktopMeshTexture struct {
+	ID       string `json:"id"`
+	ImageID  string `json:"imageId,omitempty"`
+	Width    uint32 `json:"width,omitempty"`
+	Height   uint32 `json:"height,omitempty"`
+	PNG      string `json:"png,omitempty"`
+	UVOrigin string `json:"uvOrigin"`
+}
+
+func (m *meshResult) resolveTextures(assets []Asset) error {
+	if len(m.Textures) == 0 {
+		return nil
+	}
+	if len(m.Textures) > 128 {
+		return errors.New("네이티브 뷰포트 PBR 텍스처는 128개까지입니다.")
+	}
+	images := make(map[string]Asset, len(assets))
+	for _, asset := range assets {
+		if asset.assetKind() == "image" {
+			images[asset.ID] = asset
+		}
+	}
+	seen := make(map[string]bool, len(m.Textures))
+	var pngBytes int
+	var rgbaBytes int64
+	for i := range m.Textures {
+		texture := &m.Textures[i]
+		if !idPattern.MatchString(texture.ID) || seen[texture.ID] || (texture.UVOrigin != "top-left" && texture.UVOrigin != "bottom-left") {
+			return errors.New("네이티브 뷰포트 PBR 텍스처 참조가 잘못되었습니다.")
+		}
+		seen[texture.ID] = true
+		image, ok := images[texture.ImageID]
+		if !ok || texture.ImageID == "" {
+			return errors.New("네이티브 뷰포트 PBR 이미지 에셋을 찾을 수 없습니다.")
+		}
+		info, err := gameuipng.Inspect(image.PNG)
+		if err != nil || info.Width > 2048 || info.Height > 2048 {
+			return errors.New("네이티브 뷰포트 PBR PNG의 형식이나 크기를 확인하세요.")
+		}
+		pngBytes += len(image.PNG)
+		rgbaBytes += info.RGBABytes
+		if pngBytes > enginewire.MaxRuntimeTexturePNGBytes || rgbaBytes > enginewire.MaxRuntimeTextureRGBABytes {
+			return errors.New("네이티브 뷰포트 PBR 텍스처가 메모리 한도를 넘었습니다.")
+		}
+		texture.Width, texture.Height, texture.PNG = uint32(info.Width), uint32(info.Height), image.PNG
+		texture.ImageID = ""
+	}
+	return nil
+}
+
 type taskResult struct {
 	kind                 string
 	version              uint64
@@ -643,9 +696,13 @@ func (d *desktop) bake() {
 	}
 	library := cloneFunctions(nonNilProjectFunctions(d.project.ProjectFunctions))
 	authoring := d.project.authoringContext()
+	playbackScene := scene.forPlayback()
 	go func() {
 		var mesh meshResult
-		err := d.app.job(ctx, fields{"kind": "mesh", "scene": scene.forPlayback(), "projectFunctions": library, "authoring": authoring}, &mesh)
+		err := d.app.job(ctx, fields{"kind": "mesh", "scene": playbackScene, "projectFunctions": library, "authoring": authoring}, &mesh)
+		if err == nil {
+			err = mesh.resolveTextures(playbackScene.Assets)
+		}
 		if ctx.Err() == nil {
 			d.post(taskResult{kind: "mesh", version: version, mesh: &mesh, err: err})
 		}
@@ -709,7 +766,14 @@ func (d *desktop) finish(r taskResult) {
 		}
 		d.geometry = r.mesh
 		if !d.wantRuntime() {
-			d.send(fields{"type": "mesh", "parts": r.mesh.Parts})
+			if len(r.mesh.Warnings) > 0 {
+				d.notice(strings.Join(r.mesh.Warnings, " "))
+			}
+			packet := fields{"type": "mesh", "parts": r.mesh.Parts}
+			if len(r.mesh.Textures) > 0 {
+				packet["textures"] = r.mesh.Textures
+			}
+			d.send(packet)
 		}
 		if d.wantPlay {
 			if err := d.launchLevel(); err != nil {

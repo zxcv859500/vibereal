@@ -534,6 +534,7 @@ bool Viewport::mesh(std::vector<Part> next, std::wstring &error) {
     return true;
 }
 void Viewport::meshAsync(std::vector<Part> next,std::function<void(bool,std::wstring)> completion){
+    if(s->gl&&std::any_of(next.begin(),next.end(),[](const Part &part){return bool(part.normalTexture||part.metalRoughnessTexture);})){if(completion)completion(false,L"OpenGL 1.1 편집 뷰포트는 기본색 맵만 표시합니다. 법선·metal/roughness 맵은 Direct3D 11을 선택하세요.");return;}
     stopRuntime();s->discardPending();
     try{
         s->pendingLegacyTheme=s->legacyTheme;
