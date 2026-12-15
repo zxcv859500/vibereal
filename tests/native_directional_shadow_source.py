@@ -46,6 +46,15 @@ class NativeDirectionalShadowSource(unittest.TestCase):
         self.assertIn("GL_COMPARE_REF_TO_TEXTURE", self.macos)
         self.assertIn("sampler2DShadow shadowMap", self.macos)
         self.assertIn("glCheckFramebufferStatus(GL_FRAMEBUFFER)", self.macos)
+        shadow_pass = self.macos.index("glViewport(0,0,caster->shadowResolution")
+        main_scene = self.macos.index("glUseProgram(_program)", shadow_pass)
+        shadow_state = self.macos[shadow_pass:main_scene]
+        self.assertIn("glGetIntegerv(GL_DEPTH_FUNC,&previousDepthFunction)", self.macos)
+        self.assertIn("glGetIntegerv(GL_POLYGON_MODE,previousPolygonMode)", self.macos)
+        self.assertIn("glPolygonMode(GL_FRONT_AND_BACK,GL_FILL)", shadow_state)
+        self.assertIn("glDepthFunc(static_cast<GLenum>(previousDepthFunction))", shadow_state)
+        self.assertIn("glPolygonMode(GL_FRONT,static_cast<GLenum>(previousPolygonMode[0]))", shadow_state)
+        self.assertIn("glPolygonMode(GL_BACK,static_cast<GLenum>(previousPolygonMode[1]))", shadow_state)
 
     def test_windows_d3d_uses_a_depth_srv_and_skips_blended_casters(self):
         self.assertIn("DXGI_FORMAT_R32_TYPELESS", self.windows)
