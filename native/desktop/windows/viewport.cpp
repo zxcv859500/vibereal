@@ -348,10 +348,12 @@ struct Viewport::State {
                     glGenTextures(1,&name);glBindTexture(GL_TEXTURE_2D,name);glPixelStorei(GL_UNPACK_ALIGNMENT,1);
                     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
                     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
-#ifndef GL_SRGB8_ALPHA8
-#define GL_SRGB8_ALPHA8 0x8C43
-#endif
-                    glTexImage2D(GL_TEXTURE_2D,0,GL_SRGB8_ALPHA8,pixels.width,pixels.height,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.rgba.data());
+                    // This fallback requests only an OpenGL 1.1 context, which
+                    // may not expose the sRGB texture extension. Keep texture
+                    // upload compatible with legacy RGBA; D3D11 uses an sRGB
+                    // SRV and the Windows GL path remains a fixed-function
+                    // approximation just like its scalar PBR shading.
+                    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,pixels.width,pixels.height,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.rgba.data());
                     if(!name||glGetError()!=GL_NO_ERROR){if(name)glDeleteTextures(1,&name);ok=false;break;}cache.emplace(part.textureID,name);
                 }catch(...){ok=false;break;}
             }}

@@ -61,6 +61,8 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("decodeMaterialPNG", renderer)
         self.assertIn("TEXCOORD", renderer)
         self.assertIn("glTexCoordPointer", renderer)
+        self.assertIn("glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,pixels.width", renderer)
+        self.assertNotIn("GL_SRGB8_ALPHA8", renderer)
         self.assertIn("material.z", renderer)
         self.assertIn("matrixNormal", renderer)
         self.assertIn("part.stride()", renderer)
