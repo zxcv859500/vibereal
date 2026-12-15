@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  function bake(scene,projectFunctions=[],environmentOnly=false,authoring={}) {
+  function bake(scene,projectFunctions=[],environmentOnly=false,authoring={},viewportAlphaSupported=true) {
     scene=globalThis.VibeEngine.validate(scene,projectFunctions,authoring);
     const T = globalThis.THREE;
     const {palettes, makeArt, background, terrain, asset} = globalThis.VibeArt;
@@ -99,12 +99,12 @@
         if(!image||image.kind!=='image'||typeof image.png!=='string'||!image.png)throw new Error('PBR 재질이 참조하는 PNG 에셋을 찾을 수 없습니다.');
         return image;
       };
-      const alphaMode=sourceAsset?.alphaMode||'OPAQUE';
+      let alphaMode=sourceAsset?.alphaMode||'OPAQUE';
       let baseImage=imageFor(sourceAsset?.baseColorImageId),normalImage=imageFor(sourceAsset?.normalImageId),metalRoughnessImage=imageFor(sourceAsset?.metalRoughnessImageId);
-      if(baseImage&&alphaMode!=='OPAQUE'){
-        const warning='기본색 투명도 MASK/BLEND는 네이티브 뷰포트에서 지원되지 않아 불투명 재질로 표시합니다.';
+      if(baseImage&&alphaMode!=='OPAQUE'&&!viewportAlphaSupported){
+        const warning='기본색 투명도 MASK/BLEND는 이 네이티브 호스트에서 지원되지 않아 불투명 재질로 표시합니다.';
         if(!warningSet.has(obj.assetId)){warnings.push(warning);warningSet.add(obj.assetId);}
-        baseImage=null;
+        baseImage=null;alphaMode='OPAQUE';
       }
       const uvOrigin=sourceAsset?.uvOrigin||'bottom-left';
       const hasTextureMaps=!!(baseImage||normalImage||metalRoughnessImage);
@@ -112,6 +112,10 @@
       if(hasTextureMaps){
         const roughness=sourceAsset?.roughness??0.96,metalness=sourceAsset?.metalness??0;
         pbr={roughness,metalness};
+        if(viewportAlphaSupported){
+          pbr.alphaMode=alphaMode;
+          if(alphaMode==='MASK')pbr.alphaCutoff=sourceAsset?.alphaCutoff??0.5;
+        }
         for(const [role,field,image] of [
           ['baseColor','baseColorTextureId',baseImage],
           ['normal','normalTextureId',normalImage],
@@ -286,5 +290,5 @@
     if([environment,...catalog.parts].reduce((sum,part)=>sum+drawElements(part),0)>600000)throw new Error('환경과 실행 메시 카탈로그는 합계 정점 600,000개까지 준비할 수 있습니다.');
     return {...catalog,parts:[environment,...catalog.parts],environmentMeshKey:environment.id};
   }
-  globalThis.VibeMesh = {bake:(scene,projectFunctions,authoring)=>bake(scene,projectFunctions,false,authoring),bakeRuntimeCatalog,bakeRuntimeVisit};
+  globalThis.VibeMesh = {bake:(scene,projectFunctions,authoring,viewportAlphaSupported)=>bake(scene,projectFunctions,false,authoring,viewportAlphaSupported),bakeRuntimeCatalog,bakeRuntimeVisit};
 })();

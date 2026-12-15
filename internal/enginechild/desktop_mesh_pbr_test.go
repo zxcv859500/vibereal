@@ -33,8 +33,12 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 		const gate={id:'gate',type:'gate',name:'gate',x:0,y:0,z:-3,scale:1};
 		const scene={version:5,name:'viewport pbr',theme:'grove',goal:0,speed:4.2,objects:[object,support,player,gate],assets};
 		const opaque=VibeMesh.bake(scene);
-		const mask=VibeMesh.bake({...scene,assets:assets.map(a=>a.id==='mesh_asset'?{...a,alphaMode:'MASK'}:a)});
-		return {opaque,mask};
+		const maskScene={...scene,assets:assets.map(a=>a.id==='mesh_asset'?{...a,alphaMode:'MASK',alphaCutoff:.27}:a)};
+		const blendScene={...scene,assets:assets.map(a=>a.id==='mesh_asset'?{...a,alphaMode:'BLEND'}:a)};
+		const mask=VibeMesh.bake(maskScene,[],{},true);
+		const blend=VibeMesh.bake(blendScene,[],{},true);
+		const legacyMask=VibeMesh.bake(maskScene,[],{},false);
+		return {opaque,mask,blend,legacyMask};
 	})())`)
 	if err != nil {
 		t.Fatal(err)
@@ -43,6 +47,8 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 		BaseColorTextureId      string
 		NormalTextureId         string
 		MetalRoughnessTextureId string
+		AlphaMode               string
+		AlphaCutoff             float64
 	}
 	type part struct {
 		ID       string
@@ -61,14 +67,16 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 		Warnings []string
 	}
 	var result struct {
-		Opaque bake
-		Mask   bake
+		Opaque     bake
+		Mask       bake
+		Blend      bake
+		LegacyMask bake
 	}
 	if err := json.Unmarshal([]byte(value.String()), &result); err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Opaque.Textures) != 1 || len(result.Opaque.Warnings) != 0 || len(result.Mask.Textures) != 1 || len(result.Mask.Warnings) != 1 {
-		t.Fatalf("unexpected texture catalog or alpha warning: opaque=%+v mask=%+v", result.Opaque, result.Mask)
+	if len(result.Opaque.Textures) != 1 || len(result.Opaque.Warnings) != 0 || len(result.Mask.Textures) != 1 || len(result.Mask.Warnings) != 0 || len(result.Blend.Textures) != 1 || len(result.Blend.Warnings) != 0 || len(result.LegacyMask.Textures) != 1 || len(result.LegacyMask.Warnings) != 1 {
+		t.Fatalf("unexpected texture catalog or alpha warning: opaque=%+v mask=%+v blend=%+v legacy=%+v", result.Opaque, result.Mask, result.Blend, result.LegacyMask)
 	}
 	var foundOpaque, foundMask bool
 	for _, part := range result.Opaque.Parts {
@@ -89,11 +97,31 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 			continue
 		}
 		foundMask = true
-		if part.PBR.BaseColorTextureId != "" || part.PBR.NormalTextureId == "" || part.PBR.NormalTextureId != part.PBR.MetalRoughnessTextureId {
-			t.Fatalf("MASK should omit only base-color texture: %+v", part.PBR)
+		if part.PBR.BaseColorTextureId == "" || part.PBR.NormalTextureId == "" || part.PBR.NormalTextureId != part.PBR.MetalRoughnessTextureId {
+			t.Fatalf("supported MASK must retain all PBR maps: %+v", part.PBR)
+		}
+		if part.PBR.AlphaMode != "MASK" || part.PBR.AlphaCutoff != .27 {
+			t.Fatalf("MASK mode or cutoff was not baked: %+v", part.PBR)
 		}
 	}
-	if !foundOpaque || !foundMask {
+	var foundBlend, foundLegacyMask bool
+	for _, part := range result.Blend.Parts {
+		if part.ID == "mesh_object" {
+			foundBlend = true
+			if part.PBR.AlphaMode != "BLEND" || part.PBR.BaseColorTextureId == "" {
+				t.Fatalf("BLEND mode or base-color alpha map was not baked: %+v", part.PBR)
+			}
+		}
+	}
+	for _, part := range result.LegacyMask.Parts {
+		if part.ID == "mesh_object" {
+			foundLegacyMask = true
+			if part.PBR.AlphaMode != "" || part.PBR.AlphaCutoff != 0 || part.PBR.BaseColorTextureId != "" || part.PBR.NormalTextureId == "" {
+				t.Fatalf("legacy host should receive the opaque-compatible PBR shape: %+v", part.PBR)
+			}
+		}
+	}
+	if !foundOpaque || !foundMask || !foundBlend || !foundLegacyMask {
 		t.Fatal("textured authoring mesh was not baked")
 	}
 	for _, texture := range result.Opaque.Textures {

@@ -25,7 +25,7 @@ constexpr size_t RequestBytes = 24u << 20, MessageBytes = 64u << 20;
 constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 64u << 20;
 constexpr uint64_t MaxInteger = 9007199254740991ULL;
 constexpr ULONGLONG HeartbeatMs = 2000, TimeoutMs = 10000, HandshakeMs = 5000, WriteTimeoutMs = 5000;
-const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "mesh.pbr.textureMaps.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
+const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "mesh.pbr.textureMaps.v1", "mesh.pbr.alphaMode.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
 const Json Limits = {{"requestBytes", RequestBytes}, {"messageBytes", MessageBytes},
     {"pendingMessages", PendingMessages}, {"pendingBytes", PendingBytes}, {"sendPendingBytes", SendBytes},
     {"heartbeatMs", HeartbeatMs}, {"timeoutMs", TimeoutMs}, {"handshakeMs", HandshakeMs}, {"writeTimeoutMs", WriteTimeoutMs}};
@@ -132,10 +132,13 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
         const bool hasBaseColorTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("baseColorTextureId");
         const bool hasNormalTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("normalTextureId");
         const bool hasMetalRoughnessTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("metalRoughnessTextureId");
+        const bool hasAlphaMode=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("alphaMode");
+        const bool hasAlphaCutoff=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("alphaCutoff");
         const bool hasTexture=hasBaseColorTexture||hasNormalTexture||hasMetalRoughnessTexture;
         if(runtime||editorPBR){
             if(!entry.is_object()||(entry.size()!=2u+(hasIndices?1u:0u)+(hasPBR?1u:0u))||!entry.contains("id")||!entry.contains("vertices")||(hasIndices&&!entry.at("indices").is_string()))throw std::runtime_error("runtime part fields");
-            if(hasPBR){const auto &pbr=entry.at("pbr");const size_t expected=2u+size_t(hasBaseColorTexture)+size_t(hasNormalTexture)+size_t(hasMetalRoughnessTexture);if(!pbr.is_object()||pbr.size()!=expected||!pbr.contains("roughness")||!pbr.contains("metalness")||(hasBaseColorTexture&&!pbr.at("baseColorTextureId").is_string())||(hasNormalTexture&&!pbr.at("normalTextureId").is_string())||(hasMetalRoughnessTexture&&!pbr.at("metalRoughnessTextureId").is_string())||!pbr.at("roughness").is_number()||!pbr.at("metalness").is_number())throw std::runtime_error("runtime PBR fields");}
+            if(hasPBR){const auto &pbr=entry.at("pbr");const size_t expected=2u+size_t(hasBaseColorTexture)+size_t(hasNormalTexture)+size_t(hasMetalRoughnessTexture)+size_t(hasAlphaMode)+size_t(hasAlphaCutoff);if(!pbr.is_object()||pbr.size()!=expected||!pbr.contains("roughness")||!pbr.contains("metalness")||(hasBaseColorTexture&&!pbr.at("baseColorTextureId").is_string())||(hasNormalTexture&&!pbr.at("normalTextureId").is_string())||(hasMetalRoughnessTexture&&!pbr.at("metalRoughnessTextureId").is_string())||!pbr.at("roughness").is_number()||!pbr.at("metalness").is_number()||(hasAlphaMode&&!pbr.at("alphaMode").is_string())||(hasAlphaCutoff&&!pbr.at("alphaCutoff").is_number()))throw std::runtime_error("runtime PBR fields");
+                viewportalpha::Mode mode=viewportalpha::Mode::Opaque;const auto modeName=hasAlphaMode?pbr.at("alphaMode").get<std::string>():std::string("OPAQUE");if(!viewportalpha::parse(modeName,mode)||((runtime&&!editorPBR)&&mode!=viewportalpha::Mode::Opaque)||(mode!=viewportalpha::Mode::Opaque&&!hasBaseColorTexture)||(hasAlphaCutoff&&(mode!=viewportalpha::Mode::Mask||!std::isfinite(pbr.at("alphaCutoff").get<double>())||pbr.at("alphaCutoff").get<double>()<0||pbr.at("alphaCutoff").get<double>()>1)))throw std::runtime_error("runtime PBR alpha fields");}
         }
         const size_t stride=hasTexture?11u:hasPBR?9u:6u;
         const auto &encoded = entry.at("vertices").get_ref<const std::string &>();
@@ -161,7 +164,7 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
         for (float v : part.vertices) if (!std::isfinite(v)) throw std::runtime_error("mesh vertex");
         const size_t vertexCount=part.vertices.size()/stride;
         part.pbr=hasPBR;
-        if(hasPBR){part.roughness=entry.at("pbr").at("roughness").get<float>();part.metalness=entry.at("pbr").at("metalness").get<float>();if(!std::isfinite(part.roughness)||part.roughness<0||part.roughness>1||!std::isfinite(part.metalness)||part.metalness<0||part.metalness>1)throw std::runtime_error("runtime PBR range");}
+        if(hasPBR){const auto &pbr=entry.at("pbr");part.roughness=pbr.at("roughness").get<float>();part.metalness=pbr.at("metalness").get<float>();if(!std::isfinite(part.roughness)||part.roughness<0||part.roughness>1||!std::isfinite(part.metalness)||part.metalness<0||part.metalness>1)throw std::runtime_error("runtime PBR range");if(pbr.contains("alphaMode")){const auto mode=pbr.at("alphaMode").get<std::string>();if(!viewportalpha::parse(mode,part.alphaMode))throw std::runtime_error("runtime PBR alpha mode");}part.alphaCutoff=pbr.contains("alphaCutoff")?viewportalpha::cutoff(pbr.at("alphaCutoff").get<float>()):.5f;}
         if(hasTexture){
             auto resolve=[&](const char *field,std::string &textureID,std::shared_ptr<const RuntimeTextureData> &texture){
                 if(!entry.at("pbr").contains(field))return;

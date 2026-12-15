@@ -45,17 +45,44 @@ func TestDesktopHandshakeRejectsIncompatiblePeers(t *testing.T) {
 			if name == "duplicate field" {
 				raw = append([]byte(`{"role":"editor",`), raw[1:]...)
 			}
-			welcome, session, err := desktopWelcome(raw, "editor")
+			welcome, session, alphaSupported, err := desktopWelcome(raw, "editor")
 			good := name == "normal" || name == "future compatible"
 			if good {
 				if err != nil || len(session) != 26 || welcome["session"] != session {
 					t.Fatalf("welcome: %v %q %v", welcome, session, err)
+				}
+				if alphaSupported || containsDesktopFeature(desktopFeatureList(welcome), desktopViewportAlphaFeature) {
+					t.Fatal("legacy peer unexpectedly negotiated viewport alpha")
 				}
 			} else if err == nil {
 				t.Fatal("incompatible handshake accepted")
 			}
 		})
 	}
+}
+
+func TestDesktopHandshakeNegotiatesOptionalViewportAlphaFeature(t *testing.T) {
+	hello := helloFixture()
+	hello["features"] = append(append([]string{}, desktopFeatures...), desktopViewportAlphaFeature)
+	raw, _ := json.Marshal(hello)
+	welcome, session, alphaSupported, err := desktopWelcome(raw, "editor")
+	if err != nil || session == "" || !alphaSupported || !containsDesktopFeature(desktopFeatureList(welcome), desktopViewportAlphaFeature) {
+		t.Fatalf("optional alpha negotiation: welcome=%v session=%q supported=%v err=%v", welcome, session, alphaSupported, err)
+	}
+}
+
+func desktopFeatureList(welcome fields) []string {
+	values, _ := welcome["features"].([]string)
+	return values
+}
+
+func containsDesktopFeature(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
 }
 
 func TestDesktopEnvelopeRejectsReplayAndAliases(t *testing.T) {

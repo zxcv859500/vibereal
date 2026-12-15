@@ -72,7 +72,7 @@ func runJobWithProgress(ctx context.Context, files fs.FS, raw json.RawMessage, k
 		expr = `r => VibeEngine.starter(r.template)`
 	case "mesh":
 		scripts = append(scripts, "vendor/three.min.js", "render/art.js", "runtime/mesh.js")
-		expr = `r => VibeMesh.bake(r.scene,r.projectFunctions,r.authoring)`
+		expr = `r => VibeMesh.bake(r.scene,r.projectFunctions,r.authoring,r.viewportAlphaSupported)`
 	case "runtimeMesh":
 		scripts = append(scripts, "vendor/three.min.js", "render/art.js", "runtime/mesh.js")
 		expr = `r => VibeMesh.bakeRuntimeVisit({scene:r.scene,prototypes:r.prototypes,projectFunctions:r.projectFunctions})`

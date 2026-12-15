@@ -17,7 +17,7 @@
 using editorview::Matrix;
 using Microsoft::WRL::ComPtr;
 using RuntimeTextureViews=std::array<ComPtr<ID3D11ShaderResourceView>,3>;
-struct RuntimePBRConstants { Matrix mvp,model,normal; std::array<float,4> camera{},light{},material{},textureFlags{}; };
+struct RuntimePBRConstants { Matrix mvp,model,normal; std::array<float,4> camera{},light{},material{},textureFlags{},alpha{}; };
 static Matrix model(const Pose &pose) {
     if (pose.matrix)
         return *pose.matrix;
@@ -75,6 +75,8 @@ struct Viewport::State {
     ComPtr<ID3D11SamplerState> pbrSampler;
     ComPtr<ID3D11RasterizerState> raster, wireRaster;
     ComPtr<ID3D11DepthStencilState> noDepth;
+    ComPtr<ID3D11DepthStencilState> transparentDepth;
+    ComPtr<ID3D11BlendState> alphaBlend;
     ComPtr<ID3D11Buffer> guides;
     std::vector<editorview::Bounds> bounds;
     std::string theme = "grove", legacyTheme = "grove", selected;
@@ -164,6 +166,8 @@ struct Viewport::State {
         raster.Reset();
         wireRaster.Reset();
         noDepth.Reset();
+        transparentDepth.Reset();
+        alphaBlend.Reset();
         guides.Reset();
         vs.Reset();
         ps.Reset();
@@ -242,7 +246,7 @@ struct Viewport::State {
         if (FAILED(device->CreateBuffer(&cbd, nullptr, &constant)))
             return false;
         static const char pbrShader[] =
-            "cbuffer PBR:register(b0){column_major float4x4 matrixVP;column_major float4x4 matrixModel;column_major float4x4 matrixNormal;float4 cameraPosition;float4 lightDirection;float4 material;float4 textureFlags;}"
+            "cbuffer PBR:register(b0){column_major float4x4 matrixVP;column_major float4x4 matrixModel;column_major float4x4 matrixNormal;float4 cameraPosition;float4 lightDirection;float4 material;float4 textureFlags;float4 alpha;}"
             "Texture2D baseColorMap:register(t0);Texture2D normalMap:register(t1);Texture2D metalRoughnessMap:register(t2);SamplerState materialSampler:register(s0);"
             "struct Out{float4 p:SV_POSITION;float3 base:COLOR0;float3 normal:TEXCOORD0;float3 world:TEXCOORD1;float2 uv:TEXCOORD2;};"
             "Out transformVertex(float3 p,float3 base,float3 n,float2 uv){Out o;float4 w=mul(matrixModel,float4(p,1));o.p=mul(matrixVP,float4(p,1));o.p.z=(o.p.z+o.p.w)*0.5;o.base=base;o.normal=normalize(mul((float3x3)matrixNormal,n));o.world=w.xyz;o.uv=uv;return o;}"
@@ -250,7 +254,7 @@ struct Viewport::State {
             "Out scalarVertex(float3 p:POSITION,float3 base:COLOR0,float3 n:NORMAL){return transformVertex(p,base,n,float2(0,0));}"
             "float3 toSRGB(float3 c){c=max(c,0);return lerp(c*12.92,1.055*pow(c,1.0/2.4)-0.055,step(0.0031308,c));}"
             "float3 mappedNormal(Out v){float3 n=normalize(v.normal);float2 du=ddx(v.uv),dv=ddy(v.uv);float det=du.x*dv.y-du.y*dv.x;if(abs(det)<1e-8)return n;float3 dx=ddx(v.world),dy=ddy(v.world),tangentRaw=(dx*dv.y-dy*du.y)/det;tangentRaw-=n*dot(n,tangentRaw);float tangentLength=dot(tangentRaw,tangentRaw);if(tangentLength<1e-12)return n;float3 t=tangentRaw*rsqrt(tangentLength),b=normalize(cross(n,t))*(det<0?-1:1);float3 m=normalMap.Sample(materialSampler,v.uv).xyz*2-1;return normalize(t*m.x+b*m.y+n*m.z);}"
-            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float3 base=material.z>0.5?v.base*baseColorMap.Sample(materialSampler,v.uv).rgb:v.base;float rough=material.x,metal=material.y;if(textureFlags.y>0.5){float3 mr=metalRoughnessMap.Sample(materialSampler,v.uv).rgb;rough*=mr.g;metal*=mr.b;}float3 N=textureFlags.x>0.5?mappedNormal(v):normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(H,V));float r=max(0.045,rough),m=saturate(metal),a=r*r,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(r+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),base,m),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-m)*base/PI;float3 c=base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(toSRGB(c),1);} ";
+            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float4 baseSample=material.z>0.5?baseColorMap.Sample(materialSampler,v.uv):float4(1,1,1,1);float3 base=v.base*baseSample.rgb;float alphaValue=material.z>0.5?baseSample.a:1;if(alpha.x>0.5&&alpha.x<1.5&&alphaValue<alpha.y)discard;float rough=material.x,metal=material.y;if(textureFlags.y>0.5){float3 mr=metalRoughnessMap.Sample(materialSampler,v.uv).rgb;rough*=mr.g;metal*=mr.b;}float3 N=textureFlags.x>0.5?mappedNormal(v):normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(H,V));float r=max(0.045,rough),m=saturate(metal),a=r*r,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(r+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),base,m),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-m)*base/PI;float3 c=base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(toSRGB(c),alpha.x>1.5?alphaValue:1);} ";
         ComPtr<ID3DBlob> pbrVertex,pbrScalarVertex,pbrPixel;
         if(FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"vertexMain","vs_4_0",0,0,&pbrVertex,nullptr))||
            FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"scalarVertex","vs_4_0",0,0,&pbrScalarVertex,nullptr))||
@@ -281,6 +285,22 @@ struct Viewport::State {
         nd.DepthFunc = D3D11_COMPARISON_ALWAYS;
         if (FAILED(device->CreateDepthStencilState(&nd, &noDepth)))
             return false;
+        D3D11_DEPTH_STENCIL_DESC transparent{};
+        transparent.DepthEnable = TRUE;
+        transparent.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+        transparent.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+        if (FAILED(device->CreateDepthStencilState(&transparent, &transparentDepth))) return false;
+        D3D11_BLEND_DESC blend{};
+        auto &targetBlend = blend.RenderTarget[0];
+        targetBlend.BlendEnable = TRUE;
+        targetBlend.SrcBlend = D3D11_BLEND_SRC_ALPHA;
+        targetBlend.DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+        targetBlend.BlendOp = D3D11_BLEND_OP_ADD;
+        targetBlend.SrcBlendAlpha = D3D11_BLEND_ONE;
+        targetBlend.DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+        targetBlend.BlendOpAlpha = D3D11_BLEND_OP_ADD;
+        targetBlend.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+        if (FAILED(device->CreateBlendState(&blend, &alphaBlend))) return false;
         D3D11_BUFFER_DESC gd{};
         gd.ByteWidth = 4096;
         gd.Usage = D3D11_USAGE_DYNAMIC;
@@ -874,6 +894,9 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         const auto &part=s->parts[i]; if(part.vertices.empty())return;
         const auto matrix=editorview::product(vp,world);
         if(s->gl){
+            glDepthMask(part.alphaMode==viewportalpha::Mode::Blend?GL_FALSE:GL_TRUE);
+            if(part.alphaMode==viewportalpha::Mode::Blend){glDisable(GL_ALPHA_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);}
+            else {glDisable(GL_BLEND);if(part.alphaMode==viewportalpha::Mode::Mask){glEnable(GL_ALPHA_TEST);glAlphaFunc(GL_GEQUAL,part.alphaCutoff);}else glDisable(GL_ALPHA_TEST);}
             const GLsizei stride=static_cast<GLsizei>(part.stride()*sizeof(float));
             GLfloat previousGlobalAmbient[4]{};
             if(part.pbr){
@@ -900,23 +923,44 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
             else glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(part.indices.size()),GL_UNSIGNED_INT,part.indices.data());
             if(part.pbr)glLightModelfv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient);
         }else{
+            if(part.alphaMode==viewportalpha::Mode::Blend){const FLOAT factor[4]={0,0,0,0};s->ctx->OMSetBlendState(s->alphaBlend.Get(),factor,0xffffffff);s->ctx->OMSetDepthStencilState(s->transparentDepth.Get(),0);}
+            else {s->ctx->OMSetBlendState(nullptr,nullptr,0xffffffff);s->ctx->OMSetDepthStencilState(nullptr,0);}
             UINT stride=static_cast<UINT>(part.stride()*sizeof(float)),offset=0;s->ctx->IASetVertexBuffers(0,1,s->buffers[i].GetAddressOf(),&stride,&offset);
-            if(part.pbr){const bool textured=bool(part.texture||part.normalTexture||part.metalRoughnessTexture);RuntimePBRConstants constants{};constants.mvp=matrix;constants.model=world;constants.normal=editorview::normalMatrix(world);constants.camera={eye[0],eye[1],eye[2],1};constants.light=lightDirection;constants.material={part.roughness,part.metalness,part.texture?1.f:0.f,0};constants.textureFlags={part.normalTexture?1.f:0.f,part.metalRoughnessTexture?1.f:0.f,0,0};s->ctx->IASetInputLayout(textured?s->pbrTextureLayout.Get():s->pbrLayout.Get());s->ctx->VSSetShader(textured?s->pbrTextureVS.Get():s->pbrVS.Get(),nullptr,0);s->ctx->PSSetShader(s->pbrPS.Get(),nullptr,0);s->ctx->UpdateSubresource(s->pbrConstant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());ID3D11ShaderResourceView *textures[3]={s->textureViews[i][0].Get(),s->textureViews[i][1].Get(),s->textureViews[i][2].Get()};s->ctx->PSSetShaderResources(0,3,textures);s->ctx->PSSetSamplers(0,1,s->pbrSampler.GetAddressOf());}
+            if(part.pbr){const bool textured=bool(part.texture||part.normalTexture||part.metalRoughnessTexture);RuntimePBRConstants constants{};constants.mvp=matrix;constants.model=world;constants.normal=editorview::normalMatrix(world);constants.camera={eye[0],eye[1],eye[2],1};constants.light=lightDirection;constants.material={part.roughness,part.metalness,part.texture?1.f:0.f,0};constants.textureFlags={part.normalTexture?1.f:0.f,part.metalRoughnessTexture?1.f:0.f,0,0};constants.alpha={part.alphaMode==viewportalpha::Mode::Opaque?0.f:part.alphaMode==viewportalpha::Mode::Mask?1.f:2.f,part.alphaCutoff,0,0};s->ctx->IASetInputLayout(textured?s->pbrTextureLayout.Get():s->pbrLayout.Get());s->ctx->VSSetShader(textured?s->pbrTextureVS.Get():s->pbrVS.Get(),nullptr,0);s->ctx->PSSetShader(s->pbrPS.Get(),nullptr,0);s->ctx->UpdateSubresource(s->pbrConstant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());ID3D11ShaderResourceView *textures[3]={s->textureViews[i][0].Get(),s->textureViews[i][1].Get(),s->textureViews[i][2].Get()};s->ctx->PSSetShaderResources(0,3,textures);s->ctx->PSSetSamplers(0,1,s->pbrSampler.GetAddressOf());}
             else {s->ctx->IASetInputLayout(s->layout.Get());s->ctx->VSSetShader(s->vs.Get(),nullptr,0);s->ctx->PSSetShader(s->ps.Get(),nullptr,0);s->ctx->UpdateSubresource(s->constant.Get(),0,nullptr,matrix.data(),0,0);s->ctx->VSSetConstantBuffers(0,1,s->constant.GetAddressOf());}
             if(part.indices.empty()){s->ctx->IASetIndexBuffer(nullptr,DXGI_FORMAT_R32_UINT,0);s->ctx->Draw(static_cast<UINT>(part.vertices.size()/part.stride()),0);}
             else{s->ctx->IASetIndexBuffer(s->indexBuffers[i].Get(),DXGI_FORMAT_R32_UINT,0);s->ctx->DrawIndexed(static_cast<UINT>(part.indices.size()),0,0);}
         }
     };
-    if(s->runtimeDraw){
-        for(const auto &draw:s->runtimeDraw->draws)drawResource(draw.resource,draw.matrix);
-    }else{
-        for(size_t i=0;i<s->parts.size();++i){
-            const auto &part=s->parts[i];auto it=s->poses.find(part.id);
-            if(!part.id.empty()&&(it==s->poses.end()||it->second.hidden))continue;
-            drawResource(i,it==s->poses.end()?editorview::identity:model(it->second));
+    struct DrawCall { size_t resource; Matrix world; };
+    std::vector<DrawCall> drawCalls;
+    std::vector<viewportalpha::SortEntry> drawOrder;
+    const auto cameraAxes=gameCamera.axes();
+    const auto addDraw=[&](size_t resource,const Matrix &world){
+        if(resource>=s->parts.size()||s->parts[resource].vertices.empty())return;
+        const size_t index=drawCalls.size();drawCalls.push_back({resource,world});
+        const auto mode=s->parts[resource].alphaMode;float depth=0;
+        if(mode==viewportalpha::Mode::Blend){
+            editorview::Vec center{};
+            if(resource<s->bounds.size())center=s->bounds[resource].center();
+            else{
+                const auto &vertices=s->parts[resource].vertices;const size_t stride=s->parts[resource].stride();
+                std::array<float,3> minimum={vertices[0],vertices[1],vertices[2]},maximum=minimum;
+                for(size_t offset=stride;offset+2<vertices.size();offset+=stride)for(size_t axis=0;axis<3;++axis){minimum[axis]=std::min(minimum[axis],vertices[offset+axis]);maximum[axis]=std::max(maximum[axis],vertices[offset+axis]);}
+                center={(minimum[0]+maximum[0])*.5f,(minimum[1]+maximum[1])*.5f,(minimum[2]+maximum[2])*.5f};
+            }
+            const editorview::Vec worldCenter={world[0]*center[0]+world[4]*center[1]+world[8]*center[2]+world[12],world[1]*center[0]+world[5]*center[1]+world[9]*center[2]+world[13],world[2]*center[0]+world[6]*center[1]+world[10]*center[2]+world[14]};
+            const editorview::Vec relative={worldCenter[0]-eye[0],worldCenter[1]-eye[1],worldCenter[2]-eye[2]};
+            depth=-editorview::dot(relative,cameraAxes.back);
         }
-    }
+        drawOrder.push_back({index,mode,depth});
+    };
+    if(s->runtimeDraw){for(const auto &draw:s->runtimeDraw->draws)addDraw(draw.resource,draw.matrix);}
+    else for(size_t i=0;i<s->parts.size();++i){const auto &part=s->parts[i];auto it=s->poses.find(part.id);if(!part.id.empty()&&(it==s->poses.end()||it->second.hidden))continue;addDraw(i,it==s->poses.end()?editorview::identity:model(it->second));}
+    viewportalpha::sortDraws(drawOrder);
+    for(const auto &entry:drawOrder){const auto &draw=drawCalls[entry.index];drawResource(draw.resource,draw.world);}
     if(s->gl){glDisable(GL_LIGHTING);glDisable(GL_LIGHT0);glDisable(GL_COLOR_MATERIAL);glDisable(GL_NORMALIZE);glDisableClientState(GL_NORMAL_ARRAY);glDisableClientState(GL_TEXTURE_COORD_ARRAY);glDisable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,0);glMatrixMode(GL_MODELVIEW);glLoadIdentity();glMatrixMode(GL_PROJECTION);}
+    if(s->gl){glDisable(GL_BLEND);glDisable(GL_ALPHA_TEST);glDepthMask(GL_TRUE);}else{s->ctx->OMSetBlendState(nullptr,nullptr,0xffffffff);s->ctx->OMSetDepthStencilState(nullptr,0);}
     if (!s->active && !s->runtimeDraw) {
         auto it = s->poses.find(s->selected);
         if (!s->selected.empty() && it != s->poses.end()) {

@@ -4,6 +4,8 @@ const THREE=require('../web/vendor/three.min.js');
 global.window={THREE};global.THREE=THREE;
 for(const name of ['scene/transforms','scene/components','scene/format','render/art'])require('../web/'+name+'.js');
 global.VibeEngine=window.VibeEngine;global.VibeArt=window.VibeArt;
+global.encodeVertices=values=>Buffer.from(values.buffer,values.byteOffset,values.byteLength).toString('base64');
+require('../web/runtime/mesh.js');
 
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z4QAAAAASUVORK5CYII=';
 const mesh={name:'triangle',vertices:[-1,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]};
@@ -74,6 +76,36 @@ test('project validation preserves supported base-color alpha modes and cutoffs'
   assert.throws(()=>VibeEngine.validate(noBaseColor),/알파|alphaMode/);
   const wrongKind=structuredClone(scene);wrongKind.assets[1].alphaMode='BLEND';
   assert.throws(()=>VibeEngine.validate(wrongKind),/PNG/);
+});
+
+test('native editor mesh bake preserves MASK cutoff and BLEND mode for the viewport',()=>{
+  const originalLoader=THREE.TextureLoader;
+  THREE.TextureLoader=class { load(url){const texture=new THREE.Texture();texture.image={src:url};return texture;} };
+  try{
+    const makeScene=alphaMode=>{
+      const scene=VibeEngine.starter(),object=scene.objects.find(item=>item.type==='rock');
+      const alphaAsset={id:'alpha_mesh',name:'alpha mesh',kind:'mesh',model:mesh,baseColorImageId:'alpha_image',alphaMode};
+      if(alphaMode==='MASK')alphaAsset.alphaCutoff=.37;
+      scene.assets=[alphaAsset,{id:'alpha_image',name:'alpha image',kind:'image',png}];
+      object.assetId='alpha_mesh';
+      return {scene,object};
+    };
+    const masked=makeScene('MASK'),maskResult=VibeMesh.bake(masked.scene),maskPart=maskResult.parts.find(part=>part.id===masked.object.id);
+    assert.equal(maskPart.pbr.alphaMode,'MASK');
+    assert.equal(maskPart.pbr.alphaCutoff,.37);
+    assert.equal(maskResult.textures.length,1);
+    assert.deepEqual(maskResult.warnings,[]);
+    const fallback=VibeMesh.bake(masked.scene,[],undefined,false),fallbackPart=fallback.parts.find(part=>part.id===masked.object.id);
+    assert.equal(fallbackPart.pbr,undefined,'older hosts keep the previous opaque/no-map fallback');
+    assert.equal(Buffer.from(fallbackPart.vertices,'base64').length/24,3);
+    assert.equal(fallback.textures.length,0);
+    assert.match(fallback.warnings[0],/불투명 재질로 표시합니다/);
+    const blended=makeScene('BLEND'),blendResult=VibeMesh.bake(blended.scene),blendPart=blendResult.parts.find(part=>part.id===blended.object.id);
+    assert.equal(blendPart.pbr.alphaMode,'BLEND');
+    assert.equal(Object.hasOwn(blendPart.pbr,'alphaCutoff'),false);
+    assert.equal(blendResult.textures.length,1);
+    assert.deepEqual(blendResult.warnings,[]);
+  }finally{THREE.TextureLoader=originalLoader;}
 });
 
 test('project PNG bytes do not consume the existing 3 MiB scene and runtime-object JSON budget',()=>{

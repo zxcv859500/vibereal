@@ -14,6 +14,7 @@
 #include <set>
 #include <unordered_map>
 #include "../shared/viewport_guides.hpp"
+#include "../shared/viewport_alpha.hpp"
 #include "../shared/game_ui_smoke.hpp"
 #include "../shared/game_ui_paint.hpp"
 #include "../shared/interaction_key.hpp"
@@ -70,13 +71,13 @@ struct alignas(16) Uniform {
     Mat mvp; float selected,pbr,roughness,metalness;
     float hasTexture,hasNormalMap,hasMetalRoughnessMap,padding;
     Mat model,normal;
-    float camera[4],light[4];
+    float camera[4],light[4],alpha[4];
 };
-static_assert(sizeof(Uniform)==256,"Metal constant buffer layout must match U");
+static_assert(sizeof(Uniform)==272,"Metal constant buffer layout must match U");
 static NSString *metalShader = @R"shader(
 #include <metal_stdlib>
 using namespace metal;
-struct U {float4x4 mvp;float selected;float pbr;float roughness;float metalness;float hasTexture;float hasNormalMap;float hasMetalRoughnessMap;float padding;float4x4 model;float4x4 normal;float4 camera;float4 light;};
+struct U {float4x4 mvp;float selected;float pbr;float roughness;float metalness;float hasTexture;float hasNormalMap;float hasMetalRoughnessMap;float padding;float4x4 model;float4x4 normal;float4 camera;float4 light;float4 alpha;};
 struct Out {float4 p [[position]];float3 c;float3 n;float3 world;float2 uv;};
 vertex Out vs(const device float* mesh [[buffer(0)]], constant U& u [[buffer(1)]], uint i [[vertex_id]]) {
   uint stride=u.pbr>0.5?((u.hasTexture+u.hasNormalMap+u.hasMetalRoughnessMap)>0.5?11:9):6;float3 p=float3(mesh[i*stride],mesh[i*stride+1],mesh[i*stride+2]);
@@ -88,7 +89,9 @@ vertex Out vs(const device float* mesh [[buffer(0)]], constant U& u [[buffer(1)]
 float3 toSRGB(float3 c){c=max(c,0.0);float3 low=c*12.92,high=1.055*pow(c,float3(1.0/2.4))-0.055;return mix(low,high,step(float3(0.0031308),c));}
 fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<float> baseColorMap [[texture(0)]],texture2d<float> normalMap [[texture(1)]],texture2d<float> metalRoughnessMap [[texture(2)]],sampler materialSampler [[sampler(0)]]) {
   if(u.pbr<0.5)return float4(v.c,1);
-  float3 base=u.hasTexture>0.5?v.c*baseColorMap.sample(materialSampler,v.uv).rgb:v.c;
+  float4 baseSample=u.hasTexture>0.5?baseColorMap.sample(materialSampler,v.uv):float4(1.0);
+  float3 base=v.c*baseSample.rgb;float alphaValue=u.hasTexture>0.5?baseSample.a:1.0;
+  if(u.alpha.x>0.5&&u.alpha.x<1.5&&alphaValue<u.alpha.y)discard_fragment();
   float rough=u.roughness,metal=u.metalness;
   if(u.hasMetalRoughnessMap>0.5){float3 packed=metalRoughnessMap.sample(materialSampler,v.uv).rgb;rough*=packed.g;metal*=packed.b;}
   float3 N=normalize(v.n);
@@ -97,17 +100,17 @@ fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<floa
   float nl=max(0.0,dot(N,L)),nv=max(0.001,dot(N,V)),nh=max(0.0,dot(N,H)),vh=max(0.0,dot(H,V));float r=max(0.045,rough),m=clamp(metal,0.0,1.0),a=r*r,a2=a*a;
   float D=a2/(PI*pow(max(0.001,nh*nh*(a2-1.0)+1.0),2.0)),k=pow(r+1.0,2.0)/8.0,G=(nv/(nv*(1.0-k)+k))*(nl/(nl*(1.0-k)+k));
   float3 f0=mix(float3(0.04),base,m),F=f0+(1.0-f0)*pow(1.0-vh,5.0),spec=D*G*F/max(0.001,4.0*nv*nl),diffuse=(1.0-F)*(1.0-m)*base/PI;
-  float3 color=base*0.16+(diffuse+spec)*nl*2.4;color=color/(1.0+color);return float4(toSRGB(color),1);
+  float3 color=base*0.16+(diffuse+spec)*nl*2.4;color=color/(1.0+color);return float4(toSRGB(color),u.alpha.x>1.5?alphaValue:1.0);
 }
 )shader";
 static const char *glVertex = R"(#version 150
 in vec3 pos;in vec3 color;in vec3 normal;in vec2 texcoord;uniform mat4 mvp;uniform mat4 model;uniform mat4 normalMatrix;uniform float selected;uniform float pbr;uniform float roughness;uniform float metalness;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec3 pigment;out vec3 worldNormal;out vec3 worldPosition;out vec2 uv;
 void main(){gl_Position=mvp*vec4(pos,1.0);pigment=mix(color,vec3(1.0,0.83,0.42),selected*0.26);worldNormal=pbr>0.5?normalize((normalMatrix*vec4(normal,0)).xyz):vec3(0,1,0);worldPosition=(model*vec4(pos,1)).xyz;uv=texcoord;})";
 static const char *glFragment = R"(#version 150
-in vec3 pigment;in vec3 worldNormal;in vec3 worldPosition;in vec2 uv;uniform float pbr;uniform float roughness;uniform float metalness;uniform float hasBaseColorTexture;uniform float hasNormalMap;uniform float hasMetalRoughnessMap;uniform sampler2D baseColorMap;uniform sampler2D normalMap;uniform sampler2D metalRoughnessMap;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec4 fragColor;
+in vec3 pigment;in vec3 worldNormal;in vec3 worldPosition;in vec2 uv;uniform float pbr;uniform float roughness;uniform float metalness;uniform float hasBaseColorTexture;uniform float hasNormalMap;uniform float hasMetalRoughnessMap;uniform float alphaMode;uniform float alphaCutoff;uniform sampler2D baseColorMap;uniform sampler2D normalMap;uniform sampler2D metalRoughnessMap;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec4 fragColor;
 vec3 toSRGB(vec3 c){c=max(c,vec3(0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));}
 vec3 mappedNormal(vec3 n){vec2 du=dFdx(uv),dv=dFdy(uv);float det=du.x*dv.y-du.y*dv.x;if(abs(det)<1e-8)return n;vec3 dx=dFdx(worldPosition),dy=dFdy(worldPosition),tangentRaw=(dx*dv.y-dy*du.y)/det;tangentRaw-=n*dot(n,tangentRaw);float tangentLength=dot(tangentRaw,tangentRaw);if(tangentLength<1e-12)return n;vec3 t=tangentRaw*inversesqrt(tangentLength),b=normalize(cross(n,t))*(det<0?-1.0:1.0),m=texture(normalMap,uv).xyz*2.0-1.0;return normalize(t*m.x+b*m.y+n*m.z);}
-void main(){if(pbr<0.5){fragColor=vec4(pigment,1);return;}vec3 base=hasBaseColorTexture>0.5?pigment*texture(baseColorMap,uv).rgb:pigment;float rough=roughness,metal=metalness;if(hasMetalRoughnessMap>0.5){vec3 packed=texture(metalRoughnessMap,uv).rgb;rough*=packed.g;metal*=packed.b;}vec3 N=normalize(worldNormal);if(hasNormalMap>0.5)N=mappedNormal(N);const float PI=3.14159265;vec3 L=normalize(lightDirection),V=normalize(cameraPosition-worldPosition),H=normalize(L+V);float nl=max(0,dot(N,L)),nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(H,V)),r=max(.045,rough),m=clamp(metal,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI,c=base*.16+(diffuse+spec)*nl*2.4;c=c/(1+c);fragColor=vec4(toSRGB(c),1);})";
+void main(){if(pbr<0.5){fragColor=vec4(pigment,1);return;}vec4 baseSample=hasBaseColorTexture>0.5?texture(baseColorMap,uv):vec4(1);vec3 base=pigment*baseSample.rgb;float alphaValue=hasBaseColorTexture>0.5?baseSample.a:1.0;if(alphaMode>0.5&&alphaMode<1.5&&alphaValue<alphaCutoff)discard;float rough=roughness,metal=metalness;if(hasMetalRoughnessMap>0.5){vec3 packed=texture(metalRoughnessMap,uv).rgb;rough*=packed.g;metal*=packed.b;}vec3 N=normalize(worldNormal);if(hasNormalMap>0.5)N=mappedNormal(N);const float PI=3.14159265;vec3 L=normalize(lightDirection),V=normalize(cameraPosition-worldPosition),H=normalize(L+V);float nl=max(0,dot(N,L)),nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(H,V)),r=max(.045,rough),m=clamp(metal,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI,c=base*.16+(diffuse+spec)*nl*2.4;c=c/(1+c);fragColor=vec4(toSRGB(c),alphaMode>1.5?alphaValue:1.0);})";
 
 @interface GLCanvas : NSOpenGLView
 @property(nonatomic, copy) void (^render)(void);
@@ -156,6 +159,8 @@ void main(){if(pbr<0.5){fragColor=vec4(pigment,1);return;}vec3 base=hasBaseColor
 @property(nonatomic) BOOL pbr;
 @property(nonatomic) float roughness;
 @property(nonatomic) float metalness;
+@property(nonatomic) NSInteger alphaMode;
+@property(nonatomic) float alphaCutoff;
 @end
 @implementation DrawPart
 @end
@@ -206,12 +211,15 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     MTKView *_metal;
     GLCanvas *_gl;
     id<MTLRenderPipelineState> _pipeline;
+    id<MTLRenderPipelineState> _blendPipeline;
     id<MTLDepthStencilState> _depth;
+    id<MTLDepthStencilState> _blendDepth;
     id<MTLCommandQueue> _queue;
     id<MTLTexture> _whiteBaseColorTexture;
     GLuint _program, _vao, _guideBuffer;
     GLint _mvp, _tint, _modelUniform, _normalUniform, _pbrUniform, _roughnessUniform, _metalnessUniform, _cameraUniform, _lightUniform;
     GLint _hasBaseColorTextureUniform, _baseColorTextureUniform, _hasNormalMapUniform, _normalMapUniform, _hasMetalRoughnessMapUniform, _metalRoughnessMapUniform;
+    GLint _alphaModeUniform, _alphaCutoffUniform;
     id<MTLSamplerState> _materialSampler;
     NSString *_backend, *_selected, *_actor;
     NSDictionary *_scene, *_objects, *_poses, *_transforms;
@@ -373,10 +381,12 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     _draws = nil;
     _backend = nil;
     _pipeline = nil;
+    _blendPipeline = nil;
     _queue = nil;
     _whiteBaseColorTexture = nil;
     _materialSampler = nil;
     _depth = nil;
+    _blendDepth = nil;
     _lastGPUCommand = _retiredGPUCommand = _observedMetalCommand = nil;
     [_retirementTimer invalidate]; _retirementTimer = nil;
     _retirementReady = nil; _retirementError = nil;
@@ -401,6 +411,18 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             d.rasterSampleCount = _metal.sampleCount;
             if (lib)
                 _pipeline = [device newRenderPipelineStateWithDescriptor:d error:&err];
+            if (lib) {
+                MTLRenderPipelineDescriptor *blend = [d copy];
+                MTLRenderPipelineColorAttachmentDescriptor *color = blend.colorAttachments[0];
+                color.blendingEnabled = YES;
+                color.rgbBlendOperation = MTLBlendOperationAdd;
+                color.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+                color.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+                color.alphaBlendOperation = MTLBlendOperationAdd;
+                color.sourceAlphaBlendFactor = MTLBlendFactorOne;
+                color.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+                _blendPipeline = [device newRenderPipelineStateWithDescriptor:blend error:&err];
+            }
             _queue = [device newCommandQueue];
             MTLSamplerDescriptor *sampler=[MTLSamplerDescriptor new];sampler.minFilter=MTLSamplerMinMagFilterLinear;sampler.magFilter=MTLSamplerMinMagFilterLinear;sampler.sAddressMode=MTLSamplerAddressModeRepeat;sampler.tAddressMode=MTLSamplerAddressModeRepeat;
             _materialSampler=[device newSamplerStateWithDescriptor:sampler];
@@ -412,8 +434,11 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             z.depthCompareFunction = MTLCompareFunctionLessEqual;
             z.depthWriteEnabled = YES;
             _depth = [device newDepthStencilStateWithDescriptor:z];
+            MTLDepthStencilDescriptor *transparentDepth = [z copy];
+            transparentDepth.depthWriteEnabled = NO;
+            _blendDepth = [device newDepthStencilStateWithDescriptor:transparentDepth];
         }
-        if (_metal && _pipeline && _queue && _materialSampler && _whiteBaseColorTexture) {
+        if (_metal && _pipeline && _blendPipeline && _queue && _materialSampler && _whiteBaseColorTexture && _depth && _blendDepth) {
             _backend = name;
             _metal.delegate = self;
             _metal.paused = YES;
@@ -482,6 +507,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 _hasBaseColorTextureUniform=glGetUniformLocation(_program,"hasBaseColorTexture");_baseColorTextureUniform=glGetUniformLocation(_program,"baseColorMap");
                 _hasNormalMapUniform=glGetUniformLocation(_program,"hasNormalMap");_normalMapUniform=glGetUniformLocation(_program,"normalMap");
                 _hasMetalRoughnessMapUniform=glGetUniformLocation(_program,"hasMetalRoughnessMap");_metalRoughnessMapUniform=glGetUniformLocation(_program,"metalRoughnessMap");
+                _alphaModeUniform=glGetUniformLocation(_program,"alphaMode");_alphaCutoffUniform=glGetUniformLocation(_program,"alphaCutoff");
                 _backend = name;
             }
         }
@@ -653,6 +679,10 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         d.key = entry[@"id"] ?: @"";
         d.baseColorTextureID=textureID;d.normalTextureID=normalTextureID;d.metalRoughnessTextureID=metalRoughnessTextureID;
         d.pbr = pbr != nil; d.roughness = pbr ? [pbr[@"roughness"] floatValue] : .96f; d.metalness = pbr ? [pbr[@"metalness"] floatValue] : 0;
+        viewportalpha::Mode alphaMode=viewportalpha::Mode::Opaque;
+        if(pbr&&[pbr[@"alphaMode"] isKindOfClass:NSString.class])viewportalpha::parse([pbr[@"alphaMode"] UTF8String]?:"",alphaMode);
+        d.alphaMode=static_cast<NSInteger>(alphaMode);
+        d.alphaCutoff=viewportalpha::cutoff(pbr&&[pbr[@"alphaCutoff"] isKindOfClass:NSNumber.class]?[pbr[@"alphaCutoff"] floatValue]:.5f);
         d.count = data.length / (stride * sizeof(float));
         d.bytes = data;
         d.indexBytes=indexData;d.indexCount=indexData.length/sizeof(uint32_t);
@@ -1005,6 +1035,20 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     return !p.key.length || (_objects[p.key] && ![_hidden containsObject:p.key]);
 }
 - (void)eachDraw:(void (^)(DrawPart *, Mat, float))draw {
+    struct Item { DrawPart *part; Mat model; float selected; };
+    std::vector<Item> items;
+    std::vector<viewportalpha::SortEntry> order;
+    const auto camera=[self currentCamera];
+    const auto axes=camera.axes();
+    const auto eye=editorview::add(camera.pivot,axes.back,camera.distance(self.aspect));
+    const auto add=[&](DrawPart *part,Mat model,float selected){
+        const size_t index=items.size();items.push_back({part,model,selected});
+        const auto c=part->bounds.center();
+        V4 world=simd_mul(model,(V4){c[0],c[1],c[2],1});
+        const editorview::Vec relative={world.x-eye[0],world.y-eye[1],world.z-eye[2]};
+        const auto mode=static_cast<viewportalpha::Mode>(part.alphaMode);
+        order.push_back({index,mode,-editorview::dot(relative,axes.back)});
+    };
     if (_runtime.hasPublishedFrame) {
         NSArray<DrawPart *> *resources = _runtime.resources;
         for (NSDictionary *item in _runtime.draws) {
@@ -1012,12 +1056,14 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             DrawPart *part = resources[index];
             if (!part.count) continue;
             Mat matrix; memcpy(&matrix, [item[@"matrix"] bytes], sizeof(matrix));
-            draw(part, matrix, 0);
+            add(part,matrix,0);
         }
     } else {
         for (DrawPart *part in _draws) if ([self visible:part])
-            draw(part, [self model:part.key], float(!_playing && [part.key isEqual:_selected]));
+            add(part,[self model:part.key],float(!_playing && [part.key isEqual:_selected]));
     }
+    viewportalpha::sortDraws(order);
+    for(const auto &entry:order){const auto &item=items[entry.index];draw(item.part,item.model,item.selected);}
 }
 - (void)mtkView:(MTKView *)view drawableSizeWillChange:(CGSize)size {
     [self resizeRuntimeUI:NSMakeSize(floor(size.width),floor(size.height))];
@@ -1090,7 +1136,11 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     const std::array<float,4> lightDirection={-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.metal) {
+            const BOOL blended=p.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend);
+            [enc setRenderPipelineState:blended?_blendPipeline:_pipeline];
+            [enc setDepthStencilState:blended?_blendDepth:_depth];
             Uniform u{};u.mvp=simd_mul(camera,model);u.selected=selected;u.pbr=p.pbr?1:0;u.roughness=p.roughness;u.metalness=p.metalness;u.hasTexture=p.baseColorTextureID.length?1:0;u.hasNormalMap=p.normalTextureID.length?1:0;u.hasMetalRoughnessMap=p.metalRoughnessTextureID.length?1:0;
+            u.alpha[0]=static_cast<float>(p.alphaMode);u.alpha[1]=p.alphaCutoff;
             u.model=model;u.normal=nativeMatrix(editorview::normalMatrix(sharedMatrix(model)));
             u.camera[0]=cameraEye[0];u.camera[1]=cameraEye[1];u.camera[2]=cameraEye[2];u.camera[3]=1;
             std::memcpy(u.light,lightDirection.data(),sizeof(lightDirection));
@@ -1207,6 +1257,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     NSRect bounds = [_gl convertRectToBacking:_gl.bounds];
     glViewport(0, 0, bounds.size.width, bounds.size.height);
     glEnable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glDepthMask(GL_TRUE);
     glClearColor(.40, .54, .57, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(_program);
@@ -1226,12 +1278,16 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     const std::array<float,3> lightDirection={-.9f/lightLength,1.75f/lightLength,.65f/lightLength};
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.gl) {
+            const BOOL blended=p.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend);
+            if(blended){glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);}
+            else {glDisable(GL_BLEND);glDepthMask(GL_TRUE);}
             Mat transform = simd_mul(camera, model);
             Mat normal=nativeMatrix(editorview::normalMatrix(sharedMatrix(model)));
             glUniformMatrix4fv(_mvp, 1, GL_FALSE, (float *)&transform);
             glUniform1f(_tint, selected);
             glUniformMatrix4fv(_modelUniform,1,GL_FALSE,(float *)&model);glUniformMatrix4fv(_normalUniform,1,GL_FALSE,(float *)&normal);
             glUniform1f(_pbrUniform,p.pbr?1:0);glUniform1f(_roughnessUniform,p.roughness);glUniform1f(_metalnessUniform,p.metalness);
+            glUniform1f(_alphaModeUniform,static_cast<float>(p.alphaMode));glUniform1f(_alphaCutoffUniform,p.alphaCutoff);
             glUniform3fv(_cameraUniform,1,cameraEye.data());glUniform3fv(_lightUniform,1,lightDirection.data());
             glBindBuffer(GL_ARRAY_BUFFER, p.gl);
             const BOOL textured=p.baseColorTextureID.length>0||p.normalTextureID.length>0||p.metalRoughnessTextureID.length>0;
@@ -1252,6 +1308,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             else {glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);glDrawArrays(GL_TRIANGLES, 0, (GLsizei)p.count);}
         }
     }];
+    glDisable(GL_BLEND);
+    glDepthMask(GL_TRUE);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     if (!_playing && !_runtime.hasPublishedFrame) {
         DrawPart *p = [self selectedPart];

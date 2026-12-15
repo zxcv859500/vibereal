@@ -65,7 +65,7 @@ class NativeViewportPBRMapsSource(unittest.TestCase):
         )
         required = (
             "mesh.pbr.textureMaps.v1", "runtime.pbr.baseColorTexture.v1",
-            "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1",
+            "mesh.pbr.alphaMode.v1", "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1",
         )
         for peer in peers:
             source = (ROOT / "tests" / peer).read_text()
