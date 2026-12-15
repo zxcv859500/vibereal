@@ -17,7 +17,14 @@
 using editorview::Matrix;
 using Microsoft::WRL::ComPtr;
 using RuntimeTextureViews=std::array<ComPtr<ID3D11ShaderResourceView>,3>;
-struct RuntimePBRConstants { Matrix mvp,model,normal; std::array<float,4> camera{},light{},material{},textureFlags{},alpha{}; };
+struct GPUAuthoredLight { std::array<float,4> source{},colorIntensity{},shape{},forward{}; };
+struct RuntimePBRConstants { Matrix mvp,model,normal; std::array<float,4> camera{},light{},material{},textureFlags{},alpha{},authoredLightCount{}; std::array<GPUAuthoredLight,8> authoredLights{}; };
+struct RuntimeLegacyConstants { Matrix mvp,model;std::array<float,4> camera{},authoredLightCount{};std::array<GPUAuthoredLight,8> authoredLights{}; };
+static void fillLights(std::array<float,4> &count,std::array<GPUAuthoredLight,8> &target,const std::vector<runtimecatalog::ResolvedLight> &lights){
+    count[0]=static_cast<float>(std::min<size_t>(lights.size(),target.size()));
+    for(size_t i=0;i<std::min<size_t>(lights.size(),target.size());++i){const auto &light=lights[i];auto &slot=target[i];const float kind=light.kind=="directional"?0.f:light.kind=="point"?1.f:2.f;const auto &origin=kind<.5f?light.direction:light.position;
+        slot.source={origin[0],origin[1],origin[2],kind};slot.colorIntensity={light.color[0],light.color[1],light.color[2],light.intensity};slot.shape={light.distance,light.angle,light.penumbra,light.decay};slot.forward={light.direction[0],light.direction[1],light.direction[2],0};}
+}
 static bool hasBlendAlpha(const std::vector<Part> &parts) {
     return std::any_of(parts.begin(),parts.end(),[](const Part &part){return part.alphaMode==viewportalpha::Mode::Blend;});
 }
@@ -83,6 +90,7 @@ struct Viewport::State {
     ComPtr<ID3D11BlendState> alphaBlend;
     ComPtr<ID3D11Buffer> guides;
     std::vector<editorview::Bounds> bounds;
+    std::vector<runtimecatalog::AuthoredLight> authoredLights;
     std::string theme = "grove", legacyTheme = "grove", selected;
     bool wire = false;
     std::vector<ComPtr<ID3D11Buffer>> buffers,indexBuffers;
@@ -221,12 +229,13 @@ struct Viewport::State {
             return false;
         sampleCount=1;
         static const char shader[] =
-            "cbuffer Camera:register(b0){column_major float4x4 matrixVP;};"
-            "struct Out{float4 c:COLOR0;float4 p:SV_POSITION;};"
-            "Out vertexMain(float3 p:POSITION,float3 col:COLOR0){Out o;o.p=mul(matrixVP,float4(p,1));"
-            "o.p.z=(o.p.z+o.p.w)*0.5;o.c=float4(col,1);return o;}"
+            "cbuffer Scene:register(b0){column_major float4x4 matrixVP;column_major float4x4 matrixModel;float4 cameraPosition;float4 authoredLightCount;float4 authoredLights[32];}"
+            "struct Out{float4 c:COLOR0;float4 p:SV_POSITION;float3 world:TEXCOORD0;};"
+            "Out vertexMain(float3 p:POSITION,float3 col:COLOR0){Out o;float4 w=mul(matrixModel,float4(p,1));o.p=mul(matrixVP,float4(p,1));"
+            "o.p.z=(o.p.z+o.p.w)*0.5;o.c=float4(col,1);o.world=w.xyz;return o;}"
             "float3 srgbToLinear(float3 c){c=max(c,0);return lerp(c/12.92,pow((c+0.055)/1.055,2.4),step(0.04045,c));}"
-            "float4 pixelMain(Out v):SV_Target{return float4(srgbToLinear(v.c.rgb),v.c.a);}";
+            "float3 authoredDirect(float3 base,float3 N,float3 world){float3 sum=0;[unroll]for(int i=0;i<8;i++){if(i>=authoredLightCount.x)break;float4 source=authoredLights[i*4],ci=authoredLights[i*4+1],shape=authoredLights[i*4+2],forward=authoredLights[i*4+3];float3 delta=source.xyz-world;float d=length(delta),attenuation=1;float3 L;if(source.w<.5)L=normalize(-forward.xyz);else{L=delta/max(d,.001);if(shape.x>0){float edge=max(1-pow(d/shape.x,4),0);attenuation*=edge*edge;}if(shape.w>0)attenuation/=max(pow(max(d,.01),shape.w),.01);if(source.w>1.5)attenuation*=smoothstep(cos(shape.y),cos(shape.y*(1-shape.z)),dot(normalize(world-source.xyz),normalize(forward.xyz)));}sum+=base*ci.rgb*(ci.a*max(dot(N,L),0)*attenuation);}return sum;}"
+            "float4 pixelMain(Out v):SV_Target{float3 base=srgbToLinear(v.c.rgb);if(authoredLightCount.x<.5)return float4(base,v.c.a);float3 N=normalize(cross(ddx(v.world),ddy(v.world))),V=normalize(cameraPosition.xyz-v.world);if(dot(N,V)<0)N=-N;float3 c=base*.16+authoredDirect(base,N,v.world);c=c/(1+c);return float4(c,v.c.a);}";
         ComPtr<ID3DBlob> vertex, pixel;
         if (FAILED(D3DCompile(shader, sizeof(shader), nullptr, nullptr, nullptr, "vertexMain", "vs_4_0", 0, 0,
                               &vertex, nullptr)) ||
@@ -245,13 +254,13 @@ struct Viewport::State {
                                              &layout)))
             return false;
         D3D11_BUFFER_DESC cbd{};
-        cbd.ByteWidth = 64;
+        cbd.ByteWidth = sizeof(RuntimeLegacyConstants);
         cbd.Usage = D3D11_USAGE_DEFAULT;
         cbd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
         if (FAILED(device->CreateBuffer(&cbd, nullptr, &constant)))
             return false;
         static const char pbrShader[] =
-            "cbuffer PBR:register(b0){column_major float4x4 matrixVP;column_major float4x4 matrixModel;column_major float4x4 matrixNormal;float4 cameraPosition;float4 lightDirection;float4 material;float4 textureFlags;float4 alpha;}"
+            "cbuffer PBR:register(b0){column_major float4x4 matrixVP;column_major float4x4 matrixModel;column_major float4x4 matrixNormal;float4 cameraPosition;float4 lightDirection;float4 material;float4 textureFlags;float4 alpha;float4 authoredLightCount;float4 authoredLights[32];}"
             "Texture2D baseColorMap:register(t0);Texture2D normalMap:register(t1);Texture2D metalRoughnessMap:register(t2);SamplerState materialSampler:register(s0);"
             "struct Out{float4 p:SV_POSITION;float3 base:COLOR0;float3 normal:TEXCOORD0;float3 world:TEXCOORD1;float2 uv:TEXCOORD2;};"
             "Out transformVertex(float3 p,float3 base,float3 n,float2 uv){Out o;float4 w=mul(matrixModel,float4(p,1));o.p=mul(matrixVP,float4(p,1));o.p.z=(o.p.z+o.p.w)*0.5;o.base=base;o.normal=normalize(mul((float3x3)matrixNormal,n));o.world=w.xyz;o.uv=uv;return o;}"
@@ -259,7 +268,9 @@ struct Viewport::State {
             "Out scalarVertex(float3 p:POSITION,float3 base:COLOR0,float3 n:NORMAL){return transformVertex(p,base,n,float2(0,0));}"
             "float3 srgbToLinear(float3 c){c=max(c,0);return lerp(c/12.92,pow((c+0.055)/1.055,2.4),step(0.04045,c));}"
             "float3 mappedNormal(Out v){float3 n=normalize(v.normal);float2 du=ddx(v.uv),dv=ddy(v.uv);float det=du.x*dv.y-du.y*dv.x;if(abs(det)<1e-8)return n;float3 dx=ddx(v.world),dy=ddy(v.world),tangentRaw=(dx*dv.y-dy*du.y)/det;tangentRaw-=n*dot(n,tangentRaw);float tangentLength=dot(tangentRaw,tangentRaw);if(tangentLength<1e-12)return n;float3 t=tangentRaw*rsqrt(tangentLength),b=normalize(cross(n,t))*(det<0?-1:1);float3 m=normalMap.Sample(materialSampler,v.uv).xyz*2-1;return normalize(t*m.x+b*m.y+n*m.z);}"
-            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float4 baseSample=material.z>0.5?baseColorMap.Sample(materialSampler,v.uv):float4(1,1,1,1);float3 base=v.base*baseSample.rgb;float alphaValue=material.z>0.5?baseSample.a:1;if(alpha.x>0.5&&alpha.x<1.5&&alphaValue<alpha.y)discard;float rough=material.x,metal=material.y;if(textureFlags.y>0.5){float3 mr=metalRoughnessMap.Sample(materialSampler,v.uv).rgb;rough*=mr.g;metal*=mr.b;}float3 N=textureFlags.x>0.5?mappedNormal(v):normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(H,V));float r=max(0.045,rough),m=saturate(metal),a=r*r,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(r+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),base,m),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-m)*base/PI;float3 c=base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(c,alpha.x>1.5?alphaValue:1);} ";
+            "float3 authoredDirect(float3 base,float3 N,float3 world){float3 sum=0;[unroll]for(int i=0;i<8;i++){if(i>=authoredLightCount.x)break;float4 source=authoredLights[i*4],ci=authoredLights[i*4+1],shape=authoredLights[i*4+2],forward=authoredLights[i*4+3];float3 delta=source.xyz-world;float d=length(delta),attenuation=1;float3 L;if(source.w<.5)L=normalize(-forward.xyz);else{L=delta/max(d,.001);if(shape.x>0){float edge=max(1-pow(d/shape.x,4),0);attenuation*=edge*edge;}if(shape.w>0)attenuation/=max(pow(max(d,.01),shape.w),.01);if(source.w>1.5)attenuation*=smoothstep(cos(shape.y),cos(shape.y*(1-shape.z)),dot(normalize(world-source.xyz),normalize(forward.xyz)));}sum+=base*ci.rgb*(ci.a*max(dot(N,L),0)*attenuation);}return sum;}"
+            "float3 authoredPBRDirect(float3 base,float3 N,float3 world,float3 V,float rough,float metal){const float PI=3.14159265;float3 sum=0;[unroll]for(int i=0;i<8;i++){if(i>=authoredLightCount.x)break;float4 source=authoredLights[i*4],ci=authoredLights[i*4+1],shape=authoredLights[i*4+2],forward=authoredLights[i*4+3];float3 delta=source.xyz-world;float d=length(delta),attenuation=1;float3 L;if(source.w<.5)L=normalize(-forward.xyz);else{L=delta/max(d,.001);if(shape.x>0){float edge=max(1-pow(d/shape.x,4),0);attenuation*=edge*edge;}if(shape.w>0)attenuation/=max(pow(max(d,.01),shape.w),.01);if(source.w>1.5)attenuation*=smoothstep(cos(shape.y),cos(shape.y*(1-shape.z)),dot(normalize(world-source.xyz),normalize(forward.xyz)));}float nl=saturate(dot(N,L));if(nl<=0)continue;float3 H=normalize(L+V);float nv=max(.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(H,V)),r=max(.045,rough),m=saturate(metal),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(.04,.04,.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*g*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI;sum+=(diffuse+spec)*ci.rgb*(ci.a*nl*attenuation);}return sum;}"
+            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float4 baseSample=material.z>0.5?baseColorMap.Sample(materialSampler,v.uv):float4(1,1,1,1);float3 base=v.base*baseSample.rgb;float alphaValue=material.z>0.5?baseSample.a:1;if(alpha.x>0.5&&alpha.x<1.5&&alphaValue<alpha.y)discard;float rough=material.x,metal=material.y;if(textureFlags.y>0.5){float3 mr=metalRoughnessMap.Sample(materialSampler,v.uv).rgb;rough*=mr.g;metal*=mr.b;}float3 N=textureFlags.x>0.5?mappedNormal(v):normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(H,V));float r=max(0.045,rough),m=saturate(metal),a=r*r,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(r+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),base,m),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-m)*base/PI;float3 c=authoredLightCount.x>0.5?base*0.16+authoredPBRDirect(base,N,v.world,V,r,m):base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(c,alpha.x>1.5?alphaValue:1);} ";
         ComPtr<ID3DBlob> pbrVertex,pbrScalarVertex,pbrPixel;
         if(FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"vertexMain","vs_4_0",0,0,&pbrVertex,nullptr))||
            FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"scalarVertex","vs_4_0",0,0,&pbrScalarVertex,nullptr))||
@@ -456,7 +467,7 @@ struct Viewport::State {
             ctx->IASetVertexBuffers(0, 1, guides.GetAddressOf(), &stride, &offset);
             ctx->IASetPrimitiveTopology(lines ? D3D11_PRIMITIVE_TOPOLOGY_LINELIST
                                               : D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-            ctx->UpdateSubresource(constant.Get(), 0, nullptr, matrix.data(), 0, 0);
+            RuntimeLegacyConstants scene{};scene.mvp=matrix;scene.model=editorview::identity;ctx->UpdateSubresource(constant.Get(), 0, nullptr, &scene, 0, 0);
             ctx->Draw(static_cast<UINT>(v.size()), 0);
         }
     }
@@ -582,6 +593,7 @@ void Viewport::meshAsync(std::vector<Part> next,std::function<void(bool,std::wst
 }
 void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> next,
                               std::function<void(bool,std::wstring)> completion) {
+    if(s->gl&&header.contains("lights")&&header.at("lights").is_array()&&!header.at("lights").empty()){if(completion)completion(false,L"Windows OpenGL 1.1은 제작자 광원을 지원하지 않습니다. Direct3D 11로 바꾸고 다시 실행하세요.");return;}
     if(s->gl&&hasBlendAlpha(next)){if(completion)completion(false,blendFallbackMessage);return;}
     if(s->gl&&std::any_of(next.begin(),next.end(),[](const Part &part){return bool(part.normalTexture||part.metalRoughnessTexture);})){if(completion)completion(false,L"법선·metal/roughness 맵은 Direct3D 11 플레이어에서 사용할 수 있습니다. 현재 OpenGL 1.1 폴백을 바꾸고 다시 실행하세요.");return;}
     runtimecatalog::CatalogPtr candidate;
@@ -749,6 +761,23 @@ void Viewport::runtimeUIPointerUp(double x,double y){if(runtimeUIEnabled())try{i
 void Viewport::runtimeUICancelPointer(){if(s->ui)s->ui->controller().cancelPointer();}
 void Viewport::runtimeUIIntent(const std::string &intent){if(runtimeUIEnabled())try{if(auto p=s->ui->controller().intent(intent))if(s->uiSend)s->uiSend(std::move(*p));}catch(const std::exception &e){s->ui->failure(e.what());}}
 void Viewport::transform(std::unordered_map<std::string, Pose> values) { s->poses = std::move(values); }
+void Viewport::authoredLights(const nlohmann::json &scene) {
+    nlohmann::json entries=nlohmann::json::array();
+    if(scene.is_object()&&scene.contains("objects")&&scene.at("objects").is_array())for(const auto &object:scene.at("objects")){
+        if(!object.is_object()||!object.contains("components")||!object.at("components").is_object()||!object.at("components").contains("light"))continue;
+        const auto &light=object.at("components").at("light");if(!light.is_object())continue;
+        entries.push_back({{"objectId",object.at("id")},{"kind",light.at("kind")},{"color",light.at("color")},
+            {"intensity",light.at("intensity")},{"distance",light.at("distance")},{"angle",light.at("angle")},
+            {"penumbra",light.at("penumbra")},{"decay",light.at("decay")},{"castShadow",light.at("castShadow")}});
+    }
+    s->authoredLights=runtimecatalog::parseAuthoredLights(entries,nullptr,true);
+}
+std::wstring Viewport::authoredLightWarning()const{
+    std::wstring warning;
+    if(s->api=="opengl"&&!s->authoredLights.empty())warning=L"Windows OpenGL 1.1은 제작자 광원을 표시하지 않습니다. 그래픽 API에서 Direct3D 11을 선택하세요.";
+    for(const auto &light:s->authoredLights)if(light.castShadow){if(!warning.empty())warning+=L" ";warning+=L"네이티브 미리보기는 광원 그림자를 표시하지 않습니다.";break;}
+    return warning;
+}
 void Viewport::setProjectionMode(const std::string &mode) {
     if (!s->active)
         s->editor.mode = editorview::projection(mode);
@@ -865,6 +894,9 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
     const auto eye=editorview::add(gameCamera.pivot,gameCamera.axes().back,gameCamera.distance(aspect));
     const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
     const std::array<float,4> lightDirection{-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
+    std::vector<runtimecatalog::ResolvedLight> renderLights;
+    if(s->runtimeDraw)renderLights=s->runtimeDraw->lights;
+    else for(const auto &source:s->authoredLights){const auto pose=s->poses.find(source.objectId);if(pose==s->poses.end()||pose->second.hidden)continue;renderLights.push_back(runtimecatalog::resolveLight(source,model(pose->second)));}
     const float sky[] = {viewportalpha::srgbToLinear(.10f), viewportalpha::srgbToLinear(.16f), viewportalpha::srgbToLinear(.20f), 1};
     if (s->gl) {
         if (!wglMakeCurrent(s->dc, s->gl))
@@ -943,8 +975,8 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
             if(part.alphaMode==viewportalpha::Mode::Blend){const FLOAT factor[4]={0,0,0,0};s->ctx->OMSetBlendState(s->alphaBlend.Get(),factor,0xffffffff);s->ctx->OMSetDepthStencilState(s->transparentDepth.Get(),0);}
             else {s->ctx->OMSetBlendState(nullptr,nullptr,0xffffffff);s->ctx->OMSetDepthStencilState(nullptr,0);}
             UINT stride=static_cast<UINT>(part.stride()*sizeof(float)),offset=0;s->ctx->IASetVertexBuffers(0,1,s->buffers[i].GetAddressOf(),&stride,&offset);
-            if(part.pbr){const bool textured=bool(part.texture||part.normalTexture||part.metalRoughnessTexture);RuntimePBRConstants constants{};constants.mvp=matrix;constants.model=world;constants.normal=editorview::normalMatrix(world);constants.camera={eye[0],eye[1],eye[2],1};constants.light=lightDirection;constants.material={part.roughness,part.metalness,part.texture?1.f:0.f,0};constants.textureFlags={part.normalTexture?1.f:0.f,part.metalRoughnessTexture?1.f:0.f,0,0};constants.alpha={part.alphaMode==viewportalpha::Mode::Opaque?0.f:part.alphaMode==viewportalpha::Mode::Mask?1.f:2.f,part.alphaCutoff,0,0};s->ctx->IASetInputLayout(textured?s->pbrTextureLayout.Get():s->pbrLayout.Get());s->ctx->VSSetShader(textured?s->pbrTextureVS.Get():s->pbrVS.Get(),nullptr,0);s->ctx->PSSetShader(s->pbrPS.Get(),nullptr,0);s->ctx->UpdateSubresource(s->pbrConstant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());ID3D11ShaderResourceView *textures[3]={s->textureViews[i][0].Get(),s->textureViews[i][1].Get(),s->textureViews[i][2].Get()};s->ctx->PSSetShaderResources(0,3,textures);s->ctx->PSSetSamplers(0,1,s->pbrSampler.GetAddressOf());}
-            else {s->ctx->IASetInputLayout(s->layout.Get());s->ctx->VSSetShader(s->vs.Get(),nullptr,0);s->ctx->PSSetShader(s->ps.Get(),nullptr,0);s->ctx->UpdateSubresource(s->constant.Get(),0,nullptr,matrix.data(),0,0);s->ctx->VSSetConstantBuffers(0,1,s->constant.GetAddressOf());}
+            if(part.pbr){const bool textured=bool(part.texture||part.normalTexture||part.metalRoughnessTexture);RuntimePBRConstants constants{};constants.mvp=matrix;constants.model=world;constants.normal=editorview::normalMatrix(world);constants.camera={eye[0],eye[1],eye[2],1};constants.light=lightDirection;constants.material={part.roughness,part.metalness,part.texture?1.f:0.f,0};constants.textureFlags={part.normalTexture?1.f:0.f,part.metalRoughnessTexture?1.f:0.f,0,0};constants.alpha={part.alphaMode==viewportalpha::Mode::Opaque?0.f:part.alphaMode==viewportalpha::Mode::Mask?1.f:2.f,part.alphaCutoff,0,0};fillLights(constants.authoredLightCount,constants.authoredLights,renderLights);s->ctx->IASetInputLayout(textured?s->pbrTextureLayout.Get():s->pbrLayout.Get());s->ctx->VSSetShader(textured?s->pbrTextureVS.Get():s->pbrVS.Get(),nullptr,0);s->ctx->PSSetShader(s->pbrPS.Get(),nullptr,0);s->ctx->UpdateSubresource(s->pbrConstant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());ID3D11ShaderResourceView *textures[3]={s->textureViews[i][0].Get(),s->textureViews[i][1].Get(),s->textureViews[i][2].Get()};s->ctx->PSSetShaderResources(0,3,textures);s->ctx->PSSetSamplers(0,1,s->pbrSampler.GetAddressOf());}
+            else {RuntimeLegacyConstants constants{};constants.mvp=matrix;constants.model=world;constants.camera={eye[0],eye[1],eye[2],1};fillLights(constants.authoredLightCount,constants.authoredLights,renderLights);s->ctx->IASetInputLayout(s->layout.Get());s->ctx->VSSetShader(s->vs.Get(),nullptr,0);s->ctx->PSSetShader(s->ps.Get(),nullptr,0);s->ctx->UpdateSubresource(s->constant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->constant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->constant.GetAddressOf());}
             if(part.indices.empty()){s->ctx->IASetIndexBuffer(nullptr,DXGI_FORMAT_R32_UINT,0);s->ctx->Draw(static_cast<UINT>(part.vertices.size()/part.stride()),0);}
             else{s->ctx->IASetIndexBuffer(s->indexBuffers[i].Get(),DXGI_FORMAT_R32_UINT,0);s->ctx->DrawIndexed(static_cast<UINT>(part.indices.size()),0,0);}
         }

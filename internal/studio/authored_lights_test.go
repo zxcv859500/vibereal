@@ -39,8 +39,37 @@ func TestAuthoredLightProjectFormatPromotionAndNativeExportBoundary(t *testing.T
 	if _, err := parseProject(bad); err == nil {
 		t.Fatal("under-versioned authored light was repaired while reading")
 	}
-	if _, err := prepareNativeExportPlan(loaded); err == nil || !strings.Contains(err.Error(), "네이티브 패키지 플레이어") {
-		t.Fatal("unsupported native light export was not rejected explicitly", err)
+	loaded.Version = gameProjectAuthoredLightsVersion
+	lightScene, err := json.Marshal(loaded.Levels[0].Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lights, err := nativeRuntimeLights(lightScene); err != nil || len(lights) != 1 {
+		t.Fatal("native runtime rejected a supported shadowless authored light", lights, err)
+	}
+	loaded.Levels[0].Scene.Objects[len(loaded.Levels[0].Scene.Objects)-1].Components.Light.CastShadow = true
+	if _, err := prepareNativeExportPlan(loaded); err == nil || !strings.Contains(err.Error(), "그림자") {
+		t.Fatal("unsupported native shadow export was not rejected explicitly", err)
+	}
+}
+
+func TestNativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues(t *testing.T) {
+	scene := Scene{Objects: []Object{
+		{ID: "sun", Name: "주광", Type: "entity", Scale: 1, Components: &Components{Light: &LightComponent{Kind: "directional", Color: "#ffaa55", Intensity: 2.5, Distance: 0, Angle: .5, Penumbra: .25, Decay: 1, ShadowResolution: 512}}},
+		{ID: "lamp", Name: "점광원", Type: "entity", Scale: 1, Components: &Components{Light: validAuthoredLight()}},
+	}}
+	raw, err := json.Marshal(scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lights, err := nativeRuntimeLights(raw)
+	if err != nil || len(lights) != 2 || lights[0].ObjectID != "sun" || lights[0].Kind != "directional" || lights[0].Color != "#ffaa55" || lights[0].Intensity != 2.5 || lights[1].ObjectID != "lamp" {
+		t.Fatalf("authored light values were not retained: %#v, %v", lights, err)
+	}
+	scene.Objects[1].Components.Light.CastShadow = true
+	raw, _ = json.Marshal(scene)
+	if _, err := nativeRuntimeLights(raw); err == nil || !strings.Contains(err.Error(), "그림자") {
+		t.Fatal("native runtime silently accepted an unsupported shadow")
 	}
 }
 

@@ -51,6 +51,7 @@ static NSString *message(const std::exception &error) {
     NSArray *_awaitingParts, *_pendingParts, *_publishedParts;
     id _pendingResources, _publishedResources;
     NSArray<NSDictionary *> *_draws;
+    NSArray<NSDictionary *> *_lights;
     NSArray<NSNumber *> *_cameraFocus;
     NSString *_theme;
     NSUInteger _serial;
@@ -76,6 +77,7 @@ static NSString *message(const std::exception &error) {
 - (BOOL)hasPublishedFrame { return bool(_published); }
 - (id)resources { return _publishedResources; }
 - (NSArray *)draws { return _draws; }
+- (NSArray *)lights { return _lights; }
 - (NSArray *)cameraFocus { return _cameraFocus; }
 - (NSString *)theme { return _theme; }
 - (NSDictionary *)currentToken {
@@ -225,6 +227,12 @@ static NSString *message(const std::exception &error) {
         for (const auto &draw : plan->draws)
             [draws addObject:@{@"resource":@(draw.resource), @"actorId":[NSString stringWithUTF8String:draw.actorId.c_str()],
                 @"generation":@(draw.generation), @"matrix":[NSData dataWithBytes:draw.matrix.data() length:64]}];
+        NSMutableArray *lights = [NSMutableArray arrayWithCapacity:plan->lights.size()];
+        for(const auto &light:plan->lights){
+            NSMutableArray *position=[NSMutableArray arrayWithCapacity:3],*direction=[NSMutableArray arrayWithCapacity:3],*color=[NSMutableArray arrayWithCapacity:3];
+            for(size_t i=0;i<3;++i){[position addObject:@(light.position[i])];[direction addObject:@(light.direction[i])];[color addObject:@(light.color[i])];}
+            [lights addObject:@{@"objectId":[NSString stringWithUTF8String:light.objectId.c_str()],@"kind":[NSString stringWithUTF8String:light.kind.c_str()],@"position":position,@"direction":direction,@"color":color,@"intensity":@(light.intensity),@"distance":@(light.distance),@"angle":@(light.angle),@"penumbra":@(light.penumbra),@"decay":@(light.decay)}];
+        }
         NSArray *focus = @[@(plan->cameraFocus[0]), @(plan->cameraFocus[1]), @(plan->cameraFocus[2])];
         NSString *theme = [NSString stringWithUTF8String:plan->catalog->theme.c_str()];
         _state.commitFrame(plan);
@@ -237,7 +245,7 @@ static NSString *message(const std::exception &error) {
             _publishedParts = _pendingParts;
             _pendingResources = nil; _pendingParts = nil; _pending.reset();
         }
-        _draws = draws; _cameraFocus = focus; _theme = theme;
+        _draws = draws; _lights=lights; _cameraFocus = focus; _theme = theme;
         if (replace && previous) _release(previous);
         return 1;
     } catch (const std::exception &failure) {
@@ -269,7 +277,7 @@ static NSString *message(const std::exception &error) {
     _state.clear();
     if (_publishedResources) _release(_publishedResources);
     _publishedResources = nil; _publishedParts = nil; _published.reset();
-    _draws = nil; _cameraFocus = nil; _theme = nil;
+    _draws = nil; _lights=nil; _cameraFocus = nil; _theme = nil;
 }
 - (void)clear { [self invalidateAll]; [self clearPublished]; }
 - (void)installLegacyParts:(NSArray *)parts completion:(void (^)(id, NSString *))completion {

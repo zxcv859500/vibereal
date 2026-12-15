@@ -329,6 +329,30 @@ func projectHasAuthoredLights(project GameProject) bool {
 	return false
 }
 
+func projectHasShadowLights(project GameProject) bool {
+	for _, level := range project.Levels {
+		for _, object := range level.Scene.Objects {
+			if object.Components != nil && object.Components.Light != nil && object.Components.Light.CastShadow {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func sceneHasShadowedAuthoredLight(raw json.RawMessage) bool {
+	var scene Scene
+	if json.Unmarshal(raw, &scene) != nil {
+		return false
+	}
+	for _, object := range scene.Objects {
+		if object.Components != nil && object.Components.Light != nil && object.Components.Light.CastShadow {
+			return true
+		}
+	}
+	return false
+}
+
 func sceneHasPBRMaterialSettings(scene Scene) bool {
 	for _, asset := range scene.Assets {
 		if asset.Roughness != nil || asset.Metalness != nil {

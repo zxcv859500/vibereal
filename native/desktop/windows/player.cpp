@@ -436,6 +436,7 @@ void layout() {
 }
 void sceneChanged(const Json &scene) {
     customMode = scene.value("rules",Json::object()).value("mode","") == "custom";
+    viewport->authoredLights(scene);
     float extent = 10;
     poses = poseio::scene(scene, actor, extent);
     viewport->setTheme(scene.value("theme", "grove"));

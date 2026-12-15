@@ -600,6 +600,16 @@ func (d *desktop) assetDedupState() map[string]assetDedupSummary {
 }
 
 func (d *desktop) state(msg string) {
+	if sceneHasShadowedAuthoredLight(d.scene) {
+		const warning = "네이티브 미리보기는 광원 그림자를 표시하지 않습니다."
+		if !strings.Contains(msg, warning) {
+			if msg == "" {
+				msg = warning
+			} else {
+				msg += " · " + warning
+			}
+		}
+	}
 	transforms := displayTransforms(d.scene)
 	if d.app.game != nil {
 		state := fields{"type": "state", "player": true, "scene": d.scene, "transforms": transforms, "activeLevelId": d.visibleLevelID(), "projectName": d.project.Name, "playing": d.run != "" || d.wantPlay, "backend": d.app.gameBackend, "message": msg}

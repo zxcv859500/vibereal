@@ -32,6 +32,33 @@ type runtimeMeshResult struct {
 		Offset      []float64 `json:"offset"`
 	} `json:"colliders"`
 }
+
+func nativeRuntimeLights(raw json.RawMessage) ([]enginewire.RuntimeLight, error) {
+	var scene Scene
+	if err := json.Unmarshal(raw, &scene); err != nil {
+		return nil, errors.New("실행 장면의 광원 설정을 읽을 수 없습니다.")
+	}
+	lights := make([]enginewire.RuntimeLight, 0, 8)
+	for _, object := range scene.Objects {
+		if object.Components == nil || object.Components.Light == nil {
+			continue
+		}
+		component := object.Components.Light
+		if component.CastShadow {
+			return nil, fmt.Errorf("네이티브 광원 ‘%s’의 그림자는 아직 지원하지 않습니다. 그림자 설정을 끄거나 브라우저에서 실행하세요.", object.Name)
+		}
+		lights = append(lights, enginewire.RuntimeLight{
+			ObjectID: object.ID, Kind: component.Kind, Color: component.Color,
+			Intensity: component.Intensity, Distance: component.Distance, Angle: component.Angle,
+			Penumbra: component.Penumbra, Decay: component.Decay,
+		})
+	}
+	if len(lights) > enginewire.MaxRuntimeLights {
+		return nil, errors.New("네이티브 실행은 장면당 광원을 8개까지 지원합니다.")
+	}
+	return lights, nil
+}
+
 type desktopRuntimeVisit struct {
 	epoch                            string
 	revision                         uint64
@@ -193,12 +220,16 @@ func (d *desktop) prepareRuntime(scene, library json.RawMessage, compiled ...*co
 func (v *desktopRuntimeVisit) installMesh(mesh *runtimeMeshResult) (enginewire.RuntimePrepare, error) {
 	var scene struct{ Theme string }
 	_ = json.Unmarshal(v.scene, &scene)
+	lights, err := nativeRuntimeLights(v.meshScene)
+	if err != nil {
+		return enginewire.RuntimePrepare{}, err
+	}
 	parts := append([]enginewire.RuntimePart(nil), mesh.Parts...)
 	textures, err := runtimePBRTextures(parts, v.meshScene)
 	if err != nil {
 		return enginewire.RuntimePrepare{}, err
 	}
-	prepare := enginewire.RuntimePrepare{Type: "runtimePrepare", VisitEpoch: v.epoch, ResourceRevision: v.revision, RegistryConfig: v.config, Theme: scene.Theme, EnvironmentMeshKey: mesh.EnvironmentMeshKey, Parts: parts, Textures: textures, PrototypeMeshes: mesh.PrototypeMeshes}
+	prepare := enginewire.RuntimePrepare{Type: "runtimePrepare", VisitEpoch: v.epoch, ResourceRevision: v.revision, RegistryConfig: v.config, Theme: scene.Theme, EnvironmentMeshKey: mesh.EnvironmentMeshKey, Parts: parts, Textures: textures, PrototypeMeshes: mesh.PrototypeMeshes, Lights: lights}
 	if v.ui != nil {
 		var library struct {
 			Images        json.RawMessage `json:"images"`

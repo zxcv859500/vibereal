@@ -560,6 +560,8 @@ void refreshIndex() {
 }
 void sceneChanged() {
     viewport->setTheme(scene.value("theme", "grove"));
+    viewport->authoredLights(scene);
+    if(const auto warning=viewport->authoredLightWarning();!warning.empty())notice(warning);
     float extent = 10;
     rest = poseio::scene(scene, actor, extent);
     if (!rest.count(selected))
@@ -587,6 +589,7 @@ void updateBackend(const std::string &backend) {
     SetWindowTextW(driverLabel, driver == "opengl"  ? L"GPU    OpenGL"
                                 : driver == "d3d11" ? L"GPU    Direct3D 11"
                                                     : L"그래픽 장치 없음");
+    if(const auto warning=viewport->authoredLightWarning();!warning.empty())notice(warning);
     if (!ok) {
         notice(error);
         if(!connectionFailed)SetTimer(mainWindow,3,1000,nullptr);

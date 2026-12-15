@@ -65,6 +65,33 @@ func TestRuntimeSeedPreservesPlaybackMetadataOutsideStrictAuthoringScene(t *test
 	}
 }
 
+func TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest(t *testing.T) {
+	scene := sample()
+	scene.Version = gameProjectAuthoredLightsVersion
+	scene.Objects = append(scene.Objects, Object{ID: "lamp", Type: "entity", Name: "등불", Scale: 1, Components: &Components{Light: validAuthoredLight()}})
+	raw, _ := json.Marshal(scene)
+	visit, err := seedRuntimeVisit(raw, json.RawMessage(`[]`), "game", "room")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "shared"
+	triangle := base64.StdEncoding.EncodeToString(make([]byte, 72))
+	mesh := runtimeMeshResult{EnvironmentMeshKey: "env", Parts: []enginewire.RuntimePart{{ID: "env", Vertices: triangle}, {ID: key, Vertices: triangle}}, PrototypeMeshes: []enginewire.RuntimePrototypeMesh{{PrototypeID: "prototype_0", MeshKey: &key}, {PrototypeID: "prototype_1", MeshKey: &key}, {PrototypeID: "prototype_2"}}}
+	prepare, err := visit.installMesh(&mesh)
+	if err != nil || len(prepare.Lights) != 1 || prepare.Lights[0].ObjectID != "lamp" || prepare.Lights[0].Kind != "point" {
+		t.Fatalf("native runtime prepare lost authored light: %#v %v", prepare.Lights, err)
+	}
+	scene.Objects[2].Components.Light.CastShadow = true
+	shadowScene, _ := json.Marshal(scene)
+	shadowVisit, err := seedRuntimeVisit(shadowScene, json.RawMessage(`[]`), "game", "room")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := shadowVisit.installMesh(&mesh); err == nil || !strings.Contains(err.Error(), "그림자") {
+		t.Fatal("unsupported native shadow request was not surfaced", err)
+	}
+}
+
 func TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins(t *testing.T) {
 	pngBytes := gameUITestPNG(t, 2, 1)
 	encodedPNG := base64.StdEncoding.EncodeToString(pngBytes)

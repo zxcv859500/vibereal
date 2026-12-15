@@ -16,6 +16,7 @@ const MaxRuntimeVertices = 600000
 const MaxRuntimeTexturePNGBytes = 16 << 20
 const MaxRuntimeTextureRGBABytes = 32 << 20
 const MaxRuntimePrepareBytes = 56 << 20
+const MaxRuntimeLights = 8
 
 type RuntimePart struct {
 	ID       string              `json:"id"`
@@ -47,6 +48,21 @@ type RuntimePrototypeMesh struct {
 	PrototypeID string  `json:"prototypeId"`
 	MeshKey     *string `json:"meshKey"`
 }
+
+// RuntimeLight references the authored actor whose live pose supplies its
+// world position and local -Y direction. Shadows remain a browser-only feature
+// until the native backends have bounded shadow-map allocation and recovery.
+type RuntimeLight struct {
+	ObjectID   string  `json:"objectId"`
+	Kind       string  `json:"kind"`
+	Color      string  `json:"color"`
+	Intensity  float64 `json:"intensity"`
+	Distance   float64 `json:"distance"`
+	Angle      float64 `json:"angle"`
+	Penumbra   float64 `json:"penumbra"`
+	Decay      float64 `json:"decay"`
+	CastShadow bool    `json:"castShadow"`
+}
 type RuntimePrepare struct {
 	Type               string                 `json:"type"`
 	VisitEpoch         string                 `json:"visitEpoch"`
@@ -57,6 +73,7 @@ type RuntimePrepare struct {
 	Parts              []RuntimePart          `json:"parts"`
 	Textures           []RuntimeTexture       `json:"textures,omitempty"`
 	PrototypeMeshes    []RuntimePrototypeMesh `json:"prototypeMeshes"`
+	Lights             []RuntimeLight         `json:"lights,omitempty"`
 	UI                 *RuntimeUICatalog      `json:"ui,omitempty"`
 }
 
@@ -120,6 +137,15 @@ func ValidateRuntimeUICatalog(raw json.RawMessage) (RuntimeUICatalog, error) {
 	return value, nil
 }
 
+func hexColor(value string) bool {
+	for _, r := range value {
+		if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')) {
+			return false
+		}
+	}
+	return len(value) == 6
+}
+
 // ValidateRuntimePrepare binds resident geometry to the complete prototype
 // catalog. The returned counts come from decoded vertex bytes, never a sender's
 // claimed count. Shared meshes count once for residency and once per live actor
@@ -130,7 +156,7 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 	if len(raw) > MaxRuntimePrepareBytes {
 		return value, nil, bad
 	}
-	f, err := Object(raw, "type visitEpoch resourceRevision registryConfig theme environmentMeshKey parts textures prototypeMeshes ui", "type visitEpoch resourceRevision registryConfig theme environmentMeshKey parts prototypeMeshes")
+	f, err := Object(raw, "type visitEpoch resourceRevision registryConfig theme environmentMeshKey parts textures prototypeMeshes lights ui", "type visitEpoch resourceRevision registryConfig theme environmentMeshKey parts prototypeMeshes")
 	if err != nil {
 		return value, nil, err
 	}
@@ -153,6 +179,30 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 	config, err := ParseActorRegistryContext(value.RegistryConfig)
 	if err != nil {
 		return value, nil, err
+	}
+	value.Lights = nil
+	if rawLights, hasLights := f["lights"]; hasLights {
+		lights, err := lifecycleArray(rawLights, MaxRuntimeLights)
+		if err != nil {
+			return value, nil, bad
+		}
+		seenLights := make(map[string]bool, len(lights))
+		for _, rawLight := range lights {
+			var light RuntimeLight
+			if Decode(rawLight, &light, "objectId kind color intensity distance angle penumbra decay castShadow", "objectId kind color intensity distance angle penumbra decay castShadow") != nil ||
+				!ValidID(light.ObjectID) || seenLights[light.ObjectID] || config.seed[light.ObjectID].ID == "" ||
+				(light.Kind != "directional" && light.Kind != "point" && light.Kind != "spot") ||
+				len(light.Color) != 7 || light.Color[0] != '#' ||
+				!hexColor(light.Color[1:]) || !finite(light.Intensity, 50) || light.Intensity < 0 ||
+				!finite(light.Distance, 100) || light.Distance < 0 ||
+				!finite(light.Angle, 1.55) || light.Angle < .01 ||
+				!finite(light.Penumbra, 1) || light.Penumbra < 0 ||
+				!finite(light.Decay, 2) || light.Decay < 0 || light.CastShadow {
+				return value, nil, errors.New("네이티브 실행 광원 자료가 잘못되었거나 지원하지 않는 그림자 설정을 포함합니다.")
+			}
+			seenLights[light.ObjectID] = true
+			value.Lights = append(value.Lights, light)
+		}
 	}
 	parts, err := lifecycleArray(f["parts"], ActorRegistryMaxPrototypes+1)
 	if err != nil {

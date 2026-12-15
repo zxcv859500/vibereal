@@ -7,6 +7,7 @@
 @property(nonatomic, readonly) BOOL hasPublishedFrame;
 @property(nonatomic, readonly) id resources;
 @property(nonatomic, readonly) NSArray<NSDictionary *> *draws;
+@property(nonatomic, readonly) NSArray<NSDictionary *> *lights;
 @property(nonatomic, readonly) NSArray<NSNumber *> *cameraFocus;
 @property(nonatomic, readonly) NSString *theme;
 @property(nonatomic, readonly) NSDictionary *currentToken;
