@@ -58,6 +58,8 @@ PYTHON_SUITES = (
     "native_audio_streaming",
     "native_audio_mixer",
     "native_viewer_pbr_contract",
+    "native_viewport_alpha",
+    "native_viewport_alpha_source",
     "native_mesh_thumbnail",
     "native_player_window_settings",
     "native_player_window_settings_source",

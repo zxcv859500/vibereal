@@ -16,7 +16,7 @@ static double now(void) {
     return t.tv_sec + t.tv_nsec / 1e9;
 }
 static NSArray *features(void) {
-    return @[ @"scene.v12", @"mesh.v2", @"mesh.indexed.v1", @"mesh.pbr.textureMaps.v1", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
+    return @[ @"scene.v12", @"mesh.v2", @"mesh.indexed.v1", @"mesh.pbr.textureMaps.v1", @"mesh.pbr.alphaMode.v1", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
               @"runtime.registry.v1", @"mesh.catalog.v1", @"runtime.pbr.v1", @"runtime.pbr.baseColorTexture.v1", @"runtime.pbr.normalMap.v1", @"runtime.pbr.metalRoughnessMap.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
 }
 static NSDictionary *limits(void) {
@@ -429,6 +429,10 @@ static NSData *encode(id packet) {
             BOOL hasBaseColorTexture = pbr[@"baseColorTextureId"] != nil;
             BOOL hasNormalTexture = pbr[@"normalTextureId"] != nil;
             BOOL hasMetalRoughnessTexture = pbr[@"metalRoughnessTextureId"] != nil;
+            BOOL hasAlphaMode = pbr[@"alphaMode"] != nil;
+            BOOL hasAlphaCutoff = pbr[@"alphaCutoff"] != nil;
+            NSString *alphaMode = hasAlphaMode && [pbr[@"alphaMode"] isKindOfClass:NSString.class] ? pbr[@"alphaMode"] : @"OPAQUE";
+            double alphaCutoff = hasAlphaCutoff && [pbr[@"alphaCutoff"] isKindOfClass:NSNumber.class] ? [pbr[@"alphaCutoff"] doubleValue] : .5;
             BOOL hasTexture = hasBaseColorTexture || hasNormalTexture || hasMetalRoughnessTexture;
             NSUInteger vertexStride = hasTexture ? 44 : hasPBR ? 36 : 24;
             NSMutableArray *allowedPartKeys = [@[@"id", @"vertices"] mutableCopy];
@@ -449,9 +453,17 @@ static NSData *encode(id packet) {
             if (hasBaseColorTexture) [pbrKeys addObject:@"baseColorTextureId"];
             if (hasNormalTexture) [pbrKeys addObject:@"normalTextureId"];
             if (hasMetalRoughnessTexture) [pbrKeys addObject:@"metalRoughnessTextureId"];
+            if (hasAlphaMode) [pbrKeys addObject:@"alphaMode"];
+            if (hasAlphaCutoff) [pbrKeys addObject:@"alphaCutoff"];
             if (hasPBR && (!pbr || !keys(pbr, pbrKeys) ||
                 ![pbr[@"roughness"] isKindOfClass:NSNumber.class] || ![pbr[@"metalness"] isKindOfClass:NSNumber.class] ||
                 !isfinite(roughness) || roughness < 0 || roughness > 1 || !isfinite(metalness) || metalness < 0 || metalness > 1 ||
+                (hasAlphaMode && ![pbr[@"alphaMode"] isKindOfClass:NSString.class]) ||
+                (hasAlphaCutoff && ![pbr[@"alphaCutoff"] isKindOfClass:NSNumber.class]) ||
+                !([alphaMode isEqual:@"OPAQUE"] || [alphaMode isEqual:@"MASK"] || [alphaMode isEqual:@"BLEND"]) ||
+                (!editorPBR && ![alphaMode isEqual:@"OPAQUE"]) ||
+                (![alphaMode isEqual:@"OPAQUE"] && !hasBaseColorTexture) ||
+                (hasAlphaCutoff && (![alphaMode isEqual:@"MASK"] || !isfinite(alphaCutoff) || alphaCutoff < 0 || alphaCutoff > 1)) ||
                 (hasBaseColorTexture && (!textureID || !texturesByID[textureID])) ||
                 (hasNormalTexture && (!normalTextureID || !texturesByID[normalTextureID])) ||
                 (hasMetalRoughnessTexture && (!metalRoughnessTextureID || !texturesByID[metalRoughnessTextureID])))) {

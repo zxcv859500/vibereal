@@ -26,10 +26,13 @@ BOOL fail(NSString **e,NSString *s){if(e)*e=s;return NO;}
 NSString *const source=@"#include <metal_stdlib>\nusing namespace metal;\n"
 "struct V{float2 p;float2 uv;float4 c;};struct O{float4 p[[position]];float2 uv;float4 c;};"
 "vertex O vmain(const device V*v[[buffer(0)]],uint i[[vertex_id]]){O o;o.p=float4(v[i].p,0,1);o.uv=v[i].uv;o.c=v[i].c;return o;}"
-"fragment float4 solid(O i[[stage_in]]){return i.c;}"
-"fragment float4 image(O i[[stage_in]],texture2d<float>t[[texture(0)]]){constexpr sampler s(coord::normalized,address::clamp_to_edge,filter::linear);return t.sample(s,i.uv)*i.c;}";
+"float3 srgbToLinear(float3 c){c=max(c,0.0);return select(c/12.92,pow((c+0.055)/1.055,float3(2.4)),c>0.04045);}"
+"float4 linearPremul(float4 c){float3 straight=c.a>1e-6?c.rgb/c.a:float3(0);return float4(srgbToLinear(straight)*c.a,c.a);}"
+"float4 linearSample(texture2d<float>t,float2 uv){uint2 size=uint2(t.get_width(),t.get_height());float2 p=clamp(uv,float2(0),float2(1))*float2(size)-0.5;int2 base=int2(floor(p)),limit=int2(size)-1;float2 f=fract(p);int2 a=clamp(base,int2(0),limit),b=clamp(base+int2(1,0),int2(0),limit),c=clamp(base+int2(0,1),int2(0),limit),d=clamp(base+int2(1,1),int2(0),limit);float4 top=mix(linearPremul(t.read(uint2(a))),linearPremul(t.read(uint2(b))),f.x);float4 bottom=mix(linearPremul(t.read(uint2(c))),linearPremul(t.read(uint2(d))),f.x);return mix(top,bottom,f.y);}"
+"fragment float4 solid(O i[[stage_in]]){return linearPremul(i.c);}"
+"fragment float4 image(O i[[stage_in]],texture2d<float>t[[texture(0)]]){return linearSample(t,i.uv)*linearPremul(i.c);}";
 const char *vs="#version 150\nin vec2 p;in vec2 uv;in vec4 c;out vec2 t;out vec4 color;void main(){gl_Position=vec4(p,0,1);t=uv;color=c;}";
-const char *fs="#version 150\nin vec2 t;in vec4 color;out vec4 outColor;uniform sampler2D image;uniform int textured;void main(){outColor=(textured!=0?texture(image,t):vec4(1))*color;}";
+const char *fs="#version 150\nin vec2 t;in vec4 color;out vec4 outColor;uniform sampler2D image;uniform int textured;vec3 srgbToLinear(vec3 c){c=max(c,vec3(0));return mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),c));}vec4 linearPremul(vec4 c){vec3 straight=c.a>1e-6?c.rgb/c.a:vec3(0);return vec4(srgbToLinear(straight)*c.a,c.a);}vec4 linearSample(vec2 uv){ivec2 size=textureSize(image,0);vec2 p=clamp(uv,vec2(0),vec2(1))*vec2(size)-vec2(0.5);ivec2 base=ivec2(floor(p)),limit=size-ivec2(1);vec2 f=fract(p);ivec2 a=clamp(base,ivec2(0),limit),b=clamp(base+ivec2(1,0),ivec2(0),limit),c=clamp(base+ivec2(0,1),ivec2(0),limit),d=clamp(base+ivec2(1,1),ivec2(0),limit);vec4 top=mix(linearPremul(texelFetch(image,a,0)),linearPremul(texelFetch(image,b,0)),f.x);vec4 bottom=mix(linearPremul(texelFetch(image,c,0)),linearPremul(texelFetch(image,d,0)),f.x);return mix(top,bottom,f.y);}void main(){outColor=textured!=0?linearSample(t)*linearPremul(color):linearPremul(color);} ";
 GLuint shader(GLenum type,const char *code){GLuint s=glCreateShader(type);glShaderSource(s,1,&code,nullptr);glCompileShader(s);GLint ok=0;glGetShaderiv(s,GL_COMPILE_STATUS,&ok);if(!ok){glDeleteShader(s);return 0;}return s;}
 bool samplerObjects(){GLint major=0,minor=0;glGetIntegerv(GL_MAJOR_VERSION,&major);glGetIntegerv(GL_MINOR_VERSION,&minor);if(major>3||(major==3&&minor>=3))return true;GLint count=0;glGetIntegerv(GL_NUM_EXTENSIONS,&count);for(GLint i=0;i<count;i++){const char *e=(const char *)glGetStringi(GL_EXTENSIONS,i);if(e&&std::strcmp(e,"GL_ARB_sampler_objects")==0)return true;}return false;}
 // Do not leak world rendering state, including unpack PBO state during upload.
@@ -67,7 +70,7 @@ struct GLState {
 - (uint64_t)lastSubmittedSerial{return _lastUse;}
 - (instancetype)initWithMetalDevice:(id<MTLDevice>)device colorFormat:(MTLPixelFormat)color depthFormat:(MTLPixelFormat)depth sampleCount:(NSUInteger)samples owner:(gameuibudget::Owner)owner error:(NSString **)error {
     if(!(self=[super init]))return nil;
-    if(!device||!owner.id||!owner.generation||!samples||(color!=MTLPixelFormatBGRA8Unorm&&color!=MTLPixelFormatRGBA8Unorm)||(depth!=MTLPixelFormatInvalid&&depth!=MTLPixelFormatDepth32Float)){fail(error,@"Metal UI pass 장치/세대 오류");return nil;}
+    if(!device||!owner.id||!owner.generation||!samples||(color!=MTLPixelFormatBGRA8Unorm&&color!=MTLPixelFormatRGBA8Unorm&&color!=MTLPixelFormatBGRA8Unorm_sRGB&&color!=MTLPixelFormatRGBA8Unorm_sRGB)||(depth!=MTLPixelFormatInvalid&&depth!=MTLPixelFormatDepth32Float)){fail(error,@"Metal UI pass 장치/세대 오류");return nil;}
     _owner=owner;_device=device;_textures=[NSMutableDictionary dictionary];NSError *issue=nil;
     id<MTLLibrary> library=[device newLibraryWithSource:source options:nil error:&issue];
     MTLRenderPipelineDescriptor *d=[MTLRenderPipelineDescriptor new];d.vertexFunction=[library newFunctionWithName:@"vmain"];
@@ -124,7 +127,7 @@ struct GLState {
 - (BOOL)drawGLGeneration:(uint64_t)generation serial:(uint64_t)serial error:(NSString **)error {
     if(![self check:generation error:error])return NO;
     if(!_context||!_ready||_retiring)return fail(error,@"OpenGL UI pass 준비 상태 오류");if(![self use:serial error:error])return NO;
-    GLState restore(_samplers);glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);glDisable(GL_STENCIL_TEST);glDisable(GL_RASTERIZER_DISCARD);glViewport(0,0,_plan->pixelWidth,_plan->pixelHeight);glDisable(GL_DEPTH_TEST);glDepthMask(GL_FALSE);glDisable(GL_CULL_FACE);glDisable(GL_SCISSOR_TEST);glDisable(GL_FRAMEBUFFER_SRGB);glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);glBlendEquation(GL_FUNC_ADD);glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);glUseProgram(_program);glBindVertexArray(_vao);glBindBuffer(GL_ARRAY_BUFFER,_vbo);glActiveTexture(GL_TEXTURE0);if(_samplers)glBindSampler(0,0);
+    GLState restore(_samplers);glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);glDisable(GL_STENCIL_TEST);glDisable(GL_RASTERIZER_DISCARD);glViewport(0,0,_plan->pixelWidth,_plan->pixelHeight);glDisable(GL_DEPTH_TEST);glDepthMask(GL_FALSE);glDisable(GL_CULL_FACE);glDisable(GL_SCISSOR_TEST);glEnable(GL_FRAMEBUFFER_SRGB);glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);glBlendEquation(GL_FUNC_ADD);glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);glUseProgram(_program);glBindVertexArray(_vao);glBindBuffer(GL_ARRAY_BUFFER,_vbo);glActiveTexture(GL_TEXTURE0);if(_samplers)glBindSampler(0,0);
     for(const auto &d:_plan->draws){glBufferData(GL_ARRAY_BUFFER,sizeof(d.vertices),d.vertices.data(),GL_STREAM_DRAW);glUniform1i(_textured,!d.texture.empty());if(!d.texture.empty())glBindTexture(GL_TEXTURE_2D,_glTextures.at(d.texture));glDrawArrays(GL_TRIANGLES,0,6);}
     return glGetError()==GL_NO_ERROR?YES:fail(error,@"OpenGL UI pass 그리기 오류");
 }

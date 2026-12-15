@@ -235,6 +235,7 @@ type taskResult struct {
 type desktop struct {
 	loading                   bool
 	meshFailed                bool
+	viewportAlphaSupported    bool
 	exporting                 bool
 	exports                   sync.WaitGroup
 	app                       *studio
@@ -429,7 +430,7 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 				return packet.err
 			}
 			if session == "" {
-				welcome, id, err := desktopWelcome(packet.raw, role)
+				welcome, id, viewportAlphaSupported, err := desktopWelcome(packet.raw, role)
 				if err != nil {
 					return err
 				}
@@ -437,6 +438,7 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 					return err
 				}
 				session = id
+				d.viewportAlphaSupported = viewportAlphaSupported
 				wire.activate(id)
 				lastValid = time.Now()
 				continue
@@ -740,7 +742,7 @@ func (d *desktop) bake() {
 	playbackScene := scene.forPlayback()
 	go func() {
 		var mesh meshResult
-		err := d.app.job(ctx, fields{"kind": "mesh", "scene": playbackScene, "projectFunctions": library, "authoring": authoring}, &mesh)
+		err := d.app.job(ctx, fields{"kind": "mesh", "scene": playbackScene, "projectFunctions": library, "authoring": authoring, "viewportAlphaSupported": d.viewportAlphaSupported}, &mesh)
 		if err == nil {
 			err = mesh.resolveTextures(playbackScene.Assets)
 		}

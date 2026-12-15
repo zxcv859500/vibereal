@@ -27,6 +27,9 @@ const (
 )
 
 var desktopFeatures = []string{"scene.v12", "mesh.v2", "mesh.indexed.v1", "mesh.pbr.textureMaps.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1", "game.ui.runtime.v1", "runtime.debugger.v1"}
+
+const desktopViewportAlphaFeature = "mesh.pbr.alphaMode.v1"
+
 var desktopClock = time.Now()
 
 func desktopElapsed() int64 { return time.Since(desktopClock).Nanoseconds() }
@@ -45,41 +48,46 @@ type desktopMetadata struct {
 	Seq     int64  `json:"seq"`
 }
 
-func desktopWelcome(raw []byte, role string) (fields, string, error) {
+func desktopWelcome(raw []byte, role string) (fields, string, bool, error) {
 	var hello desktopHello
 	if !utf8.Valid(raw) || decodeRequired(raw, &hello, "type", "protocol", "minVersion", "maxVersion", "role", "features") != nil ||
 		hello.Type != "hello" || hello.Protocol != desktopProtocol || hello.Role != role ||
 		hello.MinVersion < 1 || hello.MinVersion > 1 || hello.MaxVersion < 1 || hello.MaxVersion > 65535 {
-		return nil, "", errors.New("편집기와 호스트의 통신 버전 또는 실행 역할이 맞지 않습니다. 같은 버전의 앱을 다시 실행하세요.")
+		return nil, "", false, errors.New("편집기와 호스트의 통신 버전 또는 실행 역할이 맞지 않습니다. 같은 버전의 앱을 다시 실행하세요.")
 	}
 	if len(hello.Features) < len(desktopFeatures) || len(hello.Features) > 32 {
-		return nil, "", errors.New("편집기의 필수 통신 기능을 확인할 수 없습니다.")
+		return nil, "", false, errors.New("편집기의 필수 통신 기능을 확인할 수 없습니다.")
 	}
 	seen := map[string]bool{}
 	for _, feature := range hello.Features {
 		if len(feature) == 0 || len(feature) > 64 || seen[feature] {
-			return nil, "", errors.New("편집기의 통신 기능 목록이 잘못되었습니다.")
+			return nil, "", false, errors.New("편집기의 통신 기능 목록이 잘못되었습니다.")
 		}
 		for _, c := range feature {
 			if c < 33 || c > 126 {
-				return nil, "", errors.New("편집기의 통신 기능 이름이 잘못되었습니다.")
+				return nil, "", false, errors.New("편집기의 통신 기능 이름이 잘못되었습니다.")
 			}
 		}
 		seen[feature] = true
 	}
 	for _, feature := range desktopFeatures {
 		if !seen[feature] {
-			return nil, "", errors.New("편집기에 필요한 통신 기능이 없습니다. 같은 버전의 앱을 다시 실행하세요.")
+			return nil, "", false, errors.New("편집기에 필요한 통신 기능이 없습니다. 같은 버전의 앱을 다시 실행하세요.")
 		}
+	}
+	viewportAlpha := seen[desktopViewportAlphaFeature]
+	features := append([]string(nil), desktopFeatures...)
+	if viewportAlpha {
+		features = append(features, desktopViewportAlphaFeature)
 	}
 	session := rand.Text()
 	return fields{"type": "welcome", "protocol": desktopProtocol, "version": 1, "role": role, "session": session,
-		"features": desktopFeatures, "limits": fields{
+		"features": features, "limits": fields{
 			"requestBytes": desktopRequestBytes, "messageBytes": desktopMessageBytes,
 			"pendingMessages": desktopPendingMessages, "pendingBytes": desktopPendingBytes,
 			"sendPendingBytes": desktopSendPendingBytes, "heartbeatMs": 2000, "timeoutMs": 10000,
 			"handshakeMs": 5000, "writeTimeoutMs": 5000,
-		}}, session, nil
+		}}, session, viewportAlpha, nil
 }
 
 // A bad edit can be rejected without losing the connection. Invalid connection
