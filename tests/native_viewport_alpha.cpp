@@ -18,6 +18,9 @@ int main() {
     const float linearBlend = viewportalpha::compositeSrgb(1.f, .5f, .5f);
     assert(std::abs(linearBlend - .80188f) < .0001f);
     assert(std::abs(linearBlend - .75f) > .05f); // Gamma-space blending would produce .75.
+    const float filteredBlackWhite = viewportalpha::filteredSrgbSample(0.f, 1.f, .5f);
+    assert(std::abs(filteredBlackWhite - .735357f) < .0001f);
+    assert(std::abs(filteredBlackWhite - .5f) > .2f); // Decode each texel before interpolation.
 
     std::vector<viewportalpha::SortEntry> draws{
         {0, Mode::Blend, 2}, {1, Mode::Opaque, 0}, {2, Mode::Blend, 9},

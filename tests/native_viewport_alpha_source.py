@@ -64,6 +64,10 @@ class NativeViewportAlphaSource(unittest.TestCase):
         self.assertIn("viewportalpha::sortDraws(drawOrder)", source)
         self.assertIn("if(resource<s->bounds.size())", source)
         self.assertIn("if(mode==viewportalpha::Mode::Blend&&!s->gl)", source)
+        self.assertIn("blendFallbackMessage", source)
+        self.assertIn("requested==\"opengl\"&&containsBlend", source)
+        self.assertIn("if(containsBlend){error=blendFallbackMessage;return false;}", source)
+        self.assertIn("if(s->gl&&hasBlendAlpha(next))", source)
         self.assertIn("for(size_t offset=stride;offset+2<vertices.size();offset+=stride)", source)
 
     def test_supported_blend_paths_composite_in_linear_light(self):
@@ -83,8 +87,16 @@ class NativeViewportAlphaSource(unittest.TestCase):
         self.assertIn("return float4(c,alpha.x>1.5?alphaValue:1)", windows)
         self.assertNotIn("toSRGB", windows)
         self.assertIn("linearPremul", windows_ui)
-        # The Win32 OpenGL 1.1 fallback cannot request an sRGB drawable, so it
-        # preserves opaque behavior instead of blending gamma-encoded pixels.
+        # Decode each texel before interpolation. Hardware linear filtering of
+        # UNORM sRGB bytes would average encoded values and darken scaled UI.
+        self.assertIn("t.read(uint2(a))", mac_ui)
+        self.assertIn("linearPremul(texelFetch(image,a,0))", mac_ui)
+        self.assertNotIn("linearPremul(texture(image,t))", mac_ui)
+        self.assertIn("tex.Load(int3(a,0))", windows_ui)
+        self.assertIn("linearPremul(tex.Load(int3(a,0)))", windows_ui)
+        self.assertNotIn("tex.Sample(sampleState,v.uv)", windows_ui)
+        # BLEND is explicitly rejected on Win32 OpenGL 1.1 because it cannot
+        # request an sRGB drawable; the opaque draw fallback remains defensive.
         self.assertIn("drawOrder.push_back({index,s->gl&&mode==viewportalpha::Mode::Blend?viewportalpha::Mode::Opaque:mode,depth})", windows)
 
 

@@ -18,6 +18,10 @@ using editorview::Matrix;
 using Microsoft::WRL::ComPtr;
 using RuntimeTextureViews=std::array<ComPtr<ID3D11ShaderResourceView>,3>;
 struct RuntimePBRConstants { Matrix mvp,model,normal; std::array<float,4> camera{},light{},material{},textureFlags{},alpha{}; };
+static bool hasBlendAlpha(const std::vector<Part> &parts) {
+    return std::any_of(parts.begin(),parts.end(),[](const Part &part){return part.alphaMode==viewportalpha::Mode::Blend;});
+}
+static const wchar_t *const blendFallbackMessage=L"현재 Windows OpenGL 1.1 대체 경로에서는 BLEND 투명도를 표시할 수 없습니다. 그래픽 API 설정에서 Direct3D 11을 선택하세요.";
 static Matrix model(const Pose &pose) {
     if (pose.matrix)
         return *pose.matrix;
@@ -499,6 +503,8 @@ bool Viewport::backend(const std::string &requested, std::wstring &error) {
         error = L"실행 자원을 준비하거나 플레이하는 동안에는 그래픽 API를 바꿀 수 없습니다. 먼저 정지하세요.";
         return false;
     }
+    const bool containsBlend=hasBlendAlpha(s->parts);
+    if(requested=="opengl"&&containsBlend){error=blendFallbackMessage;return false;}
     // Recreating a live device must not allocate a new catalog while its old
     // draw submissions still retain buffers. Poll once per recovery attempt;
     // a removed device has already terminated its outstanding GPU work.
@@ -525,6 +531,7 @@ bool Viewport::backend(const std::string &requested, std::wstring &error) {
     bool ok = requested == "opengl" ? s->openGL() : s->direct3D();
     if (!ok && requested == "auto") {
         s->close();
+        if(containsBlend){error=blendFallbackMessage;return false;}
         ok = s->openGL();
     }
     if (!ok || !s->upload(s->parts)) {
@@ -540,6 +547,7 @@ bool Viewport::mesh(std::vector<Part> next, std::wstring &error) {
     // Used only by the initial diagnostic triangle before any drawing. Actual
     // editor/player mesh messages use meshAsync and the completion barrier.
     if(!s->parts.empty() || runtimeBusy()){error=L"장면 교체에는 비동기 GPU 준비가 필요합니다.";return false;}
+    if(s->gl&&hasBlendAlpha(next)){error=blendFallbackMessage;return false;}
     // Legacy replacement also occupies the staging slot. Release cancelled
     // runtime staging before allocating; retain the published image on failure.
     stopRuntime();
@@ -558,6 +566,7 @@ bool Viewport::mesh(std::vector<Part> next, std::wstring &error) {
     return true;
 }
 void Viewport::meshAsync(std::vector<Part> next,std::function<void(bool,std::wstring)> completion){
+    if(s->gl&&hasBlendAlpha(next)){if(completion)completion(false,blendFallbackMessage);return;}
     if(s->gl&&std::any_of(next.begin(),next.end(),[](const Part &part){return bool(part.normalTexture||part.metalRoughnessTexture);})){if(completion)completion(false,L"OpenGL 1.1 편집 뷰포트는 기본색 맵만 표시합니다. 법선·metal/roughness 맵은 Direct3D 11을 선택하세요.");return;}
     stopRuntime();s->discardPending();
     try{
@@ -573,6 +582,7 @@ void Viewport::meshAsync(std::vector<Part> next,std::function<void(bool,std::wst
 }
 void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> next,
                               std::function<void(bool,std::wstring)> completion) {
+    if(s->gl&&hasBlendAlpha(next)){if(completion)completion(false,blendFallbackMessage);return;}
     if(s->gl&&std::any_of(next.begin(),next.end(),[](const Part &part){return bool(part.normalTexture||part.metalRoughnessTexture);})){if(completion)completion(false,L"법선·metal/roughness 맵은 Direct3D 11 플레이어에서 사용할 수 있습니다. 현재 OpenGL 1.1 폴백을 바꾸고 다시 실행하세요.");return;}
     runtimecatalog::CatalogPtr candidate;
     try {

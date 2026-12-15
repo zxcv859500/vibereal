@@ -37,6 +37,11 @@ inline float compositeSrgb(float source, float destination, float alpha) {
     return linearToSrgb(srgbToLinear(source) * alpha + srgbToLinear(destination) * (1.f - alpha));
 }
 
+inline float filteredSrgbSample(float first, float second, float weight) {
+    weight = std::clamp(weight, 0.f, 1.f);
+    return linearToSrgb(srgbToLinear(first) * (1.f - weight) + srgbToLinear(second) * weight);
+}
+
 struct SortEntry {
     size_t index = 0;
     Mode mode = Mode::Opaque;
