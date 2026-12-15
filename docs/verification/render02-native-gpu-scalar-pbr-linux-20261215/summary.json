@@ -295,7 +295,22 @@
         "exit_code": 0,
         "result": "16/16 pass",
         "log": "logs/packaging-workflow-r1-fix.log"
-      },
+      }
+    ],
+    "log_sha256": {
+      "logs/node-engine-r1-fix.log": "3e13bef9cd22072cd13fb329082099b2174b46017c90ca3c85a444fe9419fe80",
+      "logs/go-targeted-r1-fix.log": "c0652e0696747aa8556c221374df693da9b2255ee072a21efd3994838e9ad164",
+      "logs/native-pbr-contract-r1-fix.log": "fa25d999429ccfde5f1d678e4146d5ecd7461b478449d45afc0a970733b86b9d",
+      "logs/packaging-workflow-r1-fix.log": "fd453a5c4a75f3b60c277adc78e5281f75cb92b26279421a4f599bc1ed399302"
+    },
+    "github_actions_started_manually": false,
+    "local_results_are_github_checks": false
+  },
+  "review_round_1_evidence_followup": {
+    "recorded_at_utc": "2026-12-15T06:02:16Z",
+    "reviewed_head": "536d1f21aa1ece3f66d578e7482dee3d2bb7cf3f",
+    "addresses_evidence_review_r2_comment": 7725305312,
+    "commands": [
       {
         "argv": [
           "node",
@@ -303,18 +318,37 @@
           "web/engine.js"
         ],
         "exit_code": 0,
-        "result": "pass; Python syntax and git diff checks also pass",
-        "log": "logs/syntax-diff-r1-fix.log"
+        "result": "pass",
+        "log": "logs/node-check-engine-r1-fix.log"
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "py_compile",
+          "tools/verify_native.py",
+          "tests/native_viewer_pbr_contract.py"
+        ],
+        "exit_code": 0,
+        "result": "pass",
+        "log": "logs/python-syntax-r1-fix.log"
+      },
+      {
+        "argv": [
+          "git",
+          "diff",
+          "HEAD~1",
+          "--check"
+        ],
+        "exit_code": 0,
+        "result": "pass",
+        "log": "logs/diff-check-r1-fix.log"
       }
     ],
     "log_sha256": {
-      "logs/node-engine-r1-fix.log": "3e13bef9cd22072cd13fb329082099b2174b46017c90ca3c85a444fe9419fe80",
-      "logs/go-targeted-r1-fix.log": "c0652e0696747aa8556c221374df693da9b2255ee072a21efd3994838e9ad164",
-      "logs/native-pbr-contract-r1-fix.log": "fa25d999429ccfde5f1d678e4146d5ecd7461b478449d45afc0a970733b86b9d",
-      "logs/packaging-workflow-r1-fix.log": "fd453a5c4a75f3b60c277adc78e5281f75cb92b26279421a4f599bc1ed399302",
-      "logs/syntax-diff-r1-fix.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    "github_actions_started_manually": false,
-    "local_results_are_github_checks": false
+      "logs/node-check-engine-r1-fix.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+      "logs/python-syntax-r1-fix.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+      "logs/diff-check-r1-fix.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120"
+    }
   }
 }
