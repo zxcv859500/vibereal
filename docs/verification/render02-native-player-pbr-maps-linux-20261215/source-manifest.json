@@ -8,13 +8,13 @@
     },
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "8174ff057b6119946c92060d0491779ae9efa83635cbf7708706a4a4633e15a4",
-      "bytes": 548725
+      "sha256": "eebcdd6e35c90845870b499fa65602796b41ebfde6aefb4a3282c236d78739f1",
+      "bytes": 548758
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "21c05997b49d509d55f239efa7ec69dd9aec12d9ce8025c1ccc10094d5905b72",
-      "bytes": 600858
+      "sha256": "8697f1a831ab400bcdd7939bdfd28349f32f34e4f3fd8df8333594dd36a0b3d7",
+      "bytes": 600891
     },
     {
       "path": "internal/enginewire/runtime_catalog.go",
