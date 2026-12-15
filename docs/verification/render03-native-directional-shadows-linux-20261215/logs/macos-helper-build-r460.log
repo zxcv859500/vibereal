@@ -1,0 +1,17 @@
+{"argv": ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3", "-B", "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py"], "cwd": "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy"}
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/Viewport.mm:509:101: error: use of undeclared identifier 'NSOpenGLPFASRGB'
+  509 |             attrs[i++]=NSOpenGLPFAOpenGLProfile;attrs[i++]=NSOpenGLProfileVersion3_2Core;attrs[i++]=NSOpenGLPFASRGB;
+      |                                                                                                     ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/Viewport.mm:1204:177: error: property 'count' not found on object of type 'id'
+ 1204 |         if(_runtime.hasPublishedFrame){for(NSDictionary *entry in _runtime.draws){const NSUInteger index=[entry[@"resource"] unsignedIntegerValue];if(index>=_runtime.resources.count)continue;DrawPart *part=_runtime.resources[index];if(part.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend))continue;Mat model;memcpy(&model,[entry[@"matrix"] bytes],sizeof(model));shadowBounds.push_back({part->bounds,sharedMatrix(model)});}}
+      |                                                                                                                                                                                 ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/Viewport.mm:1374:177: error: property 'count' not found on object of type 'id'
+ 1374 |         if(_runtime.hasPublishedFrame){for(NSDictionary *entry in _runtime.draws){const NSUInteger index=[entry[@"resource"] unsignedIntegerValue];if(index>=_runtime.resources.count)continue;DrawPart *part=_runtime.resources[index];if(part.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend))continue;Mat model;memcpy(&model,[entry[@"matrix"] bytes],sizeof(model));shadowBounds.push_back({part->bounds,sharedMatrix(model)});}}
+      |                                                                                                                                                                                 ^
+3 errors generated.
+Traceback (most recent call last):
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py", line 19, in <module>
+    subprocess.run(cmd + ["-c", str(source / name), "-o", str(out)], check=True)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['xcrun', 'clang', '-isysroot', '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-fobjc-arc', '-O2', '-Wno-deprecated-declarations', '-std=c++17', '-isystem', '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/usr/include/c++/v1', '-c', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/Viewport.mm', '-o', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/build/native/desktop-macos/Viewport.mm-arm64.o']' returned non-zero exit status 1.

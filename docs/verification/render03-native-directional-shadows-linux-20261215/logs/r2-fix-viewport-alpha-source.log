@@ -1,0 +1,6 @@
+$ python3 tests/native_viewport_alpha_source.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.010s
+
+OK

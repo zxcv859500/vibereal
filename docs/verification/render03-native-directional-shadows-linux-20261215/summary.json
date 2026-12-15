@@ -1,10 +1,10 @@
 {
   "feature": "RENDER-03 native directional shadows",
-  "recorded_at": "2026-12-15T21:42:00Z",
+  "recorded_at": "2026-12-15T22:24:51Z",
   "source_commit": "b9c59aebd2e1f74aa732260af81d9014a5e569d5",
   "base_commit": "75b7085741eac481cfd14f60a67165e451519066",
   "branch": "feature/render03-native-directional-shadows-20261216",
-  "status": "R1 code and evidence findings have been fixed; focused native source guards pass 18/18 and diff-check passes. Independent Code and Evidence re-review is pending.",
+  "status": "R1 fixes pass local guards. R2 Code and Evidence findings are fixed locally; Mac workflow #460 failure is retained and its compiler errors are addressed. Commit/push and independent re-review are pending.",
   "scope": [
     "One directional shadow depth map per level; selectable resolutions 256, 512, 1024, or 2048.",
     "Connected to native macOS Metal, macOS OpenGL 3.2, and Windows D3D11 editor and packaged-player viewports.",
@@ -72,13 +72,39 @@
       "command": "git diff --check after R1 code/doc updates",
       "result": "PASS",
       "log": "logs/r1-fix-diff-check.log"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_source.py",
+      "result": "PASS (5 tests); checks core-profile GL_FRONT_AND_BACK polygon-mode restore, typed runtime resources, and Mac SDK compile blocker cleanup",
+      "log": "logs/r2-fix-directional-shadow-source.log"
+    },
+    {
+      "command": "python3 tests/native_runtime_lights_source.py",
+      "result": "PASS (3 tests)",
+      "log": "logs/r2-fix-runtime-lights-source.log"
+    },
+    {
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "result": "PASS (5 tests)",
+      "log": "logs/r2-fix-runtime-pbr-source.log"
+    },
+    {
+      "command": "python3 tests/native_viewport_alpha_source.py",
+      "result": "PASS (5 tests)",
+      "log": "logs/r2-fix-viewport-alpha-source.log"
+    },
+    {
+      "command": "git diff --check after R2 code and evidence updates",
+      "result": "PASS",
+      "log": "logs/r2-fix-diff-check.log"
     }
   ],
   "verification_limits": [
     "Cloud Linux did not have Apple or Windows SDKs or a GPU; Metal, GLSL, and HLSL platform compilation and GPU execution were not verified.",
     "macOS/Windows device, package, signing, and runtime acceptance remain open for maintainers with those platforms.",
     "The full project regression suite was not run for this feature; the commands above are focused checks.",
-    "The shared C++ camera/catalog test compiles and executes portable CPU code only. Its compiler output includes warnings in existing test fixtures; it completed successfully."
+    "The shared C++ camera/catalog test compiles and executes portable CPU code only. Its compiler output includes warnings in existing test fixtures; it completed successfully.",
+    "Automatic macOS run #460 at the earlier head failed before platform QA could continue. Its compiler diagnostics are preserved; the fixes have only been checked by Cloud Linux source guards and have not yet been verified by a new macOS SDK build. Removing the unavailable NSOpenGLPFASRGB pixel-format token resolves the existing base build blocker, but sRGB drawable encoding/color output and GUI/GPU behavior still require macOS acceptance."
   ],
   "github": {
     "local_results_are_github_status_checks": false,
@@ -102,17 +128,17 @@
       "conversation_comments": 0,
       "formal_reviews": 0,
       "inline_review_threads": 0,
-      "review_state": "R1 Code and Evidence findings fixed; re-review pending",
-      "latest_observed_head_sha": "dd25cb45bafe43196bbc73db2b0a62586671982c",
-      "latest_snapshot_at": "2026-12-15T22:06:28Z",
+      "review_state": "R2 findings fixed locally; source guards pass; commit, push and independent Code/Evidence re-review pending.",
+      "latest_observed_head_sha": "1f9efae82e1560feb635405849d82fcb9fb0788b",
+      "latest_snapshot_at": "2026-12-15T22:24:51Z",
       "latest_pull_request_workflow": {
-        "run_number": 459,
-        "run_id": 49657427219,
+        "run_number": 460,
+        "run_id": 49660528616,
         "status": "completed",
-        "conclusion": "success"
+        "conclusion": "failure"
       },
       "latest_combined_status_contexts": 0,
-      "latest_conversation_comments": 2,
+      "latest_conversation_comments": 5,
       "latest_formal_reviews": 0,
       "latest_inline_review_threads": 0,
       "workflow_history": [
@@ -140,28 +166,72 @@
           "conclusion": "success",
           "combined_status_contexts": 0,
           "product_jobs": "skipped; documentation-only guard succeeded"
+        },
+        {
+          "head_sha": "1f9efae82e1560feb635405849d82fcb9fb0788b",
+          "initial_lookup": "Before 2026-12-15T22:15:59Z, exact-head lookup returned no pull_request run and no combined status contexts; exact tool timestamp was not retained.",
+          "observed_at": "2026-12-15T22:16:12Z",
+          "run_number": 460,
+          "run_id": 49660528616,
+          "status": "completed",
+          "conclusion": "failure",
+          "combined_status_contexts": 0,
+          "delayed_indexing_note": "The later lookup returned the already-triggered run #460, so preserve the earlier no-run result as a historical API observation, not the final head status.",
+          "manual_start_or_rerun": false
         }
       ],
       "latest_run_jobs": [
         {
           "name": "Check whether this push changes native QA inputs",
           "conclusion": "success",
-          "result": "7 documentation-change guard tests passed; qa_change_guard returned run_native=false"
+          "result": "Automatic QA input-change gate passed."
         },
         {
           "name": "Build current native package and verify Mac CPU paths",
+          "conclusion": "failure",
+          "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+          "result": "package-release exit 1 while compiling native/desktop/macos/Viewport.mm on macOS 15.8.3 arm64 / Xcode 16.4."
+        },
+        {
+          "name": "Linux full regression against the same native package",
           "conclusion": "skipped"
         },
         {
           "name": "Actual Windows x64 host and savegame checks",
           "conclusion": "skipped"
-        },
-        {
-          "name": "Linux full regression against the same native package",
-          "conclusion": "skipped"
         }
       ],
-      "latest_workflow_log_reviewed": true
+      "latest_workflow_log_reviewed": true,
+      "artifact": {
+        "id": 16936577888,
+        "name": "native-macos-evidence-1f9efae82e1560feb635405849d82fcb9fb0788b",
+        "sha256": "0edef0eca693a2f7d8c2814eab0cb64bdcc439e7f69ad95a0dfb33ca7b66de3d",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/49660528616/artifacts/16936577888"
+      },
+      "compiler_errors": [
+        {
+          "path": "native/desktop/macos/Viewport.mm",
+          "line": 509,
+          "message": "use of undeclared identifier NSOpenGLPFASRGB",
+          "introduced_in_pr": false,
+          "present_at_base": "75b7085741eac481cfd14f60a67165e451519066",
+          "local_fix": "Removed the unavailable token; sRGB drawable/color behavior remains unverified."
+        },
+        {
+          "path": "native/desktop/macos/Viewport.mm",
+          "line": 1204,
+          "message": "property 'count' not found on object of type id for _runtime.resources.count",
+          "introduced_in_pr": true,
+          "local_fix": "Locally typed the resource collection as NSArray<DrawPart *> *."
+        },
+        {
+          "path": "native/desktop/macos/Viewport.mm",
+          "line": 1374,
+          "message": "property 'count' not found on object of type id for _runtime.resources.count",
+          "introduced_in_pr": true,
+          "local_fix": "Locally typed the resource collection as NSArray<DrawPart *> *."
+        }
+      ]
     },
     "actions_manually_started_or_rerun": false,
     "actions_automatically_triggered_by_pr_updates": true
@@ -178,13 +248,13 @@
     "internal/studio/desktop_runtime_test.go": "b8720b8634080189383e96d372ab355b657b6ab1c34185d77c8a49425f23271d",
     "internal/studio/export_native.go": "965ca768a0620c5ff710e20cff3d365f6c0674c71457da2fc54878e770008a3b",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
-    "native/desktop/macos/Viewport.mm": "6d4c61738bf501251da7451116ecc9c58f62d44c29c165d6506357ac8d44eb37",
+    "native/desktop/macos/Viewport.mm": "15e02d9e8b96d71e85be95181aab53a4c425550f7c0db08b2a7f22d58b2475ba",
     "native/desktop/shared/directional_shadow.hpp": "1dad809e9ea4774a994bda5f389fbca13eb37343332028d218bbf1050ddacbb2",
     "native/desktop/shared/runtime_catalog.hpp": "9a678594b41c84b080fd87d5507a41a5a00d5ac9801179c149cbef2cb4effb9e",
     "native/desktop/windows/viewport.cpp": "3c84a00fb77fc3b2dba775dfda26b62259f19ce4fb50d7c8febfef22bd0c0d18",
     "tests/native_directional_shadow_camera.cpp": "ab86b87de1d37a5430eea8aee8ab31aa9592add97fa79460ab089c37bcd642f1",
     "tests/native_directional_shadow_cpu.py": "89ca96a2500485d964cd8f965c43b3ae70fb6bc91204248881de982ed4173614",
-    "tests/native_directional_shadow_source.py": "d3ad04142f66c39a221a706f45419e8638ad1d404e5b201264d28db6477f8fea",
+    "tests/native_directional_shadow_source.py": "eba0c0ac1372367c32c0d796a18c5e590df56e2a27428947d46f7ea8f097fa23",
     "tests/native_runtime_catalog.cpp": "ed27003696c3e1113a267e1c21217ba333b8aab51b2014232ef1b7a7c1473904",
     "tests/native_runtime_pbr_source.py": "0f7527d39b909c074fbff2a6cf031f9e0fd31dc01ff632c0a164d737657ad377",
     "web/manual.html": "fdf131014e1d5ff49b88aa42e8175d4d075797476194ff48e4bd0a5fd399f392"
@@ -199,7 +269,17 @@
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r1-fix-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r1-fix-source-guard.log": "baf49b59538192f3e136ca0404cac516ecb8dd2fe5ba1416604056f3080fa49c",
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r1-native-source-guards.log": "c9505813c12bfed5019d5270f29a5dbaf00523f7dab5168b5216e65a1093ba96",
-    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-459-summary.json": "dff8eb40b6567b9fc721dfd74118c9aefdf3a29ae1cba614dadc8e008708ab05"
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-459-summary.json": "dff8eb40b6567b9fc721dfd74118c9aefdf3a29ae1cba614dadc8e008708ab05",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/macos-build-failure-r460.json": "13453fcedb403c7de64bba25375c012f46ff4bdd42b928311d98697cea759d55",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/macos-helper-build-r460.log": "1df5190dd2edc2670843644b8661fd5585429f81e49f7a7bc4d4c5af52f4fc55",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/macos-package-release-r460.stderr.log": "803a8e4dc58b052844b0cca18fdb726252feaba3e643127439902d854b67bf7c",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/macos-package-release-r460.stdout.log": "95deda57644af88afef132aba0fd34fcb022f97be2bc7013ffdfdab52933e94b",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r2-fix-diff-check.log": "3d4d50cd32af92c6d4df37c1df74a96622fca8cfb5643a155c91f034a42f2068",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r2-fix-directional-shadow-source.log": "b9ac340490c5b2eceb4e3d8ac42bd4818a451946f4aa4addd2a3f7479ee11074",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r2-fix-runtime-lights-source.log": "a34856d1d38794ac80a5265a2de9807ec11325086a512b015a09ed01a48619ea",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r2-fix-runtime-pbr-source.log": "67ef187579020b0de5e4200d272c9cf13070e7759f7bdaa7b8cd55af4aad4563",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r2-fix-viewport-alpha-source.log": "5af805fd7a1ec2e9dbe3077415620ddfb7fa8e01b2da943cc34663cc1e95ee1b",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-460-summary.json": "58a3e3f395368f759e36e4023a151a51c7a33be0b4019a16c29fbaaad5fc3be4"
   },
   "review_rounds": [
     {
@@ -222,8 +302,27 @@
         "P2: update remaining-work, roadmap narrative, and cloud handoff next-step state"
       ],
       "state": "Progress records and exact-head workflow history updated; 21 source and 10 log hashes refreshed; Evidence re-review pending."
+    },
+    {
+      "round": "Code R2",
+      "head_sha": "1f9efae82e1560feb635405849d82fcb9fb0788b",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7751635793",
+      "findings": [
+        "P2: restore polygon mode with GL_FRONT_AND_BACK in the requested OpenGL 3.2 Core profile"
+      ],
+      "state": "Fixed locally by restoring one saved polygon mode with GL_FRONT_AND_BACK. Directional shadow and all three peer source guard suites pass 18/18 total; commit and Code re-review pending."
+    },
+    {
+      "round": "Evidence R2",
+      "head_sha": "1f9efae82e1560feb635405849d82fcb9fb0788b",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7751639821",
+      "findings": [
+        "P2: timestamp the initial exact-head no-run/no-status observation and retain the later terminal result separately"
+      ],
+      "state": "Summary now records the initial no-run/status lookup as an earlier observation (exact tool timestamp unavailable), followed by run #460 failure observed at 22:16:12Z; job and artifact evidence retained. R2 fixes and source/log hashes pending independent Evidence re-review."
     }
   ],
   "r1_fix_commit": "aa533515c98fb40a2680034d670dee0de0485d11",
-  "tested_source_commit": "aa533515c98fb40a2680034d670dee0de0485d11"
+  "tested_source_commit": "pending",
+  "r2_fix_commit": "pending"
 }
