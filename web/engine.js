@@ -1414,21 +1414,27 @@
       };
     }
 
-    function nativeFrame(){
+    function nativeFrame(frameVersion=2){
+      if(frameVersion!==1&&frameVersion!==2)throw new Error('네이티브 뷰포트 프레임 형식을 확인하세요.');
       world.updateMatrixWorld(true);camera.updateMatrixWorld(true);
       const viewProjection=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       const matrix=new Float32Array(viewProjection.elements);
       const draws=[],nativeLines=[];
+      let unsupportedTextureMaps=false,unsupportedAlpha=false;
+      let hasPBRMaterials=false;
       let count=0;
       world.traverseVisible(mesh=>{
         const mat=mesh.material;
         if(!mesh.isMesh || mesh.userData.editorHandle || mesh.userData.editorLogicalEntityMarker || !mat?.visible || mat.opacity<0.15) return;
+        unsupportedTextureMaps ||= !!(mat.map||mat.normalMap||mat.metalnessMap||mat.roughnessMap||mat.alphaMap);
+        unsupportedAlpha ||= !!(mat.transparent||mat.alphaTest>0||mat.opacity<1);
         const geom=mesh.geometry;
         const available=geom.index ? geom.index.count : geom.attributes.position.count;
         const start=geom.drawRange.start;
         const length=Math.floor(Math.min(available-start,geom.drawRange.count)/3)*3;
         if(count+length>600000) throw new Error('네이티브 미리보기는 한 장면에 삼각형 200,000개까지 표시할 수 있습니다.');
         if(length>0){draws.push({mesh,geom,mat,start,length}); count+=length;}
+        hasPBRMaterials ||= !!(mat.isMeshStandardMaterial||mat.isMeshPhysicalMaterial);
       });
       if(selectionGizmo&&mode==='edit'){
         const radius=(camera.right-camera.left)/width*0.9;
@@ -1463,26 +1469,53 @@
           }
         });
       }
-      const vertices=new Float32Array(count*6);
+      const vertexStride=frameVersion===2?13:6;
+      const vertices=new Float32Array(count*vertexStride);
       const position=new T.Vector3(),normal=new T.Vector3(),pigment=new T.Color();
+      const faceA=new T.Vector3(),faceB=new T.Vector3(),faceC=new T.Vector3(),faceEdge=new T.Vector3(),faceNormal=new T.Vector3();
       const normalMatrix=new T.Matrix3();
       const light=sun.position.clone().sub(sun.target.position).normalize();
       const tint=world.fog.color;
       const view=camera.matrixWorldInverse.elements;
+      const cameraPosition=camera.getWorldPosition(new T.Vector3());
+      const lightColor=sun.color;
       let cursor=0;
       for(const {mesh,geom,mat,start,length} of draws){
         normalMatrix.getNormalMatrix(mesh.matrixWorld);
         const points=geom.attributes.position, normals=geom.attributes.normal, colors=geom.attributes.color;
+        const pbrMaterial=frameVersion===2&&(mat.isMeshStandardMaterial||mat.isMeshPhysicalMaterial)&&!mat.transparent&&mat.opacity>=0.999&&!(mat.alphaTest>0);
+        const roughness=clamp(Number.isFinite(mat.roughness)?mat.roughness:0.96,0,1);
+        const metalness=clamp(Number.isFinite(mat.metalness)?mat.metalness:0,0,1);
+        let pbrFaceOffset=-1;
         for(let j=start;j<start+length;j++){
           const i=geom.index ? geom.index.getX(j) : j;
           position.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld);
           vertices[cursor++]=position.x;vertices[cursor++]=position.y;vertices[cursor++]=position.z;
+          normal.set(0,0,1);
           pigment.copy(mat.color);
           if(mat.vertexColors && colors){
             pigment.r*=colors.getX(i);pigment.g*=colors.getY(i);pigment.b*=colors.getZ(i);
           }
-          if(!mat.isMeshBasicMaterial && normals){
+          if(normals){
             normal.fromBufferAttribute(normals,i).applyNormalMatrix(normalMatrix);
+          }
+          if(pbrMaterial&&normal.lengthSq()<1e-12){
+            const faceOffset=j-((j-start)%3);
+            if(faceOffset!==pbrFaceOffset){
+              const a=geom.index?geom.index.getX(faceOffset):faceOffset;
+              const b=geom.index?geom.index.getX(faceOffset+1):faceOffset+1;
+              const c=geom.index?geom.index.getX(faceOffset+2):faceOffset+2;
+              faceA.fromBufferAttribute(points,a).applyMatrix4(mesh.matrixWorld);
+              faceB.fromBufferAttribute(points,b).applyMatrix4(mesh.matrixWorld);
+              faceC.fromBufferAttribute(points,c).applyMatrix4(mesh.matrixWorld);
+              faceNormal.subVectors(faceB,faceA);faceEdge.subVectors(faceC,faceA);
+              faceNormal.cross(faceEdge).normalize();
+              if(faceNormal.lengthSq()<1e-12)faceNormal.set(0,1,0);
+              pbrFaceOffset=faceOffset;
+            }
+            normal.copy(faceNormal);
+          }
+          if(!pbrMaterial&&!mat.isMeshBasicMaterial&&normals){
             const directional=Math.max(0,normal.dot(light))*sun.intensity*0.42;
             const sky=0.47+0.15*normal.y;
             pigment.r*=sky+sun.color.r*directional;
@@ -1491,11 +1524,20 @@
           }
           const depth=-(view[2]*position.x+view[6]*position.y+view[10]*position.z+view[14]);
           const fog=T.MathUtils.smoothstep(depth,world.fog.near,world.fog.far);
-          pigment.lerp(tint,Math.max(fog,mat.transparent ? 1-mat.opacity : 0));
-          pigment.convertLinearToSRGB();
+          if(!pbrMaterial){
+            pigment.lerp(tint,Math.max(fog,mat.transparent ? 1-mat.opacity : 0));
+            pigment.convertLinearToSRGB();
+          }
           vertices[cursor++]=clamp(pigment.r,0,1);
           vertices[cursor++]=clamp(pigment.g,0,1);
           vertices[cursor++]=clamp(pigment.b,0,1);
+          if(frameVersion===2){
+            vertices[cursor++]=normal.x;vertices[cursor++]=normal.y;vertices[cursor++]=normal.z;
+            vertices[cursor++]=pbrMaterial?roughness:1;
+            vertices[cursor++]=pbrMaterial?metalness:0;
+            vertices[cursor++]=pbrMaterial?1:0;
+            vertices[cursor++]=pbrMaterial?fog:0;
+          }
         }
       }
       for(const line of nativeLines)for(const point of line.points){
@@ -1506,8 +1548,20 @@
         pigment.lerp(tint,Math.max(fog,line.transparent?1-line.opacity:0));
         pigment.convertLinearToSRGB();
         vertices[cursor++]=clamp(pigment.r,0,1);vertices[cursor++]=clamp(pigment.g,0,1);vertices[cursor++]=clamp(pigment.b,0,1);
+        if(frameVersion===2){
+          vertices[cursor++]=0;vertices[cursor++]=0;vertices[cursor++]=1;
+          vertices[cursor++]=1;vertices[cursor++]=0;vertices[cursor++]=0;vertices[cursor++]=0;
+        }
       }
-      return {vertices,matrix,pivot:new Float32Array([target.x,target.y,target.z])};
+      const pivot=new Float32Array([target.x,target.y,target.z]);
+      let header=null;
+      if(frameVersion===2){
+        header=new Float32Array(33);
+        header.set(matrix,0);header.set(pivot,16);header.set(cameraPosition.toArray(),19);
+        header.set(light.toArray(),22);header.set([lightColor.r,lightColor.g,lightColor.b],25);
+        header[28]=sun.intensity;header.set([tint.r,tint.g,tint.b],29);header[32]=2;
+      }
+      return {vertices,matrix,pivot,header,previewProtocolVersion:frameVersion,hasPBRMaterials,unsupportedTextureMaps,unsupportedAlpha};
     }
 
     function dispose(){

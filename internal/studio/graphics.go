@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"mime"
 	"net/http"
 	"os"
@@ -27,10 +28,18 @@ type gpuSetting struct {
 }
 type gpuState struct {
 	gpuSetting
-	Platform  string      `json:"platform"`
-	Available []gpuOption `json:"available"`
-	Message   string      `json:"message"`
+	Platform               string      `json:"platform"`
+	Available              []gpuOption `json:"available"`
+	Message                string      `json:"message"`
+	PreviewProtocolVersion int         `json:"previewProtocolVersion"`
 }
+
+const (
+	nativeFrameVersion     = float32(2)
+	nativeFrameHeaderBytes = 33 * 4
+	nativeFrameVertexBytes = 13 * 4
+	nativeFrameMaxVertices = 600000
+)
 
 func gpuOptions(platform string) []gpuOption {
 	options := []gpuOption{{"auto", "자동"}}
@@ -63,7 +72,7 @@ func readGPU(dir string) string {
 	return s.Backend
 }
 func gpuPublic(dir, message string) gpuState {
-	return gpuState{gpuSetting{readGPU(dir)}, runtime.GOOS, gpuOptions(runtime.GOOS), message}
+	return gpuState{gpuSetting{readGPU(dir)}, runtime.GOOS, gpuOptions(runtime.GOOS), message, nativebin.PreviewProtocolVersion()}
 }
 func (a *studio) graphicsRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/graphics", func(w http.ResponseWriter, r *http.Request) {
@@ -107,8 +116,8 @@ func (a *studio) graphicsRoutes(mux *http.ServeMux) {
 			failure(w, 429, errors.New("열려 있는 네이티브 뷰포트를 닫은 뒤 다시 시도하세요."))
 			return
 		}
-		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 76+600000*24))
-		if err != nil || !validFrame(b) {
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, nativeFrameHeaderBytes+nativeFrameMaxVertices*nativeFrameVertexBytes))
+		if err != nil || !validFrame(b, nativebin.PreviewProtocolVersion()) {
 			<-a.previewSlots
 			failure(w, 400, errors.New("장면 메시가 비어 있거나 뷰포트 한도(삼각형 200,000개)를 넘었습니다."))
 			return
@@ -121,12 +130,56 @@ func (a *studio) graphicsRoutes(mux *http.ServeMux) {
 		reply(w, 200, map[string]string{"message": message})
 	})
 }
-func validFrame(b []byte) bool {
+func validFrame(b []byte, version int) bool {
+	if version == 1 {
+		return validLegacyFrame(b)
+	}
+	if version != int(nativeFrameVersion) {
+		return false
+	}
+	if len(b) < nativeFrameHeaderBytes || (len(b)-nativeFrameHeaderBytes)%(3*nativeFrameVertexBytes) != 0 {
+		return false
+	}
+	for i := 0; i < len(b); i += 4 {
+		bits := binary.LittleEndian.Uint32(b[i : i+4])
+		if bits&0x7f800000 == 0x7f800000 {
+			return false
+		}
+	}
+	if math.Float32frombits(binary.LittleEndian.Uint32(b[32*4:33*4])) != nativeFrameVersion {
+		return false
+	}
+	vertexCount := (len(b) - nativeFrameHeaderBytes) / nativeFrameVertexBytes
+	if vertexCount < 3 || vertexCount > nativeFrameMaxVertices {
+		return false
+	}
+	for offset := nativeFrameHeaderBytes; offset < len(b); offset += nativeFrameVertexBytes {
+		value := func(index int) float32 {
+			return math.Float32frombits(binary.LittleEndian.Uint32(b[offset+index*4 : offset+(index+1)*4]))
+		}
+		roughness, metalness, pbr, fog := value(9), value(10), value(11), value(12)
+		if roughness < 0 || roughness > 1 || metalness < 0 || metalness > 1 || (pbr != 0 && pbr != 1) || fog < 0 || fog > 1 {
+			return false
+		}
+		if pbr == 1 {
+			normalLengthSq := value(6)*value(6) + value(7)*value(7) + value(8)*value(8)
+			if normalLengthSq < 0.8 || normalLengthSq > 1.2 || math.IsInf(float64(normalLengthSq), 0) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func validLegacyFrame(b []byte) bool {
+	if len(b) < 64 {
+		return false
+	}
 	n := len(b) - 64
 	if n%72 == 12 {
 		n -= 12
 	}
-	if n < 72 || n%72 != 0 || n > 600000*24 {
+	if n < 72 || n%72 != 0 || n > nativeFrameMaxVertices*24 {
 		return false
 	}
 	for i := 0; i < len(b); i += 4 {

@@ -2095,13 +2095,24 @@
     try {
       if (!engine?.nativeFrame) throw new Error("3D 뷰포트를 초기화한 뒤 프레임을 열 수 있습니다.");
       // The caller may have changed the preference in a second editor window.
-      const id = backendId || (await backend("/api/graphics")).backend;
-      const {matrix,pivot,vertices} = engine.nativeFrame();
-      const offset = pivot?.length === 3 ? 19 : 16;
-      const packet = new Float32Array(offset + vertices.length);
-      packet.set(matrix,0);
-      if (offset === 19) packet.set(pivot,16);
-      packet.set(vertices,offset);
+      const graphicsState=await backend("/api/graphics");
+      const id = backendId || graphicsState.backend;
+      const protocol=graphicsState.previewProtocolVersion===2?2:1;
+      const frame = engine.nativeFrame(protocol);
+      const {header,vertices,matrix,pivot} = frame;
+      let packet;
+      if(protocol===2){
+        if(!(header instanceof Float32Array)||header.length!==33||header[32]!==2)
+          throw new Error("네이티브 뷰포트 프레임 형식이 올바르지 않습니다.");
+        packet=new Float32Array(header.length+vertices.length);
+        packet.set(header,0);packet.set(vertices,header.length);
+      }else{
+        const offset=pivot?.length===3?19:16;
+        packet=new Float32Array(offset+vertices.length);
+        packet.set(matrix,0);
+        if(offset===19)packet.set(pivot,16);
+        packet.set(vertices,offset);
+      }
       const response = await fetch("/api/preview?backend=" + encodeURIComponent(id),{
         method:"POST",
         headers:{"Content-Type":"application/octet-stream"},
@@ -2109,7 +2120,11 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "네이티브 뷰포트를 열 수 없습니다.");
-      const message = data.message || "네이티브 뷰포트를 열었습니다.";
+      const limitations=[];
+      if(protocol===1&&frame.hasPBRMaterials)limitations.push("내장 렌더러는 이전 형식이라 PBR 조명은 새 패키지 빌드 후 적용됩니다.");
+      if(frame.unsupportedTextureMaps)limitations.push("연결된 텍스처 맵은 표시하지 않습니다.");
+      if(frame.unsupportedAlpha)limitations.push("투명·마스크 효과는 정확히 표시되지 않습니다.");
+      const message = [data.message || "네이티브 뷰포트를 열었습니다.",...limitations].join(" ");
       if (inSettings) graphicsStatus(message);
       else notice(message);
     } catch (error) {

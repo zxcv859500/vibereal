@@ -146,7 +146,7 @@ class PackagingWorkflow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source changed while copying"):
             workflow.physical_copy(self.source, self.root / "copy", selected)
 
-    def test_order_metadata_and_sixteen_generated_inputs(self):
+    def test_order_metadata_and_nineteen_generated_inputs(self):
         before = workflow.inputs(self.source)
         calls = []
         report = self.invoke(self.recording_runner(calls))
@@ -155,7 +155,7 @@ class PackagingWorkflow(unittest.TestCase):
         self.assertEqual(sum(step["name"].startswith("toolchain-") for step in report["steps"]), 12)
         self.assertEqual(sum("release.py" in Path(arg).name for args in calls for arg in args), 2)  # release + verify_release
         self.assertFalse(any("build_game_templates.py" in arg for args in calls for arg in args))
-        self.assertEqual(len(report["generatedCopiedInputs"]), 16)
+        self.assertEqual(len(report["generatedCopiedInputs"]), 19)
         self.assertEqual(workflow.GO_WINDOWS_RESOURCES, {"icon_windows_amd64.syso", "icon_windows_arm64.syso"})
         self.assertEqual(set(report["changedCopiedInputs"]), workflow.GENERATED_INPUTS)
         self.assertEqual(report["status"], "READY_STATIC_VERIFIED")

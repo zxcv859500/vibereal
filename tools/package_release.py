@@ -31,7 +31,8 @@ BUILD_TOOLS = frozenset({
 NATIVE_BINARIES = frozenset(
     ["native/bin/macos/" + name for name in ("studio", "metal", "opengl")] +
     [f"native/bin/windows-{arch}/{name}.exe"
-     for arch in ("amd64", "arm64") for name in ("studio", "d3d11", "opengl")])
+     for arch in ("amd64", "arm64") for name in ("studio", "d3d11", "opengl")] +
+    [f"native/bin/{folder}/preview-protocol" for folder in ("macos", "windows-amd64", "windows-arm64")])
 TEMPLATE_OUTPUTS = frozenset("internal/gamebundle/assets/" + name for name in (
     "macos-universal.zip", "windows-amd64.exe.gz", "windows-arm64.exe.gz",
     "capabilities.json", "SHA256SUMS.txt"))

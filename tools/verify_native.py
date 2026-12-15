@@ -19,11 +19,22 @@ else:
 
 camera = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
 pivot = [0,0,0]
-triangle = [-.8,-.8,0,1,0,0, .8,-.8,0,0,1,0, 0,.8,0,0,0,1]
+camera_position = [0,0,1]
+light_direction = [0,0,1]
+light_color = [1,1,1]
+sun_intensity = [1]
+fog_color = [0,0,0]
+version = [2]
+triangle = [
+    -.8,-.8,0, 1,0,0, 0,0,1, 1,0,0,0,
+     .8,-.8,0, 0,1,0, 0,0,1, 1,0,0,0,
+      0, .8,0, 0,0,1, 0,0,1, 1,0,0,0,
+]
+header = camera+pivot+camera_position+light_direction+light_color+sun_intensity+fog_color+version
 for name in names:
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
-        (work/"frame.bin").write_bytes(struct.pack("<37f",*(camera+pivot+triangle)))
+        (work/"frame.bin").write_bytes(struct.pack("<72f",*(header+triangle)))
         subprocess.run([str(folder/name),"--smoke"],cwd=work,timeout=25,check=True)
         result=(work/"ready").read_text().splitlines()
         assert len(result)==2 and result[1]=="1", result
