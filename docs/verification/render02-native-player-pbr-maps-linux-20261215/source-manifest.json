@@ -83,8 +83,8 @@
     },
     {
       "path": "tests/native_runtime_pbr_source.py",
-      "sha256": "e81abafc0d8227f2485f601f67d9ca212200eec72d2f6c0f35a39275190fec24",
-      "bytes": 8143
+      "sha256": "cd3675bb93a9eb16050cc7f5cfaf9e787cd5183439552f6559e676cbac275d3f",
+      "bytes": 8137
     },
     {
       "path": "tests/runtime_mesh_catalog.test.cjs",

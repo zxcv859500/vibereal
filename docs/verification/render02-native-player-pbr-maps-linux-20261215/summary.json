@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 packaged native player normal and packed metal/roughness maps",
-  "status": "PR #303 open; R1 findings fixed and quota-free retest recorded; independent R2 reviews pending",
+  "status": "PR #303 open; R2 fixes and resolution recorded; independent R3 reviews pending",
   "branch": "feature/render02-native-player-pbr-maps-20261215",
   "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
   "environment": {
@@ -35,7 +35,7 @@
     },
     {
       "command": "python3 tests/native_runtime_pbr_source.py",
-      "result": "PASS: 3/3 source guards, including Windows GPU-resource expression balance, OpenGL 1.1 rejection and Metal guide bindings at slots 0/1/2",
+      "result": "PASS: 3/3 source guards, including Windows GPU-resource balance, OpenGL 1.1 rejection, and Metal guide slots 0/1/2 scoped to drawGuide",
       "log": "logs/native-source-guards.log"
     },
     {
@@ -61,9 +61,9 @@
   ],
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "c13ab72ad42ae2aad5b5435cf4b0ca6bfb38943d3b6aef8fa43462c592daf05e",
+    "sha256": "f5d318a97c29c43a4775dd33a36b0a6f01ef3fcb13464df57f3ee8378ff45f44",
     "file_count": 21,
-    "excludes": "This evidence directory; hashes the 21 changed tracked product source, tests and product documentation at the R1 fix head."
+    "excludes": "This evidence directory; hashes the 21 changed tracked product source, tests and product documentation at the Code R2 guard-fix head."
   },
   "pull_request_snapshot": {
     "number": 303,
@@ -102,7 +102,22 @@
         "Asset contract line 11 contradicted normal/packed-map support documented below.",
         "Evidence did not bind tests to an exact tested commit/tree."
       ],
-      "disposition": "Code finding fixed in 1fb04ab; evidence/docs findings corrected. Source guard and diff check pass on the fix commit. R2 review pending."
+      "disposition": "Code finding fixed in 1fb04ab; evidence/docs findings corrected. Source guard and diff check pass on the fix commit. R2 review pending.",
+      "resolution_comment_id": 7735919713
+    },
+    {
+      "round": 2,
+      "head_sha": "77a36d7ba0c6fd5d4eadc0c3ba369846688cfe19",
+      "code_comment_id": 7735950009,
+      "code_findings": [
+        "The slot 1/2 source guard assertions were global and could pass even if drawGuide stopped binding them."
+      ],
+      "evidence_comment_id": 7735989125,
+      "evidence_findings": [
+        "R1 resolution comment #7735919713 was missing from the review ledger."
+      ],
+      "disposition": "Source guard fix in f147116 passes 3/3; added the R1 resolution ID to the ledger and posted R2 resolution #7736062482. R3 review pending.",
+      "resolution_comment_id": 7736062482
     }
   ],
   "tested_source_revisions": [
@@ -115,6 +130,11 @@
       "commit": "1fb04ab78ff15c3462a1902896e020cddc7e5ec0",
       "tree": "1a09f9f16cceb0d148318805c5156579aa24a942",
       "scope": "R1 Metal fallback binding fix and documentation correction; source guard 3/3 plus diff check rerun."
+    },
+    {
+      "commit": "f1471166eb4ab6ba3f22d2f50a2ec5185b012bb7",
+      "tree": "2150f9675876b19bcf496fe3db4efe9bf56136a9",
+      "scope": "Code R2 source-guard fix: slot 1 and slot 2 assertions now execute against the extracted Metal drawGuide block; source guard 3/3 and diff check pass."
     }
   ],
   "latest_pull_request_snapshot": {
@@ -122,21 +142,21 @@
     "url": "https://github.com/zxcv859500/vibereal/pull/303",
     "state": "open",
     "mergeable": true,
-    "observed_at": "2026-12-15T13:04Z",
-    "head_sha": "1fb04ab78ff15c3462a1902896e020cddc7e5ec0",
+    "observed_at": "2026-12-15T13:09Z",
+    "head_sha": "f1471166eb4ab6ba3f22d2f50a2ec5185b012bb7",
     "workflow_runs": [
       {
-        "run_number": 419,
-        "id": 49546595827,
+        "run_number": 421,
+        "id": 49547506728,
         "event": "pull_request",
         "status": "pending",
         "conclusion": null
       }
     ],
     "combined_status_contexts": 0,
-    "conversation_comments": 2,
+    "conversation_comments": 5,
     "formal_reviews": 0,
     "inline_review_threads": 0,
-    "note": "Snapshot taken once after the R1 fix push. The two conversation comments are Code R1 and Evidence R1; Actions were not started or rerun."
+    "note": "Timestamped snapshot after the Code R2 guard fix and before its resolution comment. The five comments are R1 findings/resolution and R2 findings. No Actions were started or rerun."
   }
 }
