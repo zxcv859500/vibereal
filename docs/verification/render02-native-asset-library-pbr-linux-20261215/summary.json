@@ -1,9 +1,9 @@
 {
-  "recordedAt": "2026-12-15T04:03:16Z",
+  "recordedAt": "2026-12-15T04:09:37Z",
   "repository": "zxcv859500/vibereal",
   "branch": "render02-native-asset-library-pbr-20261215",
   "baseCommit": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
-  "status": "PR #298 evidence review R1 finding is being corrected; the CPU PBR preview implementation has no actionable code review findings at R1.",
+  "status": "PR #298 is open. The R1 progress-snapshot finding is corrected. Evidence R2 identified an untimestamped initial-head field; this follow-up labels it historical, adds the 19913ed/#389 snapshot, and is under independent re-review.",
   "feature": "Pass saved base-color, normal and packed metal-roughness PNGs, UV origin, roughness, metalness and alpha mode/cutoff into the shared CPU asset-library mesh thumbnail on macOS and Windows. This does not connect the GPU viewport or packaged player.",
   "verification": [
     {
@@ -51,14 +51,6 @@
   "sourceManifest": "source-sha256.json",
   "logManifest": "logs-sha256.json",
   "featureCommit": "47864e1ea5cf61a5f9f71847624cb86b6f057678",
-  "pullRequest": {
-    "number": 298,
-    "url": "https://github.com/zxcv859500/vibereal/pull/298",
-    "state": "open",
-    "base": "main",
-    "baseSha": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
-    "head": "47864e1ea5cf61a5f9f71847624cb86b6f057678"
-  },
   "githubSnapshots": [
     {
       "observedAt": "2026-12-15T04:00:24Z",
@@ -104,6 +96,29 @@
       "conversationCommentsAfterReviewNotes": 2,
       "actionsManuallyStarted": false,
       "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:07:09Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "mergeable": true,
+      "reviewedHead": "19913ed12f3707c444afc023b3e615299a216f6e",
+      "pullRequestRuns": [
+        {
+          "id": 49460460660,
+          "number": 389,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationCommentsBeforeReviewRound2": 2,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
     }
   ],
   "reviewRound1": {
@@ -112,6 +127,23 @@
     "codeFindings": "No actionable findings",
     "evidenceCommentId": 7722966803,
     "evidenceFinding": "The PR progress notes and RENDER-02 rows still represented initial head 47864e1 and run #387 as current after a documentation-only push. Correct by labelling #387 as the initial head and adding the edcae25/#388 snapshot.",
+    "reReview": "Required after evidence correction"
+  },
+  "pullRequestInitialSnapshotAt": "2026-12-15T04:00:24Z",
+  "pullRequestInitialSnapshot": {
+    "number": 298,
+    "url": "https://github.com/zxcv859500/vibereal/pull/298",
+    "state": "open",
+    "base": "main",
+    "baseSha": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
+    "head": "47864e1ea5cf61a5f9f71847624cb86b6f057678"
+  },
+  "reviewRound2": {
+    "reviewedHead": "19913ed12f3707c444afc023b3e615299a216f6e",
+    "codeCommentId": 7723083572,
+    "codeFindings": "No actionable findings; source code unchanged from Code R1",
+    "evidenceCommentId": 7723087538,
+    "evidenceFinding": "The top-level pullRequest.head still appeared current and summary.status still said the R1 fix was in progress, although the R1 correction is in this head. Label the 04:00 initial PR fields as historical, append the 04:07 head/run #389 snapshot and state that R1 is fixed and R2 evidence re-review is underway.",
     "reReview": "Required after evidence correction"
   }
 }
