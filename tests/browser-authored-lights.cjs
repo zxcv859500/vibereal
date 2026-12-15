@@ -88,6 +88,35 @@ async function main(){
     const directionalShadowFar=runtimeLights.find(light=>light.type==='DirectionalLight').shadowFar;
     assert.ok(directionalShadowFar>=48&&directionalShadowFar>14,'directional shadow range is based on level reach rather than the light distance field');
     await page.evaluate(()=>{window.__authoredLightProbeEngine.dispose();window.__authoredLightProbeHost.remove();window.THREE.WebGLRenderer=window.__authoredLightRenderer;});
+    await page.evaluate(()=>{
+      const T=window.THREE,OriginalRenderer=T.WebGLRenderer;
+      window.__shortRangeShadowProbe=null;
+      T.WebGLRenderer=class extends OriginalRenderer{
+        constructor(options){
+          super(options);
+          const render=this.render.bind(this);
+          this.render=(world,camera)=>{
+            if(!window.__shortRangeShadowProbe)world.traverse(node=>{
+              if(node.isPointLight&&node.userData.authoredLight)window.__shortRangeShadowProbe={near:node.shadow.camera.near,far:node.shadow.camera.far};
+            });
+            return render(world,camera);
+          };
+        }
+      };
+      const host=document.createElement('div');host.style.cssText='position:fixed;left:-1000px;top:0;width:320px;height:240px';document.body.append(host);
+      const scene=window.VibeEngine.starter('grove');
+      scene.version=12;scene.rules={mode:'custom',seconds:60};scene.goal=0;scene.speed=4;
+      scene.objects=[{id:'short-range-point',name:'short range point',type:'entity',x:0,y:1,z:0,scale:1,
+        components:{render:{shape:'box'},light:{kind:'point',color:'#ffffff',intensity:1,distance:.05,angle:.65,penumbra:.2,decay:2,castShadow:true,shadowResolution:256}}}];
+      window.__shortRangeShadowEngine=window.VibeEngine.mount(host,scene,{projectVersion:28,projectFunctions:[],authoring:{projectVersion:28,prefabs:[],componentTypes:[]}});
+      window.__shortRangeShadowHost=host;
+      window.__shortRangeShadowOriginalRenderer=OriginalRenderer;
+    });
+    await page.waitForFunction(()=>window.__shortRangeShadowProbe!==null,null,{timeout:20000});
+    const shortRangeShadow=await page.evaluate(()=>window.__shortRangeShadowProbe);
+    assert.equal(shortRangeShadow.far,.05,'a finite point shadow range remains the authored light distance');
+    assert.ok(shortRangeShadow.near>0&&shortRangeShadow.near<shortRangeShadow.far,'a short point shadow range has a positive near plane below far');
+    await page.evaluate(()=>{window.__shortRangeShadowEngine.dispose();window.__shortRangeShadowHost.remove();window.THREE.WebGLRenderer=window.__shortRangeShadowOriginalRenderer;});
     const downloadPromise=page.waitForEvent('download');
     await page.locator('#export').click();
     const download=await downloadPromise;

@@ -1,0 +1,8 @@
+RENDER-03 R5 browser-test setup attempts (Cloud Linux)
+
+1. Invoked with VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-r5/instance.json before starting Studio. Result: ENOENT while reading instance.json.
+2. Created the directory and retried without a running Studio. Result: ENOENT because the app-owned instance.json had not been written.
+3. Started the Studio server with TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache, --serve, data dir /dev/shm/vibereal-authored-lights-r5-data, port 18842. Chromium then failed to create /tmp/playwright-artifacts-* with ENOSPC (the workspace overlay had 0 bytes available).
+4. Retried the same browser test with TMPDIR=/dev/shm and the live server's instance.json. Result: PASS, including authored point shadow distance 0.05 with 0 < camera near < far.
+
+A preceding `go run . --help` invocation using default /tmp also failed to create a temporary build directory with ENOSPC. The server build succeeded when TMPDIR, GOTMPDIR, and GOCACHE were placed under /dev/shm.

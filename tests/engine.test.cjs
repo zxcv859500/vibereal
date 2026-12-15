@@ -1175,7 +1175,7 @@ test('format 28 authored lights attach to entity transforms and expose the nativ
   const scene={version:12,name:'조명',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
     {id:'sun',type:'entity',name:'방향광',x:0,y:2,z:0,scale:1,components:{light:{kind:'directional',color:'#fff3d6',intensity:2,distance:0,angle:.65,penumbra:.2,decay:2,castShadow:false,shadowResolution:512}}},
     {id:'bulb',type:'entity',name:'점광',x:1,y:1,z:0,scale:1,components:{light:{kind:'point',color:'#ff8080',intensity:4,distance:8,angle:.65,penumbra:.2,decay:2,castShadow:false,shadowResolution:512}}},
-    {id:'spot',type:'entity',name:'스폿광',x:0,y:2,z:1,scale:1,rotation:[0,0,30],components:{light:{kind:'spot',color:'#80a0ff',intensity:3,distance:12,angle:.4,penumbra:.3,decay:2,castShadow:true,shadowResolution:1024}}}
+    {id:'spot',type:'entity',name:'스폿광',x:0,y:2,z:1,scale:1,rotation:[0,0,30],components:{light:{kind:'spot',color:'#80a0ff',intensity:3,distance:.05,angle:.4,penumbra:.3,decay:2,castShadow:true,shadowResolution:1024}}}
   ]};
   const h=gameHarness();
   try{
@@ -1186,6 +1186,7 @@ test('format 28 authored lights attach to entity transforms and expose the nativ
     assert.equal(directional?.isDirectionalLight,true);
     assert.equal(point?.isPointLight,true);assert.equal(point.distance,8);
     assert.equal(spot?.isSpotLight,true);assert.equal(spot.angle,.4);assert.equal(spot.castShadow,true);
+    assert.equal(spot.shadow.camera.far,.05);assert.ok(spot.shadow.camera.near>0&&spot.shadow.camera.near<spot.shadow.camera.far,'short authored shadow ranges keep a valid positive frustum');
     assert.equal(spot.shadow.mapSize.x,1024);assert.equal(spot.target.parent,h.mesh('spot'),'spot direction follows the authored entity rotation');
     assert.equal(h.game.nativeFrame().unsupportedAuthoredLights,true,'native preview reports that its static lighting frame omits authored sources');
   }finally{h.game.dispose();}
