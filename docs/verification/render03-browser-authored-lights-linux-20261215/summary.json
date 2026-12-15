@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "workItem": "RENDER-03",
   "feature": "Browser Studio and standalone HTML authored directional, point, and spot lights; project format 28",
-  "status": "Timestamped PR #302 snapshot at 2026-12-15T11:39:17Z: open head faa4165, run #412 pending, combined contexts 0. Code R4 is clean. Evidence R4 bookkeeping finding #7733524677 was corrected in faa4165 and resolved in comment #7733607822; Evidence R5 is pending.",
+  "status": "Timestamped PR #302 observation at 2026-12-15T11:52:30Z: open head e8c1887, run #414 in_progress, combined contexts 0, comments 15, formal reviews 0, inline threads 0. R5 code/evidence findings #7733717916/#7733712554 were fixed in e8c1887 and resolved in #7733909500/#7733911295; R6 pending.",
   "source": {
     "repository": "zxcv859500/vibereal",
     "workingDirectory": "/workspace/vibereal",
@@ -10,10 +10,10 @@
     "baseCommit": "a5476c64b077c4fde2b720cea0f8eb8125352153",
     "originMainAtStart": "a5476c64b077c4fde2b720cea0f8eb8125352153",
     "inheritedDocumentation": "Two local-only PR #300/#301 closeout records absent from origin/main are included in this feature PR diff so their existing merge state is preserved; the feature branch had not been published before this reset.",
-    "testedCommit": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8",
-    "testedTree": "ebb3246c12f30a2a4f6630c59f60f80ae82bf57d",
-    "sourceManifestPath": "source-manifest-r1.json",
-    "testedSourceScope": "All non-document files changed from baseCommit through testedCommit, with Git blob IDs and SHA-256 digests."
+    "testedCommit": "e8c1887e4e5618450261090e67c86ddcc708d681",
+    "testedTree": "a96516dbe13b4dccf9db6ad7219a2bad5f5f160a",
+    "sourceManifestPath": "source-manifest-r2.json",
+    "testedSourceScope": "All non-document files changed from baseCommit through testedCommit, including source and focused tests, with Git blob IDs and SHA-256 digests."
   },
   "environment": {
     "os": "Linux x86_64 (Cloud workspace)",
@@ -55,6 +55,24 @@
       "command": "node --check web/editor.js && node --check web/engine.js && node --check web/scene/components.js && node --check web/scene/format.js && node --check web/runtime/levels.js && node --check tests/browser-authored-lights.cjs && git diff --check",
       "result": "PASS.",
       "log": "logs/syntax-diff-r1.log"
+    },
+    {
+      "command": "node --test tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs tests/engine.test.cjs",
+      "result": "PASS: 59 tests, 0 failures, 0 skipped. The engine harness includes a spot shadow range of 0.05 and asserts its camera near plane is positive and below far=0.05.",
+      "log": "logs/node-r5-revalidation.log",
+      "verifiedAt": "2026-12-15T11:47:50Z"
+    },
+    {
+      "command": "Start Studio with TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache and --serve, then TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-r5-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-authored-lights.cjs",
+      "result": "PASS: Browser Studio light authoring/save/reopen and standalone HTML checks passed. Cloud Chromium/SwiftShader rendered an authored point shadow at distance=0.05 and confirmed 0 < shadow-camera near < far=0.05; the directional reach assertion also passed.",
+      "log": "logs/browser-playwright-r5-revalidation.log",
+      "verifiedAt": "2026-12-15T11:50:48Z"
+    },
+    {
+      "command": "node --check web/engine.js; node --check tests/engine.test.cjs; node --check tests/browser-authored-lights.cjs; git diff --check",
+      "result": "PASS.",
+      "log": "logs/syntax-diff-r5.log",
+      "verifiedAt": "2026-12-15T11:54:44Z"
     }
   ],
   "limits": [
@@ -71,16 +89,18 @@
       "url": "https://github.com/zxcv859500/vibereal/pull/302",
       "state": "open",
       "mergeable": true,
-      "head": "faa416537db0e6275ec7c1df3f2df47d52772e1b",
+      "head": "e8c1887e4e5618450261090e67c86ddcc708d681",
       "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
-      "observedAt": "2026-12-15T11:39:17Z"
+      "observedAt": "2026-12-15T11:52:30Z"
     }
   },
-  "verifiedAt": "2026-12-15T11:16:42Z",
+  "verifiedAt": "2026-12-15T11:50:48Z",
   "logSHA256": {
     "logs/browser-playwright-r1-fresh-data-fixture-failure.log": "5c3a64dbaa604120bb8a31cb9261ab4677e9c5b8fa511c4bdab21b632aa114a8",
     "logs/browser-playwright-r1-revalidation.log": "4d40e9c188be1a7610985029ad1fb323cb89974bf3e4bc10930e5d206f231276",
     "logs/browser-playwright-r1-shadow-expectation-failure.log": "20ece3828811fc239ee3c5a4c6be43af458c07da809d6e1bf0da8f2bff64fa18",
+    "logs/browser-playwright-r5-revalidation.log": "4d40e9c188be1a7610985029ad1fb323cb89974bf3e4bc10930e5d206f231276",
+    "logs/browser-playwright-r5-setup-attempts.log": "1d3cf99b77be88802ac842b41eca205ba6266538324ccb7462237205c4161deb",
     "logs/browser-playwright.log": "7626c714fd8ed812add5f767bfa1918ca0c6d41f0feb42d205ac691030b15a3a",
     "logs/go-focused-verbose.log": "29ac451524a743d2100bfc281113b72071072842adca5ebfc0b55c8effa55557",
     "logs/go-r1-revalidation.log": "e424f52f5d976fee2e615e86f7152738cdb1c861b671ee6a5816f632b13a93f1",
@@ -88,7 +108,9 @@
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/node-focused.log": "74bba80347ddd972bf19dc92887f5e4c6efe8e04cb36f6c99dc079df2926ee8f",
     "logs/node-r1-revalidation.log": "5e4f06b8a1fddd378cbc89f99e9784ea9c4d16b84a5c5fc7334cc8ab8889cd28",
-    "logs/syntax-diff-r1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "logs/node-r5-revalidation.log": "bf75c9f7f1718feefe7c0757d60093a796b7304897c621d926793d2c4bc49eda",
+    "logs/syntax-diff-r1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/syntax-diff-r5.log": "2ba089c7105b6c2b3709da9611cd63b6cec60c00c1ea36926b108579ffe752e3"
   },
   "verificationAttempts": [
     {
@@ -100,6 +122,16 @@
       "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-test/instance.json node tests/browser-authored-lights.cjs",
       "result": "Initial corrected-product run used an overly exact expected directional far=48; runtime correctly calculated 68.2 from level reach. The test now asserts far>=48 and far>distance 14; corrected run passed.",
       "log": "logs/browser-playwright-r1-shadow-expectation-failure.log"
+    },
+    {
+      "command": "go run . --help (default TMPDIR)",
+      "result": "Setup failed with ENOSPC while creating a temporary Go build directory. The Studio server subsequently built and ran when TMPDIR, GOTMPDIR, and GOCACHE were placed under /dev/shm.",
+      "log": "logs/browser-playwright-r5-setup-attempts.log"
+    },
+    {
+      "command": "node tests/browser-authored-lights.cjs before starting Studio / with default TMPDIR",
+      "result": "Initial setup attempts failed on missing instance.json and Playwright ENOSPC under /tmp. After starting Studio and moving Playwright temp files to /dev/shm, the browser test passed.",
+      "log": "logs/browser-playwright-r5-setup-attempts.log"
     }
   ],
   "reviewRounds": [
@@ -157,8 +189,7 @@
         "finding": "AI format-28 schema and apply-time component ceiling still allowed only six entries despite the sixth built-in light plus a declared custom type.",
         "resolutionCommit": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8",
         "result": "Schema and apply-time cap now allow seven at format 28; format 17 remains six."
-      },
-      "evidenceResolutionCommentId": 7733471583
+      }
     },
     {
       "round": 3,
@@ -195,6 +226,33 @@
         ]
       },
       "evidenceResolutionCommentId": 7733607822
+    },
+    {
+      "round": 5,
+      "head": "30d96c40a93e8d46b467bfbc6aea7c4775120b35",
+      "codeReview": {
+        "commentId": 7733717916,
+        "findings": [
+          {
+            "severity": "P2",
+            "path": "web/engine.js",
+            "summary": "Finite point/spot shadow ranges below 0.1 produced a shadow-camera far plane below its fixed near plane."
+          }
+        ]
+      },
+      "evidenceReview": {
+        "commentId": 7733712554,
+        "findings": [
+          {
+            "severity": "P2",
+            "path": "docs/verification/render03-browser-authored-lights-linux-20261215/summary.json",
+            "summary": "R3 resolution comment #7733471583 was duplicated under authorSelfReview; it belongs only to round 3."
+          }
+        ]
+      },
+      "resolutionCommit": "e8c1887e4e5618450261090e67c86ddcc708d681",
+      "codeResolutionCommentId": 7733909500,
+      "evidenceResolutionCommentId": 7733911295
     }
   ],
   "pullRequestSnapshots": [
@@ -346,9 +404,48 @@
       "formalReviews": 0,
       "inlineReviewThreads": 0,
       "note": "Single timestamped observation before the R4 resolution comment; no polling loop while pending."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:52:30Z",
+      "runObservedAt": "2026-12-15T11:52:30Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "e8c1887e4e5618450261090e67c86ddcc708d681",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49533609167,
+          "runNumber": 414,
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030,
+        7733471583,
+        7733485099,
+        7733524677,
+        7733607822,
+        7733712554,
+        7733717916,
+        7733909500,
+        7733911295
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single snapshot after both R5 resolution comments; automatic run #414 was in progress. No polling or manual Actions start/rerun."
     }
   ],
-  "revalidatedAt": "2026-12-15T11:16:42Z",
+  "revalidatedAt": "2026-12-15T11:50:48Z",
   "history": {
     "prePRValidation": {
       "observedAt": "2026-12-15T10:53:14Z",

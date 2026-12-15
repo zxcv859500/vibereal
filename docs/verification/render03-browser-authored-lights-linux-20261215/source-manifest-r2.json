@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "testedCommit": "e8c1887e4e5618450261090e67c86ddcc708d681",
+  "testedTree": "a96516dbe13b4dccf9db6ad7219a2bad5f5f160a",
+  "baseCommit": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+  "files": [
+    {
+      "path": "internal/studio/ai.go",
+      "gitBlob": "dafdfab7ffb8d480baf4522622ad067f4f88903d",
+      "sha256": "816f1ce49a7b89aa42b9f2c229f007655f8ea7cbf99f363bd3cf847723b456db",
+      "bytes": 43493
+    },
+    {
+      "path": "internal/studio/assets.go",
+      "gitBlob": "bbe7588a25a30c5e69a4fc4a5a99833fb67068de",
+      "sha256": "c78d7530b83ea2e3dabfeaf3b59c404fa2c64abba67c2600ee5f551d8a6cb075",
+      "bytes": 35497
+    },
+    {
+      "path": "internal/studio/authored_lights_test.go",
+      "gitBlob": "12ef5f9c1c6150c8d6cfac46cceb83d984a7cbfc",
+      "sha256": "2b0f5048ea9848d48acabc90d43dce56eacba7abbf71bd7dd300b91b5aa4a6bd",
+      "bytes": 8056
+    },
+    {
+      "path": "internal/studio/behavior.go",
+      "gitBlob": "7f0e016c79e88acc6aafd6256b1567a4242ed5f1",
+      "sha256": "597c10f3985a915005042dadda8ed6f16765b0fac24099c04142cfb21f748e01",
+      "bytes": 34425
+    },
+    {
+      "path": "internal/studio/behavior_ai.go",
+      "gitBlob": "c30028a34fa2d4a16dfb77484a0fbc183900c77d",
+      "sha256": "de54716089966eace3fc7dc7de8bc6044e47d327de011dbac8cba2ac0635b483",
+      "bytes": 27135
+    },
+    {
+      "path": "internal/studio/behavior_catalog.go",
+      "gitBlob": "d804452fb3299012144303d55e32e4c622a0d856",
+      "sha256": "cb132bf85f7bd41aa67fc6e04667330e6e45e63b09397a58998b049091c0003e",
+      "bytes": 14860
+    },
+    {
+      "path": "internal/studio/component_types_integration_test.go",
+      "gitBlob": "2e80fc9609735fbf5df55a291b603b48bce8783f",
+      "sha256": "2cb818e396b701813ba8523e1d9198cd342e94101a05efd8785e4dea475c5c99",
+      "bytes": 14735
+    },
+    {
+      "path": "internal/studio/export.go",
+      "gitBlob": "69ce225699c69a734c98c1ab0b3121a35e4042cf",
+      "sha256": "96311c7a6428f5e0ca74ace6f33c69d582664c69a024a52646554fa6bf9656fe",
+      "bytes": 26304
+    },
+    {
+      "path": "internal/studio/export_native.go",
+      "gitBlob": "d707d9b0ccc50143f06ec3dbce116aa1af4c23fb",
+      "sha256": "2f213e2a731ec33ffd2490c6cd9b345aff22974442846c1ae1e0fbf9473b1639",
+      "bytes": 13780
+    },
+    {
+      "path": "internal/studio/game_ui.go",
+      "gitBlob": "c79cc10495e389ff8b5dc9612b6038753bf6a521",
+      "sha256": "36c486b3d9847384d964abe28cdc59729bdd4d9fb34fb7536ac9f7e0b4c84399",
+      "bytes": 17062
+    },
+    {
+      "path": "internal/studio/levels.go",
+      "gitBlob": "129f2a65da2bc0ef78653963e237ea5c2370ad77",
+      "sha256": "7088ac16a45e226aca6132649bcef0b47fb76de979570414700973798422128b",
+      "bytes": 35324
+    },
+    {
+      "path": "internal/studio/prefab_resolve.go",
+      "gitBlob": "49681c4bbf74216ab3e850eda697b7894ed6c2c1",
+      "sha256": "50f39d9327768b19682f3bf65a8798a251fa8171e8506eb956fc226f4a66ea4a",
+      "bytes": 43684
+    },
+    {
+      "path": "internal/studio/transforms.go",
+      "gitBlob": "cbed43e6f8074262dc0e12ea40865c31b5c7c8e1",
+      "sha256": "9cdf548b88fe933578f0ce5493351da6d913cc8f989e8183054f86e38ba1d3e0",
+      "bytes": 9996
+    },
+    {
+      "path": "package.json",
+      "gitBlob": "9f35e4dfcec75a4ccacedd92d363b2779ba8fb87",
+      "sha256": "0fe12a73f297b3af585ae30f1b57f313c70e013dd889fd8f12d1937173f90f27",
+      "bytes": 1253
+    },
+    {
+      "path": "tests/authored-lights.test.cjs",
+      "gitBlob": "868b68e794a9d04ec8b22bf2afcccf46f9344fec",
+      "sha256": "86c8f648f83f7e193074d48f677195f643aea88eb27b645d0a9adfe57e764979",
+      "bytes": 2267
+    },
+    {
+      "path": "tests/browser-authored-lights.cjs",
+      "gitBlob": "648c3ee22777d32454c066e61c5f0721e61f9060",
+      "sha256": "ad6e73b27d6373b123f8b3355e22b02841d782a216e2adfc9e519816be40b7d4",
+      "bytes": 10529
+    },
+    {
+      "path": "tests/engine.test.cjs",
+      "gitBlob": "8e3e11db5d66eb49d83037abc193851ad33357c1",
+      "sha256": "0e4db19793f696c0b57729b2f99f2c35cdee94133f5f2ba9fc5d15f50e2ef9c9",
+      "bytes": 83894
+    },
+    {
+      "path": "web/editor.js",
+      "gitBlob": "dc85425d65617b1faae02d6b5afac8ae64083ef1",
+      "sha256": "e2070c2775c99ee4e93ad1e8d29a6c2b528060cd2704366f4a28c1ac2cb1a4cd",
+      "bytes": 161943
+    },
+    {
+      "path": "web/engine.js",
+      "gitBlob": "8b54b834f2f59bc745431ef8854ace9c2d17b07a",
+      "sha256": "22bc2da318b804867948bde164a8cc446272028cdea170b07703122be3967d71",
+      "bytes": 97794
+    },
+    {
+      "path": "web/index.html",
+      "gitBlob": "a8c2811c83806cf085b1fc7c1e4b79327ee340b7",
+      "sha256": "a948c0fd2c29cd5aafa568c19b093e7313c85eb8f1d285829f3679667d8048cd",
+      "bytes": 38086
+    },
+    {
+      "path": "web/manual.html",
+      "gitBlob": "3d41aff01cfc7d7cab5da18017b7be0278e22e50",
+      "sha256": "94d3e68fe66e223ed57ddcc3db256587a1bdcb8deeb28c261e6ae519ee563bba",
+      "bytes": 128088
+    },
+    {
+      "path": "web/runtime/levels.js",
+      "gitBlob": "0dabeefd5983c75e9a0abba944f925c6484e9a3f",
+      "sha256": "d914b712c9969b05c9f33ac2831fde720934fb76324667ca545ca9ccbb7d7d75",
+      "bytes": 21539
+    },
+    {
+      "path": "web/scene/components.js",
+      "gitBlob": "40f7d539dd3a4767ab2bf41a35d0c4c54d66ef20",
+      "sha256": "a080e127beb57195e86b3d298620179b0a30c7a38488c4c2aef698c50799c474",
+      "bytes": 100412
+    },
+    {
+      "path": "web/scene/format.js",
+      "gitBlob": "b6a039af06e933c6f028c8adfebba901d34d5318",
+      "sha256": "c6309dd36ba41250a0cb33056c695fa45cfc4a1ef277ca65f2bae9660db563a3",
+      "bytes": 38057
+    }
+  ]
+}
