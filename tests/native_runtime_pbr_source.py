@@ -21,6 +21,8 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn('"runtime.pbr.baseColorTexture.v1"', go)
         self.assertIn('@"runtime.pbr.v1"', mac)
         self.assertIn('@"runtime.pbr.baseColorTexture.v1"', mac)
+        self.assertIn("((uint32_t)p[0]<<24)", mac)
+        self.assertNotIn("uint32_t(p[0])", mac)
         self.assertIn('"runtime.pbr.v1"', windows)
         self.assertIn('"runtime.pbr.baseColorTexture.v1"', windows)
         self.assertIn("stride = 36", catalog)

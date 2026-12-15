@@ -1,0 +1,44 @@
+{"argv": ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3", "-B", "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py"], "cwd": "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy"}
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:22: error: type-id cannot have a name
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                      ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:27: error: expected ')'
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                           ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:12: note: to match this '('
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |            ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:32: error: expected expression
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:43: error: type-id cannot have a name
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                           ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:48: error: expected ')'
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                                ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:33: note: to match this '('
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                 ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:53: error: expected expression
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                                     ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:64: error: type-id cannot have a name
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                                                ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:69: error: expected ')'
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                                                     ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:54: note: to match this '('
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                                      ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m:50:73: error: expected expression
+   50 |     return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
+      |                                                                         ^
+9 errors generated.
+Traceback (most recent call last):
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py", line 19, in <module>
+    subprocess.run(cmd + ["-c", str(source / name), "-o", str(out)], check=True)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['xcrun', 'clang', '-isysroot', '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-fobjc-arc', '-O2', '-Wno-deprecated-declarations', '-c', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/HostBridge.m', '-o', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/build/native/desktop-macos/HostBridge.m-arm64.o']' returned non-zero exit status 1.
