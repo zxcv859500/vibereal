@@ -1,7 +1,7 @@
 {
   "feature": "RENDER-03 native authored directional, point, and spot lights",
-  "status": "R1 findings fixed and revalidated in 30c512b; R2 independent re-review pending at the updated PR head",
-  "observedAtUtc": "2026-12-15T20:03:59+00:00",
+  "status": "R2 Code review clean; two Evidence R2 status/command findings are being fixed at reviewed head 235fcf5",
+  "observedAtUtc": "2026-12-15T20:20:08+00:00",
   "branch": "render03-native-authored-lights-20261215",
   "sourceCommit": "30c512b7f679712617d0c32541bb9f622592e751",
   "sourceTree": "2ac361b92492f855801b15ad2c723f110666482e",
@@ -61,7 +61,7 @@
       "result": "pass; five static source guard tests"
     },
     {
-      "command": "git diff --check f2f7dca4d3ecf19832108dee894ededd27652206..9fd85989db02ed1467f28c284070be910e4fd8ce",
+      "command": "git diff --check f2f7dca4d3ecf19832108dee894ededd27652206 30c512b7f679712617d0c32541bb9f622592e751",
       "result": "pass"
     }
   ],
@@ -110,6 +110,44 @@
       "formalReviews": 0,
       "inlineThreads": 0,
       "note": "Post-R1-fix snapshot. No pull_request workflow run or combined status was returned for this head; the two top-level comments are the separate Code R1 and Evidence R1 notes."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:17:20+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "235fcf5d750f288fd03ac0177277407d5f62cfb6",
+      "workflowRun": {
+        "runNumber": 451,
+        "id": 49637680594,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 2,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "This pre-Code-R2-comment observation was recorded by Evidence review R2."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:20:08+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "235fcf5d750f288fd03ac0177277407d5f62cfb6",
+      "workflowRun": {
+        "runNumber": 451,
+        "id": 49637680594,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 4,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Snapshot after Code R2 comment #7748550725 and before Evidence R2 comment #7748587056."
     }
   ],
   "reviewRounds": [
@@ -135,23 +173,37 @@
         ],
         "reviewComments": {
           "code": 7748389844,
-          "evidence": 7748391520
+          "evidence": 7748391520,
+          "resolution": 7748528048
         },
         "reviewedHeadAfterFix": "30c512b7f679712617d0c32541bb9f622592e751"
       }
     },
     {
       "round": 2,
-      "reviewedHead": "30c512b7f679712617d0c32541bb9f622592e751",
+      "reviewedHead": "235fcf5d750f288fd03ac0177277407d5f62cfb6",
       "reviewers": [
         "Code",
         "Evidence/plan"
       ],
-      "status": "requested after R1 fixes; independent re-review pending",
-      "priorReviewComments": {
-        "code": 7748389844,
-        "evidence": 7748391520
+      "code": {
+        "result": "no actionable findings",
+        "comment": 7748550725
+      },
+      "evidence": {
+        "findings": [
+          "P2: summary diff-check command did not match local-checks.json/log.",
+          "P2: current summary timestamp/head and Remaining Work R2 head were stale."
+        ],
+        "comment": 7748587056
+      },
+      "resolution": "pending; synchronize current summary/docs to exact head 235fcf5 and verify command/diff metadata, then request R3 re-review",
+      "followUp": {
+        "codeComment": 7748550725,
+        "evidenceComment": 7748587056,
+        "resolutionCommentPending": true
       }
     }
-  ]
+  ],
+  "prePRObservedAtUtc": "2026-12-15T20:03:59+00:00"
 }
