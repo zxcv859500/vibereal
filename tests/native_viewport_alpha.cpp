@@ -15,6 +15,9 @@ int main() {
     assert(viewportalpha::cutoff(.37f) == .37f);
     assert(viewportalpha::cutoff(-.01f) == .5f);
     assert(viewportalpha::cutoff(std::numeric_limits<float>::quiet_NaN()) == .5f);
+    const float linearBlend = viewportalpha::compositeSrgb(1.f, .5f, .5f);
+    assert(std::abs(linearBlend - .80188f) < .0001f);
+    assert(std::abs(linearBlend - .75f) > .05f); // Gamma-space blending would produce .75.
 
     std::vector<viewportalpha::SortEntry> draws{
         {0, Mode::Blend, 2}, {1, Mode::Opaque, 0}, {2, Mode::Blend, 9},

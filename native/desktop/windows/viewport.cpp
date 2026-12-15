@@ -221,7 +221,8 @@ struct Viewport::State {
             "struct Out{float4 c:COLOR0;float4 p:SV_POSITION;};"
             "Out vertexMain(float3 p:POSITION,float3 col:COLOR0){Out o;o.p=mul(matrixVP,float4(p,1));"
             "o.p.z=(o.p.z+o.p.w)*0.5;o.c=float4(col,1);return o;}"
-            "float4 pixelMain(Out v):SV_Target{return v.c;}";
+            "float3 srgbToLinear(float3 c){c=max(c,0);return lerp(c/12.92,pow((c+0.055)/1.055,2.4),step(0.04045,c));}"
+            "float4 pixelMain(Out v):SV_Target{return float4(srgbToLinear(v.c.rgb),v.c.a);}";
         ComPtr<ID3DBlob> vertex, pixel;
         if (FAILED(D3DCompile(shader, sizeof(shader), nullptr, nullptr, nullptr, "vertexMain", "vs_4_0", 0, 0,
                               &vertex, nullptr)) ||
@@ -252,9 +253,9 @@ struct Viewport::State {
             "Out transformVertex(float3 p,float3 base,float3 n,float2 uv){Out o;float4 w=mul(matrixModel,float4(p,1));o.p=mul(matrixVP,float4(p,1));o.p.z=(o.p.z+o.p.w)*0.5;o.base=base;o.normal=normalize(mul((float3x3)matrixNormal,n));o.world=w.xyz;o.uv=uv;return o;}"
             "Out vertexMain(float3 p:POSITION,float3 base:COLOR0,float3 n:NORMAL,float2 uv:TEXCOORD1){return transformVertex(p,base,n,uv);}"
             "Out scalarVertex(float3 p:POSITION,float3 base:COLOR0,float3 n:NORMAL){return transformVertex(p,base,n,float2(0,0));}"
-            "float3 toSRGB(float3 c){c=max(c,0);return lerp(c*12.92,1.055*pow(c,1.0/2.4)-0.055,step(0.0031308,c));}"
+            "float3 srgbToLinear(float3 c){c=max(c,0);return lerp(c/12.92,pow((c+0.055)/1.055,2.4),step(0.04045,c));}"
             "float3 mappedNormal(Out v){float3 n=normalize(v.normal);float2 du=ddx(v.uv),dv=ddy(v.uv);float det=du.x*dv.y-du.y*dv.x;if(abs(det)<1e-8)return n;float3 dx=ddx(v.world),dy=ddy(v.world),tangentRaw=(dx*dv.y-dy*du.y)/det;tangentRaw-=n*dot(n,tangentRaw);float tangentLength=dot(tangentRaw,tangentRaw);if(tangentLength<1e-12)return n;float3 t=tangentRaw*rsqrt(tangentLength),b=normalize(cross(n,t))*(det<0?-1:1);float3 m=normalMap.Sample(materialSampler,v.uv).xyz*2-1;return normalize(t*m.x+b*m.y+n*m.z);}"
-            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float4 baseSample=material.z>0.5?baseColorMap.Sample(materialSampler,v.uv):float4(1,1,1,1);float3 base=v.base*baseSample.rgb;float alphaValue=material.z>0.5?baseSample.a:1;if(alpha.x>0.5&&alpha.x<1.5&&alphaValue<alpha.y)discard;float rough=material.x,metal=material.y;if(textureFlags.y>0.5){float3 mr=metalRoughnessMap.Sample(materialSampler,v.uv).rgb;rough*=mr.g;metal*=mr.b;}float3 N=textureFlags.x>0.5?mappedNormal(v):normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(H,V));float r=max(0.045,rough),m=saturate(metal),a=r*r,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(r+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),base,m),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-m)*base/PI;float3 c=base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(toSRGB(c),alpha.x>1.5?alphaValue:1);} ";
+            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float4 baseSample=material.z>0.5?baseColorMap.Sample(materialSampler,v.uv):float4(1,1,1,1);float3 base=v.base*baseSample.rgb;float alphaValue=material.z>0.5?baseSample.a:1;if(alpha.x>0.5&&alpha.x<1.5&&alphaValue<alpha.y)discard;float rough=material.x,metal=material.y;if(textureFlags.y>0.5){float3 mr=metalRoughnessMap.Sample(materialSampler,v.uv).rgb;rough*=mr.g;metal*=mr.b;}float3 N=textureFlags.x>0.5?mappedNormal(v):normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(H,V));float r=max(0.045,rough),m=saturate(metal),a=r*r,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(r+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),base,m),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-m)*base/PI;float3 c=base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(c,alpha.x>1.5?alphaValue:1);} ";
         ComPtr<ID3DBlob> pbrVertex,pbrScalarVertex,pbrPixel;
         if(FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"vertexMain","vs_4_0",0,0,&pbrVertex,nullptr))||
            FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"scalarVertex","vs_4_0",0,0,&pbrScalarVertex,nullptr))||
@@ -399,17 +400,21 @@ struct Viewport::State {
         target.Reset();backbufferTarget.Reset();backbuffer.Reset();sceneColor.Reset();depth.Reset();
         if (FAILED(swap->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0)))
             return false;
+        D3D11_RENDER_TARGET_VIEW_DESC backbufferView{};
+        backbufferView.Format=DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+        backbufferView.ViewDimension=D3D11_RTV_DIMENSION_TEXTURE2D;
         if (FAILED(swap->GetBuffer(0, IID_PPV_ARGS(backbuffer.GetAddressOf()))) ||
-            FAILED(device->CreateRenderTargetView(backbuffer.Get(), nullptr, &backbufferTarget)))
+            FAILED(device->CreateRenderTargetView(backbuffer.Get(), &backbufferView, &backbufferTarget)))
             return false;
         const unsigned candidates[]={4,2,1};bool created=false;
         for(const unsigned samples:candidates){
             if(samples>requestedSamples)continue;
             UINT levels=0;if(FAILED(device->CheckMultisampleQualityLevels(DXGI_FORMAT_R8G8B8A8_UNORM,samples,&levels))||!levels)continue;
-            D3D11_TEXTURE2D_DESC colorDesc{};colorDesc.Width=w;colorDesc.Height=h;colorDesc.MipLevels=1;colorDesc.ArraySize=1;colorDesc.Format=DXGI_FORMAT_R8G8B8A8_UNORM;colorDesc.SampleDesc.Count=samples;colorDesc.SampleDesc.Quality=samples>1?levels-1:0;colorDesc.Usage=D3D11_USAGE_DEFAULT;colorDesc.BindFlags=D3D11_BIND_RENDER_TARGET;
+            D3D11_TEXTURE2D_DESC colorDesc{};colorDesc.Width=w;colorDesc.Height=h;colorDesc.MipLevels=1;colorDesc.ArraySize=1;colorDesc.Format=DXGI_FORMAT_R8G8B8A8_TYPELESS;colorDesc.SampleDesc.Count=samples;colorDesc.SampleDesc.Quality=samples>1?levels-1:0;colorDesc.Usage=D3D11_USAGE_DEFAULT;colorDesc.BindFlags=D3D11_BIND_RENDER_TARGET;
             D3D11_TEXTURE2D_DESC depthDesc=colorDesc;depthDesc.Format=DXGI_FORMAT_D24_UNORM_S8_UINT;depthDesc.BindFlags=D3D11_BIND_DEPTH_STENCIL;
             ComPtr<ID3D11Texture2D> color,stencil;ComPtr<ID3D11RenderTargetView> renderTarget;ComPtr<ID3D11DepthStencilView> depthTarget;
-            if(samples>1&&(FAILED(device->CreateTexture2D(&colorDesc,nullptr,&color))||FAILED(device->CreateRenderTargetView(color.Get(),nullptr,&renderTarget))))continue;
+            if(samples>1){D3D11_RENDER_TARGET_VIEW_DESC sceneView{};sceneView.Format=DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;sceneView.ViewDimension=D3D11_RTV_DIMENSION_TEXTURE2DMS;
+                if(FAILED(device->CreateTexture2D(&colorDesc,nullptr,&color))||FAILED(device->CreateRenderTargetView(color.Get(),&sceneView,&renderTarget)))continue;}
             if(FAILED(device->CreateTexture2D(&depthDesc,nullptr,&stencil))||FAILED(device->CreateDepthStencilView(stencil.Get(),nullptr,&depthTarget)))continue;
             sampleCount=samples;sceneColor=std::move(color);target=samples>1?std::move(renderTarget):backbufferTarget;depth=std::move(depthTarget);created=true;break;
         }
@@ -850,7 +855,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
     const auto eye=editorview::add(gameCamera.pivot,gameCamera.axes().back,gameCamera.distance(aspect));
     const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
     const std::array<float,4> lightDirection{-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
-    const float sky[] = {.10f, .16f, .20f, 1};
+    const float sky[] = {viewportalpha::srgbToLinear(.10f), viewportalpha::srgbToLinear(.16f), viewportalpha::srgbToLinear(.20f), 1};
     if (s->gl) {
         if (!wglMakeCurrent(s->dc, s->gl))
             return false;
@@ -895,7 +900,9 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         const auto matrix=editorview::product(vp,world);
         if(s->gl){
             glDepthMask(part.alphaMode==viewportalpha::Mode::Blend?GL_FALSE:GL_TRUE);
-            if(part.alphaMode==viewportalpha::Mode::Blend){glDisable(GL_ALPHA_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);}
+            // The Win32 OpenGL 1.1 fallback cannot request an sRGB drawable;
+            // keep BLEND opaque there instead of compositing encoded RGB.
+            if(part.alphaMode==viewportalpha::Mode::Blend){glDisable(GL_ALPHA_TEST);glDisable(GL_BLEND);glDepthMask(GL_TRUE);}
             else {glDisable(GL_BLEND);if(part.alphaMode==viewportalpha::Mode::Mask){glEnable(GL_ALPHA_TEST);glAlphaFunc(GL_GEQUAL,part.alphaCutoff);}else glDisable(GL_ALPHA_TEST);}
             const GLsizei stride=static_cast<GLsizei>(part.stride()*sizeof(float));
             GLfloat previousGlobalAmbient[4]{};
@@ -940,7 +947,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         if(resource>=s->parts.size()||s->parts[resource].vertices.empty())return;
         const size_t index=drawCalls.size();drawCalls.push_back({resource,world});
         const auto mode=s->parts[resource].alphaMode;float depth=0;
-        if(mode==viewportalpha::Mode::Blend){
+        if(mode==viewportalpha::Mode::Blend&&!s->gl){
             editorview::Vec center{};
             if(resource<s->bounds.size())center=s->bounds[resource].center();
             else{
@@ -953,7 +960,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
             const editorview::Vec relative={worldCenter[0]-eye[0],worldCenter[1]-eye[1],worldCenter[2]-eye[2]};
             depth=-editorview::dot(relative,cameraAxes.back);
         }
-        drawOrder.push_back({index,mode,depth});
+        drawOrder.push_back({index,s->gl&&mode==viewportalpha::Mode::Blend?viewportalpha::Mode::Opaque:mode,depth});
     };
     if(s->runtimeDraw){for(const auto &draw:s->runtimeDraw->draws)addDraw(draw.resource,draw.matrix);}
     else for(size_t i=0;i<s->parts.size();++i){const auto &part=s->parts[i];auto it=s->poses.find(part.id);if(!part.id.empty()&&(it==s->poses.end()||it->second.hidden))continue;addDraw(i,it==s->poses.end()?editorview::identity:model(it->second));}
@@ -976,7 +983,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
     }
     if(!s->gl&&s->sampleCount>1){
         s->ctx->OMSetRenderTargets(0,nullptr,nullptr);
-        s->ctx->ResolveSubresource(s->backbuffer.Get(),0,s->sceneColor.Get(),0,DXGI_FORMAT_R8G8B8A8_UNORM);
+        s->ctx->ResolveSubresource(s->backbuffer.Get(),0,s->sceneColor.Get(),0,DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
         s->ctx->OMSetRenderTargets(1,s->backbufferTarget.GetAddressOf(),nullptr);
     }
     if(runtimeUIEnabled()){

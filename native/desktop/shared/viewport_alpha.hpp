@@ -22,6 +22,21 @@ inline float cutoff(float value) {
     return std::isfinite(value) && value >= 0.f && value <= 1.f ? value : .5f;
 }
 
+inline float srgbToLinear(float value) {
+    value = std::clamp(value, 0.f, 1.f);
+    return value <= .04045f ? value / 12.92f : std::pow((value + .055f) / 1.055f, 2.4f);
+}
+
+inline float linearToSrgb(float value) {
+    value = std::max(value, 0.f);
+    return value <= .0031308f ? value * 12.92f : 1.055f * std::pow(value, 1.f / 2.4f) - .055f;
+}
+
+inline float compositeSrgb(float source, float destination, float alpha) {
+    alpha = std::clamp(alpha, 0.f, 1.f);
+    return linearToSrgb(srgbToLinear(source) * alpha + srgbToLinear(destination) * (1.f - alpha));
+}
+
 struct SortEntry {
     size_t index = 0;
     Mode mode = Mode::Opaque;

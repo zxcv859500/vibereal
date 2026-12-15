@@ -60,11 +60,32 @@ class NativeViewportAlphaSource(unittest.TestCase):
         self.assertIn("CreateBlendState(&blend, &alphaBlend)", source)
         self.assertIn("CreateDepthStencilState(&transparent, &transparentDepth)", source)
         self.assertIn("glAlphaFunc(GL_GEQUAL,part.alphaCutoff)", source)
-        self.assertIn("glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA)", source)
+        self.assertIn("if(part.alphaMode==viewportalpha::Mode::Blend){glDisable(GL_ALPHA_TEST);glDisable(GL_BLEND);glDepthMask(GL_TRUE);}", source)
         self.assertIn("viewportalpha::sortDraws(drawOrder)", source)
         self.assertIn("if(resource<s->bounds.size())", source)
-        self.assertIn("if(mode==viewportalpha::Mode::Blend)", source)
+        self.assertIn("if(mode==viewportalpha::Mode::Blend&&!s->gl)", source)
         self.assertIn("for(size_t offset=stride;offset+2<vertices.size();offset+=stride)", source)
+
+    def test_supported_blend_paths_composite_in_linear_light(self):
+        shared = (ROOT / "native/desktop/shared/viewport_alpha.hpp").read_text()
+        mac = (ROOT / "native/desktop/macos/Viewport.mm").read_text()
+        mac_ui = (ROOT / "native/desktop/macos/GameUIRenderPass.mm").read_text()
+        windows = (ROOT / "native/desktop/windows/viewport.cpp").read_text()
+        windows_ui = (ROOT / "native/desktop/windows/game_ui_render_pass.cpp").read_text()
+        self.assertIn("compositeSrgb", shared)
+        self.assertIn("MTLPixelFormatBGRA8Unorm_sRGB", mac)
+        self.assertIn("glEnable(GL_FRAMEBUFFER_SRGB)", mac)
+        self.assertIn("return float4(color,u.alpha.x>1.5?alphaValue:1.0)", mac)
+        self.assertNotIn("toSRGB", mac)
+        self.assertIn("linearPremul", mac_ui)
+        self.assertIn("glEnable(GL_FRAMEBUFFER_SRGB)", mac_ui)
+        self.assertIn("DXGI_FORMAT_R8G8B8A8_UNORM_SRGB", windows)
+        self.assertIn("return float4(c,alpha.x>1.5?alphaValue:1)", windows)
+        self.assertNotIn("toSRGB", windows)
+        self.assertIn("linearPremul", windows_ui)
+        # The Win32 OpenGL 1.1 fallback cannot request an sRGB drawable, so it
+        # preserves opaque behavior instead of blending gamma-encoded pixels.
+        self.assertIn("drawOrder.push_back({index,s->gl&&mode==viewportalpha::Mode::Blend?viewportalpha::Mode::Opaque:mode,depth})", windows)
 
 
 if __name__ == "__main__":

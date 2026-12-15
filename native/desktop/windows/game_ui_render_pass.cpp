@@ -99,7 +99,7 @@ struct RenderPass::State {
         current.finish();
     }
     void openD3D(){
-        static const char shader[]="struct V{float2 p:POSITION;float2 uv:TEXCOORD0;float4 c:COLOR0;};struct O{float4 p:SV_POSITION;float2 uv:TEXCOORD0;float4 c:COLOR0;};O vs(V v){O o;o.p=float4(v.p,0,1);o.uv=v.uv;o.c=v.c;return o;}Texture2D tex:register(t0);SamplerState sampleState:register(s0);float4 ps(O v):SV_Target{return tex.Sample(sampleState,v.uv)*v.c;}float4 fill(O v):SV_Target{return v.c;}";
+        static const char shader[]="struct V{float2 p:POSITION;float2 uv:TEXCOORD0;float4 c:COLOR0;};struct O{float4 p:SV_POSITION;float2 uv:TEXCOORD0;float4 c:COLOR0;};O vs(V v){O o;o.p=float4(v.p,0,1);o.uv=v.uv;o.c=v.c;return o;}Texture2D tex:register(t0);SamplerState sampleState:register(s0);float3 srgbToLinear(float3 c){c=max(c,0);return lerp(c/12.92,pow((c+0.055)/1.055,2.4),step(0.04045,c));}float4 linearPremul(float4 c){float3 straight=c.a>1e-6?c.rgb/c.a:0;return float4(srgbToLinear(straight)*c.a,c.a);}float4 ps(O v):SV_Target{return linearPremul(tex.Sample(sampleState,v.uv))*linearPremul(v.c);}float4 fill(O v):SV_Target{return linearPremul(v.c);} ";
         ComPtr<ID3DBlob> vs,ps,fill;
         check(D3DCompile(shader,sizeof(shader),nullptr,nullptr,nullptr,"vs","vs_4_0",0,0,&vs,nullptr),"UI vertex shader compilation failed");
         check(D3DCompile(shader,sizeof(shader),nullptr,nullptr,nullptr,"ps","ps_4_0",0,0,&ps,nullptr),"UI texture shader compilation failed");

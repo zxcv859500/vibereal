@@ -86,9 +86,9 @@ vertex Out vs(const device float* mesh [[buffer(0)]], constant U& u [[buffer(1)]
   o.n=u.pbr>0.5?normalize((u.normal*float4(mesh[i*stride+6],mesh[i*stride+7],mesh[i*stride+8],0)).xyz):float3(0,1,0);
   o.world=(u.model*float4(p,1)).xyz;o.uv=(u.hasTexture+u.hasNormalMap+u.hasMetalRoughnessMap)>0.5?float2(mesh[i*stride+9],mesh[i*stride+10]):float2(0);return o;
 }
-float3 toSRGB(float3 c){c=max(c,0.0);float3 low=c*12.92,high=1.055*pow(c,float3(1.0/2.4))-0.055;return mix(low,high,step(float3(0.0031308),c));}
+float3 srgbToLinear(float3 c){c=max(c,0.0);float3 low=c/12.92,high=pow((c+0.055)/1.055,float3(2.4));return mix(low,high,step(float3(0.04045),c));}
 fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<float> baseColorMap [[texture(0)]],texture2d<float> normalMap [[texture(1)]],texture2d<float> metalRoughnessMap [[texture(2)]],sampler materialSampler [[sampler(0)]]) {
-  if(u.pbr<0.5)return float4(v.c,1);
+  if(u.pbr<0.5)return float4(srgbToLinear(v.c),1);
   float4 baseSample=u.hasTexture>0.5?baseColorMap.sample(materialSampler,v.uv):float4(1.0);
   float3 base=v.c*baseSample.rgb;float alphaValue=u.hasTexture>0.5?baseSample.a:1.0;
   if(u.alpha.x>0.5&&u.alpha.x<1.5&&alphaValue<u.alpha.y)discard_fragment();
@@ -100,7 +100,7 @@ fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<floa
   float nl=max(0.0,dot(N,L)),nv=max(0.001,dot(N,V)),nh=max(0.0,dot(N,H)),vh=max(0.0,dot(H,V));float r=max(0.045,rough),m=clamp(metal,0.0,1.0),a=r*r,a2=a*a;
   float D=a2/(PI*pow(max(0.001,nh*nh*(a2-1.0)+1.0),2.0)),k=pow(r+1.0,2.0)/8.0,G=(nv/(nv*(1.0-k)+k))*(nl/(nl*(1.0-k)+k));
   float3 f0=mix(float3(0.04),base,m),F=f0+(1.0-f0)*pow(1.0-vh,5.0),spec=D*G*F/max(0.001,4.0*nv*nl),diffuse=(1.0-F)*(1.0-m)*base/PI;
-  float3 color=base*0.16+(diffuse+spec)*nl*2.4;color=color/(1.0+color);return float4(toSRGB(color),u.alpha.x>1.5?alphaValue:1.0);
+  float3 color=base*0.16+(diffuse+spec)*nl*2.4;color=color/(1.0+color);return float4(color,u.alpha.x>1.5?alphaValue:1.0);
 }
 )shader";
 static const char *glVertex = R"(#version 150
@@ -108,9 +108,9 @@ in vec3 pos;in vec3 color;in vec3 normal;in vec2 texcoord;uniform mat4 mvp;unifo
 void main(){gl_Position=mvp*vec4(pos,1.0);pigment=mix(color,vec3(1.0,0.83,0.42),selected*0.26);worldNormal=pbr>0.5?normalize((normalMatrix*vec4(normal,0)).xyz):vec3(0,1,0);worldPosition=(model*vec4(pos,1)).xyz;uv=texcoord;})";
 static const char *glFragment = R"(#version 150
 in vec3 pigment;in vec3 worldNormal;in vec3 worldPosition;in vec2 uv;uniform float pbr;uniform float roughness;uniform float metalness;uniform float hasBaseColorTexture;uniform float hasNormalMap;uniform float hasMetalRoughnessMap;uniform float alphaMode;uniform float alphaCutoff;uniform sampler2D baseColorMap;uniform sampler2D normalMap;uniform sampler2D metalRoughnessMap;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec4 fragColor;
-vec3 toSRGB(vec3 c){c=max(c,vec3(0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));}
+vec3 srgbToLinear(vec3 c){c=max(c,vec3(0));return mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),c));}
 vec3 mappedNormal(vec3 n){vec2 du=dFdx(uv),dv=dFdy(uv);float det=du.x*dv.y-du.y*dv.x;if(abs(det)<1e-8)return n;vec3 dx=dFdx(worldPosition),dy=dFdy(worldPosition),tangentRaw=(dx*dv.y-dy*du.y)/det;tangentRaw-=n*dot(n,tangentRaw);float tangentLength=dot(tangentRaw,tangentRaw);if(tangentLength<1e-12)return n;vec3 t=tangentRaw*inversesqrt(tangentLength),b=normalize(cross(n,t))*(det<0?-1.0:1.0),m=texture(normalMap,uv).xyz*2.0-1.0;return normalize(t*m.x+b*m.y+n*m.z);}
-void main(){if(pbr<0.5){fragColor=vec4(pigment,1);return;}vec4 baseSample=hasBaseColorTexture>0.5?texture(baseColorMap,uv):vec4(1);vec3 base=pigment*baseSample.rgb;float alphaValue=hasBaseColorTexture>0.5?baseSample.a:1.0;if(alphaMode>0.5&&alphaMode<1.5&&alphaValue<alphaCutoff)discard;float rough=roughness,metal=metalness;if(hasMetalRoughnessMap>0.5){vec3 packed=texture(metalRoughnessMap,uv).rgb;rough*=packed.g;metal*=packed.b;}vec3 N=normalize(worldNormal);if(hasNormalMap>0.5)N=mappedNormal(N);const float PI=3.14159265;vec3 L=normalize(lightDirection),V=normalize(cameraPosition-worldPosition),H=normalize(L+V);float nl=max(0,dot(N,L)),nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(H,V)),r=max(.045,rough),m=clamp(metal,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI,c=base*.16+(diffuse+spec)*nl*2.4;c=c/(1+c);fragColor=vec4(toSRGB(c),alphaMode>1.5?alphaValue:1.0);})";
+void main(){if(pbr<0.5){fragColor=vec4(srgbToLinear(pigment),1);return;}vec4 baseSample=hasBaseColorTexture>0.5?texture(baseColorMap,uv):vec4(1);vec3 base=pigment*baseSample.rgb;float alphaValue=hasBaseColorTexture>0.5?baseSample.a:1.0;if(alphaMode>0.5&&alphaMode<1.5&&alphaValue<alphaCutoff)discard;float rough=roughness,metal=metalness;if(hasMetalRoughnessMap>0.5){vec3 packed=texture(metalRoughnessMap,uv).rgb;rough*=packed.g;metal*=packed.b;}vec3 N=normalize(worldNormal);if(hasNormalMap>0.5)N=mappedNormal(N);const float PI=3.14159265;vec3 L=normalize(lightDirection),V=normalize(cameraPosition-worldPosition),H=normalize(L+V);float nl=max(0,dot(N,L)),nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(H,V)),r=max(.045,rough),m=clamp(metal,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI,c=base*.16+(diffuse+spec)*nl*2.4;c=c/(1+c);fragColor=vec4(c,alphaMode>1.5?alphaValue:1.0);})";
 
 @interface GLCanvas : NSOpenGLView
 @property(nonatomic, copy) void (^render)(void);
@@ -398,9 +398,9 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             const uint32_t requested=vrPlayerGraphicsQualityRequestedSamples(_requestedGraphicsQuality);
             _actualSampleCount=vrPlayerGraphicsQualityChooseSamples(requested,[device supportsTextureSampleCount:2],[device supportsTextureSampleCount:4]);
             _metal.sampleCount=_actualSampleCount;
-            _metal.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
+            _metal.colorPixelFormat = MTLPixelFormatBGRA8Unorm_sRGB;
             _metal.depthStencilPixelFormat = MTLPixelFormatDepth32Float;
-            _metal.clearColor = MTLClearColorMake(.40, .54, .57, 1);
+            _metal.clearColor = MTLClearColorMake(viewportalpha::srgbToLinear(.40f), viewportalpha::srgbToLinear(.54f), viewportalpha::srgbToLinear(.57f), 1);
             _metal.framebufferOnly = NO;
             id<MTLLibrary> lib = [device newLibraryWithSource:metalShader options:nil error:&err];
             MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
@@ -457,7 +457,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         for(const uint32_t samples:candidates){
             if(samples>requested)continue;
             NSOpenGLPixelFormatAttribute attrs[16];NSUInteger i=0;
-            attrs[i++]=NSOpenGLPFAOpenGLProfile;attrs[i++]=NSOpenGLProfileVersion3_2Core;
+            attrs[i++]=NSOpenGLPFAOpenGLProfile;attrs[i++]=NSOpenGLProfileVersion3_2Core;attrs[i++]=NSOpenGLPFASRGB;
             attrs[i++]=NSOpenGLPFADoubleBuffer;attrs[i++]=NSOpenGLPFAColorSize;attrs[i++]=24;
             attrs[i++]=NSOpenGLPFADepthSize;attrs[i++]=24;
             if(samples>1){attrs[i++]=NSOpenGLPFAMultisample;attrs[i++]=NSOpenGLPFASampleBuffers;attrs[i++]=1;attrs[i++]=NSOpenGLPFASamples;attrs[i++]=samples;}
@@ -1220,7 +1220,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 viewport.runtimeUIProbe(uiEvidence->result()==gameuismoke::Result::Passed,VRGameUINativeJSON(flat));}
         }};
         [drawable addPresentedHandler:^(id<MTLDrawable> shown){BOOL displayed=shown.presentedTime>0;dispatch_async(dispatch_get_main_queue(),^{(*completed)[1]=displayed;publish();});}];
-        const BOOL uiBGRA=view.colorPixelFormat==MTLPixelFormatBGRA8Unorm;
+            const BOOL uiBGRA=view.colorPixelFormat==MTLPixelFormatBGRA8Unorm||view.colorPixelFormat==MTLPixelFormatBGRA8Unorm_sRGB;
         [cmd addCompletedHandler:^(id<MTLCommandBuffer> finished){BOOL known=finished.status==MTLCommandBufferStatusCompleted;
             BOOL sampled=NO;if(known&&uiCopy&&uiPixel&&uiSample){const uint8_t *p=(const uint8_t *)uiPixel.contents;
                 sampled=p&&gameuismoke::matches(*uiSample,{p[uiBGRA?2:0],p[1],p[uiBGRA?0:2],p[3]});}
@@ -1254,12 +1254,13 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         [_gl.openGLContext setView:_gl];
     [_gl.openGLContext makeCurrentContext];
     [_gl.openGLContext update];
+    glEnable(GL_FRAMEBUFFER_SRGB);
     NSRect bounds = [_gl convertRectToBacking:_gl.bounds];
     glViewport(0, 0, bounds.size.width, bounds.size.height);
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
-    glClearColor(.40, .54, .57, 1);
+    glClearColor(viewportalpha::srgbToLinear(.40f), viewportalpha::srgbToLinear(.54f), viewportalpha::srgbToLinear(.57f), 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(_program);
     glBindVertexArray(_vao);
