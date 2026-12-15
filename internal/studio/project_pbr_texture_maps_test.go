@@ -2,6 +2,8 @@ package studioapp
 
 import (
 	"encoding/json"
+	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -62,18 +64,23 @@ func TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion(t *testing.T) {
 		t.Fatal("valid texture map references rejected:", err)
 	}
 
-	cases := map[string]func(*GameProject){
-		"normal missing":             func(p *GameProject) { p.Assets[0].NormalImageID = "missing" },
-		"metal roughness wrong kind": func(p *GameProject) { p.Assets[0].MetalRoughnessImageID = p.Assets[0].ID },
-		"missing UV":                 func(p *GameProject) { p.Assets[0].Model.Texcoords = nil },
-		"under version":              func(p *GameProject) { p.Version = gameProjectPBRMaterialVersion },
+	cases := []struct {
+		name, diagnostic string
+		mutate           func(*GameProject)
+	}{
+		{"normal missing", "메시 ‘textured mesh’ (ID: mesh_base)의 법선 텍스처가 PNG 이미지 에셋 ID ‘missing’를 찾지 못했습니다", func(p *GameProject) { p.Assets[0].NormalImageID = "missing" }},
+		{"metal roughness wrong kind", "금속·거칠기 텍스처가 PNG 이미지가 아닌 에셋 ID ‘mesh_base’를 가리킵니다", func(p *GameProject) { p.Assets[0].MetalRoughnessImageID = p.Assets[0].ID }},
+		{"missing UV", "메시 ‘textured mesh’ (ID: mesh_base)의 법선 텍스처에 UV 좌표가 없습니다", func(p *GameProject) { p.Assets[0].Model.Texcoords = nil; p.Assets[0].UVOrigin = "" }},
+		{"under version", "프로젝트 형식 26", func(p *GameProject) { p.Version = gameProjectPBRMaterialVersion }},
 	}
-	for name, mutate := range cases {
-		t.Run(name, func(t *testing.T) {
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
 			candidate := project.editable()
-			mutate(&candidate)
+			testCase.mutate(&candidate)
 			if err := candidate.validate(); err == nil {
 				t.Fatal("invalid texture map contract was accepted")
+			} else if !strings.Contains(err.Error(), testCase.diagnostic) {
+				t.Fatalf("texture diagnostic = %q, want to contain %q", err, testCase.diagnostic)
 			}
 		})
 	}
@@ -90,5 +97,37 @@ func TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion(t *testing.T) {
 	}
 	if _, err := library.editAsset(desktopInput{Type: "assetDelete", AssetID: normal.ID}); err != nil {
 		t.Fatal("unreferenced PNG could not be deleted:", err)
+	}
+}
+
+func TestProjectPBRTextureDiagnosticsListAndBoundBrokenLinks(t *testing.T) {
+	base, _ := texturedMeshAssetFixture(t)
+	assets := make([]Asset, 6)
+	for i := range assets {
+		assets[i] = base
+		assets[i].ID = fmt.Sprintf("mesh_%d", i)
+		assets[i].Name = fmt.Sprintf("mesh %d", i)
+		assets[i].BaseColorImageID = fmt.Sprintf("base_%d", i)
+		assets[i].NormalImageID = fmt.Sprintf("normal_%d", i)
+		assets[i].MetalRoughnessImageID = fmt.Sprintf("metal_%d", i)
+	}
+	err := validatePBRTextureLinks(assets, map[string]*Asset{})
+	if err == nil {
+		t.Fatal("missing texture references were accepted")
+	}
+	message := err.Error()
+	if got := strings.Count(message, "를 찾지 못했습니다"); got != maxPBRTextureLinkDiagnostics {
+		t.Fatalf("diagnostic list has %d missing links, want %d: %s", got, maxPBRTextureLinkDiagnostics, message)
+	}
+	if !strings.Contains(message, "base_0") || !strings.Contains(message, "normal_0") || !strings.Contains(message, "metal_0") || !strings.Contains(message, "mesh_5") || !strings.Contains(message, "그 외 진단 2건") {
+		t.Fatalf("bounded diagnostic summary lost expected entries or omitted count: %s", message)
+	}
+}
+
+func TestProjectPBRTextureDiagnosticsIdentifyNonMeshAsset(t *testing.T) {
+	asset := Asset{ID: "audio_bad", Name: "invalid audio", Kind: "audio", BaseColorImageID: "missing_image"}
+	err := validatePBRTextureLinks([]Asset{asset}, map[string]*Asset{})
+	if err == nil || !strings.Contains(err.Error(), "에셋 ‘invalid audio’ (ID: audio_bad)의 기본색 텍스처는 정적 메시 에셋에만 연결할 수 있습니다") {
+		t.Fatalf("non-mesh texture link diagnostic = %v", err)
 	}
 }

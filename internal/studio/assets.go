@@ -619,6 +619,56 @@ type assetCatalog struct {
 	vertices, indices int
 }
 
+const maxPBRTextureLinkDiagnostics = 16
+
+func validatePBRTextureLinks(assets []Asset, byID map[string]*Asset) error {
+	diagnostics := make([]string, 0, maxPBRTextureLinkDiagnostics)
+	total := 0
+	appendDiagnostic := func(message string) {
+		total++
+		if len(diagnostics) < maxPBRTextureLinkDiagnostics {
+			diagnostics = append(diagnostics, message)
+		}
+	}
+	for _, asset := range assets {
+		for _, ref := range []struct{ id, label string }{
+			{asset.BaseColorImageID, "기본색"},
+			{asset.NormalImageID, "법선"},
+			{asset.MetalRoughnessImageID, "금속·거칠기"},
+		} {
+			if ref.id == "" {
+				continue
+			}
+			subject := "메시"
+			if asset.assetKind() != "mesh" {
+				subject = "에셋"
+			}
+			context := fmt.Sprintf("%s ‘%s’ (ID: %s)의 %s 텍스처", subject, asset.Name, asset.ID, ref.label)
+			if asset.assetKind() != "mesh" {
+				appendDiagnostic(context + "는 정적 메시 에셋에만 연결할 수 있습니다")
+				continue
+			}
+			image, ok := byID[ref.id]
+			if !ok {
+				appendDiagnostic(fmt.Sprintf("%s가 PNG 이미지 에셋 ID ‘%s’를 찾지 못했습니다", context, ref.id))
+			} else if image.assetKind() != "image" {
+				appendDiagnostic(fmt.Sprintf("%s가 PNG 이미지가 아닌 에셋 ID ‘%s’를 가리킵니다", context, ref.id))
+			}
+			if len(asset.Model.Texcoords) == 0 {
+				appendDiagnostic(context + "에 UV 좌표가 없습니다")
+			}
+		}
+	}
+	if total == 0 {
+		return nil
+	}
+	message := "PBR 텍스처 연결 오류: " + strings.Join(diagnostics, "; ")
+	if omitted := total - len(diagnostics); omitted > 0 {
+		message += fmt.Sprintf("; 그 외 진단 %d건", omitted)
+	}
+	return errors.New(message)
+}
+
 func projectAudioAssetIDs(assets []Asset) map[string]bool {
 	ids := make(map[string]bool)
 	for _, asset := range assets {
@@ -685,22 +735,8 @@ func indexAssets(library []Asset) (assetCatalog, error) {
 			}
 		}
 	}
-	for _, asset := range catalog.byID {
-		for _, ref := range []struct {
-			id, label string
-		}{
-			{asset.BaseColorImageID, "기본색"},
-			{asset.NormalImageID, "법선"},
-			{asset.MetalRoughnessImageID, "금속·거칠기"},
-		} {
-			if ref.id == "" {
-				continue
-			}
-			image, ok := catalog.byID[ref.id]
-			if asset.assetKind() != "mesh" || !ok || image.assetKind() != "image" || len(asset.Model.Texcoords) == 0 {
-				return assetCatalog{}, fmt.Errorf("에셋 %s의 %s 이미지 참조에는 UV가 있는 메시와 프로젝트 PNG 이미지가 필요합니다.", asset.Name, ref.label)
-			}
-		}
+	if err := validatePBRTextureLinks(library, catalog.byID); err != nil {
+		return assetCatalog{}, err
 	}
 	return catalog, nil
 }

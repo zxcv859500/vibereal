@@ -294,14 +294,25 @@
     library.set(item.id,{model,uses:0,asset});
     return asset;
   }
+  const maxPBRTextureLinkDiagnostics=16;
   function validateAssetLinks(assets, library) {
+    const diagnostics=[];
+    let total=0;
+    const addDiagnostic=message=>{total++;if(diagnostics.length<maxPBRTextureLinkDiagnostics)diagnostics.push(message);};
     for(const asset of assets){
       for(const [field,label] of [['baseColorImageId','기본색'],['normalImageId','법선'],['metalRoughnessImageId','금속·거칠기']]){
         if(!asset[field])continue;
+        const context=`${asset.model?'메시':'에셋'} ‘${asset.name}’ (ID: ${asset.id})의 ${label} 텍스처`;
+        if(!asset.model){addDiagnostic(context+'는 정적 메시 에셋에만 연결할 수 있습니다.');continue;}
         const image=library.get(asset[field]);
-        if(!image||image.asset.kind!=='image'||!asset.model.texcoords)
-          throw new Error(label+' 이미지를 사용하려면 UV가 있는 메시와 프로젝트 PNG 이미지가 필요합니다.');
+        if(!image)addDiagnostic(`${context}가 PNG 이미지 에셋 ID ‘${asset[field]}’를 찾지 못했습니다.`);
+        else if(image.asset.kind!=='image')addDiagnostic(`${context}가 PNG 이미지가 아닌 에셋 ID ‘${asset[field]}’를 가리킵니다.`);
+        if(!asset.model.texcoords?.length)addDiagnostic(context+'에 UV 좌표가 없습니다.');
       }
+    }
+    if(total){
+      const omitted=total-diagnostics.length;
+      throw new Error('PBR 텍스처 연결 오류: '+diagnostics.join(' ')+(omitted?` 그 외 진단 ${omitted}건.`:''));
     }
   }
   function checkedAssets(items, library) {

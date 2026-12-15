@@ -1,0 +1,17 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ project validation preserves image assets and checks texture references and UVs (7.500124ms)
+✔ project validation preserves bounded PBR values only on mesh assets (1.299225ms)
+✔ project validation preserves supported base-color alpha modes and cutoffs (1.688086ms)
+✔ project PNG bytes do not consume the existing 3 MiB scene and runtime-object JSON budget (23.104696ms)
+✔ imported mesh geometry samples its assigned project PNG through UV coordinates (4.908575ms)
+✔ imported mesh materials apply and reuse roughness and metalness (1.332043ms)
+✔ PBR texture maps use the right color spaces and packed channels (0.874068ms)
+✔ base-color alpha modes select opaque, cutout, and blended material state (0.941099ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117.74967

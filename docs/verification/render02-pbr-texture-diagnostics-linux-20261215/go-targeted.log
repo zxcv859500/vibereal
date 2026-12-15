@@ -1,0 +1,26 @@
+=== RUN   TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse
+=== RUN   TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/missing_image
+=== RUN   TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/wrong_asset_type
+=== RUN   TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/missing_uv
+=== RUN   TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/under-versioned
+--- PASS: TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse (0.00s)
+    --- PASS: TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/missing_image (0.00s)
+    --- PASS: TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/wrong_asset_type (0.00s)
+    --- PASS: TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/missing_uv (0.00s)
+    --- PASS: TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/under-versioned (0.00s)
+=== RUN   TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion
+=== RUN   TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/normal_missing
+=== RUN   TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/metal_roughness_wrong_kind
+=== RUN   TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/missing_UV
+=== RUN   TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/under_version
+--- PASS: TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion (0.00s)
+    --- PASS: TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/normal_missing (0.00s)
+    --- PASS: TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/metal_roughness_wrong_kind (0.00s)
+    --- PASS: TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/missing_UV (0.00s)
+    --- PASS: TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/under_version (0.00s)
+=== RUN   TestProjectPBRTextureDiagnosticsListAndBoundBrokenLinks
+--- PASS: TestProjectPBRTextureDiagnosticsListAndBoundBrokenLinks (0.00s)
+=== RUN   TestProjectPBRTextureDiagnosticsIdentifyNonMeshAsset
+--- PASS: TestProjectPBRTextureDiagnosticsIdentifyNonMeshAsset (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.008s
