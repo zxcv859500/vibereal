@@ -12,13 +12,18 @@
 #include "../shared/runtime_catalog.hpp"
 #include "../shared/player_graphics_quality.hpp"
 
+struct RuntimeTextureData {
+    std::string id,uvOrigin;uint32_t width=0,height=0;std::vector<uint8_t> png;
+};
 struct Part {
     std::string id;
     std::vector<float> vertices; // interleaved local position, linear color
     std::vector<uint32_t> indices; // empty means non-indexed triangle list
     bool pbr=false;
     float roughness=.96f,metalness=0;
-    size_t stride() const { return pbr?9u:6u; }
+    std::string textureID;
+    std::shared_ptr<const RuntimeTextureData> texture;
+    size_t stride() const { return texture?11u:pbr?9u:6u; }
 };
 struct Pose {
     std::array<float, 3> p{};

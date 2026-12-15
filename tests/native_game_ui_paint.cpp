@@ -14,6 +14,7 @@ std::vector<PixelBuffer> pixels(const Plan &p){std::vector<PixelBuffer> result;u
 Json root(){return { {"id","root"},{"type","container"},{"rect",{0,0,100,100}},{"clip",{0,0,100,100}},{"visible",true},{"enabled",true},{"background","#00000000"} };}
 Json projection(Json nodes){return {{"screenId","test"},{"modal",false},{"width",100},{"height",100},{"scale",1},{"nodes",nodes}};}
 Json text(){return {{"id","text"},{"type","text"},{"rect",{0,0,100,100}},{"clip",{0,0,100,100}},{"visible",true},{"enabled",true},{"resolvedText","한글\nabc"},{"fontSize",20},{"align","center"},{"wrap",true},{"color","#80402080"}};}
+std::vector<uint8_t> decodeBase64(const std::string &encoded){const std::string alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";std::vector<uint8_t> result;uint32_t value=0;int bits=0;for(char c:encoded){if(c=='=')break;const auto at=alphabet.find(c);if(at==std::string::npos)throw std::runtime_error("invalid fixture base64");value=(value<<6)|uint32_t(at);bits+=6;if(bits>=8){bits-=8;result.push_back(uint8_t(value>>bits));}}return result;}
 int main(int argc,char **argv){try{
     check(argc==3,"two fixture files required");const Json fixtures=load(argv[1]),pngs=load(argv[2]);
     const auto &title=fixtures[0];const auto before=title.dump();
@@ -84,6 +85,18 @@ int main(int argc,char **argv){try{
             const auto straight=decodeImage(p.images[0],0,false);
             check(straight.rgba[4]==0&&straight.rgba[5]==255&&straight.rgba[6]==0&&straight.rgba[7]==128,
                   "material PNG decode preserves unassociated RGB while UI decode stays premultiplied");
+            const auto source=decodeBase64(item.at("png").get<std::string>());
+            const auto material=decodeMaterialPNG("material",source,item.at("width"),item.at("height"),"top-left");
+            check(material.rgba[5]==255&&material.rgba[7]==128,"PBR decoder preserves unassociated authored color");
+        }
+        if(item.at("name")=="UV origin rows"){
+            const auto source=decodeBase64(item.at("png").get<std::string>());const auto expected=item.at("expected").get<std::vector<uint8_t>>();
+            const auto top=decodeMaterialPNG("material",source,item.at("width"),item.at("height"),"top-left");
+            const auto bottom=decodeMaterialPNG("material",source,item.at("width"),item.at("height"),"bottom-left");
+            check(top.rgba==expected,"top-left material pixels preserve PNG rows");
+            check(std::equal(expected.begin()+4,expected.end(),bottom.rgba.begin())&&std::equal(expected.begin(),expected.begin()+4,bottom.rgba.begin()+4),"bottom-left UV origin flips rows once");
+            rejects([&]{decodeMaterialPNG("material",source,item.at("width"),item.at("height"),"sideways");},"unknown PBR UV origin rejected");
+            rejects([&]{decodeMaterialPNG("material",source,item.at("width").get<uint32_t>()+1,item.at("height").get<uint32_t>(),"top-left");},"PBR dimensions must match PNG");
         }
         if(item.contains("expectedLast")) {
             const auto last=item.at("expectedLast").get<std::vector<uint8_t>>();

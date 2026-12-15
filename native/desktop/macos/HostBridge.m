@@ -8,7 +8,7 @@
 #import <unistd.h>
 
 static const NSUInteger RequestBytes = 25165824, MessageBytes = 67108864, PendingBytes = 100663296,
-                        SendBytes = 33554432, PendingCount = 64;
+                        SendBytes = 67108864, PendingCount = 64;
 static const uint64_t MaxInteger = 9007199254740991ULL;
 static double now(void) {
     struct timespec t;
@@ -17,7 +17,7 @@ static double now(void) {
 }
 static NSArray *features(void) {
     return @[ @"scene.v12", @"mesh.v2", @"mesh.indexed.v1", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
-              @"runtime.registry.v1", @"mesh.catalog.v1", @"runtime.pbr.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
+              @"runtime.registry.v1", @"mesh.catalog.v1", @"runtime.pbr.v1", @"runtime.pbr.baseColorTexture.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
 }
 static NSDictionary *limits(void) {
     return @{
@@ -45,6 +45,9 @@ static BOOL integer(id n, uint64_t *v) {
 static BOOL keys(NSDictionary *d, NSArray *expected) {
     return [d isKindOfClass:NSDictionary.class] &&
            [[NSSet setWithArray:d.allKeys] isEqual:[NSSet setWithArray:expected]];
+}
+static uint32_t pngRead32(const uint8_t *p) {
+    return (uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|p[3];
 }
 static NSData *encode(id packet) {
     return [NSJSONSerialization dataWithJSONObject:packet
@@ -375,12 +378,54 @@ static NSData *encode(id packet) {
             [self fail:@"메시 데이터 형식이 잘못되었습니다."];
             return NO;
         }
+        NSMutableDictionary<NSString *, NSDictionary *> *texturesByID = [NSMutableDictionary dictionary];
+        NSUInteger texturePNGBytes = 0; uint64_t textureRGBABytes = 0;
+        if (runtimeCatalog && p[@"textures"] != nil) {
+            NSArray *textures = p[@"textures"];
+            if (![textures isKindOfClass:NSArray.class] || textures.count > 128) {
+                [self fail:@"실행 기본색 텍스처 카탈로그 형식이 잘못되었습니다."]; return NO;
+            }
+            for (id texture in textures) {
+                if (![texture isKindOfClass:NSDictionary.class] || !keys(texture, @[@"id", @"width", @"height", @"png", @"uvOrigin"]) ||
+                    ![texture[@"id"] isKindOfClass:NSString.class] || ![texture[@"png"] isKindOfClass:NSString.class] ||
+                    ![texture[@"uvOrigin"] isKindOfClass:NSString.class]) {
+                    [self fail:@"실행 기본색 텍스처 항목 형식이 잘못되었습니다."]; return NO;
+                }
+                NSString *textureID = texture[@"id"], *encoded = texture[@"png"], *origin = texture[@"uvOrigin"];
+                uint64_t width = 0, height = 0;
+                BOOL validID = textureID.length > 0 && textureID.length <= 64;
+                for (NSUInteger i = 0; validID && i < textureID.length; ++i) {
+                    unichar c = [textureID characterAtIndex:i];
+                    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) validID = NO;
+                }
+                if (!validID || texturesByID[textureID] || !integer(texture[@"width"], &width) || !integer(texture[@"height"], &height) ||
+                    width > 2048 || height > 2048 || !encoded.length || encoded.length > 5592408 || encoded.length % 4 ||
+                    !([origin isEqual:@"top-left"] || [origin isEqual:@"bottom-left"])) {
+                    [self fail:@"실행 기본색 텍스처의 ID·크기·UV 원점이 잘못되었습니다."]; return NO;
+                }
+                NSData *png = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
+                if (!png || png.length < 33 || png.length > 4194304 ||
+                    ![[png base64EncodedStringWithOptions:0] isEqualToString:encoded] ||
+                    memcmp(png.bytes, "\x89PNG\r\n\x1a\n", 8) || pngRead32((const uint8_t *)png.bytes + 8) != 13 ||
+                    pngRead32((const uint8_t *)png.bytes + 16) != width || pngRead32((const uint8_t *)png.bytes + 20) != height) {
+                    [self fail:@"실행 기본색 이미지가 크기와 일치하는 정규 PNG가 아닙니다."]; return NO;
+                }
+                texturePNGBytes += encoded.length; textureRGBABytes += width * height * 4;
+                if (texturePNGBytes > (16u << 20) || textureRGBABytes > (32u << 20) || png.length > PendingBytes - cost) {
+                    [self fail:@"실행 기본색 텍스처가 메모리 예산을 넘었습니다."]; return NO;
+                }
+                cost += png.length;
+                texturesByID[textureID] = @{ @"bytes":png, @"width":@(width), @"height":@(height), @"uvOrigin":origin };
+            }
+        }
         NSMutableArray *parts = [NSMutableArray array];
         NSUInteger geometryBytes = 0, indexBytesTotal = 0, totalVertices = 0, totalDrawElements = 0;
         for (id part in p[@"parts"]) {
             BOOL indexed = [part isKindOfClass:NSDictionary.class] && part[@"indices"] != nil;
             BOOL hasPBR = runtimeCatalog && [part isKindOfClass:NSDictionary.class] && part[@"pbr"] != nil;
-            NSUInteger vertexStride = hasPBR ? 36 : 24;
+            NSDictionary *pbr = hasPBR && [part[@"pbr"] isKindOfClass:NSDictionary.class] ? part[@"pbr"] : nil;
+            BOOL hasTexture = pbr[@"baseColorTextureId"] != nil;
+            NSUInteger vertexStride = hasTexture ? 44 : hasPBR ? 36 : 24;
             NSMutableArray *allowedPartKeys = [@[@"id", @"vertices"] mutableCopy];
             if (indexed) [allowedPartKeys addObject:@"indices"];
             if (hasPBR) [allowedPartKeys addObject:@"pbr"];
@@ -391,19 +436,21 @@ static NSData *encode(id packet) {
                 [self fail:@"메시 데이터 형식이 잘못되었습니다."];
                 return NO;
             }
-            NSDictionary *pbr = hasPBR && [part[@"pbr"] isKindOfClass:NSDictionary.class] ? part[@"pbr"] : nil;
             double roughness = [pbr[@"roughness"] doubleValue], metalness = [pbr[@"metalness"] doubleValue];
-            if (hasPBR && (!pbr || !keys(pbr, @[@"roughness", @"metalness"]) ||
+            NSString *textureID = hasTexture && [pbr[@"baseColorTextureId"] isKindOfClass:NSString.class] ? pbr[@"baseColorTextureId"] : nil;
+            if (hasPBR && (!pbr || !keys(pbr, hasTexture ? @[@"roughness", @"metalness", @"baseColorTextureId"] : @[@"roughness", @"metalness"]) ||
                 ![pbr[@"roughness"] isKindOfClass:NSNumber.class] || ![pbr[@"metalness"] isKindOfClass:NSNumber.class] ||
-                !isfinite(roughness) || roughness < 0 || roughness > 1 || !isfinite(metalness) || metalness < 0 || metalness > 1)) {
+                !isfinite(roughness) || roughness < 0 || roughness > 1 || !isfinite(metalness) || metalness < 0 || metalness > 1 ||
+                (hasTexture && (!textureID || !texturesByID[textureID])))) {
                 [self fail:@"실행 PBR 재질의 roughness·metalness 범위가 잘못되었습니다."];
                 return NO;
             }
             NSString *text = part[@"vertices"];
             NSUInteger bound = (text.length / 4) * 3;
-            // Runtime geometry has either six legacy floats or nine PBR floats.
+            // Runtime geometry has six legacy floats, nine scalar-PBR floats,
+            // or eleven PBR-plus-UV floats.
             // Check before allocation as well as the exact decoded byte count.
-            if (runtimeCatalog && bound > 600000 * 36 - geometryBytes + 2) {
+            if (runtimeCatalog && bound > 600000 * 44 - geometryBytes + 2) {
                 [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
                 return NO;
             }
@@ -428,7 +475,7 @@ static NSData *encode(id packet) {
                 [self fail:@"실행 메시의 Base64 자료가 비어 있거나 정규 형식이 아닙니다."];
                 return NO;
             }
-            if (runtimeCatalog && bytes.length > 600000 * 36 - geometryBytes) {
+            if (runtimeCatalog && bytes.length > 600000 * 44 - geometryBytes) {
                 [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
                 return NO;
             }
@@ -436,6 +483,13 @@ static NSData *encode(id packet) {
             NSUInteger vertexCount = bytes.length / vertexStride, drawCount = vertexCount;
             NSMutableDictionary *decodedPart = [@{@"id" : part[@"id"], @"bytes" : bytes} mutableCopy];
             if (hasPBR) decodedPart[@"pbr"] = pbr;
+            if (hasTexture) {
+                NSDictionary *texture = texturesByID[textureID];
+                decodedPart[@"baseColorPNG"] = texture[@"bytes"];
+                decodedPart[@"baseColorWidth"] = texture[@"width"];
+                decodedPart[@"baseColorHeight"] = texture[@"height"];
+                decodedPart[@"baseColorUVOrigin"] = texture[@"uvOrigin"];
+            }
             NSData *indexData = nil;
             if (indexed) {
                 NSString *indexText = part[@"indices"];

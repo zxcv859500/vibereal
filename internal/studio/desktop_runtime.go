@@ -10,6 +10,7 @@ import (
 
 	"vibereal.studio/editor/internal/enginehost"
 	"vibereal.studio/editor/internal/enginewire"
+	"vibereal.studio/editor/internal/gameuipng"
 )
 
 type runtimePrototype struct {
@@ -190,7 +191,12 @@ func (d *desktop) prepareRuntime(scene, library json.RawMessage, compiled ...*co
 func (v *desktopRuntimeVisit) installMesh(mesh *runtimeMeshResult) (enginewire.RuntimePrepare, error) {
 	var scene struct{ Theme string }
 	_ = json.Unmarshal(v.scene, &scene)
-	prepare := enginewire.RuntimePrepare{Type: "runtimePrepare", VisitEpoch: v.epoch, ResourceRevision: v.revision, RegistryConfig: v.config, Theme: scene.Theme, EnvironmentMeshKey: mesh.EnvironmentMeshKey, Parts: mesh.Parts, PrototypeMeshes: mesh.PrototypeMeshes}
+	parts := append([]enginewire.RuntimePart(nil), mesh.Parts...)
+	textures, err := runtimeBaseColorTextures(parts, v.meshScene)
+	if err != nil {
+		return enginewire.RuntimePrepare{}, err
+	}
+	prepare := enginewire.RuntimePrepare{Type: "runtimePrepare", VisitEpoch: v.epoch, ResourceRevision: v.revision, RegistryConfig: v.config, Theme: scene.Theme, EnvironmentMeshKey: mesh.EnvironmentMeshKey, Parts: parts, Textures: textures, PrototypeMeshes: mesh.PrototypeMeshes}
 	if v.ui != nil {
 		var library struct {
 			Images        json.RawMessage `json:"images"`
@@ -262,6 +268,61 @@ func (v *desktopRuntimeVisit) installMesh(mesh *runtimeMeshResult) (enginewire.R
 	}
 	v.context = context
 	return prepare, nil
+}
+
+// runtimeBaseColorTextures resolves only maps referenced by the prepared mesh
+// catalog. Image bytes stay PNG-compressed across IPC and are decoded at the
+// native GPU staging boundary. Each image/origin pair gets one resident slot.
+func runtimeBaseColorTextures(parts []enginewire.RuntimePart, rawScene []byte) ([]enginewire.RuntimeTexture, error) {
+	var scene struct {
+		Assets []Asset `json:"assets"`
+	}
+	if err := json.Unmarshal(rawScene, &scene); err != nil {
+		return nil, errors.New("실행 메시의 기본색 이미지를 읽을 수 없습니다.")
+	}
+	assets := make(map[string]Asset, len(scene.Assets))
+	for _, asset := range scene.Assets {
+		if asset.ID == "" || assets[asset.ID].ID != "" {
+			return nil, errors.New("실행 메시의 에셋 ID가 중복되었습니다.")
+		}
+		assets[asset.ID] = asset
+	}
+	type sourceKey struct{ imageID, uvOrigin string }
+	textureIDs := make(map[sourceKey]string)
+	textures := make([]enginewire.RuntimeTexture, 0)
+	for i := range parts {
+		if parts[i].PBR == nil || parts[i].PBR.BaseColorImageID == "" {
+			continue
+		}
+		pbr := *parts[i].PBR
+		origin := pbr.UVOrigin
+		if origin == "" {
+			origin = "bottom-left"
+		}
+		if origin != "top-left" && origin != "bottom-left" {
+			return nil, errors.New("실행 메시의 기본색 UV 원점을 확인하세요.")
+		}
+		key := sourceKey{imageID: pbr.BaseColorImageID, uvOrigin: origin}
+		textureID := textureIDs[key]
+		if textureID == "" {
+			image, exists := assets[key.imageID]
+			if !exists || image.assetKind() != "image" {
+				return nil, errors.New("실행 메시가 참조하는 기본색 PNG를 찾을 수 없습니다.")
+			}
+			info, err := gameuipng.Inspect(image.PNG)
+			if err != nil {
+				return nil, errors.New("실행 메시가 참조하는 기본색 PNG를 확인할 수 없습니다.")
+			}
+			textureID = fmt.Sprintf("texture_%d", len(textures))
+			textureIDs[key] = textureID
+			textures = append(textures, enginewire.RuntimeTexture{ID: textureID, Width: info.Width, Height: info.Height, PNG: image.PNG, UVOrigin: origin})
+		}
+		pbr.BaseColorTextureID = textureID
+		pbr.BaseColorImageID = ""
+		pbr.UVOrigin = ""
+		parts[i].PBR = &pbr
+	}
+	return textures, nil
 }
 
 func (d *desktop) finishRuntimeMesh(result taskResult) {

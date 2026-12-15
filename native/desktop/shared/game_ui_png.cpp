@@ -114,4 +114,38 @@ PixelBuffer decodeImage(const ImageJob &job,uint64_t retainedPixelBytes,bool pre
     check(result.width==job.width&&result.height==job.height,"UI PNG padded dimensions differ");
     return result;
 }
+PixelBuffer decodeMaterialPNG(const std::string &key,const std::vector<uint8_t> &png,
+                              uint32_t expectedWidth,uint32_t expectedHeight,
+                              const std::string &uvOrigin,uint64_t retainedPixelBytes) {
+    check(!key.empty()&&expectedWidth>0&&expectedWidth<=MaxTextureSide&&expectedHeight>0&&expectedHeight<=MaxTextureSide,
+          "PBR PNG expected dimensions");
+    check(uvOrigin=="top-left"||uvOrigin=="bottom-left","PBR PNG UV origin");
+    const uint64_t decodedBytes=uint64_t(expectedWidth)*expectedHeight*4;
+    check(retainedPixelBytes<=MaxResidentBytes&&decodedBytes<=MaxResidentBytes-retainedPixelBytes,"PBR texture resident budget");
+    check(retainedPixelBytes+decodedBytes<MaxWorkingPixelBytes,"PBR texture working budget");
+    inspectChunks(png);
+    check(read32(png.data()+16)==expectedWidth&&read32(png.data()+20)==expectedHeight,"PBR PNG header differs from catalog");
+    BudgetScope budget(size_t(MaxWorkingPixelBytes-retainedPixelBytes));
+    DecoderState state;state.value.info_raw.colortype=LCT_RGBA;state.value.info_raw.bitdepth=8;
+    state.value.decoder.zlibsettings.max_output_size=size_t(uint64_t(expectedWidth)*expectedHeight*8+uint64_t(expectedHeight)*8+1024);
+    unsigned char *raw=nullptr;unsigned width=0,height=0;
+    const unsigned error=lodepng_decode(&raw,&width,&height,&state.value,png.data(),png.size());
+    std::unique_ptr<unsigned char,decltype(&lodepng_free)> pixels(raw,&lodepng_free);
+    if(error)throw std::runtime_error(std::string("PBR PNG decode failed: ")+lodepng_error_text(error));
+    check(width==expectedWidth&&height==expectedHeight&&raw,"PBR PNG decoded dimensions differ");
+    const auto outputLimit=size_t(MaxWorkingPixelBytes-retainedPixelBytes-decodedBytes);
+    check(pngBudget.live<=outputLimit,"PBR PNG conversion working budget");
+    pngBudget.limit=outputLimit;
+    PixelBuffer result;result.key=key;result.width=expectedWidth;result.height=expectedHeight;
+    result.rgba.assign(raw,raw+size_t(decodedBytes));
+    if(uvOrigin=="bottom-left"){
+        const size_t rowBytes=size_t(expectedWidth)*4;
+        for(uint32_t y=0;y<expectedHeight/2;++y){
+            auto top=result.rgba.begin()+size_t(y)*rowBytes;
+            auto bottom=result.rgba.begin()+size_t(expectedHeight-1-y)*rowBytes;
+            std::swap_ranges(top,top+rowBytes,bottom);
+        }
+    }
+    return result;
+}
 } // namespace gameuipaint

@@ -12,6 +12,9 @@ import (
 )
 
 const MaxRuntimeVertices = 600000
+const MaxRuntimeTexturePNGBytes = 16 << 20
+const MaxRuntimeTextureRGBABytes = 32 << 20
+const MaxRuntimePrepareBytes = 56 << 20
 
 type RuntimePart struct {
 	ID       string              `json:"id"`
@@ -20,8 +23,18 @@ type RuntimePart struct {
 	PBR      *RuntimePBRMaterial `json:"pbr,omitempty"`
 }
 type RuntimePBRMaterial struct {
-	Roughness float64 `json:"roughness"`
-	Metalness float64 `json:"metalness"`
+	Roughness          float64 `json:"roughness"`
+	Metalness          float64 `json:"metalness"`
+	BaseColorTextureID string  `json:"baseColorTextureId,omitempty"`
+	BaseColorImageID   string  `json:"baseColorImageId,omitempty"`
+	UVOrigin           string  `json:"uvOrigin,omitempty"`
+}
+type RuntimeTexture struct {
+	ID       string `json:"id"`
+	Width    int    `json:"width"`
+	Height   int    `json:"height"`
+	PNG      string `json:"png"`
+	UVOrigin string `json:"uvOrigin"`
 }
 type RuntimePrototypeMesh struct {
 	PrototypeID string  `json:"prototypeId"`
@@ -35,6 +48,7 @@ type RuntimePrepare struct {
 	Theme              string                 `json:"theme"`
 	EnvironmentMeshKey string                 `json:"environmentMeshKey"`
 	Parts              []RuntimePart          `json:"parts"`
+	Textures           []RuntimeTexture       `json:"textures,omitempty"`
 	PrototypeMeshes    []RuntimePrototypeMesh `json:"prototypeMeshes"`
 	UI                 *RuntimeUICatalog      `json:"ui,omitempty"`
 }
@@ -106,10 +120,10 @@ func ValidateRuntimeUICatalog(raw json.RawMessage) (RuntimeUICatalog, error) {
 func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int, error) {
 	var value RuntimePrepare
 	bad := errors.New("실행 화면의 메시 자원·원본·정점 한도를 확인하세요.")
-	if len(raw) > 32<<20 {
+	if len(raw) > MaxRuntimePrepareBytes {
 		return value, nil, bad
 	}
-	f, err := Object(raw, "type visitEpoch resourceRevision registryConfig theme environmentMeshKey parts prototypeMeshes ui", "type visitEpoch resourceRevision registryConfig theme environmentMeshKey parts prototypeMeshes")
+	f, err := Object(raw, "type visitEpoch resourceRevision registryConfig theme environmentMeshKey parts textures prototypeMeshes ui", "type visitEpoch resourceRevision registryConfig theme environmentMeshKey parts prototypeMeshes")
 	if err != nil {
 		return value, nil, err
 	}
@@ -137,6 +151,36 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 	if err != nil {
 		return value, nil, err
 	}
+	textureIDs := make(map[string]bool)
+	var texturePNGBytes, textureRGBABytes int64
+	// The strict decoder below validates entries from the raw JSON object. The
+	// top-level Unmarshal above already populated this slice, so rebuild it from
+	// the validated entries instead of retaining and duplicating those values.
+	value.Textures = nil
+	if rawTextures, hasTextures := f["textures"]; hasTextures {
+		textures, err := lifecycleArray(rawTextures, 128)
+		if err != nil {
+			return value, nil, bad
+		}
+		for _, rawTexture := range textures {
+			var texture RuntimeTexture
+			if err := Decode(rawTexture, &texture, "id width height png uvOrigin", "id width height png uvOrigin"); err != nil || !ValidID(texture.ID) || textureIDs[texture.ID] {
+				return value, nil, bad
+			}
+			info, err := gameuipng.Inspect(texture.PNG)
+			if err != nil || info.Width != texture.Width || info.Height != texture.Height || (texture.UVOrigin != "top-left" && texture.UVOrigin != "bottom-left") {
+				return value, nil, bad
+			}
+			texturePNGBytes += int64(len(texture.PNG))
+			textureRGBABytes += info.RGBABytes
+			if texturePNGBytes > MaxRuntimeTexturePNGBytes || textureRGBABytes > MaxRuntimeTextureRGBABytes {
+				return value, nil, bad
+			}
+			textureIDs[texture.ID] = true
+			value.Textures = append(value.Textures, texture)
+		}
+	}
+	usedTextures := make(map[string]bool)
 	counts, totalVertices, totalDrawElements := make(map[string]int), 0, 0
 	for _, rawPart := range parts {
 		var part RuntimePart
@@ -149,10 +193,17 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 		}
 		stride := 24
 		if part.PBR != nil {
-			if _, err := Object(partFields["pbr"], "roughness metalness", "roughness metalness"); err != nil {
+			if _, err := Object(partFields["pbr"], "roughness metalness baseColorTextureId", "roughness metalness"); err != nil {
 				return value, nil, bad
 			}
 			stride = 36
+			if part.PBR.BaseColorTextureID != "" {
+				if !ValidID(part.PBR.BaseColorTextureID) || !textureIDs[part.PBR.BaseColorTextureID] {
+					return value, nil, bad
+				}
+				usedTextures[part.PBR.BaseColorTextureID] = true
+				stride = 44
+			}
 			if !finite(part.PBR.Roughness, 1) || !finite(part.PBR.Metalness, 1) || part.PBR.Roughness < 0 || part.PBR.Roughness > 1 || part.PBR.Metalness < 0 || part.PBR.Metalness > 1 {
 				return value, nil, bad
 			}
@@ -198,7 +249,7 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 		for i := 0; i < len(data); i += 4 {
 			v := float64(math.Float32frombits(binary.LittleEndian.Uint32(data[i : i+4])))
 			component := i / 4 % floatsPerVertex
-			if !finite(v, 1e6) || (component >= 3 && component < 6 && (v < 0 || v > 1)) || (part.PBR != nil && component >= 6 && (v < -1.001 || v > 1.001)) {
+			if !finite(v, 1e6) || (component >= 3 && component < 6 && (v < 0 || v > 1)) || (part.PBR != nil && component >= 6 && component < 9 && (v < -1.001 || v > 1.001)) {
 				return value, nil, bad
 			}
 		}
@@ -215,7 +266,7 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 		}
 		counts[part.ID] = drawCount
 	}
-	if counts[value.EnvironmentMeshKey] == 0 {
+	if counts[value.EnvironmentMeshKey] == 0 || len(usedTextures) != len(textureIDs) {
 		return value, nil, bad
 	}
 	mappings, err := lifecycleArray(f["prototypeMeshes"], ActorRegistryMaxPrototypes)

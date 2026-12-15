@@ -19,14 +19,14 @@ const (
 	desktopMessageBytes     = 64 << 20
 	desktopPendingMessages  = 64
 	desktopPendingBytes     = 96 << 20
-	desktopSendPendingBytes = 32 << 20
+	desktopSendPendingBytes = 64 << 20
 	desktopMaxSequence      = int64(1<<53 - 1)
 	desktopHandshakeTimeout = 5 * time.Second
 	desktopPeerTimeout      = 10 * time.Second
 	desktopWriteTimeout     = 5 * time.Second
 )
 
-var desktopFeatures = []string{"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "game.ui.runtime.v1", "runtime.debugger.v1"}
+var desktopFeatures = []string{"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "game.ui.runtime.v1", "runtime.debugger.v1"}
 var desktopClock = time.Now()
 
 func desktopElapsed() int64 { return time.Since(desktopClock).Nanoseconds() }
