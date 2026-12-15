@@ -1,6 +1,6 @@
 {
   "feature": "RENDER-03 browser theme-aware environment lighting",
-  "status": "PR #310 open; Code R1 clean; Evidence R1 requested a PR-status documentation correction",
+  "status": "PR #310 open at the last recorded snapshot; Code R2 clean; Evidence R2 requested an updated review ledger and timestamped snapshot",
   "branch": "feature/render03-environment-lighting-20261216",
   "base_branch": "main",
   "tested_source_commit": "d4fc45011c6ba158dd0224aeb68b87ba5bb62266",
@@ -8,7 +8,8 @@
     "number": 310,
     "url": "https://github.com/zxcv859500/vibereal/pull/310",
     "state": "open",
-    "head_sha_at_review_r1": "adfd8269034e5f34f8094e05a3811d1d45528466"
+    "last_recorded_head_sha": "b433ca1945ca52c6d8dcf73cb6c8d34426db48fa",
+    "last_recorded_at": "2026-12-15T23:42:21Z"
   },
   "review_rounds": [
     {
@@ -22,6 +23,20 @@
       "head_sha": "adfd8269034e5f34f8094e05a3811d1d45528466",
       "comment_id": 7753571818,
       "findings": ["P2: update the summary and project documents with PR #310's current open state and link, then request a fresh evidence review"],
+      "resolution_comment_id": 7753629655,
+      "resolution_state": "PR link and open state added in commit b433ca1; R2 found the review ledger and timestamped post-push snapshot still missing, recorded below"
+    },
+    {
+      "round": "Code R2",
+      "head_sha": "b433ca1945ca52c6d8dcf73cb6c8d34426db48fa",
+      "comment_id": 7753639075,
+      "findings": []
+    },
+    {
+      "round": "Plan/Evidence R2",
+      "head_sha": "b433ca1945ca52c6d8dcf73cb6c8d34426db48fa",
+      "comment_id": 7753654567,
+      "findings": ["P2: add the Evidence R1 resolution and exact post-push b433ca snapshot to the summary and progress documents"],
       "resolution": "pending"
     }
   ],
@@ -32,6 +47,13 @@
       "pull_request_run": {"number": 472, "id": 49675571903, "status": "queued", "conclusion": null},
       "combined_status_contexts": 0,
       "note": "GitHub Actions was not started, rerun, or awaited. Local Linux verification is separate from GitHub checks."
+    },
+    {
+      "observed_at": "2026-12-15T23:42:21Z",
+      "head_sha": "b433ca1945ca52c6d8dcf73cb6c8d34426db48fa",
+      "pull_request_run": null,
+      "combined_status_contexts": 0,
+      "note": "No pull_request run was returned for this exact head at this observation. This is historical and is not a claim about a later head. Actions were not started, rerun, or awaited."
     }
   ],
   "scope": {
