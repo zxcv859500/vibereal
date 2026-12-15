@@ -48,6 +48,11 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("MTLPixelFormatRGBA8Unorm_sRGB width:1 height:1", renderer)
         self.assertIn("setFragmentTexture:_whiteBaseColorTexture atIndex:0", renderer)
         self.assertIn("p.metalTexture?:_whiteBaseColorTexture", renderer)
+        guide_start = renderer.index("- (void)drawGuide:(const editorview::Vertices &)vertices\n            metal:")
+        guide_end = renderer.index("- (void)drawGuide:(const editorview::Vertices &)vertices gl:", guide_start)
+        guide = renderer[guide_start:guide_end]
+        self.assertIn("setFragmentTexture:_whiteBaseColorTexture atIndex:0", guide)
+        self.assertIn("setFragmentSamplerState:_materialSampler atIndex:0", guide)
         self.assertIn('static_assert(sizeof(Uniform)==256', renderer)
         self.assertIn("baseColorTextureId", transport)
         self.assertIn("baseColorPNG", transport)
