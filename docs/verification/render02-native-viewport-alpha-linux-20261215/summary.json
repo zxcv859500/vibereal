@@ -1,10 +1,10 @@
 {
   "objective": "RENDER-02 native editor viewport MASK/BLEND alpha",
-  "status": "Implemented with targeted quota-free Linux checks passing. PR #305 is open at docs snapshot head 79957d73f1015c2d745ec4cfc335a2bf58f6e3d1. R1 Code/Evidence findings and PR body fixes are recorded separately in Conversation comments 7742995352 and 7743001668. The 2026-12-15T17:06:28Z read found pull_request run #436 pending with zero combined status contexts; no wait/retry was performed. Packaged-player alpha, missing-map diagnosis, and external OS/device acceptance remain open.",
+  "status": "Implemented with targeted quota-free Linux checks passing. Code R2 findings from e20edb2 are fixed in 5842448855a30641239263a3cfaeae77df9350c2. PR #305 remains open for exact-head Code/Evidence re-review. The 2026-12-15T17:19:18Z read found no pull_request run/status contexts at head 5842448; three Conversation comments, no formal reviews or inline threads. macOS/Windows native builds, GPU/device acceptance, packaged-player alpha, and missing-map diagnosis remain open.",
   "branch": "feature/render02-native-viewport-alpha-20261215",
-  "implementation_commit": "eb775837efb331ce21369e29506e38ab5324c2b0",
+  "implementation_commit": "5842448855a30641239263a3cfaeae77df9350c2",
   "base_commit": "ed3ad28",
-  "source_tree": "5b3ae935410f5b5038f2fbd322a95ec4386ff013",
+  "source_tree": "04804c1a3d1243766b5ba9c0fe413645632947c0",
   "environment": {
     "workspace": "/workspace/vibereal",
     "host": "Cloud Linux",
@@ -13,8 +13,9 @@
   "implementation_scope": [
     "The desktop handshake negotiates the optional mesh.pbr.alphaMode.v1 feature. Older hosts keep the prior opaque/no-base-color-map fallback and receive no new PBR fields.",
     "MASK and BLEND alpha mode, MASK cutoff, and a required base-color map are validated at the native IPC boundary for editor meshes. Runtime/player remains OPAQUE-only.",
-    "macOS Metal/OpenGL and Windows Direct3D 11 use sRGB color attachments for linear-light MASK/BLEND rendering. The Win32 OpenGL 1.1 fallback cannot guarantee an sRGB drawable and keeps BLEND opaque.",
-    "Windows runtime frames that have no editor bounds avoid per-frame vertex scans unless a transparent part actually needs a sort depth. Opaque and MASK order remains stable."
+    "macOS Metal/OpenGL and Windows Direct3D 11 use sRGB color attachments for linear-light MASK/BLEND rendering. The Win32 OpenGL 1.1 fallback lacks a guaranteed sRGB drawable and rejects BLEND scenes with a Direct3D 11 instruction.",
+    "UI image texels are decoded and premultiplied before bilinear interpolation in the macOS Metal/OpenGL and Windows D3D11 passes, avoiding gamma-space filtering.",
+    "Windows runtime frames with no editor bounds avoid per-frame vertex scans unless a transparent part actually needs sort depth. Opaque and MASK order remains stable."
   ],
   "verification": [
     {
@@ -61,6 +62,31 @@
       "command": "TMPDIR=/dev/shm python3 tests/native_viewport_pbr_maps_source.py && TMPDIR=/dev/shm python3 tests/native_pipe_runtime_fixture.py",
       "result": "PASS: PBR peer guards 4/4 and runtime peer fixture 4/4 on the updated code tree.",
       "log": "logs/alpha-linear-pbr-peers.log and logs/alpha-linear-runtime-peer.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_alpha.py",
+      "result": "PASS: portable C++17 alpha/cutoff/order contract and black-to-white midpoint filtering yields about 0.735 sRGB rather than the gamma-space 0.5.",
+      "log": "logs/alpha-r2-contract.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_alpha_source.py",
+      "result": "PASS: 5/5 source checks require Metal/GLSL/HLSL to decode texels before interpolation and require Win32 OpenGL BLEND rejection with a D3D11 instruction.",
+      "log": "logs/alpha-r2-source.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_pbr_maps_source.py",
+      "result": "PASS: PBR peer guards 4/4.",
+      "log": "logs/alpha-r2-pbr-peer.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_pipe_runtime_fixture.py",
+      "result": "PASS: runtime peer fixture 4/4.",
+      "log": "logs/alpha-r2-runtime-peer.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": "logs/alpha-r2-diff.log"
     }
   ],
   "broader_regression": {
@@ -86,13 +112,13 @@
     "No Xcode/Metal SDK, Windows SDK, or supported native GPU/device is available in Cloud Linux. macOS/Windows compilation, native viewport pixels, physical texture orientation, and device acceptance were not verified.",
     "BLEND ordering is by draw-part bounds center, not per triangle. Intersecting, concave, or internally overlapping transparent meshes can still exhibit sorting artifacts.",
     "Packaged-player MASK/BLEND behavior is a separate remaining feature.",
-    "The Win32 OpenGL 1.1 fallback has no guaranteed sRGB drawable and intentionally displays BLEND parts opaque; Windows D3D11 is the supported linear-light BLEND path."
+    "The Win32 OpenGL 1.1 fallback rejects BLEND because it has no guaranteed sRGB drawable; Windows D3D11 is the supported linear-light BLEND path."
   ],
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "f29f7ed0c498f16a0abe8b78bcc3cd659cd708134cc5d1e2b0ead70eee63389e",
+    "sha256": "5b063e730ca75fe3b5e4409b395075768f51c56890efd6f8dbdb2df5d6aa8dbf",
     "file_count": 27,
-    "scope": "Hashes and byte counts for all 27 source/test files changed from ed3ad28 at code-fix commit 1859bb4d7d2929150626d75635801ec21ee824ee. Evidence files are excluded."
+    "scope": "Hashes and byte counts for all 27 non-documentation source/test files changed from ed3ad28 at code-fix commit 5842448855a30641239263a3cfaeae77df9350c2. Evidence files are excluded."
   },
   "pull_request": {
     "number": 305,
@@ -103,28 +129,19 @@
     "base": "main",
     "base_sha": "ed3ad28d42ca911c1975fe3b8914dda53736e420",
     "head": "feature/render02-native-viewport-alpha-20261215",
-    "head_sha": "79957d73f1015c2d745ec4cfc335a2bf58f6e3d1",
+    "head_sha": "5842448855a30641239263a3cfaeae77df9350c2",
     "created_at": "2026-12-15T16:41:25Z",
-    "snapshot_at": "2026-12-15T17:06:28Z",
-    "workflow_runs": [
-      {
-        "run_number": 436,
-        "id": 49596922021,
-        "name": "Cloud native QA",
-        "event": "pull_request",
-        "status": "pending",
-        "conclusion": null,
-        "head_sha": "79957d73f1015c2d745ec4cfc335a2bf58f6e3d1"
-      }
-    ],
+    "snapshot_at": "2026-12-15T17:19:18Z",
+    "workflow_runs": [],
     "combined_status_contexts": 0,
-    "conversation_comments": 2,
+    "conversation_comments": 3,
     "formal_reviews": 0,
     "inline_review_threads": 0,
-    "note": "Exact-head read at 17:06:28Z: run #436 was pending, no combined status contexts, two top-level R1 comments, no formal reviews or inline threads. No repeated polling, sleep, manual start, or rerun. Local verification is not a GitHub check.",
+    "note": "Exact-head read at 17:19:18Z: PR #305 was open and mergeable at 5842448; the pull_request run list and combined status contexts were empty. Three top-level comments were present (Code R1, Evidence R1, Evidence R2); no formal reviews or inline threads. The PR description was updated at 17:19:55Z to describe Win32 OpenGL BLEND rejection and the new linear-filter regression. No Actions wait/retry/start/rerun. Local verification is not a GitHub check.",
     "conversation_comment_ids": [
       7742995352,
-      7743001668
+      7743001668,
+      7743234162
     ]
   },
   "linear_blend_fix_commit": "1859bb4d7d2929150626d75635801ec21ee824ee",
@@ -153,9 +170,24 @@
     {
       "round": 2,
       "reviewer": "Evidence",
-      "reviewed_head": "79957d73f1015c2d745ec4cfc335a2bf58f6e3d1",
-      "finding": "P2: current summary/roadmap/handoff still named source head 1859bb4 after the docs-only PR head 79957d7 was pushed; Evidence R1 resolution_commit was still pending. At the reviewed read, run #436 was pending; no combined contexts, formal reviews, or inline threads.",
-      "resolution_commit": "Pending this timestamped documentation correction and exact-head re-review."
+      "reviewed_head": "e20edb20e0ace8938683057656c2d9ec74550f24",
+      "finding": "No actionable findings. The stale-head evidence issue was resolved in e20edb2 with an exact 79957d7 PR snapshot and the Evidence R1 resolution commit.",
+      "resolution_commit": "e20edb20e0ace8938683057656c2d9ec74550f24",
+      "resolution": "The reviewer confirmed the snapshot, logs, PR body, and 27-file manifest match; at its read run #437 was pending, contexts empty, and there were two prior comments with no formal or inline reviews.",
+      "comment_id": 7743234162
+    },
+    {
+      "round": 2,
+      "reviewer": "Code",
+      "reviewed_head": "e20edb20e0ace8938683057656c2d9ec74550f24",
+      "finding": [
+        "P2: UI images were hardware-filtered as sRGB-encoded UNORM values before linearPremul decoded them, darkening scaled edges.",
+        "P2: Win32 OpenGL 1.1 accepted BLEND but disabled blending and showed it opaque without a warning."
+      ],
+      "resolution_commit": "5842448855a30641239263a3cfaeae77df9350c2",
+      "resolution": "Metal and GLSL/HLSL now fetch four texels, convert each to linear premultiplied color, then bilinearly interpolate. A portable black-to-white midpoint regression expects 0.735 sRGB instead of 0.5. Windows OpenGL backend selection, meshAsync, runtimePrepare, and initial mesh paths reject BLEND with a Direct3D 11 instruction.",
+      "comment_id": "Pending posting after exact-head reviews."
     }
-  ]
+  ],
+  "ui_filter_and_gl_fallback_fix_commit": "5842448855a30641239263a3cfaeae77df9350c2"
 }
