@@ -24,9 +24,8 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 		const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/E7sAAAAASUVORK5CYII=';
 		const model={name:'textured triangle',vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],normals:[0,0,1,0,0,1,0,0,1],texcoords:[0,0,1,0,0,1]};
 		const assets=[
-			{id:'mesh_asset',name:'textured mesh',kind:'mesh',model,uvOrigin:'top-left',baseColorImageId:'base_image',normalImageId:'base_image',metalRoughnessImageId:'mr_image',roughness:.4,metalness:.3},
+			{id:'mesh_asset',name:'textured mesh',kind:'mesh',model,uvOrigin:'top-left',baseColorImageId:'base_image',normalImageId:'base_image',metalRoughnessImageId:'base_image',roughness:.4,metalness:.3},
 			{id:'base_image',name:'Base map',kind:'image',png},
-			{id:'mr_image',name:'Metal roughness map',kind:'image',png}
 		];
 		const object={id:'mesh_object',type:'rock',name:'textured mesh',x:0,y:0,z:0,scale:1,assetId:'mesh_asset'};
 		const support={id:'support',type:'tree',name:'support',x:2,y:0,z:0,scale:1};
@@ -68,7 +67,7 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 	if err := json.Unmarshal([]byte(value.String()), &result); err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Opaque.Textures) != 2 || len(result.Opaque.Warnings) != 0 || len(result.Mask.Textures) != 2 || len(result.Mask.Warnings) != 1 {
+	if len(result.Opaque.Textures) != 1 || len(result.Opaque.Warnings) != 0 || len(result.Mask.Textures) != 1 || len(result.Mask.Warnings) != 1 {
 		t.Fatalf("unexpected texture catalog or alpha warning: opaque=%+v mask=%+v", result.Opaque, result.Mask)
 	}
 	var foundOpaque, foundMask bool
@@ -77,7 +76,7 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 			continue
 		}
 		foundOpaque = true
-		if part.PBR.BaseColorTextureId == "" || part.PBR.BaseColorTextureId != part.PBR.NormalTextureId || part.PBR.MetalRoughnessTextureId == "" || part.Vertices == "" || part.Indices == "" {
+		if part.PBR.BaseColorTextureId == "" || part.PBR.BaseColorTextureId != part.PBR.NormalTextureId || part.PBR.NormalTextureId != part.PBR.MetalRoughnessTextureId || part.Vertices == "" || part.Indices == "" {
 			t.Fatalf("opaque PBR part lost maps or UV geometry: %+v", part)
 		}
 		decoded, decodeErr := base64.StdEncoding.Strict().DecodeString(part.Vertices)
@@ -90,7 +89,7 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 			continue
 		}
 		foundMask = true
-		if part.PBR.BaseColorTextureId != "" || part.PBR.NormalTextureId == "" || part.PBR.MetalRoughnessTextureId == "" {
+		if part.PBR.BaseColorTextureId != "" || part.PBR.NormalTextureId == "" || part.PBR.NormalTextureId != part.PBR.MetalRoughnessTextureId {
 			t.Fatalf("MASK should omit only base-color texture: %+v", part.PBR)
 		}
 	}

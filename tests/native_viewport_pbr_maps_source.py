@@ -50,6 +50,12 @@ class NativeViewportPBRMapsSource(unittest.TestCase):
         self.assertIn("part.metalRoughnessTexture", win_viewport)
         self.assertIn("OpenGL 1.1 편집 뷰포트는 기본색 맵만 표시합니다.", win_viewport)
 
+    def test_linear_map_roles_share_native_texture_uploads(self):
+        mac_viewport = (ROOT / "native/desktop/macos/Viewport.mm").read_text()
+        win_viewport = (ROOT / "native/desktop/windows/viewport.cpp").read_text()
+        self.assertEqual(mac_viewport.count('role==0?@"baseColor":@"linear"'), 2)
+        self.assertIn('std::string(role==0?"base:":"linear:")+textureIDs[role]', win_viewport)
+
 
 if __name__ == "__main__":
     unittest.main()

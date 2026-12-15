@@ -302,10 +302,9 @@ struct Viewport::State {
             RuntimeTextureViews textureViews{};
             const std::array<std::string,3> textureIDs{part.textureID,part.normalTextureID,part.metalRoughnessTextureID};
             const std::array<std::shared_ptr<const RuntimeTextureData>,3> textures{part.texture,part.normalTexture,part.metalRoughnessTexture};
-            const std::array<const char *,3> roles{"base:","normal:","metalrough:"};
             for(size_t role=0;role<textures.size();++role){
                 if(!textures[role])continue;
-                const auto key=std::string(roles[role])+textureIDs[role];auto found=textureCache.find(key);
+                const auto key=std::string(role==0?"base:":"linear:")+textureIDs[role];auto found=textureCache.find(key);
                 if(found!=textureCache.end()){textureViews[role]=found->second;continue;}
                 auto pixels=gameuipaint::decodeMaterialPNG(textureIDs[role],textures[role]->png,textures[role]->width,textures[role]->height,textures[role]->uvOrigin,retainedTextureBytes);
                 retainedTextureBytes+=pixels.rgba.size();
