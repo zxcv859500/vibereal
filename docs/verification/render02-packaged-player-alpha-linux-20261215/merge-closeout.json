@@ -1,0 +1,130 @@
+{
+  "pr_number": 306,
+  "url": "https://github.com/zxcv859500/vibereal/pull/306",
+  "merged": true,
+  "merge_method": "squash",
+  "merged_at": "2026-12-15T18:42:19Z",
+  "reviewed_head": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+  "code_source_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+  "merge_commit_sha": "22f4476158f0d1606415ab4fccaeb34478537795",
+  "reviewed_tree_sha": "9b3cd28eff487bbb4be69ddd7785e65cc0b53157",
+  "merge_tree_sha": "9b3cd28eff487bbb4be69ddd7785e65cc0b53157",
+  "reviewed_tree_matches_merge_tree": true,
+  "code_review_comments": [
+    7745591013,
+    7745673773,
+    7745830892
+  ],
+  "evidence_review_comments": [
+    7745753000,
+    7745808866
+  ],
+  "pre_merge_snapshot": {
+    "observed_at": "2026-12-15T18:42:06Z",
+    "head_sha": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+    "state": "open",
+    "mergeable": true,
+    "workflow_runs": [
+      {
+        "run_number": 446,
+        "run_id": 49617171591,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db"
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 5,
+    "formal_reviews": 0,
+    "inline_review_threads": 0
+  },
+  "workflow_run_446": {
+    "overall_conclusion": "success",
+    "job": {
+      "name": "Check whether this push changes native QA inputs",
+      "conclusion": "success",
+      "result": "Seven-test documentation-change guard passed; run_native=false."
+    },
+    "skipped_jobs": [
+      "Build current native package and verify Mac CPU paths",
+      "Actual Windows x64 host and savegame checks",
+      "Linux full regression against the same native package"
+    ],
+    "combined_status_contexts": 0,
+    "manual_start_or_rerun": false,
+    "scope_note": "This was a docs-only guard run, not product or native-platform acceptance."
+  },
+  "merge_sha_push_workflow_runs": [],
+  "merge_sha_combined_status_contexts": 0,
+  "verification_summary": "summary.json",
+  "verification_scope": [
+    "Focused Go runtime wire, production Goja runJob MASK capability, Studio image-to-texture resolution, and three-package go vet.",
+    "Portable shared C++ runtime catalog 64 checks; native alpha and runtime/render source guards 5/5 each; JavaScript syntax; diff check.",
+    "Exact source/log hashes and test commands are in summary.json."
+  ],
+  "broader_regression": {
+    "result": "Broad Studio/enginechild package suites were not run; only the focused feature suites and vet listed in summary.json."
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer": "Code",
+      "reviewed_head": "1f65cd688f3491c979f5a5fdf7631284b4665ec5",
+      "finding": "P1: internal/enginechild/vm.go omitted alphaSupported when runJob invoked VibeMesh.bakeRuntimeVisit, so the worker treated negotiated alpha as unsupported.",
+      "resolution_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+      "comment_id": 7745591013,
+      "result": "Fixed and revalidated through the production runJob regression, focused enginechild tests, three-package vet, and runtime source guards 5/5."
+    },
+    {
+      "round": 2,
+      "reviewer": "Code",
+      "reviewed_head": "17392d01e5780c9a97abed682cffd6a740ebe837",
+      "finding": null,
+      "comment_id": 7745673773,
+      "result": "No actionable findings."
+    },
+    {
+      "round": 1,
+      "reviewer": "Evidence",
+      "reviewed_head": "17392d01e5780c9a97abed682cffd6a740ebe837",
+      "finding": "P2: the summary described a diff-check command that did not match the preserved log and omitted its exit status.",
+      "resolution_commit": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+      "comment_id": 7745753000,
+      "result": "Aligned command/log and recorded exit_status=0; evidence reviewer verified exact source/log hashes."
+    },
+    {
+      "round": 2,
+      "reviewer": "Evidence",
+      "reviewed_head": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+      "finding": null,
+      "comment_id": 7745808866,
+      "result": "No actionable findings; exact source hashes and log hashes verified."
+    },
+    {
+      "round": 3,
+      "reviewer": "Code",
+      "reviewed_head": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+      "finding": null,
+      "comment_id": 7745830892,
+      "result": "No actionable findings; since Code R2 only verification evidence changed."
+    }
+  ],
+  "branch_cleanup": {
+    "remote_feature_branch_deleted": true,
+    "local_feature_branch_deleted": true,
+    "main_synced_to_merge_sha": true,
+    "main_sha": "22f4476158f0d1606415ab4fccaeb34478537795",
+    "working_tree_clean_before_closeout": true,
+    "stale_remote_refs_pruned": true
+  },
+  "remaining_render02": [
+    "Packaged-player missing-map diagnosis.",
+    "macOS/Windows SDK compilation, GPU/device acceptance, resource recovery, and package acceptance."
+  ],
+  "limitations": [
+    "Cloud Linux lacks Xcode/Metal SDK, Windows SDK/cross compiler, and supported native GPU/device; native compilation, hardware pixel acceptance, packaged-app launch, and resource/device recovery remain unverified.",
+    "Run #446 passed only a seven-test documentation-change guard; the Mac, Windows, and Linux product jobs were skipped.",
+    "Local quota-free verification is not a GitHub check context.",
+    "Windows OpenGL 1.1 does not support BLEND and reports the Direct3D 11 fallback instruction; BLEND sorting is per draw-part bounds center."
+  ]
+}

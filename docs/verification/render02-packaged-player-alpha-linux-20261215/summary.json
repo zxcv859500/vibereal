@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 packaged-player MASK/BLEND alpha",
-  "status": "PR #306 is open. Code R1 found and fixed the EngineChild capability handoff; Code re-review and the evidence review are being requested at the new head. Cloud Linux focused verification passed; platform SDK/GPU/package acceptance remains external.",
+  "status": "PR #306 squash-merged at reviewed head e5ec4391e0510ae7cfbd7a94b0c0830106fc11db as 22f4476158f0d1606415ab4fccaeb34478537795 at 2026-12-15T18:42:19Z. Code R3 and Evidence R2 found no actionable findings. Remote and local feature branches were deleted; main is synced. Cloud Linux focused checks pass; Mac/Windows SDK, GPU/device, resource recovery and packaged-app acceptance remain external.",
   "branch": "render02-packaged-player-alpha-20261215",
   "implementation_commit": "c6a3d5dd07aaf7fe8dd82195a7af6d773b8aefdf",
   "base_commit": "44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12",
@@ -93,7 +93,7 @@
     "number": 306,
     "url": "https://github.com/zxcv859500/vibereal/pull/306",
     "title": "RENDER-02: support MASK and BLEND in packaged players",
-    "state": "open",
+    "state": "closed",
     "draft": false,
     "mergeable": true,
     "base": "main",
@@ -127,7 +127,47 @@
     "conversation_comment_ids": [
       7745591013
     ],
-    "note": "Exact-head snapshot before the follow-up evidence-only docs commit. PR was open/mergeable; run #444 was pending with no conclusion, combined status contexts were 0, one Code R1 top-level comment was present, and there were no formal reviews or inline threads. The local verification is not a GitHub check; no manual Actions start/rerun or polling occurred."
+    "note": "Exact-head snapshot before the follow-up evidence-only docs commit. PR was open/mergeable; run #444 was pending with no conclusion, combined status contexts were 0, one Code R1 top-level comment was present, and there were no formal reviews or inline threads. The local verification is not a GitHub check; no manual Actions start/rerun or polling occurred.",
+    "merged": true,
+    "merged_at": "2026-12-15T18:42:19Z",
+    "reviewed_head": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+    "merge_commit_sha": "22f4476158f0d1606415ab4fccaeb34478537795",
+    "final_pre_merge_snapshot": {
+      "observed_at": "2026-12-15T18:42:06Z",
+      "state": "open",
+      "mergeable": true,
+      "head_sha": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+      "workflow_run": {
+        "run_number": 446,
+        "run_id": 49617171591,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      "workflow_jobs": [
+        {
+          "name": "Check whether this push changes native QA inputs",
+          "conclusion": "success",
+          "scope": "seven-test documentation-change guard; run_native=false"
+        },
+        {
+          "name": "Build current native package and verify Mac CPU paths",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Actual Windows x64 host and savegame checks",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Linux full regression against the same native package",
+          "conclusion": "skipped"
+        }
+      ],
+      "combined_status_contexts": 0,
+      "conversation_comments": 5,
+      "formal_reviews": 0,
+      "inline_review_threads": 0,
+      "manual_actions_start_or_rerun": false
+    }
   },
   "source_manifest": {
     "path": "source-manifest.json",
@@ -196,8 +236,42 @@
       "reviewed_head": "1f65cd688f3491c979f5a5fdf7631284b4665ec5",
       "finding": "P1: internal/enginechild/vm.go omitted alphaSupported when runJob invoked VibeMesh.bakeRuntimeVisit, so the worker treated negotiated alpha as unsupported.",
       "resolution_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
-      "resolution_comment_id": 7745591013,
-      "revalidation": "Production runJob regression accepts negotiated MASK and rejects alpha without negotiation; focused enginechild tests, three-package vet, and runtime source guards 5/5 pass. Code re-review requested at updated head."
+      "comment_id": 7745591013,
+      "result": "Fixed and revalidated through the production runJob regression, focused enginechild tests, three-package vet, and runtime source guards 5/5."
+    },
+    {
+      "round": 2,
+      "reviewer": "Code",
+      "reviewed_head": "17392d01e5780c9a97abed682cffd6a740ebe837",
+      "finding": null,
+      "comment_id": 7745673773,
+      "result": "No actionable findings."
+    },
+    {
+      "round": 1,
+      "reviewer": "Evidence",
+      "reviewed_head": "17392d01e5780c9a97abed682cffd6a740ebe837",
+      "finding": "P2: the summary described a diff-check command that did not match the preserved log and omitted its exit status.",
+      "resolution_commit": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+      "comment_id": 7745753000,
+      "result": "Aligned command/log and recorded exit_status=0; evidence reviewer verified exact source/log hashes."
+    },
+    {
+      "round": 2,
+      "reviewer": "Evidence",
+      "reviewed_head": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+      "finding": null,
+      "comment_id": 7745808866,
+      "result": "No actionable findings; exact source hashes and log hashes verified."
+    },
+    {
+      "round": 3,
+      "reviewer": "Code",
+      "reviewed_head": "e5ec4391e0510ae7cfbd7a94b0c0830106fc11db",
+      "finding": null,
+      "comment_id": 7745830892,
+      "result": "No actionable findings; since Code R2 only verification evidence changed."
     }
-  ]
+  ],
+  "merge_closeout": "merge-closeout.json"
 }
