@@ -69,5 +69,10 @@
   "limitations": [
     "Full `go test ./internal/enginewire ./internal/studio -count=1` was stopped after 2m50s; only enginewire had reported PASS, so the full suite is not claimed as passing.",
     "No Xcode/Metal SDK, Windows SDK/MinGW toolchain, or supported Mac/Windows GPU was available. Native compilation, real GPU output/orientation, device/resource recovery, and packaged-player acceptance remain open."
-  ]
+  ],
+  "post_merge_evidence_review": {
+    "commit": "e0da66c503759b8efad6affe8226d5603c7144bd",
+    "comment_id": 7736981033,
+    "actionable_finding": "Manifest scope wording; corrected in the current local change."
+  }
 }
