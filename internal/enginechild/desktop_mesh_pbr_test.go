@@ -162,3 +162,62 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 		}
 	}
 }
+
+func TestRuntimeMeshAlphaCapabilityReachesGojaJob(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 120*time.Second)
+	defer cancel()
+	const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/E7sAAAAASUVORK5CYII="
+	object := map[string]any{"id": "mesh_object", "type": "rock", "name": "textured mesh", "x": 0, "y": 0, "z": 0, "scale": 1, "assetId": "mesh_asset"}
+	support := map[string]any{"id": "support", "type": "tree", "name": "support", "x": 2, "y": 0, "z": 0, "scale": 1}
+	player := map[string]any{"id": "player", "type": "player", "name": "player", "x": 0, "y": 0, "z": 0, "scale": 1}
+	gate := map[string]any{"id": "gate", "type": "gate", "name": "gate", "x": 0, "y": 0, "z": -3, "scale": 1}
+	scene := map[string]any{
+		"version": 5, "name": "runtime alpha", "theme": "grove", "goal": 0, "speed": 4.2,
+		"objects": []any{object, support, player, gate},
+		"assets": []any{
+			map[string]any{"id": "mesh_asset", "name": "mesh", "kind": "mesh", "model": map[string]any{
+				"name": "triangle", "vertices": []float64{0, 0, 0, 1, 0, 0, 0, 1, 0}, "indices": []int{0, 1, 2},
+				"normals": []float64{0, 0, 1, 0, 0, 1, 0, 0, 1}, "texcoords": []float64{0, 0, 1, 0, 0, 1},
+			}, "uvOrigin": "top-left", "baseColorImageId": "base_image", "alphaMode": "MASK", "alphaCutoff": .27},
+			map[string]any{"id": "base_image", "name": "Base map", "kind": "image", "png": png},
+		},
+	}
+	request := map[string]any{"scene": scene, "projectFunctions": []any{}, "prototypes": []any{map[string]any{"id": "prototype_0", "object": object}}, "alphaSupported": true}
+	raw, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := runJob(ctx, os.DirFS("../../web"), raw, "runtimeMesh")
+	if err != nil {
+		t.Fatalf("runtimeMesh should preserve negotiated player alpha: %v", err)
+	}
+	var baked struct {
+		Parts []struct {
+			PBR *struct {
+				AlphaMode        string   `json:"alphaMode"`
+				AlphaCutoff      *float64 `json:"alphaCutoff"`
+				BaseColorImageID string   `json:"baseColorImageId"`
+			} `json:"pbr"`
+		} `json:"parts"`
+	}
+	if err := json.Unmarshal(result, &baked); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, part := range baked.Parts {
+		if part.PBR != nil && part.PBR.AlphaMode == "MASK" && part.PBR.AlphaCutoff != nil && *part.PBR.AlphaCutoff == .27 && part.PBR.BaseColorImageID != "" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("runtimeMesh dropped negotiated alpha: %s", result)
+	}
+	request["alphaSupported"] = false
+	raw, err = json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = runJob(ctx, os.DirFS("../../web"), raw, "runtimeMesh"); err == nil {
+		t.Fatal("runtimeMesh must reject alpha when the player did not negotiate the capability")
+	}
+}
