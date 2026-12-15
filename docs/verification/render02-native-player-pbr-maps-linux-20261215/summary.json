@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 packaged native player normal and packed metal/roughness maps",
-  "status": "PR #303 open; R7 evidence correction and resolution #7736634512 recorded; independent R8 reviews pending.",
+  "status": "PR #303 merged at 2026-12-15 13:35:18Z as 5e63b35ab9e6fd0512e4c2d3b3ffa60fd7ee9b1c from reviewed head 316b3c8330294ac44de6f0a474be0d5cda20d060; Code R8 clean and Evidence R8 stale-read finding superseded by clarification #7736738548.",
   "branch": "feature/render02-native-player-pbr-maps-20261215",
   "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
   "environment": {
@@ -57,13 +57,13 @@
   "incomplete_or_unverified": [
     "A full `go test ./internal/enginewire ./internal/studio -count=1` run was stopped after 2m50s while the CPU-bound internal/studio desktop worker test was still running. Only enginewire had reported PASS at that point; the full run is not claimed as passing. The focused PBR/runtime tests and go vet passed separately.",
     "This Linux environment has no Xcode/Metal SDK, Windows SDK/MinGW toolchain or supported Mac/Windows GPU device. Native target compilation, GPU pixels, normal-map visual orientation, device/resource recovery and packaged-player launch acceptance remain unverified.",
-    "This local verification is not a GitHub status check. PR #303 was open at the timestamped snapshot below. R1/R2 resolutions #7735919713/#7736062482, R4 resolution #7736403284 and R5 resolution #7736487013 are recorded. R6 resolution #7736559769 is also posted; Code R7 #7736579160 found no code issue. Evidence R7 #7736598531 found the phrase saying the R6 resolution was pending had become stale; it was corrected and resolution #7736634512 is posted. Independent R8 reviews are pending."
+    "This Cloud Linux verification is not a GitHub status check. PR #303 was squash-merged at 2026-12-15 13:35:18Z as `5e63b35ab9e6fd0512e4c2d3b3ffa60fd7ee9b1c` from exact reviewed head `316b3c8330294ac44de6f0a474be0d5cda20d060`. Final pre-merge snapshot: run #432 pending, combined status contexts 0, 24 Conversation comments, formal reviews 0 and inline threads 0. The merge SHA has no push workflow run or combined status. No Actions were started or rerun. Code R8 #7736662825 was clean; Evidence R8 clarification #7736738548 superseded a stale-read false positive in #7736684842. The full Studio Go suite is explicitly incomplete, and native target/device acceptance remains unverified."
   ],
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "730bf1ef9eb00063118216837aa632d4e2019dbf1bdb344b02d0ed422493b400",
+    "sha256": "43979e9c928e2b476d150b929903538fb18416a32da19c23271148562538dc23",
     "file_count": 21,
-    "excludes": "Evidence directory excluded; hashes the 21 changed tracked product source, tests and docs after R3 evidence wording correction. Exact code/tested source revisions are listed below."
+    "excludes": "Evidence directory excluded; hashes the 21 changed tracked product source, tests and docs included in the merged reviewed tree. Exact tested source commits are listed below."
   },
   "pull_request_snapshot": {
     "number": 303,
@@ -178,6 +178,16 @@
       ],
       "disposition": "Code R7 found no actionable code issue. The stale R6-resolution phrase was corrected and resolution #7736634512 posted; independent R8 reviews pending.",
       "resolution_comment_id": 7736634512
+    },
+    {
+      "round": 8,
+      "head_sha": "316b3c8330294ac44de6f0a474be0d5cda20d060",
+      "code_comment_id": 7736662825,
+      "code_findings": [],
+      "evidence_comment_id": 7736684842,
+      "evidence_findings": [],
+      "evidence_clarification_comment_id": 7736738548,
+      "disposition": "Code R8 found no actionable issue. Evidence R8 initially reported stale review-stage wording; direct verification at the pinned head confirmed the R7 resolution and R8 pending text were already present. The reviewer superseded the stale-read false positive with clarification #7736738548; no code or evidence change was needed."
     }
   ],
   "tested_source_revisions": [
@@ -202,6 +212,28 @@
     "url": "https://github.com/zxcv859500/vibereal/pull/303",
     "state": "open",
     "mergeable": true,
+    "observed_at": "2026-12-15T13:34:43Z",
+    "head_sha": "316b3c8330294ac44de6f0a474be0d5cda20d060",
+    "workflow_runs": [
+      {
+        "run_number": 432,
+        "id": 49551732075,
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 24,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "Final one-shot snapshot immediately before squash merge. Run #432 was still pending; no Actions were started or rerun. PR was merged at 13:35:18Z."
+  },
+  "previous_review_snapshot": {
+    "number": 303,
+    "url": "https://github.com/zxcv859500/vibereal/pull/303",
+    "state": "open",
+    "mergeable": true,
     "observed_at": "2026-12-15T13:29:53Z",
     "head_sha": "5de91d65b3edc7e225438ca2c7dc7f01ff81d89c",
     "workflow_runs": [
@@ -218,5 +250,78 @@
     "formal_reviews": 0,
     "inline_review_threads": 0,
     "note": "One-shot snapshot after R7 review comments #7736579160/#7736598531 and before correcting the stale R6-resolution phrase. No Actions were started or rerun."
+  },
+  "merge_closeout": {
+    "pr_number": 303,
+    "url": "https://github.com/zxcv859500/vibereal/pull/303",
+    "merged": true,
+    "merge_method": "squash",
+    "merged_at": "2026-12-15T13:35:18Z",
+    "reviewed_head": "316b3c8330294ac44de6f0a474be0d5cda20d060",
+    "merge_commit_sha": "5e63b35ab9e6fd0512e4c2d3b3ffa60fd7ee9b1c",
+    "reviewed_tree_sha": "713eb07540579813dbd390625fb45f80d4051298",
+    "merge_tree_sha": "713eb07540579813dbd390625fb45f80d4051298",
+    "reviewed_tree_matches_merge_tree": true,
+    "code_review_comments": [
+      7735759592,
+      7735950009,
+      7736126181,
+      7736337129,
+      7736424561,
+      7736504805,
+      7736579160,
+      7736662825
+    ],
+    "evidence_review_comments": [
+      7735744835,
+      7735989125,
+      7736208022,
+      7736350858,
+      7736445029,
+      7736519763,
+      7736598531,
+      7736684842
+    ],
+    "evidence_clarification_comment": 7736738548,
+    "review_resolution_comments": [
+      7735919713,
+      7736062482,
+      7736279874,
+      7736403284,
+      7736487013,
+      7736559769,
+      7736634512
+    ],
+    "merge_readiness_comment": 7736757273,
+    "verification_summary": "docs/verification/render02-native-player-pbr-maps-linux-20261215/summary.json",
+    "pre_merge_snapshot": {
+      "observed_at": "2026-12-15T13:34:43Z",
+      "run_number": 432,
+      "run_id": 49551732075,
+      "run_status": "pending",
+      "combined_status_contexts": 0,
+      "conversation_comments": 24,
+      "formal_reviews": 0,
+      "inline_review_threads": 0
+    },
+    "merge_sha_push_workflow_runs": [],
+    "merge_sha_combined_status_contexts": 0,
+    "branch_cleanup": {
+      "remote_feature_branch_deleted": true,
+      "local_feature_branch_deleted": true,
+      "main_synced_to_merge_sha": true,
+      "main_sha": "5e63b35ab9e6fd0512e4c2d3b3ffa60fd7ee9b1c"
+    },
+    "verification_scope": [
+      "Node runtime mesh tests 15/15",
+      "focused Go runtime preparation/PBR texture tests and go vet passed",
+      "shared C++ runtime catalog 61 checks",
+      "portable native source guards 3/3",
+      "JavaScript syntax and git diff --check passed"
+    ],
+    "limitations": [
+      "Full `go test ./internal/enginewire ./internal/studio -count=1` was stopped after 2m50s; only enginewire had reported PASS, so the full suite is not claimed as passing.",
+      "No Xcode/Metal SDK, Windows SDK/MinGW toolchain, or supported Mac/Windows GPU was available. Native compilation, real GPU output/orientation, device/resource recovery, and packaged-player acceptance remain open."
+    ]
   }
 }
