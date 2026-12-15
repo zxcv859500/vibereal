@@ -729,7 +729,9 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
     }
     const auto gameCamera=s->camera();
     const auto aspect=static_cast<float>(w)/h;
-    const auto vp = gameCamera.matrix(aspect);
+    const auto view = gameCamera.viewMatrix(aspect);
+    const auto projection = gameCamera.projectionMatrix(aspect);
+    const auto vp = editorview::product(projection,view);
     const auto eye=editorview::add(gameCamera.pivot,gameCamera.axes().back,gameCamera.distance(aspect));
     const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
     const std::array<float,4> lightDirection{-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
@@ -778,10 +780,20 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         const auto matrix=editorview::product(vp,world);
         if(s->gl){
             const GLsizei stride=static_cast<GLsizei>(part.stride()*sizeof(float));
-            glLoadMatrixf(matrix.data());glVertexPointer(3,GL_FLOAT,stride,part.vertices.data());
+            if(part.pbr){
+                glMatrixMode(GL_PROJECTION);glLoadMatrixf(projection.data());
+                glMatrixMode(GL_MODELVIEW);glLoadMatrixf(view.data());
+                glEnable(GL_LIGHTING);glEnable(GL_LIGHT0);glEnable(GL_NORMALIZE);glEnable(GL_COLOR_MATERIAL);
+                glLightfv(GL_LIGHT0,GL_POSITION,lightDirection.data());
+                glMultMatrixf(world.data());
+            }else{
+                glMatrixMode(GL_PROJECTION);glLoadMatrixf(matrix.data());
+                glMatrixMode(GL_MODELVIEW);glLoadIdentity();glDisable(GL_NORMALIZE);
+                glDisable(GL_LIGHTING);glDisable(GL_COLOR_MATERIAL);glDisableClientState(GL_NORMAL_ARRAY);
+            }
+            glVertexPointer(3,GL_FLOAT,stride,part.vertices.data());
             glColorPointer(3,GL_FLOAT,stride,part.vertices.data()+3);
-            if(part.pbr){GLfloat ambient[]={.16f,.16f,.16f,1},diffuse[]={1,1,1,1},specular[]={.04f+part.metalness*.96f,.04f+part.metalness*.96f,.04f+part.metalness*.96f,1};glEnable(GL_LIGHTING);glEnable(GL_LIGHT0);glEnable(GL_COLOR_MATERIAL);glColorMaterial(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE);glLightfv(GL_LIGHT0,GL_AMBIENT,ambient);glLightfv(GL_LIGHT0,GL_DIFFUSE,diffuse);glLightfv(GL_LIGHT0,GL_SPECULAR,diffuse);glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,specular);glMaterialf(GL_FRONT_AND_BACK,GL_SHININESS,std::max(1.f,(1-part.roughness)*(1-part.roughness)*128));glEnableClientState(GL_NORMAL_ARRAY);glNormalPointer(GL_FLOAT,stride,part.vertices.data()+6);}
-            else {glDisable(GL_LIGHTING);glDisable(GL_COLOR_MATERIAL);glDisableClientState(GL_NORMAL_ARRAY);}
+            if(part.pbr){GLfloat ambient[]={.16f,.16f,.16f,1},diffuse[]={1,1,1,1},specular[]={.04f+part.metalness*.96f,.04f+part.metalness*.96f,.04f+part.metalness*.96f,1};glColorMaterial(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE);glLightfv(GL_LIGHT0,GL_AMBIENT,ambient);glLightfv(GL_LIGHT0,GL_DIFFUSE,diffuse);glLightfv(GL_LIGHT0,GL_SPECULAR,diffuse);glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,specular);glMaterialf(GL_FRONT_AND_BACK,GL_SHININESS,std::max(1.f,(1-part.roughness)*(1-part.roughness)*128));glEnableClientState(GL_NORMAL_ARRAY);glNormalPointer(GL_FLOAT,stride,part.vertices.data()+6);}
             // This viewport uses Windows OpenGL 1.1 client-side arrays.
             if(part.indices.empty())glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(part.vertices.size()/part.stride()));
             else glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(part.indices.size()),GL_UNSIGNED_INT,part.indices.data());
@@ -802,7 +814,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
             drawResource(i,it==s->poses.end()?editorview::identity:model(it->second));
         }
     }
-    if(s->gl){glDisable(GL_LIGHTING);glDisable(GL_COLOR_MATERIAL);glDisableClientState(GL_NORMAL_ARRAY);}
+    if(s->gl){glDisable(GL_LIGHTING);glDisable(GL_LIGHT0);glDisable(GL_COLOR_MATERIAL);glDisable(GL_NORMALIZE);glDisableClientState(GL_NORMAL_ARRAY);glMatrixMode(GL_MODELVIEW);glLoadIdentity();glMatrixMode(GL_PROJECTION);}
     if (!s->active && !s->runtimeDraw) {
         auto it = s->poses.find(s->selected);
         if (!s->selected.empty() && it != s->poses.end()) {

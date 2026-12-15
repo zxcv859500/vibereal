@@ -7,6 +7,7 @@
 #import <MetalKit/MetalKit.h>
 #import <OpenGL/gl3.h>
 #import <simd/simd.h>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -973,13 +974,13 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     const auto cameraData=[self currentCamera];const auto cameraAxes=cameraData.axes();
     const auto cameraEye=editorview::add(cameraData.pivot,cameraAxes.back,cameraData.distance(self.aspect));
     const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
-    const float lightDirection[4]={-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
+    const std::array<float,4> lightDirection={-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.metal) {
             Uniform u{};u.mvp=simd_mul(camera,model);u.selected=selected;u.pbr=p.pbr?1:0;u.roughness=p.roughness;u.metalness=p.metalness;
             u.model=model;u.normal=nativeMatrix(editorview::normalMatrix(sharedMatrix(model)));
             u.camera[0]=cameraEye[0];u.camera[1]=cameraEye[1];u.camera[2]=cameraEye[2];u.camera[3]=1;
-            std::memcpy(u.light,lightDirection,sizeof(lightDirection));
+            std::memcpy(u.light,lightDirection.data(),sizeof(lightDirection));
             [enc setVertexBuffer:p.metal offset:0 atIndex:0];
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
@@ -1108,7 +1109,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     const auto cameraData=[self currentCamera];const auto cameraAxes=cameraData.axes();
     const auto cameraEye=editorview::add(cameraData.pivot,cameraAxes.back,cameraData.distance(self.aspect));
     const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
-    const float lightDirection[3]={-.9f/lightLength,1.75f/lightLength,.65f/lightLength};
+    const std::array<float,3> lightDirection={-.9f/lightLength,1.75f/lightLength,.65f/lightLength};
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.gl) {
             Mat transform = simd_mul(camera, model);
@@ -1117,7 +1118,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             glUniform1f(_tint, selected);
             glUniformMatrix4fv(_modelUniform,1,GL_FALSE,(float *)&model);glUniformMatrix4fv(_normalUniform,1,GL_FALSE,(float *)&normal);
             glUniform1f(_pbrUniform,p.pbr?1:0);glUniform1f(_roughnessUniform,p.roughness);glUniform1f(_metalnessUniform,p.metalness);
-            glUniform3fv(_cameraUniform,1,cameraEye.data());glUniform3fv(_lightUniform,1,lightDirection);
+            glUniform3fv(_cameraUniform,1,cameraEye.data());glUniform3fv(_lightUniform,1,lightDirection.data());
             glBindBuffer(GL_ARRAY_BUFFER, p.gl);
             const GLsizei stride=static_cast<GLsizei>((p.pbr?9:6)*sizeof(float));
             glEnableVertexAttribArray(0);

@@ -1,20 +1,20 @@
 Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
-✔ imported native meshes retain shared topology and shade vertices from authored normals (144.078175ms)
-✔ scalar PBR assets ship linear base color, normalized normals and bounded material factors (162.18194ms)
-✔ runtime catalog matches existing actual meshes at identity in all themes and keeps terrain separate (1675.478119ms)
-✔ mesh keys are independent of actors; exact bytes share, color and procedural seed variants stay distinct (13.15843ms)
-✔ renderless actors retain null mapping and component shapes need no visual bounds or controller witness (9.27866ms)
-✔ geometry preparation and array test encoders preserve signed-zero vertex bits before sharing (3.010176ms)
-✔ validated project assets and inline geometry remain unchanged, including frozen inputs (197.364105ms)
-✔ strict catalog, prototype, object, asset, option and model inputs fail before geometry preparation (36.457692ms)
-✔ 4,352 prototype limit is independent of live actor limit and UTF-8 source size is bounded (1146.902839ms)
-✔ runtime visit excludes unused PNG payloads and refuses unrendered base-color materials (3203.253066ms)
-✔ browser project validation preserves safe asset folders and rejects unsafe paths (62.405679ms)
-✔ resident budget counts unique actual triangles, accepts 200,000 and rejects one additional triangle (1320.390231ms)
-✔ failure disposes preparation resources and leaves prior results and source untouched (22.485752ms)
+✔ imported native meshes retain shared topology and shade vertices from authored normals (130.291762ms)
+✔ scalar PBR assets ship linear base color, normalized normals and bounded material factors (34.747813ms)
+✔ runtime catalog matches existing actual meshes at identity in all themes and keeps terrain separate (1272.803361ms)
+✔ mesh keys are independent of actors; exact bytes share, color and procedural seed variants stay distinct (26.712147ms)
+✔ renderless actors retain null mapping and component shapes need no visual bounds or controller witness (1.806816ms)
+✔ geometry preparation and array test encoders preserve signed-zero vertex bits before sharing (6.906841ms)
+✔ validated project assets and inline geometry remain unchanged, including frozen inputs (129.706999ms)
+✔ strict catalog, prototype, object, asset, option and model inputs fail before geometry preparation (4.677927ms)
+✔ 4,352 prototype limit is independent of live actor limit and UTF-8 source size is bounded (476.403146ms)
+✔ runtime visit excludes unused PNG payloads and refuses unrendered base-color materials (588.380225ms)
+✔ browser project validation preserves safe asset folders and rejects unsafe paths (11.766413ms)
+✔ resident budget counts unique actual triangles, accepts 200,000 and rejects one additional triangle (814.362766ms)
+✔ failure disposes preparation resources and leaves prior results and source untouched (15.679927ms)
 Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
-✔ runtime visit includes exactly the real legacy environment and immutable shared prototype geometry (832.03321ms)
-✔ runtime resident budget includes environment once and accepts exact 600000 decoded vertices (4443.689133ms)
+✔ runtime visit includes exactly the real legacy environment and immutable shared prototype geometry (805.643346ms)
+✔ runtime resident budget includes environment once and accepts exact 600000 decoded vertices (1169.272483ms)
 ℹ tests 15
 ℹ suites 0
 ℹ pass 15
@@ -22,4 +22,4 @@ Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 9278.35781
+ℹ duration_ms 4681.299903

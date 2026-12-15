@@ -92,12 +92,14 @@ struct Camera {
         return perspective() ? halfHeight(aspect) / halfFovTangent
                              : game ? 240.f : std::max(240.f, halfHeight(aspect) * 4.f);
     }
-    Matrix matrix(float aspect) const {
+    Matrix viewMatrix(float aspect) const {
         const Axes a = axes();
         Vec eye = add(pivot, a.back, distance(aspect));
-        Matrix view{
+        return Matrix{
             a.right[0], a.up[0], a.back[0], 0, a.right[1],         a.up[1],         a.back[1],         0,
             a.right[2], a.up[2], a.back[2], 0, -dot(a.right, eye), -dot(a.up, eye), -dot(a.back, eye), 1};
+    }
+    Matrix projectionMatrix(float aspect) const {
         Matrix proj{};
         const float nearPlane = std::min(.1f, std::max(1e-7f, distance(aspect) * .01f));
         const float farPlane = std::max(600.f, distance(aspect) + halfHeight(aspect) * 4.f + 100.f);
@@ -114,8 +116,9 @@ struct Camera {
             proj[14] = -(farPlane + nearPlane) / (farPlane - nearPlane);
             proj[15] = 1;
         }
-        return product(proj, view);
+        return proj;
     }
+    Matrix matrix(float aspect) const { return product(projectionMatrix(aspect), viewMatrix(aspect)); }
     Ray ray(float x, float y, float aspect) const {
         const Axes a = axes();
         Vec eye = add(pivot, a.back, distance(aspect)), direction = add({}, a.back, -1);

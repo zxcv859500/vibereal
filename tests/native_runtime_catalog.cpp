@@ -42,6 +42,10 @@ int main(int argc,char**argv){try{
     State badResources;many[1].vertexCount=600000;rejects([&]{badResources.planPrepare(prepare(),many);},"resident budget before reads");
     State strict;auto nullConfig=prepare();nullConfig["registryConfig"]["actors"]=nullptr;rejects([&]{strict.planPrepare(nullConfig,resources);},"null config actors");State finite;triangle[0]=std::numeric_limits<float>::infinity();rejects([&]{finite.planPrepare(prepare(),resources);},"nonfinite geometry");triangle[0]=0;
     State color;triangle[3]=1.01f;rejects([&]{color.planPrepare(prepare(),resources);},"RGB outside linear range");triangle[3]=0;
+    editorview::Camera camera;camera.mode=editorview::Projection::perspective;camera.yaw=.73f;camera.pitch=.41f;camera.pivot={2,-.5f,3};
+    const auto view=camera.viewMatrix(1.4f),projection=camera.projectionMatrix(1.4f),combined=camera.matrix(1.4f),decomposed=editorview::product(projection,view);
+    bool cameraMatches=true;for(size_t i=0;i<combined.size();++i)cameraMatches=cameraMatches&&std::abs(combined[i]-decomposed[i])<1e-6f;
+    check(cameraMatches,"camera view/projection split preserves combined transform");
     auto scaled=editorview::identity;scaled[0]=2;scaled[5]=3;scaled[10]=4;scaled[12]=7;
     const auto normal=editorview::normalMatrix(scaled);check(std::abs(normal[0]-.5f)<1e-6f&&std::abs(normal[5]-(1.f/3))<1e-6f&&std::abs(normal[10]-.25f)<1e-6f&&normal[12]==0,"inverse transpose normal matrix");
     std::vector<float> pbrVertices{0,0,0,.7f,.4f,.2f,0,1,0,1,0,0,.7f,.4f,.2f,0,1,0,0,0,1,.7f,.4f,.2f,0,1,0};
