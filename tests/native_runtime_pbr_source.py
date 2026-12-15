@@ -65,6 +65,8 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("_whiteBaseColorTexture=[device newTextureWithDescriptor:whiteDescriptor]", renderer)
         self.assertIn("MTLPixelFormatRGBA8Unorm_sRGB width:1 height:1", renderer)
         self.assertIn("setFragmentTexture:_whiteBaseColorTexture atIndex:0", renderer)
+        self.assertIn("setFragmentTexture:_whiteBaseColorTexture atIndex:1", renderer)
+        self.assertIn("setFragmentTexture:_whiteBaseColorTexture atIndex:2", renderer)
         self.assertIn("p.metalTexture?:_whiteBaseColorTexture", renderer)
         guide_start = renderer.index("- (void)drawGuide:(const editorview::Vertices &)vertices\n            metal:")
         guide_end = renderer.index("- (void)drawGuide:(const editorview::Vertices &)vertices gl:", guide_start)

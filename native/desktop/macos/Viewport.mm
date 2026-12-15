@@ -1033,6 +1033,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     [encoder setVertexBytes:&u length:sizeof(u) atIndex:1];
     [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
     [encoder setFragmentTexture:_whiteBaseColorTexture atIndex:0];
+    [encoder setFragmentTexture:_whiteBaseColorTexture atIndex:1];
+    [encoder setFragmentTexture:_whiteBaseColorTexture atIndex:2];
     [encoder setFragmentSamplerState:_materialSampler atIndex:0];
     [encoder drawPrimitives:primitive vertexStart:0 vertexCount:vertices.size()];
 }
