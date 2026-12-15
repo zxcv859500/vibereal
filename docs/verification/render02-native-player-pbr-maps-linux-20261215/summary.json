@@ -1,0 +1,68 @@
+{
+  "objective": "RENDER-02 packaged native player normal and packed metal/roughness maps",
+  "status": "implemented; local verification recorded; PR not yet created",
+  "branch": "feature/render02-native-player-pbr-maps-20261215",
+  "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
+  "environment": {
+    "workspace": "/workspace/vibereal",
+    "host": "Cloud Linux",
+    "temporary_build_and_go_cache": "/dev/shm",
+    "workspace_overlay_free_bytes_at_verification": 213909504
+  },
+  "implementation_scope": [
+    "Browser runtime mesh baking retains only referenced base color, normal and packed metal/roughness PNGs and assigns UV stride when any map is present.",
+    "Go runtime prepare resolves image IDs to bounded PNG catalog entries, deduplicates shared image/origin pairs and validates all map references.",
+    "Native IPC negotiates normal and packed metal/roughness map features and validates each referenced texture against the catalog.",
+    "macOS Metal and OpenGL player shaders sample tangent-space normal and packed G-roughness/B-metalness maps; base color uses sRGB and data maps use linear formats.",
+    "Windows Direct3D 11 uploads role-specific sRGB/linear resources and samples all maps. The Windows OpenGL 1.1 fallback rejects normal and packed metal/roughness maps with a user-facing Direct3D 11 instruction.",
+    "Native packaged-player alpha remains OPAQUE-only. HTML/browser map behavior is unchanged."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs",
+      "result": "PASS: 15/15",
+      "log": "logs/node-runtime-mesh.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/enginewire ./internal/studio -run 'TestRuntimePrepare|TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins|TestRuntimeSeedPreservesPlaybackMetadataOutsideStrictAuthoringScene' -count=1",
+      "result": "PASS: both packages",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go vet ./internal/enginewire ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "result": "PASS: 3/3 source guards including Windows GPU-resource expression balance and OpenGL 1.1 rejection",
+      "log": "logs/native-source-guards.log"
+    },
+    {
+      "command": "c++ -std=c++17 -O1 tests/native_runtime_catalog.cpp -o /dev/shm/vibereal-native-runtime-catalog && /dev/shm/vibereal-native-runtime-catalog tests/fixtures/actor-registry.json",
+      "result": "PASS: 61 shared CPU checks",
+      "log": "logs/native-runtime-catalog.log"
+    },
+    {
+      "command": "node --check web/runtime/mesh.js && node --check web/editor.js",
+      "result": "PASS",
+      "log": "logs/js-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "incomplete_or_unverified": [
+    "A full `go test ./internal/enginewire ./internal/studio -count=1` run was stopped after 2m50s while the CPU-bound internal/studio desktop worker test was still running. Only enginewire had reported PASS at that point; the full run is not claimed as passing. The focused PBR/runtime tests and go vet passed separately.",
+    "This Linux environment has no Xcode/Metal SDK, Windows SDK/MinGW toolchain or supported Mac/Windows GPU device. Native target compilation, GPU pixels, normal-map visual orientation, device/resource recovery and packaged-player launch acceptance remain unverified.",
+    "This local verification is not a GitHub status check. PR review and merge have not happened yet."
+  ],
+  "source_manifest": {
+    "path": "source-manifest.json",
+    "sha256": "eefb7d04d9fcadda01047a8fe14a0189d791413286aac06b5165868b181241f3",
+    "file_count": 21,
+    "excludes": "This evidence directory; the manifest hashes the changed tracked source, tests and product documentation at pre-PR verification time."
+  }
+}

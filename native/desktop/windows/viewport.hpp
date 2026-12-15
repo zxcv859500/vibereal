@@ -21,9 +21,9 @@ struct Part {
     std::vector<uint32_t> indices; // empty means non-indexed triangle list
     bool pbr=false;
     float roughness=.96f,metalness=0;
-    std::string textureID;
-    std::shared_ptr<const RuntimeTextureData> texture;
-    size_t stride() const { return texture?11u:pbr?9u:6u; }
+    std::string textureID,normalTextureID,metalRoughnessTextureID;
+    std::shared_ptr<const RuntimeTextureData> texture,normalTexture,metalRoughnessTexture;
+    size_t stride() const { return texture||normalTexture||metalRoughnessTexture?11u:pbr?9u:6u; }
 };
 struct Pose {
     std::array<float, 3> p{};

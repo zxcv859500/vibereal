@@ -123,7 +123,6 @@
     const objects=globalThis.VibeEngine.validateRuntimeObjects(items,assets,{parented:true});
     const assetById=new Map(assets.map(entry=>[entry.id,entry]));
     const usedAssetIds=new Set(objects.map(object=>object.assetId).filter(Boolean));
-    if(assets.some(entry=>usedAssetIds.has(entry.id)&&(entry?.normalImageId||entry?.metalRoughnessImageId)))throw new Error('네이티브 실행은 법선·금속·거칠기 텍스처 맵을 아직 지원하지 않습니다. 프로젝트 텍스처는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
     const models=new Map(assets.map(entry=>[entry.id,entry.model]));
     const parts=[],prototypeMeshes=[],colliders=[],prepared=new Map(),encodedResources=new Map();
     const T=globalThis.THREE, palette=palettes[theme], art=makeArt(T);
@@ -142,8 +141,15 @@
         const sourceAsset=obj.assetId?assetById.get(obj.assetId):null;
         const baseColorImageId=sourceAsset?.baseColorImageId||'';
         if(baseColorImageId&&sourceAsset.alphaMode&&sourceAsset.alphaMode!=='OPAQUE')throw new Error('네이티브 실행은 OPAQUE 기본색 맵만 지원합니다. MASK·BLEND 투명도는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
-        const pbr=sourceAsset&&(baseColorImageId||Object.hasOwn(sourceAsset,'roughness')||Object.hasOwn(sourceAsset,'metalness'))?{roughness:sourceAsset.roughness??0.96,metalness:sourceAsset.metalness??0}:null;
-        if(pbr&&baseColorImageId){pbr.baseColorImageId=baseColorImageId;pbr.uvOrigin=sourceAsset.uvOrigin||'bottom-left';}
+        const normalImageId=sourceAsset?.normalImageId||'',metalRoughnessImageId=sourceAsset?.metalRoughnessImageId||'';
+        const hasTextureMaps=!!(baseColorImageId||normalImageId||metalRoughnessImageId);
+        const pbr=sourceAsset&&(hasTextureMaps||Object.hasOwn(sourceAsset,'roughness')||Object.hasOwn(sourceAsset,'metalness'))?{roughness:sourceAsset.roughness??0.96,metalness:sourceAsset.metalness??0}:null;
+        if(pbr&&hasTextureMaps){
+          if(baseColorImageId)pbr.baseColorImageId=baseColorImageId;
+          if(normalImageId)pbr.normalImageId=normalImageId;
+          if(metalRoughnessImageId)pbr.metalRoughnessImageId=metalRoughnessImageId;
+          pbr.uvOrigin=sourceAsset.uvOrigin||'bottom-left';
+        }
         if(pbr&&(!Number.isFinite(pbr.roughness)||pbr.roughness<0||pbr.roughness>1||!Number.isFinite(pbr.metalness)||pbr.metalness<0||pbr.metalness>1))throw new Error('실행 메시의 roughness·metalness 범위는 0~1이어야 합니다.');
         const signature=JSON.stringify([obj.id,obj.type,obj.color,obj.components?.render?.shape,!!obj.portal,obj.assetId,obj.model,pbr],(_key,value)=>Object.is(value,-0)?{negativeZero:true}:value);
         let resource=prepared.get(signature);
@@ -152,10 +158,10 @@
           const geometry=mesh.geometry;
           try {
             const {position,normal,color}=geometry.attributes,count=position.count,index=geometry.index,uv=geometry.attributes.uv;
-            if(baseColorImageId&&(!uv||uv.count!==count))throw new Error('기본색 맵을 사용하는 메시에는 정점마다 UV 좌표가 필요합니다.');
+            if(hasTextureMaps&&(!uv||uv.count!==count))throw new Error('PBR 텍스처 맵을 사용하는 메시에는 정점마다 UV 좌표가 필요합니다.');
             const drawCount=index?.count ?? count;
             if(!Number.isSafeInteger(count)||count<3||!Number.isSafeInteger(drawCount)||drawCount<3||drawCount%3)throw new Error('실행 메시의 삼각형을 확인하세요.');
-            const textured=!!(pbr&&baseColorImageId),stride=textured?11:pbr?9:6;
+            const textured=!!(pbr&&hasTextureMaps),stride=textured?11:pbr?9:6;
             const values=new Float32Array(count*stride);
             let next=0;
             for(let i=0;i<count;i++){
@@ -215,13 +221,12 @@
     const sceneAssets=scene.assets||[];
     const objects=globalThis.VibeEngine.validateRuntimeObjects(runtimePrototypeItems(input.prototypes),sceneAssets,{parented:true});
     const usedAssetIds=new Set(objects.map(object=>object.assetId).filter(Boolean));
-    if(sceneAssets.some(entry=>usedAssetIds.has(entry.id)&&(entry?.normalImageId||entry?.metalRoughnessImageId)))throw new Error('네이티브 실행은 법선·금속·거칠기 텍스처 맵을 아직 지원하지 않습니다. 프로젝트 텍스처는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
-    const usedBaseColorIDs=new Set(sceneAssets.filter(asset=>usedAssetIds.has(asset.id)&&asset.kind!=='image').map(asset=>asset.baseColorImageId).filter(Boolean));
-    const runtimeAssets=sceneAssets.filter(asset=>asset.kind!=='image'?usedAssetIds.has(asset.id):usedBaseColorIDs.has(asset.id));
+    const usedTextureIDs=new Set(sceneAssets.filter(asset=>usedAssetIds.has(asset.id)&&asset.kind!=='image').flatMap(asset=>[asset.baseColorImageId,asset.normalImageId,asset.metalRoughnessImageId]).filter(Boolean));
+    const runtimeAssets=sceneAssets.filter(asset=>asset.kind!=='image'?usedAssetIds.has(asset.id):usedTextureIDs.has(asset.id));
     const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:runtimeAssets,prototypes:input.prototypes});
     const environment=bake(scene,input.projectFunctions||[],true).parts[0];
     environment.id='environment';
-    const vertexStride=part=>part.pbr?.baseColorImageId?44:part.pbr?36:24;
+    const vertexStride=part=>part.pbr&&(part.pbr.baseColorImageId||part.pbr.normalImageId||part.pbr.metalRoughnessImageId)?44:part.pbr?36:24;
     const drawElements=part=>part.indices?((part.indices.length*3/4-(part.indices.endsWith('==')?2:part.indices.endsWith('=')?1:0))/4):typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/vertexStride(part):part.vertices.length/(vertexStride(part)/4);
     if([environment,...catalog.parts].reduce((sum,part)=>sum+drawElements(part),0)>600000)throw new Error('환경과 실행 메시 카탈로그는 합계 정점 600,000개까지 준비할 수 있습니다.');
     return {...catalog,parts:[environment,...catalog.parts],environmentMeshKey:environment.id};

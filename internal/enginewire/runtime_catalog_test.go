@@ -37,14 +37,15 @@ func TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences(t *test
 	}
 	value := runtimePrepareFixture(3)
 	value.Parts[1].Vertices = base64.StdEncoding.EncodeToString(vertices)
-	value.Parts[1].PBR = &RuntimePBRMaterial{Roughness: .18, Metalness: .72, BaseColorTextureID: "base"}
-	value.Textures = []RuntimeTexture{{ID: "base", Width: 1, Height: 1, PNG: base64.StdEncoding.EncodeToString(imageBytes.Bytes()), UVOrigin: "top-left"}}
+	value.Parts[1].PBR = &RuntimePBRMaterial{Roughness: .18, Metalness: .72, BaseColorTextureID: "base", NormalTextureID: "normal", MetalRoughnessTextureID: "metalrough"}
+	encodedPNG := base64.StdEncoding.EncodeToString(imageBytes.Bytes())
+	value.Textures = []RuntimeTexture{{ID: "base", Width: 1, Height: 1, PNG: encodedPNG, UVOrigin: "top-left"}, {ID: "normal", Width: 1, Height: 1, PNG: encodedPNG, UVOrigin: "top-left"}, {ID: "metalrough", Width: 1, Height: 1, PNG: encodedPNG, UVOrigin: "top-left"}}
 	raw, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
 	}
 	checked, counts, err := ValidateRuntimePrepare(raw)
-	if err != nil || counts["shared"] != 3 || len(checked.Textures) != 1 || checked.Parts[1].PBR.BaseColorTextureID != "base" {
+	if err != nil || counts["shared"] != 3 || len(checked.Textures) != 3 || checked.Parts[1].PBR.BaseColorTextureID != "base" || checked.Parts[1].PBR.NormalTextureID != "normal" || checked.Parts[1].PBR.MetalRoughnessTextureID != "metalrough" {
 		var gotTextureID string
 		if len(checked.Parts) > 1 && checked.Parts[1].PBR != nil {
 			gotTextureID = checked.Parts[1].PBR.BaseColorTextureID
@@ -52,8 +53,8 @@ func TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences(t *test
 		t.Fatalf("textured PBR catalog rejected: counts=%v textures=%d textureID=%q err=%v", counts, len(checked.Textures), gotTextureID, err)
 	}
 	for name, mutate := range map[string]func(*RuntimePrepare){
-		"unknown texture":      func(v *RuntimePrepare) { v.Parts[1].PBR.BaseColorTextureID = "missing" },
-		"unreferenced texture": func(v *RuntimePrepare) { v.Parts[1].PBR.BaseColorTextureID = "" },
+		"unknown texture":      func(v *RuntimePrepare) { v.Parts[1].PBR.NormalTextureID = "missing" },
+		"unreferenced texture": func(v *RuntimePrepare) { v.Parts[1].PBR.MetalRoughnessTextureID = "" },
 		"dimension mismatch":   func(v *RuntimePrepare) { v.Textures[0].Width = 2 },
 		"unknown UV origin":    func(v *RuntimePrepare) { v.Textures[0].UVOrigin = "sideways" },
 		"UV outside finite bound": func(v *RuntimePrepare) {

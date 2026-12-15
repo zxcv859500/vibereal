@@ -1304,7 +1304,7 @@
             const metalness = field("금속성", "metalness", materialAsset.metalness ?? 0, {
               type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("metalness",value)
             });
-            const note = el("small", "프로젝트의 이 메시 에셋을 사용하는 모든 레벨과 HTML 게임에 적용합니다. HTML 게임은 텍스처 맵도 지원하고, 네이티브 플레이어는 기본색·거칠기·금속성만 지원합니다. 기본값은 거칠기 0.96, 금속성 0입니다.", "field-note");
+            const note = el("small", "프로젝트의 이 메시 에셋을 사용하는 모든 레벨과 HTML 게임에 적용합니다. 네이티브 플레이어는 OPAQUE 재질과 기본색·법선·packed metal/roughness 맵을 적용합니다. Windows OpenGL 1.1 폴백은 법선·metal/roughness 맵을 지원하지 않습니다. 기본값은 거칠기 0.96, 금속성 0입니다.", "field-note");
             note.classList.add("span-two");
             fields.push(roughness, metalness, note);
             const imageChoices = Object.fromEntries([ ["", "사용 안 함"], ...scene.assets.filter(asset=>asset?.kind==="image").map(asset=>[asset.id,asset.name]) ]);
@@ -1339,7 +1339,7 @@
             });
             const importMetalRoughness = el("button","금속·거칠기 PNG 가져오기","inline-action");importMetalRoughness.type="button";importMetalRoughness.disabled=projectImageSaving||pending||conflict;
             importMetalRoughness.addEventListener("click",()=>requestPBRTextureImport(materialAsset.id,"metalRoughnessImageId"));
-            const mapNote = el("small", "기본색 PNG는 sRGB로 읽습니다. 알파는 불투명·컷아웃·혼합 모드로 처리하며 컷아웃 기준값은 기본 0.5입니다. 금속·거칠기 맵의 G 채널은 거칠기, B 채널은 금속성입니다. 법선·금속거칠기 데이터는 선형으로 읽습니다.", "field-note");
+            const mapNote = el("small", "기본색 PNG는 sRGB로 읽습니다. 알파는 불투명·컷아웃·혼합 모드로 처리하며 컷아웃 기준값은 기본 0.5입니다. packed metal/roughness 맵의 G 채널은 거칠기, B 채널은 금속성입니다. 법선·metal/roughness 데이터는 선형으로 읽습니다. HTML 게임은 모든 맵을 지원하고, 네이티브 플레이어는 OPAQUE 재질만 지원합니다.", "field-note");
             mapNote.classList.add("span-two");
             fields.push(normalMap, importNormal, metalRoughnessMap, importMetalRoughness, mapNote);
           }

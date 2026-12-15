@@ -14,7 +14,7 @@ const body={kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0};
 const catalog=(objects,extra={})=>({theme:'grove',prototypes:objects.map((o,i)=>({id:'prototype_'+i,object:o})),...extra});
 const bake=input=>VibeMesh.bakeRuntimeCatalog(input);
 function freeze(value){if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;}
-function vertexStride(part){return part.pbr?.baseColorImageId?44:part.pbr?36:24;}
+function vertexStride(part){return part.pbr&&(part.pbr.baseColorImageId||part.pbr.normalImageId||part.pbr.metalRoughnessImageId)?44:part.pbr?36:24;}
 function decoded(part){const bytes=Buffer.from(part.vertices,'base64');assert.equal(bytes.length%vertexStride(part),0);return Array.from({length:bytes.length/4},(_,i)=>bytes.readFloatLE(i*4));}
 function drawElements(part){return part.indices?Buffer.from(part.indices,'base64').length/4:Buffer.from(part.vertices,'base64').length/vertexStride(part);}
 
@@ -78,12 +78,18 @@ test('opaque base-color maps preserve UVs and identify the image and UV origin f
   assert.equal(Buffer.from(result.parts[0].indices,'base64').length/4,6);
 });
 
-test('native base-color maps reject unsupported alpha and other PBR texture channels',()=>{
+test('native player keeps OPAQUE base-color and supports normal and packed metal-rough maps',()=>{
   const texturedModel={name:'textured triangle',vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]};
   const image={id:'base_png',name:'Base map',kind:'image',png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aYkAAAAASUVORK5CYII='};
   const asset={id:'textured_mesh',name:'Textured mesh',model:texturedModel,baseColorImageId:image.id};
   assert.throws(()=>bake(catalog([object('mask','rock',{assetId:asset.id})],{assets:[{...asset,alphaMode:'MASK'},image]})),/OPAQUE/);
-  assert.throws(()=>bake(catalog([object('normal','rock',{assetId:asset.id})],{assets:[{...asset,normalImageId:image.id},image]})),/법선·금속·거칠기/);
+  for(const map of ['normalImageId','metalRoughnessImageId']){
+    const mapped={...asset,[map]:image.id};
+    const baked=bake(catalog([object(map,'rock',{assetId:mapped.id})],{assets:[mapped,image]}));
+    assert.equal(baked.parts[0].pbr[map],image.id);
+    assert.equal(vertexStride(baked.parts[0]),44);
+    assert.equal(decoded(baked.parts[0]).length/11,3);
+  }
   assert.throws(()=>bake(catalog([object('missing_uv','rock',{assetId:asset.id})],{assets:[{...asset,model:{...texturedModel,texcoords:undefined}},image]})),/UV 좌표/);
 });
 
@@ -183,8 +189,7 @@ test('runtime visit excludes unused PNG payloads and refuses unrendered base-col
     const mesh={id:'textured',name:'textured',model:{...model,texcoords:[0,0,1,0,0,1]},[map]:'tile'};
     visitScene.assets.push(mesh);
     const prepare=()=>VibeMesh.bakeRuntimeVisit({scene:visitScene,prototypes:[{id:'textured_proto',object:object('textured_actor','rock',{assetId:mesh.id})}]});
-    if(map==='baseColorImageId')assert.equal(prepare().parts[1].pbr.baseColorImageId,'tile');
-    else assert.throws(prepare,/법선·금속·거칠기 텍스처 맵/);
+    assert.equal(prepare().parts[1].pbr[map],'tile');
   }
 });
 

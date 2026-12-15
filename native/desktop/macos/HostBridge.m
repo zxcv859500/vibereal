@@ -17,7 +17,7 @@ static double now(void) {
 }
 static NSArray *features(void) {
     return @[ @"scene.v12", @"mesh.v2", @"mesh.indexed.v1", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
-              @"runtime.registry.v1", @"mesh.catalog.v1", @"runtime.pbr.v1", @"runtime.pbr.baseColorTexture.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
+              @"runtime.registry.v1", @"mesh.catalog.v1", @"runtime.pbr.v1", @"runtime.pbr.baseColorTexture.v1", @"runtime.pbr.normalMap.v1", @"runtime.pbr.metalRoughnessMap.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
 }
 static NSDictionary *limits(void) {
     return @{
@@ -424,7 +424,10 @@ static NSData *encode(id packet) {
             BOOL indexed = [part isKindOfClass:NSDictionary.class] && part[@"indices"] != nil;
             BOOL hasPBR = runtimeCatalog && [part isKindOfClass:NSDictionary.class] && part[@"pbr"] != nil;
             NSDictionary *pbr = hasPBR && [part[@"pbr"] isKindOfClass:NSDictionary.class] ? part[@"pbr"] : nil;
-            BOOL hasTexture = pbr[@"baseColorTextureId"] != nil;
+            BOOL hasBaseColorTexture = pbr[@"baseColorTextureId"] != nil;
+            BOOL hasNormalTexture = pbr[@"normalTextureId"] != nil;
+            BOOL hasMetalRoughnessTexture = pbr[@"metalRoughnessTextureId"] != nil;
+            BOOL hasTexture = hasBaseColorTexture || hasNormalTexture || hasMetalRoughnessTexture;
             NSUInteger vertexStride = hasTexture ? 44 : hasPBR ? 36 : 24;
             NSMutableArray *allowedPartKeys = [@[@"id", @"vertices"] mutableCopy];
             if (indexed) [allowedPartKeys addObject:@"indices"];
@@ -437,11 +440,19 @@ static NSData *encode(id packet) {
                 return NO;
             }
             double roughness = [pbr[@"roughness"] doubleValue], metalness = [pbr[@"metalness"] doubleValue];
-            NSString *textureID = hasTexture && [pbr[@"baseColorTextureId"] isKindOfClass:NSString.class] ? pbr[@"baseColorTextureId"] : nil;
-            if (hasPBR && (!pbr || !keys(pbr, hasTexture ? @[@"roughness", @"metalness", @"baseColorTextureId"] : @[@"roughness", @"metalness"]) ||
+            NSString *textureID = hasBaseColorTexture && [pbr[@"baseColorTextureId"] isKindOfClass:NSString.class] ? pbr[@"baseColorTextureId"] : nil;
+            NSString *normalTextureID = hasNormalTexture && [pbr[@"normalTextureId"] isKindOfClass:NSString.class] ? pbr[@"normalTextureId"] : nil;
+            NSString *metalRoughnessTextureID = hasMetalRoughnessTexture && [pbr[@"metalRoughnessTextureId"] isKindOfClass:NSString.class] ? pbr[@"metalRoughnessTextureId"] : nil;
+            NSMutableArray *pbrKeys = [@[@"roughness", @"metalness"] mutableCopy];
+            if (hasBaseColorTexture) [pbrKeys addObject:@"baseColorTextureId"];
+            if (hasNormalTexture) [pbrKeys addObject:@"normalTextureId"];
+            if (hasMetalRoughnessTexture) [pbrKeys addObject:@"metalRoughnessTextureId"];
+            if (hasPBR && (!pbr || !keys(pbr, pbrKeys) ||
                 ![pbr[@"roughness"] isKindOfClass:NSNumber.class] || ![pbr[@"metalness"] isKindOfClass:NSNumber.class] ||
                 !isfinite(roughness) || roughness < 0 || roughness > 1 || !isfinite(metalness) || metalness < 0 || metalness > 1 ||
-                (hasTexture && (!textureID || !texturesByID[textureID])))) {
+                (hasBaseColorTexture && (!textureID || !texturesByID[textureID])) ||
+                (hasNormalTexture && (!normalTextureID || !texturesByID[normalTextureID])) ||
+                (hasMetalRoughnessTexture && (!metalRoughnessTextureID || !texturesByID[metalRoughnessTextureID])))) {
                 [self fail:@"실행 PBR 재질의 roughness·metalness 범위가 잘못되었습니다."];
                 return NO;
             }
@@ -483,12 +494,17 @@ static NSData *encode(id packet) {
             NSUInteger vertexCount = bytes.length / vertexStride, drawCount = vertexCount;
             NSMutableDictionary *decodedPart = [@{@"id" : part[@"id"], @"bytes" : bytes} mutableCopy];
             if (hasPBR) decodedPart[@"pbr"] = pbr;
-            if (hasTexture) {
-                NSDictionary *texture = texturesByID[textureID];
-                decodedPart[@"baseColorPNG"] = texture[@"bytes"];
-                decodedPart[@"baseColorWidth"] = texture[@"width"];
-                decodedPart[@"baseColorHeight"] = texture[@"height"];
-                decodedPart[@"baseColorUVOrigin"] = texture[@"uvOrigin"];
+            for (NSArray *mapping in @[
+                @[@"baseColor", textureID ?: @"", @(hasBaseColorTexture)],
+                @[@"normal", normalTextureID ?: @"", @(hasNormalTexture)],
+                @[@"metalRoughness", metalRoughnessTextureID ?: @"", @(hasMetalRoughnessTexture)]]) {
+                if (![mapping[2] boolValue]) continue;
+                NSDictionary *texture = texturesByID[mapping[1]];
+                NSString *prefix = mapping[0];
+                decodedPart[[prefix stringByAppendingString:@"PNG"]] = texture[@"bytes"];
+                decodedPart[[prefix stringByAppendingString:@"Width"]] = texture[@"width"];
+                decodedPart[[prefix stringByAppendingString:@"Height"]] = texture[@"height"];
+                decodedPart[[prefix stringByAppendingString:@"UVOrigin"]] = texture[@"uvOrigin"];
             }
             NSData *indexData = nil;
             if (indexed) {
