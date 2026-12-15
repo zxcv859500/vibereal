@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 native editor viewport PBR texture maps",
-  "status": "PR #304 is open and mergeable. Round 2 code/evidence findings are fixed and revalidated at source commit 7116929; evidence is pushed at 6f86499. The separate R2 resolution comment is #7739996786. Independent Code and Evidence R3 reviews are pending.",
+  "status": "PR #304 remains open and mergeable at head edb91d8. Round 2 code/evidence findings are fixed at source commit 7116929, with resolution comment #7739996786. Code R3 is clean (#7740186254). Evidence R3 found two P2 freshness issues in the PR snapshot and roadmap row (#7740242873); correcting them and requesting Evidence R4.",
   "branch": "feature/render02-native-viewport-pbr-maps-20261215",
   "implementation_commit": "35cc9903d2d660ba612d6493eaaaeab14585edcc",
   "base_head": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
@@ -248,6 +248,28 @@
       ],
       "resolution_comment_id": 7739996786,
       "re_review": "R2 resolution was posted in a separate top-level PR Conversation comment. Independent Code and Evidence R3 re-reviews are pending at the current PR head."
+    },
+    {
+      "round": 3,
+      "reviewed_head_sha": "edb91d8cd03bb6b392549e1835f74bd02e550991",
+      "code_findings": [],
+      "evidence_findings": [
+        {
+          "severity": "P2",
+          "summary": "Latest summary snapshot after R2 resolution was still bound to prior head 6f86499 and lacked a timestamped state for the R3-reviewed head edb91d8."
+        },
+        {
+          "severity": "P2",
+          "summary": "The current RENDER-02 roadmap row still described the R1 fix and re-review stage; update with R2 fix/resolution and current R3 status."
+        }
+      ],
+      "code_resolution_comment_id": 7740186254,
+      "evidence_findings_comment_id": 7740242873,
+      "fix_commit": null,
+      "fixes": [],
+      "verification_logs": [],
+      "resolution_comment_id": null,
+      "re_review": "pending Evidence R4 after recording the reviewed-head snapshot and updating the roadmap row."
     }
   ],
   "fix_commits": [
@@ -305,6 +327,15 @@
         }
       ],
       "no_manual_actions": "No workflow was manually started, rerun, or cancelled. Run #433 was created automatically on PR creation; its artifacts were downloaded read-only and their GitHub SHA-256 digests verified."
+    },
+    {
+      "observed_at": "2026-12-15T15:24:23Z",
+      "run_number": 433,
+      "run_id": 49567218042,
+      "head_sha": "cfde7eb262b0940c4669d5ef1474f3942f2b78dc",
+      "event": "pull_request",
+      "overall_status": "still in_progress at this one-shot read; Linux full regression job remained in_progress; no overall terminal conclusion observed",
+      "no_manual_actions": "Read-only status check only; no workflow was started, rerun, or cancelled."
     }
   ],
   "pull_request_current_snapshot_before_r2": {
@@ -326,7 +357,7 @@
     "inline_review_threads": 0,
     "note": "Historical read-only snapshot before round 2 code changes were pushed. Commit used [skip ci], so no automated run was listed for this head at snapshot."
   },
-  "pull_request_current_snapshot_after_r2_resolution": {
+  "pull_request_snapshot_after_r2_resolution": {
     "number": 304,
     "url": "https://github.com/zxcv859500/vibereal/pull/304",
     "state": "open",
@@ -344,6 +375,28 @@
     "inline_review_threads": 0,
     "pr_description_updated": true,
     "round2_resolution_comment_id": 7739996786,
-    "note": "Latest read-only snapshot before R3 re-review: PR open and mergeable. No workflow run or status context was returned for this head. Run #433 remains tied to initial head cfde7eb and its overall terminal conclusion was not observed at the recorded 15:04Z snapshot."
+    "note": "Historical read-only snapshot at 15:24:23Z, before R3 review comments and the subsequent evidence-only commit. PR was open/mergeable; no run/status context was returned for that head."
+  },
+  "pull_request_snapshot_round3_review_head": {
+    "number": 304,
+    "url": "https://github.com/zxcv859500/vibereal/pull/304",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
+    "head_sha": "edb91d8cd03bb6b392549e1835f74bd02e550991",
+    "observed_at": "2026-12-15T15:32:23Z",
+    "workflow_runs_for_head": [],
+    "combined_status": {
+      "state": "pending",
+      "contexts": 0
+    },
+    "conversation_comments": 4,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "pr_description_updated": true,
+    "round2_resolution_comment_id": 7739996786,
+    "round3_code_clean_comment_id": 7740186254,
+    "round3_evidence_findings_comment_id": 7740242873,
+    "note": "Historical read-only snapshot captured before applying the two Evidence R3 findings. It records the exact reviewed head edb91d8 at 15:32:23Z."
   }
 }
