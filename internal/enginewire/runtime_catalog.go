@@ -50,18 +50,19 @@ type RuntimePrototypeMesh struct {
 }
 
 // RuntimeLight references the authored actor whose live pose supplies its
-// world position and local -Y direction. Shadows remain a browser-only feature
-// until the native backends have bounded shadow-map allocation and recovery.
+// world position and local -Y direction. Native real-time shadow maps currently
+// support one bounded directional caster per level.
 type RuntimeLight struct {
-	ObjectID   string  `json:"objectId"`
-	Kind       string  `json:"kind"`
-	Color      string  `json:"color"`
-	Intensity  float64 `json:"intensity"`
-	Distance   float64 `json:"distance"`
-	Angle      float64 `json:"angle"`
-	Penumbra   float64 `json:"penumbra"`
-	Decay      float64 `json:"decay"`
-	CastShadow bool    `json:"castShadow"`
+	ObjectID         string  `json:"objectId"`
+	Kind             string  `json:"kind"`
+	Color            string  `json:"color"`
+	Intensity        float64 `json:"intensity"`
+	Distance         float64 `json:"distance"`
+	Angle            float64 `json:"angle"`
+	Penumbra         float64 `json:"penumbra"`
+	Decay            float64 `json:"decay"`
+	CastShadow       bool    `json:"castShadow"`
+	ShadowResolution int     `json:"shadowResolution"`
 }
 type RuntimePrepare struct {
 	Type               string                 `json:"type"`
@@ -189,7 +190,7 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 		seenLights := make(map[string]bool, len(lights))
 		for _, rawLight := range lights {
 			var light RuntimeLight
-			if Decode(rawLight, &light, "objectId kind color intensity distance angle penumbra decay castShadow", "objectId kind color intensity distance angle penumbra decay castShadow") != nil ||
+			if Decode(rawLight, &light, "objectId kind color intensity distance angle penumbra decay castShadow shadowResolution", "objectId kind color intensity distance angle penumbra decay castShadow shadowResolution") != nil ||
 				!ValidID(light.ObjectID) || seenLights[light.ObjectID] || config.seed[light.ObjectID].ID == "" ||
 				(light.Kind != "directional" && light.Kind != "point" && light.Kind != "spot") ||
 				len(light.Color) != 7 || light.Color[0] != '#' ||
@@ -197,7 +198,9 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 				!finite(light.Distance, 100) || light.Distance < 0 ||
 				!finite(light.Angle, 1.55) || light.Angle < .01 ||
 				!finite(light.Penumbra, 1) || light.Penumbra < 0 ||
-				!finite(light.Decay, 2) || light.Decay < 0 || light.CastShadow {
+				!finite(light.Decay, 2) || light.Decay < 0 ||
+				(light.ShadowResolution != 256 && light.ShadowResolution != 512 && light.ShadowResolution != 1024 && light.ShadowResolution != 2048) ||
+				(light.CastShadow && light.Kind != "directional") {
 				return value, nil, errors.New("네이티브 실행 광원 자료가 잘못되었거나 지원하지 않는 그림자 설정을 포함합니다.")
 			}
 			seenLights[light.ObjectID] = true

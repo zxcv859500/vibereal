@@ -47,9 +47,14 @@ func TestAuthoredLightProjectFormatPromotionAndNativeExportBoundary(t *testing.T
 	if lights, err := nativeRuntimeLights(lightScene); err != nil || len(lights) != 1 {
 		t.Fatal("native runtime rejected a supported shadowless authored light", lights, err)
 	}
-	loaded.Levels[0].Scene.Objects[len(loaded.Levels[0].Scene.Objects)-1].Components.Light.CastShadow = true
-	if _, err := prepareNativeExportPlan(loaded); err == nil || !strings.Contains(err.Error(), "그림자") {
-		t.Fatal("unsupported native shadow export was not rejected explicitly", err)
+	light := loaded.Levels[0].Scene.Objects[len(loaded.Levels[0].Scene.Objects)-1].Components.Light
+	light.CastShadow = true
+	if !projectHasUnsupportedNativeShadowLights(loaded) {
+		t.Fatal("native point shadow export boundary was not identified")
+	}
+	light.Kind = "directional"
+	if projectHasUnsupportedNativeShadowLights(loaded) {
+		t.Fatal("native directional shadow was classified as unsupported")
 	}
 }
 
@@ -68,8 +73,14 @@ func TestNativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues(t *testing
 	}
 	scene.Objects[1].Components.Light.CastShadow = true
 	raw, _ = json.Marshal(scene)
-	if _, err := nativeRuntimeLights(raw); err == nil || !strings.Contains(err.Error(), "그림자") {
-		t.Fatal("native runtime silently accepted an unsupported shadow")
+	if _, err := nativeRuntimeLights(raw); err == nil || !strings.Contains(err.Error(), "방향광") {
+		t.Fatal("native runtime silently accepted an unsupported point shadow")
+	}
+	scene.Objects[1].Components.Light.Kind = "directional"
+	raw, _ = json.Marshal(scene)
+	lights, err = nativeRuntimeLights(raw)
+	if err != nil || len(lights) != 2 || !lights[1].CastShadow || lights[1].ShadowResolution != 512 {
+		t.Fatalf("native runtime did not preserve supported directional shadow settings: %#v %v", lights, err)
 	}
 }
 

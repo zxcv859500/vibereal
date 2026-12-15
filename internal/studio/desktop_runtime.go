@@ -44,13 +44,14 @@ func nativeRuntimeLights(raw json.RawMessage) ([]enginewire.RuntimeLight, error)
 			continue
 		}
 		component := object.Components.Light
-		if component.CastShadow {
-			return nil, fmt.Errorf("네이티브 광원 ‘%s’의 그림자는 아직 지원하지 않습니다. 그림자 설정을 끄거나 브라우저에서 실행하세요.", object.Name)
+		if component.CastShadow && component.Kind != "directional" {
+			return nil, fmt.Errorf("네이티브 실시간 그림자는 현재 방향광만 지원합니다. 광원 ‘%s’의 그림자를 끄거나 방향광으로 바꾸세요.", object.Name)
 		}
 		lights = append(lights, enginewire.RuntimeLight{
 			ObjectID: object.ID, Kind: component.Kind, Color: component.Color,
 			Intensity: component.Intensity, Distance: component.Distance, Angle: component.Angle,
-			Penumbra: component.Penumbra, Decay: component.Decay,
+			Penumbra: component.Penumbra, Decay: component.Decay, CastShadow: component.CastShadow,
+			ShadowResolution: component.ShadowResolution,
 		})
 	}
 	if len(lights) > enginewire.MaxRuntimeLights {

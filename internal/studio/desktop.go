@@ -600,8 +600,8 @@ func (d *desktop) assetDedupState() map[string]assetDedupSummary {
 }
 
 func (d *desktop) state(msg string) {
-	if sceneHasShadowedAuthoredLight(d.scene) {
-		const warning = "네이티브 미리보기는 광원 그림자를 표시하지 않습니다."
+	if sceneHasUnsupportedNativeShadow(d.scene) {
+		const warning = "네이티브 실시간 그림자는 현재 방향광만 지원합니다. 점·스폿 광원의 그림자를 끄거나 방향광으로 바꾸세요."
 		if !strings.Contains(msg, warning) {
 			if msg == "" {
 				msg = warning

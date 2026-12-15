@@ -51,8 +51,8 @@ type nativeExportPlan struct {
 // Prepare the exact deployment payload once so CLI size diagnostics and each
 // target writer use the same pruned project snapshot and bytes.
 func prepareNativeExportPlan(p GameProject) (nativeExportPlan, error) {
-	if projectHasShadowLights(p) {
-		return nativeExportPlan{}, errors.New("네이티브 패키지 플레이어는 광원 그림자를 아직 지원하지 않습니다. 광원의 그림자 설정을 끄거나 브라우저에서 실행하세요.")
+	if projectHasUnsupportedNativeShadowLights(p) {
+		return nativeExportPlan{}, errors.New("네이티브 실시간 그림자는 현재 방향광만 지원합니다. 점·스폿 광원의 그림자 설정을 끄거나 방향광으로 바꾸세요.")
 	}
 	if err := p.checkGameUIRuntime(); err != nil {
 		return nativeExportPlan{}, err

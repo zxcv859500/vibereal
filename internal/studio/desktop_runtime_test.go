@@ -65,7 +65,7 @@ func TestRuntimeSeedPreservesPlaybackMetadataOutsideStrictAuthoringScene(t *test
 	}
 }
 
-func TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest(t *testing.T) {
+func TestRuntimePrepareCarriesNativeAuthoredLightsAndDirectionalShadow(t *testing.T) {
 	scene := sample()
 	scene.Version = gameProjectAuthoredLightsVersion
 	scene.Objects = append(scene.Objects, Object{ID: "lamp", Type: "entity", Name: "등불", Scale: 1, Components: &Components{Light: validAuthoredLight()}})
@@ -89,6 +89,16 @@ func TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest(t *tes
 	}
 	if _, err := shadowVisit.installMesh(&mesh); err == nil || !strings.Contains(err.Error(), "그림자") {
 		t.Fatal("unsupported native shadow request was not surfaced", err)
+	}
+	scene.Objects[2].Components.Light.Kind = "directional"
+	directionalRaw, _ := json.Marshal(scene)
+	directionalVisit, err := seedRuntimeVisit(directionalRaw, json.RawMessage(`[]`), "game", "room")
+	if err != nil {
+		t.Fatal(err)
+	}
+	directionalPrepare, err := directionalVisit.installMesh(&mesh)
+	if err != nil || len(directionalPrepare.Lights) != 1 || !directionalPrepare.Lights[0].CastShadow || directionalPrepare.Lights[0].ShadowResolution != 512 {
+		t.Fatalf("native directional shadow was not carried to runtime: %#v %v", directionalPrepare.Lights, err)
 	}
 }
 

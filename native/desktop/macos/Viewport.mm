@@ -20,6 +20,7 @@
 #include "../shared/game_ui_paint.hpp"
 #include "../shared/interaction_key.hpp"
 #include "../shared/player_graphics_quality.hpp"
+#include "../shared/directional_shadow.hpp"
 #include "../shared/runtime_catalog.hpp"
 
 static NSString *interactionBinding(NSString *value) {
@@ -72,10 +73,10 @@ static Mat objectScale(NSDictionary *object) {
 struct alignas(16) Uniform {
     Mat mvp; float selected,pbr,roughness,metalness;
     float hasTexture,hasNormalMap,hasMetalRoughnessMap,padding;
-    Mat model,normal;
-    float camera[4],light[4],alpha[4],authoredLightCount[4],authoredLights[8][16];
+    Mat model,normal,shadowMatrix;
+    float camera[4],light[4],alpha[4],shadowParams[4],authoredLightCount[4],authoredLights[8][16];
 };
-static_assert(sizeof(Uniform)==800,"Metal constant buffer layout must match U");
+static_assert(sizeof(Uniform)==880,"Metal constant buffer layout must match U");
 static void fillAuthoredLights(Uniform &u,const std::vector<runtimecatalog::ResolvedLight> &lights){
     u.authoredLightCount[0]=static_cast<float>(std::min<size_t>(lights.size(),8));
     for(size_t i=0;i<std::min<size_t>(lights.size(),8);++i){const auto &light=lights[i];float *slot=u.authoredLights[i];
@@ -84,20 +85,21 @@ static void fillAuthoredLights(Uniform &u,const std::vector<runtimecatalog::Reso
         slot[0]=origin[0];slot[1]=origin[1];slot[2]=origin[2];slot[3]=kind;
         slot[4]=light.color[0];slot[5]=light.color[1];slot[6]=light.color[2];slot[7]=light.intensity;
         slot[8]=light.distance;slot[9]=light.angle;slot[10]=light.penumbra;slot[11]=light.decay;
-        slot[12]=light.direction[0];slot[13]=light.direction[1];slot[14]=light.direction[2];slot[15]=0;
+        slot[12]=light.direction[0];slot[13]=light.direction[1];slot[14]=light.direction[2];slot[15]=light.castShadow?1.f:0.f;
     }
 }
 static std::array<float,3> lightVector(NSArray *values){std::array<float,3> result{};if(values.count==3)for(size_t i=0;i<3;++i)result[i]=[values[i] floatValue];return result;}
 static runtimecatalog::ResolvedLight resolvedLightDictionary(NSDictionary *entry){
     runtimecatalog::ResolvedLight light;light.objectId=[entry[@"objectId"] UTF8String]?:"";light.kind=[entry[@"kind"] UTF8String]?:"";
     light.position=lightVector(entry[@"position"]);light.direction=lightVector(entry[@"direction"]);light.color=lightVector(entry[@"color"]);
-    light.intensity=[entry[@"intensity"] floatValue];light.distance=[entry[@"distance"] floatValue];light.angle=[entry[@"angle"] floatValue];light.penumbra=[entry[@"penumbra"] floatValue];light.decay=[entry[@"decay"] floatValue];return light;
+    light.intensity=[entry[@"intensity"] floatValue];light.distance=[entry[@"distance"] floatValue];light.angle=[entry[@"angle"] floatValue];light.penumbra=[entry[@"penumbra"] floatValue];light.decay=[entry[@"decay"] floatValue];light.castShadow=[entry[@"castShadow"] boolValue];light.shadowResolution=[entry[@"shadowResolution"] intValue];return light;
 }
 static NSString *metalShader = @R"shader(
 #include <metal_stdlib>
 using namespace metal;
-struct U {float4x4 mvp;float selected;float pbr;float roughness;float metalness;float hasTexture;float hasNormalMap;float hasMetalRoughnessMap;float padding;float4x4 model;float4x4 normal;float4 camera;float4 light;float4 alpha;float4 authoredLightCount;float4 authoredLights[32];};
+struct U {float4x4 mvp;float selected;float pbr;float roughness;float metalness;float hasTexture;float hasNormalMap;float hasMetalRoughnessMap;float padding;float4x4 model;float4x4 normal;float4x4 shadowMatrix;float4 camera;float4 light;float4 alpha;float4 shadowParams;float4 authoredLightCount;float4 authoredLights[32];};
 struct Out {float4 p [[position]];float3 c;float3 n;float3 world;float2 uv;};
+struct ShadowOut {float4 p [[position]];float2 uv;};
 vertex Out vs(const device float* mesh [[buffer(0)]], constant U& u [[buffer(1)]], uint i [[vertex_id]]) {
   uint stride=u.pbr>0.5?((u.hasTexture+u.hasNormalMap+u.hasMetalRoughnessMap)>0.5?11:9):6;float3 p=float3(mesh[i*stride],mesh[i*stride+1],mesh[i*stride+2]);
   Out o;o.p=u.mvp*float4(p,1.0);o.p.z=(o.p.z+o.p.w)*0.5;
@@ -107,9 +109,12 @@ vertex Out vs(const device float* mesh [[buffer(0)]], constant U& u [[buffer(1)]
 }
 float3 srgbToLinear(float3 c){c=max(c,0.0);float3 low=c/12.92,high=pow((c+0.055)/1.055,float3(2.4));return mix(low,high,step(float3(0.04045),c));}
 float spotFalloff(float cone,float angle,float penumbra){float outer=cos(angle),inner=cos(angle*(1.0-penumbra));if(inner<=outer)return step(outer,cone);float t=clamp((cone-outer)/(inner-outer),0.0,1.0);return t*t*(3.0-2.0*t);}
-float3 authoredDirect(float3 base,float3 N,float3 world,constant U& u){float3 sum=float3(0);for(uint i=0;i<uint(u.authoredLightCount.x);++i){float4 source=u.authoredLights[i*4],colorIntensity=u.authoredLights[i*4+1],shape=u.authoredLights[i*4+2],forward=u.authoredLights[i*4+3];float kind=source.w;float3 L;float attenuation=1;float3 delta=source.xyz-world;float distanceToLight=length(delta);if(kind<0.5)L=normalize(-forward.xyz);else{L=delta/max(distanceToLight,0.001);if(shape.x>0.0){float edge=max(1.0-pow(distanceToLight/shape.x,4.0),0.0);attenuation*=edge*edge;}if(shape.w>0.0)attenuation/=max(pow(max(distanceToLight,0.01),shape.w),0.01);if(kind>1.5){float cone=dot(normalize(world-source.xyz),normalize(forward.xyz));attenuation*=spotFalloff(cone,shape.y,shape.z);}}sum+=base*colorIntensity.rgb*(colorIntensity.w*max(dot(N,L),0.0)*attenuation);}return sum;}
-float3 authoredPBRDirect(float3 base,float3 N,float3 world,float3 V,float rough,float metal,constant U& u){const float PI=3.14159265;float3 sum=float3(0);for(uint i=0;i<uint(u.authoredLightCount.x);++i){float4 source=u.authoredLights[i*4],ci=u.authoredLights[i*4+1],shape=u.authoredLights[i*4+2],forward=u.authoredLights[i*4+3];float3 delta=source.xyz-world;float d=length(delta),attenuation=1;float3 L;if(source.w<0.5)L=normalize(-forward.xyz);else{L=delta/max(d,0.001);if(shape.x>0.0){float edge=max(1.0-pow(d/shape.x,4.0),0.0);attenuation*=edge*edge;}if(shape.w>0.0)attenuation/=max(pow(max(d,0.01),shape.w),0.01);if(source.w>1.5)attenuation*=spotFalloff(dot(normalize(world-source.xyz),normalize(forward.xyz)),shape.y,shape.z);}float nl=max(0.0,dot(N,L));if(nl<=0.0)continue;float nv=max(0.001,dot(N,V)),nh=max(0.0,dot(N,normalize(L+V))),vh=max(0.0,dot(normalize(L+V),V)),r=max(0.045,rough),m=clamp(metal,0.0,1.0),a=r*r,a2=a*a;float D=a2/(PI*pow(max(0.001,nh*nh*(a2-1.0)+1.0),2.0)),k=pow(r+1.0,2.0)/8.0,G=(nv/(nv*(1.0-k)+k))*(nl/(nl*(1.0-k)+k));float3 f0=mix(float3(0.04),base,m),F=f0+(1.0-f0)*pow(1.0-vh,5.0),spec=D*G*F/max(0.001,4.0*nv*nl),diffuse=(1.0-F)*(1.0-m)*base/PI;sum+=(diffuse+spec)*ci.rgb*(ci.w*nl*attenuation);}return sum;}
-fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<float> baseColorMap [[texture(0)]],texture2d<float> normalMap [[texture(1)]],texture2d<float> metalRoughnessMap [[texture(2)]],sampler materialSampler [[sampler(0)]]) {
+float shadowVisibility(float3 world,float3 N,float3 L,float caster,constant U& u,depth2d<float> shadowMap,sampler shadowSampler){if(caster<0.5||u.shadowParams.z<0.5)return 1.0;float3 biased=world+N*(u.shadowParams.x*(1.0-clamp(dot(N,L),0.0,1.0)));float4 clip=u.shadowMatrix*float4(biased,1.0);float3 ndc=clip.xyz/clip.w;float2 uv=float2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float depth=ndc.z*0.5+0.5;if(any(uv<=0.0)||any(uv>=1.0)||ndc.z<=-1.0||ndc.z>=1.0)return 1.0;return shadowMap.sample_compare(shadowSampler,uv,depth-u.shadowParams.y);}
+float3 authoredDirect(float3 base,float3 N,float3 world,constant U& u,depth2d<float> shadowMap,sampler shadowSampler){float3 sum=float3(0);for(uint i=0;i<uint(u.authoredLightCount.x);++i){float4 source=u.authoredLights[i*4],colorIntensity=u.authoredLights[i*4+1],shape=u.authoredLights[i*4+2],forward=u.authoredLights[i*4+3];float kind=source.w;float3 L;float attenuation=1;float3 delta=source.xyz-world;float distanceToLight=length(delta);if(kind<0.5)L=normalize(-forward.xyz);else{L=delta/max(distanceToLight,0.001);if(shape.x>0.0){float edge=max(1.0-pow(distanceToLight/shape.x,4.0),0.0);attenuation*=edge*edge;}if(shape.w>0.0)attenuation/=max(pow(max(distanceToLight,0.01),shape.w),0.01);if(kind>1.5){float cone=dot(normalize(world-source.xyz),normalize(forward.xyz));attenuation*=spotFalloff(cone,shape.y,shape.z);}}sum+=base*colorIntensity.rgb*(colorIntensity.w*max(dot(N,L),0.0)*attenuation*shadowVisibility(world,N,L,forward.w,u,shadowMap,shadowSampler));}return sum;}
+float3 authoredPBRDirect(float3 base,float3 N,float3 world,float3 V,float rough,float metal,constant U& u,depth2d<float> shadowMap,sampler shadowSampler){const float PI=3.14159265;float3 sum=float3(0);for(uint i=0;i<uint(u.authoredLightCount.x);++i){float4 source=u.authoredLights[i*4],ci=u.authoredLights[i*4+1],shape=u.authoredLights[i*4+2],forward=u.authoredLights[i*4+3];float3 delta=source.xyz-world;float d=length(delta),attenuation=1;float3 L;if(source.w<0.5)L=normalize(-forward.xyz);else{L=delta/max(d,0.001);if(shape.x>0.0){float edge=max(1.0-pow(d/shape.x,4.0),0.0);attenuation*=edge*edge;}if(shape.w>0.0)attenuation/=max(pow(max(d,0.01),shape.w),0.01);if(source.w>1.5)attenuation*=spotFalloff(dot(normalize(world-source.xyz),normalize(forward.xyz)),shape.y,shape.z);}float nl=max(0.0,dot(N,L));if(nl<=0.0)continue;float nv=max(0.001,dot(N,V)),nh=max(0.0,dot(N,normalize(L+V))),vh=max(0.0,dot(normalize(L+V),V)),r=max(0.045,rough),m=clamp(metal,0.0,1.0),a=r*r,a2=a*a;float D=a2/(PI*pow(max(0.001,nh*nh*(a2-1.0)+1.0),2.0)),k=pow(r+1.0,2.0)/8.0,G=(nv/(nv*(1.0-k)+k))*(nl/(nl*(1.0-k)+k));float3 f0=mix(float3(0.04),base,m),F=f0+(1.0-f0)*pow(1.0-vh,5.0),spec=D*G*F/max(0.001,4.0*nv*nl),diffuse=(1.0-F)*(1.0-m)*base/PI;sum+=(diffuse+spec)*ci.rgb*(ci.w*nl*attenuation*shadowVisibility(world,N,L,forward.w,u,shadowMap,shadowSampler));}return sum;}
+vertex ShadowOut shadowVS(const device float* mesh [[buffer(0)]],constant U& u [[buffer(1)]],uint i [[vertex_id]]){uint stride=u.pbr>0.5?((u.hasTexture+u.hasNormalMap+u.hasMetalRoughnessMap)>0.5?11:9):6;float3 p=float3(mesh[i*stride],mesh[i*stride+1],mesh[i*stride+2]);ShadowOut o;o.p=u.shadowMatrix*float4(p,1.0);o.p.z=(o.p.z+o.p.w)*0.5;o.uv=(u.hasTexture+u.hasNormalMap+u.hasMetalRoughnessMap)>0.5?float2(mesh[i*stride+9],mesh[i*stride+10]):float2(0);return o;}
+fragment void shadowMaskFS(ShadowOut v [[stage_in]],constant U& u [[buffer(1)]],texture2d<float> baseColorMap [[texture(0)]],sampler materialSampler [[sampler(0)]]){if(baseColorMap.sample(materialSampler,v.uv).a<u.alpha.y)discard_fragment();}
+fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<float> baseColorMap [[texture(0)]],texture2d<float> normalMap [[texture(1)]],texture2d<float> metalRoughnessMap [[texture(2)]],sampler materialSampler [[sampler(0)]],depth2d<float> shadowMap [[texture(3)]],sampler shadowSampler [[sampler(1)]]) {
   if(u.pbr<0.5&&u.authoredLightCount.x<0.5)return float4(srgbToLinear(v.c),1);
   float4 baseSample=u.hasTexture>0.5?baseColorMap.sample(materialSampler,v.uv):float4(1.0);
   float3 base=v.c*baseSample.rgb;float alphaValue=u.hasTexture>0.5?baseSample.a:1.0;
@@ -122,19 +127,20 @@ fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<floa
   float nl=max(0.0,dot(N,L)),nv=max(0.001,dot(N,V)),nh=max(0.0,dot(N,H)),vh=max(0.0,dot(H,V));float r=max(0.045,rough),m=clamp(metal,0.0,1.0),a=r*r,a2=a*a;
   float D=a2/(PI*pow(max(0.001,nh*nh*(a2-1.0)+1.0),2.0)),k=pow(r+1.0,2.0)/8.0,G=(nv/(nv*(1.0-k)+k))*(nl/(nl*(1.0-k)+k));
   float3 f0=mix(float3(0.04),base,m),F=f0+(1.0-f0)*pow(1.0-vh,5.0),spec=D*G*F/max(0.001,4.0*nv*nl),diffuse=(1.0-F)*(1.0-m)*base/PI;
-  float3 color=u.authoredLightCount.x>0.5?base*0.16+(u.pbr>0.5?authoredPBRDirect(base,N,v.world,viewDirection,r,m,u):authoredDirect(base,N,v.world,u)):base*0.16+(diffuse+spec)*nl*2.4;color=color/(1.0+color);return float4(color,u.alpha.x>1.5?alphaValue:1.0);
+  float3 color=u.authoredLightCount.x>0.5?base*0.16+(u.pbr>0.5?authoredPBRDirect(base,N,v.world,viewDirection,r,m,u,shadowMap,shadowSampler):authoredDirect(base,N,v.world,u,shadowMap,shadowSampler)):base*0.16+(diffuse+spec)*nl*2.4;color=color/(1.0+color);return float4(color,u.alpha.x>1.5?alphaValue:1.0);
 }
 )shader";
 static const char *glVertex = R"(#version 150
 in vec3 pos;in vec3 color;in vec3 normal;in vec2 texcoord;uniform mat4 mvp;uniform mat4 model;uniform mat4 normalMatrix;uniform float selected;uniform float pbr;uniform float roughness;uniform float metalness;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec3 pigment;out vec3 worldNormal;out vec3 worldPosition;out vec2 uv;
 void main(){gl_Position=mvp*vec4(pos,1.0);pigment=mix(color,vec3(1.0,0.83,0.42),selected*0.26);worldNormal=pbr>0.5?normalize((normalMatrix*vec4(normal,0)).xyz):vec3(0,1,0);worldPosition=(model*vec4(pos,1)).xyz;uv=texcoord;})";
 static const char *glFragment = R"(#version 150
-in vec3 pigment;in vec3 worldNormal;in vec3 worldPosition;in vec2 uv;uniform float pbr;uniform float roughness;uniform float metalness;uniform float hasBaseColorTexture;uniform float hasNormalMap;uniform float hasMetalRoughnessMap;uniform float alphaMode;uniform float alphaCutoff;uniform sampler2D baseColorMap;uniform sampler2D normalMap;uniform sampler2D metalRoughnessMap;uniform vec3 cameraPosition;uniform vec3 lightDirection;uniform float authoredLightCount;uniform vec4 authoredLights[32];out vec4 fragColor;
+in vec3 pigment;in vec3 worldNormal;in vec3 worldPosition;in vec2 uv;uniform float pbr;uniform float roughness;uniform float metalness;uniform float hasBaseColorTexture;uniform float hasNormalMap;uniform float hasMetalRoughnessMap;uniform float alphaMode;uniform float alphaCutoff;uniform sampler2D baseColorMap;uniform sampler2D normalMap;uniform sampler2D metalRoughnessMap;uniform vec3 cameraPosition;uniform vec3 lightDirection;uniform float authoredLightCount;uniform vec4 authoredLights[32];uniform mat4 shadowMatrix;uniform vec4 shadowParams;uniform sampler2DShadow shadowMap;out vec4 fragColor;
 vec3 srgbToLinear(vec3 c){c=max(c,vec3(0));return mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),c));}
 float spotFalloff(float cone,float angle,float penumbra){float outer=cos(angle),inner=cos(angle*(1.0-penumbra));if(inner<=outer)return step(outer,cone);float t=clamp((cone-outer)/(inner-outer),0.0,1.0);return t*t*(3.0-2.0*t);}
+float shadowVisibility(vec3 world,vec3 N,vec3 L,float caster){if(caster<.5||shadowParams.z<.5)return 1.0;vec3 biased=world+N*(shadowParams.x*(1.0-clamp(dot(N,L),0.0,1.0)));vec4 clip=shadowMatrix*vec4(biased,1);vec3 ndc=clip.xyz/clip.w;vec2 uv=vec2(ndc.x*.5+.5,.5-ndc.y*.5);if(any(lessThanEqual(uv,vec2(0)))||any(greaterThanEqual(uv,vec2(1)))||ndc.z<=-1||ndc.z>=1)return 1.0;return texture(shadowMap,vec3(uv,ndc.z*.5+.5-shadowParams.y));}
 vec3 mappedNormal(vec3 n){vec2 du=dFdx(uv),dv=dFdy(uv);float det=du.x*dv.y-du.y*dv.x;if(abs(det)<1e-8)return n;vec3 dx=dFdx(worldPosition),dy=dFdy(worldPosition),tangentRaw=(dx*dv.y-dy*du.y)/det;tangentRaw-=n*dot(n,tangentRaw);float tangentLength=dot(tangentRaw,tangentRaw);if(tangentLength<1e-12)return n;vec3 t=tangentRaw*inversesqrt(tangentLength),b=normalize(cross(n,t))*(det<0?-1.0:1.0),m=texture(normalMap,uv).xyz*2.0-1.0;return normalize(t*m.x+b*m.y+n*m.z);}
-vec3 authoredDirect(vec3 base,vec3 N,vec3 world){vec3 sum=vec3(0);for(int i=0;i<8;i++){if(float(i)>=authoredLightCount)break;vec4 source=authoredLights[i*4],colorIntensity=authoredLights[i*4+1],shape=authoredLights[i*4+2],forward=authoredLights[i*4+3];vec3 delta=source.xyz-world;float distanceToLight=length(delta),attenuation=1;vec3 L;if(source.w<.5)L=normalize(-forward.xyz);else{L=delta/max(distanceToLight,.001);if(shape.x>0){float edge=max(1-pow(distanceToLight/shape.x,4),0);attenuation*=edge*edge;}if(shape.w>0)attenuation/=max(pow(max(distanceToLight,.01),shape.w),.01);if(source.w>1.5)attenuation*=spotFalloff(dot(normalize(world-source.xyz),normalize(forward.xyz)),shape.y,shape.z);}sum+=base*colorIntensity.rgb*(colorIntensity.a*max(dot(N,L),0)*attenuation);}return sum;}
-vec3 authoredPBRDirect(vec3 base,vec3 N,vec3 world,vec3 V,float rough,float metal){const float PI=3.14159265;vec3 sum=vec3(0);for(int i=0;i<8;i++){if(float(i)>=authoredLightCount)break;vec4 source=authoredLights[i*4],ci=authoredLights[i*4+1],shape=authoredLights[i*4+2],forward=authoredLights[i*4+3];vec3 delta=source.xyz-world;float d=length(delta),attenuation=1;vec3 L;if(source.w<.5)L=normalize(-forward.xyz);else{L=delta/max(d,.001);if(shape.x>0){float edge=max(1-pow(d/shape.x,4),0);attenuation*=edge*edge;}if(shape.w>0)attenuation/=max(pow(max(d,.01),shape.w),.01);if(source.w>1.5)attenuation*=spotFalloff(dot(normalize(world-source.xyz),normalize(forward.xyz)),shape.y,shape.z);}float nl=max(0,dot(N,L));if(nl<=0)continue;vec3 H=normalize(L+V);float nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(H,V)),r=max(.045,rough),m=clamp(metal,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI;sum+=(diffuse+spec)*ci.rgb*(ci.a*nl*attenuation);}return sum;}
+vec3 authoredDirect(vec3 base,vec3 N,vec3 world){vec3 sum=vec3(0);for(int i=0;i<8;i++){if(float(i)>=authoredLightCount)break;vec4 source=authoredLights[i*4],colorIntensity=authoredLights[i*4+1],shape=authoredLights[i*4+2],forward=authoredLights[i*4+3];vec3 delta=source.xyz-world;float distanceToLight=length(delta),attenuation=1;vec3 L;if(source.w<.5)L=normalize(-forward.xyz);else{L=delta/max(distanceToLight,.001);if(shape.x>0){float edge=max(1-pow(distanceToLight/shape.x,4),0);attenuation*=edge*edge;}if(shape.w>0)attenuation/=max(pow(max(distanceToLight,.01),shape.w),.01);if(source.w>1.5)attenuation*=spotFalloff(dot(normalize(world-source.xyz),normalize(forward.xyz)),shape.y,shape.z);}sum+=base*colorIntensity.rgb*(colorIntensity.a*max(dot(N,L),0)*attenuation*shadowVisibility(world,N,L,forward.w));}return sum;}
+vec3 authoredPBRDirect(vec3 base,vec3 N,vec3 world,vec3 V,float rough,float metal){const float PI=3.14159265;vec3 sum=vec3(0);for(int i=0;i<8;i++){if(float(i)>=authoredLightCount)break;vec4 source=authoredLights[i*4],ci=authoredLights[i*4+1],shape=authoredLights[i*4+2],forward=authoredLights[i*4+3];vec3 delta=source.xyz-world;float d=length(delta),attenuation=1;vec3 L;if(source.w<.5)L=normalize(-forward.xyz);else{L=delta/max(d,.001);if(shape.x>0){float edge=max(1-pow(d/shape.x,4),0);attenuation*=edge*edge;}if(shape.w>0)attenuation/=max(pow(max(d,.01),shape.w),.01);if(source.w>1.5)attenuation*=spotFalloff(dot(normalize(world-source.xyz),normalize(forward.xyz)),shape.y,shape.z);}float nl=max(0,dot(N,L));if(nl<=0)continue;vec3 H=normalize(L+V);float nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(H,V)),r=max(.045,rough),m=clamp(metal,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI;sum+=(diffuse+spec)*ci.rgb*(ci.a*nl*attenuation*shadowVisibility(world,N,L,forward.w));}return sum;}
 void main(){if(pbr<0.5&&authoredLightCount<.5){fragColor=vec4(srgbToLinear(pigment),1);return;}vec4 baseSample=hasBaseColorTexture>0.5?texture(baseColorMap,uv):vec4(1);vec3 base=pigment*baseSample.rgb;float alphaValue=hasBaseColorTexture>0.5?baseSample.a:1.0;if(alphaMode>0.5&&alphaMode<1.5&&alphaValue<alphaCutoff)discard;float rough=roughness,metal=metalness;if(hasMetalRoughnessMap>0.5){vec3 packed=texture(metalRoughnessMap,uv).rgb;rough*=packed.g;metal*=packed.b;}vec3 V=normalize(cameraPosition-worldPosition),N=pbr>0.5?normalize(worldNormal):normalize(cross(dFdx(worldPosition),dFdy(worldPosition)));if(dot(N,V)<0)N=-N;if(pbr>0.5&&hasNormalMap>0.5)N=mappedNormal(N);const float PI=3.14159265;vec3 L=normalize(lightDirection),H=normalize(L+V);float nl=max(0,dot(N,L)),nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(H,V)),r=max(.045,rough),m=clamp(metal,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI,c=authoredLightCount>.5?base*.16+(pbr>.5?authoredPBRDirect(base,N,worldPosition,V,r,m):authoredDirect(base,N,worldPosition)):base*.16+(diffuse+spec)*nl*2.4;c=c/(1+c);fragColor=vec4(c,alphaMode>1.5?alphaValue:1.0);})";
 
 @interface GLCanvas : NSOpenGLView
@@ -237,14 +243,20 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     GLCanvas *_gl;
     id<MTLRenderPipelineState> _pipeline;
     id<MTLRenderPipelineState> _blendPipeline;
+    id<MTLRenderPipelineState> _shadowPipeline,_shadowMaskPipeline;
     id<MTLDepthStencilState> _depth;
     id<MTLDepthStencilState> _blendDepth;
+    id<MTLDepthStencilState> _shadowDepth;
+    id<MTLTexture> _shadowTexture;
+    id<MTLSamplerState> _shadowSampler;
     id<MTLCommandQueue> _queue;
     id<MTLTexture> _whiteBaseColorTexture;
-    GLuint _program, _vao, _guideBuffer;
+    GLuint _program, _vao, _guideBuffer,_glShadowProgram,_glShadowFBO,_glShadowTexture;
+    GLint _glShadowResolution;
     GLint _mvp, _tint, _modelUniform, _normalUniform, _pbrUniform, _roughnessUniform, _metalnessUniform, _cameraUniform, _lightUniform,_authoredLightCountUniform,_authoredLightsUniform;
     GLint _hasBaseColorTextureUniform, _baseColorTextureUniform, _hasNormalMapUniform, _normalMapUniform, _hasMetalRoughnessMapUniform, _metalRoughnessMapUniform;
     GLint _alphaModeUniform, _alphaCutoffUniform;
+    GLint _shadowMatrixUniform,_shadowParamsUniform,_shadowMapUniform;
     id<MTLSamplerState> _materialSampler;
     NSString *_backend, *_selected, *_actor;
     NSDictionary *_scene, *_objects, *_poses, *_transforms;
@@ -381,6 +393,10 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     _guideBuffer = 0;
     if (_program)
         glDeleteProgram(_program);
+    if(_glShadowProgram)glDeleteProgram(_glShadowProgram);
+    if(_glShadowFBO)glDeleteFramebuffers(1,&_glShadowFBO);
+    if(_glShadowTexture)glDeleteTextures(1,&_glShadowTexture);
+    _glShadowProgram=_glShadowFBO=_glShadowTexture=0;_glShadowResolution=0;
     if (_vao)
         glDeleteVertexArrays(1, &_vao);
     _program = _vao = 0;
@@ -408,6 +424,10 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     _backend = nil;
     _pipeline = nil;
     _blendPipeline = nil;
+    _shadowPipeline = _shadowMaskPipeline = nil;
+    _shadowDepth = nil;
+    _shadowTexture = nil;
+    _shadowSampler = nil;
     _queue = nil;
     _whiteBaseColorTexture = nil;
     _materialSampler = nil;
@@ -437,6 +457,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             d.rasterSampleCount = _metal.sampleCount;
             if (lib)
                 _pipeline = [device newRenderPipelineStateWithDescriptor:d error:&err];
+            if(lib){MTLRenderPipelineDescriptor *shadow=[MTLRenderPipelineDescriptor new];shadow.vertexFunction=[lib newFunctionWithName:@"shadowVS"];shadow.depthAttachmentPixelFormat=MTLPixelFormatDepth32Float;shadow.rasterSampleCount=1;_shadowPipeline=[device newRenderPipelineStateWithDescriptor:shadow error:&err];MTLRenderPipelineDescriptor *masked=[shadow copy];masked.fragmentFunction=[lib newFunctionWithName:@"shadowMaskFS"];_shadowMaskPipeline=[device newRenderPipelineStateWithDescriptor:masked error:&err];}
             if (lib) {
                 MTLRenderPipelineDescriptor *blend = [d copy];
                 MTLRenderPipelineColorAttachmentDescriptor *color = blend.colorAttachments[0];
@@ -452,6 +473,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             _queue = [device newCommandQueue];
             MTLSamplerDescriptor *sampler=[MTLSamplerDescriptor new];sampler.minFilter=MTLSamplerMinMagFilterLinear;sampler.magFilter=MTLSamplerMinMagFilterLinear;sampler.sAddressMode=MTLSamplerAddressModeRepeat;sampler.tAddressMode=MTLSamplerAddressModeRepeat;
             _materialSampler=[device newSamplerStateWithDescriptor:sampler];
+            MTLSamplerDescriptor *shadowSampler=[MTLSamplerDescriptor new];shadowSampler.minFilter=MTLSamplerMinMagFilterLinear;shadowSampler.magFilter=MTLSamplerMinMagFilterLinear;shadowSampler.sAddressMode=MTLSamplerAddressModeClampToEdge;shadowSampler.tAddressMode=MTLSamplerAddressModeClampToEdge;shadowSampler.compareFunction=MTLCompareFunctionLessEqual;_shadowSampler=[device newSamplerStateWithDescriptor:shadowSampler];
             MTLTextureDescriptor *whiteDescriptor=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB width:1 height:1 mipmapped:NO];
             whiteDescriptor.usage=MTLTextureUsageShaderRead;whiteDescriptor.storageMode=MTLStorageModeShared;
             _whiteBaseColorTexture=[device newTextureWithDescriptor:whiteDescriptor];
@@ -463,8 +485,9 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             MTLDepthStencilDescriptor *transparentDepth = [z copy];
             transparentDepth.depthWriteEnabled = NO;
             _blendDepth = [device newDepthStencilStateWithDescriptor:transparentDepth];
+            _shadowDepth=[device newDepthStencilStateWithDescriptor:z];
         }
-        if (_metal && _pipeline && _blendPipeline && _queue && _materialSampler && _whiteBaseColorTexture && _depth && _blendDepth) {
+        if (_metal && _pipeline && _blendPipeline && _shadowPipeline && _shadowMaskPipeline && _queue && _materialSampler && _shadowSampler && _whiteBaseColorTexture && _depth && _blendDepth && _shadowDepth) {
             _backend = name;
             _metal.delegate = self;
             _metal.paused = YES;
@@ -521,7 +544,16 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             glLinkProgram(_program);
             GLint ok = 0;
             glGetProgramiv(_program, GL_LINK_STATUS, &ok);
-            if (ok) {
+            static const char *shadowVertexSource=R"(#version 150
+in vec3 pos;in vec2 texcoord;uniform mat4 shadowMatrix;uniform mat4 model;out vec2 uv;
+void main(){gl_Position=shadowMatrix*model*vec4(pos,1.0);uv=texcoord;})";
+            static const char *shadowFragmentSource=R"(#version 150
+in vec2 uv;uniform sampler2D baseColorMap;uniform float alphaTest;uniform float alphaCutoff;
+void main(){if(alphaTest>0.5&&texture(baseColorMap,uv).a<alphaCutoff)discard;})";
+            GLuint shadowVertex=glCreateShader(GL_VERTEX_SHADER),shadowFragment=glCreateShader(GL_FRAGMENT_SHADER);glShaderSource(shadowVertex,1,&shadowVertexSource,nullptr);glCompileShader(shadowVertex);glShaderSource(shadowFragment,1,&shadowFragmentSource,nullptr);glCompileShader(shadowFragment);GLint shadowVertexOK=0,shadowFragmentOK=0;glGetShaderiv(shadowVertex,GL_COMPILE_STATUS,&shadowVertexOK);glGetShaderiv(shadowFragment,GL_COMPILE_STATUS,&shadowFragmentOK);
+            if(shadowVertexOK&&shadowFragmentOK){_glShadowProgram=glCreateProgram();glAttachShader(_glShadowProgram,shadowVertex);glAttachShader(_glShadowProgram,shadowFragment);glBindAttribLocation(_glShadowProgram,0,"pos");glBindAttribLocation(_glShadowProgram,3,"texcoord");glLinkProgram(_glShadowProgram);glGetProgramiv(_glShadowProgram,GL_LINK_STATUS,&shadowVertexOK);if(!shadowVertexOK){glDeleteProgram(_glShadowProgram);_glShadowProgram=0;}}
+            glDeleteShader(shadowVertex);glDeleteShader(shadowFragment);
+            if (ok && _glShadowProgram) {
                 glGenVertexArrays(1, &_vao);
                 glGenBuffers(1, &_guideBuffer);
                 _mvp = glGetUniformLocation(_program, "mvp");
@@ -535,6 +567,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 _hasNormalMapUniform=glGetUniformLocation(_program,"hasNormalMap");_normalMapUniform=glGetUniformLocation(_program,"normalMap");
                 _hasMetalRoughnessMapUniform=glGetUniformLocation(_program,"hasMetalRoughnessMap");_metalRoughnessMapUniform=glGetUniformLocation(_program,"metalRoughnessMap");
                 _alphaModeUniform=glGetUniformLocation(_program,"alphaMode");_alphaCutoffUniform=glGetUniformLocation(_program,"alphaCutoff");
+                _shadowMatrixUniform=glGetUniformLocation(_program,"shadowMatrix");_shadowParamsUniform=glGetUniformLocation(_program,"shadowParams");_shadowMapUniform=glGetUniformLocation(_program,"shadowMap");
                 _backend = name;
             }
         }
@@ -633,7 +666,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         if(!light)continue;
         lightEntries.push_back({{"objectId",[object[@"id"] UTF8String]?:""},{"kind",[light[@"kind"] UTF8String]?:""},{"color",[light[@"color"] UTF8String]?:""},
             {"intensity",[light[@"intensity"] doubleValue]},{"distance",[light[@"distance"] doubleValue]},{"angle",[light[@"angle"] doubleValue]},
-            {"penumbra",[light[@"penumbra"] doubleValue]},{"decay",[light[@"decay"] doubleValue]},{"castShadow",[light[@"castShadow"] boolValue]}});
+            {"penumbra",[light[@"penumbra"] doubleValue]},{"decay",[light[@"decay"] doubleValue]},{"castShadow",[light[@"castShadow"] boolValue]},
+            {"shadowResolution",[light[@"shadowResolution"] intValue]}});
     }
     _authoredLights=runtimecatalog::parseAuthoredLights(lightEntries,nullptr,true);
     if (_playing != playing) {
@@ -1152,21 +1186,11 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     if (!pass || !drawable)
         return;
     id<MTLCommandBuffer> cmd = [_queue commandBuffer];
-    id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:pass];
-    if (!cmd || !enc) {
+    if (!cmd) {
         [self reportRuntimeGPUFailure:@"Metal 그리기 작업을 만들지 못했습니다."];
         return;
     }
-    [enc setRenderPipelineState:_pipeline];
-    [enc setDepthStencilState:nil];
     Mat camera = [self camera];
-    [self drawGuide:editorview::sky([self theme])
-              metal:enc
-          primitive:MTLPrimitiveTypeTriangle
-             matrix:matrix_identity_float4x4];
-    [enc setDepthStencilState:_depth];
-    if (_wireframeEnabled && !_playing && !_runtime.hasPublishedFrame)
-        [enc setTriangleFillMode:MTLTriangleFillModeLines];
     const auto cameraData=[self currentCamera];const auto cameraAxes=cameraData.axes();
     const auto cameraEye=editorview::add(cameraData.pivot,cameraAxes.back,cameraData.distance(self.aspect));
     const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
@@ -1174,6 +1198,29 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     std::vector<runtimecatalog::ResolvedLight> renderLights;
     if(_runtime.hasPublishedFrame){for(NSDictionary *entry in _runtime.lights)renderLights.push_back(resolvedLightDictionary(entry));}
     else for(const auto &source:_authoredLights){NSString *key=[NSString stringWithUTF8String:source.objectId.c_str()];if([_hidden containsObject:key])continue;renderLights.push_back(runtimecatalog::resolveLight(source,sharedMatrix([self model:key])));}
+    editorview::DirectionalShadowCamera shadowCamera;const auto caster=std::find_if(renderLights.begin(),renderLights.end(),[](const auto &light){return light.kind=="directional"&&light.castShadow;});
+    if(caster!=renderLights.end()){
+        std::vector<editorview::ShadowBounds> shadowBounds;
+        if(_runtime.hasPublishedFrame){for(NSDictionary *entry in _runtime.draws){const NSUInteger index=[entry[@"resource"] unsignedIntegerValue];if(index>=_runtime.resources.count)continue;DrawPart *part=_runtime.resources[index];if(part.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend))continue;Mat model;memcpy(&model,[entry[@"matrix"] bytes],sizeof(model));shadowBounds.push_back({part->bounds,sharedMatrix(model)});}}
+        else for(DrawPart *part in _draws)if([self visible:part]&&part.alphaMode!=static_cast<NSInteger>(viewportalpha::Mode::Blend))shadowBounds.push_back({part->bounds,sharedMatrix([self model:part.key])});
+        shadowCamera=editorview::fitDirectionalShadowCamera(caster->direction,shadowBounds,caster->shadowResolution);
+        if(shadowCamera.valid){
+            if(!_shadowTexture||_shadowTexture.width!=static_cast<NSUInteger>(caster->shadowResolution)){MTLTextureDescriptor *descriptor=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatDepth32Float width:caster->shadowResolution height:caster->shadowResolution mipmapped:NO];descriptor.usage=MTLTextureUsageRenderTarget|MTLTextureUsageShaderRead;descriptor.storageMode=MTLStorageModePrivate;_shadowTexture=[view.device newTextureWithDescriptor:descriptor];}
+            if(!_shadowTexture){[self reportRuntimeGPUFailure:@"Metal 그림자 깊이 맵을 만들지 못했습니다."];return;}
+            MTLRenderPassDescriptor *shadowPass=[MTLRenderPassDescriptor renderPassDescriptor];shadowPass.depthAttachment.texture=_shadowTexture;shadowPass.depthAttachment.loadAction=MTLLoadActionClear;shadowPass.depthAttachment.storeAction=MTLStoreActionStore;shadowPass.depthAttachment.clearDepth=1;
+            id<MTLRenderCommandEncoder> shadowEncoder=[cmd renderCommandEncoderWithDescriptor:shadowPass];if(!shadowEncoder){[self reportRuntimeGPUFailure:@"Metal 그림자 그리기 작업을 만들지 못했습니다."];return;}
+            [shadowEncoder setDepthStencilState:_shadowDepth];[shadowEncoder setDepthBias:1.0f slopeScale:1.0f clamp:0.0f];
+            [self eachDraw:^(DrawPart *p,Mat model,float selected){(void)selected;if(!p.metal||p.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend))return;const BOOL masked=p.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Mask);[shadowEncoder setRenderPipelineState:masked?_shadowMaskPipeline:_shadowPipeline];Uniform u{};u.pbr=p.pbr?1:0;u.hasTexture=p.baseColorTextureID.length?1:0;u.hasNormalMap=p.normalTextureID.length?1:0;u.hasMetalRoughnessMap=p.metalRoughnessTextureID.length?1:0;u.alpha[1]=p.alphaCutoff;u.model=model;u.shadowMatrix=nativeMatrix(shadowCamera.viewProjection);[shadowEncoder setVertexBuffer:p.metal offset:0 atIndex:0];[shadowEncoder setVertexBytes:&u length:sizeof(u) atIndex:1];if(masked){[shadowEncoder setFragmentBytes:&u length:sizeof(u) atIndex:1];[shadowEncoder setFragmentTexture:(p.metalTexture?:_whiteBaseColorTexture) atIndex:0];[shadowEncoder setFragmentSamplerState:_materialSampler atIndex:0];}if(p.indexCount)[shadowEncoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:p.indexCount indexType:MTLIndexTypeUInt32 indexBuffer:p.metalIndices indexBufferOffset:0];else [shadowEncoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:p.count];}];
+            [shadowEncoder endEncoding];
+        }
+    }
+    const Mat shadowMatrix=shadowCamera.valid?nativeMatrix(shadowCamera.viewProjection):matrix_identity_float4x4;const std::array<float,4> shadowParams={shadowCamera.valid?shadowCamera.texelWorldSize*1.5f:0.f,.0008f,shadowCamera.valid?1.f:0.f,0.f};
+    id<MTLRenderCommandEncoder> enc=[cmd renderCommandEncoderWithDescriptor:pass];
+    if(!enc){[self reportRuntimeGPUFailure:@"Metal 그리기 작업을 만들지 못했습니다."];return;}
+    [enc setRenderPipelineState:_pipeline];[enc setDepthStencilState:nil];
+    [self drawGuide:editorview::sky([self theme]) metal:enc primitive:MTLPrimitiveTypeTriangle matrix:matrix_identity_float4x4];
+    [enc setDepthStencilState:_depth];
+    if (_wireframeEnabled && !_playing && !_runtime.hasPublishedFrame)[enc setTriangleFillMode:MTLTriangleFillModeLines];
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.metal) {
             const BOOL blended=p.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend);
@@ -1181,14 +1228,14 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             [enc setDepthStencilState:blended?_blendDepth:_depth];
             Uniform u{};u.mvp=simd_mul(camera,model);u.selected=selected;u.pbr=p.pbr?1:0;u.roughness=p.roughness;u.metalness=p.metalness;u.hasTexture=p.baseColorTextureID.length?1:0;u.hasNormalMap=p.normalTextureID.length?1:0;u.hasMetalRoughnessMap=p.metalRoughnessTextureID.length?1:0;
             u.alpha[0]=static_cast<float>(p.alphaMode);u.alpha[1]=p.alphaCutoff;
-            u.model=model;u.normal=nativeMatrix(editorview::normalMatrix(sharedMatrix(model)));
+            u.model=model;u.normal=nativeMatrix(editorview::normalMatrix(sharedMatrix(model)));u.shadowMatrix=shadowMatrix;std::memcpy(u.shadowParams,shadowParams.data(),sizeof(u.shadowParams));
             u.camera[0]=cameraEye[0];u.camera[1]=cameraEye[1];u.camera[2]=cameraEye[2];u.camera[3]=1;
             std::memcpy(u.light,lightDirection.data(),sizeof(lightDirection));
             fillAuthoredLights(u,renderLights);
             [enc setVertexBuffer:p.metal offset:0 atIndex:0];
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
-            [enc setFragmentTexture:(p.metalTexture?:_whiteBaseColorTexture) atIndex:0];[enc setFragmentTexture:(p.normalMetalTexture?:_whiteBaseColorTexture) atIndex:1];[enc setFragmentTexture:(p.metalRoughnessMetalTexture?:_whiteBaseColorTexture) atIndex:2];[enc setFragmentSamplerState:_materialSampler atIndex:0];
+            [enc setFragmentTexture:(p.metalTexture?:_whiteBaseColorTexture) atIndex:0];[enc setFragmentTexture:(p.normalMetalTexture?:_whiteBaseColorTexture) atIndex:1];[enc setFragmentTexture:(p.metalRoughnessMetalTexture?:_whiteBaseColorTexture) atIndex:2];[enc setFragmentTexture:_shadowTexture atIndex:3];[enc setFragmentSamplerState:_materialSampler atIndex:0];[enc setFragmentSamplerState:_shadowSampler atIndex:1];
             if(p.indexCount)[enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:p.indexCount indexType:MTLIndexTypeUInt32 indexBuffer:p.metalIndices indexBufferOffset:0];
             else [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:p.count];
         }
@@ -1321,7 +1368,27 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     std::vector<runtimecatalog::ResolvedLight> renderLights;
     if(_runtime.hasPublishedFrame){for(NSDictionary *entry in _runtime.lights)renderLights.push_back(resolvedLightDictionary(entry));}
     else for(const auto &source:_authoredLights){NSString *key=[NSString stringWithUTF8String:source.objectId.c_str()];if([_hidden containsObject:key])continue;renderLights.push_back(runtimecatalog::resolveLight(source,sharedMatrix([self model:key])));}
+    editorview::DirectionalShadowCamera shadowCamera;const auto caster=std::find_if(renderLights.begin(),renderLights.end(),[](const auto &light){return light.kind=="directional"&&light.castShadow;});
+    if(caster!=renderLights.end()){
+        std::vector<editorview::ShadowBounds> shadowBounds;
+        if(_runtime.hasPublishedFrame){for(NSDictionary *entry in _runtime.draws){const NSUInteger index=[entry[@"resource"] unsignedIntegerValue];if(index>=_runtime.resources.count)continue;DrawPart *part=_runtime.resources[index];if(part.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend))continue;Mat model;memcpy(&model,[entry[@"matrix"] bytes],sizeof(model));shadowBounds.push_back({part->bounds,sharedMatrix(model)});}}
+        else for(DrawPart *part in _draws)if([self visible:part]&&part.alphaMode!=static_cast<NSInteger>(viewportalpha::Mode::Blend))shadowBounds.push_back({part->bounds,sharedMatrix([self model:part.key])});
+        shadowCamera=editorview::fitDirectionalShadowCamera(caster->direction,shadowBounds,caster->shadowResolution);
+        if(shadowCamera.valid){
+            if(!_glShadowTexture)glGenTextures(1,&_glShadowTexture);if(!_glShadowFBO)glGenFramebuffers(1,&_glShadowFBO);
+            glBindTexture(GL_TEXTURE_2D,_glShadowTexture);if(_glShadowResolution!=caster->shadowResolution){glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,caster->shadowResolution,caster->shadowResolution,0,GL_DEPTH_COMPONENT,GL_FLOAT,nullptr);_glShadowResolution=caster->shadowResolution;}
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_COMPARE_MODE,GL_COMPARE_REF_TO_TEXTURE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_COMPARE_FUNC,GL_LEQUAL);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_BORDER);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_BORDER);const GLfloat whiteBorder[4]={1,1,1,1};glTexParameterfv(GL_TEXTURE_2D,GL_TEXTURE_BORDER_COLOR,whiteBorder);
+            glBindFramebuffer(GL_FRAMEBUFFER,_glShadowFBO);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,_glShadowTexture,0);glDrawBuffer(GL_NONE);glReadBuffer(GL_NONE);
+            if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE){glBindFramebuffer(GL_FRAMEBUFFER,0);[self reportRuntimeGPUFailure:@"OpenGL 그림자 깊이 맵을 준비하지 못했습니다."];return;}
+            glViewport(0,0,caster->shadowResolution,caster->shadowResolution);glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDepthMask(GL_TRUE);glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1.f,1.f);glColorMask(GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);glClearDepth(1);glClear(GL_DEPTH_BUFFER_BIT);glUseProgram(_glShadowProgram);glBindVertexArray(_vao);
+            const auto shadowMatrix=nativeMatrix(shadowCamera.viewProjection);glUniformMatrix4fv(glGetUniformLocation(_glShadowProgram,"shadowMatrix"),1,GL_FALSE,(const GLfloat *)&shadowMatrix);const GLint modelLocation=glGetUniformLocation(_glShadowProgram,"model"),alphaTestLocation=glGetUniformLocation(_glShadowProgram,"alphaTest"),cutoffLocation=glGetUniformLocation(_glShadowProgram,"alphaCutoff"),baseMapLocation=glGetUniformLocation(_glShadowProgram,"baseColorMap");glUniform1i(baseMapLocation,0);
+            [self eachDraw:^(DrawPart *p,Mat model,float selected){(void)selected;if(!p.gl||p.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend))return;const BOOL masked=p.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Mask),textured=p.baseColorTextureID.length||p.normalTextureID.length||p.metalRoughnessTextureID.length;const GLsizei stride=static_cast<GLsizei>((textured?11:p.pbr?9:6)*sizeof(float));glUniformMatrix4fv(modelLocation,1,GL_FALSE,(const GLfloat *)&model);glUniform1f(alphaTestLocation,masked?1.f:0.f);glUniform1f(cutoffLocation,p.alphaCutoff);glBindBuffer(GL_ARRAY_BUFFER,p.gl);glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,stride,(void *)0);if(textured){glEnableVertexAttribArray(3);glVertexAttribPointer(3,2,GL_FLOAT,GL_FALSE,stride,(void *)36);}else{glDisableVertexAttribArray(3);glVertexAttrib2f(3,0,0);}glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,p.glTexture);if(p.indexCount){glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,p.glIndices);glDrawElements(GL_TRIANGLES,(GLsizei)p.indexCount,GL_UNSIGNED_INT,(void *)0);}else{glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);glDrawArrays(GL_TRIANGLES,0,(GLsizei)p.count);}}];
+            glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);glDisable(GL_POLYGON_OFFSET_FILL);glBindFramebuffer(GL_FRAMEBUFFER,0);glDrawBuffer(GL_BACK);glReadBuffer(GL_BACK);glViewport(0,0,bounds.size.width,bounds.size.height);glUseProgram(_program);glBindVertexArray(_vao);
+        }
+    }
+    const editorview::Matrix shadowMatrix=shadowCamera.valid?shadowCamera.viewProjection:editorview::identity;const std::array<float,4> shadowParams={shadowCamera.valid?shadowCamera.texelWorldSize*1.5f:0.f,.0008f,shadowCamera.valid?1.f:0.f,0.f};
     Uniform lightUniform{};fillAuthoredLights(lightUniform,renderLights);
+    glUniformMatrix4fv(_shadowMatrixUniform,1,GL_FALSE,shadowMatrix.data());glUniform4fv(_shadowParamsUniform,1,shadowParams.data());glUniform1i(_shadowMapUniform,3);glActiveTexture(GL_TEXTURE3);glBindTexture(GL_TEXTURE_2D,_glShadowTexture);glActiveTexture(GL_TEXTURE0);
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.gl) {
             const BOOL blended=p.alphaMode==static_cast<NSInteger>(viewportalpha::Mode::Blend);
