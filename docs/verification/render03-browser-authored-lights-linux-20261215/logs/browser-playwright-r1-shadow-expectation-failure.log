@@ -1,0 +1,4 @@
+Command: VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-test/instance.json node tests/browser-authored-lights.cjs
+Result: initial assertion failed because it expected directional shadow far=48 while the level-derived range was 68.2. The old code would instead have set 14 from the unrelated light distance.
+Cause: the test over-constrained the far plane to the minimum instead of checking the intended invariant.
+Correction: assert the directional far plane is at least 48 and greater than distance=14, while the WebGL frame verifies the configured 1024 px shadow map. The corrected test passed.
