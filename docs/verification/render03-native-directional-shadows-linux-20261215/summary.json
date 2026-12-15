@@ -1,0 +1,109 @@
+{
+  "feature": "RENDER-03 native directional shadows",
+  "recorded_at": "2026-12-15T21:42:00Z",
+  "source_commit": "b9c59aebd2e1f74aa732260af81d9014a5e569d5",
+  "base_commit": "75b7085741eac481cfd14f60a67165e451519066",
+  "branch": "feature/render03-native-directional-shadows-20261216",
+  "status": "Cloud Linux implementation and focused verification complete; feature PR and independent reviews pending.",
+  "scope": [
+    "One directional shadow depth map per level; selectable resolutions 256, 512, 1024, or 2048.",
+    "Connected to native macOS Metal, macOS OpenGL 3.2, and Windows D3D11 editor and packaged-player viewports.",
+    "OPAQUE and MASK cast shadows; MASK uses base-color alpha cutoff; BLEND does not cast shadows.",
+    "Native point/spot shadow requests are rejected with diagnostics. Windows OpenGL 1.1 remains without authored-light support.",
+    "The same native viewport renderer is used by the editor and packaged player."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/enginewire -run TestRuntimePrepareAuthoredLightsAreStrictAndDirectionalShadows -count=1",
+      "result": "PASS",
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'Test(AuthoredLightProjectFormatPromotionAndNativeExportBoundary|NativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues|RuntimePrepareCarriesNativeAuthoredLightsAndDirectionalShadow)$' -count=1",
+      "result": "PASS",
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "go vet ./internal/enginewire ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "python3 tests/native_runtime_lights_source.py",
+      "result": "PASS (3 tests)",
+      "log": "logs/native-source-guards.log"
+    },
+    {
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "result": "PASS (5 tests)",
+      "log": "logs/native-source-guards.log"
+    },
+    {
+      "command": "python3 tests/native_viewport_alpha_source.py",
+      "result": "PASS (5 tests)",
+      "log": "logs/native-source-guards.log"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_source.py",
+      "result": "PASS (5 tests)",
+      "log": "logs/native-source-guards.log"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_cpu.py",
+      "result": "PASS (1 wrapper; shared C++ output reports 71 checks, including shadow camera fit)",
+      "log": "logs/native-directional-shadow-cpu.log"
+    },
+    {
+      "command": "node --test tests/authored-lights.test.cjs",
+      "result": "PASS (2 tests)",
+      "log": "logs/node-authored-lights.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "verification_limits": [
+    "Cloud Linux did not have Apple or Windows SDKs or a GPU; Metal, GLSL, and HLSL platform compilation and GPU execution were not verified.",
+    "macOS/Windows device, package, signing, and runtime acceptance remain open for maintainers with those platforms.",
+    "The full project regression suite was not run for this feature; the commands above are focused checks.",
+    "The shared C++ camera/catalog test compiles and executes portable CPU code only. Its compiler output includes warnings in existing test fixtures; it completed successfully."
+  ],
+  "github": {
+    "actions_started_or_rerun": false,
+    "local_results_are_github_status_checks": false,
+    "pull_request": null
+  },
+  "source_sha256": {
+    ".github/scripts/native_qa.py": "5abe19f063250222c54efc679ba43c6f97a81cd77d925e518d5d467e8920feb8",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "7d9ddb2e1fa3610be574d5a2f8c6bc70d6665d5fc3bd490f7c579a7b11bfc33f",
+    "internal/enginewire/runtime_catalog.go": "457640c8495280112abc4bebd66b58f054f9a4851d08a3ed0d7482e2e53297f0",
+    "internal/enginewire/runtime_catalog_test.go": "40a63a6736a3169bc019e6da29e4d89f06fa562b56bbc72b930707e8aceb96d3",
+    "internal/studio/assets.go": "23e9d4f0d2edb29165ae17721a76a8949756a5fb59fd54bc434e33bab675d506",
+    "internal/studio/authored_lights_test.go": "e036ab82d8f8d2a2e479d66830adae88e5ea8209ae8eba19d24505d4d8921b12",
+    "internal/studio/desktop.go": "3a16a97d9f4652408194519c4fd63de3d4f2c892125c5726e78295925badc095",
+    "internal/studio/desktop_runtime.go": "978d07fda8c23c860cd8e2a734bf69b86295f8dd84fd97ea2add1d066ea457bb",
+    "internal/studio/desktop_runtime_test.go": "b8720b8634080189383e96d372ab355b657b6ab1c34185d77c8a49425f23271d",
+    "internal/studio/export_native.go": "965ca768a0620c5ff710e20cff3d365f6c0674c71457da2fc54878e770008a3b",
+    "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
+    "native/desktop/macos/Viewport.mm": "4e94030c84487ec2679dcd95e985a9db193847a95f9771a372d7302bd559bdd4",
+    "native/desktop/shared/directional_shadow.hpp": "1dad809e9ea4774a994bda5f389fbca13eb37343332028d218bbf1050ddacbb2",
+    "native/desktop/shared/runtime_catalog.hpp": "9a678594b41c84b080fd87d5507a41a5a00d5ac9801179c149cbef2cb4effb9e",
+    "native/desktop/windows/viewport.cpp": "3c84a00fb77fc3b2dba775dfda26b62259f19ce4fb50d7c8febfef22bd0c0d18",
+    "tests/native_directional_shadow_camera.cpp": "ab86b87de1d37a5430eea8aee8ab31aa9592add97fa79460ab089c37bcd642f1",
+    "tests/native_directional_shadow_cpu.py": "89ca96a2500485d964cd8f965c43b3ae70fb6bc91204248881de982ed4173614",
+    "tests/native_directional_shadow_source.py": "d6f5d3e18bdaf3e6435ca8b09c8564591577b0caa924404ece48a5ae1793dad2",
+    "tests/native_runtime_catalog.cpp": "ed27003696c3e1113a267e1c21217ba333b8aab51b2014232ef1b7a7c1473904",
+    "tests/native_runtime_pbr_source.py": "0f7527d39b909c074fbff2a6cf031f9e0fd31dc01ff632c0a164d737657ad377",
+    "web/manual.html": "fdf131014e1d5ff49b88aa42e8175d4d075797476194ff48e4bd0a5fd399f392"
+  },
+  "log_sha256": {
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/go-focused.log": "5ce402e9042d9e5a8694c7437e8a76772c272336bf4d3539a37713ad675e3537",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/native-directional-shadow-cpu.log": "8ca99cac1b85e828884ce9d3e8bf2339f9f70c2e363c4bd1bef9424fe8bf81f4",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/native-source-guards.log": "7d60260f6a195b68182611d20e4f8d24852f49f8ad3ff71a098ef2427dc1b03b",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/node-authored-lights.log": "2cd029b4a67524520f75bd9d75a294b8c20fcc862ea4d41ea5bd7287e389855d"
+  }
+}
