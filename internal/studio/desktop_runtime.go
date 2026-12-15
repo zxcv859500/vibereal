@@ -304,7 +304,7 @@ func runtimePBRTextures(parts []enginewire.RuntimePart, rawScene []byte) ([]engi
 		if origin != "top-left" && origin != "bottom-left" {
 			return nil, errors.New("실행 메시의 PBR UV 원점을 확인하세요.")
 		}
-		resolve := func(imageID string) (string, error) {
+		resolve := func(role, imageID string) (string, error) {
 			if imageID == "" {
 				return "", nil
 			}
@@ -314,12 +314,16 @@ func runtimePBRTextures(parts []enginewire.RuntimePart, rawScene []byte) ([]engi
 				return textureID, nil
 			}
 			image, exists := assets[key.imageID]
-			if !exists || image.assetKind() != "image" {
-				return "", errors.New("실행 메시가 참조하는 PBR PNG를 찾을 수 없습니다.")
+			context := fmt.Sprintf("실행 메시 파트 ID ‘%s’의 %s PBR 텍스처", parts[i].ID, role)
+			if !exists {
+				return "", fmt.Errorf("%s 이미지 ID ‘%s’를 찾을 수 없습니다.", context, imageID)
+			}
+			if image.assetKind() != "image" {
+				return "", fmt.Errorf("%s 참조 ID ‘%s’가 PNG 이미지 에셋을 가리키지 않습니다.", context, imageID)
 			}
 			info, err := gameuipng.Inspect(image.PNG)
 			if err != nil {
-				return "", errors.New("실행 메시가 참조하는 PBR PNG를 확인할 수 없습니다.")
+				return "", fmt.Errorf("%s PNG 이미지 ID ‘%s’의 데이터가 잘못되었습니다.", context, imageID)
 			}
 			textureID = fmt.Sprintf("texture_%d", len(textures))
 			textureIDs[key] = textureID
@@ -327,13 +331,13 @@ func runtimePBRTextures(parts []enginewire.RuntimePart, rawScene []byte) ([]engi
 			return textureID, nil
 		}
 		var err error
-		if pbr.BaseColorTextureID, err = resolve(pbr.BaseColorImageID); err != nil {
+		if pbr.BaseColorTextureID, err = resolve("기본색", pbr.BaseColorImageID); err != nil {
 			return nil, err
 		}
-		if pbr.NormalTextureID, err = resolve(pbr.NormalImageID); err != nil {
+		if pbr.NormalTextureID, err = resolve("법선", pbr.NormalImageID); err != nil {
 			return nil, err
 		}
-		if pbr.MetalRoughnessTextureID, err = resolve(pbr.MetalRoughnessImageID); err != nil {
+		if pbr.MetalRoughnessTextureID, err = resolve("금속·거칠기", pbr.MetalRoughnessImageID); err != nil {
 			return nil, err
 		}
 		pbr.BaseColorImageID, pbr.NormalImageID, pbr.MetalRoughnessImageID = "", "", ""
@@ -356,7 +360,7 @@ func (d *desktop) finishRuntimeMesh(result taskResult) {
 		prepare, result.err = v.installMesh(result.runtimeMesh)
 	}
 	if result.err != nil {
-		d.failRuntimeStart("GPU 자원 준비 실패 · " + result.err.Error())
+		d.failRuntimeStart("게임 실행 준비 실패 · " + result.err.Error())
 		return
 	}
 	v.ackDeadline = time.Now().Add(10 * time.Second)

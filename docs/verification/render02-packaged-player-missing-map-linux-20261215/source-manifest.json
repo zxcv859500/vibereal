@@ -1,0 +1,35 @@
+{
+  "commit": "7e3f0bedeed88d6626cd4ff6cd58e968f018f439",
+  "files": [
+    {
+      "path": "internal/enginewire/runtime_catalog.go",
+      "bytes": 13199,
+      "sha256": "63af147a51980e2c3307335d205d4e2777f3cd065b3252d63e44cd4e8539f74b"
+    },
+    {
+      "path": "internal/enginewire/runtime_catalog_test.go",
+      "bytes": 13418,
+      "sha256": "6a869c43d18f44cf0faf2f5a795d1c977a4042e97e297cd13573a774ded0ceef"
+    },
+    {
+      "path": "internal/studio/desktop_runtime.go",
+      "bytes": 16334,
+      "sha256": "deebdf67295bd638c63b243fcaaa1de763512b93ae378ac5bc1415620e07b076"
+    },
+    {
+      "path": "internal/studio/desktop_runtime_test.go",
+      "bytes": 7977,
+      "sha256": "fb40f2ee9e96fbfcaa15b24837249d381ac7f46d4bbddd693cf4f831e9d09cba"
+    },
+    {
+      "path": "docs/PROJECT-ASSET-CONTRACT.ko.md",
+      "bytes": 19837,
+      "sha256": "4544eb9316b4ca320906ecdff2f5221906a9334ced8a41307d40f4b0950319cc"
+    },
+    {
+      "path": "web/native-help.ko.txt",
+      "bytes": 97871,
+      "sha256": "a820198979a1bcda6fa04497a1adc4f4abacdd3dc88250262953d041a505211b"
+    }
+  ]
+}

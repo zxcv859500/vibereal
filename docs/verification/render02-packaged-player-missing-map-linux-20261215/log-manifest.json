@@ -1,0 +1,34 @@
+{
+  "files": [
+    {
+      "path": "logs/enginewire.log",
+      "bytes": 69,
+      "sha256": "3f1929a81c631d91e7ea6d2734a83d2b546670eb2e4b371ae3254d23420a231f"
+    },
+    {
+      "path": "logs/studio.log",
+      "bytes": 65,
+      "sha256": "0a682c9c684b8facc5a2a82fab316e282652a4e2c46e0ba6bb64da719bdcded3"
+    },
+    {
+      "path": "logs/vet.log",
+      "bytes": 14,
+      "sha256": "ed163d69a09ddc0ffcbdf126a42d5745a93449fa7a39354788e948b7ac795c04"
+    },
+    {
+      "path": "logs/runtime-source.log",
+      "bytes": 117,
+      "sha256": "7d8a9b284355bdf3be513a1cb19c6504f396a7f985e4d26cb35696cdcdd30c3a"
+    },
+    {
+      "path": "logs/javascript.log",
+      "bytes": 14,
+      "sha256": "ed163d69a09ddc0ffcbdf126a42d5745a93449fa7a39354788e948b7ac795c04"
+    },
+    {
+      "path": "logs/diff-check.log",
+      "bytes": 115,
+      "sha256": "44018d7514cbb4a5952647143e5bd0657c0acfbd94ea8980106eb2eb85845a13"
+    }
+  ]
+}
