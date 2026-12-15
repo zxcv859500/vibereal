@@ -73,6 +73,7 @@
   "post_merge_evidence_review": {
     "commit": "e0da66c503759b8efad6affe8226d5603c7144bd",
     "comment_id": 7736981033,
-    "actionable_finding": "Manifest scope wording; corrected in the current local change."
+    "actionable_finding": "Manifest scope wording; corrected in the current local change.",
+    "resolution_comment_id": 7737023456
   }
 }

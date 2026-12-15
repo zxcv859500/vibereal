@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 packaged native player normal and packed metal/roughness maps",
-  "status": "PR #303 merged at 2026-12-15 13:35:18Z; post-merge closeout evidence finding #7736981033 being corrected.",
+  "status": "PR #303 merged; post-merge manifest-scope correction and resolution #7737023456 recorded; final evidence check pending.",
   "branch": "feature/render02-native-player-pbr-maps-20261215",
   "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
   "environment": {
@@ -326,13 +326,15 @@
     "post_merge_evidence_review": {
       "commit": "e0da66c503759b8efad6affe8226d5603c7144bd",
       "comment_id": 7736981033,
-      "actionable_finding": "Manifest scope wording; corrected in the current local change."
+      "actionable_finding": "Manifest scope wording; corrected in the current local change.",
+      "resolution_comment_id": 7737023456
     }
   },
   "post_merge_closeout_review": {
     "commit": "e0da66c503759b8efad6affe8226d5603c7144bd",
     "evidence_comment_id": 7736981033,
     "finding": "The source_manifest description incorrectly said all 21 files were in the reviewed merge tree; two progress-document hashes reflect post-merge closeout updates.",
-    "disposition": "Corrected the manifest scope description to identify e0da66c as the hashed state and distinguish the two post-merge progress documents. Resolution comment pending."
+    "disposition": "Clarified that 21 entries hash post-merge closeout commit e0da66c, with 19/21 equal to the reviewed merge tree and both progress documents updated after merge. Resolution comment #7737023456 records validation.",
+    "resolution_comment_id": 7737023456
   }
 }
