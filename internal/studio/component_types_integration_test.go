@@ -253,11 +253,17 @@ func TestUserComponentTypesHaveConstrainedAIEditPath(t *testing.T) {
 	}
 	definition := componentTypeFixture()
 	format := extendBehaviorSchemaForProject(patchSchema(), gameComponentTypesVersion)
-	extendComponentTypesAISchema(format, []ComponentTypeDefinition{definition})
+	extendComponentTypesAISchema(format, gameComponentTypesVersion, []ComponentTypeDefinition{definition})
 	componentEdits := format["properties"].(schema)["componentEdits"].(schema)
 	componentList := componentEdits["items"].(schema)["properties"].(schema)["components"].(schema)
 	if componentList["maxItems"] != 6 {
 		t.Fatal("AI component edit does not allow the five built-ins plus one custom type")
+	}
+	format28 := extendBehaviorSchemaForProject(patchSchema(), gameProjectAuthoredLightsVersion)
+	extendComponentTypesAISchema(format28, gameProjectAuthoredLightsVersion, []ComponentTypeDefinition{definition})
+	format28List := format28["properties"].(schema)["componentEdits"].(schema)["items"].(schema)["properties"].(schema)["components"].(schema)
+	if format28List["maxItems"] != 7 {
+		t.Fatal("format-28 AI component edits must allow six built-ins plus one declared custom type")
 	}
 	variants := componentList["items"].(schema)["anyOf"].([]schema)
 	gameplayAvailable := false

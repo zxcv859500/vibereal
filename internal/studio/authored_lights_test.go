@@ -82,6 +82,10 @@ func TestAuthoredLightFieldsAndPerSceneCostLimits(t *testing.T) {
 		t.Fatal("browser light catalog leaked into the incompatible native catalog contract")
 	}
 	lightSchema := extendBehaviorSchemaForProject(patchSchema(), gameProjectAuthoredLightsVersion)["properties"].(schema)["componentEdits"].(schema)["items"].(schema)["properties"].(schema)["components"].(schema)["items"].(schema)["anyOf"].([]schema)
+	lightEditSchema := extendBehaviorSchemaForProject(patchSchema(), gameProjectAuthoredLightsVersion)["properties"].(schema)["componentEdits"].(schema)["items"].(schema)["properties"].(schema)["components"].(schema)
+	if lightEditSchema["maxItems"] != 7 {
+		t.Fatal("format-28 AI edits must fit six built-in component types")
+	}
 	var resolutionSchema schema
 	for _, variant := range lightSchema {
 		properties, ok := variant["properties"].(schema)
@@ -137,6 +141,22 @@ func TestAuthoredLightAIRequiresFormat28AndPrefabLightsAreRejected(t *testing.T)
 	}
 	if current.Objects[0].Components == nil || current.Objects[0].Components.Light == nil {
 		t.Fatal("format-28 AI component edit did not preserve the typed light")
+	}
+	allComponents := []json.RawMessage{
+		json.RawMessage(`{"type":"render","shape":"box"}`),
+		json.RawMessage(`{"type":"collider","kind":"static","shape":"box","mass":1,"friction":0.5,"bounce":0,"size":[1,1,1],"offset":[0,0,0]}`),
+		json.RawMessage(`{"type":"trigger","shape":"box","size":[1,1,1],"offset":[0,0,0]}`),
+		json.RawMessage(`{"type":"controller","speed":4,"jump":7}`),
+		json.RawMessage(`{"type":"gameplay","role":"exit"}`),
+		raw,
+		json.RawMessage(`{"type":"custom","values":{"health":{"current":5}}}`),
+	}
+	all := newScene()
+	if err := applyBehaviorPatch(&all, Patch{ComponentEdits: []ComponentEdit{{ID: "lamp", Components: allComponents}}}, map[string]int{"lamp": 0}, &AuthoringContext{ProjectVersion: gameProjectAuthoredLightsVersion, ComponentTypes: []ComponentTypeDefinition{{ID: "health"}}}); err != nil {
+		t.Fatalf("format-28 AI component edit rejected six built-ins plus one custom type: %v", err)
+	}
+	if all.Objects[0].Components == nil || all.Objects[0].Components.Light == nil || all.Objects[0].Components.Gameplay == nil || all.Objects[0].Components.Custom["health"] == nil {
+		t.Fatal("format-28 AI component edit did not preserve built-in and custom components")
 	}
 	prefabObject := Object{ID: "lamp", Name: "등불", Type: "entity", Scale: 1, Components: &Components{Light: validAuthoredLight()}}
 	if err := validatePrefabObject(prefabObject, assetCatalog{}, &AuthoringContext{ProjectVersion: 28}); err == nil {

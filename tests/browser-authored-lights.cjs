@@ -17,7 +17,6 @@ async function main(){
     const page=await browser.newPage({acceptDownloads:true,viewport:{width:1280,height:800}}),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(url,{waitUntil:'domcontentloaded'});
-    await page.locator('.object-row[data-id="lamp"]').waitFor({timeout:20000});
     const before=await page.evaluate(async()=>{
       const response=await(await fetch('/api/project')).json();
       const scene={version:12,name:'브라우저 광원',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
@@ -62,7 +61,7 @@ async function main(){
           this.render=(world,camera)=>{
             if(!window.__authoredLightProbe){
               const lights=[];
-              world.traverse(node=>{if(node.userData.authoredLight)lights.push({type:node.type,castShadow:node.castShadow,resolution:node.shadow?.mapSize?.x||0});});
+              world.traverse(node=>{if(node.userData.authoredLight)lights.push({type:node.type,castShadow:node.castShadow,resolution:node.shadow?.mapSize?.x||0,shadowFar:node.castShadow?node.shadow?.camera?.far:null});});
               if(lights.length===3)window.__authoredLightProbe=lights;
             }
             return render(world,camera);
@@ -73,7 +72,7 @@ async function main(){
       const scene=window.VibeEngine.starter('grove');
       scene.version=12;scene.rules={mode:'custom',seconds:60};scene.goal=0;scene.speed=4;
       scene.objects=['directional','point','spot'].map((kind,index)=>({id:'light-'+kind,name:kind,type:'entity',x:index-1,y:1,z:0,scale:1,
-        components:{render:{shape:'box'},light:{kind,color:'#80a0ff',intensity:4.5,distance:14,angle:.65,penumbra:.2,decay:2,castShadow:kind==='spot',shadowResolution:kind==='spot'?1024:512}}}));
+        components:{render:{shape:'box'},light:{kind,color:'#80a0ff',intensity:4.5,distance:14,angle:.65,penumbra:.2,decay:2,castShadow:kind==='directional',shadowResolution:kind==='directional'?1024:512}}}));
       const authoring={projectVersion:28,prefabs:[],componentTypes:[]};
       window.__authoredLightProbeEngine=window.VibeEngine.mount(host,scene,{projectVersion:28,projectFunctions:[],authoring});
       window.__authoredLightProbeHost=host;
@@ -81,11 +80,13 @@ async function main(){
     });
     await page.waitForFunction(()=>window.__authoredLightProbe?.length===3,null,{timeout:20000});
     const runtimeLights=await page.evaluate(()=>window.__authoredLightProbe.sort((a,b)=>a.type.localeCompare(b.type)));
-    assert.deepEqual(runtimeLights,[
-      {type:'DirectionalLight',castShadow:false,resolution:512},
+    assert.deepEqual(runtimeLights.map(({type,castShadow,resolution})=>({type,castShadow,resolution})),[
+      {type:'DirectionalLight',castShadow:true,resolution:1024},
       {type:'PointLight',castShadow:false,resolution:512},
-      {type:'SpotLight',castShadow:true,resolution:1024}
-    ],'a real WebGL render frame contains each authored light type and the configured shadow map');
+      {type:'SpotLight',castShadow:false,resolution:512}
+    ],'a real WebGL render frame contains each authored light type and its configured shadow map');
+    const directionalShadowFar=runtimeLights.find(light=>light.type==='DirectionalLight').shadowFar;
+    assert.ok(directionalShadowFar>=48&&directionalShadowFar>14,'directional shadow range is based on level reach rather than the light distance field');
     await page.evaluate(()=>{window.__authoredLightProbeEngine.dispose();window.__authoredLightProbeHost.remove();window.THREE.WebGLRenderer=window.__authoredLightRenderer;});
     const downloadPromise=page.waitForEvent('download');
     await page.locator('#export').click();
@@ -110,7 +111,7 @@ async function main(){
       await gamePage.locator('#input-settings').waitFor({timeout:20000});
       assert.deepEqual(errors,[],'Studio and exported game start without client errors');
     }finally{await gamePage.close();await new Promise(resolve=>exportedServer.close(resolve));}
-    console.log('PASS Browser Studio authors, promotes, saves and reloads a format-28 spot light; standalone HTML preserves it and starts');
+    console.log('PASS Browser Studio authors, promotes, saves and reloads a format-28 spot light; standalone HTML preserves it, directional shadow range ignores distance, and runtime starts');
   }finally{await browser.close();}
 }
 

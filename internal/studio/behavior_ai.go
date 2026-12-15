@@ -34,10 +34,14 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 	if len(p.ComponentEdits) > 256 || len(p.TransformEdits) > 256 {
 		return errors.New("한 번의 속성 편집은 256개 이하입니다.")
 	}
+	maxComponents := maxAIComponentsForProject(0)
+	if authoring != nil {
+		maxComponents = maxAIComponentsForProject(authoring.ProjectVersion)
+	}
 	seen := map[string]bool{}
 	for _, edit := range p.ComponentEdits {
 		i, ok := index[edit.ID]
-		if !ok || seen[edit.ID] || len(edit.Components) > 6 || edit.Components == nil {
+		if !ok || seen[edit.ID] || len(edit.Components) > maxComponents || edit.Components == nil {
 			return errors.New("컴포넌트 변경 대상·목록을 확인하세요.")
 		}
 		seen[edit.ID] = true
@@ -103,6 +107,13 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 	}
 	s.promoteVersion()
 	return nil
+}
+
+func maxAIComponentsForProject(projectVersion int) int {
+	if projectVersion >= gameProjectAuthoredLightsVersion {
+		return 7 // Six built-ins, including lights, plus one declared custom component.
+	}
+	return 6 // Five built-ins plus one declared custom component.
 }
 
 func behaviorFieldSchema(field fields) schema {
@@ -552,7 +563,7 @@ func componentTypeValueAISchema(valueType LogicValueType) schema {
 	}
 }
 
-func extendComponentTypesAISchema(base schema, definitions []ComponentTypeDefinition) {
+func extendComponentTypesAISchema(base schema, projectVersion int, definitions []ComponentTypeDefinition) {
 	if len(definitions) == 0 {
 		return
 	}
@@ -568,7 +579,7 @@ func extendComponentTypesAISchema(base schema, definitions []ComponentTypeDefini
 	components := item["properties"].(schema)["components"].(schema)
 	componentItems := components["items"].(schema)
 	componentItems["anyOf"] = append(componentItems["anyOf"].([]schema), custom)
-	components["maxItems"] = 6
+	components["maxItems"] = maxAIComponentsForProject(projectVersion)
 }
 
 func extendBehaviorSchema(base schema, prefabs ...[]PrefabDefinition) schema {
@@ -614,7 +625,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 	} else {
 		componentDefinitions = append(componentDefinitions, authoredLightComponentCatalog())
 	}
-	props["componentEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "components": schema{"type": "array", "items": behaviorVariants(componentDefinitions), "maxItems": 6}}, "id", "components")}
+	props["componentEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "components": schema{"type": "array", "items": behaviorVariants(componentDefinitions), "maxItems": maxAIComponentsForProject(projectVersion)}}, "id", "components")}
 	props["transformEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "rotation": vector, "scale3": vector, "parentId": str}, "id", "rotation", "scale3", "parentId")}
 	base["required"] = append(base["required"].([]string), "logic", "componentEdits", "transformEdits", "projectFunctions")
 	return base

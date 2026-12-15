@@ -112,7 +112,7 @@
         light.shadow.bias = -0.0003;
         light.shadow.normalBias = 0.025;
         light.shadow.camera.near = 0.1;
-        light.shadow.camera.far = component.distance || Math.max(48, reach * 4);
+        light.shadow.camera.far = component.kind === 'directional' ? Math.max(48, reach * 4) : component.distance || Math.max(48, reach * 4);
         if (component.kind === 'directional') {
           const extent = Math.max(24, reach * 1.3);
           Object.assign(light.shadow.camera, {left:-extent,right:extent,top:extent,bottom:-extent});
