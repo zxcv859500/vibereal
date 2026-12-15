@@ -1,9 +1,9 @@
 {
-  "recordedAt": "2026-12-15T04:09:37Z",
+  "recordedAt": "2026-12-15T04:11:51Z",
   "repository": "zxcv859500/vibereal",
   "branch": "render02-native-asset-library-pbr-20261215",
   "baseCommit": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
-  "status": "PR #298 is open. The R1 progress-snapshot finding is corrected. Evidence R2 identified an untimestamped initial-head field; this follow-up labels it historical, adds the 19913ed/#389 snapshot, and is under independent re-review.",
+  "status": "PR #298 is open. Code R2 was clean. The Evidence R2 finding about untimestamped initial PR metadata is fixed in follow-up commit 11edd79; Code/Evidence R3 will verify this correction.",
   "feature": "Pass saved base-color, normal and packed metal-roughness PNGs, UV origin, roughness, metalness and alpha mode/cutoff into the shared CPU asset-library mesh thumbnail on macOS and Windows. This does not connect the GPU viewport or packaged player.",
   "verification": [
     {
@@ -119,6 +119,29 @@
       "conversationCommentsBeforeReviewRound2": 2,
       "actionsManuallyStarted": false,
       "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:11:51Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "mergeable": true,
+      "reviewedHead": "11edd79b94213e5ad27af6968495d9af5538c57f",
+      "pullRequestRuns": [
+        {
+          "id": 49461004623,
+          "number": 390,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationComments": 4,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
     }
   ],
   "reviewRound1": {
@@ -144,6 +167,10 @@
     "codeFindings": "No actionable findings; source code unchanged from Code R1",
     "evidenceCommentId": 7723087538,
     "evidenceFinding": "The top-level pullRequest.head still appeared current and summary.status still said the R1 fix was in progress, although the R1 correction is in this head. Label the 04:00 initial PR fields as historical, append the 04:07 head/run #389 snapshot and state that R1 is fixed and R2 evidence re-review is underway.",
-    "reReview": "Required after evidence correction"
+    "reReview": "Required after evidence correction",
+    "findingFix": {
+      "commit": "11edd79b94213e5ad27af6968495d9af5538c57f",
+      "change": "Renamed the original pullRequest object to pullRequestInitialSnapshotAt/pullRequestInitialSnapshot and appended the exact 19913ed / run #389 snapshot. Status now says R1 fixed and R2 evidence re-review pending."
+    }
   }
 }
