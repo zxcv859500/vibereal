@@ -119,7 +119,10 @@ test('project asset references round-trip, render imported topology and account 
   const h = gameHarness();
   try {
     h.start(restored);
-    copies.forEach(o => assert.equal(h.mesh(o.id).geometry.attributes.position.count,9));
+    copies.forEach(o => {
+      assert.equal(h.mesh(o.id).geometry.attributes.position.count,asset.model.vertices.length/3);
+      assert.equal(h.mesh(o.id).geometry.index.count,asset.model.indices.length);
+    });
   } finally { h.game.dispose(); }
   scene.assets.push(asset);
   assert.throws(() => engine.validate(scene), /ID/);
@@ -740,7 +743,8 @@ test('all starter worlds can be won by moving; timers, hazards, jump and model o
     gate.x = 4; gate.z = 0;
     scene.rules = {mode:'race', seconds:5};
     h.start(scene);
-    assert.equal(h.mesh('player-1').geometry.attributes.position.count, 9);
+    assert.equal(h.mesh('player-1').geometry.attributes.position.count, scene.objects[0].model.vertices.length/3);
+    assert.equal(h.mesh('player-1').geometry.index.count, scene.objects[0].model.indices.length);
     h.tick(305); assert.equal(h.status().mode, 'lost'); assert.equal(h.status().remaining, 0);
     h.key('KeyR', true); assert.equal(h.status().mode, 'play'); assert.equal(h.status().remaining, 5);
     h.start(scene); h.walk(4,0); assert.equal(h.status().mode, 'won');

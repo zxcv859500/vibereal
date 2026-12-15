@@ -20,7 +20,7 @@ const (
 	ProjectVersion           = 13
 	SceneVersion             = 13
 	RuntimeUIVersion         = 1
-	MeshVersion              = 2
+	MeshVersion              = 3
 	MaxSceneBytes            = 3 << 20
 	MaxProjectFunctionsBytes = 512 << 10
 	MaxWorldStartBytes       = 8 << 20

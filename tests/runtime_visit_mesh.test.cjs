@@ -5,7 +5,7 @@ global.encodeVertices=values=>Buffer.from(values.buffer,values.byteOffset,values
 const object=(id,extra={})=>({id,type:'entity',name:id,x:0,y:0,z:0,scale:1,components:{},...extra});
 const hero=object('hero',{components:{controller:{speed:4,jump:6}}});
 const scene=(assets=[])=>({version:5,name:'runtime visit',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[hero],assets});
-const count=part=>Buffer.from(part.vertices,'base64').length/24;
+const count=part=>part.indices?Buffer.from(part.indices,'base64').length/4:Buffer.from(part.vertices,'base64').length/24;
 const model=n=>({name:'triangle',vertices:[-1,0,-1,1,0,-1,0,2,1],indices:Array.from({length:n*3},(_,i)=>i%3)});
 
 test('runtime visit includes exactly the real legacy environment and immutable shared prototype geometry',()=>{

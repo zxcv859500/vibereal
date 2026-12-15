@@ -23,13 +23,18 @@
       const worldMatrix=transforms.get(id);
       const inverse=worldMatrix ? globalThis.VibeTransforms.inverse(worldMatrix) : null;
       const count = meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count, 0);
-      total += count;
+      const drawCount = meshes.reduce((sum,mesh)=>sum+(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count),0);
+      total += drawCount;
       if (total > 600000) throw new Error('한 장면에 삼각형 200,000개까지 표시할 수 있습니다.');
       const values = new Float32Array(count * 6);
+      const indexed = meshes.some(mesh=>!!mesh.geometry.index);
+      const indexValues = indexed ? new Uint32Array(drawCount) : null;
       let next = 0;
+      let nextIndex = 0, vertexOffset = 0;
       for (const mesh of meshes) {
         const geometry = mesh.geometry;
         const {position, normal, color} = geometry.attributes;
+        const sourceIndex=geometry.index;
         const scale = mesh.scale.x;
         const distant = mesh.userData.distant;
         for (let i = 0; i < position.count; i++) {
@@ -53,9 +58,16 @@
           values[next++] = Math.min(1, pigment.g);
           values[next++] = Math.min(1, pigment.b);
         }
+        if(indexValues){
+          for(let i=0;i<(sourceIndex?.count ?? position.count);i++)
+            indexValues[nextIndex++]=vertexOffset+(sourceIndex ? sourceIndex.getX(i) : i);
+        }
+        vertexOffset+=position.count;
         geometry.dispose();
       }
-      parts.push({id, vertices:globalThis.encodeVertices(values)});
+      const part={id,vertices:globalThis.encodeVertices(values)};
+      if(indexValues)part.indices=globalThis.encodeVertices(indexValues);
+      parts.push(part);
     }
 
     const outcrops = background(art, palette, extent);
@@ -107,7 +119,7 @@
     const parts=[],prototypeMeshes=[],colliders=[],prepared=new Map(),encodedResources=new Map();
     const T=globalThis.THREE, palette=palettes[theme], art=makeArt(T);
     const light=new T.Vector3(-0.9,1.75,0.65).normalize(),sunlight=new T.Color(palette.sun),pigment=new T.Color();
-    let residentVertices=0;
+    let residentVertices=0,residentDrawElements=0;
     try {
       for(let index=0;index<objects.length;index++){
         const obj=objects[index],prototypeId=prototypes[index].id;
@@ -124,8 +136,9 @@
           const mesh=asset(art,{...obj,scale:1},palette,theme,models.get(obj.assetId));
           const geometry=mesh.geometry;
           try {
-            const {position,normal,color}=geometry.attributes,count=position.count;
-            if(!Number.isSafeInteger(count)||count<3||count%3)throw new Error('실행 메시의 삼각형을 확인하세요.');
+            const {position,normal,color}=geometry.attributes,count=position.count,index=geometry.index;
+            const drawCount=index?.count ?? count;
+            if(!Number.isSafeInteger(count)||count<3||!Number.isSafeInteger(drawCount)||drawCount<3||drawCount%3)throw new Error('실행 메시의 삼각형을 확인하세요.');
             const values=new Float32Array(count*6);
             let next=0;
             for(let i=0;i<count;i++){
@@ -139,14 +152,20 @@
             }
             if(!values.every(Number.isFinite))throw new Error('실행 메시 좌표와 색상은 유한한 숫자여야 합니다.');
             const vertices=globalThis.encodeVertices(values);
+            const indexValues=index?new Uint32Array(index.count):null;
+            if(indexValues)for(let i=0;i<index.count;i++)indexValues[i]=index.getX(i);
+            const indices=indexValues?globalThis.encodeVertices(indexValues):'';
             // Production encodeVertices returns lossless Float32 little-endian
-            // base64. The array fallback also supports existing mesh test hooks.
-            const encoded=typeof vertices==='string'?vertices:JSON.stringify(Array.from(new Uint32Array(values.buffer)));
+            // base64 for either stream. The array fallback supports test hooks.
+            const encodedVertices=typeof vertices==='string'?vertices:JSON.stringify(Array.from(new Uint32Array(values.buffer)));
+            const encodedIndices=typeof indices==='string'?indices:indexValues?JSON.stringify(Array.from(indexValues)):'';
+            const encoded=encodedVertices+'\0'+encodedIndices;
             let meshKey=encodedResources.get(encoded);
             if(meshKey===undefined){
-              if(residentVertices+count>600000)throw new Error('실행 메시 카탈로그에는 삼각형 200,000개까지 준비할 수 있습니다.');
-              residentVertices+=count;meshKey='mesh_'+parts.length;
+              if(residentVertices+count>600000||residentDrawElements+drawCount>600000)throw new Error('실행 메시 카탈로그에는 삼각형 200,000개까지 준비할 수 있습니다.');
+              residentVertices+=count;residentDrawElements+=drawCount;meshKey='mesh_'+parts.length;
               encodedResources.set(encoded,meshKey);parts.push({id:meshKey,vertices});
+              if(encodedIndices)parts[parts.length-1].indices=indices;
             }
             geometry.computeBoundingBox();
             const box=geometry.boundingBox;
@@ -171,8 +190,8 @@
     const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:(scene.assets||[]).filter(asset=>asset.kind!=='image'),prototypes:input.prototypes});
     const environment=bake(scene,input.projectFunctions||[],true).parts[0];
     environment.id='environment';
-    const vertices=part=>typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/24:part.vertices.length/6;
-    if([environment,...catalog.parts].reduce((sum,part)=>sum+vertices(part),0)>600000)throw new Error('환경과 실행 메시 카탈로그는 합계 정점 600,000개까지 준비할 수 있습니다.');
+    const drawElements=part=>part.indices?((part.indices.length*3/4-(part.indices.endsWith('==')?2:part.indices.endsWith('=')?1:0))/4):typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/24:part.vertices.length/6;
+    if([environment,...catalog.parts].reduce((sum,part)=>sum+drawElements(part),0)>600000)throw new Error('환경과 실행 메시 카탈로그는 합계 정점 600,000개까지 준비할 수 있습니다.');
     return {...catalog,parts:[environment,...catalog.parts],environmentMeshKey:environment.id};
   }
   globalThis.VibeMesh = {bake:(scene,projectFunctions,authoring)=>bake(scene,projectFunctions,false,authoring),bakeRuntimeCatalog,bakeRuntimeVisit};

@@ -33,7 +33,8 @@ func TestRuntimeMeshCatalogEngineVM(t *testing.T) {
 			const next=VibeMesh.bakeRuntimeCatalog({theme,assets,prototypes:objects.map((object,i)=>({id:'p'+i,object}))});
 			for(let i=0;i<objects.length-1;i++){
 				const mesh=next.parts.find(p=>p.id===next.prototypeMeshes[i].meshKey);
-				if(mesh.vertices!==old.parts.find(p=>p.id===objects[i].id).vertices)throw Error('old mesh mismatch '+theme+' '+i);
+				const legacy=old.parts.find(p=>p.id===objects[i].id);
+				if(mesh.vertices!==legacy.vertices||mesh.indices!==legacy.indices)throw Error('old mesh mismatch '+theme+' '+i);
 			}
 			if(next.prototypeMeshes[3].meshKey!==next.prototypeMeshes[4].meshKey||next.prototypeMeshes[5].meshKey===next.prototypeMeshes[4].meshKey||next.prototypeMeshes[6].meshKey!==null)throw Error('resource identity mismatch');
 			rows.push({theme,next,oldCollider:old.colliders[0],oldEnvironment:old.parts[0]});
@@ -60,6 +61,7 @@ func TestRuntimeMeshCatalogEngineVM(t *testing.T) {
 	type part struct {
 		ID       string `json:"id"`
 		Vertices string `json:"vertices"`
+		Indices  string `json:"indices"`
 	}
 	type bounds struct {
 		Half   [3]float64 `json:"half"`
@@ -98,13 +100,24 @@ func TestRuntimeMeshCatalogEngineVM(t *testing.T) {
 		parts := append([]part{row.OldEnvironment}, row.Next.Parts...)
 		for _, p := range parts {
 			data, err := base64.StdEncoding.Strict().DecodeString(p.Vertices)
-			if err != nil || len(data) == 0 || len(data)%72 != 0 {
+			if err != nil || len(data) == 0 || len(data)%24 != 0 || (p.Indices == "" && len(data)%72 != 0) {
 				t.Fatalf("%s part %s: invalid triangle buffer: %v", row.Theme, p.ID, err)
 			}
 			for i := 0; i < len(data); i += 4 {
 				v := float64(math.Float32frombits(binary.LittleEndian.Uint32(data[i:])))
 				if math.IsNaN(v) || math.IsInf(v, 0) || (i/4%6 >= 3 && (v < 0 || v > 1)) {
 					t.Fatalf("%s part %s float %d: invalid position/color %v", row.Theme, p.ID, i/4, v)
+				}
+			}
+			if p.Indices != "" {
+				indexBytes, decodeErr := base64.StdEncoding.Strict().DecodeString(p.Indices)
+				if decodeErr != nil || len(indexBytes) == 0 || len(indexBytes)%12 != 0 {
+					t.Fatalf("%s part %s: invalid index buffer: %v", row.Theme, p.ID, decodeErr)
+				}
+				for i := 0; i < len(indexBytes); i += 4 {
+					if binary.LittleEndian.Uint32(indexBytes[i:]) >= uint32(len(data)/24) {
+						t.Fatalf("%s part %s index %d outside vertex buffer", row.Theme, p.ID, i/4)
+					}
 				}
 			}
 		}

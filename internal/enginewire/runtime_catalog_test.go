@@ -13,7 +13,7 @@ func runtimePrepareFixture(vertices int) RuntimePrepare {
 	key := "shared"
 	return RuntimePrepare{Type: "runtimePrepare", VisitEpoch: "visit_1", ResourceRevision: 1, Theme: "grove", EnvironmentMeshKey: "env",
 		RegistryConfig:  json.RawMessage(`{"session":"game","levelId":"arena","catalog":[{"id":"hero","controller":true},{"id":"copy","controller":false}],"actors":[{"id":"hero","prototypeId":"hero","active":true}]}`),
-		Parts:           []RuntimePart{{"env", base64.StdEncoding.EncodeToString(make([]byte, 72))}, {key, base64.StdEncoding.EncodeToString(make([]byte, vertices*24))}},
+		Parts:           []RuntimePart{{ID: "env", Vertices: base64.StdEncoding.EncodeToString(make([]byte, 72))}, {ID: key, Vertices: base64.StdEncoding.EncodeToString(make([]byte, vertices*24))}},
 		PrototypeMeshes: []RuntimePrototypeMesh{{"hero", &key}, {"copy", &key}}}
 }
 
@@ -34,17 +34,60 @@ func TestRuntimePrepareSharedResourcesAndResidentBoundary(t *testing.T) {
 	}
 }
 
+func TestRuntimePrepareIndexedMeshUsesDrawBudgetAndValidatesIndices(t *testing.T) {
+	value := runtimePrepareFixture(4)
+	indices := make([]byte, 6*4)
+	for i, index := range []uint32{0, 1, 2, 0, 2, 3} {
+		binary.LittleEndian.PutUint32(indices[i*4:], index)
+	}
+	value.Parts[1].Indices = base64.StdEncoding.EncodeToString(indices)
+	raw, _ := json.Marshal(value)
+	_, counts, err := ValidateRuntimePrepare(raw)
+	if err != nil || counts["shared"] != 6 {
+		t.Fatalf("indexed mesh draw count: %v %v", counts, err)
+	}
+
+	for name, badIndices := range map[string][]byte{
+		"out of range": func() []byte {
+			bad := append([]byte(nil), indices...)
+			binary.LittleEndian.PutUint32(bad[4:], 4)
+			return bad
+		}(),
+		"partial triangle": indices[:8],
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad := runtimePrepareFixture(4)
+			bad.Parts[1].Vertices = value.Parts[1].Vertices
+			bad.Parts[1].Indices = base64.StdEncoding.EncodeToString(badIndices)
+			raw, _ := json.Marshal(bad)
+			if _, _, err := ValidateRuntimePrepare(raw); err == nil {
+				t.Fatal("invalid index stream accepted")
+			}
+		})
+	}
+	var declared map[string]any
+	_ = json.Unmarshal(raw, &declared)
+	parts := declared["parts"].([]any)
+	parts[1].(map[string]any)["indices"] = ""
+	declaredRaw, _ := json.Marshal(declared)
+	if _, _, err := ValidateRuntimePrepare(declaredRaw); err == nil {
+		t.Fatal("empty declared index stream accepted")
+	}
+}
+
 func TestRuntimePrepareRejectsMalformedCatalogWithoutPartialResult(t *testing.T) {
 	cases := map[string]func(*RuntimePrepare){
 		"duplicate resource":        func(v *RuntimePrepare) { v.Parts = append(v.Parts, v.Parts[0]) },
 		"unknown resource":          func(v *RuntimePrepare) { key := "absent"; v.PrototypeMeshes[0].MeshKey = &key },
 		"environment as actor mesh": func(v *RuntimePrepare) { v.PrototypeMeshes[0].MeshKey = &v.EnvironmentMeshKey },
-		"unused resource":           func(v *RuntimePrepare) { v.Parts = append(v.Parts, RuntimePart{"unused", v.Parts[0].Vertices}) },
-		"duplicate mapping":         func(v *RuntimePrepare) { v.PrototypeMeshes[1] = v.PrototypeMeshes[0] },
-		"missing mapping":           func(v *RuntimePrepare) { v.PrototypeMeshes = v.PrototypeMeshes[:1] },
-		"unknown prototype":         func(v *RuntimePrepare) { v.PrototypeMeshes[1].PrototypeID = "absent" },
-		"noncanonical base64":       func(v *RuntimePrepare) { v.Parts[0].Vertices += "\n" },
-		"partial triangle":          func(v *RuntimePrepare) { v.Parts[0].Vertices = base64.StdEncoding.EncodeToString(make([]byte, 24)) },
+		"unused resource": func(v *RuntimePrepare) {
+			v.Parts = append(v.Parts, RuntimePart{ID: "unused", Vertices: v.Parts[0].Vertices})
+		},
+		"duplicate mapping":   func(v *RuntimePrepare) { v.PrototypeMeshes[1] = v.PrototypeMeshes[0] },
+		"missing mapping":     func(v *RuntimePrepare) { v.PrototypeMeshes = v.PrototypeMeshes[:1] },
+		"unknown prototype":   func(v *RuntimePrepare) { v.PrototypeMeshes[1].PrototypeID = "absent" },
+		"noncanonical base64": func(v *RuntimePrepare) { v.Parts[0].Vertices += "\n" },
+		"partial triangle":    func(v *RuntimePrepare) { v.Parts[0].Vertices = base64.StdEncoding.EncodeToString(make([]byte, 24)) },
 		"NaN coordinate": func(v *RuntimePrepare) {
 			data := make([]byte, 72)
 			binary.LittleEndian.PutUint32(data, math.Float32bits(float32(math.NaN())))

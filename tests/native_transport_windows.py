@@ -342,16 +342,20 @@ def main():
     # Transport-only fixtures: the shared C++ catalog test owns semantic GPU
     # plans. These exercise real decoding/queue boundaries when Windows exists.
     triangle=base64.b64encode(struct.pack('<18f',*[0.0]*18)).decode()
+    quad=base64.b64encode(struct.pack('<24f',*[0.0]*24)).decode()
+    quad_indices=base64.b64encode(struct.pack('<6I',0,1,2,0,2,3)).decode()
     def runtime_packet():
         return dict(type="runtimePrepare",visitEpoch="visit_1",resourceRevision=1,
-                    parts=[dict(id="env",vertices=triangle)])
+                    parts=[dict(id="env",vertices=triangle),dict(id="indexed",vertices=quad,indices=quad_indices)])
     def runtime_prepare(peer):
         peer.ready();packet=runtime_packet();packet["parts"] += [dict(id=f"m{i}",vertices=triangle) for i in range(300)]
         peer.send(packet);peer.send(dict(type="runtimeCancel",visitEpoch="visit_1",resourceRevision=1))
         peer.send(dict(type="notice",message="close"));peer.wait(False)
         received=[d for d in peer.diagnostics if d.get("type")=="received"]
         decoded=next(d for d in received if d["packet"]["type"]=="runtimePrepare")
-        assert len(decoded["resources"])==301 and all(r["vertices"]==3 for r in decoded["resources"]),decoded
+        resources={r["id"]:r for r in decoded["resources"]}
+        assert len(decoded["resources"])==302 and all(r["vertices"]==3 for r in decoded["resources"].values() if r["id"]!="indexed"),decoded
+        assert resources["indexed"]==dict(id="indexed",vertices=4,indices=6),decoded
         assert "parts" not in decoded["packet"] and any(d["packet"]["type"]=="runtimeCancel" for d in received)
     case("runtime catalog decoding exceeds legacy part count",runtime_prepare)
     def runtime_boundary(peer):
@@ -383,6 +387,8 @@ def main():
         ("unknown part field",lambda p:p["parts"][0].update(extra=True)),
         ("noncanonical base64",lambda p:p["parts"][0].update(vertices=triangle+"\n")),
         ("nonfinite geometry",lambda p:p["parts"][0].update(vertices=base64.b64encode(struct.pack('<18f',float('nan'),*[0.0]*17)).decode())),
+        ("out of range index",lambda p:p["parts"].append(dict(id="bad",vertices=quad,indices=base64.b64encode(struct.pack('<6I',0,1,2,0,2,4)).decode()))),
+        ("partial index triangle",lambda p:p["parts"].append(dict(id="bad",vertices=quad,indices=base64.b64encode(struct.pack('<4I',0,1,2,3)).decode()))),
         ("catalog part count",lambda p:p.update(parts=[dict(id=f"m{i}",vertices=triangle) for i in range(4354)])),
     ]:
         def reject_runtime(peer,mutate=mutate):

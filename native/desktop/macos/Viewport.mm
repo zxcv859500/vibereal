@@ -98,10 +98,14 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     editorview::Bounds bounds;
 }
 @property(nonatomic, strong) NSData *bytes;
+@property(nonatomic, strong) NSData *indexBytes;
 @property(nonatomic, copy) NSString *key;
 @property(nonatomic, strong) id<MTLBuffer> metal;
+@property(nonatomic, strong) id<MTLBuffer> metalIndices;
 @property(nonatomic) GLuint gl;
+@property(nonatomic) GLuint glIndices;
 @property(nonatomic) NSInteger count;
+@property(nonatomic) NSInteger indexCount;
 @end
 @implementation DrawPart
 @end
@@ -513,8 +517,9 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
 - (void)releaseParts:(NSArray *)parts {
     if (!_gl) return;
     [_gl.openGLContext makeCurrentContext];
-    for (DrawPart *part in parts) if (part.gl) {
-        GLuint name = part.gl; glDeleteBuffers(1, &name); part.gl = 0;
+    for (DrawPart *part in parts) {
+        GLuint names[2] = {part.gl,part.glIndices};
+        glDeleteBuffers(2,names);part.gl=0;part.glIndices=0;
     }
 }
 - (NSArray *)uploadParts:(NSArray *)parts error:(NSString **)error {
@@ -525,6 +530,13 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     }
     if (_gl) {
         [_gl.openGLContext makeCurrentContext];
+        if (!_vao) {
+            if (error) *error = @"OpenGL 메시 정점 배열을 준비하지 못했습니다.";
+            return nil;
+        }
+        // In a 3.2 core context the element-buffer binding belongs to a VAO;
+        // bind the same VAO used by drawGL before staging indexed resources.
+        glBindVertexArray(_vao);
         GLenum pending = GL_NO_ERROR;
         for (NSUInteger i = 0; i < 16; ++i) { pending = glGetError(); if (pending == GL_NO_ERROR) break; }
         if (pending != GL_NO_ERROR) {
@@ -535,7 +547,9 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     NSMutableArray *draws = [NSMutableArray array];
     for (NSDictionary *entry in parts) {
         NSData *data = entry[@"bytes"];
-        if (![data isKindOfClass:NSData.class] || data.length % (6 * sizeof(float))) {
+        NSData *indexData=entry[@"indexBytes"];
+        if (![data isKindOfClass:NSData.class] || data.length % (6 * sizeof(float)) ||
+            (indexData && (![indexData isKindOfClass:NSData.class] || indexData.length % (3 * sizeof(uint32_t)))) ) {
             if (error) *error = @"메시 정점 자료의 크기가 잘못되었습니다.";
             [self releaseParts:draws]; return nil;
         }
@@ -543,6 +557,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         d.key = entry[@"id"] ?: @"";
         d.count = data.length / (6 * sizeof(float));
         d.bytes = data;
+        d.indexBytes=indexData;d.indexCount=indexData.length/sizeof(uint32_t);
         d->bounds = editorview::Bounds((const float *)data.bytes, d.count);
         [draws addObject:d];
         if (_metal && data.length) {
@@ -553,6 +568,10 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 if (error) *error = @"Metal 메시 메모리를 할당하지 못했습니다.";
                 [self markGPUFailure:@"Metal 메시 메모리를 할당하지 못했습니다."];
                 [self releaseParts:draws]; return nil;
+            }
+            if(indexData.length){
+                d.metalIndices=[_metal.device newBufferWithBytes:indexData.bytes length:indexData.length options:MTLResourceStorageModeShared];
+                if(!d.metalIndices){if(error)*error=@"Metal 메시 인덱스를 올리지 못했습니다.";[self markGPUFailure:@"Metal 메시 인덱스를 올리지 못했습니다."];[self releaseParts:draws];return nil;}
             }
         }
         if (_gl && data.length) {
@@ -565,6 +584,11 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 if (error) *error = @"OpenGL 메시 메모리를 할당하지 못했습니다.";
                 [self markGPUFailure:@"OpenGL 메시 메모리를 할당하지 못했습니다."];
                 [self releaseParts:draws]; return nil;
+            }
+            if(indexData.length){
+                GLuint indexName=0;glGenBuffers(1,&indexName);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indexName);
+                glBufferData(GL_ELEMENT_ARRAY_BUFFER,indexData.length,indexData.bytes,GL_STATIC_DRAW);d.glIndices=indexName;
+                if(!indexName||glGetError()!=GL_NO_ERROR){if(error)*error=@"OpenGL 메시 인덱스를 올리지 못했습니다.";[self markGPUFailure:@"OpenGL 메시 인덱스를 올리지 못했습니다."];[self releaseParts:draws];return nil;}
             }
         }
     }
@@ -924,7 +948,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             Uniform u = {simd_mul(camera, model), selected};
             [enc setVertexBuffer:p.metal offset:0 atIndex:0];
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
-            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:p.count];
+            if(p.indexCount)[enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:p.indexCount indexType:MTLIndexTypeUInt32 indexBuffer:p.metalIndices indexBufferOffset:0];
+            else [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:p.count];
         }
     }];
     if (!_playing && !_runtime.hasPublishedFrame) {
@@ -1055,7 +1080,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, (void *)0);
             glEnableVertexAttribArray(1);
             glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 24, (void *)12);
-            glDrawArrays(GL_TRIANGLES, 0, (GLsizei)p.count);
+            if(p.indexCount){glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,p.glIndices);glDrawElements(GL_TRIANGLES,(GLsizei)p.indexCount,GL_UNSIGNED_INT,(void *)0);}
+            else {glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);glDrawArrays(GL_TRIANGLES, 0, (GLsizei)p.count);}
         }
     }];
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
@@ -1167,7 +1193,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             continue;
         const auto local = editorview::inModel(ray, sharedMatrix([self model:part.key]));
         if (editorview::intersectMesh(local, part->bounds, (const float *)part.bytes.bytes, part.count,
-                                      depth))
+                                      depth,(const uint32_t *)part.indexBytes.bytes,part.indexCount))
             selected = part.key;
     }
     self.pick(selected);

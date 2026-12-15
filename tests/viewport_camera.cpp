@@ -86,6 +86,10 @@ void checkMeshPicking() {
     const Ray ray{{0, 0, 4}, {0, 0, -1}};
     float nearest = std::numeric_limits<float>::infinity();
     require(intersectMesh(ray, bounds, triangle, 3, nearest) && near(nearest, 4), "initial triangle miss");
+    const float quad[] = {-2,-2,0,1,1,1, 2,-2,0,1,1,1, 2,2,0,1,1,1, -2,2,0,1,1,1};
+    const uint32_t quadIndices[]={0,1,2,0,2,3};
+    nearest=std::numeric_limits<float>::infinity();
+    require(intersectMesh(ray,Bounds(quad,4),quad,4,nearest,quadIndices,6)&&near(nearest,4),"indexed imported mesh miss");
     Matrix model = identity;
     model[14] = 2;
     require(intersectMesh(inModel(ray, model), bounds, triangle, 3, nearest) && near(nearest, 2), "front mesh must win");

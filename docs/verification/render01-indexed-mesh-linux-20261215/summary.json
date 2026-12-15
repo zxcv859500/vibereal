@@ -1,0 +1,227 @@
+{
+  "recordedAt": "2026-12-15T03:12:51Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "render01-native-render-contract-20261215",
+  "baseCommit": "e6f88333a7a0c07cec911005548d48601271ceb5",
+  "status": "Cloud Linux indexed-mesh vertical slice implemented and verified; feature PR and independent reviews pending at this snapshot.",
+  "feature": "Imported indexed mesh topology and normal-derived smooth shading are carried from Browser/Editor preview through runtime baking, Go host IPC, shared native catalog and picking, and Metal/OpenGL/D3D11 source draw paths.",
+  "verification": [
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs tests/runtime_visit_mesh.test.cjs",
+      "result": "14 passed, 0 failed",
+      "log": "logs/node-runtime-mesh.log"
+    },
+    {
+      "command": "node --test tests/engine.test.cjs",
+      "result": "37 passed, 0 failed",
+      "log": "logs/node-editor-engine.log"
+    },
+    {
+      "command": "node --test tests/simulation_render_budget.test.cjs",
+      "result": "9 passed, 0 failed",
+      "log": "logs/node-render-budget.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/enginewire -run 'TestRuntimePrepare|TestLifecycleStartStrictEnvelope'",
+      "result": "passed",
+      "log": "logs/go-enginewire.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/enginechild -run 'TestRuntimeMeshCatalogEngineVM'",
+      "result": "passed",
+      "log": "logs/go-enginechild.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/studio -run 'TestDesktopReaderBoundsUnterminatedLine|TestDesktopWelcome'",
+      "result": "passed",
+      "log": "logs/go-studio.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/gamebundle",
+      "result": "passed",
+      "log": "logs/go-gamebundle.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go vet ./internal/enginewire ./internal/enginechild ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp go build -o /dev/shm/vibereal-app .",
+      "result": "passed; Linux host binary only",
+      "log": "logs/go-build.log"
+    },
+    {
+      "command": "python3 tests/desktop_transport.py /dev/shm/vibereal-app",
+      "result": "16 actual-host transport fault scenarios passed",
+      "log": "logs/desktop-transport.log"
+    },
+    {
+      "command": "g++ -std=c++17 -O2 tests/native_runtime_catalog.cpp; run with empty cases fixture",
+      "result": "43 checks passed; CPU/shared contract only",
+      "log": "logs/native-runtime-catalog.log"
+    },
+    {
+      "command": "g++ -std=c++17 -O2 tests/viewport_camera.cpp; run",
+      "result": "432 ray/projection and affine picking checks passed",
+      "log": "logs/viewport-camera.log"
+    },
+    {
+      "command": "python3 tests/native_pipe_fixture.py",
+      "result": "4 passed",
+      "log": "logs/native-pipe-fixture.log"
+    },
+    {
+      "command": "python3 tests/native_pipe_runtime_fixture.py",
+      "result": "4 passed",
+      "log": "logs/native-pipe-runtime-fixture.log"
+    },
+    {
+      "command": "python3 tests/native_indexed_render_source.py",
+      "result": "2 passed",
+      "log": "logs/native-indexed-source.log"
+    },
+    {
+      "command": "python3 -m py_compile changed Python tests",
+      "result": "passed",
+      "log": "logs/python-syntax.log"
+    },
+    {
+      "command": "gofmt -d changed Go files; git diff --check",
+      "result": "passed; no output",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "notRun": [
+    "go test ./...",
+    "full internal/studio regression suite",
+    "macOS/Xcode/Metal/OpenGL device build or GUI/GPU execution",
+    "Windows/MinGW/D3D11/OpenGL device build or GUI/GPU execution",
+    "packaged-player regeneration or macOS/Windows packaged acceptance"
+  ],
+  "platformLimits": {
+    "cloud": "Linux only",
+    "macOSSDK": "unavailable (xcrun absent)",
+    "windowsCompiler": "unavailable (MinGW absent)",
+    "clang": "unavailable",
+    "wine": "unavailable",
+    "gpuAcceptance": "not executed"
+  },
+  "packageTemplatesRegenerated": false,
+  "actions": {
+    "manuallyStarted": false,
+    "localResultsAreGithubChecks": false
+  },
+  "sourceManifest": "source-sha256.json (initial PR head) and source-sha256-r1-fixes.json (current worktree) and source-sha256-r2.json (R2 evidence fix snapshot)",
+  "logManifest": "logs-sha256.json (initial) and logs-sha256-r1.json (current worktree) and logs-sha256-r2.json (R2 evidence fix snapshot)",
+  "githubSnapshots": [
+    {
+      "observedAt": "2026-12-15T03:12:51Z",
+      "pullRequest": 297,
+      "headSha": "1e158c60f6e666655141d61a3018850bd54d0849",
+      "run": {
+        "id": 49449466169,
+        "number": 384,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/49449466169"
+      },
+      "combinedStatusContexts": 0,
+      "jobs": [
+        {
+          "name": "Check whether this push changes native QA inputs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build current native package and verify Mac CPU paths",
+          "conclusion": "failure",
+          "failedStep": "Build genuine helpers, templates and editors in an isolated copy"
+        },
+        {
+          "name": "Linux full regression against the same native package",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Actual Windows x64 host and savegame checks",
+          "conclusion": "skipped"
+        }
+      ],
+      "reportedFailure": "Changed native/desktop/macos/Viewport.mm:535 used local draws before its declaration; source confirmed this and the reviewer saw the compiler failure in the Mac package artifact.",
+      "artifact": {
+        "id": 16837708494,
+        "name": "native-macos-evidence-1e158c60f6e666655141d61a3018850bd54d0849",
+        "sizeBytes": 107198,
+        "sha256": "4b44275bc587d9334b16987b4e9337b70e25c82552050468d730012aa1e1a0c2",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/49449466169/artifacts/16837708494"
+      },
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T03:20:38Z",
+      "pullRequest": 297,
+      "pullRequestState": "open",
+      "headSha": "5fd2ad146ef1d3c6d003dfe926e390df67e1cd57",
+      "run": {
+        "id": 49453642990,
+        "number": 385,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/49453642990"
+      },
+      "jobsObservedByEvidenceReview": {
+        "documentationGuard": "success",
+        "macPackage": "queued"
+      },
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedThreads": 0,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
+    }
+  ],
+  "reviewRound1": {
+    "reviewedHead": "1e158c60f6e666655141d61a3018850bd54d0849",
+    "codeCommentId": 7722007220,
+    "evidenceCommentId": 7722005754,
+    "findings": [
+      "Mac Objective-C++ referenced draws before declaration.",
+      "Windows OpenGL 1.1 viewport called undeclared/unloaded glBindBuffer and GL_ELEMENT_ARRAY_BUFFER.",
+      "Current progress rows still said PR creation pending.",
+      "Go -run shell regex examples needed quoting.",
+      "Automatic run #384 failed at the macOS package build; Linux and Windows jobs skipped."
+    ],
+    "fixesAppliedInWorktree": [
+      "Removed the premature releaseParts:draws call; no resources have been staged at that guard.",
+      "Removed the Windows OpenGL 1.1 EBO call and retained client-side glDrawElements index data.",
+      "Added source guards for both platform-specific compile boundaries.",
+      "Quoted Go -run patterns and added a separate run #384 snapshot with job/artifact metadata.",
+      "Updated current RENDER-01 progress to show PR #297 and the first-head failure."
+    ],
+    "localReverification": {
+      "python3 tests/native_indexed_render_source.py": "2 passed",
+      "python3 -m py_compile tests/native_indexed_render_source.py": "passed",
+      "git diff --check": "passed"
+    },
+    "platformBuildsStillUnverified": [
+      "macOS/Metal/OpenGL SDK build after fixes",
+      "Windows/MinGW/D3D11/OpenGL SDK build after fixes",
+      "GPU/device/package acceptance"
+    ],
+    "status": "Fixes are on the local branch; push and independent R2 review remain."
+  },
+  "reviewRound2": {
+    "reviewedHead": "5fd2ad146ef1d3c6d003dfe926e390df67e1cd57",
+    "codeCommentId": 7722133758,
+    "evidenceCommentId": 7722169505,
+    "codeFindings": "No actionable findings; both R1 platform compile issues are fixed.",
+    "evidenceFinding": "One Go Studio -run regex still had an unquoted pipe in summary.json line 35.",
+    "findingFix": "Quoted the remaining Go Studio -run pattern and updated the current RENDER-01 review status rows.",
+    "verification": "All 3 go test -run regex commands are shell-quoted; git diff --check passed.",
+    "status": "R2 evidence finding fixed and checked in this worktree; push and Code/Evidence R3 remain."
+  }
+}

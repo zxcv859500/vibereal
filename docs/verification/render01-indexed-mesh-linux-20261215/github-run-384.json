@@ -1,0 +1,40 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 297,
+  "headSha": "1e158c60f6e666655141d61a3018850bd54d0849",
+  "runId": 49449466169,
+  "runNumber": 384,
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "failure",
+  "combinedStatusContexts": 0,
+  "jobs": [
+    {
+      "name": "Check whether this push changes native QA inputs",
+      "conclusion": "success"
+    },
+    {
+      "name": "Build current native package and verify Mac CPU paths",
+      "conclusion": "failure",
+      "failedStep": "Build genuine helpers, templates and editors in an isolated copy"
+    },
+    {
+      "name": "Linux full regression against the same native package",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Actual Windows x64 host and savegame checks",
+      "conclusion": "skipped"
+    }
+  ],
+  "artifact": {
+    "id": 16837708494,
+    "name": "native-macos-evidence-1e158c60f6e666655141d61a3018850bd54d0849",
+    "sizeBytes": 107198,
+    "sha256": "4b44275bc587d9334b16987b4e9337b70e25c82552050468d730012aa1e1a0c2"
+  },
+  "failureFromIndependentReview": "Objective-C++ compiler reported draws undeclared at native/desktop/macos/Viewport.mm:535; confirmed by source ordering (declaration at line 547).",
+  "workflowUrl": "https://github.com/zxcv859500/vibereal/actions/runs/49449466169",
+  "manualActionsStarted": false,
+  "localResultsAreGithubChecks": false
+}

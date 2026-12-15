@@ -121,11 +121,11 @@ inline void transition(const Registry &a,const Registry &b){
         else require(actor.generation>=a.nextGeneration,"runtime actor resurrection");
     }
 }
-struct ResourceView {std::string id;const float *data=nullptr;size_t vertexCount=0;};
-struct Resource {std::string id;size_t vertexCount=0;};
+struct ResourceView {std::string id;const float *data=nullptr;size_t vertexCount=0;const uint32_t *indices=nullptr;size_t indexCount=0;};
+struct Resource {std::string id;size_t vertexCount=0,drawCount=0;};
 class State;
 struct Catalog {
-    std::string epoch,theme;uint64_t revision=0;Context config;size_t environment=0,residentVertices=0;
+    std::string epoch,theme;uint64_t revision=0;Context config;size_t environment=0,residentVertices=0,residentDrawElements=0;
     std::vector<Resource> resources;std::map<std::string,std::optional<size_t>> prototypeResources;
   private:
     Catalog()=default;Catalog(const Catalog&)=delete;friend class State;
@@ -159,11 +159,15 @@ class State {
         const auto environment=id(header.at("environmentMeshKey"));std::map<std::string,size_t> resources;
         require(views.size()<=MaxPrototypes+1,"runtime resources count");
         for(const auto &v:views){
-            require(id(Json(v.id))==v.id&&v.vertexCount>0&&v.vertexCount%3==0&&v.vertexCount<=MaxVertices-result->residentVertices,"runtime resource budget");
+            const size_t drawCount=v.indexCount?v.indexCount:v.vertexCount;
+            require(id(Json(v.id))==v.id&&v.vertexCount>=3&&v.vertexCount<=MaxVertices-result->residentVertices&&
+                    drawCount>=3&&drawCount%3==0&&drawCount<=MaxVertices-result->residentDrawElements&&
+                    (v.indexCount==0?v.vertexCount%3==0:v.indices!=nullptr),"runtime resource budget");
             require(v.vertexCount==0||v.data!=nullptr,"runtime resource data");
             require(resources.emplace(v.id,result->resources.size()).second,"duplicate runtime resource");
             for(size_t i=0;i<v.vertexCount*6;++i)require(std::isfinite(v.data[i])&&std::abs(v.data[i])<=1e6f&&(i%6<3||(v.data[i]>=0&&v.data[i]<=1)),"runtime resource position/color range");
-            result->resources.push_back({v.id,v.vertexCount});result->residentVertices+=v.vertexCount;
+            for(size_t i=0;i<v.indexCount;++i)require(v.indices[i]<v.vertexCount,"runtime index outside resource");
+            result->resources.push_back({v.id,v.vertexCount,drawCount});result->residentVertices+=v.vertexCount;result->residentDrawElements+=drawCount;
         }
         require(resources.count(environment),"runtime environment resource");result->environment=resources.at(environment);
         const auto &mapping=header.at("prototypeMeshes");array(mapping,MaxPrototypes);require(mapping.size()==result->config.prototypes.size(),"runtime prototype resource set");
@@ -253,7 +257,7 @@ class State {
         require(status.at("message").is_string()&&status.at("message").get_ref<const std::string&>().size()<=4096,"runtime status message");
         if(!status.at("remaining").is_null())require(number(status.at("remaining"),600)>=0,"runtime remaining");
         const std::array<float,16> identity{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
-        result->draws.push_back({catalog->environment,"",0,identity});result->drawVertices=catalog->resources[catalog->environment].vertexCount;
+        result->draws.push_back({catalog->environment,"",0,identity});result->drawVertices=catalog->resources[catalog->environment].drawCount;
         const auto &poses=f.at("poses");array(poses,MaxActors);require(poses.size()==r.actors.size(),"runtime pose set size");std::set<std::string> seen;
         for(const auto &pose:poses){
             fields(pose,{"id","p","q","matrix"},{"id","p","q","matrix"});const auto key=id(pose.at("id"));
@@ -263,7 +267,7 @@ class State {
             if(key==expectedController)require(p==focus,"runtime camera position");
             const auto &a=r.actors.at(key);const auto resource=catalog->prototypeResources.at(a.prototypeId);
             if(resource&&r.effective.at(key)&&!hidden.count(key)){
-                const auto count=catalog->resources[*resource].vertexCount;require(count<=MaxVertices-result->drawVertices,"runtime draw budget");result->drawVertices+=count;
+                const auto count=catalog->resources[*resource].drawCount;require(count<=MaxVertices-result->drawVertices,"runtime draw budget");result->drawVertices+=count;
                 Draw d{*resource,key,a.generation,{}};for(size_t i=0;i<16;++i)d.matrix[i]=static_cast<float>(m[i]);result->draws.push_back(std::move(d));
             }
         }

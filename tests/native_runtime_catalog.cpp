@@ -41,6 +41,12 @@ int main(int argc,char**argv){try{
     State badResources;many[1].vertexCount=600000;rejects([&]{badResources.planPrepare(prepare(),many);},"resident budget before reads");
     State strict;auto nullConfig=prepare();nullConfig["registryConfig"]["actors"]=nullptr;rejects([&]{strict.planPrepare(nullConfig,resources);},"null config actors");State finite;triangle[0]=std::numeric_limits<float>::infinity();rejects([&]{finite.planPrepare(prepare(),resources);},"nonfinite geometry");triangle[0]=0;
     State color;triangle[3]=1.01f;rejects([&]{color.planPrepare(prepare(),resources);},"RGB outside linear range");triangle[3]=0;
+    std::vector<float> indexedVertices(24,0);std::vector<uint32_t> indices{0,1,2,0,2,3};
+    std::vector<ResourceView> indexedResources{{"env",triangle.data(),3},{"mesh",indexedVertices.data(),4,indices.data(),indices.size()}};
+    State indexed;auto ip=indexed.planPrepare(prepare(),indexedResources);check(ip->residentVertices==7&&ip->residentDrawElements==9,"indexed resident and draw counts are separate");indexed.beginPrepare(ip);indexed.acceptPrepared(ip);check(indexed.planFrame(makeFrame())->drawVertices==15,"shared indexed mesh charges submitted indices per actor");
+    auto invalidIndices=indices;invalidIndices.back()=4;std::vector<ResourceView> badIndexResources{{"env",triangle.data(),3},{"mesh",indexedVertices.data(),4,invalidIndices.data(),invalidIndices.size()}};State invalidIndex;rejects([&]{invalidIndex.planPrepare(prepare(),badIndexResources);},"index outside resource");
+    std::vector<ResourceView> badIndexStride{{"env",triangle.data(),3},{"mesh",indexedVertices.data(),4,indices.data(),5}};State invalidStride;rejects([&]{invalidStride.planPrepare(prepare(),badIndexStride);},"partial index triangle");
+    std::vector<ResourceView> badTriangle{{"env",triangle.data(),3},{"mesh",indexedVertices.data(),4}};State invalidTriangle;rejects([&]{invalidTriangle.planPrepare(prepare(),badTriangle);},"non-indexed partial triangle");
     State coordinate;triangle[0]=1e6f+1;rejects([&]{coordinate.planPrepare(prepare(),resources);},"position outside catalog range");triangle[0]=0;
     State emptyResource;resources[0].vertexCount=0;rejects([&]{emptyResource.planPrepare(prepare(),resources);},"empty environment resource");resources[0].vertexCount=3;
     std::cout<<Json({{"result","PASS"},{"checks",checks},{"registrySnapshots",snapshots},{"coalescedTransitions",coalesced},{"scope","shared CPU validation and transactional plans; no GPU/Windows execution"}}).dump()<<"\n";return 0;
