@@ -1,10 +1,9 @@
 {
   "feature": "RENDER-02 packaged native-player scalar PBR",
-  "snapshot": "PR #300 exact remote head 19cd475b0aae03bb5654f36e042ff77111d74339; R2 fixes and evidence updates prepared locally, push pending",
-  "updated_at_utc": "2026-12-15T07:46:21Z",
+  "snapshot": "PR #300 exact remote head 6638342d38f95121700009b865be55cfb918585e as observed at 2026-12-15T07:52:00Z; R3 evidence provenance/history corrections prepared locally, push pending",
+  "updated_at_utc": "2026-12-15T07:53:40Z",
   "branch": "render02-packaged-player-pbr-20261215",
   "base_commit": "50080ece4207bbec41f7802c0191ec2ad686ce48",
-  "worktree_parent_commit": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
   "follow_up_fixes_pushed": true,
   "pr": {
     "number": 300,
@@ -75,6 +74,15 @@
         "conclusion": null,
         "observed_at_utc": "2026-12-15T07:45:28Z",
         "note": "automatic run following the R1 fix push; no manual Actions start or rerun"
+      },
+      {
+        "run_number": 400,
+        "run_id": 49491122581,
+        "head_sha": "6638342d38f95121700009b865be55cfb918585e",
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null,
+        "observed_at_utc": "2026-12-15T07:52:00Z"
       }
     ],
     "note": "A new automatic run may start when the follow-up head is pushed. Local Linux results are not GitHub status checks."
@@ -172,9 +180,9 @@
     "An initial source-guard assertion looked for the stride validator in the host handshake file; it was corrected to inspect internal/enginewire/runtime_catalog.go. The initial log remains logs/native-pbr-source-initial.log and the previous successful head log is logs/native-pbr-source-head1.log."
   ],
   "source_sha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "0d889cd577ce509393efa62e7863e836d74e1ffe20fb9bfcc89af37149864153",
-    "docs/REMAINING-WORK.ko.md": "7b93db465fc89574e5ad3b108f51931df770e6a8e2c232275517ad827f466eaa",
-    "docs/ROADMAP.ko.md": "50466d31d13fc30d1865bb7f01db7011e97f24a1dc3c15b1205aa02f57234d4f",
+    "docs/CLOUD-HANDOFF.ko.md": "f2357c3bc325c4057a373bdd68b6c1afe2eb944b2a64c2eba3dd9c6ad1476068",
+    "docs/REMAINING-WORK.ko.md": "bafe2973c0a6bfb5aae512868e7a804282cb522915f9afba67f9993d601c1696",
+    "docs/ROADMAP.ko.md": "db37fe0e6992a5afaa85d8b4426490f5b42955d3da165417fce910797357d301",
     "internal/enginewire/runtime_catalog.go": "4fe3423f9188949525587dde1cbc888ddf929da6d52d00a000aad91facaa75fd",
     "internal/enginewire/runtime_catalog_test.go": "1226c2443e324813f72022ad2ef8754bba16862752b3e52f0d00e3abcd504088",
     "internal/studio/desktop_transport.go": "a9ac3e8116c3f206ffaa9d53cc3a1b6f70a5339d3abf7dd0597595cb47d4eb57",
@@ -218,14 +226,14 @@
     "native-cpp.log": "13bda0871d4e28c7107bcd3eaecf80ab1f52204605a940161324d98f3532e397",
     "native-pbr-source-head1.log": "199ba496f288116d36c62f29346d4fbf0bd75745a1c893abfcbdaa4c6d5b1033",
     "native-pbr-source-initial.log": "f652907b88dce6a55ea0591dea8b874bed6a90257b79da30e2ecd7513fe76c80",
-    "native-pbr-source.log": "7ba600c131d14938fa296eb6eb208c575bf239a15b65439f37d0578df0fff9bf",
+    "native-pbr-source.log": "2c37d50a88147ca2ebd5197d74ee37d462dab650d793512e849814c28d5a38f0",
     "native-pipe-fixture.log": "4c52fa5ddbb7e13a754bb3e85242ca85d023e6bfdbfebe7219b28c813ef6c154",
     "node-runtime.log": "01e40fd30c71c517c5c43ec6ec3ae64e5e11bf0b72a1155940ba04dfd8dda04a",
     "syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "last_quota_free_verification": {
     "environment": "Cloud Linux",
-    "recorded_at_utc": "2026-12-15T07:36:45Z",
+    "recorded_at_utc": "2026-12-15T07:53:40Z",
     "commands_rerun": [
       "node --test tests/runtime_mesh_catalog.test.cjs tests/runtime_visit_mesh.test.cjs",
       "GOCACHE=/dev/shm/vibereal-go-cache-pbr TMPDIR=/dev/shm go test -count=1 ./internal/enginewire",
@@ -261,7 +269,7 @@
   },
   "follow_up_commit": "19cd475b0aae03bb5654f36e042ff77111d74339",
   "current_worktree_parent": "19cd475b0aae03bb5654f36e042ff77111d74339",
-  "r2_fixes_pushed": false,
+  "r2_fixes_pushed": true,
   "review_round_2": {
     "reviewed_head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
     "code_findings": [
@@ -271,10 +279,10 @@
       "P2: PR body CPU-check count was stale at 56; corrected to 57.",
       "P2: PR body claimed JSON validation without an exact command and exit code; add the command to this summary and rerun it."
     ],
-    "status": "ambient is set to zero only during PBR draw and previous value restored; source guard strengthened; JSON validation command recorded; fixes await exact-head R3 review."
+    "status": "R2 code/evidence findings fixed and pushed as 6638342d38f95121700009b865be55cfb918585e; code R3 has no findings; evidence R3 provenance/history/snapshot fixes are prepared locally and await R4"
   },
   "follow_up_verification": {
-    "recorded_at_utc": "2026-12-15T07:46:21Z",
+    "recorded_at_utc": "2026-12-15T07:53:40Z",
     "commands": [
       "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_runtime_pbr_source.py",
       "python3 -m json.tool docs/verification/render02-packaged-player-pbr-linux-20261215/summary.json >/dev/null",
@@ -310,6 +318,62 @@
       "review": "evidence",
       "reviewed_head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
       "comment_id": 7727521211
+    },
+    {
+      "round": 3,
+      "review": "code",
+      "reviewed_head_sha": "6638342d38f95121700009b865be55cfb918585e",
+      "comment_id": 7727662511
+    },
+    {
+      "round": 3,
+      "review": "evidence",
+      "reviewed_head_sha": "6638342d38f95121700009b865be55cfb918585e",
+      "comment_id": 7727729732
     }
-  ]
+  ],
+  "review_round_1_fix_parent_commit": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+  "r1_follow_up_commit": "19cd475b0aae03bb5654f36e042ff77111d74339",
+  "r2_fix_parent_commit": "19cd475b0aae03bb5654f36e042ff77111d74339",
+  "r2_fix_commit": "6638342d38f95121700009b865be55cfb918585e",
+  "current_worktree_parent_commit": "6638342d38f95121700009b865be55cfb918585e",
+  "r3_fixes_pushed": false,
+  "review_round_3": {
+    "reviewed_head_sha": "6638342d38f95121700009b865be55cfb918585e",
+    "code_findings": [],
+    "code_result": "no actionable findings",
+    "evidence_findings": [
+      "P2: worktree parent provenance was ambiguous/stale for the R2 fix.",
+      "P2: latest verification timestamp and R2 ambient-fix history were not recorded at the current date.",
+      "P2: a live PR/run/status/comment/review/thread snapshot for head 6638342d38f95121700009b865be55cfb918585e was missing."
+    ],
+    "status": "provenance fields renamed and live snapshot added in the current docs update; R4 evidence review pending"
+  },
+  "current_pr_snapshot": {
+    "observed_at_utc": "2026-12-15T07:52:00Z",
+    "number": 300,
+    "state": "open",
+    "merged": false,
+    "mergeable": true,
+    "head_sha": "6638342d38f95121700009b865be55cfb918585e",
+    "workflow_run": {
+      "run_number": 400,
+      "run_id": 49491122581,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "conversation_comment_count": 6,
+    "conversation_comment_ids": [
+      7727449934,
+      7727456993,
+      7727515589,
+      7727521211,
+      7727662511,
+      7727729732
+    ],
+    "formal_review_count": 0,
+    "inline_review_thread_count": 0,
+    "manually_started_or_rerun_actions": false
+  }
 }
