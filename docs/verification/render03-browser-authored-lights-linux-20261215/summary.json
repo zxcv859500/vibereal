@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "workItem": "RENDER-03",
   "feature": "Browser Studio and standalone HTML authored directional, point, and spot lights; project format 28",
-  "status": "RENDER-03 Linux verification complete on tested commit 24efe4b; PR #302 is open. Code R2 is clean; Evidence R1/R2 findings are corrected in the local evidence update and Evidence R3 is next.",
+  "status": "Timestamped PR #302 snapshot at 2026-12-15T11:25:05Z: open head c0cd3b9, run #410 pending, combined contexts 0. Code R3 is clean. Evidence R3 state-label finding #7733355030 is recorded and corrected in this evidence revision; Evidence R4 review is pending.",
   "source": {
     "repository": "zxcv859500/vibereal",
     "workingDirectory": "/workspace/vibereal",
@@ -70,8 +70,10 @@
       "number": 302,
       "url": "https://github.com/zxcv859500/vibereal/pull/302",
       "state": "open",
-      "head": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8",
-      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153"
+      "mergeable": true,
+      "head": "c0cd3b9e3b0bccbbcffd439eed0676cbeaa56bfa",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "observedAt": "2026-12-15T11:25:05Z"
     }
   },
   "verifiedAt": "2026-12-15T11:16:42Z",
@@ -156,6 +158,24 @@
         "resolutionCommit": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8",
         "result": "Schema and apply-time cap now allow seven at format 28; format 17 remains six."
       }
+    },
+    {
+      "round": 3,
+      "head": "c0cd3b9e3b0bccbbcffd439eed0676cbeaa56bfa",
+      "codeReview": {
+        "commentId": 7733260073,
+        "findings": []
+      },
+      "evidenceReview": {
+        "commentId": 7733355030,
+        "findings": [
+          {
+            "severity": "P2",
+            "summary": "Present-tense current PR head/run state in summary and status tables was stale after the evidence-only push; add timestamped head c0cd3b9/run #410 pending snapshot and update current status."
+          }
+        ]
+      },
+      "evidenceResolutionCommentId": 7733266917
     }
   ],
   "pullRequestSnapshots": [
@@ -212,6 +232,36 @@
       "reviewStateObservedAt": "2026-12-15T11:16:42Z",
       "prDescriptionCorrectionAt": "2026-12-15T11:23:55Z",
       "prDescriptionCorrection": "Clarifies automatic run #409 state and directional 1024 px shadow/far-plane verification; no manual Actions run or local GitHub status claim."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:25:05Z",
+      "runObservedAt": "2026-12-15T11:25:05Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "c0cd3b9e3b0bccbbcffd439eed0676cbeaa56bfa",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49528958429,
+          "runNumber": 410,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single timestamped observation; no repeated polling while run was pending."
     }
   ],
   "revalidatedAt": "2026-12-15T11:16:42Z",
@@ -223,5 +273,19 @@
       "pullRequest": "Not created yet at this pre-PR observation.",
       "logSHA256MissingEntryRemoved": "logs/webgl-probe.log was listed in the pre-PR digest map but the file was absent; no digest is retained."
     }
-  }
+  },
+  "reviewResolutionComments": [
+    {
+      "round": 2,
+      "codeCommentId": 7733038297,
+      "evidenceCommentId": 7733266917,
+      "note": "Code R2 clean; Evidence R2 artifact/narrative corrections pushed in c0cd3b9."
+    },
+    {
+      "round": 3,
+      "codeCommentId": 7733260073,
+      "evidenceFindingCommentId": 7733355030,
+      "note": "Code R3 clean; current-state correction is local pending Evidence R4."
+    }
+  ]
 }
