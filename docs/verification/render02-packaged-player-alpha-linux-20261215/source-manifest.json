@@ -1,13 +1,18 @@
 {
   "base_commit": "44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12",
-  "source_commit": "d5d4b3756d86710dea957bfb2696c02831a2657d",
-  "file_count": 16,
+  "source_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+  "file_count": 17,
   "scope": "All product and regression source files changed by the packaged-player alpha feature; user documentation and verification evidence are excluded.",
   "files": [
     {
       "path": "internal/enginechild/desktop_mesh_pbr_test.go",
-      "bytes": 7118,
-      "sha256": "ab6a96ccf41f56c97a5d2cc9b167e813a227bfd6060adf0cd6cccf4630519160"
+      "bytes": 9857,
+      "sha256": "6ed609d9a103ea03645ee0e2d26edca77761a6b33f2bd9cedc3ca8bc8da8d00d"
+    },
+    {
+      "path": "internal/enginechild/vm.go",
+      "bytes": 4241,
+      "sha256": "49c05e55f0cb7c9706227ca63855a649cb8dfcc07066dd1e58983c87de5e5706"
     },
     {
       "path": "internal/enginewire/authoring_job_test.go",
@@ -71,8 +76,8 @@
     },
     {
       "path": "tests/native_runtime_pbr_source.py",
-      "bytes": 10867,
-      "sha256": "2f325e8a7a9c30930d6105d57c2ecf0a70349be08e8e28e31d14a76b1c73e839"
+      "bytes": 11003,
+      "sha256": "c3230442ce40485ad9f971d9b263c7431c62494b9e92645db9cbcc7f948127e8"
     },
     {
       "path": "tests/native_viewport_alpha_source.py",

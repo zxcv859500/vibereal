@@ -1,1 +1,1 @@
-$ GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/enginewire ./internal/studio ./internal/enginechild
+$ env GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/enginewire ./internal/studio ./internal/enginechild

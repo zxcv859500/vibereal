@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 packaged-player MASK/BLEND alpha",
-  "status": "Implemented and locally verified on Cloud Linux. Feature PR has not yet been opened. Platform SDK/GPU/package acceptance remains external.",
+  "status": "PR #306 is open. Code R1 found and fixed the EngineChild capability handoff; Code re-review and the evidence review are being requested at the new head. Cloud Linux focused verification passed; platform SDK/GPU/package acceptance remains external.",
   "branch": "render02-packaged-player-alpha-20261215",
   "implementation_commit": "c6a3d5dd07aaf7fe8dd82195a7af6d773b8aefdf",
   "base_commit": "44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12",
@@ -28,8 +28,8 @@
     },
     {
       "name": "Production Goja packaged-player mesh bake",
-      "command": "GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/enginechild -run 'TestDesktopMeshPBRMapsEngineVM|TestRuntimeMeshCatalogEngineVM' -count=1",
-      "result": "PASS: runtime MASK and BLEND retain maps/cutoff; players without the capability reject alpha materials.",
+      "command": "GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/enginechild -run 'TestRuntimeMeshAlphaCapabilityReachesGojaJob|TestDesktopMeshPBRMapsEngineVM|TestRuntimeMeshCatalogEngineVM' -count=1",
+      "result": "PASS: 3 focused production Goja/runtime tests (54.543s); negotiated MASK mode/cutoff/base-color image survive the real runtimeMesh runJob path and no-capability players reject alpha.",
       "log": "logs/enginechild.log"
     },
     {
@@ -59,7 +59,7 @@
     {
       "name": "Native runtime/render source guards",
       "command": "TMPDIR=/dev/shm python3 tests/native_runtime_pbr_source.py",
-      "result": "PASS: 5/5 source checks, including packaged-player user help and asset contract.",
+      "result": "PASS: 5/5 source checks, including the EngineChild capability handoff, packaged-player user help, and asset contract.",
       "log": "logs/runtime-source.log"
     },
     {
@@ -76,7 +76,7 @@
     },
     {
       "name": "Whitespace/error check",
-      "command": "git diff --check 44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12 d5d4b3756d86710dea957bfb2696c02831a2657d",
+      "command": "git diff --check 44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12 1b990e4685c1d95f0517bfe4526cf4232c915b5e",
       "result": "PASS.",
       "log": "logs/diff-check.log"
     }
@@ -90,25 +90,61 @@
     "Windows OpenGL 1.1 does not support BLEND in this path; the player reports the Direct3D 11 fallback message."
   ],
   "pull_request": {
-    "state": "not opened at evidence creation time",
-    "note": "Local verification is not a GitHub status check. Exact PR metadata, workflow run/status, comments, reviews, and threads will be recorded after PR creation."
+    "number": 306,
+    "url": "https://github.com/zxcv859500/vibereal/pull/306",
+    "title": "RENDER-02: support MASK and BLEND in packaged players",
+    "state": "open",
+    "draft": false,
+    "mergeable": true,
+    "base": "main",
+    "base_sha": "44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12",
+    "head": "render02-packaged-player-alpha-20261215",
+    "head_sha": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+    "created_at": "2026-12-15T18:22:50Z",
+    "snapshot_at": "2026-12-15T18:32:06Z",
+    "workflow_runs": [
+      {
+        "run_number": 443,
+        "id": 49614137501,
+        "status": "queued",
+        "conclusion": null,
+        "head_sha": "1f65cd688f3491c979f5a5fdf7631284b4665ec5",
+        "note": "Initial PR head."
+      },
+      {
+        "run_number": 444,
+        "id": 49615966552,
+        "status": "pending",
+        "conclusion": null,
+        "head_sha": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+        "note": "Exact-head observation at snapshot time; not polled or manually started."
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 1,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "conversation_comment_ids": [
+      7745591013
+    ],
+    "note": "Exact-head snapshot before the follow-up evidence-only docs commit. PR was open/mergeable; run #444 was pending with no conclusion, combined status contexts were 0, one Code R1 top-level comment was present, and there were no formal reviews or inline threads. The local verification is not a GitHub check; no manual Actions start/rerun or polling occurred."
   },
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "053132bdb7f8f2e21c7f710f8de953e7fe1fd0aaf5994e3e09045c227133e58a",
-    "file_count": 16,
-    "source_commit": "d5d4b3756d86710dea957bfb2696c02831a2657d"
+    "sha256": "1abba033c662d078c55053e6d4abf7dab9744105d22d50a10daedb45d9aac0fb",
+    "file_count": 17,
+    "source_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e"
   },
   "log_manifest": [
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/diff-check.log",
-      "bytes": 106,
-      "sha256": "3f0902c5afcc6e7f1d4122202ccf79e5069e3fb6a05e3eebafbecae94572c668"
+      "bytes": 72,
+      "sha256": "f590207a0ac2d01dcea069cedf0b9e4629041cd06c8ba8b3a5931d4370e9c8ef"
     },
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/enginechild.log",
-      "bytes": 205,
-      "sha256": "1f9896195f2d0887c007288324db16ef45910865451860f27a16a333b1a1587b"
+      "bytes": 251,
+      "sha256": "e20f9759a8a7116268a892d76490ed43d79a4bb7f517b70db3bd42149c83521f"
     },
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/enginewire.log",
@@ -132,8 +168,8 @@
     },
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/runtime-source.log",
-      "bytes": 103,
-      "sha256": "464e0ee629edf74de09ef21e4232fbcedc26588ff7cc23c470f47fe2da88c255"
+      "bytes": 168,
+      "sha256": "fb715d5480ff7385bee7749591c0b635ff2809b8599c88e73a8fec9b79549079"
     },
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/studio.log",
@@ -142,8 +178,8 @@
     },
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/vet.log",
-      "bytes": 106,
-      "sha256": "8c3e0849701cf63b24e9bd7a7766617ec510f1040d5c310ea13c04d13f63e6db"
+      "bytes": 110,
+      "sha256": "782136ef50c1a6c58176ff627c04795c24f35a749977e900c6ad4327aac85fb9"
     },
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/viewport-source.log",
@@ -151,5 +187,17 @@
       "sha256": "e1d7802b1901eedfe577a1acc5d3d629d24c86a43cbba929451d844c6fed2fe4"
     }
   ],
-  "verified_source_commit": "d5d4b3756d86710dea957bfb2696c02831a2657d"
+  "verified_source_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+  "followup_fix_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+  "review_rounds": [
+    {
+      "round": 1,
+      "reviewer": "Code",
+      "reviewed_head": "1f65cd688f3491c979f5a5fdf7631284b4665ec5",
+      "finding": "P1: internal/enginechild/vm.go omitted alphaSupported when runJob invoked VibeMesh.bakeRuntimeVisit, so the worker treated negotiated alpha as unsupported.",
+      "resolution_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+      "resolution_comment_id": 7745591013,
+      "revalidation": "Production runJob regression accepts negotiated MASK and rejects alpha without negotiation; focused enginechild tests, three-package vet, and runtime source guards 5/5 pass. Code re-review requested at updated head."
+    }
+  ]
 }

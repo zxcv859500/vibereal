@@ -1,5 +1,6 @@
+$ env TMPDIR=/dev/shm python3 tests/native_runtime_pbr_source.py
 .....
 ----------------------------------------------------------------------
-Ran 5 tests in 0.007s
+Ran 5 tests in 0.020s
 
 OK
