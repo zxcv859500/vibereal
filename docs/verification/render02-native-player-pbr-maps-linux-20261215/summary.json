@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 packaged native player normal and packed metal/roughness maps",
-  "status": "implemented; local verification recorded; PR not yet created",
+  "status": "PR #303 open; R1 findings fixed and quota-free retest recorded; independent R2 reviews pending",
   "branch": "feature/render02-native-player-pbr-maps-20261215",
   "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
   "environment": {
@@ -35,7 +35,7 @@
     },
     {
       "command": "python3 tests/native_runtime_pbr_source.py",
-      "result": "PASS: 3/3 source guards including Windows GPU-resource expression balance and OpenGL 1.1 rejection",
+      "result": "PASS: 3/3 source guards, including Windows GPU-resource expression balance, OpenGL 1.1 rejection and Metal guide bindings at slots 0/1/2",
       "log": "logs/native-source-guards.log"
     },
     {
@@ -57,12 +57,86 @@
   "incomplete_or_unverified": [
     "A full `go test ./internal/enginewire ./internal/studio -count=1` run was stopped after 2m50s while the CPU-bound internal/studio desktop worker test was still running. Only enginewire had reported PASS at that point; the full run is not claimed as passing. The focused PBR/runtime tests and go vet passed separately.",
     "This Linux environment has no Xcode/Metal SDK, Windows SDK/MinGW toolchain or supported Mac/Windows GPU device. Native target compilation, GPU pixels, normal-map visual orientation, device/resource recovery and packaged-player launch acceptance remain unverified.",
-    "This local verification is not a GitHub status check. PR review and merge have not happened yet."
+    "This local verification is not a GitHub status check. PR #303 is open; independent R1 review comments are recorded and their fixes are awaiting R2 review."
   ],
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "eefb7d04d9fcadda01047a8fe14a0189d791413286aac06b5165868b181241f3",
+    "sha256": "c13ab72ad42ae2aad5b5435cf4b0ca6bfb38943d3b6aef8fa43462c592daf05e",
     "file_count": 21,
-    "excludes": "This evidence directory; the manifest hashes the changed tracked source, tests and product documentation at pre-PR verification time."
+    "excludes": "This evidence directory; hashes the 21 changed tracked product source, tests and product documentation at the R1 fix head."
+  },
+  "pull_request_snapshot": {
+    "number": 303,
+    "url": "https://github.com/zxcv859500/vibereal/pull/303",
+    "state": "open",
+    "mergeable": true,
+    "created_at": "2026-12-15T12:53:31Z",
+    "observed_at": "2026-12-15T12:53Z",
+    "head_sha": "51be87832eb1517b610d8db26d1de2107a105ac2",
+    "workflow_runs": [
+      {
+        "run_number": 418,
+        "id": 49544566806,
+        "event": "pull_request",
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "Timestamped first observation after PR creation and before independent R1 comments; not a current-state claim."
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "51be87832eb1517b610d8db26d1de2107a105ac2",
+      "code_comment_id": 7735759592,
+      "code_findings": [
+        "Metal guide draw bound only fragment texture slot 0; slots 1 and 2 also need the white fallback texture."
+      ],
+      "evidence_comment_id": 7735744835,
+      "evidence_findings": [
+        "PR status still said not created.",
+        "Asset contract line 11 contradicted normal/packed-map support documented below.",
+        "Evidence did not bind tests to an exact tested commit/tree."
+      ],
+      "disposition": "Code finding fixed in 1fb04ab; evidence/docs findings corrected. Source guard and diff check pass on the fix commit. R2 review pending."
+    }
+  ],
+  "tested_source_revisions": [
+    {
+      "commit": "51be87832eb1517b610d8db26d1de2107a105ac2",
+      "tree": "6d4303f053840ddf8b0da1c442e4f650b64e3a09",
+      "scope": "Initial feature implementation; Node, focused Go, go vet, shared C++ catalog, JS syntax and first source-guard run."
+    },
+    {
+      "commit": "1fb04ab78ff15c3462a1902896e020cddc7e5ec0",
+      "tree": "1a09f9f16cceb0d148318805c5156579aa24a942",
+      "scope": "R1 Metal fallback binding fix and documentation correction; source guard 3/3 plus diff check rerun."
+    }
+  ],
+  "latest_pull_request_snapshot": {
+    "number": 303,
+    "url": "https://github.com/zxcv859500/vibereal/pull/303",
+    "state": "open",
+    "mergeable": true,
+    "observed_at": "2026-12-15T13:04Z",
+    "head_sha": "1fb04ab78ff15c3462a1902896e020cddc7e5ec0",
+    "workflow_runs": [
+      {
+        "run_number": 419,
+        "id": 49546595827,
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 2,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "Snapshot taken once after the R1 fix push. The two conversation comments are Code R1 and Evidence R1; Actions were not started or rerun."
   }
 }

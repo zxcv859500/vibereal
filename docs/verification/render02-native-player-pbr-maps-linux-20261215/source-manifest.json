@@ -3,18 +3,18 @@
   "files": [
     {
       "path": "docs/PROJECT-ASSET-CONTRACT.ko.md",
-      "sha256": "3f3c7a0c1cc82bed5e840df244ec28ae8b9e2956f15f31d4d68ba39a16492e12",
-      "bytes": 19156
+      "sha256": "c5ec92efca4eb6709520757540acfdb1134ac23dd956bd54f505c5767fec3084",
+      "bytes": 19177
     },
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "1b739fe0a3095b6924bd6c199842460b443b880dbb23a3854ba28b6d42daa4d8",
-      "bytes": 547672
+      "sha256": "71375da3aee99748c751fa4099d5680a744643c6c7fb7fab018beb4812af0a8c",
+      "bytes": 547795
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "ab8d9f64390765897b7561b831351afb369f6017e38eebcdfad96e56ff6a59e8",
-      "bytes": 599852
+      "sha256": "3335f7a148158dda28c60ccd9eb81102133fc24a8831a734a9ffbece714b2b0e",
+      "bytes": 599901
     },
     {
       "path": "internal/enginewire/runtime_catalog.go",
@@ -53,8 +53,8 @@
     },
     {
       "path": "native/desktop/macos/Viewport.mm",
-      "sha256": "a85fe4d8ba2cd7e57b66c4259e0912ee66a54354bdb4e4110c8326f5b4e442bf",
-      "bytes": 85707
+      "sha256": "931be567478c595cefd75b16b4b147039b25fd09c1abe03fff4a887540c4d976",
+      "bytes": 85841
     },
     {
       "path": "native/desktop/shared/runtime_catalog.hpp",
@@ -83,8 +83,8 @@
     },
     {
       "path": "tests/native_runtime_pbr_source.py",
-      "sha256": "5b8c11a61650bba037e7964f7dfa0e22159d1f07da38f045c28d62fc41abeabf",
-      "bytes": 7969
+      "sha256": "e81abafc0d8227f2485f601f67d9ca212200eec72d2f6c0f35a39275190fec24",
+      "bytes": 8143
     },
     {
       "path": "tests/runtime_mesh_catalog.test.cjs",
