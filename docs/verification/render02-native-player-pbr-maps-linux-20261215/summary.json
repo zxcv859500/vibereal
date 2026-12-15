@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 packaged native player normal and packed metal/roughness maps",
-  "status": "PR #303 open; R3 code review clean; R3 evidence wording finding being corrected before re-review.",
+  "status": "PR #303 open; R3 evidence wording finding resolved and recorded in #7736279874; independent R4 reviews pending.",
   "branch": "feature/render02-native-player-pbr-maps-20261215",
   "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
   "environment": {
@@ -61,7 +61,7 @@
   ],
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "9261b721efc57872b170d636d6659ba0072ab3fe0e7438c582a5520136afa3ba",
+    "sha256": "2d530f745bbad1215bbe7297411f838971734ddb221cafc316b978d3539fc078",
     "file_count": 21,
     "excludes": "Evidence directory excluded; hashes the 21 changed tracked product source, tests and docs after R3 evidence wording correction. Exact code/tested source revisions are listed below."
   },
@@ -128,7 +128,8 @@
       "evidence_findings": [
         "Current-stage text in summary.json and the RENDER-02 rows of REMAINING-WORK.ko.md and ROADMAP.ko.md still described R2 as pending after the PR had advanced to R3."
       ],
-      "disposition": "Code R3 found no actionable issue. Evidence R3 wording finding is corrected in this evidence/document update and will receive R4 re-review."
+      "disposition": "Code R3 found no actionable issue. Evidence R3 wording finding was corrected in the RENDER-02 roadmap rows and evidence status, and its resolution was posted as #7736279874; independent R4 reviews pending.",
+      "resolution_comment_id": 7736279874
     }
   ],
   "tested_source_revisions": [
@@ -153,21 +154,13 @@
     "url": "https://github.com/zxcv859500/vibereal/pull/303",
     "state": "open",
     "mergeable": true,
-    "observed_at": "2026-12-15T13:16:43Z",
-    "head_sha": "f6d7b7d23706c4ffae6df6da34fcafd5ad0f0c91",
-    "workflow_runs": [
-      {
-        "run_number": 422,
-        "id": 49548132670,
-        "event": "pull_request",
-        "status": "pending",
-        "conclusion": null
-      }
-    ],
+    "observed_at": "2026-12-15T13:18:05Z",
+    "head_sha": "b7aa2519c33fba043ef402237545258513355ef9",
+    "workflow_runs": [],
     "combined_status_contexts": 0,
     "conversation_comments": 8,
     "formal_reviews": 0,
     "inline_review_threads": 0,
-    "note": "One-shot snapshot after R3 comments #7736126181 and #7736208022, before correcting the R3 evidence wording finding. No Actions were started or rerun."
+    "note": "One-shot snapshot before R3 resolution comment #7736279874. No pull_request workflow run was returned for this evidence-only head. Actions were not started or rerun."
   }
 }
