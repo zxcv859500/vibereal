@@ -4,7 +4,7 @@
   "source_commit": "b9c59aebd2e1f74aa732260af81d9014a5e569d5",
   "base_commit": "75b7085741eac481cfd14f60a67165e451519066",
   "branch": "feature/render03-native-directional-shadows-20261216",
-  "status": "Cloud Linux implementation and focused verification complete; feature PR and independent reviews pending.",
+  "status": "PR #309 is open; independent Code and Evidence reviews are in progress. The recorded Actions run is queued and is not being polled.",
   "scope": [
     "One directional shadow depth map per level; selectable resolutions 256, 512, 1024, or 2048.",
     "Connected to native macOS Metal, macOS OpenGL 3.2, and Windows D3D11 editor and packaged-player viewports.",
@@ -73,7 +73,28 @@
   "github": {
     "actions_started_or_rerun": false,
     "local_results_are_github_status_checks": false,
-    "pull_request": null
+    "pull_request": {
+      "number": 309,
+      "url": "https://github.com/zxcv859500/vibereal/pull/309",
+      "title": "RENDER-03: Add native directional shadows",
+      "created_at": "2026-12-15T21:52:32Z",
+      "head_sha": "5ab8346be741345b0e3943e5a03ac8c6367a1d44",
+      "base_sha": "75b7085741eac481cfd14f60a67165e451519066",
+      "snapshot_at": "2026-12-15T21:54:54Z",
+      "state": "open",
+      "mergeable": true,
+      "pull_request_workflow": {
+        "run_number": 457,
+        "run_id": 49656559226,
+        "status": "queued",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 0,
+      "formal_reviews": 0,
+      "inline_review_threads": 0,
+      "review_state": "independent Code and Evidence reviews started"
+    }
   },
   "source_sha256": {
     ".github/scripts/native_qa.py": "5abe19f063250222c54efc679ba43c6f97a81cd77d925e518d5d467e8920feb8",
