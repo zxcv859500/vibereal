@@ -780,7 +780,11 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         const auto matrix=editorview::product(vp,world);
         if(s->gl){
             const GLsizei stride=static_cast<GLsizei>(part.stride()*sizeof(float));
+            GLfloat previousGlobalAmbient[4]{};
             if(part.pbr){
+                glGetFloatv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient);
+                const GLfloat noGlobalAmbient[]={0,0,0,1};
+                glLightModelfv(GL_LIGHT_MODEL_AMBIENT,noGlobalAmbient);
                 glMatrixMode(GL_PROJECTION);glLoadMatrixf(projection.data());
                 glMatrixMode(GL_MODELVIEW);glLoadMatrixf(view.data());
                 glEnable(GL_LIGHTING);glEnable(GL_LIGHT0);glEnable(GL_NORMALIZE);glEnable(GL_COLOR_MATERIAL);
@@ -797,6 +801,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
             // This viewport uses Windows OpenGL 1.1 client-side arrays.
             if(part.indices.empty())glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(part.vertices.size()/part.stride()));
             else glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(part.indices.size()),GL_UNSIGNED_INT,part.indices.data());
+            if(part.pbr)glLightModelfv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient);
         }else{
             UINT stride=static_cast<UINT>(part.stride()*sizeof(float)),offset=0;s->ctx->IASetVertexBuffers(0,1,s->buffers[i].GetAddressOf(),&stride,&offset);
             if(part.pbr){RuntimePBRConstants constants{};constants.mvp=matrix;constants.model=world;constants.normal=editorview::normalMatrix(world);constants.camera={eye[0],eye[1],eye[2],1};constants.light=lightDirection;constants.material={part.roughness,part.metalness,0,0};s->ctx->IASetInputLayout(s->pbrLayout.Get());s->ctx->VSSetShader(s->pbrVS.Get(),nullptr,0);s->ctx->PSSetShader(s->pbrPS.Get(),nullptr,0);s->ctx->UpdateSubresource(s->pbrConstant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());}

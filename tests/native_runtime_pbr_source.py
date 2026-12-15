@@ -48,6 +48,9 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("glMultMatrixf(world.data())", renderer)
         self.assertIn("glLightfv(GL_LIGHT0,GL_POSITION,lightDirection.data())", renderer)
         self.assertIn("glEnable(GL_NORMALIZE)", renderer)
+        self.assertIn("glGetFloatv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient)", renderer)
+        self.assertIn("glLightModelfv(GL_LIGHT_MODEL_AMBIENT,noGlobalAmbient)", renderer)
+        self.assertIn("glLightModelfv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient)", renderer)
 
 
 if __name__ == "__main__":

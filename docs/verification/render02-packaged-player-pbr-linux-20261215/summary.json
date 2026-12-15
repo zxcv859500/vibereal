@@ -1,11 +1,11 @@
 {
   "feature": "RENDER-02 packaged native-player scalar PBR",
-  "snapshot": "PR #300 initial remote head plus R1 fixes prepared and reverified in the current worktree; push pending at this snapshot",
-  "updated_at_utc": "2026-12-15T07:36:45Z",
+  "snapshot": "PR #300 exact remote head 19cd475b0aae03bb5654f36e042ff77111d74339; R2 fixes and evidence updates prepared locally, push pending",
+  "updated_at_utc": "2026-12-15T07:46:21Z",
   "branch": "render02-packaged-player-pbr-20261215",
   "base_commit": "50080ece4207bbec41f7802c0191ec2ad686ce48",
   "worktree_parent_commit": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
-  "follow_up_fixes_pushed": false,
+  "follow_up_fixes_pushed": true,
   "pr": {
     "number": 300,
     "url": "https://github.com/zxcv859500/vibereal/pull/300",
@@ -65,6 +65,16 @@
         "artifact_sha256": "78c6e6241b20000174b90fa76fa101424f06f2d143d6d9b4c85eb6527d5fcb34",
         "linux_and_windows_dependent_jobs": "skipped because Mac package prerequisite failed",
         "details_log": "logs/github-run-398-macos-package-failure.log"
+      },
+      {
+        "run_number": 399,
+        "run_id": 49489655699,
+        "head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null,
+        "observed_at_utc": "2026-12-15T07:45:28Z",
+        "note": "automatic run following the R1 fix push; no manual Actions start or rerun"
       }
     ],
     "note": "A new automatic run may start when the follow-up head is pushed. Local Linux results are not GitHub status checks."
@@ -140,6 +150,11 @@
       "log": "logs/gofmt.log"
     },
     {
+      "command": "python3 -m json.tool docs/verification/render02-packaged-player-pbr-linux-20261215/summary.json >/dev/null",
+      "exit_code": 0,
+      "result": "PASS; valid JSON"
+    },
+    {
       "command": "git diff --check",
       "exit_code": 0,
       "result": "PASS",
@@ -157,9 +172,9 @@
     "An initial source-guard assertion looked for the stride validator in the host handshake file; it was corrected to inspect internal/enginewire/runtime_catalog.go. The initial log remains logs/native-pbr-source-initial.log and the previous successful head log is logs/native-pbr-source-head1.log."
   ],
   "source_sha256": {
-    "docs/CLOUD-HANDOFF.ko.md": "f382418b9fba71a3365f7c43be88195427bf5c5418e4250e610bb16381f6a9d3",
-    "docs/REMAINING-WORK.ko.md": "7b03ee7ce5d8707d84fcf0c92275e3d0c3a8e73cb15b40a05eb0d02e25672c24",
-    "docs/ROADMAP.ko.md": "1abff658ed889427e244f1ed814580647ab04f1584a942aba6017b30465019e3",
+    "docs/CLOUD-HANDOFF.ko.md": "0d889cd577ce509393efa62e7863e836d74e1ffe20fb9bfcc89af37149864153",
+    "docs/REMAINING-WORK.ko.md": "7b93db465fc89574e5ad3b108f51931df770e6a8e2c232275517ad827f466eaa",
+    "docs/ROADMAP.ko.md": "50466d31d13fc30d1865bb7f01db7011e97f24a1dc3c15b1205aa02f57234d4f",
     "internal/enginewire/runtime_catalog.go": "4fe3423f9188949525587dde1cbc888ddf929da6d52d00a000aad91facaa75fd",
     "internal/enginewire/runtime_catalog_test.go": "1226c2443e324813f72022ad2ef8754bba16862752b3e52f0d00e3abcd504088",
     "internal/studio/desktop_transport.go": "a9ac3e8116c3f206ffaa9d53cc3a1b6f70a5339d3abf7dd0597595cb47d4eb57",
@@ -171,13 +186,13 @@
     "native/desktop/windows/main.cpp": "b653c198752f05e1f9ca302ed22522ede9eb3bb51a074009e192b0a35df1ef6e",
     "native/desktop/windows/player.cpp": "69023dacce1f794d18520646829927301cb3fa9add16158e0d77bd6f1dbe27c8",
     "native/desktop/windows/transport.cpp": "fd2d349680a17c1ce28f6fc736c28448a34b4a90ab524a3167c843236608ce8b",
-    "native/desktop/windows/viewport.cpp": "2af8ee4ed5b8f67c4fe99e24a6ee765e2b9d1b7ae8593e323ca66658d807ba69",
+    "native/desktop/windows/viewport.cpp": "0368a71918b900dfe90f15a121a5c42f6ad1c1cbe7b27c0e0ff79a52777e4f4e",
     "native/desktop/windows/viewport.hpp": "80ecaaffaf9bc1c9eb0501e7ceb3061da20d839bbfdb9fceab92e8381783266e",
     "tests/native_pipe.py": "03ef4f439e8c44057802e93aaa22c9ac6a2a53f67c97c04da31c5f08708194ca",
     "tests/native_pipe_runtime_fixture.py": "7d84b7d19a6ae1646866dd485f3bd889441c379a52bedd46ddd455918ef6e7a6",
     "tests/native_properties_windows.py": "5f3e08c7323514ee79002a11d68b621728da7857b146a504425adc4d85c600c7",
     "tests/native_runtime_catalog.cpp": "c314bb189d97fce2769bde0416b9483595df27e9921d0af14b7d961b58d9392b",
-    "tests/native_runtime_pbr_source.py": "91b32404c33602290c729212a058fabe19b9c943f15f9be1d7db94c584b9b099",
+    "tests/native_runtime_pbr_source.py": "82743547f9b0157cff3689c7740028edc86fc675a0a34c2a3ddc074eda58bf49",
     "tests/native_runtime_render.py": "cb97df01ab2ac0fa0f194d42d2e80af9fffa9859be81faf048f3ffbe8952f6a5",
     "tests/native_timeline_macos.py": "cb815b3fb30895c37de8328c96553acd9272751d3b356f51d7c89d16b1e7922f",
     "tests/native_timeline_windows.py": "1727bba2e1af7d16ef5857f115e3ddf5962d4576e583f309724c63328587afa0",
@@ -203,7 +218,7 @@
     "native-cpp.log": "13bda0871d4e28c7107bcd3eaecf80ab1f52204605a940161324d98f3532e397",
     "native-pbr-source-head1.log": "199ba496f288116d36c62f29346d4fbf0bd75745a1c893abfcbdaa4c6d5b1033",
     "native-pbr-source-initial.log": "f652907b88dce6a55ea0591dea8b874bed6a90257b79da30e2ecd7513fe76c80",
-    "native-pbr-source.log": "e19e86343fe7ad5cbfcc1f5c6855458cc698e8fdefa4d66f13c567b4230c5d00",
+    "native-pbr-source.log": "7ba600c131d14938fa296eb6eb208c575bf239a15b65439f37d0578df0fff9bf",
     "native-pipe-fixture.log": "4c52fa5ddbb7e13a754bb3e85242ca85d023e6bfdbfebe7219b28c813ef6c154",
     "node-runtime.log": "01e40fd30c71c517c5c43ec6ec3ae64e5e11bf0b72a1155940ba04dfd8dda04a",
     "syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -224,6 +239,7 @@
       "node --check web/editor.js",
       "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 -m py_compile tests/native_pipe.py tests/native_pipe_runtime_fixture.py tests/native_properties_windows.py tests/native_runtime_render.py tests/native_runtime_pbr_source.py tests/native_timeline_macos.py tests/native_timeline_windows.py tests/native_transform_windows.py tests/native_transport_macos.py tests/native_transport_windows.py",
       "gofmt -d internal/enginewire/runtime_catalog.go internal/enginewire/runtime_catalog_test.go internal/studio/desktop_transport.go",
+      "python3 -m json.tool docs/verification/render02-packaged-player-pbr-linux-20261215/summary.json >/dev/null",
       "git diff --check"
     ],
     "exit_codes": [
@@ -239,7 +255,61 @@
       0,
       0,
       0,
+      0,
       0
     ]
-  }
+  },
+  "follow_up_commit": "19cd475b0aae03bb5654f36e042ff77111d74339",
+  "current_worktree_parent": "19cd475b0aae03bb5654f36e042ff77111d74339",
+  "r2_fixes_pushed": false,
+  "review_round_2": {
+    "reviewed_head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
+    "code_findings": [
+      "P2: Windows OpenGL 1.1 fallback combined the default 0.2 global ambient with its 0.16 light ambient, making base-color ambient contribution about 0.36 versus the 0.16 D3D/Metal term."
+    ],
+    "evidence_findings": [
+      "P2: PR body CPU-check count was stale at 56; corrected to 57.",
+      "P2: PR body claimed JSON validation without an exact command and exit code; add the command to this summary and rerun it."
+    ],
+    "status": "ambient is set to zero only during PBR draw and previous value restored; source guard strengthened; JSON validation command recorded; fixes await exact-head R3 review."
+  },
+  "follow_up_verification": {
+    "recorded_at_utc": "2026-12-15T07:46:21Z",
+    "commands": [
+      "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_runtime_pbr_source.py",
+      "python3 -m json.tool docs/verification/render02-packaged-player-pbr-linux-20261215/summary.json >/dev/null",
+      "git diff --check"
+    ],
+    "exit_codes": [
+      0,
+      0,
+      0
+    ]
+  },
+  "pr_conversation_comments": [
+    {
+      "round": 1,
+      "review": "code",
+      "reviewed_head_sha": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+      "comment_id": 7727449934
+    },
+    {
+      "round": 1,
+      "review": "evidence",
+      "reviewed_head_sha": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+      "comment_id": 7727456993
+    },
+    {
+      "round": 2,
+      "review": "code",
+      "reviewed_head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
+      "comment_id": 7727515589
+    },
+    {
+      "round": 2,
+      "review": "evidence",
+      "reviewed_head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
+      "comment_id": 7727521211
+    }
+  ]
 }
