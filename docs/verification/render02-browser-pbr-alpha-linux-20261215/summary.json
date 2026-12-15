@@ -23,7 +23,20 @@
     "browser": "Chromium 156.0.8078.79 with SwiftShader WebGL",
     "localResultsAreGitHubChecks": false,
     "githubActionsManuallyStarted": false,
-    "githubWorkflowStatus": "Not queried yet; PR had not been opened during this verification."
+    "githubWorkflowStatusSnapshot": {
+      "capturedAtUtc": "2026-12-15T00:28:44Z",
+      "pullRequest": 295,
+      "headSha": "f216a842863b0f5f069bcb8c6ba52a4575fa651b",
+      "run": {
+        "number": 381,
+        "id": 49428920735,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "scope": "Initial PR head metadata only; not local verification. The latest head and terminal result must be queried before merge."
+    }
   },
   "commands": [
     {
@@ -63,5 +76,5 @@
   ],
   "fullStudioGoSuite": "Not run; the feature's Go validation and related persistence/map cases were selected directly.",
   "reviewStatus": "Pending independent code and plan/evidence reviews on the PR.",
-  "githubActions": "No manual workflow run or status was claimed."
+  "githubActions": "No workflow was manually started. The initial PR head snapshot is recorded above; no terminal result is claimed."
 }
