@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "feature": "RENDER-02 editor native viewport scalar PBR (Metal / D3D11 / OpenGL source paths)",
-  "captured_at_utc": "2026-12-15T05:38:34Z",
+  "captured_at_utc": "2026-12-15T05:43:58Z",
   "repository": "zxcv859500/vibereal",
   "base_commit": "5b04e4484e43ea35c850b4c5646b68cde3b433e2",
   "branch": "render02-native-gpu-pbr-20261215",
-  "pr_state": "not created at this snapshot",
+  "pr_state": "open at the initial exact-head snapshot below; not a terminal review state",
   "host": {
     "os": "Linux-6.18.64-x86_64-with-glibc2.41",
     "node": "v24.22.3",
@@ -16,9 +16,9 @@
     "tracked_or_new_files": 23,
     "sha256_by_path": {
       ".github/scripts/native_qa.py": "44d661930cbb36b8b8b0e518d92ae3d2619dee8e84b9848cdb06f31ddfbbb23a",
-      "docs/CLOUD-HANDOFF.ko.md": "de3b716de8f6074e9cd14e04aed8271a59435de31b620e45900bb9da720369cf",
-      "docs/REMAINING-WORK.ko.md": "21659bb1fe6125324ca9e0678b6ea4b02705c1bd23a19e6c29fb6644754554a4",
-      "docs/ROADMAP.ko.md": "eedd885897e5142525c08208470bd8ced7f52518382ecdc23185672b27984109",
+      "docs/CLOUD-HANDOFF.ko.md": "bd6de3f3fcf58510bc0e6b52a25695116a4f2be84f1f2dacc238eda24fc9f2e2",
+      "docs/REMAINING-WORK.ko.md": "75124d4b1283487283c8575537bee33b9519a9a4790f2ef436027cb24683c162",
+      "docs/ROADMAP.ko.md": "1a7a57d743d6b40ba4064c351a615def1b380e504508d56e9b53687d77d102a0",
       "internal/studio/graphics.go": "47b408e2828fb94b05e3198688ecc856c890467d21de313653e3c73312cffb2a",
       "internal/studio/graphics_test.go": "03ed7b4a9c9ba658edd346d0336d76081c169a96a3164426b99838a04eff6d48",
       "native/bin/macos/preview-protocol": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
@@ -39,7 +39,7 @@
       "web/engine.js": "782f09eae39c6fc982404918177e68f6b4408db0aa82943126d3326733714fdb",
       "web/native-help.ko.txt": "beff15d36f0c174852090cdccb8540ca56b116ae049833773ad23d0a54f651a5"
     },
-    "combined_path_hash_sha256": "0f4e713f05158cfd25466e5bdde42b702dd6d123ba690cdc62ebcdd658dfe81e"
+    "combined_path_hash_sha256": "7511c92dea54f17664ca81ed53ecb2f99c6b26f65276d6957820ac301504300c"
   },
   "commands": [
     {
@@ -213,5 +213,25 @@
   "local_results_are_github_checks": false,
   "compressed_log_sha256": {
     "logs/node-engine-before-fixture-fix.log.gz": "be274c3efb1d2fd4913528b68aea6b46b9b7bd170907ac51f263e6a55950f872"
-  }
+  },
+  "pr_snapshot": {
+    "observed_at_utc": "2026-12-15T05:41:00Z",
+    "number": 299,
+    "url": "https://github.com/zxcv859500/vibereal/pull/299",
+    "state": "open",
+    "base_sha": "5b04e4484e43ea35c850b4c5646b68cde3b433e2",
+    "head_sha": "3006478f024326c53ed4cc99900609006790f60f",
+    "workflow_run": {
+      "run_number": 394,
+      "id": 49472880469,
+      "status": "queued",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "conversation_comments_before_review": 0,
+    "manual_actions_run_started": false
+  },
+  "feature_commit": "3006478f024326c53ed4cc99900609006790f60f"
 }
