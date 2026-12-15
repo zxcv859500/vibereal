@@ -813,6 +813,8 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 			}
 			a.BaseColorImageID = imageID
 			if imageID == "" {
+				a.AlphaMode = ""
+				a.AlphaCutoff = nil
 				return "기본색 이미지 연결을 해제했습니다.", nil
 			}
 			return "정적 메시의 기본색 이미지를 연결했습니다.", nil

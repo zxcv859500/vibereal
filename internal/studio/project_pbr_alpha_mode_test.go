@@ -41,6 +41,31 @@ func TestProjectPBRAlphaModePromotesAndRoundTrips(t *testing.T) {
 	}
 }
 
+func TestProjectPBRAlphaModeClearsWhenBaseColorImageIsRemoved(t *testing.T) {
+	mesh, image := texturedMeshAssetFixture(t)
+	mesh.BaseColorImageID = image.ID
+	mesh.AlphaMode = "MASK"
+	mesh.AlphaCutoff = pbrFloat(.37)
+	project := baseColorProjectFixture(t, gameProjectPBRAlphaModeVersion)
+	project.Assets = []Asset{mesh, image}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid format-27 alpha material rejected:", err)
+	}
+
+	library := Scene{Assets: append([]Asset(nil), project.Assets...)}
+	if _, err := library.editAsset(desktopInput{Type: "assetBaseColorSet", AssetID: mesh.ID, BaseColorImageID: ""}); err != nil {
+		t.Fatal("clearing the base-color image failed:", err)
+	}
+	cleared := library.Assets[0]
+	if cleared.BaseColorImageID != "" || cleared.AlphaMode != "" || cleared.AlphaCutoff != nil {
+		t.Fatalf("clearing the base-color image retained dependent alpha settings: %+v", cleared)
+	}
+	project.Assets = library.Assets
+	if err := project.validate(); err != nil {
+		t.Fatalf("format-27 project rejected after clearing the base-color image: %v", err)
+	}
+}
+
 func TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion(t *testing.T) {
 	mesh, image := texturedMeshAssetFixture(t)
 	mesh.BaseColorImageID = image.ID
