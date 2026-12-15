@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "workItem": "RENDER-03",
   "feature": "Browser Studio and standalone HTML authored directional, point, and spot lights; project format 28",
-  "status": "Timestamped PR #302 observation at 2026-12-15T12:01:52Z: open head 4014545, run #416 pending, combined contexts 0, comments 18, formal reviews 0, inline threads 0. Code R6 finding #7734110879 was fixed in 4014545 and resolved in #7734202665; Evidence R6 is clean (#7734157120); R7 pending.",
+  "status": "PR #302 merged at 2026-12-15T12:06:53Z as e097c01a7f124e8da975df6e20a90bac82a9f886; reviewed head fc40157aecc1012832081845ec0e0084fbe2c6d9. Code R7 (#7734305210) and Evidence R7 (#7734314399) found no actionable issues. At the single 12:05:55Z pre-merge observation, exact-head run #417 was pending and combined contexts were 0; no terminal conclusion was observed. Merge-SHA push runs/status were empty. Local and remote feature branches were deleted.",
   "source": {
     "repository": "zxcv859500/vibereal",
     "workingDirectory": "/workspace/vibereal",
@@ -105,11 +105,14 @@
     "pullRequest": {
       "number": 302,
       "url": "https://github.com/zxcv859500/vibereal/pull/302",
-      "state": "open",
+      "state": "closed",
       "mergeable": true,
-      "head": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+      "head": "fc40157aecc1012832081845ec0e0084fbe2c6d9",
       "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
-      "observedAt": "2026-12-15T12:01:52Z"
+      "observedAt": "2026-12-15T12:06:53Z",
+      "merged": true,
+      "mergeCommitSha": "e097c01a7f124e8da975df6e20a90bac82a9f886",
+      "mergedAt": "2026-12-15T12:06:53Z"
     }
   },
   "verifiedAt": "2026-12-15T12:01:21Z",
@@ -294,6 +297,18 @@
       },
       "resolutionCommit": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
       "codeResolutionCommentId": 7734202665
+    },
+    {
+      "round": 7,
+      "head": "fc40157aecc1012832081845ec0e0084fbe2c6d9",
+      "codeReview": {
+        "commentId": 7734305210,
+        "findings": []
+      },
+      "evidenceReview": {
+        "commentId": 7734314399,
+        "findings": []
+      }
     }
   ],
   "pullRequestSnapshots": [
@@ -526,6 +541,50 @@
       "formalReviews": 0,
       "inlineReviewThreads": 0,
       "note": "Single exact-head observation after the R6 code resolution comment; automatic run #416 was pending. No polling or manual Actions start/rerun."
+    },
+    {
+      "prObservedAt": "2026-12-15T12:05:55Z",
+      "runObservedAt": "2026-12-15T12:05:55Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "fc40157aecc1012832081845ec0e0084fbe2c6d9",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49535726654,
+          "runNumber": 417,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030,
+        7733471583,
+        7733485099,
+        7733524677,
+        7733607822,
+        7733712554,
+        7733717916,
+        7733909500,
+        7733911295,
+        7734110879,
+        7734157120,
+        7734202665,
+        7734305210,
+        7734314399
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single exact-reviewed-head observation immediately before merge. Run #417 had no observed terminal result; Actions were not manually started or rerun."
     }
   ],
   "revalidatedAt": "2026-12-15T12:01:21Z",
@@ -559,5 +618,49 @@
       "note": "Code R4 clean; Evidence R4 resolution references corrected and pushed in faa4165; R5 pending.",
       "evidenceResolutionCommentId": 7733607822
     }
-  ]
+  ],
+  "mergeCloseout": {
+    "pullRequest": 302,
+    "url": "https://github.com/zxcv859500/vibereal/pull/302",
+    "state": "merged",
+    "reviewedHead": "fc40157aecc1012832081845ec0e0084fbe2c6d9",
+    "mergeMethod": "squash",
+    "mergeCommitSha": "e097c01a7f124e8da975df6e20a90bac82a9f886",
+    "mergedAtUTC": "2026-12-15T12:06:53Z",
+    "finalReviews": {
+      "codeCommentId": 7734305210,
+      "codeFindings": [],
+      "evidenceCommentId": 7734314399,
+      "evidenceFindings": [],
+      "formalReviews": 0,
+      "inlineThreads": 0
+    },
+    "reviewedHeadWorkflowObservation": {
+      "observedAtUTC": "2026-12-15T12:05:55Z",
+      "runId": 49535726654,
+      "runNumber": 417,
+      "status": "pending",
+      "conclusion": null,
+      "combinedStatusContexts": 0
+    },
+    "mergeCommitPushRuns": [],
+    "mergeCommitCombinedStatusContexts": 0,
+    "branchCleanup": {
+      "localBranch": "feature/render03-browser-light-authoring-20261215",
+      "localDeleted": true,
+      "remoteDeleted": true,
+      "staleTrackingRefsPruned": [
+        "origin/pr301",
+        "origin/pr302"
+      ],
+      "mainSynchronizedCommit": "e097c01a7f124e8da975df6e20a90bac82a9f886",
+      "staleWorktreeMetadataPruned": [
+        "vibereal-baseline-21b8"
+      ]
+    },
+    "verificationSourceCommit": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+    "verificationSourceTree": "a6e2ba08a645d24b4f04e6b91e6fdb35a194b150",
+    "verificationManifest": "source-manifest-r3.json",
+    "note": "Cloud Linux quota-free focused tests and actual Chromium/SwiftShader evidence are separate from GitHub checks. The pending reviewed-head workflow conclusion was not observed; no claim of GitHub CI success is made."
+  }
 }

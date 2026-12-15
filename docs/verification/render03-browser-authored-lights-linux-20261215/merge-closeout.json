@@ -1,0 +1,44 @@
+{
+  "pullRequest": 302,
+  "url": "https://github.com/zxcv859500/vibereal/pull/302",
+  "state": "merged",
+  "reviewedHead": "fc40157aecc1012832081845ec0e0084fbe2c6d9",
+  "mergeMethod": "squash",
+  "mergeCommitSha": "e097c01a7f124e8da975df6e20a90bac82a9f886",
+  "mergedAtUTC": "2026-12-15T12:06:53Z",
+  "finalReviews": {
+    "codeCommentId": 7734305210,
+    "codeFindings": [],
+    "evidenceCommentId": 7734314399,
+    "evidenceFindings": [],
+    "formalReviews": 0,
+    "inlineThreads": 0
+  },
+  "reviewedHeadWorkflowObservation": {
+    "observedAtUTC": "2026-12-15T12:05:55Z",
+    "runId": 49535726654,
+    "runNumber": 417,
+    "status": "pending",
+    "conclusion": null,
+    "combinedStatusContexts": 0
+  },
+  "mergeCommitPushRuns": [],
+  "mergeCommitCombinedStatusContexts": 0,
+  "branchCleanup": {
+    "localBranch": "feature/render03-browser-light-authoring-20261215",
+    "localDeleted": true,
+    "remoteDeleted": true,
+    "staleTrackingRefsPruned": [
+      "origin/pr301",
+      "origin/pr302"
+    ],
+    "mainSynchronizedCommit": "e097c01a7f124e8da975df6e20a90bac82a9f886",
+    "staleWorktreeMetadataPruned": [
+      "vibereal-baseline-21b8"
+    ]
+  },
+  "verificationSourceCommit": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+  "verificationSourceTree": "a6e2ba08a645d24b4f04e6b91e6fdb35a194b150",
+  "verificationManifest": "source-manifest-r3.json",
+  "note": "Cloud Linux quota-free focused tests and actual Chromium/SwiftShader evidence are separate from GitHub checks. The pending reviewed-head workflow conclusion was not observed; no claim of GitHub CI success is made."
+}
