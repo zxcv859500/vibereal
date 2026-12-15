@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-12-15T03:58:00Z",
+  "revision": "feature branch worktree before PR creation",
+  "baseCommit": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
+  "files": {
+    "native/desktop/macos/ModelThumbnail.h": "5509c54ecf631eb5345543ae813705e922773a51990d365f94a2ba8d0b4ed264",
+    "native/desktop/macos/ModelThumbnail.mm": "8b8a21f888b17bc5a5a35b539c28b81fbc41abe50546634ae19b819b83371a73",
+    "native/desktop/macos/ProjectAssets.m": "1723f1a8567b430350575f5806c1ee42ab41deb0447add0a8d38f16efdeed064",
+    "native/desktop/shared/game_ui_paint.cpp": "aee83708d0628e8b5ebbc3cc156d8cf0cb8101b1c0345ce2279cdf0ec593c785",
+    "native/desktop/shared/game_ui_paint.hpp": "3bcb4c89942c16ff4ea0137cccfef16f8fa4f395f1d798ea4e0d8072d5219f11",
+    "native/desktop/shared/game_ui_png.cpp": "88dc67e5bde5226ca20d8a69549b370ecf39340fc53a277ceb4ea50540091177",
+    "native/desktop/shared/mesh_thumbnail.cpp": "1fbb21cd9da1f958bb73fd1de6938b1563e06961d9f3e4d8440be4b1754b472b",
+    "native/desktop/shared/mesh_thumbnail.hpp": "c6214c82c239f88474311e811513161c4521abde9dd2c1945677157fe09cfa27",
+    "native/desktop/windows/asset_library.cpp": "4261a196a498cda115b04ecb612e840f0db909c63b6dba30b9e44d74be02ad5f",
+    "tests/native_game_ui_paint.cpp": "7d269aa4f0288f1423ce9cb3195cdfd45a76cb59466e0aae656e9295b5d38a2b",
+    "tests/native_mesh_thumbnail.cpp": "bfbc4951b14415c24fa50c65dc7bc401d848cfca940d5b2eb42564d7ed9bc6b1",
+    "tests/native_mesh_thumbnail.py": "c6c2e72bccb4f0e27faf5b2380731db8e085459194df40cb2bd9c8b8c10e3b8a",
+    "tests/native_png_asset_library_wiring.py": "f8095d53956e52bafbed598ca35be94bee25e549715ed3a665e358bd12d73ff0"
+  }
+}

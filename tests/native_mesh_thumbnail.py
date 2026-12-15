@@ -24,6 +24,14 @@ def fixture_png() -> str:
     return base64.b64encode(b"\x89PNG\r\n\x1a\n" + header + data + png_chunk(b"IEND", b"")).decode()
 
 
+def fixture_transparent_png() -> str:
+    header = png_chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0))
+    pixels = bytes([255, 255, 255, 128]) * 2
+    rows = b"\0" + pixels + b"\0" + pixels
+    data = png_chunk(b"IDAT", zlib.compress(rows))
+    return base64.b64encode(b"\x89PNG\r\n\x1a\n" + header + data + png_chunk(b"IEND", b"")).decode()
+
+
 def main() -> None:
     compiler = next((shutil.which(name) for name in ("clang++", "g++", "c++") if shutil.which(name)), None)
     if compiler is None:
@@ -40,7 +48,7 @@ def main() -> None:
             check=True,
             cwd=ROOT,
         )
-        subprocess.run([str(executable), fixture_png()], check=True, cwd=ROOT)
+        subprocess.run([str(executable), fixture_png(), fixture_transparent_png()], check=True, cwd=ROOT)
     print("PASS: textured mesh thumbnail, UV origin and fallback contract")
 
 

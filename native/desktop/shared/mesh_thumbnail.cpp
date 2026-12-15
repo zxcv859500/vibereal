@@ -9,6 +9,14 @@
 namespace meshthumbnail {
 namespace {
 struct Point { double x, y, z; };
+Point add(Point a, Point b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+Point sub(Point a, Point b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+Point mul(Point a, double s) { return {a.x * s, a.y * s, a.z * s}; }
+double dot(Point a, Point b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+Point unit(Point a) {
+    const double length = std::sqrt(dot(a, a));
+    return length > 1.e-12 && std::isfinite(length) ? mul(a, 1. / length) : Point{0, 0, 1};
+}
 struct Texture {
     uint32_t width = 0, height = 0, stride = 0;
     std::vector<uint8_t> rgba;
@@ -50,7 +58,7 @@ uint32_t read32(const std::vector<uint8_t> &bytes, size_t at) {
            (uint32_t(bytes.at(at + 2)) << 8) | bytes.at(at + 3);
 }
 
-Texture loadTexture(const std::string &encoded) {
+Texture loadTexture(const std::string &encoded, uint64_t retainedPixelBytes) {
     Texture texture;
     std::vector<uint8_t> png;
     if (!decodeBase64(encoded, png) || png.size() < 33 || read32(png, 8) != 13 ||
@@ -72,7 +80,7 @@ Texture loadTexture(const std::string &encoded) {
     if (!job.width || !job.height)
         return texture;
     try {
-        auto decoded = gameuipaint::decodeImage(job);
+        auto decoded = gameuipaint::decodeImage(job, retainedPixelBytes, false);
         texture.width = job.contentWidth;
         texture.height = job.contentHeight;
         texture.stride = decoded.width;
@@ -113,10 +121,53 @@ bool legacyTopLeftOrigin(const Json &model) {
     return (name.size() >= 5 && name.compare(name.size() - 5, 5, ".gltf") == 0) ||
            (name.size() >= 4 && name.compare(name.size() - 4, 4, ".glb") == 0);
 }
+
+double srgbToLinear(double value) {
+    return value <= .04045 ? value / 12.92 : std::pow((value + .055) / 1.055, 2.4);
+}
+
+double linearToSrgb(double value) {
+    value = std::max(0., value);
+    // A compact Reinhard shoulder keeps point-light highlights in the thumbnail
+    // visible without changing the material factors or clipping to white.
+    value = value / (1. + value);
+    return value <= .0031308 ? 12.92 * value : 1.055 * std::pow(value, 1. / 2.4) - .055;
+}
+
+Point shade(Point normal, Point albedo, double roughness, double metalness) {
+    const Point n = unit(normal), v{0, 0, 1}, l = unit({-.32, -.72, .61});
+    const Point h = unit(add(v, l));
+    const double nDotL = std::max(0., dot(n, l));
+    const double nDotV = std::max(1.e-4, dot(n, v));
+    const double nDotH = std::max(0., dot(n, h));
+    const double vDotH = std::max(0., dot(v, h));
+    const double r = std::clamp(roughness, .045, 1.);
+    const double alpha = r * r, alphaSquared = alpha * alpha;
+    const double dDenom = nDotH * nDotH * (alphaSquared - 1.) + 1.;
+    const double distribution = alphaSquared / (3.14159265358979323846 * dDenom * dDenom + 1.e-12);
+    auto smith = [&](double cosine) {
+        return 2. * cosine / (cosine + std::sqrt(alphaSquared + (1. - alphaSquared) * cosine * cosine) + 1.e-12);
+    };
+    const double geometry = smith(nDotL) * smith(nDotV);
+    const double fWeight = std::pow(1. - vDotH, 5.);
+    Point f0{.04 * (1. - metalness) + albedo.x * metalness,
+             .04 * (1. - metalness) + albedo.y * metalness,
+             .04 * (1. - metalness) + albedo.z * metalness};
+    Point fresnel{f0.x + (1. - f0.x) * fWeight,
+                  f0.y + (1. - f0.y) * fWeight,
+                  f0.z + (1. - f0.z) * fWeight};
+    const double specularScale = distribution * geometry / std::max(1.e-4, 4. * nDotL * nDotV);
+    const double diffuseScale = nDotL * (1. - metalness) / 3.14159265358979323846;
+    // The fixed preview environment supplies a soft diffuse fill; directional
+    // light and the Cook–Torrance GGX term make roughness/metalness observable.
+    return {albedo.x * ((1. - fresnel.x) * diffuseScale + .16 * (1. - metalness)) + fresnel.x * specularScale * nDotL * .72,
+            albedo.y * ((1. - fresnel.y) * diffuseScale + .16 * (1. - metalness)) + fresnel.y * specularScale * nDotL * .72,
+            albedo.z * ((1. - fresnel.z) * diffuseScale + .16 * (1. - metalness)) + fresnel.z * specularScale * nDotL * .72};
+}
 } // namespace
 
-std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
-                            const std::string &uvOrigin, uint32_t width, uint32_t height,
+std::vector<uint8_t> render(const Json &model, const Material &material,
+                            uint32_t width, uint32_t height,
                             const std::function<bool()> &cancelled) {
     if (cancelled && cancelled()) return {};
     if (!width || !height || width > 2048 || height > 2048)
@@ -132,6 +183,14 @@ std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
     if (vertices.size() < 9 || vertices.size() % 3 || indices.size() < 3 || indices.size() % 3 ||
         vertices.size() > 4096 * 3 || indices.size() > 8192 * 3)
         return output;
+    const double roughnessFactor = std::isfinite(material.roughness) && material.roughness >= 0 && material.roughness <= 1
+        ? material.roughness : .96;
+    const double metalnessFactor = std::isfinite(material.metalness) && material.metalness >= 0 && material.metalness <= 1
+        ? material.metalness : 0.;
+    const double alphaCutoff = std::isfinite(material.alphaCutoff) && material.alphaCutoff >= 0 && material.alphaCutoff <= 1
+        ? material.alphaCutoff : .5;
+    const std::string alphaMode = material.alphaMode == "OPAQUE" || material.alphaMode == "MASK" || material.alphaMode == "BLEND"
+        ? material.alphaMode : "OPAQUE";
     const auto &texcoords = model.contains("texcoords") && model.at("texcoords").is_array()
         ? model.at("texcoords") : Json::array();
     bool validUVs = texcoords.size() == (vertices.size() / 3) * 2;
@@ -149,10 +208,37 @@ std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
         }
     }
     Texture texture;
-    if (validUVs && !baseColorPNG.empty()) {
+    Texture normalTexture, metalRoughnessTexture;
+    if (validUVs && (!material.baseColorPNG.empty() || !material.normalPNG.empty() ||
+                     !material.metalRoughnessPNG.empty())) {
         if (cancelled && cancelled()) return {};
-        texture = loadTexture(baseColorPNG);
+        if (!material.baseColorPNG.empty()) texture = loadTexture(material.baseColorPNG, 0);
+        if (!material.normalPNG.empty()) normalTexture = loadTexture(material.normalPNG, texture.rgba.size());
+        if (!material.metalRoughnessPNG.empty())
+            metalRoughnessTexture = loadTexture(material.metalRoughnessPNG, texture.rgba.size() + normalTexture.rgba.size());
         if (cancelled && cancelled()) return {};
+    }
+
+    const auto &normalValues = model.contains("normals") && model.at("normals").is_array()
+        ? model.at("normals") : Json::array();
+    bool validNormals = normalValues.size() == vertices.size();
+    std::vector<Point> normals;
+    if (validNormals) {
+        normals.reserve(normalValues.size() / 3);
+        for (size_t i = 0; i < normalValues.size(); i += 3) {
+            double x = 0, y = 0, z = 0;
+            if (!finiteNumber(normalValues[i], x) || !finiteNumber(normalValues[i + 1], y) ||
+                !finiteNumber(normalValues[i + 2], z) || std::abs(x) > 1.001 || std::abs(y) > 1.001 || std::abs(z) > 1.001) {
+                validNormals = false;
+                normals.clear();
+                break;
+            }
+            // Rotate model normals into the same fixed preview basis as positions.
+            Point rotated{.83205 * x - .55470 * z,
+                          -.23107 * x + .90972 * y - .34661 * z,
+                          .50463 * x + .41523 * y + .75695 * z};
+            normals.push_back(dot(rotated, rotated) > 1.e-12 ? unit(rotated) : Point{0, 0, 0});
+        }
     }
 
     std::vector<Point> points;
@@ -180,7 +266,8 @@ std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
         p.z *= scale;
     }
     std::vector<double> depths(size_t(width) * height, -std::numeric_limits<double>::infinity());
-    const bool topLeftOrigin = uvOrigin == "top-left" || (uvOrigin.empty() && legacyTopLeftOrigin(model));
+    const bool topLeftOrigin = material.uvOrigin == "top-left" ||
+        (material.uvOrigin.empty() && legacyTopLeftOrigin(model));
     for (size_t i = 0; i < indices.size(); i += 3) {
         if (cancelled && cancelled()) return {};
         size_t ia = 0, ib = 0, ic = 0;
@@ -202,11 +289,19 @@ std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
         const Point &a = points[ia], &b = points[ib], &c = points[ic];
         const double dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
         const double ex = c.x - a.x, ey = c.y - a.y, ez = c.z - a.z;
-        const double nx = dy * ez - dz * ey, ny = dz * ex - dx * ez, nz = dx * ey - dy * ex;
-        if (std::abs(nz) < 1.e-8) continue;
-        const double norm = std::sqrt(nx * nx + ny * ny + nz * nz);
-        if (!norm) continue;
-        const double light = .47 + .49 * std::max(0., (-.32 * nx - .72 * ny + .61 * nz) * (nz < 0 ? -1. : 1.) / norm);
+        const double projectedArea = dx * ey - dy * ex;
+        const Point face = unit({dy * ez - dz * ey, dz * ex - dx * ez, projectedArea});
+        if (std::abs(projectedArea) < 1.e-8) continue;
+        Point tangent{1, 0, 0}, bitangent{0, 1, 0};
+        if (validUVs) {
+            const double du1 = uvs[ib][0] - uvs[ia][0], dv1 = uvs[ib][1] - uvs[ia][1];
+            const double du2 = uvs[ic][0] - uvs[ia][0], dv2 = uvs[ic][1] - uvs[ia][1];
+            const double determinant = du1 * dv2 - dv1 * du2;
+            if (std::abs(determinant) > 1.e-10) {
+                tangent = unit(mul(sub(mul({dx, dy, dz}, dv2), mul({ex, ey, ez}, dv1)), 1. / determinant));
+                bitangent = unit(mul(sub(mul({ex, ey, ez}, du1), mul({dx, dy, dz}, du2)), 1. / determinant));
+            }
+        }
         const int x0 = std::max(0, int(std::floor(std::min({a.x, b.x, c.x}))));
         const int x1 = std::min(int(width) - 1, int(std::ceil(std::max({a.x, b.x, c.x}))));
         const int y0 = std::max(0, int(std::floor(std::min({a.y, b.y, c.y}))));
@@ -215,12 +310,11 @@ std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
             if (cancelled && cancelled()) return {};
             for (int x = x0; x <= x1; ++x) {
                 const double px = x + .5 - a.x, py = y + .5 - a.y;
-                const double u = (px * ey - py * ex) / nz, v = (dx * py - dy * px) / nz;
+                const double u = (px * ey - py * ex) / projectedArea, v = (dx * py - dy * px) / projectedArea;
                 if (u < 0 || v < 0 || u + v > 1.) continue;
                 const double depth = a.z + u * dz + v * ez;
                 const size_t pixel = size_t(y) * width + size_t(x);
                 if (depth <= depths[pixel]) continue;
-                depths[pixel] = depth;
                 double red = 145, green = 201, blue = 231, alpha = 1;
                 if (texture.width && validUVs) {
                     const double texU = uvs[ia][0] * (1 - u - v) + uvs[ib][0] * u + uvs[ic][0] * v;
@@ -231,10 +325,45 @@ std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
                     blue = channel(texture, texU, texV, 2);
                     alpha = channel(texture, texU, texV, 3) / 255.;
                 }
+                if (alphaMode == "MASK" && alpha < alphaCutoff) continue;
+                depths[pixel] = depth;
+                Point albedo{srgbToLinear(red / 255.), srgbToLinear(green / 255.), srgbToLinear(blue / 255.)};
+                Point normal = face;
+                if (validNormals) {
+                    const Point interpolated = add(mul(normals[ia], 1 - u - v), add(mul(normals[ib], u), mul(normals[ic], v)));
+                    normal = dot(interpolated, interpolated) > 1.e-12 ? unit(interpolated) : face;
+                    if (dot(normal, face) < 0) normal = mul(normal, -1.);
+                }
+                if (normal.z < 0) normal = mul(normal, -1.);
+                if (normalTexture.width && validUVs) {
+                    const double texU = uvs[ia][0] * (1 - u - v) + uvs[ib][0] * u + uvs[ic][0] * v;
+                    double texV = uvs[ia][1] * (1 - u - v) + uvs[ib][1] * u + uvs[ic][1] * v;
+                    if (!topLeftOrigin) texV = 1 - texV;
+                    Point mapped{channel(normalTexture, texU, texV, 0) / 127.5 - 1.,
+                                 channel(normalTexture, texU, texV, 1) / 127.5 - 1.,
+                                 channel(normalTexture, texU, texV, 2) / 127.5 - 1.};
+                    mapped = unit(mapped);
+                    Point t = unit(sub(tangent, mul(normal, dot(tangent, normal))));
+                    Point b = unit(sub(bitangent, mul(normal, dot(bitangent, normal))));
+                    normal = unit(add(add(mul(t, mapped.x), mul(b, mapped.y)), mul(normal, mapped.z)));
+                }
+                double roughness = roughnessFactor, metalness = metalnessFactor;
+                if (metalRoughnessTexture.width && validUVs) {
+                    const double texU = uvs[ia][0] * (1 - u - v) + uvs[ib][0] * u + uvs[ic][0] * v;
+                    double texV = uvs[ia][1] * (1 - u - v) + uvs[ib][1] * u + uvs[ic][1] * v;
+                    if (!topLeftOrigin) texV = 1 - texV;
+                    roughness *= channel(metalRoughnessTexture, texU, texV, 1) / 255.;
+                    metalness *= channel(metalRoughnessTexture, texU, texV, 2) / 255.;
+                }
+                Point shaded = shade(normal, albedo, roughness, metalness);
+                if (alphaMode == "BLEND") {
+                    const Point background{srgbToLinear(27. / 255.), srgbToLinear(32. / 255.), srgbToLinear(38. / 255.)};
+                    shaded = add(mul(shaded, alpha), mul(background, 1. - alpha));
+                }
                 const size_t offset = pixel * 4;
-                output[offset] = uint8_t(std::clamp(std::lround(red * light + 27 * (1 - alpha)), 0l, 255l));
-                output[offset + 1] = uint8_t(std::clamp(std::lround(green * light + 32 * (1 - alpha)), 0l, 255l));
-                output[offset + 2] = uint8_t(std::clamp(std::lround(blue * light + 38 * (1 - alpha)), 0l, 255l));
+                output[offset] = uint8_t(std::clamp(std::lround(linearToSrgb(shaded.x) * 255), 0l, 255l));
+                output[offset + 1] = uint8_t(std::clamp(std::lround(linearToSrgb(shaded.y) * 255), 0l, 255l));
+                output[offset + 2] = uint8_t(std::clamp(std::lround(linearToSrgb(shaded.z) * 255), 0l, 255l));
                 output[offset + 3] = 255;
             }
         }

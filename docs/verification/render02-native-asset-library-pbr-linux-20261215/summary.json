@@ -1,0 +1,53 @@
+{
+  "recordedAt": "2026-12-15T03:58:00Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "render02-native-asset-library-pbr-20261215",
+  "baseCommit": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
+  "status": "Native asset-library CPU PBR preview slice implemented and verified locally; PR and independent review not yet started.",
+  "feature": "Pass saved base-color, normal and packed metal-roughness PNGs, UV origin, roughness, metalness and alpha mode/cutoff into the shared CPU asset-library mesh thumbnail on macOS and Windows. This does not connect the GPU viewport or packaged player.",
+  "verification": [
+    {
+      "command": "python3 tests/native_mesh_thumbnail.py",
+      "result": "PASS: textured mesh thumbnail, UV origin, PBR maps/factors, alpha and fallback contract",
+      "log": "logs/mesh-thumbnail.log"
+    },
+    {
+      "command": "python3 tests/native_game_ui_paint.py",
+      "result": "PASS: 78 native UI paint/PNG assertions; the default UI decode remains premultiplied and the explicit material decode preserves unassociated RGB",
+      "log": "logs/native-ui-paint.log"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "result": "PASS: macOS and Windows asset-library PBR fields are wired into the shared thumbnail",
+      "log": "logs/native-wiring.log"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_mesh_thumbnail.py tests/native_png_asset_library_wiring.py",
+      "result": "PASS",
+      "log": "logs/python-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS; no whitespace errors",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "developmentFindings": [
+    "First focused run showed the shared PNG padding helper correctly rejected straight-alpha data under the UI contract. Added an explicit data-channel path; UI decoding keeps premultiplication by default, while material map RGB stays unassociated.",
+    "The focused alpha-mode assertion then passed once texture loading retained the unassociated source channels."
+  ],
+  "platformLimits": {
+    "cloudHost": "Linux",
+    "xcrun": "not installed; macOS AppKit/Objective-C++ and Metal builds not run",
+    "mingw": "not installed; Windows/Win32 native build not run",
+    "gpuDeviceAcceptance": "not run",
+    "packagedGameRenderer": "not connected or verified",
+    "docker": "not used for these focused quota-free checks"
+  },
+  "actions": {
+    "manuallyStarted": false,
+    "localResultsAreGithubChecks": false
+  },
+  "sourceManifest": "source-sha256.json",
+  "logManifest": "logs-sha256.json"
+}

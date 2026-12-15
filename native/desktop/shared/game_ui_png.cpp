@@ -80,7 +80,7 @@ struct DecoderState {
     ~DecoderState(){lodepng_state_cleanup(&value);}
 };
 }
-PixelBuffer decodeImage(const ImageJob &job,uint64_t retainedPixelBytes) {
+PixelBuffer decodeImage(const ImageJob &job,uint64_t retainedPixelBytes,bool premultiplyAlpha) {
     check(!job.key.empty()&&job.contentWidth>0&&job.contentWidth<=MaxTextureSide&&job.contentHeight>0&&job.contentHeight<=MaxTextureSide,"UI PNG expected dimensions");
     check(job.width>=job.contentWidth&&job.width<=MaxTextureSide&&(job.width&(job.width-1))==0&&job.width/2<job.contentWidth&&
           job.height>=job.contentHeight&&job.height<=MaxTextureSide&&(job.height&(job.height-1))==0&&job.height/2<job.contentHeight,"UI PNG expected padded dimensions");
@@ -108,8 +108,9 @@ PixelBuffer decodeImage(const ImageJob &job,uint64_t retainedPixelBytes) {
     check(pngBudget.live<=outputLimit,"UI PNG conversion working pixel budget");
     pngBudget.limit=outputLimit;
     std::vector<uint8_t> rgba(raw,raw+size_t(decodedBytes));
-    for(size_t i=0;i<rgba.size();i+=4)for(size_t c=0;c<3;++c)rgba[i+c]=uint8_t((unsigned(rgba[i+c])*rgba[i+3]+127)/255);
-    auto result=pad(job.key,job.contentWidth,job.contentHeight,rgba);
+    if(premultiplyAlpha)
+        for(size_t i=0;i<rgba.size();i+=4)for(size_t c=0;c<3;++c)rgba[i+c]=uint8_t((unsigned(rgba[i+c])*rgba[i+3]+127)/255);
+    auto result=pad(job.key,job.contentWidth,job.contentHeight,rgba,premultiplyAlpha);
     check(result.width==job.width&&result.height==job.height,"UI PNG padded dimensions differ");
     return result;
 }
