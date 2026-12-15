@@ -25,3 +25,18 @@ func TestAuthoringJobContextStrictBoundary(t *testing.T) {
 		t.Fatal("authoring crossed private runtime mesh boundary")
 	}
 }
+
+func TestRuntimeMeshAlphaCapabilityIsOptionalBoolean(t *testing.T) {
+	for _, supported := range []bool{false, true} {
+		request, _ := json.Marshal(map[string]any{"kind": "runtimeMesh", "scene": map[string]any{"version": 1}, "prototypes": []any{}, "alphaSupported": supported})
+		raw, _ := json.Marshal(JobRequest{Version: Version, Type: "job", ID: "runtime_alpha", Request: request})
+		if _, err := ParseJob(raw); err != nil {
+			t.Fatalf("alphaSupported=%v: %v", supported, err)
+		}
+	}
+	request := json.RawMessage(`{"kind":"runtimeMesh","scene":{"version":1},"prototypes":[],"alphaSupported":"yes"}`)
+	raw, _ := json.Marshal(JobRequest{Version: Version, Type: "job", ID: "runtime_alpha", Request: request})
+	if _, err := ParseJob(raw); err == nil {
+		t.Fatal("non-boolean runtime alpha capability accepted")
+	}
+}

@@ -37,7 +37,8 @@ func TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences(t *test
 	}
 	value := runtimePrepareFixture(3)
 	value.Parts[1].Vertices = base64.StdEncoding.EncodeToString(vertices)
-	value.Parts[1].PBR = &RuntimePBRMaterial{Roughness: .18, Metalness: .72, BaseColorTextureID: "base", NormalTextureID: "normal", MetalRoughnessTextureID: "metalrough"}
+	cutoff := .37
+	value.Parts[1].PBR = &RuntimePBRMaterial{Roughness: .18, Metalness: .72, AlphaMode: "MASK", AlphaCutoff: &cutoff, BaseColorTextureID: "base", NormalTextureID: "normal", MetalRoughnessTextureID: "metalrough"}
 	encodedPNG := base64.StdEncoding.EncodeToString(imageBytes.Bytes())
 	value.Textures = []RuntimeTexture{{ID: "base", Width: 1, Height: 1, PNG: encodedPNG, UVOrigin: "top-left"}, {ID: "normal", Width: 1, Height: 1, PNG: encodedPNG, UVOrigin: "top-left"}, {ID: "metalrough", Width: 1, Height: 1, PNG: encodedPNG, UVOrigin: "top-left"}}
 	raw, err := json.Marshal(value)
@@ -45,7 +46,7 @@ func TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences(t *test
 		t.Fatal(err)
 	}
 	checked, counts, err := ValidateRuntimePrepare(raw)
-	if err != nil || counts["shared"] != 3 || len(checked.Textures) != 3 || checked.Parts[1].PBR.BaseColorTextureID != "base" || checked.Parts[1].PBR.NormalTextureID != "normal" || checked.Parts[1].PBR.MetalRoughnessTextureID != "metalrough" {
+	if err != nil || counts["shared"] != 3 || len(checked.Textures) != 3 || checked.Parts[1].PBR.BaseColorTextureID != "base" || checked.Parts[1].PBR.NormalTextureID != "normal" || checked.Parts[1].PBR.MetalRoughnessTextureID != "metalrough" || checked.Parts[1].PBR.AlphaMode != "MASK" || checked.Parts[1].PBR.AlphaCutoff == nil || *checked.Parts[1].PBR.AlphaCutoff != cutoff {
 		var gotTextureID string
 		if len(checked.Parts) > 1 && checked.Parts[1].PBR != nil {
 			gotTextureID = checked.Parts[1].PBR.BaseColorTextureID
@@ -73,6 +74,45 @@ func TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences(t *test
 			encoded, _ := json.Marshal(bad)
 			if _, counts, err := ValidateRuntimePrepare(encoded); err == nil || counts != nil {
 				t.Fatal("invalid texture mapping returned a usable runtime catalog")
+			}
+		})
+	}
+	blend := value
+	blend.Parts = append([]RuntimePart(nil), value.Parts...)
+	blendMaterial := *value.Parts[1].PBR
+	blendMaterial.AlphaMode, blendMaterial.AlphaCutoff = "BLEND", nil
+	blend.Parts[1].PBR = &blendMaterial
+	blendRaw, _ := json.Marshal(blend)
+	if _, _, err := ValidateRuntimePrepare(blendRaw); err != nil {
+		t.Fatalf("valid BLEND runtime material rejected: %v", err)
+	}
+}
+
+func TestRuntimePrepareRejectsAlphaWithoutBaseColorAndInvalidCutoffs(t *testing.T) {
+	value := runtimePrepareFixture(3)
+	vertices := make([]byte, 3*36)
+	for i := 0; i < 3; i++ {
+		binary.LittleEndian.PutUint32(vertices[i*36+28:], math.Float32bits(1))
+	}
+	value.Parts[1].Vertices = base64.StdEncoding.EncodeToString(vertices)
+	cutoff := .5
+	value.Parts[1].PBR = &RuntimePBRMaterial{Roughness: .5, Metalness: 0, AlphaMode: "MASK", AlphaCutoff: &cutoff}
+	for name, mutate := range map[string]func(*RuntimePrepare){
+		"missing base color map": func(v *RuntimePrepare) {},
+		"unknown alpha mode":     func(v *RuntimePrepare) { v.Parts[1].PBR.AlphaMode = "FADE" },
+		"cutoff below range":     func(v *RuntimePrepare) { value := -.01; v.Parts[1].PBR.AlphaCutoff = &value },
+		"cutoff above range":     func(v *RuntimePrepare) { value := 1.01; v.Parts[1].PBR.AlphaCutoff = &value },
+		"cutoff outside mask":    func(v *RuntimePrepare) { v.Parts[1].PBR.AlphaMode = "BLEND" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad := value
+			bad.Parts = append([]RuntimePart(nil), value.Parts...)
+			material := *value.Parts[1].PBR
+			bad.Parts[1].PBR = &material
+			mutate(&bad)
+			encoded, _ := json.Marshal(bad)
+			if _, counts, err := ValidateRuntimePrepare(encoded); err == nil || counts != nil {
+				t.Fatal("invalid runtime alpha material returned a usable catalog")
 			}
 		})
 	}

@@ -23,15 +23,17 @@ type RuntimePart struct {
 	PBR      *RuntimePBRMaterial `json:"pbr,omitempty"`
 }
 type RuntimePBRMaterial struct {
-	Roughness               float64 `json:"roughness"`
-	Metalness               float64 `json:"metalness"`
-	BaseColorTextureID      string  `json:"baseColorTextureId,omitempty"`
-	NormalTextureID         string  `json:"normalTextureId,omitempty"`
-	MetalRoughnessTextureID string  `json:"metalRoughnessTextureId,omitempty"`
-	BaseColorImageID        string  `json:"baseColorImageId,omitempty"`
-	NormalImageID           string  `json:"normalImageId,omitempty"`
-	MetalRoughnessImageID   string  `json:"metalRoughnessImageId,omitempty"`
-	UVOrigin                string  `json:"uvOrigin,omitempty"`
+	Roughness               float64  `json:"roughness"`
+	Metalness               float64  `json:"metalness"`
+	AlphaMode               string   `json:"alphaMode,omitempty"`
+	AlphaCutoff             *float64 `json:"alphaCutoff,omitempty"`
+	BaseColorTextureID      string   `json:"baseColorTextureId,omitempty"`
+	NormalTextureID         string   `json:"normalTextureId,omitempty"`
+	MetalRoughnessTextureID string   `json:"metalRoughnessTextureId,omitempty"`
+	BaseColorImageID        string   `json:"baseColorImageId,omitempty"`
+	NormalImageID           string   `json:"normalImageId,omitempty"`
+	MetalRoughnessImageID   string   `json:"metalRoughnessImageId,omitempty"`
+	UVOrigin                string   `json:"uvOrigin,omitempty"`
 }
 type RuntimeTexture struct {
 	ID       string `json:"id"`
@@ -197,7 +199,23 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 		}
 		stride := 24
 		if part.PBR != nil {
-			if _, err := Object(partFields["pbr"], "roughness metalness baseColorTextureId normalTextureId metalRoughnessTextureId", "roughness metalness"); err != nil {
+			pbrFields, err := Object(partFields["pbr"], "roughness metalness alphaMode alphaCutoff baseColorTextureId normalTextureId metalRoughnessTextureId", "roughness metalness")
+			if err != nil {
+				return value, nil, bad
+			}
+			mode := part.PBR.AlphaMode
+			if _, present := pbrFields["alphaMode"]; present && mode == "" {
+				return value, nil, bad
+			}
+			if mode == "" {
+				mode = "OPAQUE"
+			}
+			if _, present := pbrFields["alphaCutoff"]; present && part.PBR.AlphaCutoff == nil {
+				return value, nil, bad
+			}
+			if (mode != "OPAQUE" && mode != "MASK" && mode != "BLEND") ||
+				(mode != "OPAQUE" && part.PBR.BaseColorTextureID == "") ||
+				(part.PBR.AlphaCutoff != nil && (mode != "MASK" || !finite(*part.PBR.AlphaCutoff, 1) || *part.PBR.AlphaCutoff < 0 || *part.PBR.AlphaCutoff > 1)) {
 				return value, nil, bad
 			}
 			stride = 36

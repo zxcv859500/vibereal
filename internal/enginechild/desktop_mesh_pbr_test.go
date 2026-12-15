@@ -38,7 +38,12 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 		const mask=VibeMesh.bake(maskScene,[],{},true);
 		const blend=VibeMesh.bake(blendScene,[],{},true);
 		const legacyMask=VibeMesh.bake(maskScene,[],{},false);
-		return {opaque,mask,blend,legacyMask};
+		const prototypes=[{id:'prototype_0',object}];
+		const runtimeMask=VibeMesh.bakeRuntimeVisit({scene:maskScene,projectFunctions:[],prototypes,alphaSupported:true});
+		const runtimeBlend=VibeMesh.bakeRuntimeVisit({scene:blendScene,projectFunctions:[],prototypes,alphaSupported:true});
+		let runtimeUnsupportedRejected=false;
+		try{VibeMesh.bakeRuntimeVisit({scene:maskScene,projectFunctions:[],prototypes,alphaSupported:false})}catch(e){runtimeUnsupportedRejected=/alpha|MASK\/BLEND/.test(e.message)}
+		return {opaque,mask,blend,legacyMask,runtimeMask,runtimeBlend,runtimeUnsupportedRejected};
 	})())`)
 	if err != nil {
 		t.Fatal(err)
@@ -47,6 +52,9 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 		BaseColorTextureId      string
 		NormalTextureId         string
 		MetalRoughnessTextureId string
+		BaseColorImageId        string
+		NormalImageId           string
+		MetalRoughnessImageId   string
 		AlphaMode               string
 		AlphaCutoff             float64
 	}
@@ -67,10 +75,13 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 		Warnings []string
 	}
 	var result struct {
-		Opaque     bake
-		Mask       bake
-		Blend      bake
-		LegacyMask bake
+		Opaque                     bake
+		Mask                       bake
+		Blend                      bake
+		LegacyMask                 bake
+		RuntimeMask                bake
+		RuntimeBlend               bake
+		RuntimeUnsupportedRejected bool
 	}
 	if err := json.Unmarshal([]byte(value.String()), &result); err != nil {
 		t.Fatal(err)
@@ -123,6 +134,27 @@ func TestDesktopMeshPBRMapsEngineVM(t *testing.T) {
 	}
 	if !foundOpaque || !foundMask || !foundBlend || !foundLegacyMask {
 		t.Fatal("textured authoring mesh was not baked")
+	}
+	var runtimeMask, runtimeBlend bool
+	for _, part := range result.RuntimeMask.Parts {
+		if part.PBR.AlphaMode == "MASK" {
+			runtimeMask = part.PBR.BaseColorImageId != "" && part.PBR.AlphaCutoff == .27
+		}
+	}
+	for _, part := range result.RuntimeBlend.Parts {
+		if part.PBR.AlphaMode == "BLEND" {
+			runtimeBlend = part.PBR.BaseColorImageId != ""
+		}
+	}
+	if !runtimeMask || !runtimeBlend || !result.RuntimeUnsupportedRejected {
+		var maskMaterials, blendMaterials []pbr
+		for _, part := range result.RuntimeMask.Parts {
+			maskMaterials = append(maskMaterials, part.PBR)
+		}
+		for _, part := range result.RuntimeBlend.Parts {
+			blendMaterials = append(blendMaterials, part.PBR)
+		}
+		t.Fatalf("packaged runtime alpha was lost or accepted without capability: mask=%v blend=%v unsupportedRejected=%v maskMaterials=%+v blendMaterials=%+v", runtimeMask, runtimeBlend, result.RuntimeUnsupportedRejected, maskMaterials, blendMaterials)
 	}
 	for _, texture := range result.Opaque.Textures {
 		if texture.ImageID == "" || texture.UVOrigin != "top-left" {

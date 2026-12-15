@@ -20,7 +20,7 @@ class NativeViewportAlphaSource(unittest.TestCase):
         self.assertIn("이 네이티브 호스트에서 지원되지 않아 불투명 재질로 표시합니다", mesh)
         self.assertIn("native editor mesh bake preserves MASK cutoff and BLEND mode", test)
 
-    def test_host_protocol_rejects_bad_alpha_and_preserves_player_scope(self):
+    def test_host_protocol_negotiates_optional_alpha_for_editor_and_player(self):
         go_transport = (ROOT / "internal/studio/desktop_transport.go").read_text()
         enginechild = (ROOT / "internal/enginechild/vm.go").read_text()
         desktop = (ROOT / "internal/studio/desktop.go").read_text()
@@ -35,12 +35,15 @@ class NativeViewportAlphaSource(unittest.TestCase):
         self.assertIn('@"mesh.pbr.alphaMode.v1"', mac_features)
         self.assertIn('"mesh.pbr.alphaMode.v1"', windows_features)
         self.assertIn("hasAlphaMode", mac)
-        self.assertIn("!editorPBR && ![alphaMode isEqual:@\"OPAQUE\"]", mac)
+        self.assertNotIn("!editorPBR && ![alphaMode isEqual:@\"OPAQUE\"]", mac)
         self.assertIn("hasAlphaCutoff && (![alphaMode isEqual:@\"MASK\"]", mac)
         self.assertIn("viewportalpha::parse(modeName,mode)", windows)
         self.assertIn("mode!=viewportalpha::Mode::Opaque", windows)
         self.assertIn("mode!=viewportalpha::Mode::Opaque&&!hasBaseColorTexture", windows)
+        self.assertNotIn("((runtime&&!editorPBR)&&mode!=viewportalpha::Mode::Opaque)", windows)
         self.assertIn("![alphaMode isEqual:@\"OPAQUE\"] && !hasBaseColorTexture", mac)
+        self.assertIn("visit.alphaSupported = d.viewportAlphaSupported", (ROOT / "internal/studio/desktop_runtime.go").read_text())
+        self.assertIn('"alphaSupported": visit.alphaSupported', (ROOT / "internal/studio/desktop_runtime.go").read_text())
 
     def test_metal_and_macos_gl_use_cutout_blend_and_depth_rules(self):
         source = (ROOT / "native/desktop/macos/Viewport.mm").read_text()

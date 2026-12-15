@@ -75,7 +75,7 @@ func TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins(t *testing.T) {
 		t.Fatal(err)
 	}
 	parts := []enginewire.RuntimePart{
-		{ID: "mesh_a", PBR: &enginewire.RuntimePBRMaterial{Roughness: .4, BaseColorImageID: image.ID, NormalImageID: normal.ID, MetalRoughnessImageID: metalRoughness.ID, UVOrigin: "bottom-left"}},
+		{ID: "mesh_a", PBR: &enginewire.RuntimePBRMaterial{Roughness: .4, AlphaMode: "MASK", AlphaCutoff: pbrFloat(.37), BaseColorImageID: image.ID, NormalImageID: normal.ID, MetalRoughnessImageID: metalRoughness.ID, UVOrigin: "bottom-left"}},
 		{ID: "mesh_b", PBR: &enginewire.RuntimePBRMaterial{Roughness: .7, BaseColorImageID: image.ID, UVOrigin: "bottom-left"}},
 		{ID: "mesh_c", PBR: &enginewire.RuntimePBRMaterial{Roughness: .5, BaseColorImageID: image.ID, UVOrigin: "top-left"}},
 	}
@@ -89,7 +89,7 @@ func TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins(t *testing.T) {
 		t.Fatalf("resolved texture catalog: %+v", textures)
 	}
 	if parts[0].PBR.BaseColorTextureID != textures[0].ID || parts[0].PBR.NormalTextureID != textures[1].ID || parts[0].PBR.MetalRoughnessTextureID != textures[2].ID || parts[1].PBR.BaseColorTextureID != textures[0].ID || parts[2].PBR.BaseColorTextureID != textures[3].ID ||
-		parts[0].PBR.BaseColorImageID != "" || parts[0].PBR.NormalImageID != "" || parts[0].PBR.MetalRoughnessImageID != "" || parts[0].PBR.UVOrigin != "" {
+		parts[0].PBR.BaseColorImageID != "" || parts[0].PBR.NormalImageID != "" || parts[0].PBR.MetalRoughnessImageID != "" || parts[0].PBR.UVOrigin != "" || parts[0].PBR.AlphaMode != "MASK" || parts[0].PBR.AlphaCutoff == nil || *parts[0].PBR.AlphaCutoff != .37 {
 		t.Fatalf("prepared material references were not normalized: %+v", parts)
 	}
 	if _, err := runtimePBRTextures([]enginewire.RuntimePart{{ID: "missing", PBR: &enginewire.RuntimePBRMaterial{NormalImageID: "absent"}}}, imageScene); err == nil {
