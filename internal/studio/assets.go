@@ -619,6 +619,59 @@ type assetCatalog struct {
 	vertices, indices int
 }
 
+const maxPBRTextureLinkDiagnostics = 16
+
+func validatePBRTextureLinks(assets []Asset, byID map[string]*Asset) error {
+	diagnostics := make([]string, 0, maxPBRTextureLinkDiagnostics)
+	total := 0
+	appendDiagnostic := func(message string) {
+		total++
+		if len(diagnostics) < maxPBRTextureLinkDiagnostics {
+			diagnostics = append(diagnostics, message)
+		}
+	}
+	for _, asset := range assets {
+		if !idPattern.MatchString(asset.ID) || !validName(asset.Name) {
+			continue
+		}
+		for _, ref := range []struct{ id, label string }{
+			{asset.BaseColorImageID, "기본색"},
+			{asset.NormalImageID, "법선"},
+			{asset.MetalRoughnessImageID, "금속·거칠기"},
+		} {
+			if ref.id == "" {
+				continue
+			}
+			subject := "메시"
+			if asset.assetKind() != "mesh" {
+				subject = "에셋"
+			}
+			context := fmt.Sprintf("%s ‘%s’ (ID: %s)의 %s 텍스처", subject, asset.Name, asset.ID, ref.label)
+			if asset.assetKind() != "mesh" {
+				appendDiagnostic(context + "는 정적 메시 에셋에만 연결할 수 있습니다")
+				continue
+			}
+			image, ok := byID[ref.id]
+			if !ok {
+				appendDiagnostic(fmt.Sprintf("%s가 PNG 이미지 에셋 ID ‘%s’를 찾지 못했습니다", context, ref.id))
+			} else if image.assetKind() != "image" {
+				appendDiagnostic(fmt.Sprintf("%s가 PNG 이미지가 아닌 에셋 ID ‘%s’를 가리킵니다", context, ref.id))
+			}
+			if len(asset.Model.Texcoords) == 0 {
+				appendDiagnostic(context + "에 UV 좌표가 없습니다")
+			}
+		}
+	}
+	if total == 0 {
+		return nil
+	}
+	message := "PBR 텍스처 연결 오류: " + strings.Join(diagnostics, "; ")
+	if omitted := total - len(diagnostics); omitted > 0 {
+		message += fmt.Sprintf("; 그 외 진단 %d건", omitted)
+	}
+	return errors.New(message)
+}
+
 func projectAudioAssetIDs(assets []Asset) map[string]bool {
 	ids := make(map[string]bool)
 	for _, asset := range assets {
@@ -641,13 +694,20 @@ func projectAudioAssetIDsFromCatalog(catalog assetCatalog) map[string]bool {
 
 func indexAssets(library []Asset) (assetCatalog, error) {
 	catalog := assetCatalog{byID: make(map[string]*Asset, len(library))}
-	var imageBytes, imageRGBABytes, audioBytes int64
-	imageCount, audioCount := 0, 0
 	for i := range library {
 		a := &library[i]
 		if catalog.byID[a.ID] != nil {
 			return assetCatalog{}, errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
 		}
+		catalog.byID[a.ID] = a
+	}
+	if err := validatePBRTextureLinks(library, catalog.byID); err != nil {
+		return assetCatalog{}, err
+	}
+	var imageBytes, imageRGBABytes, audioBytes int64
+	imageCount, audioCount := 0, 0
+	for i := range library {
+		a := &library[i]
 		if a.assetKind() == "image" {
 			imageCount++
 			imageBytes += int64(len(a.PNG))
@@ -674,7 +734,6 @@ func indexAssets(library []Asset) (assetCatalog, error) {
 		if !idPattern.MatchString(a.ID) || !validName(a.Name) {
 			return assetCatalog{}, errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
 		}
-		catalog.byID[a.ID] = a
 		if a.assetKind() == "mesh" {
 			catalog.vertices += len(a.Model.Vertices)
 			catalog.indices += len(a.Model.Indices)
@@ -682,23 +741,6 @@ func indexAssets(library []Asset) (assetCatalog, error) {
 			imageRGBABytes += imageInfo.RGBABytes
 			if imageRGBABytes > maxProjectAssetImageRGBABytes {
 				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 이미지의 디코딩된 픽셀 합계는 %d MiB까지입니다.", maxProjectAssetImageRGBABytes>>20)
-			}
-		}
-	}
-	for _, asset := range catalog.byID {
-		for _, ref := range []struct {
-			id, label string
-		}{
-			{asset.BaseColorImageID, "기본색"},
-			{asset.NormalImageID, "법선"},
-			{asset.MetalRoughnessImageID, "금속·거칠기"},
-		} {
-			if ref.id == "" {
-				continue
-			}
-			image, ok := catalog.byID[ref.id]
-			if asset.assetKind() != "mesh" || !ok || image.assetKind() != "image" || len(asset.Model.Texcoords) == 0 {
-				return assetCatalog{}, fmt.Errorf("에셋 %s의 %s 이미지 참조에는 UV가 있는 메시와 프로젝트 PNG 이미지가 필요합니다.", asset.Name, ref.label)
 			}
 		}
 	}

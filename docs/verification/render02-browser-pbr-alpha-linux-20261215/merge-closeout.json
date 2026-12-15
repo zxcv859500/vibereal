@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "pullRequest": 295,
+  "title": "RENDER-02: Add browser PBR base-color alpha modes",
+  "state": "closed",
+  "merged": true,
+  "mergedAtUtc": "2026-12-15T00:40:44Z",
+  "reviewedHeadSha": "e217ee56da5617f5e055adda56586c1cc173a52c",
+  "mergeMethod": "squash",
+  "mergeCommitSha": "cccf4ea978a3260123ad203c1bd4f20ab0c5ab42",
+  "reviewComments": {
+    "codeR1": "https://github.com/zxcv859500/vibereal/pull/295#issuecomment-7718897030",
+    "evidenceR1": "https://github.com/zxcv859500/vibereal/pull/295#issuecomment-7718901967",
+    "codeR2Clean": "https://github.com/zxcv859500/vibereal/pull/295#issuecomment-7718917612",
+    "evidenceR2Clean": "https://github.com/zxcv859500/vibereal/pull/295#issuecomment-7718968098",
+    "formalReviewSubmissions": 0,
+    "inlineReviewThreads": 0
+  },
+  "verification": {
+    "evidence": "summary.json",
+    "scope": [
+      "Targeted Go project-format/base-color/PBR validation",
+      "Related Node tests: 52/52",
+      "go vet ./internal/studio",
+      "Changed JavaScript syntax and git diff --check",
+      "Cloud Linux Chromium Studio save/reload/export and OPAQUE/MASK/BLEND pixel checks with SwiftShader"
+    ],
+    "githubActionsManuallyStarted": false,
+    "reviewedHeadWorkflowRuns": 0,
+    "reviewedHeadCombinedStatusContexts": 0,
+    "mergeShaWorkflowRuns": 0,
+    "mergeShaCombinedStatusContexts": 0,
+    "initialHeadRun": {
+      "headSha": "f216a842863b0f5f069bcb8c6ba52a4575fa651b",
+      "runNumber": 381,
+      "runId": 49428920735,
+      "event": "pull_request",
+      "statusAtLastObservation": "in_progress",
+      "conclusion": null,
+      "lastObservedAtUtc": "2026-12-15T01:14:00Z",
+      "terminalResultClaimed": false
+    },
+    "localResultsAreGitHubChecks": false
+  },
+  "branchCleanup": {
+    "remoteBranchesAfterCleanup": ["main"],
+    "featureBranchDeletedLocallyAndRemotely": true,
+    "localMainAtMergeCommit": true
+  },
+  "acceptanceStillOpen": [
+    "RENDER-02 native viewport and packaged-player PBR after RENDER-01",
+    "macOS and Windows target acceptance",
+    "real GPU and device acceptance"
+  ],
+  "nextFeature": "Diagnose missing PBR texture links when opening and validating projects"
+}

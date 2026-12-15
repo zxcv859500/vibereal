@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "feature": "RENDER-02 PBR texture link diagnostics",
+  "verificationDate": "2026-12-15",
+  "sourceCommit": "d70466e974e5fc5f2fd66d870c2e1b2e1973ac1c",
+  "sourceBranch": "render02-texture-diagnostics-20261215",
+  "sourceHashes": "source-hashes.txt",
+  "logHashes": "log-hashes.txt",
+  "contract": {
+    "entryPoint": "Strict project asset validation used by Browser Studio and Go project loading",
+    "diagnostics": [
+      "PBR reference attached to a non-mesh asset",
+      "Referenced image ID is missing",
+      "Referenced asset is not a PNG image asset",
+      "Mesh has no UV coordinates"
+    ],
+    "messageContext": "Mesh/asset name and ID, base-color/normal/metal-roughness role, and missing or wrong image ID where applicable",
+    "ordering": "Deterministic asset input order, then base-color, normal, metal-roughness role order",
+    "limit": "At most 16 visible diagnostics followed by the count of omitted diagnostics",
+    "behavior": "Invalid projects remain rejected; the opening UI forwards validation errors through its project-open notice",
+    "platformBoundary": "This slice diagnoses browser/Go project validation only. Native GPU viewport, packaged-player PBR, real GPU/device and macOS/Windows acceptance remain open."
+  },
+  "environment": {
+    "runner": "Codex Cloud Linux",
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "temporaryGoCache": "/dev/shm/vibereal-gocache",
+    "temporaryGoBuildDirectory": "/dev/shm/vibereal-gotmp-render02",
+    "localResultsAreGitHubChecks": false,
+    "githubActionsManuallyStarted": false
+  },
+  "commands": [
+    {
+      "command": "Targeted Go project/base-color/PBR validation tests, including bounded diagnostics, retained-UV-origin failure, and non-mesh references through GameProject.validate",
+      "result": "passed",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs",
+      "result": "passed",
+      "details": "8/8 tests passed; missing base-color, normal, and metal-roughness references are listed together with role and image ID; wrong-kind, retained uvOrigin with missing UVs, non-mesh PBR fields, and missing-UV messages are checked through VibeEngine.validate.",
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/scene/format.js; node --check tests/project_base_color_rendering.test.cjs; git diff --check",
+      "result": "passed",
+      "log": "syntax-diff-check.log"
+    }
+  ],
+  "browserOpenFlow": {
+    "automatedBrowserRun": "not run",
+    "inspection": "web/editor.js openProject catches validation failures and displays the original error in the project-open notice; checkedAsset links are covered by the Node validator tests."
+  },
+  "fullStudioGoSuite": "Not run; targeted validators and regressions were selected for this feature. The full suite is not claimed as passing.",
+  "pullRequestAtInitialEvidenceCapture": {
+    "number": 296,
+    "state": "open",
+    "headSha": "8e1dcaa9a65417a7db491a6e3e7f57d14ddaa474",
+    "observedAtUtc": "2026-12-15T01:27:45Z",
+    "workflow": {
+      "event": "pull_request",
+      "runNumber": 382,
+      "runId": 49438117136,
+      "status": "queued",
+      "conclusion": null,
+      "combinedStatusContexts": 0
+    },
+    "formalReviews": 0,
+    "inlineReviewThreads": 0,
+    "conversationReviewComments": 0,
+    "scope": "Initial-head snapshot only; the queued run is non-terminal. The latest head and terminal result must be checked before merge."
+  },
+  "reviewRounds": [
+    {
+      "review": "Independent code R1",
+      "headSha": "8e1dcaa9a65417a7db491a6e3e7f57d14ddaa474",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/296#issuecomment-7720022261",
+      "findings": [
+        "P2: UVOrigin plus missing texcoords returned a generic structural error before project texture diagnostics.",
+        "P2: PBR references on image/audio assets were rejected before the non-mesh diagnostic branch; a helper-only test bypassed project validation."
+      ],
+      "fixCommit": "d70466e974e5fc5f2fd66d870c2e1b2e1973ac1c",
+      "fix": "Moved Go texture-link validation ahead of per-asset structure rejection and added a Browser preflight for these early structural cases; regression tests retain UVOrigin and use GameProject.validate/VibeEngine.validate entry paths.",
+      "revalidation": "Targeted Go, Node 8/8, go vet, JS syntax and diff checks passed after the fix. Independent re-review pending."
+    },
+    {
+      "review": "Independent plan/evidence R1",
+      "headSha": "8e1dcaa9a65417a7db491a6e3e7f57d14ddaa474",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/296#issuecomment-7720020647",
+      "finding": "The progress row and summary still described PR #296 as not yet opened.",
+      "fix": "Added a timestamped initial-head snapshot: PR #296 open, run #382 queued, contexts/reviews/threads/comments zero; queued is explicitly non-terminal.",
+      "revalidation": "Evidence R2 re-review pending."
+    }
+  ],
+  "githubActions": "No workflow was manually started. Local quota-free results are not GitHub status checks."
+}

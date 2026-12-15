@@ -1,6 +1,7 @@
 package studioapp
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -97,18 +98,23 @@ func TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse(t *testing.T) {
 		t.Fatal("valid base-color library rejected:", err)
 	}
 
-	cases := map[string]func(*GameProject){
-		"missing image":    func(p *GameProject) { p.Assets[0].BaseColorImageID = "missing_image" },
-		"wrong asset type": func(p *GameProject) { p.Assets[0].BaseColorImageID = p.Assets[0].ID },
-		"missing uv":       func(p *GameProject) { p.Assets[0].Model.Texcoords = nil },
-		"under-versioned":  func(p *GameProject) { p.Version = gameProjectTypedAssetsVersion },
+	cases := []struct {
+		name, diagnostic string
+		mutate           func(*GameProject)
+	}{
+		{"missing image", "메시 ‘textured mesh’ (ID: mesh_base)의 기본색 텍스처가 PNG 이미지 에셋 ID ‘missing_image’를 찾지 못했습니다", func(p *GameProject) { p.Assets[0].BaseColorImageID = "missing_image" }},
+		{"wrong asset type", "기본색 텍스처가 PNG 이미지가 아닌 에셋 ID ‘mesh_base’를 가리킵니다", func(p *GameProject) { p.Assets[0].BaseColorImageID = p.Assets[0].ID }},
+		{"missing uv with origin", "메시 ‘textured mesh’ (ID: mesh_base)의 기본색 텍스처에 UV 좌표가 없습니다", func(p *GameProject) { p.Assets[0].Model.Texcoords = nil }},
+		{"under-versioned", "프로젝트 형식", func(p *GameProject) { p.Version = gameProjectTypedAssetsVersion }},
 	}
-	for name, mutate := range cases {
-		t.Run(name, func(t *testing.T) {
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
 			candidate := project.editable()
-			mutate(&candidate)
+			testCase.mutate(&candidate)
 			if err := candidate.validate(); err == nil {
 				t.Fatal("invalid base-color material was accepted")
+			} else if !strings.Contains(err.Error(), testCase.diagnostic) {
+				t.Fatalf("texture diagnostic = %q, want to contain %q", err, testCase.diagnostic)
 			}
 		})
 	}
