@@ -1,0 +1,38 @@
+{
+  "feature": "RENDER-03 browser theme-aware environment lighting",
+  "status": "implemented and quota-free verified; feature PR and independent review pending",
+  "branch": "feature/render03-environment-lighting-20261216",
+  "base_branch": "main",
+  "tested_source_commit": "d4fc45011c6ba158dd0224aeb68b87ba5bb62266",
+  "scope": {
+    "behavior": "Browser Studio and standalone HTML share the engine. Their HemisphereLight sky color now uses the active palette ambient color, and ground color uses its haze color. Initial scene setup and setScene theme changes both update the light.",
+    "themes": {
+      "grove": {"sky": "#dcebe2", "ground": "#d2dfcf"},
+      "dusk": {"sky": "#f5d8d4", "ground": "#dfbeb0"},
+      "frost": {"sky": "#e2eeff", "ground": "#d3e3e8"}
+    },
+    "project_format_change": false,
+    "native_environment_maps_or_reflections": false
+  },
+  "quota_free_cloud_linux_verification": {
+    "engine_test_command": "node --test tests/engine.test.cjs",
+    "engine_test_result": "pass: 40 tests, 0 failures",
+    "theme_lighting_regression": "pass: verifies grove at startup and dusk/frost after setScene on real Three.js scene objects",
+    "javascript_syntax": "pass: node --check web/engine.js and node --check tests/engine.test.cjs",
+    "git_diff_check": "pass",
+    "raw_test_log": "logs/engine-test.log",
+    "raw_test_log_sha256": "1536e8e359a651c4b7b5d29251e6b252c6b8a96ab649566de7f1b19240cdcccb",
+    "source_sha256": {
+      "web/engine.js": "b94191a8e924de5bd26135da1d91c3d5299770dce2e5b51b1560efdd09e481a6",
+      "tests/engine.test.cjs": "4b5af83963b0784bfd49f753df01044d3c2ea8665a2377b7b6590cd30e51863f"
+    }
+  },
+  "limits": {
+    "full_project_regression": "not run",
+    "browser_pixel_or_visual_acceptance": "not measured; this verification asserts the actual Three.js scene light state, not rendered pixel quality",
+    "macos_windows_gpu_device_package_signing": "open external platform acceptance; Cloud Linux did not verify these",
+    "native_environment_lighting_and_reflections": "subsequent RENDER-03 work"
+  },
+  "github_actions_started_or_rerun": false,
+  "local_results_are_github_checks": false
+}
