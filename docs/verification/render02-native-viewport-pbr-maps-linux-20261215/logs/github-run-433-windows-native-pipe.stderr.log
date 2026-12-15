@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\native_pipe.py", line 337, in <module>
+    check(args.binary.resolve(strict=True), Path(tmp))
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\native_pipe.py", line 252, in check
+    studio = Studio(binary, directory)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\native_pipe.py", line 55, in __init__
+    welcome = self.expect("welcome", timeout=7)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\native_pipe.py", line 136, in expect
+    raise RuntimeError(f"Desktop host exited while waiting for {kind}")
+RuntimeError: Desktop host exited while waiting for welcome

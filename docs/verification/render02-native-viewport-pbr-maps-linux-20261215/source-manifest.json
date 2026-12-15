@@ -1,17 +1,17 @@
 {
   "base_head": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
-  "tested_source_commit": "3894fd1d366aad774382ccc4b522bb129cb25d3a",
-  "tested_source_tree": "4cd63391a6bd9e76b7c6b0cc46664336eda4cf8d",
+  "tested_source_commit": "71169299272a3a16318c0aca0bd0df13d51e7464",
+  "tested_source_tree": "9ad914ad28162293f7a5ba042824760c1868d23c",
   "files": [
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "53b67da2c32b7f0259745809109ac576ad7997262aaea3e7bb3fb05244a199da",
-      "bytes": 550101
+      "sha256": "5f1de0c07d0f7e8ff5e9d2bf5b3e62572d2a833e2b4a0a015a18a3643ad2bb09",
+      "bytes": 550799
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "015d564ab375fbd432978137c82afc91143a0dad7e7a9c072963f5d87a7e9d8c",
-      "bytes": 601109
+      "sha256": "70f31fc9315f23be854f3f9fcc99c572cc59598b0efa3a7a5d2250aedbb59b7f",
+      "bytes": 601521
     },
     {
       "path": "internal/enginechild/desktop_mesh_pbr_test.go",
@@ -20,13 +20,13 @@
     },
     {
       "path": "internal/studio/desktop.go",
-      "sha256": "d5c28abfe3581a603d2e56b26fb622aaf03ffcdc84cd1090cdcd6848bbabac4d",
-      "bytes": 50990
+      "sha256": "c091ab1f01fc25943bd3153b639fb56b4f88c01a68d7a9f351e7411e80442256",
+      "bytes": 52399
     },
     {
       "path": "internal/studio/desktop_mesh_pbr_test.go",
-      "sha256": "9caa765ade6b4219cf282f7fe39ac3cdd3b7af8b0d006a59065d51b43424b3f1",
-      "bytes": 2766
+      "sha256": "1f51b77c4d1b46f3204e78a6917b5244f937453be6e2722732cd0cd755dee8ab",
+      "bytes": 4895
     },
     {
       "path": "internal/studio/desktop_transport.go",
@@ -55,43 +55,43 @@
     },
     {
       "path": "tests/native_pipe.py",
-      "sha256": "23ed8bb06210f277511ea302b6739368841a77ddf27fde058fabd81aaa9e22ac",
-      "bytes": 15965
+      "sha256": "bdff5b152db85ea7917e64880af9253dbd375e3e040a8021726d906c9bca494f",
+      "bytes": 16064
     },
     {
       "path": "tests/native_pipe_runtime_fixture.py",
-      "sha256": "26044ffacb859409c54a4fda94c2be3892bbcc16b2d494f3e5575c8a5e6f0bb4",
-      "bytes": 4478
+      "sha256": "a8f1aeae72e64caaf95415c5105eddd8d359dbef1ad5e8cefc4e8e56143d4439",
+      "bytes": 4691
     },
     {
       "path": "tests/native_properties_windows.py",
-      "sha256": "c54fde98e2d0b9baf7dee78ee28df8b7f0b7c0c4073109d5cace39c67b6c9de7",
-      "bytes": 6728
+      "sha256": "a2489a05ed7cbf2f475bb0944c8376cb2c34a186d480acc80d34f588c82e9521",
+      "bytes": 6824
     },
     {
       "path": "tests/native_timeline_macos.py",
-      "sha256": "2d53609cc013dc72e2f3aae396b63d8afd17fb8614455e0abc46bc9eee0bff37",
-      "bytes": 8403
+      "sha256": "9154ea44a57e0b97b2a869229ca57ce341d173145124d9f70d442567df28ca6e",
+      "bytes": 8518
     },
     {
       "path": "tests/native_timeline_windows.py",
-      "sha256": "9355211e50ac30d7d22a1e73090584bd4f60a15c5745497220aa999d7ce47648",
-      "bytes": 8131
+      "sha256": "54106019644ba034a5134e73b5a6d97cf5e1d70862fe56040f37c6b9a5ecb600",
+      "bytes": 8227
     },
     {
       "path": "tests/native_transform_windows.py",
-      "sha256": "858dd30248bb7aedd789a6fa2a3cb7a27149e24ad77e201156041f02bba53e0d",
-      "bytes": 10353
+      "sha256": "47ec12dc7067fe4bbbbc8f58e3dec5b66c3f2d9f17ec79d8decc105452d5bc02",
+      "bytes": 10449
     },
     {
       "path": "tests/native_transport_macos.py",
-      "sha256": "4b05a86c51f1b288df419913fafcb6a397c33f56d53dfeb5a156c5eaf6afbc79",
-      "bytes": 17350
+      "sha256": "24868597ca818693cfa2e8755774a2f69ffb79d9fe158f288a5a6625902c06a7",
+      "bytes": 17446
     },
     {
       "path": "tests/native_viewport_pbr_maps_source.py",
-      "sha256": "8f836e4e4188b5159588ad8e087142d0fb572f426d48d7dab4a303347ccc85d0",
-      "bytes": 3411
+      "sha256": "f31a59a06c8ec208ce369bf9ca185a4d056d907b9fc32bdf3acb148eb7005406",
+      "bytes": 4268
     },
     {
       "path": "web/render/art.js",

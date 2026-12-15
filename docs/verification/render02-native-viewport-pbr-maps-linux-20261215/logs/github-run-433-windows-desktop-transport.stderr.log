@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\desktop_transport.py", line 198, in <module>
+    main()
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\desktop_transport.py", line 191, in main
+    results = list(pool.map(lambda name: case(binary, Path(folder), name), names))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\desktop_transport.py", line 191, in <lambda>
+    results = list(pool.map(lambda name: case(binary, Path(folder), name), names))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\desktop_transport.py", line 119, in case
+    peer.hello()
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\desktop_transport.py", line 75, in hello
+    reply = self.receive("welcome")
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\_temp\vibereal-native-qa\package\source-copy\tests\desktop_transport.py", line 61, in receive
+    assert packet is not None, f"peer closed before {kind}"
+           ^^^^^^^^^^^^^^^^^^
+AssertionError: peer closed before welcome

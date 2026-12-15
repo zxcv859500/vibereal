@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tests/game_ui_package.py", line 130, in <module>
+    print(json.dumps(run(args.editor.resolve(strict=True), args.template.resolve(strict=True),
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tests/game_ui_package.py", line 59, in run
+    peer = Studio(editor, author_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tests/native_pipe.py", line 55, in __init__
+    welcome = self.expect("welcome", timeout=7)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tests/native_pipe.py", line 136, in expect
+    raise RuntimeError(f"Desktop host exited while waiting for {kind}")
+RuntimeError: Desktop host exited while waiting for welcome

@@ -1,10 +1,10 @@
 {
   "objective": "RENDER-02 native editor viewport PBR texture maps",
-  "status": "PR #304 is open. Code review round 1 finding is fixed in 3894fd1d366aad774382ccc4b522bb129cb25d3a; the stale PR-status evidence finding is corrected in this revision. Independent current-head re-review and posting the round resolution comment are pending.",
+  "status": "PR #304 remains open at head 12c470a. Round 2 code fix 7116929 and quota-free verification are complete locally; evidence records the actual Mac/Windows failures and Linux-in-progress state from automatic run #433 at 15:04Z. The evidence/docs commit, PR description correction, and independent re-review are next.",
   "branch": "feature/render02-native-viewport-pbr-maps-20261215",
   "implementation_commit": "35cc9903d2d660ba612d6493eaaaeab14585edcc",
   "base_head": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
-  "source_tree": "4cd63391a6bd9e76b7c6b0cc46664336eda4cf8d",
+  "source_tree": "9ad914ad28162293f7a5ba042824760c1868d23c",
   "environment": {
     "workspace": "/workspace/vibereal",
     "host": "Cloud Linux",
@@ -81,6 +81,31 @@
       "command": "node --check web/runtime/mesh.js && node --check web/render/art.js && git diff --check after R1 fix",
       "result": "PASS",
       "log": "logs/round1-syntax-diff.log"
+    },
+    {
+      "command": "go test ./internal/studio -run ^TestDesktopMeshTextureResolution -count=1 after R2 fix",
+      "result": "PASS: role-expanded 32 MiB fitting case accepted; 48 MiB role-expanded upload rejected before native IPC",
+      "log": "logs/round2-studio-texture-resolution.log"
+    },
+    {
+      "command": "go vet ./internal/studio ./internal/enginechild after R2 fix",
+      "result": "PASS",
+      "log": "logs/round2-go-vet.log"
+    },
+    {
+      "command": "python3 tests/native_viewport_pbr_maps_source.py after R2 fix",
+      "result": "PASS: 4/4 source guards, including role-aware upload budget and full native peer capability lists",
+      "log": "logs/round2-native-source-guards.log"
+    },
+    {
+      "command": "python3 tests/native_runtime_pbr_source.py after R2 fix",
+      "result": "PASS: 3/3",
+      "log": "logs/round2-player-pbr-source-guards.log"
+    },
+    {
+      "command": "node --check web/runtime/mesh.js && node --check web/render/art.js && git diff --check after R2 fix",
+      "result": "PASS",
+      "log": "logs/round2-syntax-diff.log"
     }
   ],
   "broader_regression": {
@@ -102,9 +127,9 @@
   ],
   "source_manifest": {
     "path": "source-manifest.json",
-    "sha256": "2b916366a24559f23fb3966cc353c31998d1cf94b095ab1f3ca20ab28bb58dca",
+    "sha256": "e7f55ba014fb4adb22aee2aae6b5ef9490ae20dc4ff086bb43410754cbbb8ff2",
     "file_count": 20,
-    "scope": "Hashes and byte-counts all 20 non-evidence files changed from base 9c8833d5ed5b61031fceb45f5fb5c29a83e4673f at tested source commit 3894fd1d366aad774382ccc4b522bb129cb25d3a; excludes this evidence directory."
+    "scope": "Hashes and byte-counts all 20 non-evidence files changed from base 9c8833d5ed5b61031fceb45f5fb5c29a83e4673f at tested source commit 71169299272a3a16318c0aca0bd0df13d51e7464; excludes this evidence directory."
   },
   "pull_request": {
     "number": 304,
@@ -151,7 +176,7 @@
     "conversation_comments": 0,
     "formal_reviews": 0,
     "inline_review_threads": 0,
-    "note": "PR #304 creation automatically triggered pull_request run #433. At the initial read-only snapshot, the run was in progress and no formal check contexts or PR comments/reviews/threads existed. No Actions were manually started, rerun, or cancelled.",
+    "note": "The initial PR state and run #433 data are historical and are tied to initial head cfde7eb. Later job failures and artifact evidence are in workflow_observations; no overall run conclusion is claimed while Linux remained in progress.",
     "r1_code_fix_commit": "3894fd1d366aad774382ccc4b522bb129cb25d3a"
   },
   "review_rounds": [
@@ -183,10 +208,122 @@
         "logs/round1-native-source-guards.log",
         "logs/round1-syntax-diff.log"
       ],
+      "re_review": "Code R2 and Evidence R2 re-review found further actionable findings; fixes are documented in round 2 below.",
+      "resolution_comment_id": 7739390750,
+      "code_resolution_commit": "3894fd1d366aad774382ccc4b522bb129cb25d3a",
+      "evidence_resolution_commit": "12c470a77f736cd8c1f736f9d3b6507a360f4a8d"
+    },
+    {
+      "round": 2,
+      "reviewed_head_sha": "12c470a77f736cd8c1f736f9d3b6507a360f4a8d",
+      "code_findings": [
+        {
+          "severity": "P2",
+          "summary": "A valid two-image map assignment can expand one 32 MiB catalog into 48 MiB of role-specific native uploads and fail the update."
+        }
+      ],
+      "evidence_findings": [
+        {
+          "severity": "P2",
+          "summary": "PR description said native source guards 2/2 although the updated R1 log was 3/3."
+        },
+        {
+          "severity": "evidence",
+          "summary": "Initial run #433 later produced failed Mac/Windows job results that were absent from the evidence summary."
+        }
+      ],
+      "fix_commit": "71169299272a3a16318c0aca0bd0df13d51e7464",
+      "fixes": [
+        "The Go host now preflights unique role-expanded resources using separate sRGB and shared linear keys and rejects combinations over the native 32 MiB cap before sending the mesh.",
+        "A 2K fixture verifies a 32 MiB accepted combination and a 48 MiB rejected combination.",
+        "All current native static peers now advertise the editor map capability and existing runtime PBR texture capabilities; source guards verify each list.",
+        "The PR verification description will be corrected to 4/4 current viewport source guards; run #433 failures and artifact digests are recorded above, with its overall status explicitly nonterminal at the observation."
+      ],
+      "verification_logs": [
+        "logs/round2-studio-texture-resolution.log",
+        "logs/round2-go-vet.log",
+        "logs/round2-native-source-guards.log",
+        "logs/round2-player-pbr-source-guards.log",
+        "logs/round2-syntax-diff.log"
+      ],
+      "resolution_comment_id": null,
       "re_review": "pending"
     }
   ],
   "fix_commits": [
-    "3894fd1d366aad774382ccc4b522bb129cb25d3a"
-  ]
+    "3894fd1d366aad774382ccc4b522bb129cb25d3a",
+    "71169299272a3a16318c0aca0bd0df13d51e7464"
+  ],
+  "workflow_observations": [
+    {
+      "observed_at": "2026-12-15T15:04:02Z",
+      "run_number": 433,
+      "run_id": 49567218042,
+      "head_sha": "cfde7eb262b0940c4669d5ef1474f3942f2b78dc",
+      "event": "pull_request",
+      "overall_status": "in_progress at observation; Linux full regression job still in_progress, so no terminal overall conclusion is claimed",
+      "failed_jobs": [
+        {
+          "name": "Build current native package and verify Mac CPU paths",
+          "job_id": 152622749801,
+          "conclusion": "failure",
+          "failed_checks": [
+            "macos-native-export-cli",
+            "macos-native-release-export",
+            "macos-native-export-io",
+            "macos-game-ui-admission"
+          ],
+          "artifact_id": 16895002883,
+          "artifact_sha256": "3434f307ccdfb4a9a00a7d87e16d8243bf95587b01208fb2590130a787607c81",
+          "logs": [
+            "logs/github-run-433-macos-native-export-cli.stderr.log",
+            "logs/github-run-433-macos-native-release-export.stderr.log",
+            "logs/github-run-433-macos-game-ui-admission.stderr.log"
+          ],
+          "note": "The CLI and game UI host tests closed before welcome; current protocol peers were missing required PBR map capability names. The release-export assertion separately reports missing Windows project compression in current contract-6 templates; relation to this viewport diff is not established."
+        },
+        {
+          "name": "Actual Windows x64 host and savegame checks",
+          "job_id": 152631682412,
+          "conclusion": "failure",
+          "failed_checks": [
+            "windows-native-pipe",
+            "windows-levels-pipe",
+            "windows-desktop-transport",
+            "windows-native-export-cli",
+            "windows-native-export-io"
+          ],
+          "artifact_id": 16893513252,
+          "artifact_sha256": "8c0c361f6c9a1e1f283518d4e185aff04a6edefcf11921b022f5bc4967a56564",
+          "logs": [
+            "logs/github-run-433-windows-native-pipe.stderr.log",
+            "logs/github-run-433-windows-levels-pipe.stderr.log",
+            "logs/github-run-433-windows-desktop-transport.stderr.log",
+            "logs/github-run-433-windows-native-export-cli.stderr.log"
+          ],
+          "note": "Pipe and transport peers closed before welcome because they omitted the required runtime PBR texture-map capabilities; test peer feature arrays are synchronized in the R2 fix."
+        }
+      ],
+      "no_manual_actions": "No workflow was manually started, rerun, or cancelled. Run #433 was created automatically on PR creation; its artifacts were downloaded read-only and their GitHub SHA-256 digests verified."
+    }
+  ],
+  "pull_request_current_snapshot_before_r2": {
+    "number": 304,
+    "url": "https://github.com/zxcv859500/vibereal/pull/304",
+    "state": "open",
+    "mergeable": true,
+    "merge_state_status": "CLEAN",
+    "base_sha": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
+    "head_sha": "12c470a77f736cd8c1f736f9d3b6507a360f4a8d",
+    "observed_at": "2026-12-15T15:04:02Z",
+    "workflow_runs_for_head": [],
+    "combined_status": {
+      "state": "pending",
+      "contexts": 0
+    },
+    "conversation_comments": 1,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "Historical read-only snapshot before round 2 code changes were pushed. Commit used [skip ci], so no automated run was listed for this head at snapshot."
+  }
 }
