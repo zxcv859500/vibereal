@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 native editor viewport PBR texture maps",
-  "status": "PR #304 remains open at head 12c470a. Round 2 code fix 7116929 and quota-free verification are complete locally; evidence records the actual Mac/Windows failures and Linux-in-progress state from automatic run #433 at 15:04Z. The evidence/docs commit, PR description correction, and independent re-review are next.",
+  "status": "PR #304 is open and mergeable. Round 2 code/evidence findings are fixed and revalidated at source commit 7116929; evidence is pushed at 6f86499. The separate R2 resolution comment is #7739996786. Independent Code and Evidence R3 reviews are pending.",
   "branch": "feature/render02-native-viewport-pbr-maps-20261215",
   "implementation_commit": "35cc9903d2d660ba612d6493eaaaeab14585edcc",
   "base_head": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
@@ -246,8 +246,8 @@
         "logs/round2-player-pbr-source-guards.log",
         "logs/round2-syntax-diff.log"
       ],
-      "resolution_comment_id": null,
-      "re_review": "pending"
+      "resolution_comment_id": 7739996786,
+      "re_review": "R2 resolution was posted in a separate top-level PR Conversation comment. Independent Code and Evidence R3 re-reviews are pending at the current PR head."
     }
   ],
   "fix_commits": [
@@ -325,5 +325,25 @@
     "formal_reviews": 0,
     "inline_review_threads": 0,
     "note": "Historical read-only snapshot before round 2 code changes were pushed. Commit used [skip ci], so no automated run was listed for this head at snapshot."
+  },
+  "pull_request_current_snapshot_after_r2_resolution": {
+    "number": 304,
+    "url": "https://github.com/zxcv859500/vibereal/pull/304",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
+    "head_sha": "6f8649935516b4e8a5210b8df8428237e9fcbe58",
+    "observed_at": "2026-12-15T15:24:23Z",
+    "workflow_runs_for_head": [],
+    "combined_status": {
+      "state": "pending",
+      "contexts": 0
+    },
+    "conversation_comments": 2,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "pr_description_updated": true,
+    "round2_resolution_comment_id": 7739996786,
+    "note": "Latest read-only snapshot before R3 re-review: PR open and mergeable. No workflow run or status context was returned for this head. Run #433 remains tied to initial head cfde7eb and its overall terminal conclusion was not observed at the recorded 15:04Z snapshot."
   }
 }
