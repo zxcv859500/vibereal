@@ -769,7 +769,7 @@ OBJ 형상 가져오기·재가져오기·검색·레벨 간 공유·배치는 �
 
 ## 6. 렌더링과 그래픽 API
 
-macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh draw 경로는 있다. PR #297에서 Linux CPU/source 검증까지 했으나 실제 GPU 표시·자원 복구는 확인하지 않았다. 현재 feature branch의 PBR은 CPU 자산 라이브러리 thumbnail에 한정된다. **API 연결과 실제 장치 렌더링·고급 재질은 별도 인수다.** [상세 완료 기준](ROADMAP.ko.md#렌더링과-그래픽-api)
+macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh draw 경로는 있다. PR #297은 Linux CPU/source를 검증했고, PR #304는 OPAQUE 기본색·normal·packed metal/roughness 맵을 native editor viewport까지 전달한다. MASK/BLEND의 실제 alpha 처리와 GPU 출력·자원 복구는 아직 지원 OS/device에서 검증하지 않았다. **API 연결과 실제 장치 렌더링·고급 재질은 별도 인수다.** [상세 완료 기준](ROADMAP.ko.md#렌더링과-그래픽-api)
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |

@@ -664,7 +664,7 @@ OBJ는 정점·면에 더해 `vn`·`vt`를 저장하고, 정적 glTF/GLB는 scen
 
 ## 렌더링과 그래픽 API
 
-네이티브 indexed mesh 기반은 PR #297에서, asset-library CPU PBR preview는 #298에서, scalar PBR native GPU viewport는 PR #299에서 각각 병합했다. PR #299 reviewed head `8b8ae64291a00fb6e83b4e2e9dd2de30065d5261`는 `3fd79e4cf1be4a40801e99f60175c66f7ae9fa1c`로 squash merge됐다. Viewport frame v2는 base color·world normal·roughness·metalness·fog를 전달하고 legacy v1을 지원한다. Packaged-player OPAQUE base color와 normal/packed metal-roughness maps는 PR #301/#303에서 병합했다. Native viewport texture/alpha, MASK/BLEND packaged-player support, missing-map diagnostics, 실제 Metal/D3D11/OpenGL 화면·device recovery·package acceptance는 남아 있다. ASSET-01~03 형식·참조 계약과 CORE-01~02가 선행한다. [#299 검증·한계](verification/render02-native-gpu-scalar-pbr-linux-20261215/summary.json).
+네이티브 indexed mesh 기반은 PR #297에서, asset-library CPU PBR preview는 #298에서, scalar PBR native GPU viewport는 PR #299에서 각각 병합했다. PR #299 reviewed head `8b8ae64291a00fb6e83b4e2e9dd2de30065d5261`는 `3fd79e4cf1be4a40801e99f60175c66f7ae9fa1c`로 squash merge됐다. Viewport frame v2는 base color·world normal·roughness·metalness·fog를 전달하고 legacy v1을 지원한다. Packaged-player OPAQUE base color와 normal/packed metal-roughness maps는 PR #301/#303에서, native editor OPAQUE maps는 PR #304에서 병합했다. 다음 native viewport alpha behavior, MASK/BLEND packaged-player support, missing-map diagnostics, 실제 Metal/D3D11/OpenGL 화면·device recovery·package acceptance가 남아 있다. ASSET-01~03 형식·참조 계약과 CORE-01~02가 선행한다. [#299 검증·한계](verification/render02-native-gpu-scalar-pbr-linux-20261215/summary.json) · [#304 closeout](verification/render02-native-viewport-pbr-maps-linux-20261215/merge-closeout.json).
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
