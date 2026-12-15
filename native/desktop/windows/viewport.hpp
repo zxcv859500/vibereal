@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <array>
+#include <cstddef>
 #include <memory>
 #include <functional>
 #include <optional>
@@ -15,6 +16,9 @@ struct Part {
     std::string id;
     std::vector<float> vertices; // interleaved local position, linear color
     std::vector<uint32_t> indices; // empty means non-indexed triangle list
+    bool pbr=false;
+    float roughness=.96f,metalness=0;
+    size_t stride() const { return pbr?9u:6u; }
 };
 struct Pose {
     std::array<float, 3> p{};

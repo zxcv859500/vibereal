@@ -1,0 +1,5 @@
+The first local harness invocation ran the compiled binary without its required JSON fixture and exited with “fixture path required”. This was a command invocation error, not a source or test failure. The corrected command was:
+
+/dev/shm/vibereal-runtime-catalog-pbr tests/fixtures/actor-registry.json
+
+Result: PASS, 56 checks.

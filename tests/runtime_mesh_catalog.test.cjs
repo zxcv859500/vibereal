@@ -14,8 +14,8 @@ const body={kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0};
 const catalog=(objects,extra={})=>({theme:'grove',prototypes:objects.map((o,i)=>({id:'prototype_'+i,object:o})),...extra});
 const bake=input=>VibeMesh.bakeRuntimeCatalog(input);
 function freeze(value){if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;}
-function decoded(part){const bytes=Buffer.from(part.vertices,'base64');assert.equal(bytes.length%24,0);return Array.from({length:bytes.length/4},(_,i)=>bytes.readFloatLE(i*4));}
-function drawElements(part){return part.indices?Buffer.from(part.indices,'base64').length/4:Buffer.from(part.vertices,'base64').length/24;}
+function decoded(part){const bytes=Buffer.from(part.vertices,'base64');assert.equal(bytes.length%(part.pbr?36:24),0);return Array.from({length:bytes.length/4},(_,i)=>bytes.readFloatLE(i*4));}
+function drawElements(part){return part.indices?Buffer.from(part.indices,'base64').length/4:Buffer.from(part.vertices,'base64').length/(part.pbr?36:24);}
 
 test('imported native meshes retain shared topology and shade vertices from authored normals',()=>{
   const smooth={name:'smooth quad',vertices:[-1,0,0,1,0,0,1,1,0,-1,1,0],indices:[0,1,2,0,2,3],
@@ -32,6 +32,35 @@ test('imported native meshes retain shared topology and shade vertices from auth
   assert.equal(mesh.geometry.attributes.normal.count,smooth.vertices.length/3);
   assert.equal(mesh.geometry.attributes.uv.count,smooth.texcoords.length/2);
   mesh.geometry.dispose();art.dispose();
+});
+
+test('scalar PBR assets ship linear base color, normalized normals and bounded material factors',()=>{
+  const smooth={name:'smooth quad',vertices:[-1,0,0,1,0,0,1,1,0,-1,1,0],indices:[0,1,2,0,2,3],
+    normals:[0,1,0,0,-1,0,0,0,1,0,0,-1],texcoords:[0,0,1,0,1,1,0,1]};
+  const first={id:'pbr_a',name:'polished',model:smooth,roughness:.18,metalness:.72};
+  const second={id:'pbr_b',name:'matte',model:smooth,roughness:.86,metalness:.08};
+  const sourceA=object('a','rock',{assetId:first.id,color:'#804020'}),sourceB=object('b','rock',{assetId:second.id,color:'#804020'});
+  const result=bake(catalog([sourceA,sourceB],{assets:[first,second]}));
+  assert.equal(result.parts.length,2,'different material factors must not alias one resident resource');
+  assert.deepEqual(result.parts.map(part=>part.pbr),[{roughness:.18,metalness:.72},{roughness:.86,metalness:.08}]);
+  for(const part of result.parts){
+    const values=decoded(part);assert.equal(values.length/9,4);
+    for(let i=0;i<4;i++){
+      const base=i*9;const normal=values.slice(base+6,base+9);
+      assert.ok(Math.abs(Math.hypot(...normal)-1)<1e-6);
+      assert.ok(values.slice(base+3,base+6).every(value=>value>=0&&value<=1));
+    }
+  }
+  const expected=new THREE.Color('#804020');
+  for(const value of decoded(result.parts[0]).slice(3,6))assert.ok(Number.isFinite(value));
+  assert.ok(Math.abs(decoded(result.parts[0])[3]-expected.r)<1e-6);
+  assert.ok(Math.abs(decoded(result.parts[0])[4]-expected.g)<1e-6);
+  assert.ok(Math.abs(decoded(result.parts[0])[5]-expected.b)<1e-6);
+
+  const computed={...smooth};delete computed.normals;
+  const generated=bake(catalog([object('generated','rock',{assetId:'computed'})],{assets:[{id:'computed',name:'computed normals',model:computed,roughness:.4}]}));
+  assert.deepEqual(decoded(generated.parts[0]).slice(6,9),[0,0,1]);
+  assert.throws(()=>bake(catalog([sourceA],{assets:[{...first,roughness:1.01}]})),/거칠기 값/);
 });
 
 test('runtime catalog matches existing actual meshes at identity in all themes and keeps terrain separate',()=>{
@@ -123,8 +152,14 @@ test('runtime visit excludes unused PNG payloads and refuses unrendered base-col
   scene.assets=[{id:'tile',name:'tile',kind:'image',png}];
   const visit=VibeMesh.bakeRuntimeVisit({scene,prototypes:[]});
   assert.equal(visit.prototypeMeshes.length,0);assert.equal(visit.parts.length,1);
-  scene.assets.push({id:'textured',name:'textured',model:{...model,texcoords:[0,0,1,0,0,1]},baseColorImageId:'tile'});
-  assert.throws(()=>VibeMesh.bakeRuntimeVisit({scene,prototypes:[]}),/기본색 이미지/);
+  scene.assets.push({id:'unused_pbr',name:'unused textured mesh',model:{...model,texcoords:[0,0,1,0,0,1]},baseColorImageId:'tile'});
+  assert.doesNotThrow(()=>VibeMesh.bakeRuntimeVisit({scene,prototypes:[]}));
+  for(const map of ['baseColorImageId','normalImageId','metalRoughnessImageId']){
+    const visitScene=structuredClone(scene);
+    const mesh={id:'textured',name:'textured',model:{...model,texcoords:[0,0,1,0,0,1]},[map]:'tile'};
+    visitScene.assets.push(mesh);
+    assert.throws(()=>VibeMesh.bakeRuntimeVisit({scene:visitScene,prototypes:[{id:'textured_proto',object:object('textured_actor','rock',{assetId:mesh.id})}]}),/사용 중인 PBR 텍스처 맵/);
+  }
 });
 
 test('browser project validation preserves safe asset folders and rejects unsafe paths',()=>{

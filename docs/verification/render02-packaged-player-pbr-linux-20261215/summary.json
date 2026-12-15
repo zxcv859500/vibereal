@@ -1,0 +1,379 @@
+{
+  "feature": "RENDER-02 packaged native-player scalar PBR",
+  "snapshot": "PR #300 exact remote head 6638342d38f95121700009b865be55cfb918585e as observed at 2026-12-15T07:52:00Z; R3 evidence provenance/history corrections prepared locally, push pending",
+  "updated_at_utc": "2026-12-15T07:53:40Z",
+  "branch": "render02-packaged-player-pbr-20261215",
+  "base_commit": "50080ece4207bbec41f7802c0191ec2ad686ce48",
+  "follow_up_fixes_pushed": true,
+  "pr": {
+    "number": 300,
+    "url": "https://github.com/zxcv859500/vibereal/pull/300",
+    "created_at": "2026-12-15T07:14:47Z",
+    "base": "main",
+    "base_sha": "50080ece4207bbec41f7802c0191ec2ad686ce48",
+    "initial_head_sha": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+    "initial_snapshot_at_utc": "2026-12-15T07:17:56Z",
+    "state_at_snapshot": "open",
+    "mergeable_at_snapshot": true,
+    "conversation_comments_at_snapshot": 0,
+    "formal_reviews_at_snapshot": 0,
+    "unresolved_inline_threads_at_snapshot": 0,
+    "combined_status_contexts_at_snapshot": 0
+  },
+  "user_scenario": "Open an authored project with a scalar PBR mesh in the native player and see its base color, roughness, metalness, and transformed normals affect the surface.",
+  "implementation": [
+    "Adds strict runtime.pbr.v1 negotiation and optional roughness/metalness metadata while preserving the six-float legacy stream.",
+    "Bakes PBR meshes as position3 + linear RGB3 + local normal3 vertices and carries material factors through Go, macOS, and Windows runtime preparation.",
+    "Adds scalar GGX shading to macOS Metal/GLSL and Windows D3D11; the Windows OpenGL 1.1 fallback uses fixed-function material approximation.",
+    "Keeps native PBR texture maps and alpha masks unsupported; runtime preparation gives a clear rejection for used PBR texture maps."
+  ],
+  "review_round_1": {
+    "reviewed_head_sha": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+    "code_findings": [
+      "P2: Windows OpenGL 1.1 fallback used untransformed local normals and never set GL_LIGHT0 directional position."
+    ],
+    "evidence_findings": [
+      "P1: Windows OpenGL fallback did not transform PBR normals with actor transforms.",
+      "P2: syntax and C++ evidence commands used placeholders or semicolon sequencing that obscured reproducibility/failure propagation."
+    ],
+    "status": "all actionable findings fixed in the worktree; exact-head re-review will be requested after push"
+  },
+  "follow_up_fixes": [
+    "macOS Viewport.mm uses std::array and data() for directional-light vectors captured by Objective-C blocks; this addresses the exact helper-macos compiler errors from run #398.",
+    "Windows OpenGL PBR now loads separate projection and view matrices, sets the directional light under view only, multiplies actor world into modelview, and enables GL_NORMALIZE for inverse-transpose normal handling.",
+    "Camera exposes viewMatrix/projectionMatrix and keeps matrix() as their product; shared C++ regression checks equivalence.",
+    "Windows source guard checks modelview/world transform, directional-light setup, and normal normalization.",
+    "Verification commands are explicit, each exit code is recorded separately, and C++ compile and execution are separate entries."
+  ],
+  "github_actions": {
+    "manually_started_or_rerun": false,
+    "observations": [
+      {
+        "run_number": 398,
+        "run_id": 49486250612,
+        "head_sha": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "failure",
+        "observed_at_utc": "2026-12-15T07:17:56Z",
+        "failed_job": "Build current native package and verify Mac CPU paths",
+        "failed_job_id": 152341704526,
+        "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+        "cause": "macOS Objective-C blocks could not capture local C arrays lightDirection at Viewport.mm lines 982 and 1120; package-release failed during helper-macos compile.",
+        "artifact_id": 16853667514,
+        "artifact_sha256": "78c6e6241b20000174b90fa76fa101424f06f2d143d6d9b4c85eb6527d5fcb34",
+        "linux_and_windows_dependent_jobs": "skipped because Mac package prerequisite failed",
+        "details_log": "logs/github-run-398-macos-package-failure.log"
+      },
+      {
+        "run_number": 399,
+        "run_id": 49489655699,
+        "head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null,
+        "observed_at_utc": "2026-12-15T07:45:28Z",
+        "note": "automatic run following the R1 fix push; no manual Actions start or rerun"
+      },
+      {
+        "run_number": 400,
+        "run_id": 49491122581,
+        "head_sha": "6638342d38f95121700009b865be55cfb918585e",
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null,
+        "observed_at_utc": "2026-12-15T07:52:00Z"
+      }
+    ],
+    "note": "A new automatic run may start when the follow-up head is pushed. Local Linux results are not GitHub status checks."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs tests/runtime_visit_mesh.test.cjs",
+      "exit_code": 0,
+      "result": "PASS; 15 tests",
+      "log": "logs/node-runtime.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache-pbr TMPDIR=/dev/shm go test -count=1 ./internal/enginewire",
+      "exit_code": 0,
+      "result": "PASS; 21.612s",
+      "log": "logs/go-enginewire.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache-pbr TMPDIR=/dev/shm go test ./internal/studio -run '^TestDesktopHandshakeRejectsIncompatiblePeers$' -count=1",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "logs/go-studio-handshake.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache-pbr TMPDIR=/dev/shm go vet ./internal/enginewire ./internal/studio",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_pipe_runtime_fixture.py",
+      "exit_code": 0,
+      "result": "PASS; 4 tests",
+      "log": "logs/native-pipe-fixture.log"
+    },
+    {
+      "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_runtime_pbr_source.py",
+      "exit_code": 0,
+      "result": "PASS; 3 source-wiring test cases; not a native build",
+      "log": "logs/native-pbr-source.log"
+    },
+    {
+      "command": "g++ -std=c++17 -O0 tests/native_runtime_catalog.cpp -o /dev/shm/vibereal-runtime-catalog-pbr",
+      "exit_code": 0,
+      "result": "PASS; compile completed",
+      "log": "logs/native-cpp-compile.log"
+    },
+    {
+      "command": "/dev/shm/vibereal-runtime-catalog-pbr tests/fixtures/actor-registry.json",
+      "exit_code": 0,
+      "result": "PASS; 57 shared CPU checks, 32 registry snapshots, 8 coalesced transitions; no GPU/Windows execution",
+      "log": "logs/native-cpp.log"
+    },
+    {
+      "command": "node --check web/runtime/mesh.js",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 -m py_compile tests/native_pipe.py tests/native_pipe_runtime_fixture.py tests/native_properties_windows.py tests/native_runtime_render.py tests/native_runtime_pbr_source.py tests/native_timeline_macos.py tests/native_timeline_windows.py tests/native_transform_windows.py tests/native_transport_macos.py tests/native_transport_windows.py",
+      "exit_code": 0,
+      "result": "PASS; explicit file list, no output"
+    },
+    {
+      "command": "gofmt -d internal/enginewire/runtime_catalog.go internal/enginewire/runtime_catalog_test.go internal/studio/desktop_transport.go",
+      "exit_code": 0,
+      "result": "PASS; no changes",
+      "log": "logs/gofmt.log"
+    },
+    {
+      "command": "python3 -m json.tool docs/verification/render02-packaged-player-pbr-linux-20261215/summary.json >/dev/null",
+      "exit_code": 0,
+      "result": "PASS; valid JSON"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "limitations": [
+    "Full repository Go/Node/native regression suite was not run; overlay filesystem had about 16 MiB free while caches and temporary binaries used /dev/shm.",
+    "Cloud lacks xcrun/Xcode and Windows SDK/MinGW compiler. The initial automatic macOS package build failed on code and is fixed only in the current worktree; no follow-up native compile result exists yet.",
+    "No supported GPU or macOS/Windows device was available; actual shader output, package-player display, and device/resource recovery remain unverified.",
+    "PBR maps, alpha masks, and transparency remain unsupported by native packaged players; only scalar material values are in scope."
+  ],
+  "harness_corrections": [
+    "A prior shared C++ harness invocation omitted its required JSON fixture and printed “fixture path required”; the corrected fixture command now passes. See logs/native-cpp-invocation-correction.log.",
+    "An initial source-guard assertion looked for the stride validator in the host handshake file; it was corrected to inspect internal/enginewire/runtime_catalog.go. The initial log remains logs/native-pbr-source-initial.log and the previous successful head log is logs/native-pbr-source-head1.log."
+  ],
+  "source_sha256": {
+    "docs/CLOUD-HANDOFF.ko.md": "f2357c3bc325c4057a373bdd68b6c1afe2eb944b2a64c2eba3dd9c6ad1476068",
+    "docs/REMAINING-WORK.ko.md": "bafe2973c0a6bfb5aae512868e7a804282cb522915f9afba67f9993d601c1696",
+    "docs/ROADMAP.ko.md": "db37fe0e6992a5afaa85d8b4426490f5b42955d3da165417fce910797357d301",
+    "internal/enginewire/runtime_catalog.go": "4fe3423f9188949525587dde1cbc888ddf929da6d52d00a000aad91facaa75fd",
+    "internal/enginewire/runtime_catalog_test.go": "1226c2443e324813f72022ad2ef8754bba16862752b3e52f0d00e3abcd504088",
+    "internal/studio/desktop_transport.go": "a9ac3e8116c3f206ffaa9d53cc3a1b6f70a5339d3abf7dd0597595cb47d4eb57",
+    "native/desktop/macos/HostBridge.m": "45b7525fe1a5498307976f5499beff782823e4e3c45d3c3362bf1994c4e57d94",
+    "native/desktop/macos/RuntimeRender.mm": "51239899f9cf69a1866ca9d8c53509382db58df28d65a702d531f4dc9c429c52",
+    "native/desktop/macos/Viewport.mm": "9048ae0f339b2aa648c417a603b04013e7eb0195414a8baeaa9c2f559695ae0f",
+    "native/desktop/shared/runtime_catalog.hpp": "0754275645bfd6fb45d1518f5da2a8acc3f45c50d987895e6b2079d8184b646a",
+    "native/desktop/shared/viewport_camera.hpp": "1b588c54b7e7376bee95de658241d5faf21377067cfb2899311f1f5f932bbd63",
+    "native/desktop/windows/main.cpp": "b653c198752f05e1f9ca302ed22522ede9eb3bb51a074009e192b0a35df1ef6e",
+    "native/desktop/windows/player.cpp": "69023dacce1f794d18520646829927301cb3fa9add16158e0d77bd6f1dbe27c8",
+    "native/desktop/windows/transport.cpp": "fd2d349680a17c1ce28f6fc736c28448a34b4a90ab524a3167c843236608ce8b",
+    "native/desktop/windows/viewport.cpp": "0368a71918b900dfe90f15a121a5c42f6ad1c1cbe7b27c0e0ff79a52777e4f4e",
+    "native/desktop/windows/viewport.hpp": "80ecaaffaf9bc1c9eb0501e7ceb3061da20d839bbfdb9fceab92e8381783266e",
+    "tests/native_pipe.py": "03ef4f439e8c44057802e93aaa22c9ac6a2a53f67c97c04da31c5f08708194ca",
+    "tests/native_pipe_runtime_fixture.py": "7d84b7d19a6ae1646866dd485f3bd889441c379a52bedd46ddd455918ef6e7a6",
+    "tests/native_properties_windows.py": "5f3e08c7323514ee79002a11d68b621728da7857b146a504425adc4d85c600c7",
+    "tests/native_runtime_catalog.cpp": "c314bb189d97fce2769bde0416b9483595df27e9921d0af14b7d961b58d9392b",
+    "tests/native_runtime_pbr_source.py": "82743547f9b0157cff3689c7740028edc86fc675a0a34c2a3ddc074eda58bf49",
+    "tests/native_runtime_render.py": "cb97df01ab2ac0fa0f194d42d2e80af9fffa9859be81faf048f3ffbe8952f6a5",
+    "tests/native_timeline_macos.py": "cb815b3fb30895c37de8328c96553acd9272751d3b356f51d7c89d16b1e7922f",
+    "tests/native_timeline_windows.py": "1727bba2e1af7d16ef5857f115e3ddf5962d4576e583f309724c63328587afa0",
+    "tests/native_transform_windows.py": "06a43f0c8355bd279c10dbefe56453df657c20f9c3519595d6daa45062977718",
+    "tests/native_transport_macos.py": "eabbd6bef14bdbfdda0601030e8e6bf75dd247ac7c89350d4ad5c10c845da974",
+    "tests/native_transport_windows.cpp": "6af1f5585ff23ab3f574ef03473f3935e44b4bfe1d38a66cb1e57ac114db8257",
+    "tests/native_transport_windows.py": "0d6c825b7cd6408f2c081a6a3aab0dd8498299752a010be4fd77a8729feaba5d",
+    "tests/runtime_mesh_catalog.test.cjs": "d29e5a5f08734d1242e9d91bf5cb3cd724e0d68b239b6a956be0544303d64457",
+    "tests/runtime_visit_mesh.test.cjs": "ea4611099efe584feb406e247a321654a67f41c4ec8a7f62953d3f745538f659",
+    "web/editor.js": "5ab9eb8235fdf83ec504e949f2bedf1f07232c0cc4af9f56e923dd4153611954",
+    "web/native-help.ko.txt": "e8c3d77f0f01bfdfde0b5b50f654e450528176b6a535a2d0452bc594191385c9",
+    "web/runtime/mesh.js": "9b826234ab3df06ae48f962011fd7bc708a0c746e1637d90b65ca336fb5f8a1d"
+  },
+  "log_sha256": {
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "github-run-398-macos-package-failure.log": "c1ce6cfacddf995584a5b23ae01c99d8ce0fb33e58b11e08f495ca5fb3614a8c",
+    "go-enginewire.log": "4ca9376071b1b647ff98feabc155a61a4d9fff94835f22d60ed99b763117579f",
+    "go-studio-handshake.log": "2676cdc2991b42f9f4accecabe9fb5505851018780078d689697fc40f8e7b4e8",
+    "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-cpp-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-cpp-invocation-correction.log": "51ac520d3d342de80ccf6483bc9a932cdcb75fd9b49df9df6bafe2731ad8d0fe",
+    "native-cpp.log": "13bda0871d4e28c7107bcd3eaecf80ab1f52204605a940161324d98f3532e397",
+    "native-pbr-source-head1.log": "199ba496f288116d36c62f29346d4fbf0bd75745a1c893abfcbdaa4c6d5b1033",
+    "native-pbr-source-initial.log": "f652907b88dce6a55ea0591dea8b874bed6a90257b79da30e2ecd7513fe76c80",
+    "native-pbr-source.log": "2c37d50a88147ca2ebd5197d74ee37d462dab650d793512e849814c28d5a38f0",
+    "native-pipe-fixture.log": "4c52fa5ddbb7e13a754bb3e85242ca85d023e6bfdbfebe7219b28c813ef6c154",
+    "node-runtime.log": "01e40fd30c71c517c5c43ec6ec3ae64e5e11bf0b72a1155940ba04dfd8dda04a",
+    "syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "last_quota_free_verification": {
+    "environment": "Cloud Linux",
+    "recorded_at_utc": "2026-12-15T07:53:40Z",
+    "commands_rerun": [
+      "node --test tests/runtime_mesh_catalog.test.cjs tests/runtime_visit_mesh.test.cjs",
+      "GOCACHE=/dev/shm/vibereal-go-cache-pbr TMPDIR=/dev/shm go test -count=1 ./internal/enginewire",
+      "GOCACHE=/dev/shm/vibereal-go-cache-pbr TMPDIR=/dev/shm go test ./internal/studio -run '^TestDesktopHandshakeRejectsIncompatiblePeers$' -count=1",
+      "GOCACHE=/dev/shm/vibereal-go-cache-pbr TMPDIR=/dev/shm go vet ./internal/enginewire ./internal/studio",
+      "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_pipe_runtime_fixture.py",
+      "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_runtime_pbr_source.py",
+      "g++ -std=c++17 -O0 tests/native_runtime_catalog.cpp -o /dev/shm/vibereal-runtime-catalog-pbr",
+      "/dev/shm/vibereal-runtime-catalog-pbr tests/fixtures/actor-registry.json",
+      "node --check web/runtime/mesh.js",
+      "node --check web/editor.js",
+      "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 -m py_compile tests/native_pipe.py tests/native_pipe_runtime_fixture.py tests/native_properties_windows.py tests/native_runtime_render.py tests/native_runtime_pbr_source.py tests/native_timeline_macos.py tests/native_timeline_windows.py tests/native_transform_windows.py tests/native_transport_macos.py tests/native_transport_windows.py",
+      "gofmt -d internal/enginewire/runtime_catalog.go internal/enginewire/runtime_catalog_test.go internal/studio/desktop_transport.go",
+      "python3 -m json.tool docs/verification/render02-packaged-player-pbr-linux-20261215/summary.json >/dev/null",
+      "git diff --check"
+    ],
+    "exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "follow_up_commit": "19cd475b0aae03bb5654f36e042ff77111d74339",
+  "current_worktree_parent": "19cd475b0aae03bb5654f36e042ff77111d74339",
+  "r2_fixes_pushed": true,
+  "review_round_2": {
+    "reviewed_head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
+    "code_findings": [
+      "P2: Windows OpenGL 1.1 fallback combined the default 0.2 global ambient with its 0.16 light ambient, making base-color ambient contribution about 0.36 versus the 0.16 D3D/Metal term."
+    ],
+    "evidence_findings": [
+      "P2: PR body CPU-check count was stale at 56; corrected to 57.",
+      "P2: PR body claimed JSON validation without an exact command and exit code; add the command to this summary and rerun it."
+    ],
+    "status": "R2 code/evidence findings fixed and pushed as 6638342d38f95121700009b865be55cfb918585e; code R3 has no findings; evidence R3 provenance/history/snapshot fixes are prepared locally and await R4"
+  },
+  "follow_up_verification": {
+    "recorded_at_utc": "2026-12-15T07:53:40Z",
+    "commands": [
+      "PYTHONPYCACHEPREFIX=/dev/shm/vibereal-pycache python3 tests/native_runtime_pbr_source.py",
+      "python3 -m json.tool docs/verification/render02-packaged-player-pbr-linux-20261215/summary.json >/dev/null",
+      "git diff --check"
+    ],
+    "exit_codes": [
+      0,
+      0,
+      0
+    ]
+  },
+  "pr_conversation_comments": [
+    {
+      "round": 1,
+      "review": "code",
+      "reviewed_head_sha": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+      "comment_id": 7727449934
+    },
+    {
+      "round": 1,
+      "review": "evidence",
+      "reviewed_head_sha": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+      "comment_id": 7727456993
+    },
+    {
+      "round": 2,
+      "review": "code",
+      "reviewed_head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
+      "comment_id": 7727515589
+    },
+    {
+      "round": 2,
+      "review": "evidence",
+      "reviewed_head_sha": "19cd475b0aae03bb5654f36e042ff77111d74339",
+      "comment_id": 7727521211
+    },
+    {
+      "round": 3,
+      "review": "code",
+      "reviewed_head_sha": "6638342d38f95121700009b865be55cfb918585e",
+      "comment_id": 7727662511
+    },
+    {
+      "round": 3,
+      "review": "evidence",
+      "reviewed_head_sha": "6638342d38f95121700009b865be55cfb918585e",
+      "comment_id": 7727729732
+    }
+  ],
+  "review_round_1_fix_parent_commit": "1ba74e3db9877e6d5931e393177e0e2182a65a40",
+  "r1_follow_up_commit": "19cd475b0aae03bb5654f36e042ff77111d74339",
+  "r2_fix_parent_commit": "19cd475b0aae03bb5654f36e042ff77111d74339",
+  "r2_fix_commit": "6638342d38f95121700009b865be55cfb918585e",
+  "current_worktree_parent_commit": "6638342d38f95121700009b865be55cfb918585e",
+  "r3_fixes_pushed": false,
+  "review_round_3": {
+    "reviewed_head_sha": "6638342d38f95121700009b865be55cfb918585e",
+    "code_findings": [],
+    "code_result": "no actionable findings",
+    "evidence_findings": [
+      "P2: worktree parent provenance was ambiguous/stale for the R2 fix.",
+      "P2: latest verification timestamp and R2 ambient-fix history were not recorded at the current date.",
+      "P2: a live PR/run/status/comment/review/thread snapshot for head 6638342d38f95121700009b865be55cfb918585e was missing."
+    ],
+    "status": "provenance fields renamed and live snapshot added in the current docs update; R4 evidence review pending"
+  },
+  "current_pr_snapshot": {
+    "observed_at_utc": "2026-12-15T07:52:00Z",
+    "number": 300,
+    "state": "open",
+    "merged": false,
+    "mergeable": true,
+    "head_sha": "6638342d38f95121700009b865be55cfb918585e",
+    "workflow_run": {
+      "run_number": 400,
+      "run_id": 49491122581,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "conversation_comment_count": 6,
+    "conversation_comment_ids": [
+      7727449934,
+      7727456993,
+      7727515589,
+      7727521211,
+      7727662511,
+      7727729732
+    ],
+    "formal_review_count": 0,
+    "inline_review_thread_count": 0,
+    "manually_started_or_rerun_actions": false
+  }
+}

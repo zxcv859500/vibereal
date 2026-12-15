@@ -13,6 +13,7 @@
 
 using editorview::Matrix;
 using Microsoft::WRL::ComPtr;
+struct RuntimePBRConstants { Matrix mvp,model,normal; std::array<float,4> camera{},light{},material{}; };
 static Matrix model(const Pose &pose) {
     if (pose.matrix)
         return *pose.matrix;
@@ -61,6 +62,10 @@ struct Viewport::State {
     ComPtr<ID3D11PixelShader> ps;
     ComPtr<ID3D11Buffer> constant;
     ComPtr<ID3D11InputLayout> layout;
+    ComPtr<ID3D11VertexShader> pbrVS;
+    ComPtr<ID3D11PixelShader> pbrPS;
+    ComPtr<ID3D11Buffer> pbrConstant;
+    ComPtr<ID3D11InputLayout> pbrLayout;
     ComPtr<ID3D11RasterizerState> raster, wireRaster;
     ComPtr<ID3D11DepthStencilState> noDepth;
     ComPtr<ID3D11Buffer> guides;
@@ -213,6 +218,21 @@ struct Viewport::State {
         cbd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
         if (FAILED(device->CreateBuffer(&cbd, nullptr, &constant)))
             return false;
+        static const char pbrShader[] =
+            "cbuffer PBR:register(b0){column_major float4x4 matrixVP;column_major float4x4 matrixModel;column_major float4x4 matrixNormal;float4 cameraPosition;float4 lightDirection;float4 material;}"
+            "struct Out{float4 p:SV_POSITION;float3 base:COLOR0;float3 normal:TEXCOORD0;float3 world:TEXCOORD1;};"
+            "Out vertexMain(float3 p:POSITION,float3 base:COLOR0,float3 n:NORMAL){Out o;float4 w=mul(matrixModel,float4(p,1));o.p=mul(matrixVP,float4(p,1));o.p.z=(o.p.z+o.p.w)*0.5;o.base=base;o.normal=normalize(mul((float3x3)matrixNormal,n));o.world=w.xyz;return o;}"
+            "float3 toSRGB(float3 c){c=max(c,0);return lerp(c*12.92,1.055*pow(c,1.0/2.4)-0.055,step(0.0031308,c));}"
+            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float3 N=normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(V,H));float rough=max(0.045,material.x),metal=saturate(material.y),a=rough*rough,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(rough+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),v.base,metal),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-metal)*v.base/PI;float3 c=v.base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(toSRGB(c),1);} ";
+        ComPtr<ID3DBlob> pbrVertex,pbrPixel;
+        if(FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"vertexMain","vs_4_0",0,0,&pbrVertex,nullptr))||
+           FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"pixelMain","ps_4_0",0,0,&pbrPixel,nullptr))||
+           FAILED(device->CreateVertexShader(pbrVertex->GetBufferPointer(),pbrVertex->GetBufferSize(),nullptr,&pbrVS))||
+           FAILED(device->CreatePixelShader(pbrPixel->GetBufferPointer(),pbrPixel->GetBufferSize(),nullptr,&pbrPS)))return false;
+        const D3D11_INPUT_ELEMENT_DESC pbrFields[]={{"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0,D3D11_INPUT_PER_VERTEX_DATA,0},{"COLOR",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,D3D11_INPUT_PER_VERTEX_DATA,0},{"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,24,D3D11_INPUT_PER_VERTEX_DATA,0}};
+        if(FAILED(device->CreateInputLayout(pbrFields,3,pbrVertex->GetBufferPointer(),pbrVertex->GetBufferSize(),&pbrLayout)))return false;
+        D3D11_BUFFER_DESC pbrCBD{};pbrCBD.ByteWidth=sizeof(RuntimePBRConstants);pbrCBD.Usage=D3D11_USAGE_DEFAULT;pbrCBD.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
+        if(FAILED(device->CreateBuffer(&pbrCBD,nullptr,&pbrConstant)))return false;
         D3D11_RASTERIZER_DESC rd{};
         rd.FillMode = D3D11_FILL_SOLID;
         rd.CullMode = D3D11_CULL_NONE;
@@ -422,7 +442,7 @@ bool Viewport::mesh(std::vector<Part> next, std::wstring &error) {
     stopRuntime();
     std::string theme=s->legacyTheme;
     std::vector<editorview::Bounds> bounds;
-    for (const auto &part : next) bounds.emplace_back(part.vertices.data(), part.vertices.size() / 6);
+    for (const auto &part : next) bounds.emplace_back(part.vertices.data(), part.vertices.size() / part.stride(),part.stride());
     std::vector<ComPtr<ID3D11Buffer>> buffers,indexBuffers;
     if (!s->buildBuffers(next, buffers,indexBuffers)) {
         error = L"그래픽 메모리에 장면을 올릴 수 없습니다.";
@@ -437,7 +457,7 @@ void Viewport::meshAsync(std::vector<Part> next,std::function<void(bool,std::wst
     stopRuntime();s->discardPending();
     try{
         s->pendingLegacyTheme=s->legacyTheme;
-        for(const auto &part:next)s->pendingBounds.emplace_back(part.vertices.data(),part.vertices.size()/6);
+        for(const auto &part:next)s->pendingBounds.emplace_back(part.vertices.data(),part.vertices.size()/part.stride(),part.stride());
         s->pendingParts.swap(next);s->prepareCompletion=std::move(completion);
         s->beginGPUStage();pollRuntime();
     }catch(const std::exception&){
@@ -453,10 +473,10 @@ void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> ne
         nlohmann::json worldHeader=header;worldHeader.erase("ui");
         std::vector<runtimecatalog::ResourceView> resources;
         for (const auto &part : next) {
-            runtimecatalog::require(part.vertices.size() % 6 == 0, "runtime vertex stride");
+            runtimecatalog::require(part.vertices.size() % part.stride() == 0, "runtime vertex stride");
             runtimecatalog::require(part.indices.empty()||part.indices.size()%3==0,"runtime index stride");
-            resources.push_back({part.id, part.vertices.data(), part.vertices.size() / 6,
-                part.indices.empty()?nullptr:part.indices.data(),part.indices.size()});
+            resources.push_back({part.id, part.vertices.data(), part.vertices.size() / part.stride(),
+                part.indices.empty()?nullptr:part.indices.data(),part.indices.size(),part.stride(),part.pbr,part.roughness,part.metalness});
         }
         candidate = s->runtime.planPrepare(worldHeader, resources, [&](const runtimecatalog::Catalog &catalog) {
             const auto *old = s->pendingCatalog.get() == &catalog ? &s->pendingParts :
@@ -466,7 +486,7 @@ void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> ne
                 const auto &a=(*old)[i], &b=next[i];
                 if(a.id!=b.id || a.vertices.size()!=b.vertices.size() ||
                    (!a.vertices.empty() && std::memcmp(a.vertices.data(),b.vertices.data(),a.vertices.size()*sizeof(float)))||
-                   a.indices!=b.indices) return false;
+                   a.indices!=b.indices||a.pbr!=b.pbr||a.roughness!=b.roughness||a.metalness!=b.metalness) return false;
             }
             return true;
         });
@@ -681,8 +701,8 @@ std::string Viewport::pick(int x, int y) const {
         if (!part.id.empty() && (it == s->poses.end() || it->second.hidden))
             continue;
         const auto r = it == s->poses.end() ? ray : editorview::inModel(ray, model(it->second));
-        if (editorview::intersectMesh(r, s->bounds[i], part.vertices.data(), part.vertices.size() / 6, depth,
-                                      part.indices.data(),part.indices.size()))
+        if (editorview::intersectMesh(r, s->bounds[i], part.vertices.data(), part.vertices.size() / part.stride(), depth,
+                                      part.indices.data(),part.indices.size(),part.stride()))
             nearest = part.id;
     }
     return nearest;
@@ -707,7 +727,14 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         }
         if(!s->ui->drawable())return true; // Preserve last complete surface while staging.
     }
-    const auto vp = s->camera().matrix(static_cast<float>(w) / h);
+    const auto gameCamera=s->camera();
+    const auto aspect=static_cast<float>(w)/h;
+    const auto view = gameCamera.viewMatrix(aspect);
+    const auto projection = gameCamera.projectionMatrix(aspect);
+    const auto vp = editorview::product(projection,view);
+    const auto eye=editorview::add(gameCamera.pivot,gameCamera.axes().back,gameCamera.distance(aspect));
+    const float lightLength=std::sqrt(.9f*.9f+1.75f*1.75f+.65f*.65f);
+    const std::array<float,4> lightDirection{-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
     const float sky[] = {.10f, .16f, .20f, 1};
     if (s->gl) {
         if (!wglMakeCurrent(s->dc, s->gl))
@@ -752,15 +779,34 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         const auto &part=s->parts[i]; if(part.vertices.empty())return;
         const auto matrix=editorview::product(vp,world);
         if(s->gl){
-            glLoadMatrixf(matrix.data());glVertexPointer(3,GL_FLOAT,24,part.vertices.data());
-            glColorPointer(3,GL_FLOAT,24,part.vertices.data()+3);
+            const GLsizei stride=static_cast<GLsizei>(part.stride()*sizeof(float));
+            GLfloat previousGlobalAmbient[4]{};
+            if(part.pbr){
+                glGetFloatv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient);
+                const GLfloat noGlobalAmbient[]={0,0,0,1};
+                glLightModelfv(GL_LIGHT_MODEL_AMBIENT,noGlobalAmbient);
+                glMatrixMode(GL_PROJECTION);glLoadMatrixf(projection.data());
+                glMatrixMode(GL_MODELVIEW);glLoadMatrixf(view.data());
+                glEnable(GL_LIGHTING);glEnable(GL_LIGHT0);glEnable(GL_NORMALIZE);glEnable(GL_COLOR_MATERIAL);
+                glLightfv(GL_LIGHT0,GL_POSITION,lightDirection.data());
+                glMultMatrixf(world.data());
+            }else{
+                glMatrixMode(GL_PROJECTION);glLoadMatrixf(matrix.data());
+                glMatrixMode(GL_MODELVIEW);glLoadIdentity();glDisable(GL_NORMALIZE);
+                glDisable(GL_LIGHTING);glDisable(GL_COLOR_MATERIAL);glDisableClientState(GL_NORMAL_ARRAY);
+            }
+            glVertexPointer(3,GL_FLOAT,stride,part.vertices.data());
+            glColorPointer(3,GL_FLOAT,stride,part.vertices.data()+3);
+            if(part.pbr){GLfloat ambient[]={.16f,.16f,.16f,1},diffuse[]={1,1,1,1},specular[]={.04f+part.metalness*.96f,.04f+part.metalness*.96f,.04f+part.metalness*.96f,1};glColorMaterial(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE);glLightfv(GL_LIGHT0,GL_AMBIENT,ambient);glLightfv(GL_LIGHT0,GL_DIFFUSE,diffuse);glLightfv(GL_LIGHT0,GL_SPECULAR,diffuse);glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,specular);glMaterialf(GL_FRONT_AND_BACK,GL_SHININESS,std::max(1.f,(1-part.roughness)*(1-part.roughness)*128));glEnableClientState(GL_NORMAL_ARRAY);glNormalPointer(GL_FLOAT,stride,part.vertices.data()+6);}
             // This viewport uses Windows OpenGL 1.1 client-side arrays.
-            if(part.indices.empty())glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(part.vertices.size()/6));
+            if(part.indices.empty())glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(part.vertices.size()/part.stride()));
             else glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(part.indices.size()),GL_UNSIGNED_INT,part.indices.data());
+            if(part.pbr)glLightModelfv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient);
         }else{
-            UINT stride=24,offset=0;s->ctx->IASetVertexBuffers(0,1,s->buffers[i].GetAddressOf(),&stride,&offset);
-            s->ctx->UpdateSubresource(s->constant.Get(),0,nullptr,matrix.data(),0,0);
-            if(part.indices.empty()){s->ctx->IASetIndexBuffer(nullptr,DXGI_FORMAT_R32_UINT,0);s->ctx->Draw(static_cast<UINT>(part.vertices.size()/6),0);}
+            UINT stride=static_cast<UINT>(part.stride()*sizeof(float)),offset=0;s->ctx->IASetVertexBuffers(0,1,s->buffers[i].GetAddressOf(),&stride,&offset);
+            if(part.pbr){RuntimePBRConstants constants{};constants.mvp=matrix;constants.model=world;constants.normal=editorview::normalMatrix(world);constants.camera={eye[0],eye[1],eye[2],1};constants.light=lightDirection;constants.material={part.roughness,part.metalness,0,0};s->ctx->IASetInputLayout(s->pbrLayout.Get());s->ctx->VSSetShader(s->pbrVS.Get(),nullptr,0);s->ctx->PSSetShader(s->pbrPS.Get(),nullptr,0);s->ctx->UpdateSubresource(s->pbrConstant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());}
+            else {s->ctx->IASetInputLayout(s->layout.Get());s->ctx->VSSetShader(s->vs.Get(),nullptr,0);s->ctx->PSSetShader(s->ps.Get(),nullptr,0);s->ctx->UpdateSubresource(s->constant.Get(),0,nullptr,matrix.data(),0,0);s->ctx->VSSetConstantBuffers(0,1,s->constant.GetAddressOf());}
+            if(part.indices.empty()){s->ctx->IASetIndexBuffer(nullptr,DXGI_FORMAT_R32_UINT,0);s->ctx->Draw(static_cast<UINT>(part.vertices.size()/part.stride()),0);}
             else{s->ctx->IASetIndexBuffer(s->indexBuffers[i].Get(),DXGI_FORMAT_R32_UINT,0);s->ctx->DrawIndexed(static_cast<UINT>(part.indices.size()),0,0);}
         }
     };
@@ -773,6 +819,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
             drawResource(i,it==s->poses.end()?editorview::identity:model(it->second));
         }
     }
+    if(s->gl){glDisable(GL_LIGHTING);glDisable(GL_LIGHT0);glDisable(GL_COLOR_MATERIAL);glDisable(GL_NORMALIZE);glDisableClientState(GL_NORMAL_ARRAY);glMatrixMode(GL_MODELVIEW);glLoadIdentity();glMatrixMode(GL_PROJECTION);}
     if (!s->active && !s->runtimeDraw) {
         auto it = s->poses.find(s->selected);
         if (!s->selected.empty() && it != s->poses.end()) {

@@ -1291,7 +1291,7 @@
             const metalness = field("금속성", "metalness", materialAsset.metalness ?? 0, {
               type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("metalness",value)
             });
-            const note = el("small", "프로젝트의 이 메시 에셋을 사용하는 모든 레벨과 HTML 게임에 적용합니다. 기본값은 거칠기 0.96, 금속성 0입니다.", "field-note");
+            const note = el("small", "프로젝트의 이 메시 에셋을 사용하는 모든 레벨과 HTML 게임에 적용합니다. HTML 게임은 텍스처 맵도 지원하고, 네이티브 플레이어는 기본색·거칠기·금속성만 지원합니다. 기본값은 거칠기 0.96, 금속성 0입니다.", "field-note");
             note.classList.add("span-two");
             fields.push(roughness, metalness, note);
             const imageChoices = Object.fromEntries([ ["", "사용 안 함"], ...scene.assets.filter(asset=>asset?.kind==="image").map(asset=>[asset.id,asset.name]) ]);

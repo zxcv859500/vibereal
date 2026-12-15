@@ -51,12 +51,19 @@ def check(binary, directory):
         parts = {}
         for part in packet["parts"]:
             data = base64.b64decode(part["vertices"], validate=True)
-            assert data and len(data) % 72 == 0
+            stride = 9 if "pbr" in part else 6
+            assert data and len(data) % (stride * 12 if not part.get("indices") else stride * 4) == 0
             floats = struct.unpack("<" + "f" * (len(data) // 4), data)
             assert all(-1e6 <= f <= 1e6 for f in floats)
-            assert all(0 <= f <= 1 for i, f in enumerate(floats) if i % 6 >= 3)
+            assert all(0 <= f <= 1 for i, f in enumerate(floats) if i % stride in (3, 4, 5))
+            if "pbr" in part:
+                assert set(part["pbr"]) == {"roughness", "metalness"}
+                assert 0 <= part["pbr"]["roughness"] <= 1 and 0 <= part["pbr"]["metalness"] <= 1
+                for offset in range(0, len(floats), stride):
+                    nx, ny, nz = floats[offset + 6:offset + 9]
+                    assert .8 <= nx * nx + ny * ny + nz * nz <= 1.2
             assert part["id"] not in parts
-            parts[part["id"]] = len(data) // 24
+            parts[part["id"]] = len(data) // (stride * 4)
         assert packet["environmentMeshKey"] in parts and sum(parts.values()) <= 600000
         counts.append(sum(parts.values()))
         return packet

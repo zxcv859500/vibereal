@@ -25,7 +25,7 @@ constexpr size_t RequestBytes = 24u << 20, MessageBytes = 64u << 20;
 constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 32u << 20;
 constexpr uint64_t MaxInteger = 9007199254740991ULL;
 constexpr ULONGLONG HeartbeatMs = 2000, TimeoutMs = 10000, HandshakeMs = 5000, WriteTimeoutMs = 5000;
-const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
+const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
 const Json Limits = {{"requestBytes", RequestBytes}, {"messageBytes", MessageBytes},
     {"pendingMessages", PendingMessages}, {"pendingBytes", PendingBytes}, {"sendPendingBytes", SendBytes},
     {"heartbeatMs", HeartbeatMs}, {"timeoutMs", TimeoutMs}, {"handshakeMs", HandshakeMs}, {"writeTimeoutMs", WriteTimeoutMs}};
@@ -101,9 +101,12 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
     size_t runtimeVertices=0,runtimeDrawElements=0;
     for (const auto &entry : parts) {
         const bool hasIndices=entry.is_object()&&entry.contains("indices");
+        const bool hasPBR=entry.is_object()&&entry.contains("pbr");
         if(runtime){
-            if(!entry.is_object()||(entry.size()!=(hasIndices?3u:2u))||!entry.contains("id")||!entry.contains("vertices")||(hasIndices&&!entry.at("indices").is_string()))throw std::runtime_error("runtime part fields");
+            if(!entry.is_object()||(entry.size()!=2u+(hasIndices?1u:0u)+(hasPBR?1u:0u))||!entry.contains("id")||!entry.contains("vertices")||(hasIndices&&!entry.at("indices").is_string()))throw std::runtime_error("runtime part fields");
+            if(hasPBR){const auto &pbr=entry.at("pbr");if(!pbr.is_object()||pbr.size()!=2||!pbr.contains("roughness")||!pbr.contains("metalness")||!pbr.at("roughness").is_number()||!pbr.at("metalness").is_number())throw std::runtime_error("runtime PBR fields");}
         }
+        const size_t stride=hasPBR?9u:6u;
         const auto &encoded = entry.at("vertices").get_ref<const std::string &>();
         if (runtime) {
             if(encoded.size()%4)throw std::runtime_error("runtime base64 length");
@@ -117,7 +120,7 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
         if (encoded.empty()) {if(runtime)throw std::runtime_error("runtime empty resource");continue;}
         DWORD bytes = 0;
         if (!CryptStringToBinaryA(encoded.data(), DWORD(encoded.size()), CRYPT_STRING_BASE64, nullptr, &bytes, nullptr, nullptr) ||
-            !bytes || bytes % 24 || (decoded += bytes) > (runtime ? runtimecatalog::MaxVertices*28 : MessageBytes))
+            !bytes || bytes % (stride*4) || (decoded += bytes) > (runtime ? runtimecatalog::MaxVertices*40 : MessageBytes))
             throw std::runtime_error("mesh size");
         checkBudget(decoded);
         Part part{entry.at("id").get<std::string>(), std::vector<float>(bytes / sizeof(float))};
@@ -125,7 +128,9 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
                 reinterpret_cast<BYTE *>(part.vertices.data()), &bytes, nullptr, nullptr))
             throw std::runtime_error("mesh encoding");
         for (float v : part.vertices) if (!std::isfinite(v)) throw std::runtime_error("mesh vertex");
-        const size_t vertexCount=part.vertices.size()/6;
+        const size_t vertexCount=part.vertices.size()/stride;
+        part.pbr=hasPBR;
+        if(hasPBR){part.roughness=entry.at("pbr").at("roughness").get<float>();part.metalness=entry.at("pbr").at("metalness").get<float>();if(!std::isfinite(part.roughness)||part.roughness<0||part.roughness>1||!std::isfinite(part.metalness)||part.metalness<0||part.metalness>1)throw std::runtime_error("runtime PBR range");}
         size_t drawCount=vertexCount;
         if(hasIndices){
             const auto &encodedIndices=entry.at("indices").get_ref<const std::string &>();
@@ -133,7 +138,7 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
             size_t padding=0;
             for(size_t i=0;i<encodedIndices.size();++i){const unsigned char c=encodedIndices[i];if(c=='='){if(++padding>2||i<encodedIndices.size()-2)throw std::runtime_error("runtime index base64 padding");}else if(padding||!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='+'||c=='/'))throw std::runtime_error("runtime index base64 character");}
             DWORD indexBytes=0;
-            if(!CryptStringToBinaryA(encodedIndices.data(),DWORD(encodedIndices.size()),CRYPT_STRING_BASE64,nullptr,&indexBytes,nullptr,nullptr)||!indexBytes||indexBytes%12||(decoded+=indexBytes)>(runtime?runtimecatalog::MaxVertices*28:MessageBytes))throw std::runtime_error("runtime index size");
+            if(!CryptStringToBinaryA(encodedIndices.data(),DWORD(encodedIndices.size()),CRYPT_STRING_BASE64,nullptr,&indexBytes,nullptr,nullptr)||!indexBytes||indexBytes%12||(decoded+=indexBytes)>(runtime?runtimecatalog::MaxVertices*40:MessageBytes))throw std::runtime_error("runtime index size");
             checkBudget(decoded);part.indices.resize(indexBytes/sizeof(uint32_t));
             if(!CryptStringToBinaryA(encodedIndices.data(),DWORD(encodedIndices.size()),CRYPT_STRING_BASE64,reinterpret_cast<BYTE *>(part.indices.data()),&indexBytes,nullptr,nullptr))throw std::runtime_error("runtime index encoding");
             drawCount=part.indices.size();for(uint32_t index:part.indices)if(index>=vertexCount)throw std::runtime_error("runtime index range");

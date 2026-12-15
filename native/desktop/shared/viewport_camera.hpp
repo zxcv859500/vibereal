@@ -31,6 +31,17 @@ inline Matrix product(const Matrix &a, const Matrix &b) {
     return out;
 }
 constexpr Matrix identity{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+inline Matrix normalMatrix(const Matrix &m) {
+    const double a=m[0],b=m[4],c=m[8],d=m[1],e=m[5],f=m[9],g=m[2],h=m[6],i=m[10];
+    const double determinant=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g);
+    if(!std::isfinite(determinant)||std::abs(determinant)<1e-12)return identity;
+    const double inv=1.0/determinant;
+    Matrix n=identity;
+    n[0]=static_cast<float>((e*i-f*h)*inv);n[4]=static_cast<float>((f*g-d*i)*inv);n[8]=static_cast<float>((d*h-e*g)*inv);
+    n[1]=static_cast<float>((c*h-b*i)*inv);n[5]=static_cast<float>((a*i-c*g)*inv);n[9]=static_cast<float>((b*g-a*h)*inv);
+    n[2]=static_cast<float>((b*f-c*e)*inv);n[6]=static_cast<float>((c*d-a*f)*inv);n[10]=static_cast<float>((a*e-b*d)*inv);
+    return n;
+}
 
 enum class Projection { perspective, top, front, right };
 inline Projection projection(std::string_view key) {
@@ -81,12 +92,14 @@ struct Camera {
         return perspective() ? halfHeight(aspect) / halfFovTangent
                              : game ? 240.f : std::max(240.f, halfHeight(aspect) * 4.f);
     }
-    Matrix matrix(float aspect) const {
+    Matrix viewMatrix(float aspect) const {
         const Axes a = axes();
         Vec eye = add(pivot, a.back, distance(aspect));
-        Matrix view{
+        return Matrix{
             a.right[0], a.up[0], a.back[0], 0, a.right[1],         a.up[1],         a.back[1],         0,
             a.right[2], a.up[2], a.back[2], 0, -dot(a.right, eye), -dot(a.up, eye), -dot(a.back, eye), 1};
+    }
+    Matrix projectionMatrix(float aspect) const {
         Matrix proj{};
         const float nearPlane = std::min(.1f, std::max(1e-7f, distance(aspect) * .01f));
         const float farPlane = std::max(600.f, distance(aspect) + halfHeight(aspect) * 4.f + 100.f);
@@ -103,8 +116,9 @@ struct Camera {
             proj[14] = -(farPlane + nearPlane) / (farPlane - nearPlane);
             proj[15] = 1;
         }
-        return product(proj, view);
+        return proj;
     }
+    Matrix matrix(float aspect) const { return product(projectionMatrix(aspect), viewMatrix(aspect)); }
     Ray ray(float x, float y, float aspect) const {
         const Axes a = axes();
         Vec eye = add(pivot, a.back, distance(aspect)), direction = add({}, a.back, -1);
@@ -182,16 +196,17 @@ inline Ray inModel(const Ray &r, const Matrix &m) {
 struct Bounds {
     Vec lo{}, hi{};
     bool valid = false;
+    size_t stride = 6;
     Bounds() = default;
-    Bounds(const float *vertices, size_t count) {
+    Bounds(const float *vertices, size_t count, size_t vertexStride=6) : stride(vertexStride) {
         if (count < 3)
             return;
         valid = true;
         lo = hi = {vertices[0], vertices[1], vertices[2]};
         for (size_t i = 0; i < count; ++i)
             for (int k = 0; k < 3; ++k) {
-                lo[k] = std::min(lo[k], vertices[i * 6 + k]);
-                hi[k] = std::max(hi[k], vertices[i * 6 + k]);
+                lo[k] = std::min(lo[k], vertices[i * stride + k]);
+                hi[k] = std::max(hi[k], vertices[i * stride + k]);
             }
     }
     Vec center() const { return {(lo[0] + hi[0]) * .5f, (lo[1] + hi[1]) * .5f, (lo[2] + hi[2]) * .5f}; }
@@ -233,7 +248,7 @@ struct Bounds {
     }
 };
 inline bool intersectMesh(const Ray &r, const Bounds &bounds, const float *vertices, size_t count,
-                          float &nearest, const uint32_t *indices=nullptr, size_t indexCount=0) {
+                          float &nearest, const uint32_t *indices=nullptr, size_t indexCount=0,size_t stride=6) {
     if (!bounds.hit(r, nearest))
         return false;
     bool hit = false;
@@ -241,7 +256,7 @@ inline bool intersectMesh(const Ray &r, const Bounds &bounds, const float *verti
     for (size_t i = 0; i + 2 < elements; i += 3) {
         const size_t ia=indices?indices[i]:i,ib=indices?indices[i+1]:i+1,ic=indices?indices[i+2]:i+2;
         if(ia>=count||ib>=count||ic>=count)continue;
-        const float *aVertex=vertices+ia*6,*bVertex=vertices+ib*6,*cVertex=vertices+ic*6;
+        const float *aVertex=vertices+ia*stride,*bVertex=vertices+ib*stride,*cVertex=vertices+ic*stride;
         Vec a{aVertex[0],aVertex[1],aVertex[2]}, ab{bVertex[0]-aVertex[0],bVertex[1]-aVertex[1],bVertex[2]-aVertex[2]},
             ac{cVertex[0]-aVertex[0],cVertex[1]-aVertex[1],cVertex[2]-aVertex[2]};
         const Vec h = cross(r.direction, ac);
