@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "workItem": "RENDER-03",
   "feature": "Browser Studio and standalone HTML authored directional, point, and spot lights; project format 28",
-  "status": "Timestamped PR #302 observation at 2026-12-15T11:52:30Z: open head e8c1887, run #414 in_progress, combined contexts 0, comments 15, formal reviews 0, inline threads 0. R5 code/evidence findings #7733717916/#7733712554 were fixed in e8c1887 and resolved in #7733909500/#7733911295; R6 pending.",
+  "status": "Timestamped PR #302 observation at 2026-12-15T12:01:52Z: open head 4014545, run #416 pending, combined contexts 0, comments 18, formal reviews 0, inline threads 0. Code R6 finding #7734110879 was fixed in 4014545 and resolved in #7734202665; Evidence R6 is clean (#7734157120); R7 pending.",
   "source": {
     "repository": "zxcv859500/vibereal",
     "workingDirectory": "/workspace/vibereal",
@@ -10,9 +10,9 @@
     "baseCommit": "a5476c64b077c4fde2b720cea0f8eb8125352153",
     "originMainAtStart": "a5476c64b077c4fde2b720cea0f8eb8125352153",
     "inheritedDocumentation": "Two local-only PR #300/#301 closeout records absent from origin/main are included in this feature PR diff so their existing merge state is preserved; the feature branch had not been published before this reset.",
-    "testedCommit": "e8c1887e4e5618450261090e67c86ddcc708d681",
-    "testedTree": "a96516dbe13b4dccf9db6ad7219a2bad5f5f160a",
-    "sourceManifestPath": "source-manifest-r2.json",
+    "testedCommit": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+    "testedTree": "a6e2ba08a645d24b4f04e6b91e6fdb35a194b150",
+    "sourceManifestPath": "source-manifest-r3.json",
     "testedSourceScope": "All non-document files changed from baseCommit through testedCommit, including source and focused tests, with Git blob IDs and SHA-256 digests."
   },
   "environment": {
@@ -73,6 +73,24 @@
       "result": "PASS.",
       "log": "logs/syntax-diff-r5.log",
       "verifiedAt": "2026-12-15T11:54:44Z"
+    },
+    {
+      "command": "node --test tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs tests/engine.test.cjs",
+      "result": "PASS: 59 tests, 0 failures, 0 skipped. The spot light shadow camera keeps its near plane below 0.01 for authored distance 0.05.",
+      "log": "logs/node-r6-revalidation.log",
+      "verifiedAt": "2026-12-15T12:00:29Z"
+    },
+    {
+      "command": "Start Studio with TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache and --serve, then TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-r6-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-authored-lights.cjs",
+      "result": "PASS: Browser Studio light authoring/save/reopen and standalone HTML checks passed. Cloud Chromium/SwiftShader rendered an authored point shadow at distance=0.05 and confirmed its near plane is positive and below 0.01, preserving the inner portion of the light reach; directional shadow reach assertion passed.",
+      "log": "logs/browser-playwright-r6-revalidation.log",
+      "verifiedAt": "2026-12-15T12:01:02Z"
+    },
+    {
+      "command": "node --check web/engine.js; node --check tests/engine.test.cjs; node --check tests/browser-authored-lights.cjs; git diff --check",
+      "result": "PASS.",
+      "log": "logs/syntax-diff-r6.log",
+      "verifiedAt": "2026-12-15T12:01:21Z"
     }
   ],
   "limits": [
@@ -89,18 +107,19 @@
       "url": "https://github.com/zxcv859500/vibereal/pull/302",
       "state": "open",
       "mergeable": true,
-      "head": "e8c1887e4e5618450261090e67c86ddcc708d681",
+      "head": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
       "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
-      "observedAt": "2026-12-15T11:52:30Z"
+      "observedAt": "2026-12-15T12:01:52Z"
     }
   },
-  "verifiedAt": "2026-12-15T11:50:48Z",
+  "verifiedAt": "2026-12-15T12:01:21Z",
   "logSHA256": {
     "logs/browser-playwright-r1-fresh-data-fixture-failure.log": "5c3a64dbaa604120bb8a31cb9261ab4677e9c5b8fa511c4bdab21b632aa114a8",
     "logs/browser-playwright-r1-revalidation.log": "4d40e9c188be1a7610985029ad1fb323cb89974bf3e4bc10930e5d206f231276",
     "logs/browser-playwright-r1-shadow-expectation-failure.log": "20ece3828811fc239ee3c5a4c6be43af458c07da809d6e1bf0da8f2bff64fa18",
     "logs/browser-playwright-r5-revalidation.log": "4d40e9c188be1a7610985029ad1fb323cb89974bf3e4bc10930e5d206f231276",
     "logs/browser-playwright-r5-setup-attempts.log": "1d3cf99b77be88802ac842b41eca205ba6266538324ccb7462237205c4161deb",
+    "logs/browser-playwright-r6-revalidation.log": "4d40e9c188be1a7610985029ad1fb323cb89974bf3e4bc10930e5d206f231276",
     "logs/browser-playwright.log": "7626c714fd8ed812add5f767bfa1918ca0c6d41f0feb42d205ac691030b15a3a",
     "logs/go-focused-verbose.log": "29ac451524a743d2100bfc281113b72071072842adca5ebfc0b55c8effa55557",
     "logs/go-r1-revalidation.log": "e424f52f5d976fee2e615e86f7152738cdb1c861b671ee6a5816f632b13a93f1",
@@ -109,8 +128,10 @@
     "logs/node-focused.log": "74bba80347ddd972bf19dc92887f5e4c6efe8e04cb36f6c99dc079df2926ee8f",
     "logs/node-r1-revalidation.log": "5e4f06b8a1fddd378cbc89f99e9784ea9c4d16b84a5c5fc7334cc8ab8889cd28",
     "logs/node-r5-revalidation.log": "bf75c9f7f1718feefe7c0757d60093a796b7304897c621d926793d2c4bc49eda",
+    "logs/node-r6-revalidation.log": "ad0a03b07dd2ccd35ac32b7816fbdbee4b1dba46e82ce1ecdcaa31739a750ce2",
     "logs/syntax-diff-r1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "logs/syntax-diff-r5.log": "2ba089c7105b6c2b3709da9611cd63b6cec60c00c1ea36926b108579ffe752e3"
+    "logs/syntax-diff-r5.log": "2ba089c7105b6c2b3709da9611cd63b6cec60c00c1ea36926b108579ffe752e3",
+    "logs/syntax-diff-r6.log": "2ba089c7105b6c2b3709da9611cd63b6cec60c00c1ea36926b108579ffe752e3"
   },
   "verificationAttempts": [
     {
@@ -253,6 +274,26 @@
       "resolutionCommit": "e8c1887e4e5618450261090e67c86ddcc708d681",
       "codeResolutionCommentId": 7733909500,
       "evidenceResolutionCommentId": 7733911295
+    },
+    {
+      "round": 6,
+      "head": "db83fbb6be7c7228c728b642dabd87735f7cb5db",
+      "codeReview": {
+        "commentId": 7734110879,
+        "findings": [
+          {
+            "severity": "P2",
+            "path": "web/engine.js",
+            "summary": "Setting near to half far made the frustum valid but clipped the inner half of short point/spot light shadow ranges."
+          }
+        ]
+      },
+      "evidenceReview": {
+        "commentId": 7734157120,
+        "findings": []
+      },
+      "resolutionCommit": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+      "codeResolutionCommentId": 7734202665
     }
   ],
   "pullRequestSnapshots": [
@@ -443,9 +484,51 @@
       "formalReviews": 0,
       "inlineReviewThreads": 0,
       "note": "Single snapshot after both R5 resolution comments; automatic run #414 was in progress. No polling or manual Actions start/rerun."
+    },
+    {
+      "prObservedAt": "2026-12-15T12:01:52Z",
+      "runObservedAt": "2026-12-15T12:01:52Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49535250895,
+          "runNumber": 416,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030,
+        7733471583,
+        7733485099,
+        7733524677,
+        7733607822,
+        7733712554,
+        7733717916,
+        7733909500,
+        7733911295,
+        7734110879,
+        7734157120,
+        7734202665
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single exact-head observation after the R6 code resolution comment; automatic run #416 was pending. No polling or manual Actions start/rerun."
     }
   ],
-  "revalidatedAt": "2026-12-15T11:50:48Z",
+  "revalidatedAt": "2026-12-15T12:01:21Z",
   "history": {
     "prePRValidation": {
       "observedAt": "2026-12-15T10:53:14Z",
