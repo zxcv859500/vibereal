@@ -6,8 +6,12 @@
   "testedCommit": "0fe6b2344c3c66cdb824b8af82a7899169e0f51e",
   "branch": "render02-packaged-player-base-color-map-20261215",
   "pullRequest": {
-    "state": "implementation verified; feature PR not opened yet",
+    "number": 301,
+    "url": "https://github.com/zxcv859500/vibereal/pull/301",
+    "state": "open",
     "plannedBase": "main",
+    "initialHead": "1acf076bd16d23e98efb637a2278c56ed5a76600",
+    "currentHeadWithMacCParserFix": "2ce4393f338952e88d185fc2a650effbc8e7e197",
     "description": "One user-facing flow: preserve the referenced image asset and UVs from the project runtime catalog, transport bounded PNG data, then sample it in the native packaged player."
   },
   "previousFeatureCloseout": {
@@ -110,6 +114,27 @@
       "exitCode": 0,
       "result": "valid JSON",
       "log": "logs/summary-json-validation.log"
+    },
+    {
+      "name": "native source guards after Mac C cast fix",
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "exitCode": 0,
+      "result": "3 tests passed, including a guard against C++ functional casts in the Objective-C C file",
+      "log": "logs/native-source-guard-after-run-402.log"
+    },
+    {
+      "name": "C11 syntax of the PNG-header byte-cast expression",
+      "command": "printf '#include <stdint.h>\\nstatic uint32_t pngRead32(const uint8_t *p) { return ((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3]; }\\n' | cc -x c -std=c11 -Wall -Wextra -Werror -fsyntax-only -",
+      "exitCode": 0,
+      "result": "passed; this checks the cast expression only, not the AppKit/Xcode source build",
+      "log": "logs/mac-c-utility-syntax.log"
+    },
+    {
+      "name": "whitespace validation after run #402 fix",
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "passed",
+      "log": "logs/diff-after-run-402.log"
     }
   ],
   "failuresAndEnvironmentNotes": [
@@ -123,6 +148,19 @@
     {
       "cause": "A later Go build using /tmp could not create its temporary directory because the overlay had no space. The run was repeated successfully with TMPDIR=/dev/shm.",
       "log": "logs/environment-note.txt"
+    },
+    {
+      "source": "automatic GitHub Actions pull_request run; not manually started",
+      "runNumber": 402,
+      "runId": 49504315664,
+      "initialHead": "1acf076bd16d23e98efb637a2278c56ed5a76600",
+      "failedJobId": 152402573891,
+      "failedFile": "native/desktop/macos/HostBridge.m:50",
+      "cause": "Objective-C C does not accept the C++ functional cast uint32_t(p[0]). Replaced with C-style casts and added source guard. Full Mac helper build cannot be rerun locally without Xcode/xcrun.",
+      "retainedLog": "logs/github-run-402-macos-package-failure.log",
+      "artifactSha256": "c0fe2d3c066371c2c89c55df70e35fb36724ae236794836aca8eccfd055ef6ab",
+      "dependentWindowsAndLinuxJobs": "skipped",
+      "manualRerun": false
     }
   ],
   "externalAcceptance": {
@@ -164,19 +202,93 @@
     "web/runtime/mesh.js": "188a0324f7015c5942bac523f6ba4b7a66a8028215961aa079eea2bd3a78f686"
   },
   "logSha256": {
+    "diff-after-run-402.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "environment-note.txt": "af8c73035ec7403292dd1a0f8821ad5181d80d8b1b3c1c5480c526c1abc1f766",
+    "github-run-402-macos-package-failure.log": "88c7c7477afd7204f50d95a2b603822340945195dde4a037afdd36a7a20b887d",
     "go-targeted-first-failure.log": "dee81cb226744c47295ba8e953883068eb0029ddc5944b04c30d7650cfc82256",
     "go-targeted.log": "d1651db4975bba80c3f4177ab881065cc94b484464769a69c89fb0ab15b2a963",
     "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mac-c-utility-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "native-pbr-source.log": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
     "native-runtime-catalog-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "native-runtime-catalog-run.log": "b27fa561588173d3ee5f0b8279bf477f5df6a57182f24b94764b1242b417636d",
+    "native-source-guard-after-run-402.log": "edb4e2159c923ea45a32656078835cdf531c3d7b414c670dd786978875cb0678",
     "native-ui-png.log": "38c92871d81a866c1c3c41e575a7397c159308a44b58f02f56e2900482941d5e",
     "node-runtime-catalog.log": "bbe5cf1fdf36c1b5ec821b668681a4940c021630d78f5d2f0ebd1fd5f81f1ffa",
     "node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "summary-json-validation.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
-  "localResultsAreGitHubChecks": false
+  "localResultsAreGitHubChecks": false,
+  "currentCodeAndDocsHead": "2ce4393f338952e88d185fc2a650effbc8e7e197",
+  "prePullRequestSnapshot": {
+    "recordedAtUTC": "2026-12-15T09:05:07Z",
+    "state": "implementation verified; feature PR not opened yet",
+    "testedCommit": "0fe6b2344c3c66cdb824b8af82a7899169e0f51e"
+  },
+  "githubObservations": [
+    {
+      "observedAtUTC": "2026-12-15T09:16:23Z",
+      "pullRequest": 301,
+      "state": "open",
+      "mergeable": true,
+      "head": "1acf076bd16d23e98efb637a2278c56ed5a76600",
+      "pullRequestWorkflow": {
+        "runNumber": 402,
+        "runId": 49504315664,
+        "status": "completed",
+        "conclusion": "failure",
+        "combinedStatusContexts": 0,
+        "failedJob": {
+          "jobId": 152402573891,
+          "name": "Build current native package and verify Mac CPU paths",
+          "failedStep": "Build genuine helpers, templates and editors in an isolated copy",
+          "cause": "The Mac helper compiler rejected C++ functional casts in native/desktop/macos/HostBridge.m:50, an Objective-C C source file."
+        },
+        "skippedJobs": [
+          "Actual Windows x64 host and savegame checks",
+          "Linux full regression against the same native package"
+        ],
+        "artifact": {
+          "id": 16861607539,
+          "name": "native-macos-evidence-1acf076bd16d23e98efb637a2278c56ed5a76600",
+          "sha256": "c0fe2d3c066371c2c89c55df70e35fb36724ae236794836aca8eccfd055ef6ab",
+          "url": "https://github.com/zxcv859500/vibereal/actions/runs/49504315664/artifacts/16861607539"
+        }
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 0,
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "manualActionsRunOrRerun": false
+    }
+  ],
+  "currentSourceSha256": {
+    "docs/CLOUD-HANDOFF.ko.md": "9ba2ce5227d994866aa0dcc712a1c26ae0ec591b926f52793975958a4756e94f",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "f847c29ccfefa2d9ee50e7f12637cedb07b76701d464e305436cb2e93cd6a66a",
+    "docs/REMAINING-WORK.ko.md": "659c097ce90ae44f0b2da8fcac7514db82e12219cf497b7db02a2213b47d42d4",
+    "docs/ROADMAP.ko.md": "572a27f70e7f27297aad5476ba02eb728966817668f72d7e76858d892ba46e93",
+    "internal/enginewire/runtime_catalog.go": "260e2143686b47e5e9c9b9c31b70b4eb160f820ed4ab5223ea887d9b685e1f23",
+    "internal/enginewire/runtime_catalog_test.go": "6f3c054141dfdadecc5bdd11d289d26d79e8253c05e70518b2229078bfd4121a",
+    "internal/studio/desktop_runtime.go": "de0ff696d7f26f11239ecf5e791f593de49218d0c0a9fcb5e9791d855a63f9b0",
+    "internal/studio/desktop_runtime_test.go": "eb38dc2f48e3f32206dbce352f9194b1cee96b93aeef11c5fbaf23ac8722c1e1",
+    "internal/studio/desktop_transport.go": "1b20ddea0ec4ad97810f398a08fbac5891c95d75d83d03b9c8514864e0203ef2",
+    "native/desktop/macos/HostBridge.m": "b12552fb99a8995deb24c785f56cf568b19b03cfab1e0a53b2732cd17eb41e5d",
+    "native/desktop/macos/RuntimeRender.mm": "72fe4f669cb45033b1d8dc39995f4523dbedc32ecabd5d518514871b31e93c96",
+    "native/desktop/macos/Viewport.mm": "53b3271cbbd6992dfef378a0d0db70963c1875c14922916c570ab4ce4d99c6da",
+    "native/desktop/shared/game_ui_paint.hpp": "042585809321e1fbb91f5a7effc46db3f0a24f5004593138e823d7055a7cc2ca",
+    "native/desktop/shared/game_ui_png.cpp": "39b2890faa2b1ac74a925e1b8ce312681f2858ea330c2cc609d680a97fccb27c",
+    "native/desktop/shared/runtime_catalog.hpp": "05cb7e4a83143217f3ea48bd9d05a9099d989bd170cede40bb9b6238cd6a7b09",
+    "native/desktop/windows/transport.cpp": "81ae02671621c8e164a82d41f13e38bec688d9de25f8799e7ff0532fc77a5936",
+    "native/desktop/windows/viewport.cpp": "cbcb1db6b3badbbe8081c1b0aedb9517cc4d81ae61d7891d21fdc4e075558490",
+    "native/desktop/windows/viewport.hpp": "8e2d846f5873552ddc7c588c665a6ae2e7fb94df1660ec4499c92ac3d105e1dc",
+    "tests/native_game_ui_paint.cpp": "727de1137601b6731afa147b0391901aae6f0124ccd2f662a3627dacdedd99cb",
+    "tests/native_game_ui_paint.py": "b78fab3a94b088d0f00ce81aac83afa6df5bfa5ce6a0e27d9762d2a55ee21076",
+    "tests/native_runtime_catalog.cpp": "4afd27d0557f666fb349a56ab4c1433a49da4ca2345f5b180cee93895ff71541",
+    "tests/native_runtime_pbr_source.py": "ff9047cac57e78dc2ed69f38d69f02820f14436ca8940d21a74cc348b0231267",
+    "tests/runtime_mesh_catalog.test.cjs": "e362b44f66be0ad731690e0559d3b6d8f6b6f173a91ad8fa8d1227fe768d080d",
+    "web/native-help.ko.txt": "2c5f8082fafca39a6fe8a42d0f6f61e894b3ef123b3357d6c3d9800852149d94",
+    "web/runtime/mesh.js": "188a0324f7015c5942bac523f6ba4b7a66a8028215961aa079eea2bd3a78f686"
+  }
 }
