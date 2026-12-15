@@ -187,6 +187,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     id<MTLRenderPipelineState> _pipeline;
     id<MTLDepthStencilState> _depth;
     id<MTLCommandQueue> _queue;
+    id<MTLTexture> _whiteBaseColorTexture;
     GLuint _program, _vao, _guideBuffer;
     GLint _mvp, _tint, _modelUniform, _normalUniform, _pbrUniform, _roughnessUniform, _metalnessUniform, _cameraUniform, _lightUniform;
     GLint _hasBaseColorTextureUniform, _baseColorTextureUniform;
@@ -352,6 +353,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     _backend = nil;
     _pipeline = nil;
     _queue = nil;
+    _whiteBaseColorTexture = nil;
     _materialSampler = nil;
     _depth = nil;
     _lastGPUCommand = _retiredGPUCommand = _observedMetalCommand = nil;
@@ -381,12 +383,16 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             _queue = [device newCommandQueue];
             MTLSamplerDescriptor *sampler=[MTLSamplerDescriptor new];sampler.minFilter=MTLSamplerMinMagFilterLinear;sampler.magFilter=MTLSamplerMinMagFilterLinear;sampler.sAddressMode=MTLSamplerAddressModeRepeat;sampler.tAddressMode=MTLSamplerAddressModeRepeat;
             _materialSampler=[device newSamplerStateWithDescriptor:sampler];
+            MTLTextureDescriptor *whiteDescriptor=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB width:1 height:1 mipmapped:NO];
+            whiteDescriptor.usage=MTLTextureUsageShaderRead;whiteDescriptor.storageMode=MTLStorageModeShared;
+            _whiteBaseColorTexture=[device newTextureWithDescriptor:whiteDescriptor];
+            if(_whiteBaseColorTexture){const uint32_t white=0xffffffff;[_whiteBaseColorTexture replaceRegion:MTLRegionMake2D(0,0,1,1) mipmapLevel:0 withBytes:&white bytesPerRow:4];}
             MTLDepthStencilDescriptor *z = [MTLDepthStencilDescriptor new];
             z.depthCompareFunction = MTLCompareFunctionLessEqual;
             z.depthWriteEnabled = YES;
             _depth = [device newDepthStencilStateWithDescriptor:z];
         }
-        if (_metal && _pipeline && _queue && _materialSampler) {
+        if (_metal && _pipeline && _queue && _materialSampler && _whiteBaseColorTexture) {
             _backend = name;
             _metal.delegate = self;
             _metal.paused = YES;
@@ -463,6 +469,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         [self destroyGL];
         _metal = nil;
         _pipeline = nil;
+        _whiteBaseColorTexture = nil;
         if (old)
             [self useBackend:old error:nil];
         return NO;
@@ -987,6 +994,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     [encoder setVertexBytes:vertices.data() length:vertices.size() * sizeof(editorview::Vertex) atIndex:0];
     [encoder setVertexBytes:&u length:sizeof(u) atIndex:1];
     [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
+    [encoder setFragmentTexture:_whiteBaseColorTexture atIndex:0];
+    [encoder setFragmentSamplerState:_materialSampler atIndex:0];
     [encoder drawPrimitives:primitive vertexStart:0 vertexCount:vertices.size()];
 }
 - (void)drawGuide:(const editorview::Vertices &)vertices gl:(GLenum)primitive matrix:(Mat)transform {
@@ -1048,7 +1057,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             [enc setVertexBuffer:p.metal offset:0 atIndex:0];
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
-            [enc setFragmentTexture:p.metalTexture atIndex:0];[enc setFragmentSamplerState:_materialSampler atIndex:0];
+            [enc setFragmentTexture:(p.metalTexture?:_whiteBaseColorTexture) atIndex:0];[enc setFragmentSamplerState:_materialSampler atIndex:0];
             if(p.indexCount)[enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:p.indexCount indexType:MTLIndexTypeUInt32 indexBuffer:p.metalIndices indexBufferOffset:0];
             else [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:p.count];
         }
