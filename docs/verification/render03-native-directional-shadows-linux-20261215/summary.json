@@ -1,10 +1,10 @@
 {
   "feature": "RENDER-03 native directional shadows",
-  "recorded_at": "2026-12-15T22:47:12Z",
+  "recorded_at": "2026-12-15T22:52:13Z",
   "source_commit": "b9c59aebd2e1f74aa732260af81d9014a5e569d5",
   "base_commit": "75b7085741eac481cfd14f60a67165e451519066",
   "branch": "feature/render03-native-directional-shadows-20261216",
-  "status": "At the 22:47:12Z snapshot, PR #309 was open/mergeable at 8c9206c. Automatic run #463 completed success, but only the seven-test documentation-change guard ran; native Mac/Linux/Windows product jobs were skipped and combined status contexts remained 0. Code R5 had no finding. Evidence R5 stale-state/history findings are recorded and corrected in this evidence update; macOS sRGB/color acceptance remains an external maintainer action.",
+  "status": "At the timestamped 22:52:13Z observation, PR #309 was open/mergeable at 30df615. Automatic run #464 completed success, but only seven documentation-change guard tests ran; Mac/Linux/Windows native product jobs were skipped and combined status contexts were 0. Code R6 found no actionable issue. Evidence R6’s missing explicit R4 ledger entry/R5 resolution link is corrected in this evidence update; macOS sRGB/color acceptance remains an external maintainer action.",
   "scope": [
     "One directional shadow depth map per level; selectable resolutions 256, 512, 1024, or 2048.",
     "Connected to native macOS Metal, macOS OpenGL 3.2, and Windows D3D11 editor and packaged-player viewports.",
@@ -128,17 +128,17 @@
       "conversation_comments": 0,
       "formal_reviews": 0,
       "inline_review_threads": 0,
-      "review_state": "R2 code fixes are pushed (e0a3ed6). Code R3/R4/R5 found no merge-blocking code issue; Xcode 16.4 rejects the base NSOpenGLPFASRGB token, so it remains removed. macOS GL_BACK_LEFT sRGB/color acceptance is open. Evidence R4 was fixed in 8c9206c and resolution #7752312879; Evidence R5 state/history findings from #7752410469 are fixed in this summary update.",
-      "latest_observed_head_sha": "8c9206cadb0f8c2a72e1d1b67404fba0378ba69e",
-      "latest_snapshot_at": "2026-12-15T22:47:12Z",
+      "review_state": "R2 code fixes are pushed (e0a3ed6). Code R3/R4/R5/R6 found no merge-blocking code issue; Xcode 16.4 rejects the base NSOpenGLPFASRGB token, so it remains removed. macOS GL_BACK_LEFT sRGB/color acceptance is open. Evidence R3/R4/R5 are fixed with separate resolution links. Evidence R6 ledger finding #7752520510 is corrected in this summary update.",
+      "latest_observed_head_sha": "30df615bb48198040c9d0405c530508fc5a29748",
+      "latest_snapshot_at": "2026-12-15T22:52:13Z",
       "latest_pull_request_workflow": {
-        "run_number": 463,
-        "run_id": 49666159049,
+        "run_number": 464,
+        "run_id": 49667401956,
         "status": "completed",
         "conclusion": "success"
       },
       "latest_combined_status_contexts": 0,
-      "latest_conversation_comments": 14,
+      "latest_conversation_comments": 17,
       "latest_formal_reviews": 0,
       "latest_inline_review_threads": 0,
       "workflow_history": [
@@ -232,14 +232,42 @@
               "manual_start_or_rerun": false
             }
           ]
+        },
+        {
+          "head_sha": "30df615bb48198040c9d0405c530508fc5a29748",
+          "observations": [
+            {
+              "observed_at": "2026-12-15T22:50:16Z",
+              "status": "in_progress",
+              "conclusion": null,
+              "run_number": 464,
+              "run_id": 49667401956,
+              "combined_status_contexts": 0,
+              "conversation_comments": 15
+            },
+            {
+              "observed_at": "2026-12-15T22:52:13Z",
+              "status": "completed",
+              "conclusion": "success",
+              "run_number": 464,
+              "run_id": 49667401956,
+              "combined_status_contexts": 0,
+              "conversation_comments": 17,
+              "formal_reviews": 0,
+              "inline_review_threads": 0,
+              "workflow_log_reviewed": true,
+              "product_jobs": "skipped; seven documentation-change guard tests passed and run_native=false.",
+              "manual_start_or_rerun": false
+            }
+          ]
         }
       ],
       "latest_run_jobs": [
         {
           "name": "Check whether this push changes native QA inputs",
           "conclusion": "success",
-          "result": "Seven documentation-change guard tests passed; qa_change_guard.py returned run_native=false for the verified documentation-only synchronize.",
-          "log": "logs/qa-change-guard-r463.log"
+          "result": "Seven docs-change guard tests passed; qa_change_guard.py returned run_native=false for the verified docs-only synchronize.",
+          "log": "logs/qa-change-guard-r464.log"
         },
         {
           "name": "Build current native package and verify Mac CPU paths",
@@ -335,7 +363,9 @@
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/r2-fix-viewport-alpha-source.log": "5af805fd7a1ec2e9dbe3077415620ddfb7fa8e01b2da943cc34663cc1e95ee1b",
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-460-summary.json": "58a3e3f395368f759e36e4023a151a51c7a33be0b4019a16c29fbaaad5fc3be4",
     "docs/verification/render03-native-directional-shadows-linux-20261215/logs/qa-change-guard-r463.log": "45da8bf8c2067b3fa3913a73468a056e3cafdb33d19f673bc307d075b08cd166",
-    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-463-summary.json": "e1ab5c77b3b60fdd34989a2d20e9ed6dddb92fc9f26e762552285a4a28ff97fa"
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-463-summary.json": "e1ab5c77b3b60fdd34989a2d20e9ed6dddb92fc9f26e762552285a4a28ff97fa",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/qa-change-guard-r464.log": "ed048f229303cc4bc2611461df3f02c744ed26850ee8f450089ffa493a2696d4",
+    "docs/verification/render03-native-directional-shadows-linux-20261215/logs/workflow-run-464-summary.json": "260cfa6169009aa74318000dfd354d6e0dc552bcff91348c37cb136397d743a8"
   },
   "review_rounds": [
     {
@@ -346,7 +376,7 @@
         "P2: restore GL_DEPTH_FUNC after shadow map pass",
         "P2: force GL_FILL for shadow map pass and restore prior polygon modes"
       ],
-      "state": "Both OpenGL state findings fixed; all native source guards pass 18/18; Code re-review pending.",
+      "state": "Both R1 OpenGL state findings were fixed in aa533515; source guards and diff check passed. Later Code re-reviews confirmed the fixes.",
       "fix_commit": "aa533515c98fb40a2680034d670dee0de0485d11"
     },
     {
@@ -357,7 +387,7 @@
         "P2: update head-specific workflow/status snapshot",
         "P2: update remaining-work, roadmap narrative, and cloud handoff next-step state"
       ],
-      "state": "Progress records and exact-head workflow history updated; 21 source and 10 log hashes refreshed; Evidence re-review pending."
+      "state": "Exact-head history, progress docs, source/log hashes and platform limits were updated; subsequent Evidence rounds checked the records through run #460."
     },
     {
       "round": "Code R2",
@@ -376,14 +406,17 @@
       "findings": [
         "P2: timestamp the initial exact-head no-run/no-status observation and retain the later terminal result separately"
       ],
-      "state": "Initial exact-head no-run/status observation and later run #460 failure are recorded separately. Independent Evidence R3 identified and now has the stale present-tense state/exact-head snapshot corrected; R3 resolution comment will be posted after this commit.",
+      "state": "Initial no-run/status lookup and later run #460 failure are preserved as separate observations; resolution is #7751948506.",
       "resolution_comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7751948506"
     },
     {
       "round": "Code R3",
       "head_sha": "90181ba74f65f02895226e18611cb40670ac5f4d",
       "review_result": "Removal of NSOpenGLPFASRGB is required because Xcode 16.4 reports it undeclared and AppKit/CGL have no supported replacement sRGB pixel-format attribute. No merge-blocking code finding remains. Runtime GL_BACK_LEFT encoding and color/alpha acceptance remain with macOS maintainer.",
-      "resolution_comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752128058"
+      "resolution_comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752128058",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752128058",
+      "findings": [],
+      "state": "No merge-blocking code finding: Xcode 16.4 confirms NSOpenGLPFASRGB undeclared; removing it is required. sRGB framebuffer/color behavior remains a concrete macOS maintainer acceptance action."
     },
     {
       "round": "Evidence R3",
@@ -404,14 +437,14 @@
       "state": "No actionable code finding. Only documentation/evidence changed since Code R3; no renderer or source-test files changed."
     },
     {
-      "round": "Evidence R5",
-      "head_sha": "8c9206cadb0f8c2a72e1d1b67404fba0378ba69e",
-      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752410469",
+      "round": "Evidence R4",
+      "head_sha": "d96206bc3a5f636aaa75581d24dc2164e8194253",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752282528",
       "findings": [
-        "P2: stale Evidence R4 review-state wording and missing resolution link",
-        "P2: missing 22:43:19Z no-run observation and later run #463 completed result/log scope"
+        "P2: stale pending-evidence wording and missing R3 resolution link in present-tense review state"
       ],
-      "state": "Corrected in this evidence update; resolution comment and re-review pending."
+      "state": "Fixed in 8c9206c; the review round and resolution link are explicitly recorded.",
+      "resolution_comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752312879"
     },
     {
       "round": "Code R5",
@@ -419,6 +452,34 @@
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752325193",
       "findings": [],
       "state": "No actionable code finding; only evidence/documentation changed since Code R4."
+    },
+    {
+      "round": "Evidence R5",
+      "head_sha": "8c9206cadb0f8c2a72e1d1b67404fba0378ba69e",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752410469",
+      "findings": [
+        "P2: stale Evidence R4 review-state wording and missing resolution link",
+        "P2: missing 22:43:19Z no-run observation and later run #463 completed result/log scope"
+      ],
+      "state": "Fixed in 30df615; the 22:43:19Z empty lookup and later run #463 success are separate timestamped observations; run #463 raw log/summary are saved.",
+      "resolution_comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752478037"
+    },
+    {
+      "round": "Code R6",
+      "head_sha": "30df615bb48198040c9d0405c530508fc5a29748",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752491790",
+      "findings": [],
+      "state": "No actionable code finding; only documentation/evidence changed since Code R5."
+    },
+    {
+      "round": "Evidence R6",
+      "head_sha": "30df615bb48198040c9d0405c530508fc5a29748",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/309#issuecomment-7752520510",
+      "findings": [
+        "P2: explicitly add Evidence R4 round/resolution link and Evidence R5 resolution link in summary"
+      ],
+      "state": "Explicit Evidence R4 round and R5 resolution URL are included in this evidence update; resolution comment and Evidence R7 re-review pending.",
+      "resolution_comment_url": "pending"
     }
   ],
   "r1_fix_commit": "aa533515c98fb40a2680034d670dee0de0485d11",

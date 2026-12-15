@@ -1,0 +1,191 @@
+﻿2026-12-15T22:50:13.7187437Z Current runner version: '2.338.2'
+2026-12-15T22:50:13.7204435Z ##[group]Runner Image Provisioner
+2026-12-15T22:50:13.7205068Z Hosted Compute Agent
+2026-12-15T22:50:13.7205745Z Version: 20261111.635
+2026-12-15T22:50:13.7206228Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-15T22:50:13.7206740Z Build Date: 2026-11-11T01:49:01Z
+2026-12-15T22:50:13.7207250Z Worker ID: {3ea507b3-8ad4-4e44-8ba4-9fae98f60003}
+2026-12-15T22:50:13.7207752Z Region: us-west-2
+2026-12-15T22:50:13.7208193Z Cloud: AWS
+2026-12-15T22:50:13.7208576Z ##[endgroup]
+2026-12-15T22:50:13.7209516Z ##[group]Operating System
+2026-12-15T22:50:13.7209964Z Ubuntu
+2026-12-15T22:50:13.7210330Z 24.04.5
+2026-12-15T22:50:13.7210694Z LTS
+2026-12-15T22:50:13.7211125Z ##[endgroup]
+2026-12-15T22:50:13.7211503Z ##[group]Runner Image
+2026-12-15T22:50:13.7211907Z Image: ubuntu-24.04
+2026-12-15T22:50:13.7212308Z Version: 20261129.29.1
+2026-12-15T22:50:13.7213230Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-15T22:50:13.7214303Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-15T22:50:13.7214976Z ##[endgroup]
+2026-12-15T22:50:13.7216031Z ##[group]GITHUB_TOKEN Permissions
+2026-12-15T22:50:13.7217622Z Contents: read
+2026-12-15T22:50:13.7218057Z Metadata: read
+2026-12-15T22:50:13.7218437Z ##[endgroup]
+2026-12-15T22:50:13.7219906Z Secret source: Actions
+2026-12-15T22:50:13.7220553Z Cache mode: write
+2026-12-15T22:50:13.7221062Z Prepare workflow directory
+2026-12-15T22:50:13.7565803Z Prepare all required actions
+2026-12-15T22:50:13.7636687Z Getting action download info
+2026-12-15T22:50:14.2063765Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-15T22:50:15.7343562Z Complete job name: Check whether this push changes native QA inputs
+2026-12-15T22:50:15.7984030Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-15T22:50:15.7984953Z with:
+2026-12-15T22:50:15.7985413Z   ref: 30df615bb48198040c9d0405c530508fc5a29748
+2026-12-15T22:50:15.7986237Z   persist-credentials: false
+2026-12-15T22:50:15.7986794Z   repository: zxcv859500/vibereal
+2026-12-15T22:50:15.7990380Z   token: ***
+2026-12-15T22:50:15.7990855Z   ssh-strict: true
+2026-12-15T22:50:15.7991307Z   ssh-user: git
+2026-12-15T22:50:15.7991735Z   clean: true
+2026-12-15T22:50:15.7992196Z   sparse-checkout-cone-mode: true
+2026-12-15T22:50:15.7992720Z   fetch-depth: 1
+2026-12-15T22:50:15.7993170Z   fetch-tags: false
+2026-12-15T22:50:15.7993668Z   show-progress: true
+2026-12-15T22:50:15.7994319Z   lfs: false
+2026-12-15T22:50:15.7994882Z   submodules: false
+2026-12-15T22:50:15.7995483Z   set-safe-directory: true
+2026-12-15T22:50:15.7996345Z   allow-unsafe-pr-checkout: false
+2026-12-15T22:50:15.7997230Z env:
+2026-12-15T22:50:15.7997840Z   SOURCE_SHA: 30df615bb48198040c9d0405c530508fc5a29748
+2026-12-15T22:50:15.7998499Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-15T22:50:15.7999039Z   PYTHONUTF8: 1
+2026-12-15T22:50:15.7999497Z   GOTOOLCHAIN: local
+2026-12-15T22:50:15.7999938Z   GOWORK: off
+2026-12-15T22:50:15.8000350Z   GOENV: off
+2026-12-15T22:50:15.8000745Z ##[endgroup]
+2026-12-15T22:50:18.4890914Z Syncing repository: zxcv859500/vibereal
+2026-12-15T22:50:18.4892471Z ##[group]Getting Git version info
+2026-12-15T22:50:18.4892942Z Working directory is '/home/runner/work/vibereal/vibereal'
+2026-12-15T22:50:18.4893684Z [command]/usr/bin/git version
+2026-12-15T22:50:18.7937000Z git version 2.56.1
+2026-12-15T22:50:18.7951820Z ##[endgroup]
+2026-12-15T22:50:18.7963418Z Temporarily overriding HOME='/home/runner/work/_temp/0aa49ce3-53fc-400a-b7aa-fc211df135d5' before making global git config changes
+2026-12-15T22:50:18.7964310Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-15T22:50:18.7968418Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vibereal/vibereal
+2026-12-15T22:50:18.8608097Z Deleting the contents of '/home/runner/work/vibereal/vibereal'
+2026-12-15T22:50:18.8611553Z ##[group]Initializing the repository
+2026-12-15T22:50:18.8614894Z [command]/usr/bin/git init /home/runner/work/vibereal/vibereal
+2026-12-15T22:50:18.8762669Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-15T22:50:18.8763256Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-15T22:50:18.8763773Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-15T22:50:18.8764169Z hint: call:
+2026-12-15T22:50:18.8764394Z hint:
+2026-12-15T22:50:18.8764695Z hint: 	git config --global init.defaultBranch <name>
+2026-12-15T22:50:18.8765019Z hint:
+2026-12-15T22:50:18.8765339Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-15T22:50:18.8765973Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-15T22:50:18.8766365Z hint:
+2026-12-15T22:50:18.8766584Z hint: 	git branch -m <name>
+2026-12-15T22:50:18.8766847Z hint:
+2026-12-15T22:50:18.8767167Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-15T22:50:18.8780401Z Initialized empty Git repository in /home/runner/work/vibereal/vibereal/.git/
+2026-12-15T22:50:18.8787961Z [command]/usr/bin/git remote add origin https://github.com/zxcv859500/vibereal
+2026-12-15T22:50:18.8835899Z ##[endgroup]
+2026-12-15T22:50:18.8836663Z ##[group]Disabling automatic garbage collection
+2026-12-15T22:50:18.8837184Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-15T22:50:18.8864240Z ##[endgroup]
+2026-12-15T22:50:18.8864870Z ##[group]Setting up auth
+2026-12-15T22:50:18.8865394Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T22:50:18.8892260Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T22:50:19.1178596Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T22:50:19.1205762Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T22:50:19.1364310Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T22:50:19.1389555Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T22:50:19.1536735Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-15T22:50:19.1562784Z ##[endgroup]
+2026-12-15T22:50:19.1563487Z ##[group]Fetching the repository
+2026-12-15T22:50:19.1576613Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 30df615bb48198040c9d0405c530508fc5a29748
+2026-12-15T22:50:21.3213634Z From https://github.com/zxcv859500/vibereal
+2026-12-15T22:50:21.3214287Z  * branch            30df615bb48198040c9d0405c530508fc5a29748 -> FETCH_HEAD
+2026-12-15T22:50:21.3217863Z ##[endgroup]
+2026-12-15T22:50:21.3218355Z ##[group]Determining the checkout info
+2026-12-15T22:50:21.3219858Z ##[endgroup]
+2026-12-15T22:50:21.3224801Z [command]/usr/bin/git sparse-checkout disable
+2026-12-15T22:50:21.3317049Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-15T22:50:21.3327234Z ##[group]Checking out the ref
+2026-12-15T22:50:21.3330043Z [command]/usr/bin/git checkout --progress --force 30df615bb48198040c9d0405c530508fc5a29748
+2026-12-15T22:50:21.8662324Z Note: switching to '30df615bb48198040c9d0405c530508fc5a29748'.
+2026-12-15T22:50:21.8662887Z 
+2026-12-15T22:50:21.8663092Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-15T22:50:21.8663581Z changes and commit them, and you can discard any commits you make in this
+2026-12-15T22:50:21.8664016Z state without impacting any branches by switching back to a branch.
+2026-12-15T22:50:21.8664464Z 
+2026-12-15T22:50:21.8664649Z If you want to create a new branch to retain commits you create, you may
+2026-12-15T22:50:21.8665050Z do so (now or later) by using -c with the switch command. Example:
+2026-12-15T22:50:21.8665302Z 
+2026-12-15T22:50:21.8665456Z   git switch -c <new-branch-name>
+2026-12-15T22:50:21.8665778Z 
+2026-12-15T22:50:21.8665882Z Or undo this operation with:
+2026-12-15T22:50:21.8666037Z 
+2026-12-15T22:50:21.8666192Z   git switch -
+2026-12-15T22:50:21.8666303Z 
+2026-12-15T22:50:21.8666537Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-15T22:50:21.8666769Z 
+2026-12-15T22:50:21.8666923Z HEAD is now at 30df615 docs: resolve RENDER-03 evidence R5 findings
+2026-12-15T22:50:21.8699414Z ##[endgroup]
+2026-12-15T22:50:21.8742708Z [command]/usr/bin/git log -1 --format=%H
+2026-12-15T22:50:21.8789862Z 30df615bb48198040c9d0405c530508fc5a29748
+2026-12-15T22:50:21.8796671Z ##[group]Removing auth
+2026-12-15T22:50:21.8798600Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T22:50:21.8822938Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T22:50:21.8979114Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T22:50:21.8999910Z http.https://github.com/.extraheader
+2026-12-15T22:50:21.9004302Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-15T22:50:21.9029793Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T22:50:21.9182538Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T22:50:21.9206486Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T22:50:21.9353502Z ##[endgroup]
+2026-12-15T22:50:21.9518282Z ##[group]Run python3 -B -m unittest discover -s .github/scripts -p 'test_qa_change_guard.py' -v
+2026-12-15T22:50:21.9518970Z [36;1mpython3 -B -m unittest discover -s .github/scripts -p 'test_qa_change_guard.py' -v[0m
+2026-12-15T22:50:22.5419709Z shell: /usr/bin/bash -e {0}
+2026-12-15T22:50:22.5420068Z env:
+2026-12-15T22:50:22.5420356Z   SOURCE_SHA: 30df615bb48198040c9d0405c530508fc5a29748
+2026-12-15T22:50:22.5420698Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-15T22:50:22.5420965Z   PYTHONUTF8: 1
+2026-12-15T22:50:22.5421179Z   GOTOOLCHAIN: local
+2026-12-15T22:50:22.5421430Z   GOWORK: off
+2026-12-15T22:50:22.5421644Z   GOENV: off
+2026-12-15T22:50:22.5421849Z ##[endgroup]
+2026-12-15T22:50:22.6513405Z test_checkout_head_mismatch_runs (test_qa_change_guard.ChangeGuardTests.test_checkout_head_mismatch_runs) ... ok
+2026-12-15T22:50:22.6514390Z test_initial_reopened_and_dispatch_run_without_git (test_qa_change_guard.ChangeGuardTests.test_initial_reopened_and_dispatch_run_without_git) ... ok
+2026-12-15T22:50:22.6515448Z test_invalid_missing_and_mismatched_shas_run_without_fetch (test_qa_change_guard.ChangeGuardTests.test_invalid_missing_and_mismatched_shas_run_without_fetch) ... ok
+2026-12-15T22:50:22.6516502Z test_missing_before_is_fetched_as_validated_commit (test_qa_change_guard.ChangeGuardTests.test_missing_before_is_fetched_as_validated_commit) ... ok
+2026-12-15T22:50:22.6517266Z test_product_ci_and_resource_changes_always_run (test_qa_change_guard.ChangeGuardTests.test_product_ci_and_resource_changes_always_run) ... ok
+2026-12-15T22:50:22.6517942Z test_unknown_diff_or_git_failure_runs (test_qa_change_guard.ChangeGuardTests.test_unknown_diff_or_git_failure_runs) ... ok
+2026-12-15T22:50:22.6518562Z test_verified_docs_only_push_skips (test_qa_change_guard.ChangeGuardTests.test_verified_docs_only_push_skips) ... ok
+2026-12-15T22:50:22.6519167Z 
+2026-12-15T22:50:22.6519290Z ----------------------------------------------------------------------
+2026-12-15T22:50:22.6519654Z Ran 7 tests in 0.000s
+2026-12-15T22:50:22.6519809Z 
+2026-12-15T22:50:22.6519891Z OK
+2026-12-15T22:50:22.6614182Z ##[group]Run python3 -B .github/scripts/qa_change_guard.py
+2026-12-15T22:50:22.6614581Z [36;1mpython3 -B .github/scripts/qa_change_guard.py[0m
+2026-12-15T22:50:22.6642697Z shell: /usr/bin/bash -e {0}
+2026-12-15T22:50:22.6643042Z env:
+2026-12-15T22:50:22.6643299Z   SOURCE_SHA: 30df615bb48198040c9d0405c530508fc5a29748
+2026-12-15T22:50:22.6643605Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-15T22:50:22.6643882Z   PYTHONUTF8: 1
+2026-12-15T22:50:22.6644095Z   GOTOOLCHAIN: local
+2026-12-15T22:50:22.6644329Z   GOWORK: off
+2026-12-15T22:50:22.6644534Z   GOENV: off
+2026-12-15T22:50:22.6646924Z   GH_TOKEN: ***
+2026-12-15T22:50:22.6647169Z ##[endgroup]
+2026-12-15T22:50:25.4641142Z {"run_native": false, "reason": "verified documentation-only synchronize", "before": "8c9206cadb0f8c2a72e1d1b67404fba0378ba69e", "head": "30df615bb48198040c9d0405c530508fc5a29748"}
+2026-12-15T22:50:25.4790629Z Post job cleanup.
+2026-12-15T22:50:25.5446827Z [command]/usr/bin/git version
+2026-12-15T22:50:25.5475443Z git version 2.56.1
+2026-12-15T22:50:25.5501001Z Temporarily overriding HOME='/home/runner/work/_temp/12a3917d-fe4a-46c3-aa74-3ebbf130639c' before making global git config changes
+2026-12-15T22:50:25.5501996Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-15T22:50:25.5504502Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vibereal/vibereal
+2026-12-15T22:50:25.5536517Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T22:50:25.5561455Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T22:50:25.5732205Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T22:50:25.5755948Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T22:50:25.5933209Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-15T22:50:25.5954672Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-15T22:50:25.6235401Z Evaluate and set job outputs
+2026-12-15T22:50:25.6243039Z Set output 'run_native'
+2026-12-15T22:50:25.6245314Z Cleaning up orphan processes
+2026-12-15T22:50:25.6522149Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
