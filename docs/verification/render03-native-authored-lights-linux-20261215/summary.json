@@ -1,7 +1,7 @@
 {
   "feature": "RENDER-03 native authored directional, point, and spot lights",
-  "status": "R2 Code review clean; two Evidence R2 status/command findings are being fixed at reviewed head 235fcf5",
-  "observedAtUtc": "2026-12-15T20:20:08+00:00",
+  "status": "R1/R2 findings resolved; PR #308 remains open at the latest documented head while independent R3 code and evidence reviews proceed",
+  "observedAtUtc": "2026-12-15T20:28:19+00:00",
   "branch": "render03-native-authored-lights-20261215",
   "sourceCommit": "30c512b7f679712617d0c32541bb9f622592e751",
   "sourceTree": "2ac361b92492f855801b15ad2c723f110666482e",
@@ -148,6 +148,63 @@
       "formalReviews": 0,
       "inlineThreads": 0,
       "note": "Snapshot after Code R2 comment #7748550725 and before Evidence R2 comment #7748587056."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:25:03+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "c5629ffb1fb9ffc4afdef6742e9c8f376a3ec419",
+      "workflowRuns": [],
+      "combinedStatusContexts": 0,
+      "conversationComments": 5,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Snapshot before Evidence R2 resolution comment #7748739151; after that comment, top-level Conversation comments count became 6."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:28:19+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "c5629ffb1fb9ffc4afdef6742e9c8f376a3ec419",
+      "workflowRun": {
+        "id": 49639193282,
+        "runNumber": 452,
+        "status": "completed",
+        "conclusion": "success",
+        "workflow": "Cloud native QA",
+        "event": "pull_request",
+        "jobResults": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "passedSteps": [
+              "Verify documentation-only change guard",
+              "Compare exact pushed commits"
+            ]
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ]
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 6,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Exact PR snapshot after Evidence R2 resolution comment #7748739151. The only successful Actions job was the documentation-only input guard; Mac, Linux full regression, and Windows jobs were skipped. No Actions run was manually started or rerun."
     }
   ],
   "reviewRounds": [
@@ -197,11 +254,28 @@
         ],
         "comment": 7748587056
       },
-      "resolution": "pending; synchronize current summary/docs to exact head 235fcf5 and verify command/diff metadata, then request R3 re-review",
+      "resolution": {
+        "result": "both Evidence R2 bookkeeping findings resolved; Code R2 had no actionable findings",
+        "docsCommit": "c5629ffb1fb9ffc4afdef6742e9c8f376a3ec419",
+        "resolutionComment": 7748739151,
+        "changes": [
+          "summary diff-check command now matches local-check argv and log",
+          "pre-PR observation remains historical while PR snapshots carry exact head/run/status",
+          "Remaining Work records the exact R2 review head"
+        ],
+        "verification": [
+          "18 source-manifest file digests match",
+          "six log digests match",
+          "summary command equals local-check argv"
+        ],
+        "next": "request independent R3 code and evidence reviews after publishing the updated evidence snapshot"
+      },
       "followUp": {
         "codeComment": 7748550725,
         "evidenceComment": 7748587056,
-        "resolutionCommentPending": true
+        "resolutionComment": 7748739151,
+        "resolutionCommit": "c5629ffb1fb9ffc4afdef6742e9c8f376a3ec419",
+        "resolutionCommentPending": false
       }
     }
   ],
