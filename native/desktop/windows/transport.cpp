@@ -25,7 +25,7 @@ constexpr size_t RequestBytes = 24u << 20, MessageBytes = 64u << 20;
 constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 64u << 20;
 constexpr uint64_t MaxInteger = 9007199254740991ULL;
 constexpr ULONGLONG HeartbeatMs = 2000, TimeoutMs = 10000, HandshakeMs = 5000, WriteTimeoutMs = 5000;
-const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
+const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
 const Json Limits = {{"requestBytes", RequestBytes}, {"messageBytes", MessageBytes},
     {"pendingMessages", PendingMessages}, {"pendingBytes", PendingBytes}, {"sendPendingBytes", SendBytes},
     {"heartbeatMs", HeartbeatMs}, {"timeoutMs", TimeoutMs}, {"handshakeMs", HandshakeMs}, {"writeTimeoutMs", WriteTimeoutMs}};
@@ -128,10 +128,13 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
     for (const auto &entry : parts) {
         const bool hasIndices=entry.is_object()&&entry.contains("indices");
         const bool hasPBR=entry.is_object()&&entry.contains("pbr");
-        const bool hasTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("baseColorTextureId");
+        const bool hasBaseColorTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("baseColorTextureId");
+        const bool hasNormalTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("normalTextureId");
+        const bool hasMetalRoughnessTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("metalRoughnessTextureId");
+        const bool hasTexture=hasBaseColorTexture||hasNormalTexture||hasMetalRoughnessTexture;
         if(runtime){
             if(!entry.is_object()||(entry.size()!=2u+(hasIndices?1u:0u)+(hasPBR?1u:0u))||!entry.contains("id")||!entry.contains("vertices")||(hasIndices&&!entry.at("indices").is_string()))throw std::runtime_error("runtime part fields");
-            if(hasPBR){const auto &pbr=entry.at("pbr");if(!pbr.is_object()||pbr.size()!=(hasTexture?3u:2u)||!pbr.contains("roughness")||!pbr.contains("metalness")||(hasTexture&&!pbr.at("baseColorTextureId").is_string())||!pbr.at("roughness").is_number()||!pbr.at("metalness").is_number())throw std::runtime_error("runtime PBR fields");}
+            if(hasPBR){const auto &pbr=entry.at("pbr");const size_t expected=2u+size_t(hasBaseColorTexture)+size_t(hasNormalTexture)+size_t(hasMetalRoughnessTexture);if(!pbr.is_object()||pbr.size()!=expected||!pbr.contains("roughness")||!pbr.contains("metalness")||(hasBaseColorTexture&&!pbr.at("baseColorTextureId").is_string())||(hasNormalTexture&&!pbr.at("normalTextureId").is_string())||(hasMetalRoughnessTexture&&!pbr.at("metalRoughnessTextureId").is_string())||!pbr.at("roughness").is_number()||!pbr.at("metalness").is_number())throw std::runtime_error("runtime PBR fields");}
         }
         const size_t stride=hasTexture?11u:hasPBR?9u:6u;
         const auto &encoded = entry.at("vertices").get_ref<const std::string &>();
@@ -159,9 +162,14 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
         part.pbr=hasPBR;
         if(hasPBR){part.roughness=entry.at("pbr").at("roughness").get<float>();part.metalness=entry.at("pbr").at("metalness").get<float>();if(!std::isfinite(part.roughness)||part.roughness<0||part.roughness>1||!std::isfinite(part.metalness)||part.metalness<0||part.metalness>1)throw std::runtime_error("runtime PBR range");}
         if(hasTexture){
-            part.textureID=entry.at("pbr").at("baseColorTextureId").get<std::string>();
-            const auto found=textures.find(part.textureID);if(found==textures.end())throw std::runtime_error("runtime texture reference");
-            part.texture=found->second;
+            auto resolve=[&](const char *field,std::string &textureID,std::shared_ptr<const RuntimeTextureData> &texture){
+                if(!entry.at("pbr").contains(field))return;
+                textureID=entry.at("pbr").at(field).get<std::string>();const auto found=textures.find(textureID);
+                if(found==textures.end())throw std::runtime_error("runtime texture reference");texture=found->second;
+            };
+            resolve("baseColorTextureId",part.textureID,part.texture);
+            resolve("normalTextureId",part.normalTextureID,part.normalTexture);
+            resolve("metalRoughnessTextureId",part.metalRoughnessTextureID,part.metalRoughnessTexture);
         }
         size_t drawCount=vertexCount;
         if(hasIndices){

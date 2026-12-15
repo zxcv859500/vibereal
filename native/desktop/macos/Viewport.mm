@@ -68,7 +68,7 @@ static Mat objectScale(NSDictionary *object) {
 }
 struct alignas(16) Uniform {
     Mat mvp; float selected,pbr,roughness,metalness;
-    float hasTexture,padding[3];
+    float hasTexture,hasNormalMap,hasMetalRoughnessMap,padding;
     Mat model,normal;
     float camera[4],light[4];
 };
@@ -76,19 +76,25 @@ static_assert(sizeof(Uniform)==256,"Metal constant buffer layout must match U");
 static NSString *metalShader = @R"shader(
 #include <metal_stdlib>
 using namespace metal;
-struct U {float4x4 mvp;float selected;float pbr;float roughness;float metalness;float hasTexture;float padding0;float padding1;float padding2;float4x4 model;float4x4 normal;float4 camera;float4 light;};
+struct U {float4x4 mvp;float selected;float pbr;float roughness;float metalness;float hasTexture;float hasNormalMap;float hasMetalRoughnessMap;float padding;float4x4 model;float4x4 normal;float4 camera;float4 light;};
 struct Out {float4 p [[position]];float3 c;float3 n;float3 world;float2 uv;};
 vertex Out vs(const device float* mesh [[buffer(0)]], constant U& u [[buffer(1)]], uint i [[vertex_id]]) {
-  uint stride=u.pbr>0.5?(u.hasTexture>0.5?11:9):6;float3 p=float3(mesh[i*stride],mesh[i*stride+1],mesh[i*stride+2]);
+  uint stride=u.pbr>0.5?((u.hasTexture+u.hasNormalMap+u.hasMetalRoughnessMap)>0.5?11:9):6;float3 p=float3(mesh[i*stride],mesh[i*stride+1],mesh[i*stride+2]);
   Out o;o.p=u.mvp*float4(p,1.0);o.p.z=(o.p.z+o.p.w)*0.5;
   o.c=mix(float3(mesh[i*stride+3],mesh[i*stride+4],mesh[i*stride+5]),float3(1.0,0.83,0.42),u.selected*0.26);
   o.n=u.pbr>0.5?normalize((u.normal*float4(mesh[i*stride+6],mesh[i*stride+7],mesh[i*stride+8],0)).xyz):float3(0,1,0);
-  o.world=(u.model*float4(p,1)).xyz;o.uv=u.hasTexture>0.5?float2(mesh[i*stride+9],mesh[i*stride+10]):float2(0);return o;
+  o.world=(u.model*float4(p,1)).xyz;o.uv=(u.hasTexture+u.hasNormalMap+u.hasMetalRoughnessMap)>0.5?float2(mesh[i*stride+9],mesh[i*stride+10]):float2(0);return o;
 }
 float3 toSRGB(float3 c){c=max(c,0.0);float3 low=c*12.92,high=1.055*pow(c,float3(1.0/2.4))-0.055;return mix(low,high,step(float3(0.0031308),c));}
-fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<float> baseColorMap [[texture(0)]],sampler materialSampler [[sampler(0)]]) {
-  if(u.pbr<0.5)return float4(v.c,1);float3 base=u.hasTexture>0.5?v.c*baseColorMap.sample(materialSampler,v.uv).rgb:v.c;const float PI=3.14159265;float3 N=normalize(v.n),L=normalize(u.light.xyz),V=normalize(u.camera.xyz-v.world),H=normalize(L+V);
-  float nl=max(0.0,dot(N,L)),nv=max(0.001,dot(N,V)),nh=max(0.0,dot(N,H)),vh=max(0.0,dot(V,H));float r=max(0.045,u.roughness),m=clamp(u.metalness,0.0,1.0),a=r*r,a2=a*a;
+fragment float4 fs(Out v [[stage_in]],constant U& u [[buffer(1)]],texture2d<float> baseColorMap [[texture(0)]],texture2d<float> normalMap [[texture(1)]],texture2d<float> metalRoughnessMap [[texture(2)]],sampler materialSampler [[sampler(0)]]) {
+  if(u.pbr<0.5)return float4(v.c,1);
+  float3 base=u.hasTexture>0.5?v.c*baseColorMap.sample(materialSampler,v.uv).rgb:v.c;
+  float rough=u.roughness,metal=u.metalness;
+  if(u.hasMetalRoughnessMap>0.5){float3 packed=metalRoughnessMap.sample(materialSampler,v.uv).rgb;rough*=packed.g;metal*=packed.b;}
+  float3 N=normalize(v.n);
+  if(u.hasNormalMap>0.5){float2 du=dfdx(v.uv),dv=dfdy(v.uv);float det=du.x*dv.y-du.y*dv.x;if(abs(det)>1e-8){float3 dx=dfdx(v.world),dy=dfdy(v.world),tangentRaw=(dx*dv.y-dy*du.y)/det;tangentRaw-=N*dot(N,tangentRaw);float tangentLength=dot(tangentRaw,tangentRaw);if(tangentLength>1e-12){float3 t=tangentRaw*rsqrt(tangentLength),b=normalize(cross(N,t))*(det<0?-1.0:1.0),map=normalMap.sample(materialSampler,v.uv).xyz*2.0-1.0;N=normalize(t*map.x+b*map.y+N*map.z);}}}
+  const float PI=3.14159265;float3 L=normalize(u.light.xyz),V=normalize(u.camera.xyz-v.world),H=normalize(L+V);
+  float nl=max(0.0,dot(N,L)),nv=max(0.001,dot(N,V)),nh=max(0.0,dot(N,H)),vh=max(0.0,dot(H,V));float r=max(0.045,rough),m=clamp(metal,0.0,1.0),a=r*r,a2=a*a;
   float D=a2/(PI*pow(max(0.001,nh*nh*(a2-1.0)+1.0),2.0)),k=pow(r+1.0,2.0)/8.0,G=(nv/(nv*(1.0-k)+k))*(nl/(nl*(1.0-k)+k));
   float3 f0=mix(float3(0.04),base,m),F=f0+(1.0-f0)*pow(1.0-vh,5.0),spec=D*G*F/max(0.001,4.0*nv*nl),diffuse=(1.0-F)*(1.0-m)*base/PI;
   float3 color=base*0.16+(diffuse+spec)*nl*2.4;color=color/(1.0+color);return float4(toSRGB(color),1);
@@ -98,9 +104,10 @@ static const char *glVertex = R"(#version 150
 in vec3 pos;in vec3 color;in vec3 normal;in vec2 texcoord;uniform mat4 mvp;uniform mat4 model;uniform mat4 normalMatrix;uniform float selected;uniform float pbr;uniform float roughness;uniform float metalness;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec3 pigment;out vec3 worldNormal;out vec3 worldPosition;out vec2 uv;
 void main(){gl_Position=mvp*vec4(pos,1.0);pigment=mix(color,vec3(1.0,0.83,0.42),selected*0.26);worldNormal=pbr>0.5?normalize((normalMatrix*vec4(normal,0)).xyz):vec3(0,1,0);worldPosition=(model*vec4(pos,1)).xyz;uv=texcoord;})";
 static const char *glFragment = R"(#version 150
-in vec3 pigment;in vec3 worldNormal;in vec3 worldPosition;in vec2 uv;uniform float pbr;uniform float roughness;uniform float metalness;uniform float hasBaseColorTexture;uniform sampler2D baseColorMap;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec4 fragColor;
+in vec3 pigment;in vec3 worldNormal;in vec3 worldPosition;in vec2 uv;uniform float pbr;uniform float roughness;uniform float metalness;uniform float hasBaseColorTexture;uniform float hasNormalMap;uniform float hasMetalRoughnessMap;uniform sampler2D baseColorMap;uniform sampler2D normalMap;uniform sampler2D metalRoughnessMap;uniform vec3 cameraPosition;uniform vec3 lightDirection;out vec4 fragColor;
 vec3 toSRGB(vec3 c){c=max(c,vec3(0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));}
-void main(){if(pbr<0.5){fragColor=vec4(pigment,1);return;}vec3 base=hasBaseColorTexture>0.5?pigment*texture(baseColorMap,uv).rgb:pigment;const float PI=3.14159265;vec3 N=normalize(worldNormal),L=normalize(lightDirection),V=normalize(cameraPosition-worldPosition),H=normalize(L+V);float nl=max(0,dot(N,L)),nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(V,H)),r=max(.045,roughness),m=clamp(metalness,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI,c=base*.16+(diffuse+spec)*nl*2.4;c=c/(1+c);fragColor=vec4(toSRGB(c),1);})";
+vec3 mappedNormal(vec3 n){vec2 du=dFdx(uv),dv=dFdy(uv);float det=du.x*dv.y-du.y*dv.x;if(abs(det)<1e-8)return n;vec3 dx=dFdx(worldPosition),dy=dFdy(worldPosition),tangentRaw=(dx*dv.y-dy*du.y)/det;tangentRaw-=n*dot(n,tangentRaw);float tangentLength=dot(tangentRaw,tangentRaw);if(tangentLength<1e-12)return n;vec3 t=tangentRaw*inversesqrt(tangentLength),b=normalize(cross(n,t))*(det<0?-1.0:1.0),m=texture(normalMap,uv).xyz*2.0-1.0;return normalize(t*m.x+b*m.y+n*m.z);}
+void main(){if(pbr<0.5){fragColor=vec4(pigment,1);return;}vec3 base=hasBaseColorTexture>0.5?pigment*texture(baseColorMap,uv).rgb:pigment;float rough=roughness,metal=metalness;if(hasMetalRoughnessMap>0.5){vec3 packed=texture(metalRoughnessMap,uv).rgb;rough*=packed.g;metal*=packed.b;}vec3 N=normalize(worldNormal);if(hasNormalMap>0.5)N=mappedNormal(N);const float PI=3.14159265;vec3 L=normalize(lightDirection),V=normalize(cameraPosition-worldPosition),H=normalize(L+V);float nl=max(0,dot(N,L)),nv=max(.001,dot(N,V)),nh=max(0,dot(N,H)),vh=max(0,dot(H,V)),r=max(.045,rough),m=clamp(metal,0,1),a=r*r,a2=a*a;float D=a2/(PI*pow(max(.001,nh*nh*(a2-1)+1),2)),k=pow(r+1,2)/8,G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));vec3 f0=mix(vec3(.04),base,m),F=f0+(1-f0)*pow(1-vh,5),spec=D*G*F/max(.001,4*nv*nl),diffuse=(1-F)*(1-m)*base/PI,c=base*.16+(diffuse+spec)*nl*2.4;c=c/(1+c);fragColor=vec4(toSRGB(c),1);})";
 
 @interface GLCanvas : NSOpenGLView
 @property(nonatomic, copy) void (^render)(void);
@@ -119,17 +126,31 @@ void main(){if(pbr<0.5){fragColor=vec4(pigment,1);return;}vec3 base=hasBaseColor
 @property(nonatomic, strong) NSData *bytes;
 @property(nonatomic, strong) NSData *indexBytes;
 @property(nonatomic, strong) NSData *baseColorPNG;
+@property(nonatomic, strong) NSData *normalPNG;
+@property(nonatomic, strong) NSData *metalRoughnessPNG;
 @property(nonatomic, copy) NSString *key;
 @property(nonatomic, copy) NSString *baseColorTextureID;
 @property(nonatomic, copy) NSString *baseColorUVOrigin;
+@property(nonatomic, copy) NSString *normalTextureID;
+@property(nonatomic, copy) NSString *metalRoughnessTextureID;
+@property(nonatomic, copy) NSString *normalUVOrigin;
+@property(nonatomic, copy) NSString *metalRoughnessUVOrigin;
 @property(nonatomic) uint32_t baseColorWidth;
 @property(nonatomic) uint32_t baseColorHeight;
+@property(nonatomic) uint32_t normalWidth;
+@property(nonatomic) uint32_t normalHeight;
+@property(nonatomic) uint32_t metalRoughnessWidth;
+@property(nonatomic) uint32_t metalRoughnessHeight;
 @property(nonatomic, strong) id<MTLBuffer> metal;
 @property(nonatomic, strong) id<MTLBuffer> metalIndices;
 @property(nonatomic, strong) id<MTLTexture> metalTexture;
+@property(nonatomic, strong) id<MTLTexture> normalMetalTexture;
+@property(nonatomic, strong) id<MTLTexture> metalRoughnessMetalTexture;
 @property(nonatomic) GLuint gl;
 @property(nonatomic) GLuint glIndices;
 @property(nonatomic) GLuint glTexture;
+@property(nonatomic) GLuint glNormalTexture;
+@property(nonatomic) GLuint glMetalRoughnessTexture;
 @property(nonatomic) NSInteger count;
 @property(nonatomic) NSInteger indexCount;
 @property(nonatomic) BOOL pbr;
@@ -190,7 +211,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     id<MTLTexture> _whiteBaseColorTexture;
     GLuint _program, _vao, _guideBuffer;
     GLint _mvp, _tint, _modelUniform, _normalUniform, _pbrUniform, _roughnessUniform, _metalnessUniform, _cameraUniform, _lightUniform;
-    GLint _hasBaseColorTextureUniform, _baseColorTextureUniform;
+    GLint _hasBaseColorTextureUniform, _baseColorTextureUniform, _hasNormalMapUniform, _normalMapUniform, _hasMetalRoughnessMapUniform, _metalRoughnessMapUniform;
     id<MTLSamplerState> _materialSampler;
     NSString *_backend, *_selected, *_actor;
     NSDictionary *_scene, *_objects, *_poses, *_transforms;
@@ -459,6 +480,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 _metalnessUniform=glGetUniformLocation(_program,"metalness");_cameraUniform=glGetUniformLocation(_program,"cameraPosition");
                 _lightUniform=glGetUniformLocation(_program,"lightDirection");
                 _hasBaseColorTextureUniform=glGetUniformLocation(_program,"hasBaseColorTexture");_baseColorTextureUniform=glGetUniformLocation(_program,"baseColorMap");
+                _hasNormalMapUniform=glGetUniformLocation(_program,"hasNormalMap");_normalMapUniform=glGetUniformLocation(_program,"normalMap");
+                _hasMetalRoughnessMapUniform=glGetUniformLocation(_program,"hasMetalRoughnessMap");_metalRoughnessMapUniform=glGetUniformLocation(_program,"metalRoughnessMap");
                 _backend = name;
             }
         }
@@ -569,7 +592,9 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     for (DrawPart *part in parts) {
         GLuint names[2] = {part.gl,part.glIndices};
         glDeleteBuffers(2,names);part.gl=0;part.glIndices=0;
-        if(part.glTexture)textures.insert(part.glTexture);part.glTexture=0;
+        GLuint maps[3]={part.glTexture,part.glNormalTexture,part.glMetalRoughnessTexture};
+        for(GLuint texture:maps)if(texture)textures.insert(texture);
+        part.glTexture=part.glNormalTexture=part.glMetalRoughnessTexture=0;
     }
     for(GLuint texture:textures)glDeleteTextures(1,&texture);
 }
@@ -603,15 +628,20 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         NSData *indexData=entry[@"indexBytes"];
         NSDictionary *pbr = [entry[@"pbr"] isKindOfClass:NSDictionary.class] ? entry[@"pbr"] : nil;
         NSString *textureID=[pbr[@"baseColorTextureId"] isKindOfClass:NSString.class]?pbr[@"baseColorTextureId"]:nil;
-        const BOOL textured=textureID.length>0;
-        NSData *baseColorPNG=textured&&[entry[@"baseColorPNG"] isKindOfClass:NSData.class]?entry[@"baseColorPNG"]:nil;
-        NSNumber *baseColorWidth=textured&&[entry[@"baseColorWidth"] isKindOfClass:NSNumber.class]?entry[@"baseColorWidth"]:nil;
-        NSNumber *baseColorHeight=textured&&[entry[@"baseColorHeight"] isKindOfClass:NSNumber.class]?entry[@"baseColorHeight"]:nil;
-        NSString *baseColorUVOrigin=textured&&[entry[@"baseColorUVOrigin"] isKindOfClass:NSString.class]?entry[@"baseColorUVOrigin"]:nil;
-        if(textured&&(!baseColorPNG.length||!baseColorWidth||!baseColorHeight||!baseColorUVOrigin||
-            (baseColorWidth.unsignedIntValue==0||baseColorWidth.unsignedIntValue>2048||baseColorHeight.unsignedIntValue==0||baseColorHeight.unsignedIntValue>2048)||
-            !([baseColorUVOrigin isEqual:@"top-left"]||[baseColorUVOrigin isEqual:@"bottom-left"]))){
-            if(error)*error=@"기본색 텍스처의 PNG·크기·UV 원점 자료가 잘못되었습니다.";[self releaseParts:draws];return nil;
+        NSString *normalTextureID=[pbr[@"normalTextureId"] isKindOfClass:NSString.class]?pbr[@"normalTextureId"]:nil;
+        NSString *metalRoughnessTextureID=[pbr[@"metalRoughnessTextureId"] isKindOfClass:NSString.class]?pbr[@"metalRoughnessTextureId"]:nil;
+        const BOOL textured=textureID.length>0||normalTextureID.length>0||metalRoughnessTextureID.length>0;
+        NSArray *textureRoles=@[@"baseColor",@"normal",@"metalRoughness"];
+        NSArray *textureIDs=@[textureID?:@"",normalTextureID?:@"",metalRoughnessTextureID?:@""];
+        for(NSUInteger role=0;role<textureRoles.count;++role){
+            NSString *mapID=textureIDs[role];if(!mapID.length)continue;
+            NSString *name=textureRoles[role];NSData *png=[entry[[name stringByAppendingString:@"PNG"]] isKindOfClass:NSData.class]?entry[[name stringByAppendingString:@"PNG"]]:nil;
+            NSNumber *width=[entry[[name stringByAppendingString:@"Width"]] isKindOfClass:NSNumber.class]?entry[[name stringByAppendingString:@"Width"]]:nil;
+            NSNumber *height=[entry[[name stringByAppendingString:@"Height"]] isKindOfClass:NSNumber.class]?entry[[name stringByAppendingString:@"Height"]]:nil;
+            NSString *origin=[entry[[name stringByAppendingString:@"UVOrigin"]] isKindOfClass:NSString.class]?entry[[name stringByAppendingString:@"UVOrigin"]]:nil;
+            if(!png.length||!width||!height||!origin||!width.unsignedIntValue||width.unsignedIntValue>2048||!height.unsignedIntValue||height.unsignedIntValue>2048||!([origin isEqual:@"top-left"]||[origin isEqual:@"bottom-left"])){
+                if(error)*error=@"PBR 텍스처의 PNG·크기·UV 원점 자료가 잘못되었습니다.";[self releaseParts:draws];return nil;
+            }
         }
         const NSUInteger stride = textured ? 11 : pbr ? 9 : 6;
         if (![data isKindOfClass:NSData.class] || data.length % (stride * sizeof(float)) ||
@@ -621,8 +651,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         }
         DrawPart *d = [DrawPart new];
         d.key = entry[@"id"] ?: @"";
-        d.baseColorTextureID=textureID;d.baseColorPNG=baseColorPNG;d.baseColorUVOrigin=baseColorUVOrigin;
-        d.baseColorWidth=baseColorWidth.unsignedIntValue;d.baseColorHeight=baseColorHeight.unsignedIntValue;
+        d.baseColorTextureID=textureID;d.normalTextureID=normalTextureID;d.metalRoughnessTextureID=metalRoughnessTextureID;
         d.pbr = pbr != nil; d.roughness = pbr ? [pbr[@"roughness"] floatValue] : .96f; d.metalness = pbr ? [pbr[@"metalness"] floatValue] : 0;
         d.count = data.length / (stride * sizeof(float));
         d.bytes = data;
@@ -642,18 +671,25 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 d.metalIndices=[_metal.device newBufferWithBytes:indexData.bytes length:indexData.length options:MTLResourceStorageModeShared];
                 if(!d.metalIndices){if(error)*error=@"Metal 메시 인덱스를 올리지 못했습니다.";[self markGPUFailure:@"Metal 메시 인덱스를 올리지 못했습니다."];[self releaseParts:draws];return nil;}
             }
-            if(textured){
-                id<MTLTexture> texture=metalTextureCache[textureID];
-                NSData *existing=texturePayloads[textureID];if(existing&&![existing isEqualToData:baseColorPNG]){if(error)*error=@"같은 기본색 텍스처 ID에 서로 다른 이미지가 연결되었습니다.";[self releaseParts:draws];return nil;}
+            for(NSUInteger role=0;role<textureRoles.count;++role){
+                NSString *mapID=textureIDs[role];if(!mapID.length)continue;NSString *name=textureRoles[role];
+                NSData *png=entry[[name stringByAppendingString:@"PNG"]];NSNumber *width=entry[[name stringByAppendingString:@"Width"]],*height=entry[[name stringByAppendingString:@"Height"]];NSString *origin=entry[[name stringByAppendingString:@"UVOrigin"]];
+                NSString *cacheKey=[NSString stringWithFormat:@"%@:%@",name,mapID];
+                if(role==0){d.baseColorPNG=png;d.baseColorWidth=width.unsignedIntValue;d.baseColorHeight=height.unsignedIntValue;d.baseColorUVOrigin=origin;}
+                else if(role==1){d.normalPNG=png;d.normalWidth=width.unsignedIntValue;d.normalHeight=height.unsignedIntValue;d.normalUVOrigin=origin;}
+                else{d.metalRoughnessPNG=png;d.metalRoughnessWidth=width.unsignedIntValue;d.metalRoughnessHeight=height.unsignedIntValue;d.metalRoughnessUVOrigin=origin;}
+                NSData *existing=texturePayloads[cacheKey];if(existing&&![existing isEqualToData:png]){if(error)*error=@"같은 PBR 텍스처 ID에 서로 다른 이미지가 연결되었습니다.";[self releaseParts:draws];return nil;}
+                id<MTLTexture> texture=metalTextureCache[cacheKey];
                 if(!texture){
-                    try{auto pixels=gameuipaint::decodeMaterialPNG(textureID.UTF8String,std::vector<uint8_t>((const uint8_t *)baseColorPNG.bytes,(const uint8_t *)baseColorPNG.bytes+baseColorPNG.length),d.baseColorWidth,d.baseColorHeight,baseColorUVOrigin.UTF8String,retainedTextureBytes);retainedTextureBytes+=pixels.rgba.size();
-                        MTLTextureDescriptor *descriptor=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB width:pixels.width height:pixels.height mipmapped:NO];descriptor.usage=MTLTextureUsageShaderRead;
+                    try{auto pixels=gameuipaint::decodeMaterialPNG(mapID.UTF8String,std::vector<uint8_t>((const uint8_t *)png.bytes,(const uint8_t *)png.bytes+png.length),width.unsignedIntValue,height.unsignedIntValue,origin.UTF8String,retainedTextureBytes);retainedTextureBytes+=pixels.rgba.size();
+                        const MTLPixelFormat format=role==0?MTLPixelFormatRGBA8Unorm_sRGB:MTLPixelFormatRGBA8Unorm;
+                        MTLTextureDescriptor *descriptor=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format width:pixels.width height:pixels.height mipmapped:NO];descriptor.usage=MTLTextureUsageShaderRead;
                         texture=[_metal.device newTextureWithDescriptor:descriptor];if(texture)[texture replaceRegion:MTLRegionMake2D(0,0,pixels.width,pixels.height) mipmapLevel:0 withBytes:pixels.rgba.data() bytesPerRow:pixels.width*4];
                     }catch(...){texture=nil;}
-                    if(!texture){if(error)*error=@"Metal 기본색 텍스처를 디코딩하거나 만들지 못했습니다.";[self markGPUFailure:@"Metal 기본색 텍스처를 준비하지 못했습니다."];[self releaseParts:draws];return nil;}
-                    metalTextureCache[textureID]=texture;texturePayloads[textureID]=baseColorPNG;
+                    if(!texture){if(error)*error=@"Metal PBR 텍스처를 디코딩하거나 만들지 못했습니다.";[self markGPUFailure:@"Metal PBR 텍스처를 준비하지 못했습니다."];[self releaseParts:draws];return nil;}
+                    metalTextureCache[cacheKey]=texture;texturePayloads[cacheKey]=png;
                 }
-                d.metalTexture=texture;
+                if(role==0)d.metalTexture=texture;else if(role==1)d.normalMetalTexture=texture;else d.metalRoughnessMetalTexture=texture;
             }
         }
         if (_gl && data.length) {
@@ -672,19 +708,21 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
                 glBufferData(GL_ELEMENT_ARRAY_BUFFER,indexData.length,indexData.bytes,GL_STATIC_DRAW);d.glIndices=indexName;
                 if(!indexName||glGetError()!=GL_NO_ERROR){if(error)*error=@"OpenGL 메시 인덱스를 올리지 못했습니다.";[self markGPUFailure:@"OpenGL 메시 인덱스를 올리지 못했습니다."];[self releaseParts:draws];return nil;}
             }
-            if(textured){
-                NSData *existing=texturePayloads[textureID];GLuint name=[glTextureCache[textureID] unsignedIntValue];
-                if(existing&&![existing isEqualToData:baseColorPNG]){if(error)*error=@"같은 기본색 텍스처 ID에 서로 다른 이미지가 연결되었습니다.";[self releaseParts:draws];return nil;}
-                if(!name){
-                    try{auto pixels=gameuipaint::decodeMaterialPNG(textureID.UTF8String,std::vector<uint8_t>((const uint8_t *)baseColorPNG.bytes,(const uint8_t *)baseColorPNG.bytes+baseColorPNG.length),d.baseColorWidth,d.baseColorHeight,baseColorUVOrigin.UTF8String,retainedTextureBytes);retainedTextureBytes+=pixels.rgba.size();
-                        glGenTextures(1,&name);glBindTexture(GL_TEXTURE_2D,name);glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+            for(NSUInteger role=0;role<textureRoles.count;++role){
+                NSString *mapID=textureIDs[role];if(!mapID.length)continue;NSString *name=textureRoles[role];
+                NSData *png=entry[[name stringByAppendingString:@"PNG"]];NSNumber *width=entry[[name stringByAppendingString:@"Width"]],*height=entry[[name stringByAppendingString:@"Height"]];NSString *origin=entry[[name stringByAppendingString:@"UVOrigin"]];
+                NSString *cacheKey=[NSString stringWithFormat:@"%@:%@",name,mapID];NSData *existing=texturePayloads[cacheKey];GLuint texture=[glTextureCache[cacheKey] unsignedIntValue];
+                if(existing&&![existing isEqualToData:png]){if(error)*error=@"같은 PBR 텍스처 ID에 서로 다른 이미지가 연결되었습니다.";[self releaseParts:draws];return nil;}
+                if(!texture){
+                    try{auto pixels=gameuipaint::decodeMaterialPNG(mapID.UTF8String,std::vector<uint8_t>((const uint8_t *)png.bytes,(const uint8_t *)png.bytes+png.length),width.unsignedIntValue,height.unsignedIntValue,origin.UTF8String,retainedTextureBytes);retainedTextureBytes+=pixels.rgba.size();
+                        glGenTextures(1,&texture);glBindTexture(GL_TEXTURE_2D,texture);glPixelStorei(GL_UNPACK_ALIGNMENT,1);
                         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
-                        glTexImage2D(GL_TEXTURE_2D,0,GL_SRGB8_ALPHA8,pixels.width,pixels.height,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.rgba.data());
-                    }catch(...){name=0;}
-                    if(!name||glGetError()!=GL_NO_ERROR){if(name)glDeleteTextures(1,&name);if(error)*error=@"OpenGL 기본색 텍스처를 디코딩하거나 만들지 못했습니다.";[self markGPUFailure:@"OpenGL 기본색 텍스처를 준비하지 못했습니다."];[self releaseParts:draws];return nil;}
-                    glTextureCache[textureID]=@(name);texturePayloads[textureID]=baseColorPNG;
+                        const GLint format=role==0?GL_SRGB8_ALPHA8:GL_RGBA;glTexImage2D(GL_TEXTURE_2D,0,format,pixels.width,pixels.height,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.rgba.data());
+                    }catch(...){texture=0;}
+                    if(!texture||glGetError()!=GL_NO_ERROR){if(texture)glDeleteTextures(1,&texture);if(error)*error=@"OpenGL PBR 텍스처를 디코딩하거나 만들지 못했습니다.";[self markGPUFailure:@"OpenGL PBR 텍스처를 준비하지 못했습니다."];[self releaseParts:draws];return nil;}
+                    glTextureCache[cacheKey]=@(texture);texturePayloads[cacheKey]=png;
                 }
-                d.glTexture=name;
+                if(role==0)d.glTexture=texture;else if(role==1)d.glNormalTexture=texture;else d.glMetalRoughnessTexture=texture;
             }
         }
     }
@@ -995,6 +1033,8 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     [encoder setVertexBytes:&u length:sizeof(u) atIndex:1];
     [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
     [encoder setFragmentTexture:_whiteBaseColorTexture atIndex:0];
+    [encoder setFragmentTexture:_whiteBaseColorTexture atIndex:1];
+    [encoder setFragmentTexture:_whiteBaseColorTexture atIndex:2];
     [encoder setFragmentSamplerState:_materialSampler atIndex:0];
     [encoder drawPrimitives:primitive vertexStart:0 vertexCount:vertices.size()];
 }
@@ -1050,14 +1090,14 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     const std::array<float,4> lightDirection={-.9f/lightLength,1.75f/lightLength,.65f/lightLength,0};
     [self eachDraw:^(DrawPart *p, Mat model, float selected) {
         if (p.metal) {
-            Uniform u{};u.mvp=simd_mul(camera,model);u.selected=selected;u.pbr=p.pbr?1:0;u.roughness=p.roughness;u.metalness=p.metalness;u.hasTexture=p.baseColorTextureID.length?1:0;
+            Uniform u{};u.mvp=simd_mul(camera,model);u.selected=selected;u.pbr=p.pbr?1:0;u.roughness=p.roughness;u.metalness=p.metalness;u.hasTexture=p.baseColorTextureID.length?1:0;u.hasNormalMap=p.normalTextureID.length?1:0;u.hasMetalRoughnessMap=p.metalRoughnessTextureID.length?1:0;
             u.model=model;u.normal=nativeMatrix(editorview::normalMatrix(sharedMatrix(model)));
             u.camera[0]=cameraEye[0];u.camera[1]=cameraEye[1];u.camera[2]=cameraEye[2];u.camera[3]=1;
             std::memcpy(u.light,lightDirection.data(),sizeof(lightDirection));
             [enc setVertexBuffer:p.metal offset:0 atIndex:0];
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
-            [enc setFragmentTexture:(p.metalTexture?:_whiteBaseColorTexture) atIndex:0];[enc setFragmentSamplerState:_materialSampler atIndex:0];
+            [enc setFragmentTexture:(p.metalTexture?:_whiteBaseColorTexture) atIndex:0];[enc setFragmentTexture:(p.normalMetalTexture?:_whiteBaseColorTexture) atIndex:1];[enc setFragmentTexture:(p.metalRoughnessMetalTexture?:_whiteBaseColorTexture) atIndex:2];[enc setFragmentSamplerState:_materialSampler atIndex:0];
             if(p.indexCount)[enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:p.indexCount indexType:MTLIndexTypeUInt32 indexBuffer:p.metalIndices indexBufferOffset:0];
             else [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:p.count];
         }
@@ -1194,7 +1234,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             glUniform1f(_pbrUniform,p.pbr?1:0);glUniform1f(_roughnessUniform,p.roughness);glUniform1f(_metalnessUniform,p.metalness);
             glUniform3fv(_cameraUniform,1,cameraEye.data());glUniform3fv(_lightUniform,1,lightDirection.data());
             glBindBuffer(GL_ARRAY_BUFFER, p.gl);
-            const BOOL textured=p.baseColorTextureID.length>0;
+            const BOOL textured=p.baseColorTextureID.length>0||p.normalTextureID.length>0||p.metalRoughnessTextureID.length>0;
             const GLsizei stride=static_cast<GLsizei>((textured?11:p.pbr?9:6)*sizeof(float));
             glEnableVertexAttribArray(0);
             glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void *)0);
@@ -1202,8 +1242,12 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
             glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void *)12);
             if(p.pbr){glEnableVertexAttribArray(2);glVertexAttribPointer(2,3,GL_FLOAT,GL_FALSE,stride,(void *)24);}
             else {glDisableVertexAttribArray(2);glVertexAttrib3f(2,0,1,0);}
-            if(textured){glEnableVertexAttribArray(3);glVertexAttribPointer(3,2,GL_FLOAT,GL_FALSE,stride,(void *)36);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,p.glTexture);glUniform1f(_hasBaseColorTextureUniform,1);glUniform1i(_baseColorTextureUniform,0);}
-            else {glDisableVertexAttribArray(3);glVertexAttrib2f(3,0,0);glUniform1f(_hasBaseColorTextureUniform,0);}
+            if(textured){glEnableVertexAttribArray(3);glVertexAttribPointer(3,2,GL_FLOAT,GL_FALSE,stride,(void *)36);}
+            else {glDisableVertexAttribArray(3);glVertexAttrib2f(3,0,0);}
+            glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,p.glTexture);glUniform1f(_hasBaseColorTextureUniform,p.baseColorTextureID.length?1:0);glUniform1i(_baseColorTextureUniform,0);
+            glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,p.glNormalTexture);glUniform1f(_hasNormalMapUniform,p.normalTextureID.length?1:0);glUniform1i(_normalMapUniform,1);
+            glActiveTexture(GL_TEXTURE2);glBindTexture(GL_TEXTURE_2D,p.glMetalRoughnessTexture);glUniform1f(_hasMetalRoughnessMapUniform,p.metalRoughnessTextureID.length?1:0);glUniform1i(_metalRoughnessMapUniform,2);
+            glActiveTexture(GL_TEXTURE0);
             if(p.indexCount){glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,p.glIndices);glDrawElements(GL_TRIANGLES,(GLsizei)p.indexCount,GL_UNSIGNED_INT,(void *)0);}
             else {glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);glDrawArrays(GL_TRIANGLES, 0, (GLsizei)p.count);}
         }

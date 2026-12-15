@@ -192,7 +192,7 @@ func (v *desktopRuntimeVisit) installMesh(mesh *runtimeMeshResult) (enginewire.R
 	var scene struct{ Theme string }
 	_ = json.Unmarshal(v.scene, &scene)
 	parts := append([]enginewire.RuntimePart(nil), mesh.Parts...)
-	textures, err := runtimeBaseColorTextures(parts, v.meshScene)
+	textures, err := runtimePBRTextures(parts, v.meshScene)
 	if err != nil {
 		return enginewire.RuntimePrepare{}, err
 	}
@@ -270,15 +270,15 @@ func (v *desktopRuntimeVisit) installMesh(mesh *runtimeMeshResult) (enginewire.R
 	return prepare, nil
 }
 
-// runtimeBaseColorTextures resolves only maps referenced by the prepared mesh
+// runtimePBRTextures resolves only maps referenced by the prepared mesh
 // catalog. Image bytes stay PNG-compressed across IPC and are decoded at the
 // native GPU staging boundary. Each image/origin pair gets one resident slot.
-func runtimeBaseColorTextures(parts []enginewire.RuntimePart, rawScene []byte) ([]enginewire.RuntimeTexture, error) {
+func runtimePBRTextures(parts []enginewire.RuntimePart, rawScene []byte) ([]enginewire.RuntimeTexture, error) {
 	var scene struct {
 		Assets []Asset `json:"assets"`
 	}
 	if err := json.Unmarshal(rawScene, &scene); err != nil {
-		return nil, errors.New("실행 메시의 기본색 이미지를 읽을 수 없습니다.")
+		return nil, errors.New("실행 메시의 PBR 이미지를 읽을 수 없습니다.")
 	}
 	assets := make(map[string]Asset, len(scene.Assets))
 	for _, asset := range scene.Assets {
@@ -291,7 +291,7 @@ func runtimeBaseColorTextures(parts []enginewire.RuntimePart, rawScene []byte) (
 	textureIDs := make(map[sourceKey]string)
 	textures := make([]enginewire.RuntimeTexture, 0)
 	for i := range parts {
-		if parts[i].PBR == nil || parts[i].PBR.BaseColorImageID == "" {
+		if parts[i].PBR == nil {
 			continue
 		}
 		pbr := *parts[i].PBR
@@ -300,25 +300,41 @@ func runtimeBaseColorTextures(parts []enginewire.RuntimePart, rawScene []byte) (
 			origin = "bottom-left"
 		}
 		if origin != "top-left" && origin != "bottom-left" {
-			return nil, errors.New("실행 메시의 기본색 UV 원점을 확인하세요.")
+			return nil, errors.New("실행 메시의 PBR UV 원점을 확인하세요.")
 		}
-		key := sourceKey{imageID: pbr.BaseColorImageID, uvOrigin: origin}
-		textureID := textureIDs[key]
-		if textureID == "" {
+		resolve := func(imageID string) (string, error) {
+			if imageID == "" {
+				return "", nil
+			}
+			key := sourceKey{imageID: imageID, uvOrigin: origin}
+			textureID := textureIDs[key]
+			if textureID != "" {
+				return textureID, nil
+			}
 			image, exists := assets[key.imageID]
 			if !exists || image.assetKind() != "image" {
-				return nil, errors.New("실행 메시가 참조하는 기본색 PNG를 찾을 수 없습니다.")
+				return "", errors.New("실행 메시가 참조하는 PBR PNG를 찾을 수 없습니다.")
 			}
 			info, err := gameuipng.Inspect(image.PNG)
 			if err != nil {
-				return nil, errors.New("실행 메시가 참조하는 기본색 PNG를 확인할 수 없습니다.")
+				return "", errors.New("실행 메시가 참조하는 PBR PNG를 확인할 수 없습니다.")
 			}
 			textureID = fmt.Sprintf("texture_%d", len(textures))
 			textureIDs[key] = textureID
 			textures = append(textures, enginewire.RuntimeTexture{ID: textureID, Width: info.Width, Height: info.Height, PNG: image.PNG, UVOrigin: origin})
+			return textureID, nil
 		}
-		pbr.BaseColorTextureID = textureID
-		pbr.BaseColorImageID = ""
+		var err error
+		if pbr.BaseColorTextureID, err = resolve(pbr.BaseColorImageID); err != nil {
+			return nil, err
+		}
+		if pbr.NormalTextureID, err = resolve(pbr.NormalImageID); err != nil {
+			return nil, err
+		}
+		if pbr.MetalRoughnessTextureID, err = resolve(pbr.MetalRoughnessImageID); err != nil {
+			return nil, err
+		}
+		pbr.BaseColorImageID, pbr.NormalImageID, pbr.MetalRoughnessImageID = "", "", ""
 		pbr.UVOrigin = ""
 		parts[i].PBR = &pbr
 	}

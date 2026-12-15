@@ -23,11 +23,15 @@ type RuntimePart struct {
 	PBR      *RuntimePBRMaterial `json:"pbr,omitempty"`
 }
 type RuntimePBRMaterial struct {
-	Roughness          float64 `json:"roughness"`
-	Metalness          float64 `json:"metalness"`
-	BaseColorTextureID string  `json:"baseColorTextureId,omitempty"`
-	BaseColorImageID   string  `json:"baseColorImageId,omitempty"`
-	UVOrigin           string  `json:"uvOrigin,omitempty"`
+	Roughness               float64 `json:"roughness"`
+	Metalness               float64 `json:"metalness"`
+	BaseColorTextureID      string  `json:"baseColorTextureId,omitempty"`
+	NormalTextureID         string  `json:"normalTextureId,omitempty"`
+	MetalRoughnessTextureID string  `json:"metalRoughnessTextureId,omitempty"`
+	BaseColorImageID        string  `json:"baseColorImageId,omitempty"`
+	NormalImageID           string  `json:"normalImageId,omitempty"`
+	MetalRoughnessImageID   string  `json:"metalRoughnessImageId,omitempty"`
+	UVOrigin                string  `json:"uvOrigin,omitempty"`
 }
 type RuntimeTexture struct {
 	ID       string `json:"id"`
@@ -193,15 +197,18 @@ func ValidateRuntimePrepare(raw json.RawMessage) (RuntimePrepare, map[string]int
 		}
 		stride := 24
 		if part.PBR != nil {
-			if _, err := Object(partFields["pbr"], "roughness metalness baseColorTextureId", "roughness metalness"); err != nil {
+			if _, err := Object(partFields["pbr"], "roughness metalness baseColorTextureId normalTextureId metalRoughnessTextureId", "roughness metalness"); err != nil {
 				return value, nil, bad
 			}
 			stride = 36
-			if part.PBR.BaseColorTextureID != "" {
-				if !ValidID(part.PBR.BaseColorTextureID) || !textureIDs[part.PBR.BaseColorTextureID] {
+			for _, textureID := range []string{part.PBR.BaseColorTextureID, part.PBR.NormalTextureID, part.PBR.MetalRoughnessTextureID} {
+				if textureID == "" {
+					continue
+				}
+				if !ValidID(textureID) || !textureIDs[textureID] {
 					return value, nil, bad
 				}
-				usedTextures[part.PBR.BaseColorTextureID] = true
+				usedTextures[textureID] = true
 				stride = 44
 			}
 			if !finite(part.PBR.Roughness, 1) || !finite(part.PBR.Metalness, 1) || part.PBR.Roughness < 0 || part.PBR.Roughness > 1 || part.PBR.Metalness < 0 || part.PBR.Metalness > 1 {

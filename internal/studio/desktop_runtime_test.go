@@ -64,37 +64,39 @@ func TestRuntimeSeedPreservesPlaybackMetadataOutsideStrictAuthoringScene(t *test
 	}
 }
 
-func TestRuntimeBaseColorTexturesResolveSharedPNGAndUVOrigins(t *testing.T) {
+func TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins(t *testing.T) {
 	pngBytes := gameUITestPNG(t, 2, 1)
 	encodedPNG := base64.StdEncoding.EncodeToString(pngBytes)
 	image := Asset{ID: "base_image", Name: "Base map", Kind: "image", PNG: encodedPNG}
-	imageScene, err := json.Marshal(fields{"assets": []Asset{image}})
+	normal := Asset{ID: "normal_image", Name: "Normal map", Kind: "image", PNG: encodedPNG}
+	metalRoughness := Asset{ID: "metalrough_image", Name: "Metal roughness map", Kind: "image", PNG: encodedPNG}
+	imageScene, err := json.Marshal(fields{"assets": []Asset{image, normal, metalRoughness}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	parts := []enginewire.RuntimePart{
-		{ID: "mesh_a", PBR: &enginewire.RuntimePBRMaterial{Roughness: .4, BaseColorImageID: image.ID, UVOrigin: "bottom-left"}},
+		{ID: "mesh_a", PBR: &enginewire.RuntimePBRMaterial{Roughness: .4, BaseColorImageID: image.ID, NormalImageID: normal.ID, MetalRoughnessImageID: metalRoughness.ID, UVOrigin: "bottom-left"}},
 		{ID: "mesh_b", PBR: &enginewire.RuntimePBRMaterial{Roughness: .7, BaseColorImageID: image.ID, UVOrigin: "bottom-left"}},
 		{ID: "mesh_c", PBR: &enginewire.RuntimePBRMaterial{Roughness: .5, BaseColorImageID: image.ID, UVOrigin: "top-left"}},
 	}
-	textures, err := runtimeBaseColorTextures(parts, imageScene)
+	textures, err := runtimePBRTextures(parts, imageScene)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(textures) != 2 || textures[0].ID != "texture_0" || textures[1].ID != "texture_1" ||
+	if len(textures) != 4 || textures[0].ID != "texture_0" || textures[1].ID != "texture_1" || textures[2].ID != "texture_2" || textures[3].ID != "texture_3" ||
 		textures[0].Width != 2 || textures[0].Height != 1 || textures[0].PNG != encodedPNG ||
-		textures[0].UVOrigin != "bottom-left" || textures[1].UVOrigin != "top-left" {
+		textures[0].UVOrigin != "bottom-left" || textures[1].UVOrigin != "bottom-left" || textures[3].UVOrigin != "top-left" {
 		t.Fatalf("resolved texture catalog: %+v", textures)
 	}
-	if parts[0].PBR.BaseColorTextureID != textures[0].ID || parts[1].PBR.BaseColorTextureID != textures[0].ID || parts[2].PBR.BaseColorTextureID != textures[1].ID ||
-		parts[0].PBR.BaseColorImageID != "" || parts[0].PBR.UVOrigin != "" {
+	if parts[0].PBR.BaseColorTextureID != textures[0].ID || parts[0].PBR.NormalTextureID != textures[1].ID || parts[0].PBR.MetalRoughnessTextureID != textures[2].ID || parts[1].PBR.BaseColorTextureID != textures[0].ID || parts[2].PBR.BaseColorTextureID != textures[3].ID ||
+		parts[0].PBR.BaseColorImageID != "" || parts[0].PBR.NormalImageID != "" || parts[0].PBR.MetalRoughnessImageID != "" || parts[0].PBR.UVOrigin != "" {
 		t.Fatalf("prepared material references were not normalized: %+v", parts)
 	}
-	if _, err := runtimeBaseColorTextures([]enginewire.RuntimePart{{ID: "missing", PBR: &enginewire.RuntimePBRMaterial{BaseColorImageID: "absent"}}}, imageScene); err == nil {
+	if _, err := runtimePBRTextures([]enginewire.RuntimePart{{ID: "missing", PBR: &enginewire.RuntimePBRMaterial{NormalImageID: "absent"}}}, imageScene); err == nil {
 		t.Fatal("missing image reference accepted")
 	}
 	brokenScene, _ := json.Marshal(fields{"assets": []Asset{{ID: "bad_image", Name: "Bad map", Kind: "image", PNG: "not-base64"}}})
-	if _, err := runtimeBaseColorTextures([]enginewire.RuntimePart{{ID: "bad", PBR: &enginewire.RuntimePBRMaterial{BaseColorImageID: "bad_image"}}}, brokenScene); err == nil {
+	if _, err := runtimePBRTextures([]enginewire.RuntimePart{{ID: "bad", PBR: &enginewire.RuntimePBRMaterial{MetalRoughnessImageID: "bad_image"}}}, brokenScene); err == nil {
 		t.Fatal("invalid referenced PNG accepted")
 	}
 }

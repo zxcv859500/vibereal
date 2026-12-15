@@ -1,0 +1,222 @@
+{
+  "objective": "RENDER-02 packaged native player normal and packed metal/roughness maps",
+  "status": "PR #303 open; R7 evidence correction and resolution #7736634512 recorded; independent R8 reviews pending.",
+  "branch": "feature/render02-native-player-pbr-maps-20261215",
+  "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
+  "environment": {
+    "workspace": "/workspace/vibereal",
+    "host": "Cloud Linux",
+    "temporary_build_and_go_cache": "/dev/shm",
+    "workspace_overlay_free_bytes_at_verification": 213909504
+  },
+  "implementation_scope": [
+    "Browser runtime mesh baking retains only referenced base color, normal and packed metal/roughness PNGs and assigns UV stride when any map is present.",
+    "Go runtime prepare resolves image IDs to bounded PNG catalog entries, deduplicates shared image/origin pairs and validates all map references.",
+    "Native IPC negotiates normal and packed metal/roughness map features and validates each referenced texture against the catalog.",
+    "macOS Metal and OpenGL player shaders sample tangent-space normal and packed G-roughness/B-metalness maps; base color uses sRGB and data maps use linear formats.",
+    "Windows Direct3D 11 uploads role-specific sRGB/linear resources and samples all maps. The Windows OpenGL 1.1 fallback rejects normal and packed metal/roughness maps with a user-facing Direct3D 11 instruction.",
+    "Native packaged-player alpha remains OPAQUE-only. HTML/browser map behavior is unchanged."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs",
+      "result": "PASS: 15/15",
+      "log": "logs/node-runtime-mesh.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/enginewire ./internal/studio -run 'TestRuntimePrepare|TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins|TestRuntimeSeedPreservesPlaybackMetadataOutsideStrictAuthoringScene' -count=1",
+      "result": "PASS: both packages",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go vet ./internal/enginewire ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "result": "PASS: 3/3 source guards, including Windows GPU-resource balance, OpenGL 1.1 rejection, and Metal guide slots 0/1/2 scoped to drawGuide",
+      "log": "logs/native-source-guards.log"
+    },
+    {
+      "command": "c++ -std=c++17 -O1 tests/native_runtime_catalog.cpp -o /dev/shm/vibereal-native-runtime-catalog && /dev/shm/vibereal-native-runtime-catalog tests/fixtures/actor-registry.json",
+      "result": "PASS: 61 shared CPU checks",
+      "log": "logs/native-runtime-catalog.log"
+    },
+    {
+      "command": "node --check web/runtime/mesh.js && node --check web/editor.js",
+      "result": "PASS",
+      "log": "logs/js-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "incomplete_or_unverified": [
+    "A full `go test ./internal/enginewire ./internal/studio -count=1` run was stopped after 2m50s while the CPU-bound internal/studio desktop worker test was still running. Only enginewire had reported PASS at that point; the full run is not claimed as passing. The focused PBR/runtime tests and go vet passed separately.",
+    "This Linux environment has no Xcode/Metal SDK, Windows SDK/MinGW toolchain or supported Mac/Windows GPU device. Native target compilation, GPU pixels, normal-map visual orientation, device/resource recovery and packaged-player launch acceptance remain unverified.",
+    "This local verification is not a GitHub status check. PR #303 was open at the timestamped snapshot below. R1/R2 resolutions #7735919713/#7736062482, R4 resolution #7736403284 and R5 resolution #7736487013 are recorded. R6 resolution #7736559769 is also posted; Code R7 #7736579160 found no code issue. Evidence R7 #7736598531 found the phrase saying the R6 resolution was pending had become stale; it was corrected and resolution #7736634512 is posted. Independent R8 reviews are pending."
+  ],
+  "source_manifest": {
+    "path": "source-manifest.json",
+    "sha256": "730bf1ef9eb00063118216837aa632d4e2019dbf1bdb344b02d0ed422493b400",
+    "file_count": 21,
+    "excludes": "Evidence directory excluded; hashes the 21 changed tracked product source, tests and docs after R3 evidence wording correction. Exact code/tested source revisions are listed below."
+  },
+  "pull_request_snapshot": {
+    "number": 303,
+    "url": "https://github.com/zxcv859500/vibereal/pull/303",
+    "state": "open",
+    "mergeable": true,
+    "created_at": "2026-12-15T12:53:31Z",
+    "observed_at": "2026-12-15T12:53Z",
+    "head_sha": "51be87832eb1517b610d8db26d1de2107a105ac2",
+    "workflow_runs": [
+      {
+        "run_number": 418,
+        "id": 49544566806,
+        "event": "pull_request",
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "Timestamped first observation after PR creation and before independent R1 comments; not a current-state claim."
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "51be87832eb1517b610d8db26d1de2107a105ac2",
+      "code_comment_id": 7735759592,
+      "code_findings": [
+        "Metal guide draw bound only fragment texture slot 0; slots 1 and 2 also need the white fallback texture."
+      ],
+      "evidence_comment_id": 7735744835,
+      "evidence_findings": [
+        "PR status still said not created.",
+        "Asset contract line 11 contradicted normal/packed-map support documented below.",
+        "Evidence did not bind tests to an exact tested commit/tree."
+      ],
+      "disposition": "Code finding fixed in 1fb04ab; evidence/docs findings corrected. Source guard and diff check pass on the fix commit. R2 review pending.",
+      "resolution_comment_id": 7735919713
+    },
+    {
+      "round": 2,
+      "head_sha": "77a36d7ba0c6fd5d4eadc0c3ba369846688cfe19",
+      "code_comment_id": 7735950009,
+      "code_findings": [
+        "The slot 1/2 source guard assertions were global and could pass even if drawGuide stopped binding them."
+      ],
+      "evidence_comment_id": 7735989125,
+      "evidence_findings": [
+        "R1 resolution comment #7735919713 was missing from the review ledger."
+      ],
+      "disposition": "Source guard fix in f147116 passes 3/3; added the R1 resolution ID to the ledger and posted R2 resolution #7736062482. R3 review pending.",
+      "resolution_comment_id": 7736062482
+    },
+    {
+      "round": 3,
+      "head_sha": "f6d7b7d23706c4ffae6df6da34fcafd5ad0f0c91",
+      "code_comment_id": 7736126181,
+      "code_findings": [],
+      "evidence_comment_id": 7736208022,
+      "evidence_findings": [
+        "Current-stage text in summary.json and the RENDER-02 rows of REMAINING-WORK.ko.md and ROADMAP.ko.md still described R2 as pending after the PR had advanced to R3."
+      ],
+      "disposition": "Code R3 found no actionable issue. Evidence R3 wording finding was corrected in the RENDER-02 roadmap rows and evidence status, and its resolution was posted as #7736279874; independent R4 reviews pending.",
+      "resolution_comment_id": 7736279874
+    },
+    {
+      "round": 4,
+      "head_sha": "1923289381db91e2aa8a5ab5924208efb66869bc",
+      "code_comment_id": 7736337129,
+      "code_findings": [],
+      "evidence_comment_id": 7736350858,
+      "evidence_findings": [
+        "The final incomplete_or_unverified sentence still said R1 fixes were awaiting R2 review, contradicting the R2/R3 resolutions and the current R4 review state."
+      ],
+      "disposition": "Code R4 found no actionable code issue. Evidence R4 stale-stage sentence was corrected and resolution #7736403284 posted; independent R5 reviews pending.",
+      "resolution_comment_id": 7736403284
+    },
+    {
+      "round": 5,
+      "head_sha": "a4d7b07d37330fd8126fb9b51c2c944e2ffee8a2",
+      "code_comment_id": 7736424561,
+      "code_findings": [],
+      "evidence_comment_id": 7736445029,
+      "evidence_findings": [
+        "The incomplete/unverified summary sentence said the R4 resolution comment was pending even though #7736403284 had already been posted."
+      ],
+      "disposition": "Code R5 found no actionable code issue. Evidence R5 stale-stage phrase was corrected, and resolution #7736487013 was posted; independent R6 reviews pending.",
+      "resolution_comment_id": 7736487013
+    },
+    {
+      "round": 6,
+      "head_sha": "3ae53d1f373c1fe7ab7426788c702a892780ffeb",
+      "code_comment_id": 7736504805,
+      "code_findings": [],
+      "evidence_comment_id": 7736519763,
+      "evidence_findings": [
+        "The incomplete/unverified sentence said the R5 resolution comment was pending although #7736487013 had already been posted and recorded."
+      ],
+      "disposition": "Code R6 found no actionable code issue. Evidence R6 stale-stage phrase was corrected and resolution #7736559769 was posted; independent R7 reviews pending.",
+      "resolution_comment_id": 7736559769
+    },
+    {
+      "round": 7,
+      "head_sha": "5de91d65b3edc7e225438ca2c7dc7f01ff81d89c",
+      "code_comment_id": 7736579160,
+      "code_findings": [],
+      "evidence_comment_id": 7736598531,
+      "evidence_findings": [
+        "The summary and both RENDER-02 rows still said the R6 resolution was pending although #7736559769 had been posted and recorded."
+      ],
+      "disposition": "Code R7 found no actionable code issue. The stale R6-resolution phrase was corrected and resolution #7736634512 posted; independent R8 reviews pending.",
+      "resolution_comment_id": 7736634512
+    }
+  ],
+  "tested_source_revisions": [
+    {
+      "commit": "51be87832eb1517b610d8db26d1de2107a105ac2",
+      "tree": "6d4303f053840ddf8b0da1c442e4f650b64e3a09",
+      "scope": "Initial feature implementation; Node, focused Go, go vet, shared C++ catalog, JS syntax and first source-guard run."
+    },
+    {
+      "commit": "1fb04ab78ff15c3462a1902896e020cddc7e5ec0",
+      "tree": "1a09f9f16cceb0d148318805c5156579aa24a942",
+      "scope": "R1 Metal fallback binding fix and documentation correction; source guard 3/3 plus diff check rerun."
+    },
+    {
+      "commit": "f1471166eb4ab6ba3f22d2f50a2ec5185b012bb7",
+      "tree": "2150f9675876b19bcf496fe3db4efe9bf56136a9",
+      "scope": "Code R2 source-guard fix: slot 1 and slot 2 assertions now execute against the extracted Metal drawGuide block; source guard 3/3 and diff check pass."
+    }
+  ],
+  "latest_pull_request_snapshot": {
+    "number": 303,
+    "url": "https://github.com/zxcv859500/vibereal/pull/303",
+    "state": "open",
+    "mergeable": true,
+    "observed_at": "2026-12-15T13:29:53Z",
+    "head_sha": "5de91d65b3edc7e225438ca2c7dc7f01ff81d89c",
+    "workflow_runs": [
+      {
+        "run_number": 430,
+        "id": 49551147153,
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 20,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "One-shot snapshot after R7 review comments #7736579160/#7736598531 and before correcting the stale R6-resolution phrase. No Actions were started or rerun."
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
+  "files": [
+    {
+      "path": "docs/PROJECT-ASSET-CONTRACT.ko.md",
+      "sha256": "c5ec92efca4eb6709520757540acfdb1134ac23dd956bd54f505c5767fec3084",
+      "bytes": 19177
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "sha256": "eebcdd6e35c90845870b499fa65602796b41ebfde6aefb4a3282c236d78739f1",
+      "bytes": 548758
+    },
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "sha256": "8697f1a831ab400bcdd7939bdfd28349f32f34e4f3fd8df8333594dd36a0b3d7",
+      "bytes": 600891
+    },
+    {
+      "path": "internal/enginewire/runtime_catalog.go",
+      "sha256": "9565e47500a39b59965e03487769b2b70e00d2cec8afb6e74e4e8ef39fba07d7",
+      "bytes": 11888
+    },
+    {
+      "path": "internal/enginewire/runtime_catalog_test.go",
+      "sha256": "ef5b4a82e75baebabc05c96a89be01328e4ec9c6c96eafc8bf3216554daacb51",
+      "bytes": 10903
+    },
+    {
+      "path": "internal/studio/desktop_runtime.go",
+      "sha256": "28b755d1e198e95bcbd9f88929aa824d71ce3a9a88c3ce16c35d94adc2c3a576",
+      "bytes": 15897
+    },
+    {
+      "path": "internal/studio/desktop_runtime_test.go",
+      "sha256": "bbb187d738fcc1c264e804d23f60c17bcbcee6dc627113bdc6f1b9347e4b43a2",
+      "bytes": 6653
+    },
+    {
+      "path": "internal/studio/desktop_transport.go",
+      "sha256": "4f532a808cb939bd5dc302e5fda0483469505e3d28c87fc3696b1cf4a77e8953",
+      "bytes": 11914
+    },
+    {
+      "path": "native/desktop/macos/HostBridge.m",
+      "sha256": "f7c900d6b993447963414206299d4e0588103f29b428e991ecd0cb952df7fff3",
+      "bytes": 38556
+    },
+    {
+      "path": "native/desktop/macos/RuntimeRender.mm",
+      "sha256": "b966760b057f13f58be9f14d0226eac667321ecf44deb1fac0acc802ce4209fd",
+      "bytes": 16395
+    },
+    {
+      "path": "native/desktop/macos/Viewport.mm",
+      "sha256": "931be567478c595cefd75b16b4b147039b25fd09c1abe03fff4a887540c4d976",
+      "bytes": 85841
+    },
+    {
+      "path": "native/desktop/shared/runtime_catalog.hpp",
+      "sha256": "634f478861cb3f98f26849e0dd0b2346ed6348c054505f11f51202f185d514f7",
+      "bytes": 24250
+    },
+    {
+      "path": "native/desktop/windows/transport.cpp",
+      "sha256": "aee61fb44e50d9eff2bba1bd2783252fb8a341920baa14112137a5390c2dcd45",
+      "bytes": 33533
+    },
+    {
+      "path": "native/desktop/windows/viewport.cpp",
+      "sha256": "1cd1b6c3c22dbe41f3d6f2a9b5334c79e6fa6e1c97451cb68b0128c620556c9e",
+      "bytes": 61795
+    },
+    {
+      "path": "native/desktop/windows/viewport.hpp",
+      "sha256": "b6d717a0e4dc52ca0ff90fb7066f1b4c41ef18fce56f5b7a189b60bea0da5d76",
+      "bytes": 3681
+    },
+    {
+      "path": "tests/native_runtime_catalog.cpp",
+      "sha256": "b028563c25342637bb2266f7353929d8980ec678d4181f9747b8ad9cc4cc0a3b",
+      "bytes": 14365
+    },
+    {
+      "path": "tests/native_runtime_pbr_source.py",
+      "sha256": "cd3675bb93a9eb16050cc7f5cfaf9e787cd5183439552f6559e676cbac275d3f",
+      "bytes": 8137
+    },
+    {
+      "path": "tests/runtime_mesh_catalog.test.cjs",
+      "sha256": "4cb2ca476be93e7d7bdbd88e350def45cdae485e4dd36a2c8484d3190d03c3c2",
+      "bytes": 17683
+    },
+    {
+      "path": "web/editor.js",
+      "sha256": "fdffd0db90bce7e8e31f7615f78b3ce0b384d61dbd312b109c039499fecf7513",
+      "bytes": 162126
+    },
+    {
+      "path": "web/native-help.ko.txt",
+      "sha256": "cb72eada7c081a915f3f08f1d9fdbb898908951e81ddf0d10a413fa5c6406a02",
+      "bytes": 97505
+    },
+    {
+      "path": "web/runtime/mesh.js",
+      "sha256": "254aee87fa42c7608a1c82d6e3dc1fd501085699e5f985fef683b738b9c97189",
+      "bytes": 16245
+    }
+  ]
+}

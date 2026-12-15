@@ -102,6 +102,14 @@ static NSString *message(const std::exception &error) {
             !((existing[i][@"baseColorWidth"] || parts[i][@"baseColorWidth"]) ? [existing[i][@"baseColorWidth"] isEqual:parts[i][@"baseColorWidth"]] : YES) ||
             !((existing[i][@"baseColorHeight"] || parts[i][@"baseColorHeight"]) ? [existing[i][@"baseColorHeight"] isEqual:parts[i][@"baseColorHeight"]] : YES) ||
             !((existing[i][@"baseColorUVOrigin"] || parts[i][@"baseColorUVOrigin"]) ? [existing[i][@"baseColorUVOrigin"] isEqual:parts[i][@"baseColorUVOrigin"]] : YES) ||
+            !((existing[i][@"normalPNG"] || parts[i][@"normalPNG"]) ? [existing[i][@"normalPNG"] isEqualToData:parts[i][@"normalPNG"]] : YES) ||
+            !((existing[i][@"normalWidth"] || parts[i][@"normalWidth"]) ? [existing[i][@"normalWidth"] isEqual:parts[i][@"normalWidth"]] : YES) ||
+            !((existing[i][@"normalHeight"] || parts[i][@"normalHeight"]) ? [existing[i][@"normalHeight"] isEqual:parts[i][@"normalHeight"]] : YES) ||
+            !((existing[i][@"normalUVOrigin"] || parts[i][@"normalUVOrigin"]) ? [existing[i][@"normalUVOrigin"] isEqual:parts[i][@"normalUVOrigin"]] : YES) ||
+            !((existing[i][@"metalRoughnessPNG"] || parts[i][@"metalRoughnessPNG"]) ? [existing[i][@"metalRoughnessPNG"] isEqualToData:parts[i][@"metalRoughnessPNG"]] : YES) ||
+            !((existing[i][@"metalRoughnessWidth"] || parts[i][@"metalRoughnessWidth"]) ? [existing[i][@"metalRoughnessWidth"] isEqual:parts[i][@"metalRoughnessWidth"]] : YES) ||
+            !((existing[i][@"metalRoughnessHeight"] || parts[i][@"metalRoughnessHeight"]) ? [existing[i][@"metalRoughnessHeight"] isEqual:parts[i][@"metalRoughnessHeight"]] : YES) ||
+            !((existing[i][@"metalRoughnessUVOrigin"] || parts[i][@"metalRoughnessUVOrigin"]) ? [existing[i][@"metalRoughnessUVOrigin"] isEqual:parts[i][@"metalRoughnessUVOrigin"]] : YES) ||
             ((existing[i][@"indexBytes"] || parts[i][@"indexBytes"]) &&
              ![existing[i][@"indexBytes"] isEqualToData:parts[i][@"indexBytes"]])) return NO;
     return YES;
@@ -145,7 +153,10 @@ static NSString *message(const std::exception &error) {
                     [part[@"bytes"] isKindOfClass:NSData.class], "runtime decoded resource required");
             NSData *bytes = part[@"bytes"];
             NSDictionary *pbr = [part[@"pbr"] isKindOfClass:NSDictionary.class] ? part[@"pbr"] : nil;
-            const bool textured=pbr&&[pbr[@"baseColorTextureId"] isKindOfClass:NSString.class];
+            const bool baseTextured=pbr&&[pbr[@"baseColorTextureId"] isKindOfClass:NSString.class];
+            const bool normalTextured=pbr&&[pbr[@"normalTextureId"] isKindOfClass:NSString.class];
+            const bool metalRoughnessTextured=pbr&&[pbr[@"metalRoughnessTextureId"] isKindOfClass:NSString.class];
+            const bool textured=baseTextured||normalTextured||metalRoughnessTextured;
             const size_t stride = textured ? 11 : pbr ? 9 : 6;
             require(bytes.length % (stride * sizeof(float)) == 0, "runtime vertex byte size");
             NSData *indices = part[@"indexBytes"];
@@ -153,7 +164,9 @@ static NSString *message(const std::exception &error) {
             views.push_back({[part[@"id"] UTF8String], static_cast<const float *>(bytes.bytes), bytes.length / (stride * sizeof(float)),
                 indices ? static_cast<const uint32_t *>(indices.bytes) : nullptr, indices.length / 4, stride, bool(pbr),
                 pbr ? [pbr[@"roughness"] floatValue] : .96f, pbr ? [pbr[@"metalness"] floatValue] : 0.f,
-                textured ? [pbr[@"baseColorTextureId"] UTF8String] : ""});
+                baseTextured ? [pbr[@"baseColorTextureId"] UTF8String] : "",
+                normalTextured ? [pbr[@"normalTextureId"] UTF8String] : "",
+                metalRoughnessTextured ? [pbr[@"metalRoughnessTextureId"] UTF8String] : ""});
         }
         NSMutableDictionary *header = [packet mutableCopy]; [header removeObjectForKey:@"parts"];
         const auto catalog = _state.planPrepare(jsonObject(header), views, [&](const Catalog &existing) {
