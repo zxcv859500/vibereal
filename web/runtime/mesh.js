@@ -169,8 +169,8 @@
     });
   }
   function bakeRuntimeCatalog(input) {
-    runtimeFields(input,['prototypes','assets','theme'],['prototypes','theme'],'실행 메시 카탈로그');
-    const {prototypes,theme}=input, assets=input.assets===undefined?[]:input.assets;
+    runtimeFields(input,['prototypes','assets','theme','alphaSupported'],['prototypes','theme'],'실행 메시 카탈로그');
+    const {prototypes,theme}=input, assets=input.assets===undefined?[]:input.assets, alphaSupported=input.alphaSupported===true;
     if(!Array.isArray(assets))throw new Error('프로젝트 에셋 목록을 확인하세요.');
     const {palettes,makeArt,asset}=globalThis.VibeArt;
     if(typeof theme!=='string'||!Object.hasOwn(palettes,theme))throw new Error('실행 메시 테마를 확인하세요.');
@@ -199,7 +199,8 @@
         // cache too, so it never aliases two different Float32 vertex buffers.
         const sourceAsset=obj.assetId?assetById.get(obj.assetId):null;
         const baseColorImageId=sourceAsset?.baseColorImageId||'';
-        if(baseColorImageId&&sourceAsset.alphaMode&&sourceAsset.alphaMode!=='OPAQUE')throw new Error('네이티브 실행은 OPAQUE 기본색 맵만 지원합니다. MASK·BLEND 투명도는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
+        const alphaMode=sourceAsset?.alphaMode||'OPAQUE';
+        if(baseColorImageId&&alphaMode!=='OPAQUE'&&!alphaSupported)throw new Error('이 네이티브 플레이어는 MASK/BLEND 투명도 기능을 알리지 않았습니다. 지원되는 최신 플레이어를 실행하세요.');
         const normalImageId=sourceAsset?.normalImageId||'',metalRoughnessImageId=sourceAsset?.metalRoughnessImageId||'';
         const hasTextureMaps=!!(baseColorImageId||normalImageId||metalRoughnessImageId);
         const pbr=sourceAsset&&(hasTextureMaps||Object.hasOwn(sourceAsset,'roughness')||Object.hasOwn(sourceAsset,'metalness'))?{roughness:sourceAsset.roughness??0.96,metalness:sourceAsset.metalness??0}:null;
@@ -208,6 +209,10 @@
           if(normalImageId)pbr.normalImageId=normalImageId;
           if(metalRoughnessImageId)pbr.metalRoughnessImageId=metalRoughnessImageId;
           pbr.uvOrigin=sourceAsset.uvOrigin||'bottom-left';
+          if(alphaMode!=='OPAQUE'){
+            pbr.alphaMode=alphaMode;
+            if(alphaMode==='MASK')pbr.alphaCutoff=sourceAsset.alphaCutoff??0.5;
+          }
         }
         if(pbr&&(!Number.isFinite(pbr.roughness)||pbr.roughness<0||pbr.roughness>1||!Number.isFinite(pbr.metalness)||pbr.metalness<0||pbr.metalness>1))throw new Error('실행 메시의 roughness·metalness 범위는 0~1이어야 합니다.');
         const signature=JSON.stringify([obj.id,obj.type,obj.color,obj.components?.render?.shape,!!obj.portal,obj.assetId,obj.model,pbr],(_key,value)=>Object.is(value,-0)?{negativeZero:true}:value);
@@ -275,14 +280,14 @@
   }
 
   function bakeRuntimeVisit(input){
-    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['scene','prototypes','projectFunctions'].includes(k)))throw new Error('실행 화면 준비 입력을 확인하세요.');
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['scene','prototypes','projectFunctions','alphaSupported'].includes(k)))throw new Error('실행 화면 준비 입력을 확인하세요.');
     const scene=globalThis.VibeEngine.validate(input.scene,input.projectFunctions||[]);
     const sceneAssets=scene.assets||[];
     const objects=globalThis.VibeEngine.validateRuntimeObjects(runtimePrototypeItems(input.prototypes),sceneAssets,{parented:true});
     const usedAssetIds=new Set(objects.map(object=>object.assetId).filter(Boolean));
     const usedTextureIDs=new Set(sceneAssets.filter(asset=>usedAssetIds.has(asset.id)&&asset.kind!=='image').flatMap(asset=>[asset.baseColorImageId,asset.normalImageId,asset.metalRoughnessImageId]).filter(Boolean));
     const runtimeAssets=sceneAssets.filter(asset=>asset.kind!=='image'?usedAssetIds.has(asset.id):usedTextureIDs.has(asset.id));
-    const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:runtimeAssets,prototypes:input.prototypes});
+    const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:runtimeAssets,prototypes:input.prototypes,alphaSupported:input.alphaSupported===true});
     const environment=bake(scene,input.projectFunctions||[],true).parts[0];
     environment.id='environment';
     const vertexStride=part=>part.pbr&&(part.pbr.baseColorImageId||part.pbr.normalImageId||part.pbr.metalRoughnessImageId)?44:part.pbr?36:24;

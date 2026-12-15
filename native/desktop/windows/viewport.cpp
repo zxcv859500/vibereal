@@ -592,7 +592,7 @@ void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> ne
             runtimecatalog::require(part.vertices.size() % part.stride() == 0, "runtime vertex stride");
             runtimecatalog::require(part.indices.empty()||part.indices.size()%3==0,"runtime index stride");
             resources.push_back({part.id, part.vertices.data(), part.vertices.size() / part.stride(),
-                part.indices.empty()?nullptr:part.indices.data(),part.indices.size(),part.stride(),part.pbr,part.roughness,part.metalness,part.textureID,part.normalTextureID,part.metalRoughnessTextureID});
+                part.indices.empty()?nullptr:part.indices.data(),part.indices.size(),part.stride(),part.pbr,part.roughness,part.metalness,part.textureID,part.normalTextureID,part.metalRoughnessTextureID,part.alphaMode,part.alphaCutoff});
         }
         candidate = s->runtime.planPrepare(worldHeader, resources, [&](const runtimecatalog::Catalog &catalog) {
             const auto *old = s->pendingCatalog.get() == &catalog ? &s->pendingParts :
@@ -602,7 +602,7 @@ void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> ne
                 const auto &a=(*old)[i], &b=next[i];
                 if(a.id!=b.id || a.vertices.size()!=b.vertices.size() ||
                    (!a.vertices.empty() && std::memcmp(a.vertices.data(),b.vertices.data(),a.vertices.size()*sizeof(float)))||
-                   a.indices!=b.indices||a.pbr!=b.pbr||a.roughness!=b.roughness||a.metalness!=b.metalness||a.textureID!=b.textureID||a.normalTextureID!=b.normalTextureID||a.metalRoughnessTextureID!=b.metalRoughnessTextureID||
+                   a.indices!=b.indices||a.pbr!=b.pbr||a.roughness!=b.roughness||a.metalness!=b.metalness||a.textureID!=b.textureID||a.normalTextureID!=b.normalTextureID||a.metalRoughnessTextureID!=b.metalRoughnessTextureID||a.alphaMode!=b.alphaMode||a.alphaCutoff!=b.alphaCutoff||
                    (bool(a.texture)!=bool(b.texture))||(a.texture&&(a.texture->width!=b.texture->width||a.texture->height!=b.texture->height||a.texture->uvOrigin!=b.texture->uvOrigin||a.texture->png!=b.texture->png))||
                    (bool(a.normalTexture)!=bool(b.normalTexture))||(a.normalTexture&&(a.normalTexture->width!=b.normalTexture->width||a.normalTexture->height!=b.normalTexture->height||a.normalTexture->uvOrigin!=b.normalTexture->uvOrigin||a.normalTexture->png!=b.normalTexture->png))||
                    (bool(a.metalRoughnessTexture)!=bool(b.metalRoughnessTexture))||(a.metalRoughnessTexture&&(a.metalRoughnessTexture->width!=b.metalRoughnessTexture->width||a.metalRoughnessTexture->height!=b.metalRoughnessTexture->height||a.metalRoughnessTexture->uvOrigin!=b.metalRoughnessTexture->uvOrigin||a.metalRoughnessTexture->png!=b.metalRoughnessTexture->png))) return false;

@@ -156,6 +156,9 @@ static NSString *message(const std::exception &error) {
             const bool baseTextured=pbr&&[pbr[@"baseColorTextureId"] isKindOfClass:NSString.class];
             const bool normalTextured=pbr&&[pbr[@"normalTextureId"] isKindOfClass:NSString.class];
             const bool metalRoughnessTextured=pbr&&[pbr[@"metalRoughnessTextureId"] isKindOfClass:NSString.class];
+            viewportalpha::Mode alphaMode=viewportalpha::Mode::Opaque;
+            if(pbr&&[pbr[@"alphaMode"] isKindOfClass:NSString.class])require(viewportalpha::parse([[pbr[@"alphaMode"] description] UTF8String],alphaMode),"runtime alpha mode");
+            const float alphaCutoff=pbr&&[pbr[@"alphaCutoff"] isKindOfClass:NSNumber.class]?[pbr[@"alphaCutoff"] floatValue]:.5f;
             const bool textured=baseTextured||normalTextured||metalRoughnessTextured;
             const size_t stride = textured ? 11 : pbr ? 9 : 6;
             require(bytes.length % (stride * sizeof(float)) == 0, "runtime vertex byte size");
@@ -166,7 +169,7 @@ static NSString *message(const std::exception &error) {
                 pbr ? [pbr[@"roughness"] floatValue] : .96f, pbr ? [pbr[@"metalness"] floatValue] : 0.f,
                 baseTextured ? [pbr[@"baseColorTextureId"] UTF8String] : "",
                 normalTextured ? [pbr[@"normalTextureId"] UTF8String] : "",
-                metalRoughnessTextured ? [pbr[@"metalRoughnessTextureId"] UTF8String] : ""});
+                metalRoughnessTextured ? [pbr[@"metalRoughnessTextureId"] UTF8String] : "",alphaMode,alphaCutoff});
         }
         NSMutableDictionary *header = [packet mutableCopy]; [header removeObjectForKey:@"parts"];
         const auto catalog = _state.planPrepare(jsonObject(header), views, [&](const Catalog &existing) {

@@ -1177,8 +1177,14 @@ func ParseJob(data []byte) (JobRequest, error) {
 			return request, err
 		}
 		if kind == "runtimeMesh" {
-			if _, err := Object(request.Request, "kind scene prototypes projectFunctions", "kind scene prototypes"); err != nil {
+			if _, err := Object(request.Request, "kind scene prototypes projectFunctions alphaSupported", "kind scene prototypes"); err != nil {
 				return request, err
+			}
+			if raw, exists := props["alphaSupported"]; exists {
+				var supported bool
+				if json.Unmarshal(raw, &supported) != nil {
+					return request, errors.New("실행 메시 alpha 기능 협상 값이 잘못되었습니다.")
+				}
 			}
 			if _, err := lifecycleArray(props["prototypes"], ActorRegistryMaxPrototypes); err != nil || len(props["prototypes"]) > MaxPrototypeBytes {
 				return request, errors.New("실행 메시 원본 목록의 크기와 형식을 확인하세요.")

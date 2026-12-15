@@ -461,7 +461,6 @@ static NSData *encode(id packet) {
                 (hasAlphaMode && ![pbr[@"alphaMode"] isKindOfClass:NSString.class]) ||
                 (hasAlphaCutoff && ![pbr[@"alphaCutoff"] isKindOfClass:NSNumber.class]) ||
                 !([alphaMode isEqual:@"OPAQUE"] || [alphaMode isEqual:@"MASK"] || [alphaMode isEqual:@"BLEND"]) ||
-                (!editorPBR && ![alphaMode isEqual:@"OPAQUE"]) ||
                 (![alphaMode isEqual:@"OPAQUE"] && !hasBaseColorTexture) ||
                 (hasAlphaCutoff && (![alphaMode isEqual:@"MASK"] || !isfinite(alphaCutoff) || alphaCutoff < 0 || alphaCutoff > 1)) ||
                 (hasBaseColorTexture && (!textureID || !texturesByID[textureID])) ||

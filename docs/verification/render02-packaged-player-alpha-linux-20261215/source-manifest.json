@@ -1,0 +1,93 @@
+{
+  "base_commit": "44e4eed0f6ae2ff4f2ca33db73db8c5b2ef31c12",
+  "source_commit": "1b990e4685c1d95f0517bfe4526cf4232c915b5e",
+  "file_count": 17,
+  "scope": "All product and regression source files changed by the packaged-player alpha feature; user documentation and verification evidence are excluded.",
+  "files": [
+    {
+      "path": "internal/enginechild/desktop_mesh_pbr_test.go",
+      "bytes": 9857,
+      "sha256": "6ed609d9a103ea03645ee0e2d26edca77761a6b33f2bd9cedc3ca8bc8da8d00d"
+    },
+    {
+      "path": "internal/enginechild/vm.go",
+      "bytes": 4241,
+      "sha256": "49c05e55f0cb7c9706227ca63855a649cb8dfcc07066dd1e58983c87de5e5706"
+    },
+    {
+      "path": "internal/enginewire/authoring_job_test.go",
+      "bytes": 2240,
+      "sha256": "03b6ecdf255502fc4b408f8632f91b3ad6afb80f254e69aaa696710291c3606d"
+    },
+    {
+      "path": "internal/enginewire/runtime_catalog.go",
+      "bytes": 12661,
+      "sha256": "2ee899f3f4ac122f8de372db27ee9d3547834f73663715e8421e1b928c8f8101"
+    },
+    {
+      "path": "internal/enginewire/runtime_catalog_test.go",
+      "bytes": 12847,
+      "sha256": "df0c663bb5a9d3fdb7dcaff7fb2ac05970d62784fef4a1ac9b9901e83214720e"
+    },
+    {
+      "path": "internal/enginewire/validate.go",
+      "bytes": 44860,
+      "sha256": "c1628b91980c1a667033a75468fcada6a5a51640a1cf450622dc9dd7bb4f514c"
+    },
+    {
+      "path": "internal/studio/desktop_runtime.go",
+      "bytes": 16025,
+      "sha256": "0c9bd84f40f601ae998870a5c8c53d219bedea050ec9c20e27251cbe1cde2675"
+    },
+    {
+      "path": "internal/studio/desktop_runtime_test.go",
+      "bytes": 6807,
+      "sha256": "8f730446d637e14613af7e8e518536331d3fa2b9a268c9c331515c6c89fe167d"
+    },
+    {
+      "path": "native/desktop/macos/HostBridge.m",
+      "bytes": 39843,
+      "sha256": "71019db0d45ee1aa4a3a6b0ccfbfee07820ed5406a743c54d504c1801cc1f10c"
+    },
+    {
+      "path": "native/desktop/macos/RuntimeRender.mm",
+      "bytes": 16795,
+      "sha256": "1010b803f5e4eb06a372deeb17a08a8cbdbd65167daa6a1dea0c83765a757cfb"
+    },
+    {
+      "path": "native/desktop/shared/runtime_catalog.hpp",
+      "bytes": 24838,
+      "sha256": "c0f760416b47fadfb0a9f7a517650e02ef896d4c495a4fb7baa8f26e2bbed681"
+    },
+    {
+      "path": "native/desktop/windows/transport.cpp",
+      "bytes": 34884,
+      "sha256": "b0b50053620ca0ce7c3ecf378c9c625d24a6324570a1bcefa33495b76a0b4fca"
+    },
+    {
+      "path": "native/desktop/windows/viewport.cpp",
+      "bytes": 67949,
+      "sha256": "31c4821a5dce37f002b11eae07a773b97270a14a6167fcf5ed3d473674b9556d"
+    },
+    {
+      "path": "tests/native_runtime_catalog.cpp",
+      "bytes": 15293,
+      "sha256": "feb104226eda142d55e8906c5f659d06e2b9e9e373915ffcd36650c37e8ef96c"
+    },
+    {
+      "path": "tests/native_runtime_pbr_source.py",
+      "bytes": 11003,
+      "sha256": "c3230442ce40485ad9f971d9b263c7431c62494b9e92645db9cbcc7f948127e8"
+    },
+    {
+      "path": "tests/native_viewport_alpha_source.py",
+      "bytes": 6837,
+      "sha256": "f5a170f25a7319b44a79b3e6b61c8b86a50e90acba64b40120337652424b739e"
+    },
+    {
+      "path": "web/runtime/mesh.js",
+      "bytes": 19983,
+      "sha256": "aa8bcd59237bfd22f90a2cba71c59af4d7d8ab9475890bc4a67c0fec5d242d51"
+    }
+  ]
+}

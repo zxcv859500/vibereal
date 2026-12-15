@@ -75,7 +75,7 @@ func runJobWithProgress(ctx context.Context, files fs.FS, raw json.RawMessage, k
 		expr = `r => VibeMesh.bake(r.scene,r.projectFunctions,r.authoring,r.viewportAlphaSupported)`
 	case "runtimeMesh":
 		scripts = append(scripts, "vendor/three.min.js", "render/art.js", "runtime/mesh.js")
-		expr = `r => VibeMesh.bakeRuntimeVisit({scene:r.scene,prototypes:r.prototypes,projectFunctions:r.projectFunctions})`
+		expr = `r => VibeMesh.bakeRuntimeVisit({scene:r.scene,prototypes:r.prototypes,projectFunctions:r.projectFunctions,alphaSupported:r.alphaSupported})`
 	default:
 		return nil, errors.New("지원하지 않는 엔진 작업입니다.")
 	}

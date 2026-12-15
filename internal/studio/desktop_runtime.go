@@ -35,6 +35,7 @@ type runtimeMeshResult struct {
 type desktopRuntimeVisit struct {
 	epoch                            string
 	revision                         uint64
+	alphaSupported                   bool
 	scene, library, config, restored json.RawMessage
 	generationHistory                json.RawMessage
 	behavior, meshScene              json.RawMessage
@@ -146,6 +147,7 @@ func (d *desktop) prepareRuntime(scene, library json.RawMessage, compiled ...*co
 	if err != nil {
 		return err
 	}
+	visit.alphaSupported = d.viewportAlphaSupported
 	if len(d.document) > 0 && len(compiled) > 0 && compiled[0] != nil {
 		if savegameRuntime, savegameErr := compileSavegameRuntime(d.document, d.playLevel); savegameErr == nil {
 			visit.checkpointBasis = &enginewire.CheckpointBasis{Version: 1, ContentHash: savegameRuntime.ContentHash, CatalogHash: savegameRuntime.Origins.CatalogHash}
@@ -177,7 +179,7 @@ func (d *desktop) prepareRuntime(scene, library json.RawMessage, compiled ...*co
 	for _, prototype := range visit.prototypes {
 		prototypes = append(prototypes, fields{"id": prototype.ID, "object": prototype.Object})
 	}
-	request := fields{"kind": "runtimeMesh", "scene": visit.meshScene, "projectFunctions": json.RawMessage(library), "prototypes": prototypes}
+	request := fields{"kind": "runtimeMesh", "scene": visit.meshScene, "projectFunctions": json.RawMessage(library), "prototypes": prototypes, "alphaSupported": visit.alphaSupported}
 	go func() {
 		var result runtimeMeshResult
 		err := d.app.jobWithPriority(ctx, request, &result, engineJobPriorityUrgent)

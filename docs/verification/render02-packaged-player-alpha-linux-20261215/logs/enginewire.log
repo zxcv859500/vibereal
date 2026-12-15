@@ -1,0 +1,2 @@
+$ env GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/enginewire -run TestRuntimePrepare\|TestRuntimeMeshAlpha -count=1
+ok  	vibereal.studio/editor/internal/enginewire	7.586s
