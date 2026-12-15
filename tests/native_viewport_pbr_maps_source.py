@@ -26,6 +26,8 @@ class NativeViewportPBRMapsSource(unittest.TestCase):
         self.assertIn("func (m *meshResult) resolveTextures", desktop)
         self.assertIn("gameuipng.Inspect(image.PNG)", desktop)
         self.assertIn("len(m.Textures) > 128", desktop)
+        self.assertIn('resourceKey := texture.colorSpace + "\\x00" + texture.id', desktop)
+        self.assertIn("residentTextureBytes > enginewire.MaxRuntimeTextureRGBABytes", desktop)
         self.assertIn('packet["textures"] = r.mesh.Textures', desktop)
         self.assertIn("d.notice(strings.Join(r.mesh.Warnings", desktop)
 
@@ -55,6 +57,20 @@ class NativeViewportPBRMapsSource(unittest.TestCase):
         win_viewport = (ROOT / "native/desktop/windows/viewport.cpp").read_text()
         self.assertEqual(mac_viewport.count('role==0?@"baseColor":@"linear"'), 2)
         self.assertIn('std::string(role==0?"base:":"linear:")+textureIDs[role]', win_viewport)
+
+    def test_native_test_peers_advertise_all_required_pbr_features(self):
+        peers = (
+            "native_pipe.py", "native_properties_windows.py", "native_timeline_macos.py",
+            "native_timeline_windows.py", "native_transform_windows.py", "native_transport_macos.py",
+        )
+        required = (
+            "mesh.pbr.textureMaps.v1", "runtime.pbr.baseColorTexture.v1",
+            "runtime.pbr.normalMap.v1", "runtime.pbr.metalRoughnessMap.v1",
+        )
+        for peer in peers:
+            source = (ROOT / "tests" / peer).read_text()
+            for feature in required:
+                self.assertIn(feature, source, f"{peer} omits {feature}")
 
 
 if __name__ == "__main__":

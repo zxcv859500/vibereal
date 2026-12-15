@@ -2,6 +2,7 @@ package studioapp
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"testing"
 )
 
@@ -62,5 +63,51 @@ func TestDesktopMeshTextureResolutionRejectsInvalidCatalog(t *testing.T) {
 	}
 	if err := largeCatalog.resolveTextures(largeAssets); err == nil {
 		t.Fatal("texture catalog over the 32 MiB decoded-pixel cap accepted")
+	}
+}
+
+func TestDesktopMeshTextureResolutionPreflightsRoleExpandedBudget(t *testing.T) {
+	largePNG := base64.StdEncoding.EncodeToString(gameUITestPNG(t, 2048, 2048))
+	assets := []Asset{
+		{ID: "image_a", Kind: "image", PNG: largePNG},
+		{ID: "image_b", Kind: "image", PNG: largePNG},
+	}
+	textures := []desktopMeshTexture{
+		{ID: "texture_a", ImageID: "image_a", UVOrigin: "bottom-left"},
+		{ID: "texture_b", ImageID: "image_b", UVOrigin: "bottom-left"},
+	}
+	parts := func(base, normal, metalRoughness string) json.RawMessage {
+		data, err := json.Marshal([]struct {
+			ID       string `json:"id"`
+			Vertices string `json:"vertices"`
+			PBR      struct {
+				Roughness               float64 `json:"roughness"`
+				Metalness               float64 `json:"metalness"`
+				BaseColorTextureID      string  `json:"baseColorTextureId,omitempty"`
+				NormalTextureID         string  `json:"normalTextureId,omitempty"`
+				MetalRoughnessTextureID string  `json:"metalRoughnessTextureId,omitempty"`
+			} `json:"pbr"`
+		}{{
+			ID: "mesh", Vertices: "AA==",
+			PBR: struct {
+				Roughness               float64 `json:"roughness"`
+				Metalness               float64 `json:"metalness"`
+				BaseColorTextureID      string  `json:"baseColorTextureId,omitempty"`
+				NormalTextureID         string  `json:"normalTextureId,omitempty"`
+				MetalRoughnessTextureID string  `json:"metalRoughnessTextureId,omitempty"`
+			}{Roughness: 0.5, BaseColorTextureID: base, NormalTextureID: normal, MetalRoughnessTextureID: metalRoughness},
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	fits := meshResult{Parts: parts("texture_a", "texture_b", "texture_b"), Textures: append([]desktopMeshTexture(nil), textures...)}
+	if err := fits.resolveTextures(assets); err != nil {
+		t.Fatalf("one sRGB and one shared linear resource should fit 32 MiB: %v", err)
+	}
+	exceeds := meshResult{Parts: parts("texture_a", "texture_a", "texture_b"), Textures: append([]desktopMeshTexture(nil), textures...)}
+	if err := exceeds.resolveTextures(assets); err == nil {
+		t.Fatal("role-expanded 48 MiB upload should be rejected before native upload")
 	}
 }
