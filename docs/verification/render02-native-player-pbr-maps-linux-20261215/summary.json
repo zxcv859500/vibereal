@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 packaged native player normal and packed metal/roughness maps",
-  "status": "PR #303 open; R4 Code review clean; R4 Evidence stale-stage sentence corrected; resolution comment and R5 review pending.",
+  "status": "PR #303 open; R4 evidence correction and resolution #7736403284 recorded; independent R5 reviews pending.",
   "branch": "feature/render02-native-player-pbr-maps-20261215",
   "base_head": "1dd762de493e8ffe61c9c1ad668081c14e58f62d",
   "environment": {
@@ -140,7 +140,8 @@
       "evidence_findings": [
         "The final incomplete_or_unverified sentence still said R1 fixes were awaiting R2 review, contradicting the R2/R3 resolutions and the current R4 review state."
       ],
-      "disposition": "Code R4 found no actionable code issue. The Evidence R4 stale sentence was corrected in the current evidence update; resolution comment and R5 re-review are pending."
+      "disposition": "Code R4 found no actionable code issue. Evidence R4 stale-stage sentence was corrected and resolution #7736403284 posted; independent R5 reviews pending.",
+      "resolution_comment_id": 7736403284
     }
   ],
   "tested_source_revisions": [
