@@ -1,0 +1,106 @@
+{
+  "feature": "RENDER-02 packaged-player missing PBR map diagnosis",
+  "scenario": "When packaged-player startup resolves a PBR map, a missing image, wrong asset kind, corrupt PNG, missing runtime texture slot, or MASK/BLEND material without base-color texture identifies the mesh part, map role, and relevant image/resource ID; play startup fails clearly rather than presenting a generic or opaque fallback.",
+  "source_commit": "7e3f0bedeed88d6626cd4ff6cd58e968f018f439",
+  "base_commit": "0f0446418a151ce3658a1bc8d64011d2a110d8b2",
+  "branch": "render02-packaged-player-missing-map-20261215",
+  "environment": {
+    "host": "Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "repository": "/workspace/vibereal",
+    "go_temp": "/dev/shm",
+    "go_cache_for_final_runs": "/dev/shm/gocache"
+  },
+  "diagnostic_contract": {
+    "runtime_image_resolution": [
+      "missing image ID",
+      "reference to non-image asset",
+      "PNG data that fails image inspection"
+    ],
+    "runtime_prepare_catalog": [
+      "missing base-color PNG for MASK/BLEND",
+      "referenced map resource ID missing from texture catalog"
+    ],
+    "context": [
+      "runtime mesh part ID",
+      "map role (base color, normal, metal-roughness)",
+      "source image or runtime resource ID"
+    ],
+    "failure_behavior": "Report a game-start preparation error and stop that visit; do not silently drop the map.",
+    "platform_surface": "The Studio desktop host validates and prepares the runtime catalog before sending it to the packaged native player; native connectionError/status surfaces the diagnostic."
+  },
+  "verification": [
+    {
+      "name": "Runtime prepare map reference and alpha requirements",
+      "command": "GOCACHE=/dev/shm/gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/enginewire -run 'TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences|TestRuntimePrepareRejectsAlphaWithoutBaseColorAndInvalidCutoffs' -count=1",
+      "result": "PASS; missing map slot diagnostics include part ID, role, and resource ID, and missing MASK base-color map identifies the part and mode.",
+      "log": "logs/enginewire.log"
+    },
+    {
+      "name": "Packaged-player image-to-runtime map resolution",
+      "command": "GOCACHE=/dev/shm/gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins' -count=1",
+      "result": "PASS; missing image, wrong asset kind, and invalid PNG errors include part ID, map role, and image ID.",
+      "log": "logs/studio.log"
+    },
+    {
+      "name": "Static analysis",
+      "command": "GOCACHE=/dev/shm/gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/enginewire ./internal/studio",
+      "result": "PASS; exit_status=0.",
+      "log": "logs/vet.log"
+    },
+    {
+      "name": "Native PBR runtime documentation/source guard",
+      "command": "TMPDIR=/dev/shm python3 tests/native_runtime_pbr_source.py",
+      "result": "PASS; 5/5.",
+      "log": "logs/runtime-source.log"
+    },
+    {
+      "name": "JavaScript runtime syntax",
+      "command": "node --check web/runtime/mesh.js",
+      "result": "PASS; exit_status=0.",
+      "log": "logs/javascript.log"
+    },
+    {
+      "name": "Diff whitespace check",
+      "command": "git diff --check 0f0446418a151ce3658a1bc8d64011d2a110d8b2 7e3f0bedeed88d6626cd4ff6cd58e968f018f439",
+      "result": "PASS; exit_status=0.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "not_run": [
+    "Broad `go test ./internal/studio` package suite was not run; only the focused packaged runtime test was run.",
+    "Mac/Windows native builds and supported-device acceptance were not available on Cloud Linux."
+  ],
+  "unverified": [
+    "Xcode/Metal and Windows SDK/cross-compiler product builds.",
+    "Actual GPU pixels, packaged-app launch on supported Mac/Windows devices, resource/device recovery, and package/signing acceptance."
+  ],
+  "pull_request_initial_snapshot": {
+    "number": 307,
+    "url": "https://github.com/zxcv859500/vibereal/pull/307",
+    "title": "RENDER-02: diagnose missing PBR maps in packaged players",
+    "observed_at": "2026-12-15T19:04:02Z",
+    "state": "open",
+    "mergeable": true,
+    "base_sha": "0f0446418a151ce3658a1bc8d64011d2a110d8b2",
+    "head_sha": "7e3f0bedeed88d6626cd4ff6cd58e968f018f439",
+    "workflow_runs": [
+      {
+        "run_number": 447,
+        "run_id": 49622348006,
+        "status": "queued",
+        "conclusion": null,
+        "head_sha": "7e3f0bedeed88d6626cd4ff6cd58e968f018f439"
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "This is the initial code-head observation before the evidence/roadmap follow-up commit. Run #447 was queued, not terminal; no polling, wait, manual start, or rerun was performed."
+  },
+  "review_rounds": [],
+  "source_manifest": "source-manifest.json",
+  "log_manifest": "log-manifest.json",
+  "review_status": "Independent Code and Evidence review will be requested at the final evidence head."
+}
