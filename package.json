@@ -12,6 +12,7 @@
     "test:browser:game-ui": "node tests/browser-game-ui.cjs",
     "test:browser:game-ui-authoring": "node tests/browser-game-ui-authoring.cjs",
     "test:browser:authored-camera": "node tests/browser-authored-camera.cjs",
+    "test:browser:authored-lights": "node tests/browser-authored-lights.cjs",
     "test:browser:quest-data": "node tests/browser-quest-data.cjs",
     "test:browser:audio-assets": "node tests/browser-audio-assets.cjs",
     "test:browser:pbr-material": "node tests/browser-pbr-material.cjs",

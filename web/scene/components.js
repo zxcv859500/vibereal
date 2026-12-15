@@ -62,7 +62,7 @@
     return (type.fields||[]).some(field=>containsActor(field.type));
   }
   function components(value,o,authoring={}) {
-    keys(value,'render collider trigger controller gameplay custom','','컴포넌트');
+    keys(value,'render collider trigger controller gameplay light custom','','컴포넌트');
     if(o.type!=='entity')throw new Error('컴포넌트는 일반 엔티티에 추가하세요.');
     if(o.body!==undefined)throw new Error('일반 엔티티에는 기존 body를 혼용할 수 없습니다.');
     if(o.portal!==undefined&&!objectHasRole({...o,components:value},'exit'))throw new Error('포탈 연결에는 출구 역할이 필요합니다.');
@@ -77,6 +77,12 @@
         if((authoring.projectVersion||0)<17)throw new Error('게임 역할 컴포넌트에는 프로젝트 형식 17이 필요합니다.');
         keys(c,'role');if(!['collectible','hazard','exit'].includes(c.role))throw new Error('게임 역할은 수집·위험·출구 중 하나여야 합니다.');
         out.gameplay={role:c.role};
+      } else if(kind==='light') {
+        if((authoring.projectVersion||0)<28)throw new Error('광원 컴포넌트에는 프로젝트 형식 28이 필요합니다.');
+        keys(c,'kind color intensity distance angle penumbra decay castShadow shadowResolution');
+        if(!['directional','point','spot'].includes(c.kind)||typeof c.color!=='string'||!/^#[a-fA-F0-9]{6}$/.test(c.color)||
+           typeof c.castShadow!=='boolean'||![256,512,1024,2048].includes(c.shadowResolution))throw new Error('광원의 종류·색·그림자 해상도를 확인하세요.');
+        out.light={kind:c.kind,color:c.color.toLowerCase(),intensity:number(c.intensity,0,50,'광원 밝기'),distance:number(c.distance,0,100,'광원 거리'),angle:number(c.angle,.01,1.55,'스폿 반각'),penumbra:number(c.penumbra,0,1,'스폿 가장자리'),decay:number(c.decay,0,2,'거리 감쇠'),castShadow:c.castShadow,shadowResolution:c.shadowResolution};
       } else if(kind==='custom') {
         if((authoring.projectVersion||0)<17||!(authoring.componentTypes instanceof Map))throw new Error('사용자 컴포넌트에는 프로젝트 형식 17과 선언이 필요합니다.');
         strictJSON(c);
@@ -469,12 +475,12 @@
   function authoringCatalog(options={},defaultProjectVersion=10) {
     strictJSON(options);keys(options,'projectVersion prefabs componentTypes','','작성 문맥');
     const projectVersion=Object.hasOwn(options,'projectVersion')?options.projectVersion:defaultProjectVersion;
-    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=27))throw new Error('작성 프로젝트 버전을 확인하세요.');
+    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=28))throw new Error('작성 프로젝트 버전을 확인하세요.');
     const componentTypesPresent=Object.hasOwn(options,'componentTypes');
     if(projectVersion>=17&&(!componentTypesPresent||!Array.isArray(options.componentTypes))||projectVersion<17&&componentTypesPresent)throw new Error('사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.');
     const componentTypeValues=componentTypesPresent?options.componentTypes:[];
     if(!Array.isArray(componentTypeValues)||componentTypeValues.length>32||jsonBytes(componentTypeValues)>1024*1024)throw new Error('사용자 컴포넌트 정의는 32개·1 MiB까지입니다.');
-    const componentTypes=new Map(),reserved=new Set(['render','collider','trigger','controller','custom']);
+    const componentTypes=new Map(),reserved=new Set(['render','collider','trigger','controller','light','custom']);
     for(const definition of componentTypeValues){
       keys(definition,'id name typeSchema initial','id name typeSchema initial','사용자 컴포넌트 타입');
       if(!id(definition.id)||componentTypes.has(definition.id)||reserved.has(definition.id.toLowerCase()))throw new Error('사용자 컴포넌트 타입 ID는 고유하고 예약되지 않아야 합니다.');

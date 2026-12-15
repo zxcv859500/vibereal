@@ -312,6 +312,23 @@ func projectHasPBRAlphaMode(project GameProject) bool {
 	return false
 }
 
+func projectHasAuthoredLights(project GameProject) bool {
+	hasLights := func(objects []Object) bool {
+		for _, object := range objects {
+			if object.Components != nil && object.Components.Light != nil {
+				return true
+			}
+		}
+		return false
+	}
+	for _, level := range project.Levels {
+		if hasLights(level.Scene.Objects) {
+			return true
+		}
+	}
+	return false
+}
+
 func sceneHasPBRMaterialSettings(scene Scene) bool {
 	for _, asset := range scene.Assets {
 		if asset.Roughness != nil || asset.Metalness != nil {

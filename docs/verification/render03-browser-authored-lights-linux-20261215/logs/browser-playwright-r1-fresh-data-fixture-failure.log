@@ -1,0 +1,4 @@
+Command: VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-retest/instance.json node tests/browser-authored-lights.cjs
+Result: FAIL before project seeding. The test waited for `.object-row[data-id="lamp"]` in a brand-new data directory and timed out after 20 seconds because that fixture did not exist yet.
+Cause: the browser test depended on state left by a previous run instead of creating its fixture first.
+Correction: seed the single-scene project through `/api/project` immediately after opening the app, then wait for the saved `lamp` row after reload. Re-run with a clean data directory passed.

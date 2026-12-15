@@ -143,7 +143,37 @@ func browserComponentCatalog() []fields {
 			result = append(result, component)
 		}
 	}
+	result = append(result, authoredLightComponentCatalog())
 	return result
+}
+
+func authoredLightComponentCatalog() fields {
+	choice := func(values ...string) []fields {
+		out := make([]fields, 0, len(values)/2)
+		for i := 0; i < len(values); i += 2 {
+			out = append(out, fields{"value": values[i], "label": values[i+1]})
+		}
+		return out
+	}
+	field := func(key, label, kind string, value any, extra fields) fields {
+		f := fields{"key": key, "label": label, "type": kind, "default": value}
+		for k, v := range extra {
+			f[k] = v
+		}
+		return f
+	}
+	resolutionOptions := []fields{{"value": 256, "label": "256 px"}, {"value": 512, "label": "512 px"}, {"value": 1024, "label": "1024 px"}, {"value": 2048, "label": "2048 px"}}
+	return fields{"id": "light", "label": "광원", "fields": []fields{
+		field("kind", "종류", "enum", "directional", fields{"options": choice("directional", "방향", "point", "점", "spot", "스폿")}),
+		field("color", "빛 색상", "color", "#fff3d6", nil),
+		field("intensity", "밝기", "number", 3, fields{"min": 0, "max": 50}),
+		field("distance", "도달 거리 (0은 무제한)", "number", 20, fields{"min": 0, "max": 100}),
+		field("angle", "스폿 반각 (라디안)", "number", .65, fields{"min": .01, "max": 1.55}),
+		field("penumbra", "스폿 가장자리 부드러움", "number", .2, fields{"min": 0, "max": 1}),
+		field("decay", "거리 감쇠", "number", 2, fields{"min": 0, "max": 2}),
+		field("castShadow", "그림자 투사", "boolean", false, nil),
+		field("shadowResolution", "그림자 해상도", "integerEnum", 512, fields{"options": resolutionOptions}),
+	}}
 }
 
 func introducedAction(version int, action fields) fields {

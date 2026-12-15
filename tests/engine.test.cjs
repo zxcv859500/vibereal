@@ -1171,6 +1171,27 @@ test('browser custom controller renders component meshes and restores visibility
   }finally {h.game.dispose();}
 });
 
+test('format 28 authored lights attach to entity transforms and expose the native-preview boundary',()=>{
+  const scene={version:12,name:'조명',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
+    {id:'sun',type:'entity',name:'방향광',x:0,y:2,z:0,scale:1,components:{light:{kind:'directional',color:'#fff3d6',intensity:2,distance:0,angle:.65,penumbra:.2,decay:2,castShadow:false,shadowResolution:512}}},
+    {id:'bulb',type:'entity',name:'점광',x:1,y:1,z:0,scale:1,components:{light:{kind:'point',color:'#ff8080',intensity:4,distance:8,angle:.65,penumbra:.2,decay:2,castShadow:false,shadowResolution:512}}},
+    {id:'spot',type:'entity',name:'스폿광',x:0,y:2,z:1,scale:1,rotation:[0,0,30],components:{light:{kind:'spot',color:'#80a0ff',intensity:3,distance:.05,angle:.4,penumbra:.3,decay:2,castShadow:true,shadowResolution:1024}}}
+  ]};
+  const h=gameHarness();
+  try{
+    assert.equal(h.game.setScene(scene),undefined);
+    h.tick();
+    const attached=id=>{let found;h.mesh(id).traverse(node=>{if(node.userData.authoredLight)found=node;});return found;};
+    const directional=attached('sun'),point=attached('bulb'),spot=attached('spot');
+    assert.equal(directional?.isDirectionalLight,true);
+    assert.equal(point?.isPointLight,true);assert.equal(point.distance,8);
+    assert.equal(spot?.isSpotLight,true);assert.equal(spot.angle,.4);assert.equal(spot.castShadow,true);
+    assert.equal(spot.shadow.camera.far,.05);assert.ok(spot.shadow.camera.near>0&&spot.shadow.camera.near<.01,'short authored shadow ranges keep the near light range inside a valid frustum');
+    assert.equal(spot.shadow.mapSize.x,1024);assert.equal(spot.target.parent,h.mesh('spot'),'spot direction follows the authored entity rotation');
+    assert.equal(h.game.nativeFrame().unsupportedAuthoredLights,true,'native preview reports that its static lighting frame omits authored sources');
+  }finally{h.game.dispose();}
+});
+
 test('HTML player camera presets switch projection, follow the actor and preserve fixed framing',()=>{
   const h=gameHarness(false,undefined,undefined,undefined,undefined,engine.starter(),{playerCameraSettings:true});
   try{

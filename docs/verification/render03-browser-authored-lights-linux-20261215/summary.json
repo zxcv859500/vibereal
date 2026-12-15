@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 1,
+  "workItem": "RENDER-03",
+  "feature": "Browser Studio and standalone HTML authored directional, point, and spot lights; project format 28",
+  "status": "Timestamped PR #302 observation at 2026-12-15T12:01:52Z: open head 4014545, run #416 pending, combined contexts 0, comments 18, formal reviews 0, inline threads 0. Code R6 finding #7734110879 was fixed in 4014545 and resolved in #7734202665; Evidence R6 is clean (#7734157120); R7 pending.",
+  "source": {
+    "repository": "zxcv859500/vibereal",
+    "workingDirectory": "/workspace/vibereal",
+    "branch": "feature/render03-browser-light-authoring-20261215",
+    "baseCommit": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+    "originMainAtStart": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+    "inheritedDocumentation": "Two local-only PR #300/#301 closeout records absent from origin/main are included in this feature PR diff so their existing merge state is preserved; the feature branch had not been published before this reset.",
+    "testedCommit": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+    "testedTree": "a6e2ba08a645d24b4f04e6b91e6fdb35a194b150",
+    "sourceManifestPath": "source-manifest-r3.json",
+    "testedSourceScope": "All non-document files changed from baseCommit through testedCommit, including source and focused tests, with Git blob IDs and SHA-256 digests."
+  },
+  "environment": {
+    "os": "Linux x86_64 (Cloud workspace)",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79 (Debian GNU/Linux 13)",
+    "temporaryBuildStorage": "/dev/shm (the workspace overlay had only 8.4 MiB free)"
+  },
+  "implementedScope": [
+    "Strict format-28 light component validation and project version promotion; saves and reloads authored light properties.",
+    "Browser Studio controls for light kind, color, intensity, distance, spot angle/penumbra, decay, shadow casting, and bounded shadow resolution.",
+    "Directional, point, and spot Three.js light nodes attached to authored entity transforms; one shadow-casting light and eight lights maximum per level.",
+    "Standalone HTML export carries the light data and authoring format marker; HTML runtime accepts the marker.",
+    "AI authoring schema exposes the light only for format 28 and constrains shadow resolution to integer options.",
+    "Prefab lights are rejected to keep generated light counts bounded; native export reports that this feature is unsupported rather than dropping it silently."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs tests/engine.test.cjs",
+      "result": "PASS: 59 tests, 0 failures, 0 skipped.",
+      "log": "logs/node-r1-revalidation.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test -v ./internal/studio -run 'Test(AuthoredLight|UserComponentTypesHaveConstrainedAIEditPath|ComponentCatalogDefaultsAreAcceptedByRuntime|ProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|GameReleaseHTMLFormat13CoreAndFeatureGates|GameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade)' -count=1",
+      "result": "PASS: authored-light validation/promotion/AI bounds/prefab rejection/native export boundary, component catalog, reserved/future format boundary, and HTML runtime gates.",
+      "log": "logs/go-r1-revalidation.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/studio",
+      "result": "PASS.",
+      "log": "logs/go-r1-vet.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-final/instance.json node tests/browser-authored-lights.cjs",
+      "result": "PASS: a fresh data directory is seeded by the test; Browser Studio creates/saves/reopens a format-28 spot light; a SwiftShader WebGL render frame contains directional/point/spot light nodes and a 1024 px directional shadow map whose far plane is at least 48 and exceeds distance=14; standalone HTML payload and startup are verified.",
+      "log": "logs/browser-playwright-r1-revalidation.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/engine.js && node --check web/scene/components.js && node --check web/scene/format.js && node --check web/runtime/levels.js && node --check tests/browser-authored-lights.cjs && git diff --check",
+      "result": "PASS.",
+      "log": "logs/syntax-diff-r1.log"
+    },
+    {
+      "command": "node --test tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs tests/engine.test.cjs",
+      "result": "PASS: 59 tests, 0 failures, 0 skipped. The engine harness includes a spot shadow range of 0.05 and asserts its camera near plane is positive and below far=0.05.",
+      "log": "logs/node-r5-revalidation.log",
+      "verifiedAt": "2026-12-15T11:47:50Z"
+    },
+    {
+      "command": "Start Studio with TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache and --serve, then TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-r5-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-authored-lights.cjs",
+      "result": "PASS: Browser Studio light authoring/save/reopen and standalone HTML checks passed. Cloud Chromium/SwiftShader rendered an authored point shadow at distance=0.05 and confirmed 0 < shadow-camera near < far=0.05; the directional reach assertion also passed.",
+      "log": "logs/browser-playwright-r5-revalidation.log",
+      "verifiedAt": "2026-12-15T11:50:48Z"
+    },
+    {
+      "command": "node --check web/engine.js; node --check tests/engine.test.cjs; node --check tests/browser-authored-lights.cjs; git diff --check",
+      "result": "PASS.",
+      "log": "logs/syntax-diff-r5.log",
+      "verifiedAt": "2026-12-15T11:54:44Z"
+    },
+    {
+      "command": "node --test tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs tests/engine.test.cjs",
+      "result": "PASS: 59 tests, 0 failures, 0 skipped. The spot light shadow camera keeps its near plane below 0.01 for authored distance 0.05.",
+      "log": "logs/node-r6-revalidation.log",
+      "verifiedAt": "2026-12-15T12:00:29Z"
+    },
+    {
+      "command": "Start Studio with TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache and --serve, then TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-r6-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-authored-lights.cjs",
+      "result": "PASS: Browser Studio light authoring/save/reopen and standalone HTML checks passed. Cloud Chromium/SwiftShader rendered an authored point shadow at distance=0.05 and confirmed its near plane is positive and below 0.01, preserving the inner portion of the light reach; directional shadow reach assertion passed.",
+      "log": "logs/browser-playwright-r6-revalidation.log",
+      "verifiedAt": "2026-12-15T12:01:02Z"
+    },
+    {
+      "command": "node --check web/engine.js; node --check tests/engine.test.cjs; node --check tests/browser-authored-lights.cjs; git diff --check",
+      "result": "PASS.",
+      "log": "logs/syntax-diff-r6.log",
+      "verifiedAt": "2026-12-15T12:01:21Z"
+    }
+  ],
+  "limits": [
+    "Headless Chromium used SwiftShader software WebGL. The browser test captured the actual directional/point/spot light nodes and configured shadow-map size from the Three.js renderer frame, but did not compare rendered pixels, shadow image quality, hardware GPU timing, or device recovery.",
+    "Native editor viewport and native package player do not support authored lights; package export explicitly rejects affected projects.",
+    "Environment lighting, image-based reflections, and advanced global illumination are not implemented by this slice.",
+    "macOS/Windows SDK builds, supported GPU/device output, shadow quality/performance, native editor/package acceptance, signing, and provider credentials were not tested. Owner/action: repository maintainer to use supported OS SDKs and GPU devices to open the documented directional/point/spot plus shadow fixture, record visual/cost/device-recovery results, and then implement native and environment/reflection follow-up slices."
+  ],
+  "automation": {
+    "githubActionsManuallyStartedOrRerun": false,
+    "localResultsPublishedAsGitHubChecks": false,
+    "pullRequest": {
+      "number": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "mergeable": true,
+      "head": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "observedAt": "2026-12-15T12:01:52Z"
+    }
+  },
+  "verifiedAt": "2026-12-15T12:01:21Z",
+  "logSHA256": {
+    "logs/browser-playwright-r1-fresh-data-fixture-failure.log": "5c3a64dbaa604120bb8a31cb9261ab4677e9c5b8fa511c4bdab21b632aa114a8",
+    "logs/browser-playwright-r1-revalidation.log": "4d40e9c188be1a7610985029ad1fb323cb89974bf3e4bc10930e5d206f231276",
+    "logs/browser-playwright-r1-shadow-expectation-failure.log": "20ece3828811fc239ee3c5a4c6be43af458c07da809d6e1bf0da8f2bff64fa18",
+    "logs/browser-playwright-r5-revalidation.log": "4d40e9c188be1a7610985029ad1fb323cb89974bf3e4bc10930e5d206f231276",
+    "logs/browser-playwright-r5-setup-attempts.log": "1d3cf99b77be88802ac842b41eca205ba6266538324ccb7462237205c4161deb",
+    "logs/browser-playwright-r6-revalidation.log": "4d40e9c188be1a7610985029ad1fb323cb89974bf3e4bc10930e5d206f231276",
+    "logs/browser-playwright.log": "7626c714fd8ed812add5f767bfa1918ca0c6d41f0feb42d205ac691030b15a3a",
+    "logs/go-focused-verbose.log": "29ac451524a743d2100bfc281113b72071072842adca5ebfc0b55c8effa55557",
+    "logs/go-r1-revalidation.log": "e424f52f5d976fee2e615e86f7152738cdb1c861b671ee6a5816f632b13a93f1",
+    "logs/go-r1-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-focused.log": "74bba80347ddd972bf19dc92887f5e4c6efe8e04cb36f6c99dc079df2926ee8f",
+    "logs/node-r1-revalidation.log": "5e4f06b8a1fddd378cbc89f99e9784ea9c4d16b84a5c5fc7334cc8ab8889cd28",
+    "logs/node-r5-revalidation.log": "bf75c9f7f1718feefe7c0757d60093a796b7304897c621d926793d2c4bc49eda",
+    "logs/node-r6-revalidation.log": "ad0a03b07dd2ccd35ac32b7816fbdbee4b1dba46e82ce1ecdcaa31739a750ce2",
+    "logs/syntax-diff-r1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/syntax-diff-r5.log": "2ba089c7105b6c2b3709da9611cd63b6cec60c00c1ea36926b108579ffe752e3",
+    "logs/syntax-diff-r6.log": "2ba089c7105b6c2b3709da9611cd63b6cec60c00c1ea36926b108579ffe752e3"
+  },
+  "verificationAttempts": [
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-retest/instance.json node tests/browser-authored-lights.cjs",
+      "result": "Initial run failed before seeding because the test waited for a pre-existing lamp in a clean data directory. Test now seeds before waiting; the clean-directory rerun passed.",
+      "log": "logs/browser-playwright-r1-fresh-data-fixture-failure.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-authored-lights-test/instance.json node tests/browser-authored-lights.cjs",
+      "result": "Initial corrected-product run used an overly exact expected directional far=48; runtime correctly calculated 68.2 from level reach. The test now asserts far>=48 and far>distance 14; corrected run passed.",
+      "log": "logs/browser-playwright-r1-shadow-expectation-failure.log"
+    },
+    {
+      "command": "go run . --help (default TMPDIR)",
+      "result": "Setup failed with ENOSPC while creating a temporary Go build directory. The Studio server subsequently built and ran when TMPDIR, GOTMPDIR, and GOCACHE were placed under /dev/shm.",
+      "log": "logs/browser-playwright-r5-setup-attempts.log"
+    },
+    {
+      "command": "node tests/browser-authored-lights.cjs before starting Studio / with default TMPDIR",
+      "result": "Initial setup attempts failed on missing instance.json and Playwright ENOSPC under /tmp. After starting Studio and moving Playwright temp files to /dev/shm, the browser test passed.",
+      "log": "logs/browser-playwright-r5-setup-attempts.log"
+    }
+  ],
+  "reviewRounds": [
+    {
+      "round": 1,
+      "head": "1ed511ebdaf2b5074078e2e5c6650b4283ff7746",
+      "codeReview": {
+        "commentId": 7732750115,
+        "findings": [
+          {
+            "severity": "P2",
+            "path": "web/engine.js",
+            "summary": "Directional shadow far incorrectly followed distance=20, clipping shadows in larger levels."
+          }
+        ]
+      },
+      "evidenceReview": {
+        "commentId": 7732678857,
+        "findings": [
+          {
+            "severity": "P2",
+            "summary": "Pre-PR summary lacked tested source/head and source manifest; phantom webgl-probe.log hash."
+          },
+          {
+            "severity": "P2",
+            "summary": "PR body did not distinguish automatically triggered Actions from manual starts/retries while run #408 was in progress."
+          }
+        ]
+      },
+      "resolutionCommit": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8"
+    },
+    {
+      "round": 2,
+      "head": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8",
+      "codeReview": {
+        "commentId": 7733038297,
+        "findings": []
+      },
+      "evidenceReview": {
+        "commentId": 7733095841,
+        "findings": [
+          {
+            "severity": "P2",
+            "summary": "R1 verification artifacts and manifest were not committed and summary still had pre-PR metadata and nonexistent log hash."
+          },
+          {
+            "severity": "P2",
+            "summary": "Verification narrative needed to identify the directional 1024 px shadow map and far-plane assertion, not a spot shadow map."
+          }
+        ]
+      }
+    },
+    {
+      "authorSelfReview": {
+        "finding": "AI format-28 schema and apply-time component ceiling still allowed only six entries despite the sixth built-in light plus a declared custom type.",
+        "resolutionCommit": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8",
+        "result": "Schema and apply-time cap now allow seven at format 28; format 17 remains six."
+      }
+    },
+    {
+      "round": 3,
+      "head": "c0cd3b9e3b0bccbbcffd439eed0676cbeaa56bfa",
+      "codeReview": {
+        "commentId": 7733260073,
+        "findings": []
+      },
+      "evidenceReview": {
+        "commentId": 7733355030,
+        "findings": [
+          {
+            "severity": "P2",
+            "summary": "Present-tense current PR head/run state in summary and status tables was stale after the evidence-only push; add timestamped head c0cd3b9/run #410 pending snapshot and update current status."
+          }
+        ]
+      },
+      "evidenceResolutionCommentId": 7733471583
+    },
+    {
+      "round": 4,
+      "head": "7f94e033abceb8c362b55af77fac8c51c732a333",
+      "codeReview": {
+        "commentId": 7733485099,
+        "findings": []
+      },
+      "evidenceReview": {
+        "commentId": 7733524677,
+        "findings": [
+          {
+            "severity": "P2",
+            "summary": "Round-3 evidenceResolutionCommentId points to the R2 resolution; round-3 note incorrectly says its correction is local."
+          }
+        ]
+      },
+      "evidenceResolutionCommentId": 7733607822
+    },
+    {
+      "round": 5,
+      "head": "30d96c40a93e8d46b467bfbc6aea7c4775120b35",
+      "codeReview": {
+        "commentId": 7733717916,
+        "findings": [
+          {
+            "severity": "P2",
+            "path": "web/engine.js",
+            "summary": "Finite point/spot shadow ranges below 0.1 produced a shadow-camera far plane below its fixed near plane."
+          }
+        ]
+      },
+      "evidenceReview": {
+        "commentId": 7733712554,
+        "findings": [
+          {
+            "severity": "P2",
+            "path": "docs/verification/render03-browser-authored-lights-linux-20261215/summary.json",
+            "summary": "R3 resolution comment #7733471583 was duplicated under authorSelfReview; it belongs only to round 3."
+          }
+        ]
+      },
+      "resolutionCommit": "e8c1887e4e5618450261090e67c86ddcc708d681",
+      "codeResolutionCommentId": 7733909500,
+      "evidenceResolutionCommentId": 7733911295
+    },
+    {
+      "round": 6,
+      "head": "db83fbb6be7c7228c728b642dabd87735f7cb5db",
+      "codeReview": {
+        "commentId": 7734110879,
+        "findings": [
+          {
+            "severity": "P2",
+            "path": "web/engine.js",
+            "summary": "Setting near to half far made the frustum valid but clipped the inner half of short point/spot light shadow ranges."
+          }
+        ]
+      },
+      "evidenceReview": {
+        "commentId": 7734157120,
+        "findings": []
+      },
+      "resolutionCommit": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+      "codeResolutionCommentId": 7734202665
+    }
+  ],
+  "pullRequestSnapshots": [
+    {
+      "observedAt": "2026-12-15T11:04:26Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "1ed511ebdaf2b5074078e2e5c6650b4283ff7746",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49523890758,
+          "runNumber": 408,
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Run observation is historical; no polling loop was used while it was in progress."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:20:22Z",
+      "runObservedAt": "2026-12-15T11:16:42Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49527472848,
+          "runNumber": 409,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "PR metadata/comments were refreshed at prObservedAt; run state is the last single observation at runObservedAt, and was not repeatedly polled while pending.",
+      "reviewStateObservedAt": "2026-12-15T11:16:42Z",
+      "prDescriptionCorrectionAt": "2026-12-15T11:23:55Z",
+      "prDescriptionCorrection": "Clarifies automatic run #409 state and directional 1024 px shadow/far-plane verification; no manual Actions run or local GitHub status claim."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:25:05Z",
+      "runObservedAt": "2026-12-15T11:25:05Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "c0cd3b9e3b0bccbbcffd439eed0676cbeaa56bfa",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49528958429,
+          "runNumber": 410,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single timestamped observation; no repeated polling while run was pending."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:34:07Z",
+      "runObservedAt": "2026-12-15T11:34:07Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "7f94e033abceb8c362b55af77fac8c51c732a333",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49530528303,
+          "runNumber": 411,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single timestamped observation before later resolution/review comments; no polling loop while pending."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:39:17Z",
+      "runObservedAt": "2026-12-15T11:39:17Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "faa416537db0e6275ec7c1df3f2df47d52772e1b",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49531437949,
+          "runNumber": 412,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030,
+        7733471583,
+        7733485099,
+        7733524677
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single timestamped observation before the R4 resolution comment; no polling loop while pending."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:52:30Z",
+      "runObservedAt": "2026-12-15T11:52:30Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "e8c1887e4e5618450261090e67c86ddcc708d681",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49533609167,
+          "runNumber": 414,
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030,
+        7733471583,
+        7733485099,
+        7733524677,
+        7733607822,
+        7733712554,
+        7733717916,
+        7733909500,
+        7733911295
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single snapshot after both R5 resolution comments; automatic run #414 was in progress. No polling or manual Actions start/rerun."
+    },
+    {
+      "prObservedAt": "2026-12-15T12:01:52Z",
+      "runObservedAt": "2026-12-15T12:01:52Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "40145457da03d7aab9db3fcf12a34b7dfd187df6",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49535250895,
+          "runNumber": 416,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030,
+        7733471583,
+        7733485099,
+        7733524677,
+        7733607822,
+        7733712554,
+        7733717916,
+        7733909500,
+        7733911295,
+        7734110879,
+        7734157120,
+        7734202665
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single exact-head observation after the R6 code resolution comment; automatic run #416 was pending. No polling or manual Actions start/rerun."
+    }
+  ],
+  "revalidatedAt": "2026-12-15T12:01:21Z",
+  "history": {
+    "prePRValidation": {
+      "observedAt": "2026-12-15T10:53:14Z",
+      "status": "Implementation and quota-free Linux verification complete; PR not yet created.",
+      "githubActionsStartedOrRerun": false,
+      "pullRequest": "Not created yet at this pre-PR observation.",
+      "logSHA256MissingEntryRemoved": "logs/webgl-probe.log was listed in the pre-PR digest map but the file was absent; no digest is retained."
+    }
+  },
+  "reviewResolutionComments": [
+    {
+      "round": 2,
+      "codeCommentId": 7733038297,
+      "evidenceCommentId": 7733266917,
+      "note": "Code R2 clean; Evidence R2 artifact/narrative corrections pushed in c0cd3b9."
+    },
+    {
+      "round": 3,
+      "codeCommentId": 7733260073,
+      "evidenceFindingCommentId": 7733355030,
+      "note": "Code R3 clean; timestamped current-state correction was pushed in 7f94e03 and recorded in comment 7733471583.",
+      "evidenceResolutionCommentId": 7733471583
+    },
+    {
+      "round": 4,
+      "codeCommentId": 7733485099,
+      "evidenceFindingCommentId": 7733524677,
+      "note": "Code R4 clean; Evidence R4 resolution references corrected and pushed in faa4165; R5 pending.",
+      "evidenceResolutionCommentId": 7733607822
+    }
+  ]
+}

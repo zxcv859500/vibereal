@@ -1,0 +1,84 @@
+{
+  "recordedAtUTC": "2026-12-15T09:57:16Z",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 301,
+  "title": "RENDER-02 Support OPAQUE base-color maps in native player",
+  "state": "merged",
+  "baseBranch": "main",
+  "baseSha": "6bed5d3634d107d7d329accce3fe254bd8fde52f",
+  "reviewedHead": "8209db6406f7746a186fd6967dd59eee36cc6531",
+  "mergeMethod": "squash",
+  "mergeCommitSha": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+  "mergedAtUTC": "2026-12-15T09:55:09Z",
+  "prUrl": "https://github.com/zxcv859500/vibereal/pull/301",
+  "reviewRounds": [
+    {
+      "name": "Code R1",
+      "reviewedHead": "1acf076bd16d23e98efb637a2278c56ed5a76600",
+      "commentId": 7730223283,
+      "result": "P1 Objective-C C cast and P2 Windows OpenGL 1.1 unsupported sRGB internal format; fixed in 2ce4393 and 0eb16b6."
+    },
+    {
+      "name": "Evidence R1",
+      "reviewedHead": "1acf076bd16d23e98efb637a2278c56ed5a76600",
+      "commentId": 7730221205,
+      "result": "Recorded run #402 failure, refreshed PR snapshot, corrected asset contract and native help."
+    },
+    {
+      "name": "Code R2",
+      "reviewedHead": "9826ec2f6584bf621e167290a1762eab6715efb7",
+      "commentId": 7730275435,
+      "result": "Clean after Metal guide/untextured draw texture+sampler fallback fix."
+    },
+    {
+      "name": "Evidence R2",
+      "reviewedHead": "9826ec2f6584bf621e167290a1762eab6715efb7",
+      "commentId": 7730753045,
+      "result": "P1 Windows helper syntax error in runs #404/#405 and P2 stale workflow snapshot; fixed in f74d658 and refreshed evidence."
+    },
+    {
+      "name": "Code R3",
+      "reviewedHead": "8209db6406f7746a186fd6967dd59eee36cc6531",
+      "commentId": 7730637357,
+      "result": "No actionable code findings."
+    },
+    {
+      "name": "Evidence R3",
+      "reviewedHead": "8209db6406f7746a186fd6967dd59eee36cc6531",
+      "commentId": 7730720746,
+      "result": "No actionable evidence/documentation findings; 25 source and 29 log hashes match."
+    }
+  ],
+  "finalGithubState": {
+    "reviewedHeadPullRequestRun": {
+      "runNumber": 407,
+      "runId": 49511774492,
+      "observedAtMergeUTC": "2026-12-15T09:55:09Z",
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0
+    },
+    "latestObservedAtUTC": "2026-12-15T09:57:16Z",
+    "latestObservedRun407Status": "in_progress",
+    "mergeCommitPushRuns": [],
+    "mergeCommitCombinedStatusContexts": 0,
+    "conversationComments": 6,
+    "formalReviews": 0,
+    "inlineReviewThreads": 0,
+    "manualActionsStartedOrRerun": false
+  },
+  "quotaFreeVerification": "docs/verification/render02-packaged-player-base-color-linux-20261215/summary.json",
+  "platformAcceptanceOpen": [
+    "macOS Xcode/Metal/OpenGL package build and supported-GPU output",
+    "Windows SDK/LLVM-MinGW helper build and D3D11/OpenGL output",
+    "packaged-player startup and GPU resource-recovery acceptance on supported Mac/Windows devices"
+  ],
+  "branchCleanup": {
+    "remoteFeatureBranchDeleted": true,
+    "localFeatureBranchDeleted": true,
+    "localMainAtMergeCommit": true,
+    "localMainSha": "a5476c64b077c4fde2b720cea0f8eb8125352153"
+  },
+  "prDescriptionNote": "The original PR body still contains the earlier broad sentence that Windows OpenGL uploads sRGB. The code review Conversation comment #7730223283 and PROJECT-ASSET-CONTRACT.ko.md clarify that Windows OpenGL 1.1 uses legacy GL_RGBA and fixed-function approximation. An attempt to edit the PR body was rejected by automatic approval review because it would modify the externally visible body despite the instruction to record review findings in separate comments; the body was left unchanged.",
+  "localResultsAreGithubChecks": false
+}

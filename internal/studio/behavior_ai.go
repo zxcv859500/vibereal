@@ -34,10 +34,14 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 	if len(p.ComponentEdits) > 256 || len(p.TransformEdits) > 256 {
 		return errors.New("한 번의 속성 편집은 256개 이하입니다.")
 	}
+	maxComponents := maxAIComponentsForProject(0)
+	if authoring != nil {
+		maxComponents = maxAIComponentsForProject(authoring.ProjectVersion)
+	}
 	seen := map[string]bool{}
 	for _, edit := range p.ComponentEdits {
 		i, ok := index[edit.ID]
-		if !ok || seen[edit.ID] || len(edit.Components) > 6 || edit.Components == nil {
+		if !ok || seen[edit.ID] || len(edit.Components) > maxComponents || edit.Components == nil {
 			return errors.New("컴포넌트 변경 대상·목록을 확인하세요.")
 		}
 		seen[edit.ID] = true
@@ -67,6 +71,9 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 			}
 			if kind == "gameplay" && (authoring == nil || authoring.ProjectVersion < gameComponentTypesVersion) {
 				return errors.New("AI 게임 역할 컴포넌트에는 프로젝트 형식 17이 필요합니다.")
+			}
+			if kind == "light" && (authoring == nil || authoring.ProjectVersion < gameProjectAuthoredLightsVersion) {
+				return errors.New("AI 광원 컴포넌트에는 프로젝트 형식 28이 필요합니다.")
 			}
 			value, err := json.Marshal(props)
 			if err != nil {
@@ -102,6 +109,13 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 	return nil
 }
 
+func maxAIComponentsForProject(projectVersion int) int {
+	if projectVersion >= gameProjectAuthoredLightsVersion {
+		return 7 // Six built-ins, including lights, plus one declared custom component.
+	}
+	return 6 // Five built-ins plus one declared custom component.
+}
+
 func behaviorFieldSchema(field fields) schema {
 	var result schema
 	if field["jsonArray"] == true {
@@ -121,6 +135,8 @@ func behaviorFieldSchema(field fields) schema {
 			result = schema{"type": "number"}
 		case "boolean":
 			result = schema{"type": "boolean"}
+		case "color":
+			result = schema{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}
 		case "vector":
 			axis := schema{"type": "number"}
 			if v, ok := field["min"]; ok {
@@ -141,6 +157,12 @@ func behaviorFieldSchema(field fields) schema {
 				values = append(values, o["value"])
 			}
 			result = schema{"type": "string", "enum": values}
+		case "integerEnum":
+			values := []any{}
+			for _, o := range field["options"].([]fields) {
+				values = append(values, o["value"])
+			}
+			result = schema{"type": "integer", "enum": values}
 		default:
 			result = schema{"type": "string"}
 		}
@@ -541,7 +563,7 @@ func componentTypeValueAISchema(valueType LogicValueType) schema {
 	}
 }
 
-func extendComponentTypesAISchema(base schema, definitions []ComponentTypeDefinition) {
+func extendComponentTypesAISchema(base schema, projectVersion int, definitions []ComponentTypeDefinition) {
 	if len(definitions) == 0 {
 		return
 	}
@@ -557,7 +579,7 @@ func extendComponentTypesAISchema(base schema, definitions []ComponentTypeDefini
 	components := item["properties"].(schema)["components"].(schema)
 	componentItems := components["items"].(schema)
 	componentItems["anyOf"] = append(componentItems["anyOf"].([]schema), custom)
-	components["maxItems"] = 6
+	components["maxItems"] = maxAIComponentsForProject(projectVersion)
 }
 
 func extendBehaviorSchema(base schema, prefabs ...[]PrefabDefinition) schema {
@@ -592,7 +614,18 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 		}
 		componentDefinitions = filtered
 	}
-	props["componentEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "components": schema{"type": "array", "items": behaviorVariants(componentDefinitions), "maxItems": 6}}, "id", "components")}
+	if projectVersion < gameProjectAuthoredLightsVersion {
+		filtered := make([]fields, 0, len(componentDefinitions))
+		for _, definition := range componentDefinitions {
+			if definition["id"] != "light" {
+				filtered = append(filtered, definition)
+			}
+		}
+		componentDefinitions = filtered
+	} else {
+		componentDefinitions = append(componentDefinitions, authoredLightComponentCatalog())
+	}
+	props["componentEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "components": schema{"type": "array", "items": behaviorVariants(componentDefinitions), "maxItems": maxAIComponentsForProject(projectVersion)}}, "id", "components")}
 	props["transformEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "rotation": vector, "scale3": vector, "parentId": str}, "id", "rotation", "scale3", "parentId")}
 	base["required"] = append(base["required"].([]string), "logic", "componentEdits", "transformEdits", "projectFunctions")
 	return base
