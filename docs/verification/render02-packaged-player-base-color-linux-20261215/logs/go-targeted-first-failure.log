@@ -1,0 +1,11 @@
+Command: GOCACHE=/dev/shm/gocache go test ./internal/enginewire ./internal/studio -run 'TestRuntimePrepare|TestRuntimeBaseColorTextures|TestRuntimeSeedPreservesPlaybackMetadata' -count=1
+Exit code: 1
+
+--- FAIL: TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences (0.00s)
+    runtime_catalog_test.go:48: textured PBR catalog rejected: counts=map[env:3 shared:3] err=<nil>
+FAIL
+FAIL	vibereal.studio/editor/internal/enginewire	4.721s
+ok  	vibereal.studio/editor/internal/studio	0.023s
+FAIL
+
+The failure exposed a product bug: ValidateRuntimePrepare retained the top-level JSON-unmarshaled texture slice and appended the same validated entries again. The slice is now reset before strict decoding; the same target suite passed afterwards. A later default-/tmp attempt also hit the full overlay while building the studio package; see environment-note.txt.

@@ -1,0 +1,182 @@
+{
+  "feature": "RENDER-02 packaged-player OPAQUE base-color PNG maps",
+  "recordedAtUTC": "2026-12-15T09:05:07Z",
+  "repository": "zxcv859500/vibereal",
+  "baseCommit": "6bed5d3634d107d7d329accce3fe254bd8fde52f",
+  "testedCommit": "0fe6b2344c3c66cdb824b8af82a7899169e0f51e",
+  "branch": "render02-packaged-player-base-color-map-20261215",
+  "pullRequest": {
+    "state": "implementation verified; feature PR not opened yet",
+    "plannedBase": "main",
+    "description": "One user-facing flow: preserve the referenced image asset and UVs from the project runtime catalog, transport bounded PNG data, then sample it in the native packaged player."
+  },
+  "previousFeatureCloseout": {
+    "pullRequest": 300,
+    "finalReviewedHead": "2f1ff3dbf8f1c632ad1c3b5b1df2fa81f65a83a3",
+    "mergeCommit": "6bed5d3634d107d7d329accce3fe254bd8fde52f",
+    "mergedAtUTC": "2026-12-15T07:56:59Z",
+    "independentCodeAndEvidenceReview": "R4 clean",
+    "finalHeadWorkflowRun": {
+      "runNumber": 401,
+      "conclusion": "success"
+    },
+    "finalHeadCombinedStatusContexts": 0,
+    "mergeCommitPushRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0
+  },
+  "verificationEnvironment": {
+    "provider": "Cloud",
+    "os": "Linux",
+    "architecture": "x86_64",
+    "temporaryBuildDirectory": "/dev/shm",
+    "sharedMemoryAvailableAtRecord": "8.0 GiB",
+    "overlayAvailableAtRecord": "12 MiB",
+    "manualGitHubActionsStarted": false
+  },
+  "verification": [
+    {
+      "name": "targeted Go runtime catalog and desktop handoff regressions",
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/gocache go test ./internal/enginewire ./internal/studio -run 'TestRuntimePrepare|TestRuntimeBaseColorTextures|TestRuntimeSeedPreservesPlaybackMetadata' -count=1",
+      "exitCode": 0,
+      "result": "enginewire and studio passed",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "name": "Go static analysis",
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/gocache go vet ./internal/enginewire ./internal/studio",
+      "exitCode": 0,
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "name": "browser runtime mesh/catalog regressions",
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs",
+      "exitCode": 0,
+      "result": "15 passed, 0 failed",
+      "log": "logs/node-runtime-catalog.log"
+    },
+    {
+      "name": "runtime mesh JavaScript syntax",
+      "command": "node --check web/runtime/mesh.js",
+      "exitCode": 0,
+      "result": "passed",
+      "log": "logs/node-syntax.log"
+    },
+    {
+      "name": "shared bounded PNG decoder and UI paint regressions",
+      "command": "TMPDIR=/dev/shm python3 tests/native_game_ui_paint.py",
+      "exitCode": 0,
+      "result": "86 native UI/PNG assertions passed",
+      "log": "logs/native-ui-png.log"
+    },
+    {
+      "name": "portable native PBR/player source guards",
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "exitCode": 0,
+      "result": "3 tests passed; platform GPU compilation is not covered",
+      "log": "logs/native-pbr-source.log"
+    },
+    {
+      "name": "shared runtime catalog CPU fixture compilation",
+      "command": "c++ -std=c++17 -O1 tests/native_runtime_catalog.cpp -o /dev/shm/vibereal-native-runtime-catalog",
+      "exitCode": 0,
+      "result": "compiled",
+      "log": "logs/native-runtime-catalog-build.log"
+    },
+    {
+      "name": "shared runtime catalog CPU fixture",
+      "command": "/dev/shm/vibereal-native-runtime-catalog tests/fixtures/actor-registry.json",
+      "exitCode": 0,
+      "result": "61 checks passed",
+      "log": "logs/native-runtime-catalog-run.log"
+    },
+    {
+      "name": "gofmt",
+      "command": "gofmt -d internal/enginewire/runtime_catalog.go internal/enginewire/runtime_catalog_test.go internal/studio/desktop_runtime.go internal/studio/desktop_runtime_test.go internal/studio/desktop_transport.go",
+      "exitCode": 0,
+      "result": "no formatting diff",
+      "log": "logs/gofmt.log"
+    },
+    {
+      "name": "diff whitespace validation",
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "passed",
+      "log": "logs/diff-check.log"
+    },
+    {
+      "name": "verification summary JSON",
+      "command": "python3 -m json.tool docs/verification/render02-packaged-player-base-color-linux-20261215/summary.json >/dev/null",
+      "exitCode": 0,
+      "result": "valid JSON",
+      "log": "logs/summary-json-validation.log"
+    }
+  ],
+  "failuresAndEnvironmentNotes": [
+    {
+      "command": "GOCACHE=/dev/shm/gocache go test ./internal/enginewire ./internal/studio -run 'TestRuntimePrepare|TestRuntimeBaseColorTextures|TestRuntimeSeedPreservesPlaybackMetadata' -count=1",
+      "exitCode": 1,
+      "cause": "The first run exposed duplicate validated textures in RuntimePrepare; fixed by rebuilding the decoded slice from strictly validated entries.",
+      "log": "logs/go-targeted-first-failure.log",
+      "rerun": "The same targeted packages passed with TMPDIR=/dev/shm."
+    },
+    {
+      "cause": "A later Go build using /tmp could not create its temporary directory because the overlay had no space. The run was repeated successfully with TMPDIR=/dev/shm.",
+      "log": "logs/environment-note.txt"
+    }
+  ],
+  "externalAcceptance": {
+    "notVerified": [
+      "macOS native compile and Metal/OpenGL shader compilation",
+      "Windows native compile and D3D11/OpenGL shader compilation",
+      "Actual native packaged-player execution and rendered output",
+      "Supported GPU/device resource loss and recovery",
+      "Full repository regression suite"
+    ],
+    "blocker": "Cloud Linux does not have Xcode/xcrun, Windows SDK/MinGW, or supported GPU hardware; only about 12 MiB remained on the overlay, so the full regression suite was not run.",
+    "owner": "Repository maintainer",
+    "action": "On supported macOS and Windows systems, compile and run the packaged player with an OPAQUE base-color PNG fixture; verify UV orientation and visible output, then exercise graphics-device/resource recovery and attach native build/device logs."
+  },
+  "sourceSha256": {
+    "docs/CLOUD-HANDOFF.ko.md": "4fe0c65f9175a411190cb6b77a77c2e823c46d89a53125d77014bdb9a5eb516a",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "cc9aa12afa35fd9a4eb5bb4246f2b9e88985556658526656502d1a6ed42ec432",
+    "docs/REMAINING-WORK.ko.md": "19f17700a04a3dac9cd8ca6a1525efcbef4ee5ce0da369ac804d269980bc5149",
+    "docs/ROADMAP.ko.md": "e28b1ebbe321cf5bffb6d5a02ee4d839a53bc29436107af5e7ab977408456d41",
+    "internal/enginewire/runtime_catalog.go": "260e2143686b47e5e9c9b9c31b70b4eb160f820ed4ab5223ea887d9b685e1f23",
+    "internal/enginewire/runtime_catalog_test.go": "6f3c054141dfdadecc5bdd11d289d26d79e8253c05e70518b2229078bfd4121a",
+    "internal/studio/desktop_runtime.go": "de0ff696d7f26f11239ecf5e791f593de49218d0c0a9fcb5e9791d855a63f9b0",
+    "internal/studio/desktop_runtime_test.go": "eb38dc2f48e3f32206dbce352f9194b1cee96b93aeef11c5fbaf23ac8722c1e1",
+    "internal/studio/desktop_transport.go": "1b20ddea0ec4ad97810f398a08fbac5891c95d75d83d03b9c8514864e0203ef2",
+    "native/desktop/macos/HostBridge.m": "e62d67a950595d2955873134e2ebd4e53b022ba6eab0b6ad8b17b8cc5b0df221",
+    "native/desktop/macos/RuntimeRender.mm": "72fe4f669cb45033b1d8dc39995f4523dbedc32ecabd5d518514871b31e93c96",
+    "native/desktop/macos/Viewport.mm": "53b3271cbbd6992dfef378a0d0db70963c1875c14922916c570ab4ce4d99c6da",
+    "native/desktop/shared/game_ui_paint.hpp": "042585809321e1fbb91f5a7effc46db3f0a24f5004593138e823d7055a7cc2ca",
+    "native/desktop/shared/game_ui_png.cpp": "39b2890faa2b1ac74a925e1b8ce312681f2858ea330c2cc609d680a97fccb27c",
+    "native/desktop/shared/runtime_catalog.hpp": "05cb7e4a83143217f3ea48bd9d05a9099d989bd170cede40bb9b6238cd6a7b09",
+    "native/desktop/windows/transport.cpp": "81ae02671621c8e164a82d41f13e38bec688d9de25f8799e7ff0532fc77a5936",
+    "native/desktop/windows/viewport.cpp": "cbcb1db6b3badbbe8081c1b0aedb9517cc4d81ae61d7891d21fdc4e075558490",
+    "native/desktop/windows/viewport.hpp": "8e2d846f5873552ddc7c588c665a6ae2e7fb94df1660ec4499c92ac3d105e1dc",
+    "tests/native_game_ui_paint.cpp": "727de1137601b6731afa147b0391901aae6f0124ccd2f662a3627dacdedd99cb",
+    "tests/native_game_ui_paint.py": "b78fab3a94b088d0f00ce81aac83afa6df5bfa5ce6a0e27d9762d2a55ee21076",
+    "tests/native_runtime_catalog.cpp": "4afd27d0557f666fb349a56ab4c1433a49da4ca2345f5b180cee93895ff71541",
+    "tests/native_runtime_pbr_source.py": "4bbde1d1c7330996d48050b79859eb1a5e09792f41cad450d64e2f6557ecc86e",
+    "tests/runtime_mesh_catalog.test.cjs": "e362b44f66be0ad731690e0559d3b6d8f6b6f173a91ad8fa8d1227fe768d080d",
+    "web/runtime/mesh.js": "188a0324f7015c5942bac523f6ba4b7a66a8028215961aa079eea2bd3a78f686"
+  },
+  "logSha256": {
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "environment-note.txt": "af8c73035ec7403292dd1a0f8821ad5181d80d8b1b3c1c5480c526c1abc1f766",
+    "go-targeted-first-failure.log": "dee81cb226744c47295ba8e953883068eb0029ddc5944b04c30d7650cfc82256",
+    "go-targeted.log": "d1651db4975bba80c3f4177ab881065cc94b484464769a69c89fb0ab15b2a963",
+    "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-pbr-source.log": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+    "native-runtime-catalog-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-runtime-catalog-run.log": "b27fa561588173d3ee5f0b8279bf477f5df6a57182f24b94764b1242b417636d",
+    "native-ui-png.log": "38c92871d81a866c1c3c41e575a7397c159308a44b58f02f56e2900482941d5e",
+    "node-runtime-catalog.log": "bbe5cf1fdf36c1b5ec821b668681a4940c021630d78f5d2f0ebd1fd5f81f1ffa",
+    "node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "summary-json-validation.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "localResultsAreGitHubChecks": false
+}
