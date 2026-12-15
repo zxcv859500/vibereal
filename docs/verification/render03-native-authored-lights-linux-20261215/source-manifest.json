@@ -1,6 +1,6 @@
 {
-  "sourceCommit": "30c512b7f679712617d0c32541bb9f622592e751",
-  "sourceTree": "2ac361b92492f855801b15ad2c723f110666482e",
+  "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
+  "sourceTree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
   "files": [
     {
       "path": "internal/enginewire/runtime_catalog.go",
@@ -44,7 +44,7 @@
     },
     {
       "path": "native/desktop/macos/Viewport.mm",
-      "sha256": "7c2b9f7ea4cec7279519725873cff1b32d97f22fd7de79b2ba4c1e1b9e295440"
+      "sha256": "69c9deeee09ae1e7232009f73d137c53bb571340f3829a5a0c0a0095262ebfdd"
     },
     {
       "path": "native/desktop/shared/runtime_catalog.hpp",
@@ -60,7 +60,7 @@
     },
     {
       "path": "native/desktop/windows/viewport.cpp",
-      "sha256": "5431f1af2d48e2a4f2cf9c301a1ca152485f29757fd0374fa196a56822a0486f"
+      "sha256": "4cd5080936a3aa84ab7614111b36dd79b9d9e0d2ad79dad4dfd41870baaa1c1a"
     },
     {
       "path": "native/desktop/windows/viewport.hpp",
@@ -69,6 +69,10 @@
     {
       "path": "tests/native_runtime_catalog.cpp",
       "sha256": "ee38f031c9b23565a77a98dababf9dc248d4441cb5f18741b54c1245dd2da1e8"
+    },
+    {
+      "path": "tests/native_runtime_lights_source.py",
+      "sha256": "adb6f3dd376b9f59009576a7ca8f2f284a05b7e7ebe8935fff5e5fba8bf6e277"
     },
     {
       "path": "tests/native_runtime_pbr_source.py",

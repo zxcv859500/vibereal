@@ -68,5 +68,36 @@
       "exitCode": 0,
       "log": "logs/diff-check.log"
     }
-  ]
+  ],
+  "followUpRevalidation": {
+    "sourceCommit": "2643235c958a4df26e9a409fa0a5be67d0bc045a",
+    "sourceTree": "8e0f56c28d49d68ca5443c1b8693dea4946f03ed",
+    "results": [
+      {
+        "name": "render03-r3-spot-falloff-tests",
+        "command": [
+          "python3",
+          "-m",
+          "unittest",
+          "tests.native_runtime_lights_source",
+          "tests.native_runtime_pbr_source",
+          "-v"
+        ],
+        "exitCode": 0,
+        "log": "logs/render03-r3-spot-falloff-tests.log"
+      },
+      {
+        "name": "render03-r3-diff-check",
+        "command": [
+          "git",
+          "diff",
+          "--check",
+          "f2f7dca4d3ecf19832108dee894ededd27652206",
+          "2643235c958a4df26e9a409fa0a5be67d0bc045a"
+        ],
+        "exitCode": 0,
+        "log": "logs/render03-r3-diff-check.log"
+      }
+    ]
+  }
 }
