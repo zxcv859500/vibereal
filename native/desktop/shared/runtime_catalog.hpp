@@ -123,9 +123,9 @@ inline void transition(const Registry &a,const Registry &b){
 }
 struct ResourceView {
     std::string id;const float *data=nullptr;size_t vertexCount=0;const uint32_t *indices=nullptr;size_t indexCount=0;
-    size_t stride=6;bool pbr=false;float roughness=.96f,metalness=0;
+    size_t stride=6;bool pbr=false;float roughness=.96f,metalness=0;std::string textureId;
 };
-struct Resource {std::string id;size_t vertexCount=0,drawCount=0,stride=6;bool pbr=false;float roughness=.96f,metalness=0;};
+struct Resource {std::string id;size_t vertexCount=0,drawCount=0,stride=6;bool pbr=false;float roughness=.96f,metalness=0;std::string textureId;};
 class State;
 struct Catalog {
     std::string epoch,theme;uint64_t revision=0;Context config;size_t environment=0,residentVertices=0,residentDrawElements=0;
@@ -152,13 +152,28 @@ class State {
     FramePtr frame()const{return frame_;}bool receiving()const{return gate_;}
     CatalogPtr validatePrepare(const Json &header,const std::vector<ResourceView>&views,
                            const std::function<bool(const Catalog&)> &equalBytes={})const{
-        fields(header,{"type","visitEpoch","resourceRevision","registryConfig","theme","environmentMeshKey","prototypeMeshes"},
+        fields(header,{"type","visitEpoch","resourceRevision","registryConfig","theme","environmentMeshKey","prototypeMeshes","textures"},
                       {"type","visitEpoch","resourceRevision","registryConfig","theme","environmentMeshKey","prototypeMeshes"});
         require(header.at("type")=="runtimePrepare","runtime prepare type");
         auto result=std::shared_ptr<Catalog>(new Catalog);result->owner=this;result->header=header;
         result->epoch=id(header.at("visitEpoch"));result->revision=integer(header.at("resourceRevision"),1);result->config=context(header.at("registryConfig"));
         require(header.at("theme").is_string(),"runtime theme type");result->theme=header.at("theme").get<std::string>();
         require(result->theme=="grove"||result->theme=="dusk"||result->theme=="frost","runtime theme");
+        std::map<std::string,bool> textures;size_t texturePNGBytes=0;uint64_t textureRGBABytes=0;
+        if(header.contains("textures")){
+            const auto &entries=header.at("textures");array(entries,128);
+            for(const auto &entry:entries){
+                fields(entry,{"id","width","height","png","uvOrigin"},{"id","width","height","png","uvOrigin"});
+                const auto key=id(entry.at("id"));const auto width=integer(entry.at("width"),1,2048),height=integer(entry.at("height"),1,2048);
+                require(entry.at("png").is_string()&&entry.at("uvOrigin").is_string(),"runtime texture fields");
+                const auto &png=entry.at("png").get_ref<const std::string &>();const auto &origin=entry.at("uvOrigin").get_ref<const std::string &>();
+                require(!png.empty()&&png.size()<=5592408&&png.size()%4==0&&(origin=="top-left"||origin=="bottom-left"),"runtime texture bytes/origin");
+                size_t padding=0;for(size_t i=0;i<png.size();++i){const unsigned char c=png[i];if(c=='=')require(++padding<=2&&i>=png.size()-2,"runtime texture base64 padding");else require(!padding&&((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='+'||c=='/'),"runtime texture base64 character");}
+                require(textures.emplace(key,true).second,"duplicate runtime texture");texturePNGBytes+=png.size();textureRGBABytes+=width*height*4;
+                require(texturePNGBytes<=16777216&&textureRGBABytes<=33554432,"runtime texture catalog budget");
+            }
+        }
+        std::set<std::string> usedTextures;
         const auto environment=id(header.at("environmentMeshKey"));std::map<std::string,size_t> resources;
         require(views.size()<=MaxPrototypes+1,"runtime resources count");
         for(const auto &v:views){
@@ -167,13 +182,16 @@ class State {
                     drawCount>=3&&drawCount%3==0&&drawCount<=MaxVertices-result->residentDrawElements&&
                     (v.indexCount==0?v.vertexCount%3==0:v.indices!=nullptr),"runtime resource budget");
             require(v.vertexCount==0||v.data!=nullptr,"runtime resource data");
-            require(v.stride==(v.pbr?9u:6u)&&std::isfinite(v.roughness)&&v.roughness>=0&&v.roughness<=1&&std::isfinite(v.metalness)&&v.metalness>=0&&v.metalness<=1,"runtime material format");
+            const bool textured=!v.textureId.empty();
+            require(v.stride==(textured?11u:v.pbr?9u:6u)&&(!textured||v.pbr)&&std::isfinite(v.roughness)&&v.roughness>=0&&v.roughness<=1&&std::isfinite(v.metalness)&&v.metalness>=0&&v.metalness<=1,"runtime material format");
+            if(textured){require(textures.count(v.textureId),"runtime texture reference");usedTextures.insert(v.textureId);}
             require(resources.emplace(v.id,result->resources.size()).second,"duplicate runtime resource");
-            for(size_t i=0;i<v.vertexCount*v.stride;++i){const size_t component=i%v.stride;require(std::isfinite(v.data[i])&&std::abs(v.data[i])<=1e6f&&(component<3||(component<6&&v.data[i]>=0&&v.data[i]<=1)||(v.pbr&&component>=6&&v.data[i]>=-1&&v.data[i]<=1)),"runtime resource position/color/normal range");}
-            if(v.pbr)for(size_t i=0;i<v.vertexCount;++i){const float x=v.data[i*9+6],y=v.data[i*9+7],z=v.data[i*9+8],length=x*x+y*y+z*z;require(length>=.8f&&length<=1.2f,"runtime PBR normal");}
+            for(size_t i=0;i<v.vertexCount*v.stride;++i){const size_t component=i%v.stride;require(std::isfinite(v.data[i])&&std::abs(v.data[i])<=1e6f&&(component<3||(component<6&&v.data[i]>=0&&v.data[i]<=1)||((v.pbr&&component>=6&&component<9)&&v.data[i]>=-1&&v.data[i]<=1)||(v.pbr&&v.stride==11&&component>=9)),"runtime resource position/color/normal/UV range");}
+            if(v.pbr)for(size_t i=0;i<v.vertexCount;++i){const float x=v.data[i*v.stride+6],y=v.data[i*v.stride+7],z=v.data[i*v.stride+8],length=x*x+y*y+z*z;require(length>=.8f&&length<=1.2f,"runtime PBR normal");}
             for(size_t i=0;i<v.indexCount;++i)require(v.indices[i]<v.vertexCount,"runtime index outside resource");
-            result->resources.push_back({v.id,v.vertexCount,drawCount,v.stride,v.pbr,v.roughness,v.metalness});result->residentVertices+=v.vertexCount;result->residentDrawElements+=drawCount;
+            result->resources.push_back({v.id,v.vertexCount,drawCount,v.stride,v.pbr,v.roughness,v.metalness,v.textureId});result->residentVertices+=v.vertexCount;result->residentDrawElements+=drawCount;
         }
+        require(usedTextures.size()==textures.size(),"runtime unused texture");
         require(resources.count(environment),"runtime environment resource");result->environment=resources.at(environment);
         const auto &mapping=header.at("prototypeMeshes");array(mapping,MaxPrototypes);require(mapping.size()==result->config.prototypes.size(),"runtime prototype resource set");
         std::set<size_t> used{result->environment};
@@ -190,7 +208,7 @@ class State {
         if(result->epoch==epoch_){
             const auto existing=preparing_?preparing_:(pending_?pending_:published_);
             require((gate_||preparing_)&&existing&&existing->epoch==result->epoch&&existing->revision==result->revision&&existing->header==header&&existing->resources.size()==result->resources.size(),"runtime repeated epoch changed/cancelled");
-            for(size_t i=0;i<result->resources.size();++i){const auto&a=existing->resources[i];const auto&b=result->resources[i];require(a.id==b.id&&a.vertexCount==b.vertexCount&&a.stride==b.stride&&a.pbr==b.pbr&&a.roughness==b.roughness&&a.metalness==b.metalness,"runtime repeated resources changed");}
+            for(size_t i=0;i<result->resources.size();++i){const auto&a=existing->resources[i];const auto&b=result->resources[i];require(a.id==b.id&&a.vertexCount==b.vertexCount&&a.stride==b.stride&&a.pbr==b.pbr&&a.roughness==b.roughness&&a.metalness==b.metalness&&a.textureId==b.textureId,"runtime repeated resources changed");}
             require(bool(equalBytes)&&equalBytes(*existing),"runtime repeated resource bytes changed");return existing;
         }
         require(result->revision>revision_,"runtime prepare resource revision regression");

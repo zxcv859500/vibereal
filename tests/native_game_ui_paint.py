@@ -37,6 +37,8 @@ def fixtures():
     row = bytes([0, 255, 0, 0, 255, 0, 255, 0, 128])
     rgba = png(2, 1, 8, 6, row)
     add('RGBA8 alpha', 2, 1, rgba, [255, 0, 0, 255, 0, 128, 0, 128])
+    add('UV origin rows', 1, 2, png(1, 2, 8, 6, bytes([0, 255, 0, 0, 255, 0, 0, 0, 255, 255])),
+        [255, 0, 0, 255, 0, 0, 255, 255])
     add('gray tRNS', 2, 1, png(2, 1, 8, 0, bytes([0, 50, 128]), [chunk(b'tRNS', b'\0\x80')]), [50, 50, 50, 255, 0, 0, 0, 0])
     palette = chunk(b'PLTE', bytes([255, 0, 0, 0, 255, 0]))
     add('palette1 tRNS', 2, 1, png(2, 1, 1, 3, b'\0\x40', [palette, chunk(b'tRNS', bytes([255, 128]))]), [255, 0, 0, 255, 0, 128, 0, 128])

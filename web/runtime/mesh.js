@@ -115,12 +115,15 @@
     if(!Array.isArray(assets))throw new Error('프로젝트 에셋 목록을 확인하세요.');
     const {palettes,makeArt,asset}=globalThis.VibeArt;
     if(typeof theme!=='string'||!Object.hasOwn(palettes,theme))throw new Error('실행 메시 테마를 확인하세요.');
-    if(globalThis.VibeComponents.jsonBytes(input)>3*1024*1024)throw new Error('실행 메시 카탈로그는 JSON UTF-8 합계 3 MiB까지입니다.');
+    // Referenced image PNGs already have their own bounded project asset
+    // budget; they are runtime texture payloads, not mesh/catalog metadata.
+    const metadata={...input,assets:assets.filter(entry=>entry?.kind!=='image')};
+    if(globalThis.VibeComponents.jsonBytes(metadata)>3*1024*1024)throw new Error('실행 메시 카탈로그는 JSON UTF-8 합계 3 MiB까지입니다.');
     const items=runtimePrototypeItems(prototypes);
     const objects=globalThis.VibeEngine.validateRuntimeObjects(items,assets,{parented:true});
     const assetById=new Map(assets.map(entry=>[entry.id,entry]));
     const usedAssetIds=new Set(objects.map(object=>object.assetId).filter(Boolean));
-    if(assets.some(entry=>usedAssetIds.has(entry.id)&&(entry?.baseColorImageId||entry?.normalImageId||entry?.metalRoughnessImageId)))throw new Error('네이티브 실행은 사용 중인 PBR 텍스처 맵을 아직 지원하지 않습니다. 프로젝트 텍스처는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
+    if(assets.some(entry=>usedAssetIds.has(entry.id)&&(entry?.normalImageId||entry?.metalRoughnessImageId)))throw new Error('네이티브 실행은 법선·금속·거칠기 텍스처 맵을 아직 지원하지 않습니다. 프로젝트 텍스처는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
     const models=new Map(assets.map(entry=>[entry.id,entry.model]));
     const parts=[],prototypeMeshes=[],colliders=[],prepared=new Map(),encodedResources=new Map();
     const T=globalThis.THREE, palette=palettes[theme], art=makeArt(T);
@@ -137,7 +140,10 @@
         // JSON normally collapses -0 to 0; preserve that bit in the preparation
         // cache too, so it never aliases two different Float32 vertex buffers.
         const sourceAsset=obj.assetId?assetById.get(obj.assetId):null;
-        const pbr=sourceAsset&&(Object.hasOwn(sourceAsset,'roughness')||Object.hasOwn(sourceAsset,'metalness'))?{roughness:sourceAsset.roughness??0.96,metalness:sourceAsset.metalness??0}:null;
+        const baseColorImageId=sourceAsset?.baseColorImageId||'';
+        if(baseColorImageId&&sourceAsset.alphaMode&&sourceAsset.alphaMode!=='OPAQUE')throw new Error('네이티브 실행은 OPAQUE 기본색 맵만 지원합니다. MASK·BLEND 투명도는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
+        const pbr=sourceAsset&&(baseColorImageId||Object.hasOwn(sourceAsset,'roughness')||Object.hasOwn(sourceAsset,'metalness'))?{roughness:sourceAsset.roughness??0.96,metalness:sourceAsset.metalness??0}:null;
+        if(pbr&&baseColorImageId){pbr.baseColorImageId=baseColorImageId;pbr.uvOrigin=sourceAsset.uvOrigin||'bottom-left';}
         if(pbr&&(!Number.isFinite(pbr.roughness)||pbr.roughness<0||pbr.roughness>1||!Number.isFinite(pbr.metalness)||pbr.metalness<0||pbr.metalness>1))throw new Error('실행 메시의 roughness·metalness 범위는 0~1이어야 합니다.');
         const signature=JSON.stringify([obj.id,obj.type,obj.color,obj.components?.render?.shape,!!obj.portal,obj.assetId,obj.model,pbr],(_key,value)=>Object.is(value,-0)?{negativeZero:true}:value);
         let resource=prepared.get(signature);
@@ -145,10 +151,12 @@
           const mesh=asset(art,{...obj,scale:1},palette,theme,models.get(obj.assetId));
           const geometry=mesh.geometry;
           try {
-            const {position,normal,color}=geometry.attributes,count=position.count,index=geometry.index;
+            const {position,normal,color}=geometry.attributes,count=position.count,index=geometry.index,uv=geometry.attributes.uv;
+            if(baseColorImageId&&(!uv||uv.count!==count))throw new Error('기본색 맵을 사용하는 메시에는 정점마다 UV 좌표가 필요합니다.');
             const drawCount=index?.count ?? count;
             if(!Number.isSafeInteger(count)||count<3||!Number.isSafeInteger(drawCount)||drawCount<3||drawCount%3)throw new Error('실행 메시의 삼각형을 확인하세요.');
-            const values=new Float32Array(count*(pbr?9:6));
+            const textured=!!(pbr&&baseColorImageId),stride=textured?11:pbr?9:6;
+            const values=new Float32Array(count*stride);
             let next=0;
             for(let i=0;i<count;i++){
               values[next++]=position.getX(i);values[next++]=position.getY(i);values[next++]=position.getZ(i);
@@ -158,6 +166,7 @@
               if(pbr){
                 values[next++]=Math.min(1,Math.max(0,color.getX(i)));values[next++]=Math.min(1,Math.max(0,color.getY(i)));values[next++]=Math.min(1,Math.max(0,color.getZ(i)));
                 values[next++]=nx;values[next++]=ny;values[next++]=nz;
+                if(textured){values[next++]=uv.getX(i);values[next++]=uv.getY(i);}
               }else{
                 const sun=Math.max(0,nx*light.x+ny*light.y+nz*light.z)*1.05,sky=0.47+0.15*ny;
                 pigment.setRGB(color.getX(i)*(sky+sunlight.r*sun),color.getY(i)*(sky+sunlight.g*sun),color.getZ(i)*(sky+sunlight.b*sun));
@@ -206,12 +215,14 @@
     const sceneAssets=scene.assets||[];
     const objects=globalThis.VibeEngine.validateRuntimeObjects(runtimePrototypeItems(input.prototypes),sceneAssets,{parented:true});
     const usedAssetIds=new Set(objects.map(object=>object.assetId).filter(Boolean));
-    if(sceneAssets.some(entry=>usedAssetIds.has(entry.id)&&(entry?.baseColorImageId||entry?.normalImageId||entry?.metalRoughnessImageId)))throw new Error('네이티브 실행은 사용 중인 PBR 텍스처 맵을 아직 지원하지 않습니다. 프로젝트 텍스처는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
-    const runtimeAssets=sceneAssets.filter(asset=>asset.kind!=='image'&&usedAssetIds.has(asset.id));
+    if(sceneAssets.some(entry=>usedAssetIds.has(entry.id)&&(entry?.normalImageId||entry?.metalRoughnessImageId)))throw new Error('네이티브 실행은 법선·금속·거칠기 텍스처 맵을 아직 지원하지 않습니다. 프로젝트 텍스처는 브라우저 미리보기와 HTML 게임에서 확인하세요.');
+    const usedBaseColorIDs=new Set(sceneAssets.filter(asset=>usedAssetIds.has(asset.id)&&asset.kind!=='image').map(asset=>asset.baseColorImageId).filter(Boolean));
+    const runtimeAssets=sceneAssets.filter(asset=>asset.kind!=='image'?usedAssetIds.has(asset.id):usedBaseColorIDs.has(asset.id));
     const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:runtimeAssets,prototypes:input.prototypes});
     const environment=bake(scene,input.projectFunctions||[],true).parts[0];
     environment.id='environment';
-    const drawElements=part=>part.indices?((part.indices.length*3/4-(part.indices.endsWith('==')?2:part.indices.endsWith('=')?1:0))/4):typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/(part.pbr?36:24):part.vertices.length/(part.pbr?9:6);
+    const vertexStride=part=>part.pbr?.baseColorImageId?44:part.pbr?36:24;
+    const drawElements=part=>part.indices?((part.indices.length*3/4-(part.indices.endsWith('==')?2:part.indices.endsWith('=')?1:0))/4):typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/vertexStride(part):part.vertices.length/(vertexStride(part)/4);
     if([environment,...catalog.parts].reduce((sum,part)=>sum+drawElements(part),0)>600000)throw new Error('환경과 실행 메시 카탈로그는 합계 정점 600,000개까지 준비할 수 있습니다.');
     return {...catalog,parts:[environment,...catalog.parts],environmentMeshKey:environment.id};
   }

@@ -1,6 +1,7 @@
 #include "viewport.hpp"
 #include "runtime_stage.hpp"
 #include "game_ui_runtime_view.hpp"
+#include "../shared/game_ui_paint.hpp"
 #include "../shared/viewport_guides.hpp"
 #include <cstring>
 #include <d3d11.h>
@@ -10,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <unordered_map>
+#include <unordered_set>
 
 using editorview::Matrix;
 using Microsoft::WRL::ComPtr;
@@ -63,9 +66,12 @@ struct Viewport::State {
     ComPtr<ID3D11Buffer> constant;
     ComPtr<ID3D11InputLayout> layout;
     ComPtr<ID3D11VertexShader> pbrVS;
+    ComPtr<ID3D11VertexShader> pbrTextureVS;
     ComPtr<ID3D11PixelShader> pbrPS;
     ComPtr<ID3D11Buffer> pbrConstant;
     ComPtr<ID3D11InputLayout> pbrLayout;
+    ComPtr<ID3D11InputLayout> pbrTextureLayout;
+    ComPtr<ID3D11SamplerState> pbrSampler;
     ComPtr<ID3D11RasterizerState> raster, wireRaster;
     ComPtr<ID3D11DepthStencilState> noDepth;
     ComPtr<ID3D11Buffer> guides;
@@ -73,6 +79,8 @@ struct Viewport::State {
     std::string theme = "grove", legacyTheme = "grove", selected;
     bool wire = false;
     std::vector<ComPtr<ID3D11Buffer>> buffers,indexBuffers;
+    std::vector<ComPtr<ID3D11ShaderResourceView>> textureViews,pendingTextureViews;
+    std::vector<uint32_t> glTextures,pendingGLTextures;
     std::vector<Part> parts;
     runtimecatalog::State runtime;
     runtimecatalog::CatalogPtr runtimeCatalog, pendingCatalog;
@@ -91,7 +99,19 @@ struct Viewport::State {
     std::function<void(bool,std::wstring)> prepareCompletion;
     void discardPending() {
         KillTimer(hwnd,Viewport::RuntimePollTimer);stageGate.cancel();retiredDraws.Reset();
-        pendingCatalog.reset();pendingParts.clear();pendingBuffers.clear();pendingIndexBuffers.clear();pendingBounds.clear();prepareCompletion={};
+        releaseGLTextures(pendingGLTextures);
+        pendingCatalog.reset();pendingParts.clear();pendingBuffers.clear();pendingIndexBuffers.clear();pendingTextureViews.clear();pendingBounds.clear();prepareCompletion={};
+    }
+    void releaseGLTextures(std::vector<uint32_t> &textures) {
+        if(gl&&!textures.empty()){
+            HGLRC previous=wglGetCurrentContext();HDC previousDC=wglGetCurrentDC();
+            if(wglMakeCurrent(dc,gl)){
+                std::unordered_set<uint32_t> unique(textures.begin(),textures.end());
+                for(auto texture:unique)if(texture)glDeleteTextures(1,&texture);
+                wglMakeCurrent(previousDC,previous);
+            }
+        }
+        textures.clear();
     }
     void beginGPUStage() {
       try {
@@ -120,6 +140,7 @@ struct Viewport::State {
         KillTimer(hwnd,Viewport::RuntimeUIPollTimer);ui.reset();
         discardPending();
         recoveryDraws.Reset();
+        releaseGLTextures(glTextures);releaseGLTextures(pendingGLTextures);
         if (gl) {
             wglMakeCurrent(nullptr, nullptr);
             wglDeleteContext(gl);
@@ -134,6 +155,7 @@ struct Viewport::State {
         pendingBuffers.clear();
         buffers.clear();indexBuffers.clear();
         pendingIndexBuffers.clear();
+        textureViews.clear();pendingTextureViews.clear();pbrSampler.Reset();pbrTextureLayout.Reset();pbrTextureVS.Reset();pbrLayout.Reset();pbrVS.Reset();pbrPS.Reset();pbrConstant.Reset();
         target.Reset();
         backbufferTarget.Reset();backbuffer.Reset();sceneColor.Reset();
         depth.Reset();
@@ -220,17 +242,26 @@ struct Viewport::State {
             return false;
         static const char pbrShader[] =
             "cbuffer PBR:register(b0){column_major float4x4 matrixVP;column_major float4x4 matrixModel;column_major float4x4 matrixNormal;float4 cameraPosition;float4 lightDirection;float4 material;}"
-            "struct Out{float4 p:SV_POSITION;float3 base:COLOR0;float3 normal:TEXCOORD0;float3 world:TEXCOORD1;};"
-            "Out vertexMain(float3 p:POSITION,float3 base:COLOR0,float3 n:NORMAL){Out o;float4 w=mul(matrixModel,float4(p,1));o.p=mul(matrixVP,float4(p,1));o.p.z=(o.p.z+o.p.w)*0.5;o.base=base;o.normal=normalize(mul((float3x3)matrixNormal,n));o.world=w.xyz;return o;}"
+            "Texture2D baseColorMap:register(t0);SamplerState materialSampler:register(s0);"
+            "struct Out{float4 p:SV_POSITION;float3 base:COLOR0;float3 normal:TEXCOORD0;float3 world:TEXCOORD1;float2 uv:TEXCOORD2;};"
+            "Out transformVertex(float3 p,float3 base,float3 n,float2 uv){Out o;float4 w=mul(matrixModel,float4(p,1));o.p=mul(matrixVP,float4(p,1));o.p.z=(o.p.z+o.p.w)*0.5;o.base=base;o.normal=normalize(mul((float3x3)matrixNormal,n));o.world=w.xyz;o.uv=uv;return o;}"
+            "Out vertexMain(float3 p:POSITION,float3 base:COLOR0,float3 n:NORMAL,float2 uv:TEXCOORD1){return transformVertex(p,base,n,uv);}"
+            "Out scalarVertex(float3 p:POSITION,float3 base:COLOR0,float3 n:NORMAL){return transformVertex(p,base,n,float2(0,0));}"
             "float3 toSRGB(float3 c){c=max(c,0);return lerp(c*12.92,1.055*pow(c,1.0/2.4)-0.055,step(0.0031308,c));}"
-            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float3 N=normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(V,H));float rough=max(0.045,material.x),metal=saturate(material.y),a=rough*rough,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(rough+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),v.base,metal),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-metal)*v.base/PI;float3 c=v.base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(toSRGB(c),1);} ";
-        ComPtr<ID3DBlob> pbrVertex,pbrPixel;
+            "float4 pixelMain(Out v):SV_Target{const float PI=3.14159265;float3 base=material.z>0.5?v.base*baseColorMap.Sample(materialSampler,v.uv).rgb:v.base;float3 N=normalize(v.normal),L=normalize(lightDirection.xyz),V=normalize(cameraPosition.xyz-v.world),H=normalize(L+V);float nl=saturate(dot(N,L)),nv=max(0.001,saturate(dot(N,V))),nh=saturate(dot(N,H)),vh=saturate(dot(V,H));float rough=max(0.045,material.x),metal=saturate(material.y),a=rough*rough,a2=a*a,d=a2/(PI*pow(max(0.001,nh*nh*(a2-1)+1),2));float k=pow(rough+1,2)/8;float g=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));float3 f0=lerp(float3(0.04,0.04,0.04),base,metal),F=f0+(1-f0)*pow(1-vh,5);float3 spec=d*g*F/max(0.001,4*nv*nl);float3 diffuse=(1-F)*(1-metal)*base/PI;float3 c=base*0.16+(diffuse+spec)*nl*2.4;c=c/(1+c);return float4(toSRGB(c),1);} ";
+        ComPtr<ID3DBlob> pbrVertex,pbrScalarVertex,pbrPixel;
         if(FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"vertexMain","vs_4_0",0,0,&pbrVertex,nullptr))||
+           FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"scalarVertex","vs_4_0",0,0,&pbrScalarVertex,nullptr))||
            FAILED(D3DCompile(pbrShader,sizeof(pbrShader),nullptr,nullptr,nullptr,"pixelMain","ps_4_0",0,0,&pbrPixel,nullptr))||
-           FAILED(device->CreateVertexShader(pbrVertex->GetBufferPointer(),pbrVertex->GetBufferSize(),nullptr,&pbrVS))||
+           FAILED(device->CreateVertexShader(pbrScalarVertex->GetBufferPointer(),pbrScalarVertex->GetBufferSize(),nullptr,&pbrVS))||
+           FAILED(device->CreateVertexShader(pbrVertex->GetBufferPointer(),pbrVertex->GetBufferSize(),nullptr,&pbrTextureVS))||
            FAILED(device->CreatePixelShader(pbrPixel->GetBufferPointer(),pbrPixel->GetBufferSize(),nullptr,&pbrPS)))return false;
         const D3D11_INPUT_ELEMENT_DESC pbrFields[]={{"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0,D3D11_INPUT_PER_VERTEX_DATA,0},{"COLOR",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,D3D11_INPUT_PER_VERTEX_DATA,0},{"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,24,D3D11_INPUT_PER_VERTEX_DATA,0}};
-        if(FAILED(device->CreateInputLayout(pbrFields,3,pbrVertex->GetBufferPointer(),pbrVertex->GetBufferSize(),&pbrLayout)))return false;
+        const D3D11_INPUT_ELEMENT_DESC pbrTextureFields[]={{"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0,D3D11_INPUT_PER_VERTEX_DATA,0},{"COLOR",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,D3D11_INPUT_PER_VERTEX_DATA,0},{"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,24,D3D11_INPUT_PER_VERTEX_DATA,0},{"TEXCOORD",1,DXGI_FORMAT_R32G32_FLOAT,0,36,D3D11_INPUT_PER_VERTEX_DATA,0}};
+        if(FAILED(device->CreateInputLayout(pbrFields,3,pbrScalarVertex->GetBufferPointer(),pbrScalarVertex->GetBufferSize(),&pbrLayout))||
+           FAILED(device->CreateInputLayout(pbrTextureFields,4,pbrVertex->GetBufferPointer(),pbrVertex->GetBufferSize(),&pbrTextureLayout)))return false;
+        D3D11_SAMPLER_DESC sampler{};sampler.Filter=D3D11_FILTER_MIN_MAG_MIP_LINEAR;sampler.AddressU=sampler.AddressV=sampler.AddressW=D3D11_TEXTURE_ADDRESS_WRAP;sampler.MaxLOD=D3D11_FLOAT32_MAX;
+        if(FAILED(device->CreateSamplerState(&sampler,&pbrSampler)))return false;
         D3D11_BUFFER_DESC pbrCBD{};pbrCBD.ByteWidth=sizeof(RuntimePBRConstants);pbrCBD.Usage=D3D11_USAGE_DEFAULT;pbrCBD.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
         if(FAILED(device->CreateBuffer(&pbrCBD,nullptr,&pbrConstant)))return false;
         D3D11_RASTERIZER_DESC rd{};
@@ -259,10 +290,27 @@ struct Viewport::State {
         return true;
     }
     bool buildBuffers(const std::vector<Part> &next, std::vector<ComPtr<ID3D11Buffer>> &built,
-                      std::vector<ComPtr<ID3D11Buffer>> &builtIndices) {
+                      std::vector<ComPtr<ID3D11Buffer>> &builtIndices,
+                      std::vector<ComPtr<ID3D11ShaderResourceView>> &builtTextures) {
         if (!device)
             return true;
+        std::unordered_map<std::string,ComPtr<ID3D11ShaderResourceView>> textureCache;
+        uint64_t retainedTextureBytes=0;
         for (auto &part : next) {
+            ComPtr<ID3D11ShaderResourceView> textureView;
+            if(part.texture){
+                auto found=textureCache.find(part.textureID);
+                if(found!=textureCache.end())textureView=found->second;
+                else{
+                    auto pixels=gameuipaint::decodeMaterialPNG(part.textureID,part.texture->png,part.texture->width,part.texture->height,part.texture->uvOrigin,retainedTextureBytes);
+                    retainedTextureBytes+=pixels.rgba.size();
+                    D3D11_TEXTURE2D_DESC textureDesc{};textureDesc.Width=pixels.width;textureDesc.Height=pixels.height;textureDesc.MipLevels=1;textureDesc.ArraySize=1;textureDesc.Format=DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;textureDesc.SampleDesc.Count=1;textureDesc.Usage=D3D11_USAGE_IMMUTABLE;textureDesc.BindFlags=D3D11_BIND_SHADER_RESOURCE;
+                    D3D11_SUBRESOURCE_DATA textureData{};textureData.pSysMem=pixels.rgba.data();textureData.SysMemPitch=pixels.width*4;
+                    ComPtr<ID3D11Texture2D> texture; if(FAILED(device->CreateTexture2D(&textureDesc,&textureData,&texture))||FAILED(device->CreateShaderResourceView(texture.Get(),nullptr,&textureView)))return false;
+                    textureCache.emplace(part.textureID,textureView);
+                }
+            }
+            builtTextures.emplace_back(std::move(textureView));
             if (part.vertices.empty()) {
                 built.emplace_back();
                 builtIndices.emplace_back();
@@ -289,10 +337,36 @@ struct Viewport::State {
         }
         return true;
     }
+    bool buildGLTextures(const std::vector<Part> &next,std::vector<uint32_t> &built) {
+        if(!gl)return true;
+        HGLRC previous=wglGetCurrentContext();HDC previousDC=wglGetCurrentDC();if(!wglMakeCurrent(dc,gl))return false;
+        std::unordered_map<std::string,uint32_t> cache;uint64_t retained=0;bool ok=true;
+        for(const auto &part:next){
+            uint32_t name=0;
+            if(part.texture){auto found=cache.find(part.textureID);if(found!=cache.end())name=found->second;else{
+                try{auto pixels=gameuipaint::decodeMaterialPNG(part.textureID,part.texture->png,part.texture->width,part.texture->height,part.texture->uvOrigin,retained);retained+=pixels.rgba.size();
+                    glGenTextures(1,&name);glBindTexture(GL_TEXTURE_2D,name);glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+                    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+                    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
+                    // This fallback requests only an OpenGL 1.1 context, which
+                    // may not expose the sRGB texture extension. Keep texture
+                    // upload compatible with legacy RGBA; D3D11 uses an sRGB
+                    // SRV and the Windows GL path remains a fixed-function
+                    // approximation just like its scalar PBR shading.
+                    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,pixels.width,pixels.height,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.rgba.data());
+                    if(!name||glGetError()!=GL_NO_ERROR){if(name)glDeleteTextures(1,&name);ok=false;break;}cache.emplace(part.textureID,name);
+                }catch(...){ok=false;break;}
+            }}
+            built.push_back(name);
+        }
+        wglMakeCurrent(previousDC,previous);
+        if(!ok)releaseGLTextures(built);
+        return ok;
+    }
     bool upload(const std::vector<Part> &next) {
-        std::vector<ComPtr<ID3D11Buffer>> built,builtIndices;
-        if (!buildBuffers(next, built, builtIndices)) return false;
-        buffers.swap(built);indexBuffers.swap(builtIndices);return true;
+        std::vector<ComPtr<ID3D11Buffer>> built,builtIndices;std::vector<ComPtr<ID3D11ShaderResourceView>> builtTextures;std::vector<uint32_t> builtGL;
+        if (!buildBuffers(next, built, builtIndices,builtTextures)||!buildGLTextures(next,builtGL)) {releaseGLTextures(builtGL);return false;}
+        releaseGLTextures(glTextures);buffers.swap(built);indexBuffers.swap(builtIndices);textureViews.swap(builtTextures);glTextures.swap(builtGL);return true;
     }
     bool resize(unsigned w, unsigned h) {
         if (target && depth && backbuffer && w == width && h == height)
@@ -443,14 +517,15 @@ bool Viewport::mesh(std::vector<Part> next, std::wstring &error) {
     std::string theme=s->legacyTheme;
     std::vector<editorview::Bounds> bounds;
     for (const auto &part : next) bounds.emplace_back(part.vertices.data(), part.vertices.size() / part.stride(),part.stride());
-    std::vector<ComPtr<ID3D11Buffer>> buffers,indexBuffers;
-    if (!s->buildBuffers(next, buffers,indexBuffers)) {
+    std::vector<ComPtr<ID3D11Buffer>> buffers,indexBuffers;std::vector<ComPtr<ID3D11ShaderResourceView>> textureViews;std::vector<uint32_t> glTextures;
+    if (!s->buildBuffers(next, buffers,indexBuffers,textureViews)||!s->buildGLTextures(next,glTextures)) {
+        s->releaseGLTextures(glTextures);
         error = L"그래픽 메모리에 장면을 올릴 수 없습니다.";
         return false;
     }
     s->runtime.clear(); s->runtimeCatalog.reset(); s->runtimeDraw.reset();
     s->unbindGeometry();
-    s->bounds.swap(bounds); s->buffers.swap(buffers);s->indexBuffers.swap(indexBuffers); s->parts.swap(next);s->theme.swap(theme);
+    s->bounds.swap(bounds); s->buffers.swap(buffers);s->indexBuffers.swap(indexBuffers);s->textureViews.swap(textureViews);s->glTextures.swap(glTextures); s->parts.swap(next);s->theme.swap(theme);
     return true;
 }
 void Viewport::meshAsync(std::vector<Part> next,std::function<void(bool,std::wstring)> completion){
@@ -476,7 +551,7 @@ void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> ne
             runtimecatalog::require(part.vertices.size() % part.stride() == 0, "runtime vertex stride");
             runtimecatalog::require(part.indices.empty()||part.indices.size()%3==0,"runtime index stride");
             resources.push_back({part.id, part.vertices.data(), part.vertices.size() / part.stride(),
-                part.indices.empty()?nullptr:part.indices.data(),part.indices.size(),part.stride(),part.pbr,part.roughness,part.metalness});
+                part.indices.empty()?nullptr:part.indices.data(),part.indices.size(),part.stride(),part.pbr,part.roughness,part.metalness,part.textureID});
         }
         candidate = s->runtime.planPrepare(worldHeader, resources, [&](const runtimecatalog::Catalog &catalog) {
             const auto *old = s->pendingCatalog.get() == &catalog ? &s->pendingParts :
@@ -486,7 +561,8 @@ void Viewport::runtimePrepare(const nlohmann::json &header, std::vector<Part> ne
                 const auto &a=(*old)[i], &b=next[i];
                 if(a.id!=b.id || a.vertices.size()!=b.vertices.size() ||
                    (!a.vertices.empty() && std::memcmp(a.vertices.data(),b.vertices.data(),a.vertices.size()*sizeof(float)))||
-                   a.indices!=b.indices||a.pbr!=b.pbr||a.roughness!=b.roughness||a.metalness!=b.metalness) return false;
+                   a.indices!=b.indices||a.pbr!=b.pbr||a.roughness!=b.roughness||a.metalness!=b.metalness||a.textureID!=b.textureID||
+                   (bool(a.texture)!=bool(b.texture))||(a.texture&&(a.texture->width!=b.texture->width||a.texture->height!=b.texture->height||a.texture->uvOrigin!=b.texture->uvOrigin||a.texture->png!=b.texture->png))) return false;
             }
             return true;
         });
@@ -532,22 +608,25 @@ void Viewport::pollRuntime() {
     if(poll==runtimegpu::Poll::Waiting||poll==runtimegpu::Poll::Ignore)return;
     KillTimer(s->hwnd,RuntimePollTimer);s->retiredDraws.Reset();
     auto completion=std::move(s->prepareCompletion);
+    std::vector<uint32_t> builtGLTextures;
     try{
         if(poll!=runtimegpu::Poll::Ready)s->gpuFault=true;
         runtimecatalog::require(poll==runtimegpu::Poll::Ready,"runtime GPU completion failed or timed out");
         std::vector<ComPtr<ID3D11Buffer>> built,builtIndices;
-        const bool uploaded=s->buildBuffers(s->pendingParts,built,builtIndices);
+        std::vector<ComPtr<ID3D11ShaderResourceView>> builtTextures;
+        const bool uploaded=s->buildBuffers(s->pendingParts,built,builtIndices,builtTextures)&&s->buildGLTextures(s->pendingParts,builtGLTextures);
         if(!uploaded)s->gpuFault=true;
         runtimecatalog::require(uploaded,"runtime GPU upload failed");
         if(s->pendingCatalog){
-            s->runtime.acceptPrepared(s->pendingCatalog);s->pendingBuffers.swap(built);s->pendingIndexBuffers.swap(builtIndices);
+            s->runtime.acceptPrepared(s->pendingCatalog);s->pendingBuffers.swap(built);s->pendingIndexBuffers.swap(builtIndices);s->pendingTextureViews.swap(builtTextures);s->pendingGLTextures.swap(builtGLTextures);
         }else{
             s->runtime.clear();s->runtimeCatalog.reset();s->runtimeDraw.reset();s->unbindGeometry();
-            s->parts.swap(s->pendingParts);s->buffers.swap(built);s->indexBuffers.swap(builtIndices);s->bounds.swap(s->pendingBounds);
+            s->releaseGLTextures(s->glTextures);s->parts.swap(s->pendingParts);s->buffers.swap(built);s->indexBuffers.swap(builtIndices);s->textureViews.swap(builtTextures);s->glTextures.swap(builtGLTextures);s->bounds.swap(s->pendingBounds);
             s->theme.swap(s->pendingLegacyTheme);s->pendingParts.clear();s->pendingBounds.clear();
         }
         if(completion)completion(true,{});
     }catch(const std::exception&){
+        s->releaseGLTextures(builtGLTextures);
         if(s->pendingCatalog)s->runtime.rejectPrepare(s->pendingCatalog->epoch,s->pendingCatalog->revision);
         s->discardPending();
         if(completion)completion(false,L"GPU의 이전 그리기 완료 또는 실행 자원 업로드를 확인할 수 없습니다. 실행을 중지합니다.");
@@ -572,16 +651,22 @@ bool Viewport::runtimeWorldFrame(const nlohmann::json &frame, bool &applied, std
         const auto &parts=publish?s->pendingParts:s->parts;
         const auto &buffers=publish?s->pendingBuffers:s->buffers;
         const auto &indexBuffers=publish?s->pendingIndexBuffers:s->indexBuffers;
+        const auto &textureViews=publish?s->pendingTextureViews:s->textureViews;
+        const auto &glTextures=publish?s->pendingGLTextures:s->glTextures;
         for(const auto &draw:plan->draws) runtimecatalog::require(draw.resource<parts.size() &&
             (!s->device || (draw.resource<buffers.size() && indexBuffers.size()==buffers.size() &&
-             (parts[draw.resource].vertices.empty() || buffers[draw.resource])&&
-             (parts[draw.resource].indices.empty()||indexBuffers[draw.resource]))),"runtime GPU resource unavailable");
+             textureViews.size()==buffers.size()&&(parts[draw.resource].vertices.empty() || buffers[draw.resource])&&
+             (parts[draw.resource].indices.empty()||indexBuffers[draw.resource])&&
+            (!parts[draw.resource].texture||textureViews[draw.resource].Get()!=nullptr))),"runtime GPU resource unavailable");
+        for(const auto &draw:plan->draws)runtimecatalog::require(!s->gl||
+            (draw.resource<glTextures.size()&&(!parts[draw.resource].texture||glTextures[draw.resource]!=0)),
+            "runtime OpenGL texture resources unavailable");
         std::string theme=plan->catalog->theme;
         s->runtime.commitFrame(plan);
         if(publish){
             s->unbindGeometry();
-            s->parts.swap(s->pendingParts);s->buffers.swap(s->pendingBuffers);s->indexBuffers.swap(s->pendingIndexBuffers);
-            s->pendingParts.clear();s->pendingBuffers.clear();s->pendingIndexBuffers.clear();s->pendingCatalog.reset();
+            s->releaseGLTextures(s->glTextures);s->parts.swap(s->pendingParts);s->buffers.swap(s->pendingBuffers);s->indexBuffers.swap(s->pendingIndexBuffers);s->textureViews.swap(s->pendingTextureViews);s->glTextures.swap(s->pendingGLTextures);
+            s->pendingParts.clear();s->pendingBuffers.clear();s->pendingIndexBuffers.clear();s->pendingTextureViews.clear();s->pendingGLTextures.clear();s->pendingCatalog.reset();
             s->bounds.clear();s->poses.clear();s->runtimeCatalog=plan->catalog;
         }
         s->theme.swap(theme);s->runtimeDraw=std::move(plan);
@@ -798,13 +883,15 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
             glVertexPointer(3,GL_FLOAT,stride,part.vertices.data());
             glColorPointer(3,GL_FLOAT,stride,part.vertices.data()+3);
             if(part.pbr){GLfloat ambient[]={.16f,.16f,.16f,1},diffuse[]={1,1,1,1},specular[]={.04f+part.metalness*.96f,.04f+part.metalness*.96f,.04f+part.metalness*.96f,1};glColorMaterial(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE);glLightfv(GL_LIGHT0,GL_AMBIENT,ambient);glLightfv(GL_LIGHT0,GL_DIFFUSE,diffuse);glLightfv(GL_LIGHT0,GL_SPECULAR,diffuse);glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,specular);glMaterialf(GL_FRONT_AND_BACK,GL_SHININESS,std::max(1.f,(1-part.roughness)*(1-part.roughness)*128));glEnableClientState(GL_NORMAL_ARRAY);glNormalPointer(GL_FLOAT,stride,part.vertices.data()+6);}
+            if(part.texture){glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,s->glTextures[i]);glEnableClientState(GL_TEXTURE_COORD_ARRAY);glTexCoordPointer(2,GL_FLOAT,stride,part.vertices.data()+9);}
+            else{glDisable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,0);glDisableClientState(GL_TEXTURE_COORD_ARRAY);}
             // This viewport uses Windows OpenGL 1.1 client-side arrays.
             if(part.indices.empty())glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(part.vertices.size()/part.stride()));
             else glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(part.indices.size()),GL_UNSIGNED_INT,part.indices.data());
             if(part.pbr)glLightModelfv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient);
         }else{
             UINT stride=static_cast<UINT>(part.stride()*sizeof(float)),offset=0;s->ctx->IASetVertexBuffers(0,1,s->buffers[i].GetAddressOf(),&stride,&offset);
-            if(part.pbr){RuntimePBRConstants constants{};constants.mvp=matrix;constants.model=world;constants.normal=editorview::normalMatrix(world);constants.camera={eye[0],eye[1],eye[2],1};constants.light=lightDirection;constants.material={part.roughness,part.metalness,0,0};s->ctx->IASetInputLayout(s->pbrLayout.Get());s->ctx->VSSetShader(s->pbrVS.Get(),nullptr,0);s->ctx->PSSetShader(s->pbrPS.Get(),nullptr,0);s->ctx->UpdateSubresource(s->pbrConstant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());}
+            if(part.pbr){const bool textured=bool(part.texture);RuntimePBRConstants constants{};constants.mvp=matrix;constants.model=world;constants.normal=editorview::normalMatrix(world);constants.camera={eye[0],eye[1],eye[2],1};constants.light=lightDirection;constants.material={part.roughness,part.metalness,textured?1.f:0.f,0};s->ctx->IASetInputLayout(textured?s->pbrTextureLayout.Get():s->pbrLayout.Get());s->ctx->VSSetShader(textured?s->pbrTextureVS.Get():s->pbrVS.Get(),nullptr,0);s->ctx->PSSetShader(s->pbrPS.Get(),nullptr,0);s->ctx->UpdateSubresource(s->pbrConstant.Get(),0,nullptr,&constants,0,0);s->ctx->VSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());s->ctx->PSSetConstantBuffers(0,1,s->pbrConstant.GetAddressOf());ID3D11ShaderResourceView *texture=textured?s->textureViews[i].Get():nullptr;s->ctx->PSSetShaderResources(0,1,&texture);s->ctx->PSSetSamplers(0,1,s->pbrSampler.GetAddressOf());}
             else {s->ctx->IASetInputLayout(s->layout.Get());s->ctx->VSSetShader(s->vs.Get(),nullptr,0);s->ctx->PSSetShader(s->ps.Get(),nullptr,0);s->ctx->UpdateSubresource(s->constant.Get(),0,nullptr,matrix.data(),0,0);s->ctx->VSSetConstantBuffers(0,1,s->constant.GetAddressOf());}
             if(part.indices.empty()){s->ctx->IASetIndexBuffer(nullptr,DXGI_FORMAT_R32_UINT,0);s->ctx->Draw(static_cast<UINT>(part.vertices.size()/part.stride()),0);}
             else{s->ctx->IASetIndexBuffer(s->indexBuffers[i].Get(),DXGI_FORMAT_R32_UINT,0);s->ctx->DrawIndexed(static_cast<UINT>(part.indices.size()),0,0);}
@@ -819,7 +906,7 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
             drawResource(i,it==s->poses.end()?editorview::identity:model(it->second));
         }
     }
-    if(s->gl){glDisable(GL_LIGHTING);glDisable(GL_LIGHT0);glDisable(GL_COLOR_MATERIAL);glDisable(GL_NORMALIZE);glDisableClientState(GL_NORMAL_ARRAY);glMatrixMode(GL_MODELVIEW);glLoadIdentity();glMatrixMode(GL_PROJECTION);}
+    if(s->gl){glDisable(GL_LIGHTING);glDisable(GL_LIGHT0);glDisable(GL_COLOR_MATERIAL);glDisable(GL_NORMALIZE);glDisableClientState(GL_NORMAL_ARRAY);glDisableClientState(GL_TEXTURE_COORD_ARRAY);glDisable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,0);glMatrixMode(GL_MODELVIEW);glLoadIdentity();glMatrixMode(GL_PROJECTION);}
     if (!s->active && !s->runtimeDraw) {
         auto it = s->poses.find(s->selected);
         if (!s->selected.empty() && it != s->poses.end()) {

@@ -81,5 +81,11 @@ PixelBuffer pad(const std::string &key, uint32_t contentWidth, uint32_t contentH
 // material maps retain unassociated RGB so alpha and PBR data channels remain distinct.
 // retainedPixelBytes is the completed buffers still owned by this preparation.
 PixelBuffer decodeImage(const ImageJob &, uint64_t retainedPixelBytes = 0, bool premultiplyAlpha = true);
+// Native PBR base-color images use the same bounded PNG decoder but retain
+// authored rows and unassociated RGBA for sRGB GPU upload. The result's row 0
+// is the authored UV origin, so every graphics API samples the same UV data.
+PixelBuffer decodeMaterialPNG(const std::string &key, const std::vector<uint8_t> &png,
+                              uint32_t expectedWidth, uint32_t expectedHeight,
+                              const std::string &uvOrigin, uint64_t retainedPixelBytes = 0);
 void validate(const Plan &, const std::vector<PixelBuffer> &);
 } // namespace gameuipaint

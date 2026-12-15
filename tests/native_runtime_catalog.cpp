@@ -56,6 +56,14 @@ int main(int argc,char**argv){try{
     check(editorview::intersectMesh({{.25f,1,.25f},{0,-1,0},true},pbrBounds,pbrVertices.data(),3,pbrDepth,nullptr,0,pbrBounds.stride)&&std::abs(pbrDepth-1)<1e-6f,"PBR stride ray picking");
     auto badPBR=pbrResources;badPBR[1].roughness=1.01f;State pbrRange;rejects([&]{pbrRange.planPrepare(pbrHeader,badPBR);},"runtime PBR roughness range");
     auto badNormal=pbrVertices;badNormal[8]=2;badPBR=pbrResources;badPBR[1].data=badNormal.data();State pbrNormal;rejects([&]{pbrNormal.planPrepare(pbrHeader,badPBR);},"runtime PBR normal range");
+    std::vector<float> texturedVertices;for(size_t i=0;i<3;++i){texturedVertices.insert(texturedVertices.end(),pbrVertices.begin()+i*9,pbrVertices.begin()+(i+1)*9);texturedVertices.push_back(i==0?2.5f:-3.25f);texturedVertices.push_back(i==1?8.f:-4.5f);}
+    const std::string texturePNG="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aYkAAAAASUVORK5CYII=";
+    auto texturedHeader=pbrHeader;texturedHeader["textures"]=Json::array({{{"id","base"},{"width",1},{"height",1},{"png",texturePNG},{"uvOrigin","top-left"}}});
+    auto texturedResources=pbrResources;texturedResources[1].data=texturedVertices.data();texturedResources[1].stride=11;texturedResources[1].textureId="base";
+    State texturedState;auto texturedCatalog=texturedState.planPrepare(texturedHeader,texturedResources);check(texturedCatalog->resources[1].stride==11&&texturedCatalog->resources[1].textureId=="base","runtime texture resource binds image and UV stride");
+    auto unknownTexture=texturedResources;unknownTexture[1].textureId="missing";State unknownTextureState;rejects([&]{unknownTextureState.planPrepare(texturedHeader,unknownTexture);},"unknown runtime texture reference");
+    auto unusedTexture=pbrHeader;unusedTexture["textures"]=texturedHeader["textures"];State unusedTextureState;rejects([&]{unusedTextureState.planPrepare(unusedTexture,pbrResources);},"unreferenced runtime texture rejected");
+    auto oversizedTexture=texturedHeader;oversizedTexture["textures"][0]["width"]=2049;State oversizedTextureState;rejects([&]{oversizedTextureState.planPrepare(oversizedTexture,texturedResources);},"runtime texture dimension limit");
     std::vector<float> indexedVertices(24,0);std::vector<uint32_t> indices{0,1,2,0,2,3};
     std::vector<ResourceView> indexedResources{{"env",triangle.data(),3},{"mesh",indexedVertices.data(),4,indices.data(),indices.size()}};
     State indexed;auto ip=indexed.planPrepare(prepare(),indexedResources);check(ip->residentVertices==7&&ip->residentDrawElements==9,"indexed resident and draw counts are separate");indexed.beginPrepare(ip);indexed.acceptPrepared(ip);check(indexed.planFrame(makeFrame())->drawVertices==15,"shared indexed mesh charges submitted indices per actor");

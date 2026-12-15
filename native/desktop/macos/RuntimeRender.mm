@@ -98,6 +98,10 @@ static NSString *message(const std::exception &error) {
         if (![existing[i][@"id"] isEqual:parts[i][@"id"]] ||
             ![existing[i][@"bytes"] isEqualToData:parts[i][@"bytes"]] ||
             !((existing[i][@"pbr"] || parts[i][@"pbr"]) ? [existing[i][@"pbr"] isEqual:parts[i][@"pbr"]] : YES) ||
+            !((existing[i][@"baseColorPNG"] || parts[i][@"baseColorPNG"]) ? [existing[i][@"baseColorPNG"] isEqualToData:parts[i][@"baseColorPNG"]] : YES) ||
+            !((existing[i][@"baseColorWidth"] || parts[i][@"baseColorWidth"]) ? [existing[i][@"baseColorWidth"] isEqual:parts[i][@"baseColorWidth"]] : YES) ||
+            !((existing[i][@"baseColorHeight"] || parts[i][@"baseColorHeight"]) ? [existing[i][@"baseColorHeight"] isEqual:parts[i][@"baseColorHeight"]] : YES) ||
+            !((existing[i][@"baseColorUVOrigin"] || parts[i][@"baseColorUVOrigin"]) ? [existing[i][@"baseColorUVOrigin"] isEqual:parts[i][@"baseColorUVOrigin"]] : YES) ||
             ((existing[i][@"indexBytes"] || parts[i][@"indexBytes"]) &&
              ![existing[i][@"indexBytes"] isEqualToData:parts[i][@"indexBytes"]])) return NO;
     return YES;
@@ -141,13 +145,15 @@ static NSString *message(const std::exception &error) {
                     [part[@"bytes"] isKindOfClass:NSData.class], "runtime decoded resource required");
             NSData *bytes = part[@"bytes"];
             NSDictionary *pbr = [part[@"pbr"] isKindOfClass:NSDictionary.class] ? part[@"pbr"] : nil;
-            const size_t stride = pbr ? 9 : 6;
+            const bool textured=pbr&&[pbr[@"baseColorTextureId"] isKindOfClass:NSString.class];
+            const size_t stride = textured ? 11 : pbr ? 9 : 6;
             require(bytes.length % (stride * sizeof(float)) == 0, "runtime vertex byte size");
             NSData *indices = part[@"indexBytes"];
             require(!indices || ([indices isKindOfClass:NSData.class] && indices.length % 12 == 0), "runtime index byte size");
             views.push_back({[part[@"id"] UTF8String], static_cast<const float *>(bytes.bytes), bytes.length / (stride * sizeof(float)),
                 indices ? static_cast<const uint32_t *>(indices.bytes) : nullptr, indices.length / 4, stride, bool(pbr),
-                pbr ? [pbr[@"roughness"] floatValue] : .96f, pbr ? [pbr[@"metalness"] floatValue] : 0.f});
+                pbr ? [pbr[@"roughness"] floatValue] : .96f, pbr ? [pbr[@"metalness"] floatValue] : 0.f,
+                textured ? [pbr[@"baseColorTextureId"] UTF8String] : ""});
         }
         NSMutableDictionary *header = [packet mutableCopy]; [header removeObjectForKey:@"parts"];
         const auto catalog = _state.planPrepare(jsonObject(header), views, [&](const Catalog &existing) {

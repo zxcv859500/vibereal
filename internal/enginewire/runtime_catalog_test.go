@@ -1,9 +1,12 @@
 package enginewire
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"image"
+	"image/png"
 	"math"
 	"strings"
 	"testing"
@@ -15,6 +18,63 @@ func runtimePrepareFixture(vertices int) RuntimePrepare {
 		RegistryConfig:  json.RawMessage(`{"session":"game","levelId":"arena","catalog":[{"id":"hero","controller":true},{"id":"copy","controller":false}],"actors":[{"id":"hero","prototypeId":"hero","active":true}]}`),
 		Parts:           []RuntimePart{{ID: "env", Vertices: base64.StdEncoding.EncodeToString(make([]byte, 72))}, {ID: key, Vertices: base64.StdEncoding.EncodeToString(make([]byte, vertices*24))}},
 		PrototypeMeshes: []RuntimePrototypeMesh{{"hero", &key}, {"copy", &key}}}
+}
+
+func TestRuntimePrepareTexturedPBRKeepsUVRangeAndStrictTextureReferences(t *testing.T) {
+	var imageBytes bytes.Buffer
+	if err := png.Encode(&imageBytes, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	vertices := make([]byte, 3*44)
+	for i := 0; i < 3; i++ {
+		at := i * 44
+		binary.LittleEndian.PutUint32(vertices[at+12:], math.Float32bits(.7))
+		binary.LittleEndian.PutUint32(vertices[at+16:], math.Float32bits(.4))
+		binary.LittleEndian.PutUint32(vertices[at+20:], math.Float32bits(.2))
+		binary.LittleEndian.PutUint32(vertices[at+32:], math.Float32bits(1))
+		binary.LittleEndian.PutUint32(vertices[at+36:], math.Float32bits(float32(2.5)+float32(i)))
+		binary.LittleEndian.PutUint32(vertices[at+40:], math.Float32bits(-4.25))
+	}
+	value := runtimePrepareFixture(3)
+	value.Parts[1].Vertices = base64.StdEncoding.EncodeToString(vertices)
+	value.Parts[1].PBR = &RuntimePBRMaterial{Roughness: .18, Metalness: .72, BaseColorTextureID: "base"}
+	value.Textures = []RuntimeTexture{{ID: "base", Width: 1, Height: 1, PNG: base64.StdEncoding.EncodeToString(imageBytes.Bytes()), UVOrigin: "top-left"}}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked, counts, err := ValidateRuntimePrepare(raw)
+	if err != nil || counts["shared"] != 3 || len(checked.Textures) != 1 || checked.Parts[1].PBR.BaseColorTextureID != "base" {
+		var gotTextureID string
+		if len(checked.Parts) > 1 && checked.Parts[1].PBR != nil {
+			gotTextureID = checked.Parts[1].PBR.BaseColorTextureID
+		}
+		t.Fatalf("textured PBR catalog rejected: counts=%v textures=%d textureID=%q err=%v", counts, len(checked.Textures), gotTextureID, err)
+	}
+	for name, mutate := range map[string]func(*RuntimePrepare){
+		"unknown texture":      func(v *RuntimePrepare) { v.Parts[1].PBR.BaseColorTextureID = "missing" },
+		"unreferenced texture": func(v *RuntimePrepare) { v.Parts[1].PBR.BaseColorTextureID = "" },
+		"dimension mismatch":   func(v *RuntimePrepare) { v.Textures[0].Width = 2 },
+		"unknown UV origin":    func(v *RuntimePrepare) { v.Textures[0].UVOrigin = "sideways" },
+		"UV outside finite bound": func(v *RuntimePrepare) {
+			data := append([]byte(nil), vertices...)
+			binary.LittleEndian.PutUint32(data[36:], math.Float32bits(1e6+1))
+			v.Parts[1].Vertices = base64.StdEncoding.EncodeToString(data)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad := value
+			bad.Parts = append([]RuntimePart(nil), value.Parts...)
+			material := *value.Parts[1].PBR
+			bad.Parts[1].PBR = &material
+			bad.Textures = append([]RuntimeTexture(nil), value.Textures...)
+			mutate(&bad)
+			encoded, _ := json.Marshal(bad)
+			if _, counts, err := ValidateRuntimePrepare(encoded); err == nil || counts != nil {
+				t.Fatal("invalid texture mapping returned a usable runtime catalog")
+			}
+		})
+	}
 }
 
 func TestRuntimePrepareSharedResourcesAndResidentBoundary(t *testing.T) {

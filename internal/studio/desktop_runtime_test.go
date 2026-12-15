@@ -64,6 +64,41 @@ func TestRuntimeSeedPreservesPlaybackMetadataOutsideStrictAuthoringScene(t *test
 	}
 }
 
+func TestRuntimeBaseColorTexturesResolveSharedPNGAndUVOrigins(t *testing.T) {
+	pngBytes := gameUITestPNG(t, 2, 1)
+	encodedPNG := base64.StdEncoding.EncodeToString(pngBytes)
+	image := Asset{ID: "base_image", Name: "Base map", Kind: "image", PNG: encodedPNG}
+	imageScene, err := json.Marshal(fields{"assets": []Asset{image}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := []enginewire.RuntimePart{
+		{ID: "mesh_a", PBR: &enginewire.RuntimePBRMaterial{Roughness: .4, BaseColorImageID: image.ID, UVOrigin: "bottom-left"}},
+		{ID: "mesh_b", PBR: &enginewire.RuntimePBRMaterial{Roughness: .7, BaseColorImageID: image.ID, UVOrigin: "bottom-left"}},
+		{ID: "mesh_c", PBR: &enginewire.RuntimePBRMaterial{Roughness: .5, BaseColorImageID: image.ID, UVOrigin: "top-left"}},
+	}
+	textures, err := runtimeBaseColorTextures(parts, imageScene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(textures) != 2 || textures[0].ID != "texture_0" || textures[1].ID != "texture_1" ||
+		textures[0].Width != 2 || textures[0].Height != 1 || textures[0].PNG != encodedPNG ||
+		textures[0].UVOrigin != "bottom-left" || textures[1].UVOrigin != "top-left" {
+		t.Fatalf("resolved texture catalog: %+v", textures)
+	}
+	if parts[0].PBR.BaseColorTextureID != textures[0].ID || parts[1].PBR.BaseColorTextureID != textures[0].ID || parts[2].PBR.BaseColorTextureID != textures[1].ID ||
+		parts[0].PBR.BaseColorImageID != "" || parts[0].PBR.UVOrigin != "" {
+		t.Fatalf("prepared material references were not normalized: %+v", parts)
+	}
+	if _, err := runtimeBaseColorTextures([]enginewire.RuntimePart{{ID: "missing", PBR: &enginewire.RuntimePBRMaterial{BaseColorImageID: "absent"}}}, imageScene); err == nil {
+		t.Fatal("missing image reference accepted")
+	}
+	brokenScene, _ := json.Marshal(fields{"assets": []Asset{{ID: "bad_image", Name: "Bad map", Kind: "image", PNG: "not-base64"}}})
+	if _, err := runtimeBaseColorTextures([]enginewire.RuntimePart{{ID: "bad", PBR: &enginewire.RuntimePBRMaterial{BaseColorImageID: "bad_image"}}}, brokenScene); err == nil {
+		t.Fatal("invalid referenced PNG accepted")
+	}
+}
+
 func TestRuntimeACKRejectsPublishedFailureAndIgnoresObsoleteOrDuplicateSuccess(t *testing.T) {
 	for _, pending := range []bool{false, true} {
 		d := desktop{runtimeVisit: &desktopRuntimeVisit{epoch: "current", revision: 7}}

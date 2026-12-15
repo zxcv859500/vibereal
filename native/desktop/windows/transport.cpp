@@ -22,10 +22,10 @@ void pauseBeforeIO(int kind) {
 }
 #endif
 constexpr size_t RequestBytes = 24u << 20, MessageBytes = 64u << 20;
-constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 32u << 20;
+constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 64u << 20;
 constexpr uint64_t MaxInteger = 9007199254740991ULL;
 constexpr ULONGLONG HeartbeatMs = 2000, TimeoutMs = 10000, HandshakeMs = 5000, WriteTimeoutMs = 5000;
-const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
+const Json Features = {"scene.v12", "mesh.v2", "mesh.indexed.v1", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "runtime.pbr.v1", "runtime.pbr.baseColorTexture.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
 const Json Limits = {{"requestBytes", RequestBytes}, {"messageBytes", MessageBytes},
     {"pendingMessages", PendingMessages}, {"pendingBytes", PendingBytes}, {"sendPendingBytes", SendBytes},
     {"heartbeatMs", HeartbeatMs}, {"timeoutMs", TimeoutMs}, {"handshakeMs", HandshakeMs}, {"writeTimeoutMs", WriteTimeoutMs}};
@@ -98,15 +98,42 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
     if (packet.data.at("type") != "mesh" && !runtime) return packet;
     const auto &parts = packet.data.at("parts");
     if (!parts.is_array() || parts.size() > (runtime ? 4353u : 257u)) throw std::runtime_error("mesh parts");
+    std::unordered_map<std::string,std::shared_ptr<RuntimeTextureData>> textures;
+    size_t texturePNGBytes=0;uint64_t textureRGBABytes=0;
+    if(runtime&&packet.data.contains("textures")){
+        const auto &entries=packet.data.at("textures");if(!entries.is_array()||entries.size()>128)throw std::runtime_error("runtime texture catalog");
+        for(const auto &entry:entries){
+            keys(entry,{"id","width","height","png","uvOrigin"});
+            const auto id=entry.at("id").get<std::string>();const auto width=integer(entry.at("width")),height=integer(entry.at("height"));
+            const auto &encoded=entry.at("png").get_ref<const std::string &>();const auto origin=entry.at("uvOrigin").get<std::string>();
+            if(id.empty()||id.size()>64||!std::all_of(id.begin(),id.end(),[](unsigned char c){return(c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'||c=='-';})||
+               width>2048||height>2048||encoded.empty()||encoded.size()>5592408||encoded.size()%4||
+               (origin!="top-left"&&origin!="bottom-left"))throw std::runtime_error("runtime texture fields");
+            size_t padding=0;for(size_t i=0;i<encoded.size();++i){const unsigned char c=encoded[i];if(c=='='){if(++padding>2||i<encoded.size()-2)throw std::runtime_error("runtime texture base64 padding");}else if(padding||!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='+'||c=='/'))throw std::runtime_error("runtime texture base64 character");}
+            DWORD pngBytes=0;
+            if(!CryptStringToBinaryA(encoded.data(),DWORD(encoded.size()),CRYPT_STRING_BASE64,nullptr,&pngBytes,nullptr,nullptr)||pngBytes<33||pngBytes>4194304||(decoded+=pngBytes)>(48u<<20))throw std::runtime_error("runtime texture PNG size");
+            checkBudget(decoded);auto texture=std::make_shared<RuntimeTextureData>();texture->id=id;texture->width=static_cast<uint32_t>(width);texture->height=static_cast<uint32_t>(height);texture->uvOrigin=origin;texture->png.resize(pngBytes);
+            if(!CryptStringToBinaryA(encoded.data(),DWORD(encoded.size()),CRYPT_STRING_BASE64,texture->png.data(),&pngBytes,nullptr,nullptr))throw std::runtime_error("runtime texture PNG encoding");
+            static const uint8_t signature[]={137,80,78,71,13,10,26,10};
+            if(texture->png.size()<33||std::memcmp(texture->png.data(),signature,8)||
+               texture->png[8]!=0||texture->png[9]!=0||texture->png[10]!=0||texture->png[11]!=13||std::memcmp(texture->png.data()+12,"IHDR",4))throw std::runtime_error("runtime texture PNG header");
+            const auto pngWidth=(uint32_t(texture->png[16])<<24)|(uint32_t(texture->png[17])<<16)|(uint32_t(texture->png[18])<<8)|texture->png[19];
+            const auto pngHeight=(uint32_t(texture->png[20])<<24)|(uint32_t(texture->png[21])<<16)|(uint32_t(texture->png[22])<<8)|texture->png[23];
+            if(pngWidth!=width||pngHeight!=height)throw std::runtime_error("runtime texture PNG dimensions");
+            texturePNGBytes+=encoded.size();textureRGBABytes+=width*height*4;
+            if(texturePNGBytes>(16u<<20)||textureRGBABytes>(32u<<20)||!textures.emplace(id,std::move(texture)).second)throw std::runtime_error("runtime texture budget or duplicate");
+        }
+    }
     size_t runtimeVertices=0,runtimeDrawElements=0;
     for (const auto &entry : parts) {
         const bool hasIndices=entry.is_object()&&entry.contains("indices");
         const bool hasPBR=entry.is_object()&&entry.contains("pbr");
+        const bool hasTexture=hasPBR&&entry.at("pbr").is_object()&&entry.at("pbr").contains("baseColorTextureId");
         if(runtime){
             if(!entry.is_object()||(entry.size()!=2u+(hasIndices?1u:0u)+(hasPBR?1u:0u))||!entry.contains("id")||!entry.contains("vertices")||(hasIndices&&!entry.at("indices").is_string()))throw std::runtime_error("runtime part fields");
-            if(hasPBR){const auto &pbr=entry.at("pbr");if(!pbr.is_object()||pbr.size()!=2||!pbr.contains("roughness")||!pbr.contains("metalness")||!pbr.at("roughness").is_number()||!pbr.at("metalness").is_number())throw std::runtime_error("runtime PBR fields");}
+            if(hasPBR){const auto &pbr=entry.at("pbr");if(!pbr.is_object()||pbr.size()!=(hasTexture?3u:2u)||!pbr.contains("roughness")||!pbr.contains("metalness")||(hasTexture&&!pbr.at("baseColorTextureId").is_string())||!pbr.at("roughness").is_number()||!pbr.at("metalness").is_number())throw std::runtime_error("runtime PBR fields");}
         }
-        const size_t stride=hasPBR?9u:6u;
+        const size_t stride=hasTexture?11u:hasPBR?9u:6u;
         const auto &encoded = entry.at("vertices").get_ref<const std::string &>();
         if (runtime) {
             if(encoded.size()%4)throw std::runtime_error("runtime base64 length");
@@ -120,7 +147,7 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
         if (encoded.empty()) {if(runtime)throw std::runtime_error("runtime empty resource");continue;}
         DWORD bytes = 0;
         if (!CryptStringToBinaryA(encoded.data(), DWORD(encoded.size()), CRYPT_STRING_BASE64, nullptr, &bytes, nullptr, nullptr) ||
-            !bytes || bytes % (stride*4) || (decoded += bytes) > (runtime ? runtimecatalog::MaxVertices*40 : MessageBytes))
+            !bytes || bytes % (stride*4) || (decoded += bytes) > (runtime ? (48u<<20) : MessageBytes))
             throw std::runtime_error("mesh size");
         checkBudget(decoded);
         Part part{entry.at("id").get<std::string>(), std::vector<float>(bytes / sizeof(float))};
@@ -131,6 +158,11 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
         const size_t vertexCount=part.vertices.size()/stride;
         part.pbr=hasPBR;
         if(hasPBR){part.roughness=entry.at("pbr").at("roughness").get<float>();part.metalness=entry.at("pbr").at("metalness").get<float>();if(!std::isfinite(part.roughness)||part.roughness<0||part.roughness>1||!std::isfinite(part.metalness)||part.metalness<0||part.metalness>1)throw std::runtime_error("runtime PBR range");}
+        if(hasTexture){
+            part.textureID=entry.at("pbr").at("baseColorTextureId").get<std::string>();
+            const auto found=textures.find(part.textureID);if(found==textures.end())throw std::runtime_error("runtime texture reference");
+            part.texture=found->second;
+        }
         size_t drawCount=vertexCount;
         if(hasIndices){
             const auto &encodedIndices=entry.at("indices").get_ref<const std::string &>();
@@ -138,7 +170,7 @@ Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &che
             size_t padding=0;
             for(size_t i=0;i<encodedIndices.size();++i){const unsigned char c=encodedIndices[i];if(c=='='){if(++padding>2||i<encodedIndices.size()-2)throw std::runtime_error("runtime index base64 padding");}else if(padding||!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='+'||c=='/'))throw std::runtime_error("runtime index base64 character");}
             DWORD indexBytes=0;
-            if(!CryptStringToBinaryA(encodedIndices.data(),DWORD(encodedIndices.size()),CRYPT_STRING_BASE64,nullptr,&indexBytes,nullptr,nullptr)||!indexBytes||indexBytes%12||(decoded+=indexBytes)>(runtime?runtimecatalog::MaxVertices*40:MessageBytes))throw std::runtime_error("runtime index size");
+            if(!CryptStringToBinaryA(encodedIndices.data(),DWORD(encodedIndices.size()),CRYPT_STRING_BASE64,nullptr,&indexBytes,nullptr,nullptr)||!indexBytes||indexBytes%12||(decoded+=indexBytes)>(runtime?(48u<<20):MessageBytes))throw std::runtime_error("runtime index size");
             checkBudget(decoded);part.indices.resize(indexBytes/sizeof(uint32_t));
             if(!CryptStringToBinaryA(encodedIndices.data(),DWORD(encodedIndices.size()),CRYPT_STRING_BASE64,reinterpret_cast<BYTE *>(part.indices.data()),&indexBytes,nullptr,nullptr))throw std::runtime_error("runtime index encoding");
             drawCount=part.indices.size();for(uint32_t index:part.indices)if(index>=vertexCount)throw std::runtime_error("runtime index range");
