@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "workItem": "RENDER-03",
   "feature": "Browser Studio and standalone HTML authored directional, point, and spot lights; project format 28",
-  "status": "Timestamped PR #302 snapshot at 2026-12-15T11:25:05Z: open head c0cd3b9, run #410 pending, combined contexts 0. Code R3 is clean. Evidence R3 state-label finding #7733355030 is recorded and corrected in this evidence revision; Evidence R4 review is pending.",
+  "status": "Timestamped PR #302 snapshot at 2026-12-15T11:34:07Z: open head 7f94e03, run #411 pending, combined contexts 0. Code R4 is clean. Evidence R4 found a review-resolution comment reference mismatch #7733524677; the bookkeeping correction is in this evidence revision and Evidence R5 is pending.",
   "source": {
     "repository": "zxcv859500/vibereal",
     "workingDirectory": "/workspace/vibereal",
@@ -71,9 +71,9 @@
       "url": "https://github.com/zxcv859500/vibereal/pull/302",
       "state": "open",
       "mergeable": true,
-      "head": "c0cd3b9e3b0bccbbcffd439eed0676cbeaa56bfa",
+      "head": "7f94e033abceb8c362b55af77fac8c51c732a333",
       "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
-      "observedAt": "2026-12-15T11:25:05Z"
+      "observedAt": "2026-12-15T11:34:07Z"
     }
   },
   "verifiedAt": "2026-12-15T11:16:42Z",
@@ -157,7 +157,8 @@
         "finding": "AI format-28 schema and apply-time component ceiling still allowed only six entries despite the sixth built-in light plus a declared custom type.",
         "resolutionCommit": "24efe4b7afb83c9c2b8c627979523ba5d58f95c8",
         "result": "Schema and apply-time cap now allow seven at format 28; format 17 remains six."
-      }
+      },
+      "evidenceResolutionCommentId": 7733471583
     },
     {
       "round": 3,
@@ -175,7 +176,24 @@
           }
         ]
       },
-      "evidenceResolutionCommentId": 7733266917
+      "evidenceResolutionCommentId": 7733471583
+    },
+    {
+      "round": 4,
+      "head": "7f94e033abceb8c362b55af77fac8c51c732a333",
+      "codeReview": {
+        "commentId": 7733485099,
+        "findings": []
+      },
+      "evidenceReview": {
+        "commentId": 7733524677,
+        "findings": [
+          {
+            "severity": "P2",
+            "summary": "Round-3 evidenceResolutionCommentId points to the R2 resolution; round-3 note incorrectly says its correction is local."
+          }
+        ]
+      }
     }
   ],
   "pullRequestSnapshots": [
@@ -262,6 +280,37 @@
       "formalReviews": 0,
       "inlineReviewThreads": 0,
       "note": "Single timestamped observation; no repeated polling while run was pending."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:34:07Z",
+      "runObservedAt": "2026-12-15T11:34:07Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "7f94e033abceb8c362b55af77fac8c51c732a333",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49530528303,
+          "runNumber": 411,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single timestamped observation before later resolution/review comments; no polling loop while pending."
     }
   ],
   "revalidatedAt": "2026-12-15T11:16:42Z",
@@ -285,7 +334,14 @@
       "round": 3,
       "codeCommentId": 7733260073,
       "evidenceFindingCommentId": 7733355030,
-      "note": "Code R3 clean; current-state correction is local pending Evidence R4."
+      "note": "Code R3 clean; timestamped current-state correction was pushed in 7f94e03 and recorded in comment 7733471583.",
+      "evidenceResolutionCommentId": 7733471583
+    },
+    {
+      "round": 4,
+      "codeCommentId": 7733485099,
+      "evidenceFindingCommentId": 7733524677,
+      "note": "Code R4 clean; R4 finding is a comment-ID/note bookkeeping correction being committed for Evidence R5."
     }
   ]
 }
