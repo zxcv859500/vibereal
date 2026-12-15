@@ -1,0 +1,94 @@
+{
+  "pr_number": 305,
+  "url": "https://github.com/zxcv859500/vibereal/pull/305",
+  "merged": true,
+  "merge_method": "squash",
+  "merged_at": "2026-12-15T17:38:11Z",
+  "reviewed_head": "853003baf4300ec4fbd7346e339eb87c37adbeda",
+  "code_source_commit": "5842448855a30641239263a3cfaeae77df9350c2",
+  "merge_commit_sha": "6a0583c49adf6b5e821607da4fa51639bf2051e4",
+  "reviewed_tree_sha": "566c2a0a25d57091f80a03b06fb25bdccf141fbc",
+  "merge_tree_sha": "566c2a0a25d57091f80a03b06fb25bdccf141fbc",
+  "reviewed_tree_matches_merge_tree": true,
+  "code_review_comments": [
+    7742995352,
+    7743874927
+  ],
+  "evidence_review_comments": [
+    7743001668,
+    7743234162,
+    7743779843,
+    7744061451
+  ],
+  "pre_merge_snapshot": {
+    "observed_at": "2026-12-15T17:37:58Z",
+    "head_sha": "853003baf4300ec4fbd7346e339eb87c37adbeda",
+    "state": "open",
+    "mergeable": true,
+    "workflow_runs": [
+      {
+        "run_number": 442,
+        "run_id": 49603757289,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "853003baf4300ec4fbd7346e339eb87c37adbeda"
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 6,
+    "formal_reviews": 0,
+    "inline_review_threads": 0
+  },
+  "workflow_run_442": {
+    "overall_conclusion": "success",
+    "job": {
+      "name": "Check whether this push changes native QA inputs",
+      "conclusion": "success",
+      "result": "7 QA change-guard tests passed; verified documentation-only synchronize, run_native=false."
+    },
+    "skipped_jobs": [
+      "Build current native package and verify Mac CPU paths",
+      "Actual Windows x64 host and savegame checks",
+      "Linux full regression against the same native package"
+    ],
+    "combined_status_contexts": 0,
+    "manual_start_or_rerun": false,
+    "log_excerpt": "logs/github-run-442-docs-guard.log",
+    "log_excerpt_sha256": "4664d86b774d33210ac865d9cae70589bf5954ab7c6b650d4be98fb0c9858f72"
+  },
+  "merge_sha_push_workflow_runs": [],
+  "merge_sha_combined_status_contexts": 0,
+  "verification_summary": "summary.json",
+  "verification_scope": [
+    "Quota-free Linux portable C++17 alpha/cutoff/order and sRGB pixel-color contracts.",
+    "Native alpha source guards 5/5, including linear texel filtering and Windows OpenGL BLEND rejection.",
+    "Native PBR peer source guards 4/4 and runtime peer fixture 4/4.",
+    "Earlier targeted desktop handshake and Goja bake, go vet, JS 9/9, syntax checks, and diff check are recorded in summary.json."
+  ],
+  "broader_regression": {
+    "command": "go test -p 1 ./internal/studio ./internal/enginechild",
+    "result": "Incomplete: Cloud workspace overlay ENOSPC prevented Go TempDir tests; observed validation/retry failures were not compared against base and are unattributed."
+  },
+  "branch_cleanup": {
+    "remote_feature_branch_deleted": true,
+    "local_feature_branch_deleted": true,
+    "main_synced_to_merge_sha": true,
+    "main_sha": "6a0583c49adf6b5e821607da4fa51639bf2051e4",
+    "remaining_remote_branches": [
+      "origin/main"
+    ],
+    "working_tree_clean": true,
+    "stale_remote_refs_pruned": true
+  },
+  "remaining_render02": [
+    "Packaged-player MASK/BLEND rendering.",
+    "Packaged-player missing-map diagnosis.",
+    "macOS/Windows SDK compilation, GPU/device acceptance, resource recovery, and package acceptance."
+  ],
+  "limitations": [
+    "Cloud Linux lacks Xcode/Metal SDK, Windows SDK, and supported native GPU/device; native compilation and hardware pixel acceptance remain unverified.",
+    "Run #442 was a documentation-only guard run; Mac, Windows, and Linux product jobs were skipped. It is not native feature acceptance.",
+    "Local quota-free Linux results are not GitHub check contexts.",
+    "BLEND sorting is per draw-part bounds center and can artifact for intersecting or internally overlapping transparent geometry."
+  ]
+}
