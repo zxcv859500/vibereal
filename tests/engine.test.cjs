@@ -535,7 +535,7 @@ test('viewport selection forwards modifier keys for editor multi-selection',()=>
   const picked=[],scene=engine.starter('grove'),h=gameHarness(false,undefined,undefined,(id,event)=>picked.push({id,ctrlKey:event.ctrlKey,metaKey:event.metaKey}));
   try{
     h.game.setScene(scene);h.tick();
-    const crystal=scene.objects.find(object=>object.id==='crystal-1'),point=h.screen(h.mesh(crystal.id).position.toArray());
+    const crystal=scene.objects.find(object=>object.id==='crystal-1'),point=h.screen(h.mesh(crystal.id).position.clone().add(new three.Vector3(0,.5,0)).toArray());
     const click={pointerId:1,button:0,clientX:point[0],clientY:point[1],ctrlKey:true,metaKey:false};
     h.canvasEvent('pointerdown',click);h.canvasEvent('pointerup',click);
     assert.deepEqual(picked.at(-1),{id:crystal.id,ctrlKey:true,metaKey:false});
@@ -771,7 +771,7 @@ test('physics preview synchronizes mesh poses, native GPU geometry and restores 
     const initY = h.mesh(crate.id).position.y;
     const before = h.game.nativeFrame();
     assert.equal(before.matrix.length,16);
-    assert.ok(before.vertices.length>=18 && before.vertices.length%18===0);
+    assert.ok(before.vertices.length>=39 && before.vertices.length%39===0);
     assert.ok(before.vertices.every(Number.isFinite));
     h.tick(85);
     assert.ok(h.mesh(crate.id).position.y < initY-1.4);
@@ -793,6 +793,53 @@ test('physics preview synchronizes mesh poses, native GPU geometry and restores 
     invalid.objects[0].body=undefined; invalid.physics.gravity=-1;
     assert.throws(()=>engine.validate(invalid));
   } finally { h.game.dispose(); }
+});
+
+test('native preview frame v2 carries scalar PBR inputs, world normals and explicit unsupported-map limits', () => {
+  const h=gameHarness();
+  try{
+    h.start(engine.starter());
+    const mesh=h.mesh('player-1');
+    mesh.geometry=new three.BufferGeometry();
+    mesh.geometry.setAttribute('position',new three.Float32BufferAttribute([0,0,0,0,1,0,0,0,1],3));
+    mesh.material=new three.MeshStandardMaterial({color:0x804020,roughness:0.37,metalness:0.62,side:three.DoubleSide});
+    const frame=h.game.nativeFrame(),stride=13,materialColor=mesh.material.color;
+    h.world().updateMatrixWorld(true);
+    const positions=mesh.geometry.attributes.position;
+    const faceA=new three.Vector3().fromBufferAttribute(positions,0).applyMatrix4(mesh.matrixWorld);
+    const faceB=new three.Vector3().fromBufferAttribute(positions,1).applyMatrix4(mesh.matrixWorld);
+    const faceC=new three.Vector3().fromBufferAttribute(positions,2).applyMatrix4(mesh.matrixWorld);
+    const expectedNormal=faceB.sub(faceA).cross(faceC.sub(faceA)).normalize();
+    assert.ok(Math.abs(expectedNormal.z)<0.99,'the world-space test triangle is not aligned with the default +Z normal');
+    assert.equal(frame.header.length,33);
+    assert.equal(frame.header[32],2,'the header identifies the fixed v2 vertex contract');
+    assert.ok(Array.from(frame.header).every(Number.isFinite));
+    assert.deepEqual(Array.from(frame.pivot),Array.from(frame.header.slice(16,19)));
+    assert.ok(frame.vertices.length>0&&frame.vertices.length%stride===0);
+    let found=false;
+    for(let offset=0;offset<frame.vertices.length;offset+=stride){
+      const vertex=frame.vertices;
+      if(Math.abs(vertex[offset+3]-materialColor.r)<1e-5&&Math.abs(vertex[offset+4]-materialColor.g)<1e-5&&
+         Math.abs(vertex[offset+5]-materialColor.b)<1e-5&&Math.abs(vertex[offset+9]-0.37)<1e-6&&Math.abs(vertex[offset+10]-0.62)<1e-6&&vertex[offset+11]===1){
+        const normalLength=Math.hypot(vertex[offset+6],vertex[offset+7],vertex[offset+8]);
+        assert.ok(normalLength>0.99&&normalLength<1.01,'missing source normals receive a world-space triangle normal');
+        const actualNormal=new three.Vector3(vertex[offset+6],vertex[offset+7],vertex[offset+8]);
+        assert.ok(actualNormal.distanceTo(expectedNormal)<1e-5,'the fallback uses the actual non-+Z world-space triangle normal');
+        assert.ok(vertex[offset+12]>=0&&vertex[offset+12]<=1,'fog factor stays in the protocol range');
+        found=true;break;
+      }
+    }
+    assert.ok(found,'the native snapshot preserves the authored base color, roughness and metalness');
+    const legacy=h.game.nativeFrame(1);
+    assert.equal(legacy.header,null);
+    assert.equal(legacy.previewProtocolVersion,1);
+    assert.ok(legacy.vertices.length>0&&legacy.vertices.length%18===0,'older embedded viewers retain their six-float frame');
+    assert.throws(()=>h.game.nativeFrame(3),/프레임 형식/);
+    mesh.material.map=new three.Texture();mesh.material.transparent=true;
+    const limited=h.game.nativeFrame();
+    assert.equal(limited.unsupportedTextureMaps,true);
+    assert.equal(limited.unsupportedAlpha,true);
+  }finally{h.game.dispose();}
 });
 
 test('selected renderless collider and trigger gizmos match affine physics shapes', () => {
@@ -841,13 +888,13 @@ test('selected renderless collider and trigger gizmos match affine physics shape
     assert.deepEqual(gizmo.children.map(node=>node.userData.gizmoShape),['collider:0','collider:1','trigger:2']);
     assert.ok(h.game.nativeFrame().vertices.length>noGizmoVertices,'native viewport snapshots include the selected region surfaces');
     const outlines=gizmo.children.flatMap(group=>group.children.filter(node=>node.isLineSegments));
-    const expectedOutlineValues=outlines.reduce((sum,line)=>sum+line.geometry.attributes.position.count/2*18*6,0);
+    const expectedOutlineValues=outlines.reduce((sum,line)=>sum+line.geometry.attributes.position.count/2*18*13,0);
     outlines.forEach(line=>{line.visible=false;});
     const withoutFrame=h.game.nativeFrame(),outlineStart=withoutFrame.vertices.length;
     outlines.forEach(line=>{line.visible=true;});
     const withFrame=h.game.nativeFrame();
     assert.equal(withFrame.vertices.length-outlineStart,expectedOutlineValues,'native snapshots encode each outline edge as a three-sided 3D prism');
-    const firstPrism=Array.from({length:18},(_,vertex)=>Array.from(withFrame.vertices.slice(outlineStart+vertex*6,outlineStart+vertex*6+3)));
+    const firstPrism=Array.from({length:18},(_,vertex)=>Array.from(withFrame.vertices.slice(outlineStart+vertex*13,outlineStart+vertex*13+3)));
     const edgeA=firstPrism[1].map((value,index)=>value-firstPrism[0][index]);
     const edgeB=firstPrism[2].map((value,index)=>value-firstPrism[0][index]);
     const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]];

@@ -1,0 +1,354 @@
+{
+  "schema_version": 1,
+  "feature": "RENDER-02 editor native viewport scalar PBR (Metal / D3D11 / OpenGL source paths)",
+  "captured_at_utc": "2026-12-15T05:43:58Z",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "5b04e4484e43ea35c850b4c5646b68cde3b433e2",
+  "branch": "render02-native-gpu-pbr-20261215",
+  "pr_state": "open at the initial exact-head snapshot below; not a terminal review state",
+  "host": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "node": "v24.22.3",
+    "go": "go version go1.26.11 linux/amd64",
+    "gcc": "/usr/bin/gcc"
+  },
+  "tested_source_snapshot": {
+    "tracked_or_new_files": 23,
+    "sha256_by_path": {
+      ".github/scripts/native_qa.py": "44d661930cbb36b8b8b0e518d92ae3d2619dee8e84b9848cdb06f31ddfbbb23a",
+      "docs/CLOUD-HANDOFF.ko.md": "bd6de3f3fcf58510bc0e6b52a25695116a4f2be84f1f2dacc238eda24fc9f2e2",
+      "docs/REMAINING-WORK.ko.md": "75124d4b1283487283c8575537bee33b9519a9a4790f2ef436027cb24683c162",
+      "docs/ROADMAP.ko.md": "1a7a57d743d6b40ba4064c351a615def1b380e504508d56e9b53687d77d102a0",
+      "internal/studio/graphics.go": "47b408e2828fb94b05e3198688ecc856c890467d21de313653e3c73312cffb2a",
+      "internal/studio/graphics_test.go": "03ed7b4a9c9ba658edd346d0336d76081c169a96a3164426b99838a04eff6d48",
+      "native/bin/macos/preview-protocol": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "native/bin/native_darwin.go": "45281a0215274686eb57ac7956673c45820373a7123600831722a35fc69bc48d",
+      "native/bin/native_other.go": "82e358a566f32ccfa8f2fb0ef11931b917c5816cf006c998e8fe7355046b6f49",
+      "native/bin/native_windows_amd64.go": "95e65ba184fa8a323386a07e0748ccf2c257015d34cec175df8041c507a5e146",
+      "native/bin/native_windows_arm64.go": "76d6144441ebf065cb53bb6c38496729e8dc70ec7f0ed4783ed33bd0eba290e2",
+      "native/bin/windows-amd64/preview-protocol": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "native/bin/windows-arm64/preview-protocol": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "native/viewer.c": "4a883ca6118f9f33b4a62c6db243463e3a7bb7dd9be8154573e0a385667e4f7a",
+      "tests/engine.test.cjs": "557dccf2231e9882922a8c06c56cab3d7f5399a839a5113bdc535a2c7b607ef1",
+      "tests/native_viewer_pbr_contract.py": "a68023c1872f65918529c9ea3abdd61557bfa83c8a76a723231130dbb620e344",
+      "tests/packaging_workflow.py": "90b73ca5a4b4facefe5391df8e0bfc5c9e40995a890125bd9acce16c494b28f3",
+      "tools/native.py": "f2eb1739446bbc03c9eb484c0657747daf1055f8d31a14e32642bf94adbf595a",
+      "tools/package_release.py": "b5f701a133d365a1a6dfa61fd05d47ca2a65b820f7bd5bffdc27b505e77dbba6",
+      "tools/verify_native.py": "bb6f55f5cda7d6dce7094d0d2d504a2003b174711bec6a979dad312a9b0865ef",
+      "web/editor.js": "3a08229d9571b97ae117eb5b2a405f6da056b8f6ed6f74194ddfe3edce3b8e5c",
+      "web/engine.js": "782f09eae39c6fc982404918177e68f6b4408db0aa82943126d3326733714fdb",
+      "web/native-help.ko.txt": "beff15d36f0c174852090cdccb8540ca56b116ae049833773ad23d0a54f651a5"
+    },
+    "combined_path_hash_sha256": "7511c92dea54f17664ca81ed53ecb2f99c6b26f65276d6957820ac301504300c"
+  },
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "--test",
+        "tests/engine.test.cjs"
+      ],
+      "exit_code": 0,
+      "result": "38/38 pass after correcting the test click point to the crystal surface",
+      "log": "logs/node-engine-full.log"
+    },
+    {
+      "argv": [
+        "node",
+        "--test",
+        "--test-name-pattern=native preview frame v2",
+        "tests/engine.test.cjs"
+      ],
+      "exit_code": 0,
+      "result": "1/1 pass",
+      "log": "logs/node-pbr.log"
+    },
+    {
+      "argv": [
+        "go",
+        "test",
+        "-p",
+        "1",
+        "./internal/studio",
+        "-run",
+        "TestNativeFrameWireFormat|TestGraphicsPreferenceDefaultsAndPlatforms",
+        "-count=1"
+      ],
+      "exit_code": 0,
+      "result": "targeted protocol validation pass",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/native_viewer_pbr_contract.py"
+      ],
+      "exit_code": 0,
+      "result": "native PBR protocol/shader source contract pass",
+      "log": "logs/native-pbr-contract.log"
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/packaging_workflow.py"
+      ],
+      "exit_code": 0,
+      "result": "16/16 pass; generated-input count updated for the three protocol manifests",
+      "log": "logs/packaging-workflow.log"
+    },
+    {
+      "argv": [
+        "node",
+        "--check",
+        "web/engine.js"
+      ],
+      "exit_code": 0,
+      "result": "pass",
+      "log": "logs/node-check-engine.log"
+    },
+    {
+      "argv": [
+        "node",
+        "--check",
+        "web/editor.js"
+      ],
+      "exit_code": 0,
+      "result": "pass",
+      "log": "logs/node-check-editor.log"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "py_compile",
+        "tools/native.py",
+        "tools/package_release.py",
+        "tests/native_viewer_pbr_contract.py"
+      ],
+      "exit_code": 0,
+      "result": "pass",
+      "log": "logs/python-syntax.log"
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "result": "pass",
+      "log": "logs/diff-check.log"
+    },
+    {
+      "argv": [
+        "gcc",
+        "-std=gnu11",
+        "-DSOKOL_GLCORE",
+        "-fsyntax-only",
+        "native/viewer.c"
+      ],
+      "exit_code": 1,
+      "result": "blocked: missing /usr/include/GL/gl.h; no C syntax result",
+      "log": "logs/native-c-syntax.log"
+    },
+    {
+      "argv": [
+        "node",
+        "--test",
+        "--test-name-pattern=viewport selection forwards modifier keys for editor multi-selection",
+        "tests/engine.test.cjs"
+      ],
+      "exit_code": 0,
+      "result": "isolated baseline selection test passed before correcting fixture target",
+      "log": "logs/node-pick-isolated.log"
+    },
+    {
+      "argv": [
+        "node",
+        "--test",
+        "tests/engine.test.cjs"
+      ],
+      "exit_code": 1,
+      "result": "pre-fix diagnostic: the selection fixture clicked the crystal origin at the ground, so terrain was hit; fixed by projecting a point inside the crystal mesh",
+      "log": "logs/node-engine-before-fixture-fix.log.gz"
+    }
+  ],
+  "log_sha256": {
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/go-targeted.log": "b70bb6fcabfe946006e10d784366bcce3e8da54093f25abc39e8ac7a7b6523e8",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/native-c-syntax.log": "4c2a0a52b92a6ad88d4d9099d5417f99773da8823778007bb968c3d46aeddc85",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/native-pbr-contract.log": "fa25d999429ccfde5f1d678e4146d5ecd7461b478449d45afc0a970733b86b9d",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/node-check-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/node-check-engine.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/node-engine-before-fixture-fix.log.gz": "be274c3efb1d2fd4913528b68aea6b46b9b7bd170907ac51f263e6a55950f872",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/node-engine-full.log": "aeb8bb779e5e8e3ad388d86029488ce67e1ff0ad2d4f88be2a1608708673437c",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/node-pbr.log": "1da2765070bed4b3ce9180b8c56373a5433edb96bfc3ff6e095d8188b96afd4a",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/node-pick-isolated.log": "27469bf2ee4fb3eef5e53dccc56d619609f2d64d58b50cc03903a963cbbcf53a",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/packaging-workflow.log": "058398169d9ed5bf412081bdc5c054ec5ad72a6f6a1e908957c9d3fbf60fe2c4",
+    "docs/verification/render02-native-gpu-scalar-pbr-linux-20261215/logs/python-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "implementation": [
+    "Protocol v2 uses a 33-float header and 13-float vertices carrying positions, linear base color, world normal, scalar roughness/metalness, PBR flag and fog factor.",
+    "The viewer source includes GGX scalar PBR and linear fog for Metal, HLSL/D3D11 and GLSL/OpenGL.",
+    "Legacy embedded protocol v1 remains selected by checked-in manifests; the packaging builder writes protocol v2 only after successful native builds.",
+    "Textures and alpha/mask rendering remain unsupported in this viewport; the editor reports those limits."
+  ],
+  "platform_capabilities": {
+    "xcrun": null,
+    "clang": null,
+    "llvm_mingw_x86_64": null,
+    "llvm_mingw_arm64": null,
+    "opengl_header": false,
+    "gpu_output_tested": false,
+    "docker_used": false
+  },
+  "known_limits": [
+    "Mac Metal/AppKit build and output cannot be accepted on this Linux host; xcrun is absent.",
+    "Windows D3D11/OpenGL SDK build and GPU output cannot be accepted here; LLVM-MinGW is absent.",
+    "Linux viewer syntax compilation stopped at the missing system OpenGL header.",
+    "Packaged player PBR, GPU/device recovery and texture/alpha rendering are outside this feature slice."
+  ],
+  "node_full_suite_note": "The preserved pre-fix full-suite log records the crystal-origin click being occluded by terrain. The fixture now projects a point 0.5 units above the origin inside the crystal, and the final engine suite passed 38/38.",
+  "manual_github_actions_started": false,
+  "local_results_are_github_checks": false,
+  "compressed_log_sha256": {
+    "logs/node-engine-before-fixture-fix.log.gz": "be274c3efb1d2fd4913528b68aea6b46b9b7bd170907ac51f263e6a55950f872"
+  },
+  "pr_snapshot": {
+    "observed_at_utc": "2026-12-15T05:41:00Z",
+    "number": 299,
+    "url": "https://github.com/zxcv859500/vibereal/pull/299",
+    "state": "open",
+    "base_sha": "5b04e4484e43ea35c850b4c5646b68cde3b433e2",
+    "head_sha": "3006478f024326c53ed4cc99900609006790f60f",
+    "workflow_run": {
+      "run_number": 394,
+      "id": 49472880469,
+      "status": "queued",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "conversation_comments_before_review": 0,
+    "manual_actions_run_started": false
+  },
+  "feature_commit": "3006478f024326c53ed4cc99900609006790f60f",
+  "review_round_1": {
+    "recorded_at_utc": "2026-12-15T05:55:31Z",
+    "reviewed_head_before_fixes": "90ae73ad68f3cd8d9542604d50654f9c149eee7b",
+    "findings_addressed": [
+      "Make the native smoke command read each embedded viewer protocol marker and build a compatible v1 or v2 triangle packet; contract coverage exercises both packet layouts and protocol markers.",
+      "Derive PBR face normals when geometry has no normal attribute; the Node test compares against the transformed non-+Z face normal.",
+      "Label the PR #299 05:41Z head/run entry as an initial historical snapshot in the roadmap."
+    ],
+    "tested_source_sha256_by_path": {
+      "docs/ROADMAP.ko.md": "34d284230b14218e6dd9e97b049242efa1af80570ce12e8acb0d64467e487d97",
+      "docs/VERIFICATION.ko.md": "e8b2a2b02680e7337d1cf9b8e3f74db676d929d0f8e3666f8c9d1c51202f0162",
+      "tests/engine.test.cjs": "bdca3ad88e3e53f6cc78ccfeb4b757aeb8ead9ff871ccdd841ba0e5d361721b9",
+      "tests/native_viewer_pbr_contract.py": "d13eef6e36dfda22a4cbbb61608c711b12b3588088df9b9b175d3614ab73915c",
+      "tools/verify_native.py": "6e400b58eb4caf8ff907a3e7d92c44faaa0740210c6d74cf207cf21614dcf027",
+      "web/engine.js": "47fc3296ff3d9a4cc020897495169c10eeba5b9d9ab9b769deaca150ace07cae"
+    },
+    "combined_path_hash_sha256": "61cdc47fcc1508c79db9dc34835014a63a566554aeecc4c32c55929209630fc2",
+    "combined_path_hash_format": "UTF-8 lines of sorted path, one space, lowercase SHA-256, newline",
+    "commands": [
+      {
+        "argv": [
+          "node",
+          "--test",
+          "tests/engine.test.cjs"
+        ],
+        "exit_code": 0,
+        "result": "38/38 pass",
+        "log": "logs/node-engine-r1-fix.log"
+      },
+      {
+        "argv": [
+          "go",
+          "test",
+          "-p",
+          "1",
+          "./internal/studio",
+          "-run",
+          "TestNativeFrameWireFormat|TestGraphicsPreferenceDefaultsAndPlatforms",
+          "-count=1"
+        ],
+        "exit_code": 0,
+        "result": "pass",
+        "log": "logs/go-targeted-r1-fix.log"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/native_viewer_pbr_contract.py"
+        ],
+        "exit_code": 0,
+        "result": "protocol v1/v2 smoke frame and native source contract pass",
+        "log": "logs/native-pbr-contract-r1-fix.log"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/packaging_workflow.py"
+        ],
+        "exit_code": 0,
+        "result": "16/16 pass",
+        "log": "logs/packaging-workflow-r1-fix.log"
+      }
+    ],
+    "log_sha256": {
+      "logs/node-engine-r1-fix.log": "3e13bef9cd22072cd13fb329082099b2174b46017c90ca3c85a444fe9419fe80",
+      "logs/go-targeted-r1-fix.log": "c0652e0696747aa8556c221374df693da9b2255ee072a21efd3994838e9ad164",
+      "logs/native-pbr-contract-r1-fix.log": "fa25d999429ccfde5f1d678e4146d5ecd7461b478449d45afc0a970733b86b9d",
+      "logs/packaging-workflow-r1-fix.log": "fd453a5c4a75f3b60c277adc78e5281f75cb92b26279421a4f599bc1ed399302"
+    },
+    "github_actions_started_manually": false,
+    "local_results_are_github_checks": false
+  },
+  "review_round_1_evidence_followup": {
+    "recorded_at_utc": "2026-12-15T06:02:16Z",
+    "reviewed_head": "536d1f21aa1ece3f66d578e7482dee3d2bb7cf3f",
+    "addresses_evidence_review_r2_comment": 7725305312,
+    "commands": [
+      {
+        "argv": [
+          "node",
+          "--check",
+          "web/engine.js"
+        ],
+        "exit_code": 0,
+        "result": "pass",
+        "log": "logs/node-check-engine-r1-fix.log"
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "py_compile",
+          "tools/verify_native.py",
+          "tests/native_viewer_pbr_contract.py"
+        ],
+        "exit_code": 0,
+        "result": "pass",
+        "log": "logs/python-syntax-r1-fix.log"
+      },
+      {
+        "argv": [
+          "git",
+          "diff",
+          "HEAD~1",
+          "--check"
+        ],
+        "exit_code": 0,
+        "result": "pass",
+        "log": "logs/diff-check-r1-fix.log"
+      }
+    ],
+    "log_sha256": {
+      "logs/node-check-engine-r1-fix.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+      "logs/python-syntax-r1-fix.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120",
+      "logs/diff-check-r1-fix.log": "bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120"
+    }
+  }
+}

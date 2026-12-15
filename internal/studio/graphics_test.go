@@ -8,21 +8,71 @@ import (
 )
 
 func TestNativeFrameWireFormat(t *testing.T) {
-	for _, pivot := range []int{0, 12} {
-		frame := make([]byte, 64+pivot+72)
-		if !validFrame(frame) {
-			t.Fatalf("valid frame refused, pivot bytes %d", pivot)
-		}
-		binary.LittleEndian.PutUint32(frame[32:36], math.Float32bits(float32(math.NaN())))
-		if validFrame(frame) {
-			t.Fatal("accepted NaN in view matrix")
+	frame := makeNativeFrameFixture()
+	if !validFrame(frame, 2) {
+		t.Fatal("valid version-2 PBR frame refused")
+	}
+	for _, mutate := range []struct {
+		name   string
+		offset int
+		value  float32
+	}{
+		{name: "NaN header", offset: 32 * 4, value: float32(math.NaN())},
+		{name: "wrong version", offset: 32 * 4, value: 1},
+		{name: "roughness range", offset: nativeFrameHeaderBytes + 9*4, value: 1.1},
+		{name: "metalness range", offset: nativeFrameHeaderBytes + 10*4, value: -0.1},
+		{name: "PBR flag", offset: nativeFrameHeaderBytes + 11*4, value: 2},
+		{name: "fog range", offset: nativeFrameHeaderBytes + 12*4, value: 1.1},
+		{name: "normal length", offset: nativeFrameHeaderBytes + 8*4, value: 2},
+	} {
+		invalid := append([]byte(nil), frame...)
+		binary.LittleEndian.PutUint32(invalid[mutate.offset:mutate.offset+4], math.Float32bits(mutate.value))
+		if validFrame(invalid, 2) {
+			t.Errorf("accepted invalid frame field %s", mutate.name)
 		}
 	}
-	for _, n := range []int{0, 64, 80, 135, 140, 149, 64 + 600003*24} {
-		if validFrame(make([]byte, n)) {
-			t.Fatalf("accepted invalid frame length %d", n)
+	zeroNormal := append([]byte(nil), frame...)
+	for i := 6; i <= 8; i++ {
+		binary.LittleEndian.PutUint32(zeroNormal[nativeFrameHeaderBytes+i*4:nativeFrameHeaderBytes+(i+1)*4], 0)
+	}
+	if validFrame(zeroNormal, 2) {
+		t.Fatal("accepted PBR vertex without a normal")
+	}
+	for _, bodyVertices := range []int{0, 1, 2, 4, nativeFrameMaxVertices + 3} {
+		invalid := make([]byte, nativeFrameHeaderBytes+bodyVertices*nativeFrameVertexBytes)
+		binary.LittleEndian.PutUint32(invalid[32*4:33*4], math.Float32bits(nativeFrameVersion))
+		if validFrame(invalid, 2) {
+			t.Fatalf("accepted invalid frame vertex count %d", bodyVertices)
 		}
 	}
+	misaligned := append(makeNativeFrameFixture(), 0)
+	if validFrame(misaligned, 2) {
+		t.Fatal("accepted a frame with a partial vertex")
+	}
+	legacy := make([]byte, 64+12+72)
+	if !validFrame(legacy, 1) {
+		t.Fatal("refused the legacy embedded-viewer frame format")
+	}
+	if validFrame(legacy, 2) || validFrame(frame, 1) {
+		t.Fatal("accepted a frame that does not match the embedded viewer protocol")
+	}
+	if validFrame(legacy, 3) {
+		t.Fatal("accepted an unknown embedded viewer protocol")
+	}
+}
+
+func makeNativeFrameFixture() []byte {
+	frame := make([]byte, nativeFrameHeaderBytes+3*nativeFrameVertexBytes)
+	binary.LittleEndian.PutUint32(frame[32*4:33*4], math.Float32bits(nativeFrameVersion))
+	for vertex := 0; vertex < 3; vertex++ {
+		base := nativeFrameHeaderBytes + vertex*nativeFrameVertexBytes
+		binary.LittleEndian.PutUint32(frame[base+8*4:base+9*4], math.Float32bits(1))
+		binary.LittleEndian.PutUint32(frame[base+9*4:base+10*4], math.Float32bits(.4))
+		binary.LittleEndian.PutUint32(frame[base+10*4:base+11*4], math.Float32bits(.7))
+		binary.LittleEndian.PutUint32(frame[base+11*4:base+12*4], math.Float32bits(1))
+		binary.LittleEndian.PutUint32(frame[base+12*4:base+13*4], math.Float32bits(.2))
+	}
+	return frame
 }
 func TestGraphicsPreferenceDefaultsAndPlatforms(t *testing.T) {
 	if readGPU(t.TempDir()) != "auto" {

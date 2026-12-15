@@ -51,6 +51,9 @@ def main(argv=None):
                 "-mwindows","-static",src,resource,"-luser32","-lgdi32","-lshell32","-lole32","-ld3d11","-ldxgi","-lopengl32",
                 "-o",folder/(name+".exe"))
 
+    for folder in (out/"macos",out/"windows-amd64",out/"windows-arm64"):
+        (folder/"preview-protocol").write_text("2\n",encoding="ascii")
+
 
 if __name__ == "__main__":
     main()
