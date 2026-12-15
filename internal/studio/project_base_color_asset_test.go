@@ -104,7 +104,7 @@ func TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse(t *testing.T) {
 	}{
 		{"missing image", "메시 ‘textured mesh’ (ID: mesh_base)의 기본색 텍스처가 PNG 이미지 에셋 ID ‘missing_image’를 찾지 못했습니다", func(p *GameProject) { p.Assets[0].BaseColorImageID = "missing_image" }},
 		{"wrong asset type", "기본색 텍스처가 PNG 이미지가 아닌 에셋 ID ‘mesh_base’를 가리킵니다", func(p *GameProject) { p.Assets[0].BaseColorImageID = p.Assets[0].ID }},
-		{"missing uv", "메시 ‘textured mesh’ (ID: mesh_base)의 기본색 텍스처에 UV 좌표가 없습니다", func(p *GameProject) { p.Assets[0].Model.Texcoords = nil; p.Assets[0].UVOrigin = "" }},
+		{"missing uv with origin", "메시 ‘textured mesh’ (ID: mesh_base)의 기본색 텍스처에 UV 좌표가 없습니다", func(p *GameProject) { p.Assets[0].Model.Texcoords = nil }},
 		{"under-versioned", "프로젝트 형식", func(p *GameProject) { p.Version = gameProjectTypedAssetsVersion }},
 	}
 	for _, testCase := range cases {

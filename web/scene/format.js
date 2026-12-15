@@ -295,6 +295,31 @@
     return asset;
   }
   const maxPBRTextureLinkDiagnostics=16;
+  function validateEarlyPBRAssetLinks(items) {
+    const diagnostics=[];
+    let total=0;
+    const addDiagnostic=message=>{total++;if(diagnostics.length<maxPBRTextureLinkDiagnostics)diagnostics.push(message);};
+    for(const item of items){
+      if(!item||typeof item!=='object'||Array.isArray(item)||!validId(item.id))continue;
+      let name;
+      try{name=checkedName(item.name,'에셋 이름');}catch{continue;}
+      const references=[['baseColorImageId','기본색'],['normalImageId','법선'],['metalRoughnessImageId','금속·거칠기']].filter(([field])=>Boolean(item[field]));
+      if(!references.length)continue;
+      const isMesh=item.kind===undefined||item.kind==='mesh';
+      const context=`${isMesh?'메시':'에셋'} ‘${name}’ (ID: ${item.id})의 `;
+      if(!isMesh){
+        for(const [,label] of references)addDiagnostic(context+label+' 텍스처는 정적 메시 에셋에만 연결할 수 있습니다.');
+        continue;
+      }
+      if(item.uvOrigin!==undefined&&(!Array.isArray(item.model?.texcoords)||item.model.texcoords.length===0)){
+        for(const [,label] of references)addDiagnostic(context+label+' 텍스처에 UV 좌표가 없습니다.');
+      }
+    }
+    if(total){
+      const omitted=total-diagnostics.length;
+      throw new Error('PBR 텍스처 연결 오류: '+diagnostics.join(' ')+(omitted?` 그 외 진단 ${omitted}건.`:''));
+    }
+  }
   function validateAssetLinks(assets, library) {
     const diagnostics=[];
     let total=0;
@@ -316,6 +341,8 @@
     }
   }
   function checkedAssets(items, library) {
+    if(!Array.isArray(items))throw new Error('프로젝트 에셋 목록을 확인하세요.');
+    validateEarlyPBRAssetLinks(items);
     const assets=items.map(item=>checkedAsset(item,library));
     const images=assets.filter(asset=>asset.kind==='image');
     if(images.length>64||images.reduce((total,asset)=>total+asset.png.length,0)>16*1024*1024)

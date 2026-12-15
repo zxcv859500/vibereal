@@ -17,7 +17,7 @@ test('project validation preserves image assets and checks texture references an
   assert.deepEqual(result.assets,scene.assets);
   const invalidOrigin=structuredClone(scene);invalidOrigin.assets[1].uvOrigin='sideways';
   assert.throws(()=>VibeEngine.validate(invalidOrigin),/UV/);
-  const withoutUV=structuredClone(scene);withoutUV.assets[1].model.texcoords=undefined;delete withoutUV.assets[1].uvOrigin;
+  const withoutUV=structuredClone(scene);withoutUV.assets[1].model.texcoords=undefined;
   assert.throws(()=>VibeEngine.validate(withoutUV),error=>error.message.includes('기본색 텍스처에 UV 좌표가 없습니다'));
   const missing=structuredClone(scene);missing.assets[1].baseColorImageId='missing';
   assert.throws(()=>VibeEngine.validate(missing),error=>error.message.includes('메시 ‘textured mesh’ (ID: mesh)의 기본색 텍스처가 PNG 이미지 에셋 ID ‘missing’를 찾지 못했습니다'));
@@ -27,6 +27,8 @@ test('project validation preserves image assets and checks texture references an
   assert.throws(()=>VibeEngine.validate(missingMetalRoughness),error=>error.message.includes('금속·거칠기 텍스처가 PNG 이미지 에셋 ID ‘missing’를 찾지 못했습니다'));
   const wrongKind=structuredClone(scene);wrongKind.assets[1].normalImageId='mesh';
   assert.throws(()=>VibeEngine.validate(wrongKind),error=>error.message.includes('법선 텍스처가 PNG 이미지가 아닌 에셋 ID ‘mesh’를 가리킵니다'));
+  const nonMesh=structuredClone(scene);nonMesh.assets.push({id:'audio_with_map',name:'audio with PBR field',kind:'audio',audioWav:'AAAA',normalImageId:'missing'});
+  assert.throws(()=>VibeEngine.validate(nonMesh),error=>error.message.includes('에셋 ‘audio with PBR field’ (ID: audio_with_map)의 법선 텍스처는 정적 메시 에셋에만 연결할 수 있습니다'));
   const severalMissing=structuredClone(scene);Object.assign(severalMissing.assets[1],{baseColorImageId:'missing_base',normalImageId:'missing_normal',metalRoughnessImageId:'missing_mr'});
   let severalError;
   assert.throws(()=>VibeEngine.validate(severalMissing),error=>{severalError=error;return true;});

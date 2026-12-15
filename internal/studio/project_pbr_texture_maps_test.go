@@ -70,7 +70,7 @@ func TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion(t *testing.T) {
 	}{
 		{"normal missing", "메시 ‘textured mesh’ (ID: mesh_base)의 법선 텍스처가 PNG 이미지 에셋 ID ‘missing’를 찾지 못했습니다", func(p *GameProject) { p.Assets[0].NormalImageID = "missing" }},
 		{"metal roughness wrong kind", "금속·거칠기 텍스처가 PNG 이미지가 아닌 에셋 ID ‘mesh_base’를 가리킵니다", func(p *GameProject) { p.Assets[0].MetalRoughnessImageID = p.Assets[0].ID }},
-		{"missing UV", "메시 ‘textured mesh’ (ID: mesh_base)의 법선 텍스처에 UV 좌표가 없습니다", func(p *GameProject) { p.Assets[0].Model.Texcoords = nil; p.Assets[0].UVOrigin = "" }},
+		{"missing UV with origin", "메시 ‘textured mesh’ (ID: mesh_base)의 법선 텍스처에 UV 좌표가 없습니다", func(p *GameProject) { p.Assets[0].Model.Texcoords = nil }},
 		{"under version", "프로젝트 형식 26", func(p *GameProject) { p.Version = gameProjectPBRMaterialVersion }},
 	}
 	for _, testCase := range cases {
@@ -111,7 +111,7 @@ func TestProjectPBRTextureDiagnosticsListAndBoundBrokenLinks(t *testing.T) {
 		assets[i].NormalImageID = fmt.Sprintf("normal_%d", i)
 		assets[i].MetalRoughnessImageID = fmt.Sprintf("metal_%d", i)
 	}
-	err := validatePBRTextureLinks(assets, map[string]*Asset{})
+	_, err := indexAssets(assets)
 	if err == nil {
 		t.Fatal("missing texture references were accepted")
 	}
@@ -125,8 +125,15 @@ func TestProjectPBRTextureDiagnosticsListAndBoundBrokenLinks(t *testing.T) {
 }
 
 func TestProjectPBRTextureDiagnosticsIdentifyNonMeshAsset(t *testing.T) {
-	asset := Asset{ID: "audio_bad", Name: "invalid audio", Kind: "audio", BaseColorImageID: "missing_image"}
-	err := validatePBRTextureLinks([]Asset{asset}, map[string]*Asset{})
+	mesh, image := texturedMeshAssetFixture(t)
+	project := baseColorProjectFixture(t, gameProjectPBRTextureMapsVersion)
+	project.Assets = []Asset{
+		mesh,
+		image,
+		{ID: "audio_bad", Name: "invalid audio", Kind: "audio", BaseColorImageID: "missing_image"},
+	}
+	project.promoteVersion()
+	err := project.validate()
 	if err == nil || !strings.Contains(err.Error(), "에셋 ‘invalid audio’ (ID: audio_bad)의 기본색 텍스처는 정적 메시 에셋에만 연결할 수 있습니다") {
 		t.Fatalf("non-mesh texture link diagnostic = %v", err)
 	}

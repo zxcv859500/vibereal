@@ -631,6 +631,9 @@ func validatePBRTextureLinks(assets []Asset, byID map[string]*Asset) error {
 		}
 	}
 	for _, asset := range assets {
+		if !idPattern.MatchString(asset.ID) || !validName(asset.Name) {
+			continue
+		}
 		for _, ref := range []struct{ id, label string }{
 			{asset.BaseColorImageID, "기본색"},
 			{asset.NormalImageID, "법선"},
@@ -691,13 +694,20 @@ func projectAudioAssetIDsFromCatalog(catalog assetCatalog) map[string]bool {
 
 func indexAssets(library []Asset) (assetCatalog, error) {
 	catalog := assetCatalog{byID: make(map[string]*Asset, len(library))}
-	var imageBytes, imageRGBABytes, audioBytes int64
-	imageCount, audioCount := 0, 0
 	for i := range library {
 		a := &library[i]
 		if catalog.byID[a.ID] != nil {
 			return assetCatalog{}, errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
 		}
+		catalog.byID[a.ID] = a
+	}
+	if err := validatePBRTextureLinks(library, catalog.byID); err != nil {
+		return assetCatalog{}, err
+	}
+	var imageBytes, imageRGBABytes, audioBytes int64
+	imageCount, audioCount := 0, 0
+	for i := range library {
+		a := &library[i]
 		if a.assetKind() == "image" {
 			imageCount++
 			imageBytes += int64(len(a.PNG))
@@ -724,7 +734,6 @@ func indexAssets(library []Asset) (assetCatalog, error) {
 		if !idPattern.MatchString(a.ID) || !validName(a.Name) {
 			return assetCatalog{}, errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
 		}
-		catalog.byID[a.ID] = a
 		if a.assetKind() == "mesh" {
 			catalog.vertices += len(a.Model.Vertices)
 			catalog.indices += len(a.Model.Indices)
@@ -734,9 +743,6 @@ func indexAssets(library []Asset) (assetCatalog, error) {
 				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 이미지의 디코딩된 픽셀 합계는 %d MiB까지입니다.", maxProjectAssetImageRGBABytes>>20)
 			}
 		}
-	}
-	if err := validatePBRTextureLinks(library, catalog.byID); err != nil {
-		return assetCatalog{}, err
 	}
 	return catalog, nil
 }
