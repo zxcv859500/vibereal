@@ -1,6 +1,6 @@
 58f21a3e092bf8aea3ba88e022d9c220f4d4910baab7ec059cc4d1917a7f22a3  docs/verification/render02-browser-pbr-alpha-linux-20261215/browser-pbr-material.log
-d703cecc64f22aec8088396360c928f0e71478af3d3880b19e5f681b749ea9b9  docs/verification/render02-browser-pbr-alpha-linux-20261215/browser-run-provenance.log
-30cd7142809e1b8ea5bfb36308e73125128091a2d9cc1f92e0fb56f16928727a  docs/verification/render02-browser-pbr-alpha-linux-20261215/go-targeted.log
-1fcda4b8b7ca4e372b379bf9ecd07001c3c60fe72d72912a04cba5131e850f64  docs/verification/render02-browser-pbr-alpha-linux-20261215/node-targeted.log
+23556a0a3c8c58101de6f3a175402f1b72f4a95aee36b23ad1a8bd702dc00379  docs/verification/render02-browser-pbr-alpha-linux-20261215/browser-run-provenance.log
+8fc2e27f7fc7b8f356d8175a261cf78d8048c622727c8fda0288d7b96bbb3976  docs/verification/render02-browser-pbr-alpha-linux-20261215/go-targeted.log
+565d6376199680f6e352586ad09179d8994bfa460428db4f9b74694fe084a2a1  docs/verification/render02-browser-pbr-alpha-linux-20261215/node-targeted.log
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/verification/render02-browser-pbr-alpha-linux-20261215/go-vet.log
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/verification/render02-browser-pbr-alpha-linux-20261215/diff-check.log

@@ -1,5 +1,5 @@
 === RUN   TestAssetReplaceAndDeleteRewritesBaseColorDependencies
---- PASS: TestAssetReplaceAndDeleteRewritesBaseColorDependencies (0.08s)
+--- PASS: TestAssetReplaceAndDeleteRewritesBaseColorDependencies (0.19s)
 === RUN   TestProjectAssetUsageIncludesLevelsPrefabsAndBaseColor
 --- PASS: TestProjectAssetUsageIncludesLevelsPrefabsAndBaseColor (0.00s)
 === RUN   TestProjectBaseColorImagePersistsAndShipsWithMesh
@@ -16,26 +16,28 @@
     --- PASS: TestProjectBaseColorImageRejectsInvalidLinksAndProtectsUse/under-versioned (0.00s)
 === RUN   TestProjectPBRAlphaModePromotesAndRoundTrips
 --- PASS: TestProjectPBRAlphaModePromotesAndRoundTrips (0.00s)
+=== RUN   TestProjectPBRAlphaModeClearsWhenBaseColorImageIsRemoved
+--- PASS: TestProjectPBRAlphaModeClearsWhenBaseColorImageIsRemoved (0.00s)
 === RUN   TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion
+=== RUN   TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/missing_base_color_image
 === RUN   TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/cutoff_outside_mask
 === RUN   TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/cutoff_below_range
 === RUN   TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/cutoff_above_range
 === RUN   TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/under_version
 === RUN   TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/unknown_mode
-=== RUN   TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/missing_base_color_image
 --- PASS: TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion (0.00s)
+    --- PASS: TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/missing_base_color_image (0.00s)
     --- PASS: TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/cutoff_outside_mask (0.00s)
     --- PASS: TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/cutoff_below_range (0.00s)
     --- PASS: TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/cutoff_above_range (0.00s)
     --- PASS: TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/under_version (0.00s)
     --- PASS: TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/unknown_mode (0.00s)
-    --- PASS: TestProjectPBRAlphaModeRejectsInvalidValuesAndUnderVersion/missing_base_color_image (0.00s)
 === RUN   TestProjectPBRMaterialPromotesAndRoundTrips
 --- PASS: TestProjectPBRMaterialPromotesAndRoundTrips (0.00s)
 === RUN   TestProjectPBRMaterialRejectsUnderVersionAndInvalidKinds
 --- PASS: TestProjectPBRMaterialRejectsUnderVersionAndInvalidKinds (0.00s)
 === RUN   TestProjectPBRTextureMapsPromotePersistAndShipWithMesh
---- PASS: TestProjectPBRTextureMapsPromotePersistAndShipWithMesh (0.01s)
+--- PASS: TestProjectPBRTextureMapsPromotePersistAndShipWithMesh (0.00s)
 === RUN   TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion
 === RUN   TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/normal_missing
 === RUN   TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/metal_roughness_wrong_kind
@@ -47,4 +49,4 @@
     --- PASS: TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/missing_UV (0.00s)
     --- PASS: TestProjectPBRTextureMapsRejectInvalidLinksAndUnderVersion/under_version (0.00s)
 PASS
-ok  	vibereal.studio/editor/internal/studio	0.126s
+ok  	vibereal.studio/editor/internal/studio	0.259s

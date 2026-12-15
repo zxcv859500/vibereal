@@ -1,7 +1,7 @@
 Runner: Codex Cloud Linux
-App source commit: ea05939bda2b444e44949022274d824590070007 (working tree included no app source edits after this commit)
-Server command: go run . --serve --data-dir /dev/shm/vibereal-render02-alpha-final-data --port 0
+App source commit: b593e6ec4a5c102ef9e83876ea1ec1f7ac58f74f6 (working tree included no app source edits after this commit)
+Server command: go run . --serve --data-dir /dev/shm/vibereal-render02-alpha-r3-data --port 0
 The application generated its temporary instance.json under /dev/shm. Its local route token and URL are intentionally omitted. Chromium read the instance file directly; no user preview was opened.
-Browser command: TMPDIR=/dev/shm/vibereal-render02-alpha-final-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-render02-alpha-final-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material
+Browser command: TMPDIR=/dev/shm/vibereal-render02-alpha-r3-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-render02-alpha-r3-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material
 Result: exit 0. Chromium passed the project-format 27 alpha authoring, save/reload, HTML export, standalone render pixel checks, and standalone scene save/reload guard. Pixel output is preserved in browser-pbr-material.log.
-The local app server was stopped after the run. GitHub Actions were not manually started.
+The targeted Go run also passed the new regression that clears MASK/cutoff when a base-color map is removed. The local app server was stopped after the run. GitHub Actions were not manually started.
