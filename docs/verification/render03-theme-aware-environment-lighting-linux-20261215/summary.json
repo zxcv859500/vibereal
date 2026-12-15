@@ -1,6 +1,6 @@
 {
   "feature": "RENDER-03 browser theme-aware environment lighting",
-  "status": "PR #310 open at the last recorded snapshot; Code R3 clean; Evidence R3 requested review-ledger and snapshot corrections, recorded below",
+  "status": "PR #310 open at the last recorded snapshot; Code R3 clean; Evidence R3 resolved in the recorded docs/comment",
   "branch": "feature/render03-environment-lighting-20261216",
   "base_branch": "main",
   "tested_source_commit": "d4fc45011c6ba158dd0224aeb68b87ba5bb62266",
@@ -8,8 +8,8 @@
     "number": 310,
     "url": "https://github.com/zxcv859500/vibereal/pull/310",
     "state": "open",
-    "last_recorded_head_sha": "febc03bb23b98bb622708a289f0a12b0cccac0f6",
-    "last_recorded_at": "2026-12-15T23:45:44Z"
+    "last_recorded_head_sha": "9ee9e9ba58bd9a70c94500f3d333d2ecefec6682",
+    "last_recorded_at": "2026-12-15T23:50:21Z"
   },
   "review_rounds": [
     {
@@ -51,7 +51,8 @@
       "head_sha": "febc03bb23b98bb622708a289f0a12b0cccac0f6",
       "comment_id": 7753741440,
       "findings": ["P2: link Evidence R2 resolution #7753710157 and add the exact febc03b current snapshot to the summary/docs"],
-      "resolution_state": "The Evidence R2 resolution is linked above and the exact febc03b observation is recorded below; a separate PR Conversation resolution comment will capture the post-push head."
+      "resolution_comment_id": 7753792154,
+      "resolution_state": "Fixed in commit 9ee9e9b: link Evidence R2 resolution #7753710157 and record the exact febc03b snapshot below; the separate post-push snapshot is comment #7753792154."
     }
   ],
   "workflow_observations": [
@@ -75,6 +76,13 @@
       "pull_request_run": {"number": 474, "id": 49676921167, "status": "pending", "conclusion": null},
       "combined_status_contexts": 0,
       "note": "Exact-head observation only; Actions were not started, rerun, or awaited. Local Linux verification remains separate from GitHub checks."
+    },
+    {
+      "observed_at": "2026-12-15T23:50:21Z",
+      "head_sha": "9ee9e9ba58bd9a70c94500f3d333d2ecefec6682",
+      "pull_request_run": {"number": 475, "id": 49677668839, "status": "pending", "conclusion": null},
+      "combined_status_contexts": 0,
+      "note": "Exact-head observation only; this is historical after the next docs push. Actions were not started, rerun, or awaited. Local Linux verification remains separate from GitHub checks."
     }
   ],
   "scope": {
