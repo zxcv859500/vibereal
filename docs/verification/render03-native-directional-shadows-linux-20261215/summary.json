@@ -323,6 +323,6 @@
     }
   ],
   "r1_fix_commit": "aa533515c98fb40a2680034d670dee0de0485d11",
-  "tested_source_commit": "pending",
-  "r2_fix_commit": "pending"
+  "tested_source_commit": "e0a3ed6",
+  "r2_fix_commit": "e0a3ed6"
 }
