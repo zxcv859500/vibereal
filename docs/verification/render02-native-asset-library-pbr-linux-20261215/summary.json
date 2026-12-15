@@ -1,9 +1,9 @@
 {
-  "recordedAt": "2026-12-15T04:00:24Z",
+  "recordedAt": "2026-12-15T04:03:16Z",
   "repository": "zxcv859500/vibereal",
   "branch": "render02-native-asset-library-pbr-20261215",
   "baseCommit": "a94ff3824bfb943d39b1560ffb08b1cea9b02e40",
-  "status": "PR #298 open for independent code and evidence review; initial workflow run is queued.",
+  "status": "PR #298 evidence review R1 finding is being corrected; the CPU PBR preview implementation has no actionable code review findings at R1.",
   "feature": "Pass saved base-color, normal and packed metal-roughness PNGs, UV origin, roughness, metalness and alpha mode/cutoff into the shared CPU asset-library mesh thumbnail on macOS and Windows. This does not connect the GPU viewport or packaged player.",
   "verification": [
     {
@@ -81,6 +81,37 @@
       "conversationComments": 0,
       "actionsManuallyStarted": false,
       "localResultsAreGithubChecks": false
+    },
+    {
+      "observedAt": "2026-12-15T04:01:15Z",
+      "pullRequest": 298,
+      "pullRequestState": "open",
+      "reviewedHead": "edcae255825e6300bf05b50140fe6c7b1cedb132",
+      "pullRequestRuns": [
+        {
+          "id": 49459611135,
+          "number": 388,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "formalReviews": 0,
+      "unresolvedInlineThreads": 0,
+      "conversationCommentsBeforeReviewNotes": 0,
+      "conversationCommentsAfterReviewNotes": 2,
+      "actionsManuallyStarted": false,
+      "localResultsAreGithubChecks": false
     }
-  ]
+  ],
+  "reviewRound1": {
+    "reviewedHead": "edcae255825e6300bf05b50140fe6c7b1cedb132",
+    "codeCommentId": 7722961964,
+    "codeFindings": "No actionable findings",
+    "evidenceCommentId": 7722966803,
+    "evidenceFinding": "The PR progress notes and RENDER-02 rows still represented initial head 47864e1 and run #387 as current after a documentation-only push. Correct by labelling #387 as the initial head and adding the edcae25/#388 snapshot.",
+    "reReview": "Required after evidence correction"
+  }
 }
