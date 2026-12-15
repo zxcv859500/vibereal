@@ -1,6 +1,6 @@
 {
   "feature": "RENDER-02 packaged-player OPAQUE base-color PNG maps",
-  "recordedAtUTC": "2026-12-15T09:32:51Z",
+  "recordedAtUTC": "2026-12-15T09:35:08Z",
   "repository": "zxcv859500/vibereal",
   "baseCommit": "6bed5d3634d107d7d329accce3fe254bd8fde52f",
   "testedCommit": "cdad069b648804f4ecb4be7fdf84edd5b5d35002",
@@ -14,9 +14,10 @@
     "currentHeadWithMacCParserFix": "2ce4393f338952e88d185fc2a650effbc8e7e197",
     "description": "One user-facing flow: preserve the referenced image asset and UVs from the project runtime catalog, transport bounded PNG data, then sample it in the native packaged player.",
     "currentHeadWithWindowsGLCompatibilityFix": "e17f9be902103f388399ed9f2f3ccae5496e9fe2",
-    "currentObservedHead": "e17f9be902103f388399ed9f2f3ccae5496e9fe2",
+    "currentObservedHead": "ac88124413758a0fe93bda4c490f271037b7eaf7",
     "currentHeadWithMetalTextureBindingFix": "3e61fd483e469d232c07becf635a96117c36b232",
-    "currentHeadWithR2Fixes": "cdad069b648804f4ecb4be7fdf84edd5b5d35002"
+    "currentHeadWithR2Fixes": "cdad069b648804f4ecb4be7fdf84edd5b5d35002",
+    "latestSummaryRevision": "ac88124413758a0fe93bda4c490f271037b7eaf7"
   },
   "previousFeatureCloseout": {
     "pullRequest": 300,
@@ -315,6 +316,29 @@
       "formalReviews": 0,
       "inlineReviewThreads": 0,
       "manualActionsRunOrRerun": false
+    },
+    {
+      "observedAtUTC": "2026-12-15T09:35:08Z",
+      "pullRequest": 301,
+      "state": "open",
+      "mergeable": true,
+      "head": "ac88124413758a0fe93bda4c490f271037b7eaf7",
+      "pullRequestWorkflow": {
+        "runNumber": 405,
+        "runId": 49508893050,
+        "status": "in_progress",
+        "conclusion": null,
+        "combinedStatusContexts": 0
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 2,
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "manualActionsRunOrRerun": false,
+      "commentIds": [
+        7730223283,
+        7730221205
+      ]
     }
   ],
   "currentSourceSha256": {
@@ -356,7 +380,8 @@
         "2ce4393f338952e88d185fc2a650effbc8e7e197",
         "e17f9be902103f388399ed9f2f3ccae5496e9fe2"
       ],
-      "conversationCommentPosted": false
+      "conversationCommentPosted": true,
+      "conversationCommentId": 7730223283
     },
     {
       "round": "Evidence R1",
@@ -366,7 +391,8 @@
         "P2: summary needed a post-PR run snapshot; added exact e17f9be/run #404 observation.",
         "P2: project asset contract and native help were stale; both now describe OPAQUE base-color support and excluded maps."
       ],
-      "conversationCommentPosted": false
+      "conversationCommentPosted": true,
+      "conversationCommentId": 7730221205
     },
     {
       "round": "Code R2",
@@ -375,7 +401,7 @@
         "Metal fragment fs requires texture and sampler bindings; drawGuide:metal omitted both and untextured mesh passed nil texture."
       ],
       "fixCommit": "3e61fd483e469d232c07becf635a96117c36b232",
-      "status": "fix committed; exact-head re-review requested at cdad069b648804f4ecb4be7fdf84edd5b5d35002"
+      "status": "no actionable findings at ac88124413758a0fe93bda4c490f271037b7eaf7; final rebind requested after evidence snapshot refresh"
     },
     {
       "round": "Evidence R2",
@@ -384,7 +410,7 @@
         "summary omitted the current Windows GL fix and exact-head run #404 snapshot; R2 also verified run #402 failure/skips/artifact and historic source/log hashes."
       ],
       "fixCommit": "cdad069b648804f4ecb4be7fdf84edd5b5d35002",
-      "status": "snapshot/source hashes refreshed; exact-head re-review requested after push"
+      "status": "e17 snapshot finding refreshed; exact-head re-review requested at ac88124413758a0fe93bda4c490f271037b7eaf7"
     }
   ]
 }
