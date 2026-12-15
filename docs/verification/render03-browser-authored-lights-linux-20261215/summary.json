@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "workItem": "RENDER-03",
   "feature": "Browser Studio and standalone HTML authored directional, point, and spot lights; project format 28",
-  "status": "Timestamped PR #302 snapshot at 2026-12-15T11:34:07Z: open head 7f94e03, run #411 pending, combined contexts 0. Code R4 is clean. Evidence R4 found a review-resolution comment reference mismatch #7733524677; the bookkeeping correction is in this evidence revision and Evidence R5 is pending.",
+  "status": "Timestamped PR #302 snapshot at 2026-12-15T11:39:17Z: open head faa4165, run #412 pending, combined contexts 0. Code R4 is clean. Evidence R4 bookkeeping finding #7733524677 was corrected in faa4165 and resolved in comment #7733607822; Evidence R5 is pending.",
   "source": {
     "repository": "zxcv859500/vibereal",
     "workingDirectory": "/workspace/vibereal",
@@ -71,9 +71,9 @@
       "url": "https://github.com/zxcv859500/vibereal/pull/302",
       "state": "open",
       "mergeable": true,
-      "head": "7f94e033abceb8c362b55af77fac8c51c732a333",
+      "head": "faa416537db0e6275ec7c1df3f2df47d52772e1b",
       "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
-      "observedAt": "2026-12-15T11:34:07Z"
+      "observedAt": "2026-12-15T11:39:17Z"
     }
   },
   "verifiedAt": "2026-12-15T11:16:42Z",
@@ -193,7 +193,8 @@
             "summary": "Round-3 evidenceResolutionCommentId points to the R2 resolution; round-3 note incorrectly says its correction is local."
           }
         ]
-      }
+      },
+      "evidenceResolutionCommentId": 7733607822
     }
   ],
   "pullRequestSnapshots": [
@@ -311,6 +312,40 @@
       "formalReviews": 0,
       "inlineReviewThreads": 0,
       "note": "Single timestamped observation before later resolution/review comments; no polling loop while pending."
+    },
+    {
+      "prObservedAt": "2026-12-15T11:39:17Z",
+      "runObservedAt": "2026-12-15T11:39:17Z",
+      "prNumber": 302,
+      "url": "https://github.com/zxcv859500/vibereal/pull/302",
+      "state": "open",
+      "head": "faa416537db0e6275ec7c1df3f2df47d52772e1b",
+      "base": "a5476c64b077c4fde2b720cea0f8eb8125352153",
+      "mergeable": true,
+      "workflowRuns": [
+        {
+          "id": 49531437949,
+          "runNumber": 412,
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": 0,
+      "conversationCommentIds": [
+        7732678857,
+        7732750115,
+        7733038297,
+        7733095841,
+        7733260073,
+        7733266917,
+        7733355030,
+        7733471583,
+        7733485099,
+        7733524677
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Single timestamped observation before the R4 resolution comment; no polling loop while pending."
     }
   ],
   "revalidatedAt": "2026-12-15T11:16:42Z",
@@ -341,7 +376,8 @@
       "round": 4,
       "codeCommentId": 7733485099,
       "evidenceFindingCommentId": 7733524677,
-      "note": "Code R4 clean; R4 finding is a comment-ID/note bookkeeping correction being committed for Evidence R5."
+      "note": "Code R4 clean; Evidence R4 resolution references corrected and pushed in faa4165; R5 pending.",
+      "evidenceResolutionCommentId": 7733607822
     }
   ]
 }
