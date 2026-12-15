@@ -1,6 +1,6 @@
 {
   "objective": "RENDER-02 native editor viewport PBR texture maps",
-  "status": "PR #304 is open and mergeable. R2 source fix 7116929 and resolution #7739996786 are complete. Code R3 was clean (#7740186254). Evidence R3 findings #7740242873 were fixed in evidence commit 79f1b33 by adding the timestamped reviewed-head snapshot and updating the RENDER-02 roadmap row. Evidence R4 re-review remains pending.",
+  "status": "PR #304 was squash-merged at reviewed head d3f297c as 46406c6002e3669e8611f742f224deeb6b220049. Code R3 was clean; Evidence R3 freshness findings were fixed and Evidence R4 was clean. The RENDER-02 OPAQUE editor viewport map slice is merged. Native MASK/BLEND alpha behavior, packaged-player MASK/BLEND, missing-map diagnosis, and Mac/Windows SDK/GPU/device/package acceptance remain open.",
   "branch": "feature/render02-native-viewport-pbr-maps-20261215",
   "implementation_commit": "35cc9903d2d660ba612d6493eaaaeab14585edcc",
   "base_head": "9c8833d5ed5b61031fceb45f5fb5c29a83e4673f",
@@ -271,8 +271,17 @@
         "Updated the RENDER-02 roadmap entry with the R2 source fix, round 2 resolution comment, current review sequence, PR #433 evidence, and external acceptance boundary."
       ],
       "verification_logs": [],
-      "resolution_comment_id": null,
-      "re_review": "Evidence R4 pending after the R3 freshness corrections at commit 79f1b33."
+      "resolution_comment_id": 7740478979,
+      "re_review": "Evidence R4 at reviewed head d3f297c found no actionable findings; the R3 fixes are verified in comment #7740478979."
+    },
+    {
+      "round": 4,
+      "reviewed_head_sha": "d3f297c043e6cdbb6491305969c1b79cba9c04f9",
+      "code_findings": [],
+      "evidence_findings": [],
+      "evidence_review_comment_id": 7740478979,
+      "resolution_comment_id": 7740478979,
+      "re_review": "No actionable evidence findings; exact reviewed head was squash-merged."
     }
   ],
   "fix_commits": [
@@ -339,6 +348,15 @@
       "event": "pull_request",
       "overall_status": "still in_progress at this one-shot read; Linux full regression job remained in_progress; no overall terminal conclusion observed",
       "no_manual_actions": "Read-only status check only; no workflow was started, rerun, or cancelled."
+    },
+    {
+      "observed_at": "2026-12-15T15:40Z (minute precision)",
+      "run_number": 433,
+      "run_id": 49567218042,
+      "head_sha": "cfde7eb262b0940c4669d5ef1474f3942f2b78dc",
+      "event": "pull_request",
+      "overall_status": "still in_progress after PR merge; Mac and Windows jobs had failed; Linux full regression job remained in_progress; no overall terminal conclusion observed",
+      "no_manual_actions": "Read-only check only; no workflow was started, rerun, or cancelled."
     }
   ],
   "pull_request_current_snapshot_before_r2": {
@@ -421,5 +439,71 @@
     "round3_code_clean_comment_id": 7740186254,
     "round3_evidence_findings_comment_id": 7740242873,
     "note": "Timestamped snapshot after the R3 evidence fixes and before Evidence R4 re-review. Run #433 belongs to initial head cfde7eb; a one-shot status read at 15:24:23Z still showed its Linux full-regression job in_progress."
-  }
+  },
+  "pull_request_final": {
+    "number": 304,
+    "url": "https://github.com/zxcv859500/vibereal/pull/304",
+    "state": "closed",
+    "merged": true,
+    "merge_method": "squash",
+    "merged_at": "2026-12-15T15:40:03Z",
+    "reviewed_head_sha": "d3f297c043e6cdbb6491305969c1b79cba9c04f9",
+    "merge_commit_sha": "46406c6002e3669e8611f742f224deeb6b220049",
+    "reviewed_tree_sha": "32b87ffbcd1d41d1c51093d1961333df2d2f3574",
+    "merge_tree_sha": "32b87ffbcd1d41d1c51093d1961333df2d2f3574",
+    "reviewed_tree_matches_merge_tree": true,
+    "pre_merge_snapshot": {
+      "observed_immediately_before_merge": true,
+      "exact_timestamp_recorded": false,
+      "head_sha": "d3f297c043e6cdbb6491305969c1b79cba9c04f9",
+      "state": "open",
+      "mergeable": true,
+      "workflow_runs": 0,
+      "combined_status_contexts": 0,
+      "conversation_comments": 5,
+      "formal_reviews": 0,
+      "inline_review_threads": 0
+    },
+    "merge_sha_push_workflow_runs": [],
+    "merge_sha_combined_status_contexts": 0,
+    "round1_resolution_comment_id": 7739390750,
+    "round2_resolution_comment_id": 7739996786,
+    "code_review_comments": [
+      7740186254
+    ],
+    "evidence_review_comments": [
+      7740242873,
+      7740478979
+    ],
+    "round3_fix_commit": "79f1b334efb8c395f2915f9671ff2856fbb789d3"
+  },
+  "branch_cleanup": {
+    "remote_feature_branch_deleted": true,
+    "local_feature_branch_deleted": true,
+    "local_main_synced_to_merge_sha": true,
+    "remote_main_sha": "46406c6002e3669e8611f742f224deeb6b220049",
+    "stale_remote_refs_pruned": true
+  },
+  "remaining_acceptance": [
+    {
+      "scope": "Native editor viewport MASK/BLEND alpha rendering",
+      "owner": "Repository maintainer",
+      "action": "Implement and verify the next RENDER-02 Linux slice; then validate on supported Mac/Windows GPU/toolchains."
+    },
+    {
+      "scope": "Packaged-player MASK/BLEND rendering and missing-map diagnosis",
+      "owner": "Repository maintainer",
+      "action": "Implement the remaining RENDER-02 player/map-diagnostic slices in roadmap dependency order."
+    },
+    {
+      "scope": "macOS/Windows SDK, GPU/device, resource recovery, and packaging acceptance",
+      "owner": "Repository maintainer",
+      "action": "Run the documented fixtures on Xcode/Metal and Windows SDK supported devices; attach actual output/recovery/package evidence."
+    },
+    {
+      "scope": "PR #304 automatic Actions run #433",
+      "owner": "Repository maintainer",
+      "action": "The initial-head Mac/Windows jobs failed and the Linux regression job was still in progress at the last one-shot read; inspect its terminal result when available. No overall conclusion is claimed."
+    }
+  ]
 }

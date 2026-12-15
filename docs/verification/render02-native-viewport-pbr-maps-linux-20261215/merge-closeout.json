@@ -1,0 +1,83 @@
+{
+  "pr_number": 304,
+  "url": "https://github.com/zxcv859500/vibereal/pull/304",
+  "merged": true,
+  "merge_method": "squash",
+  "merged_at": "2026-12-15T15:40:03Z",
+  "reviewed_head": "d3f297c043e6cdbb6491305969c1b79cba9c04f9",
+  "merge_commit_sha": "46406c6002e3669e8611f742f224deeb6b220049",
+  "reviewed_tree_sha": "32b87ffbcd1d41d1c51093d1961333df2d2f3574",
+  "merge_tree_sha": "32b87ffbcd1d41d1c51093d1961333df2d2f3574",
+  "reviewed_tree_matches_merge_tree": true,
+  "code_review_comments": [
+    7740186254
+  ],
+  "evidence_review_comments": [
+    7740242873,
+    7740478979
+  ],
+  "review_resolution_comments": [
+    7739390750,
+    7739996786,
+    7740478979
+  ],
+  "pre_merge_snapshot": {
+    "observed_immediately_before_merge": true,
+    "exact_timestamp_recorded": false,
+    "head_sha": "d3f297c043e6cdbb6491305969c1b79cba9c04f9",
+    "state": "open",
+    "mergeable": true,
+    "workflow_runs": 0,
+    "combined_status_contexts": 0,
+    "conversation_comments": 5,
+    "formal_reviews": 0,
+    "inline_review_threads": 0
+  },
+  "merge_sha_push_workflow_runs": [],
+  "merge_sha_combined_status_contexts": 0,
+  "legacy_initial_pr_run": {
+    "run_number": 433,
+    "run_id": 49567218042,
+    "head_sha": "cfde7eb262b0940c4669d5ef1474f3942f2b78dc",
+    "last_observed": "2026-12-15T15:40Z (minute precision)",
+    "status": "in_progress",
+    "failed_jobs": [
+      "Build current native package and verify Mac CPU paths",
+      "Actual Windows x64 host and savegame checks"
+    ],
+    "still_running_job": "Linux full regression against the same native package",
+    "overall_conclusion": null,
+    "manual_rerun": false
+  },
+  "verification_summary": "docs/verification/render02-native-viewport-pbr-maps-linux-20261215/summary.json",
+  "verification_scope": [
+    "Production Goja PBR mesh bake",
+    "Focused Go texture catalog and role-expanded 32 MiB resident resource budget",
+    "go vet ./internal/studio ./internal/enginechild",
+    "Editor native source guards 4/4",
+    "Packaged-player PBR source guards 3/3",
+    "Node runtime mesh tests 15/15",
+    "Native mesh thumbnail contract",
+    "JavaScript syntax and git diff --check"
+  ],
+  "known_regression": {
+    "command": "node --test tests/gameplay-roles.test.cjs tests/html-audio.test.cjs tests/quest-data.test.cjs",
+    "result": "16/19; the same three failures reproduce on unchanged base 9c8833d5"
+  },
+  "branch_cleanup": {
+    "remote_feature_branch_deleted": true,
+    "local_feature_branch_deleted": true,
+    "main_synced_to_merge_sha": true,
+    "main_sha": "46406c6002e3669e8611f742f224deeb6b220049",
+    "stale_remote_refs_pruned": true
+  },
+  "remaining_render02": [
+    "Native editor viewport MASK/BLEND alpha rendering",
+    "Packaged-player MASK/BLEND rendering",
+    "Missing-map diagnosis",
+    "Mac/Windows SDK, GPU/device, resource recovery, and package acceptance"
+  ],
+  "limitations": [
+    "No Xcode/Metal or Windows SDK/GPU/device was available in Cloud Linux. Local results are not GitHub status checks. Run #433 overall conclusion remains unobserved."
+  ]
+}
