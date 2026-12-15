@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "pullRequest": 296,
+  "title": "RENDER-02: Diagnose missing PBR texture links",
+  "state": "closed",
+  "merged": true,
+  "mergedAtUtc": "2026-12-15T01:47:03Z",
+  "reviewedHeadSha": "29231a0409f9e55ff02623074eefc54821df2323",
+  "mergeMethod": "squash",
+  "mergeCommitSha": "7342a09929627ca692221cb7eee2fd057fa84538",
+  "reviewComments": {
+    "codeR1Findings": "https://github.com/zxcv859500/vibereal/pull/296#issuecomment-7720022261",
+    "evidenceR1Finding": "https://github.com/zxcv859500/vibereal/pull/296#issuecomment-7720020647",
+    "codeR2Request": "https://github.com/zxcv859500/vibereal/pull/296#issuecomment-7720245476",
+    "evidenceR2Request": "https://github.com/zxcv859500/vibereal/pull/296#issuecomment-7720243658",
+    "codeR2Clean": "https://github.com/zxcv859500/vibereal/pull/296#issuecomment-7720322684",
+    "evidenceR2Clean": "https://github.com/zxcv859500/vibereal/pull/296#issuecomment-7720291323",
+    "formalReviewSubmissions": 0,
+    "inlineReviewThreads": 0
+  },
+  "verification": {
+    "evidence": "summary.json",
+    "scope": [
+      "Targeted Go project/PBR validation regressions through GameProject.validate",
+      "Node project validation tests: 8/8 through VibeEngine.validate",
+      "go vet ./internal/studio",
+      "Changed JavaScript syntax and git diff --check"
+    ],
+    "fullStudioGoSuite": "Not run; no claim made.",
+    "browserOpenFlowE2E": "Not run; source wiring inspected and validator path covered by Node tests.",
+    "preMergeReviewedHeadWorkflow": {
+      "event": "pull_request",
+      "runNumber": 383,
+      "runId": 49440429212,
+      "status": "pending",
+      "conclusion": null,
+      "combinedStatusContexts": 0
+    },
+    "mergeCommitWorkflow": {
+      "event": "push",
+      "workflowRuns": 0,
+      "combinedStatusContexts": 0
+    },
+    "githubActionsManuallyStarted": false,
+    "localResultsAreGitHubChecks": false
+  },
+  "branchCleanup": {
+    "featureBranch": "render02-texture-diagnostics-20261215",
+    "deletedLocally": true,
+    "deletedRemotely": true,
+    "localMainAtMergeCommit": true
+  },
+  "acceptanceStillOpen": [
+    "RENDER-01 common native GPU resource contract/recovery",
+    "RENDER-02 native viewport and packaged-player PBR after RENDER-01",
+    "macOS and Windows target acceptance",
+    "real GPU and device acceptance"
+  ],
+  "nextEligibleFeature": "Follow dependency order in REMAINING-WORK.ko.md and ROADMAP.ko.md; RENDER-01 is an explicit prerequisite for remaining native PBR scope."
+}
