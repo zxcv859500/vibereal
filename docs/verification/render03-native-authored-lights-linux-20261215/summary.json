@@ -1,10 +1,10 @@
 {
   "feature": "RENDER-03 native authored directional, point, and spot lights",
-  "status": "implemented and quota-free verified on Cloud Linux; feature PR/review pending",
+  "status": "R1 findings fixed and revalidated in 30c512b; R2 independent re-review pending at the updated PR head",
   "observedAtUtc": "2026-12-15T20:03:59+00:00",
   "branch": "render03-native-authored-lights-20261215",
-  "sourceCommit": "9fd85989db02ed1467f28c284070be910e4fd8ce",
-  "sourceTree": "f79768adcb463754fa3e04afd26859ef615a7e28",
+  "sourceCommit": "30c512b7f679712617d0c32541bb9f622592e751",
+  "sourceTree": "2ac361b92492f855801b15ad2c723f110666482e",
   "baseCommit": "f2f7dca4d3ecf19832108dee894ededd27652206",
   "baseTree": "a4bff3f9dfa1efd9a856446007ebc25a78a1f5fc",
   "sourceManifest": "source-manifest.json",
@@ -12,11 +12,11 @@
   "logs": [
     {
       "path": "logs/diff-check.log",
-      "sha256": "3d4d50cd32af92c6d4df37c1df74a96622fca8cfb5643a155c91f034a42f2068"
+      "sha256": "6a1ffbc639a6c9fd85701d46219ee9511887623c889a1bf337908c7dd4976c6f"
     },
     {
       "path": "logs/focused-go-tests.log",
-      "sha256": "1acd74284b51dd50ee46cbfad3cc66c1f899c6d79112c440ced78ba31a0180f6"
+      "sha256": "276dc31258f13962b7984642a01e1d74db1ccd8497a85abd06bdf972a617a835"
     },
     {
       "path": "logs/go-vet.log",
@@ -24,7 +24,7 @@
     },
     {
       "path": "logs/native-pbr-source-guards.log",
-      "sha256": "ae30841b1434f0c4fe9118dbf75581a474899c190c042454ac1a9d66963e20fb"
+      "sha256": "e61b9f33d537c378ed67d2905742e0f84c624aa4d24a829e418c6d9487621743"
     },
     {
       "path": "logs/shared-catalog-build.log",
@@ -45,7 +45,7 @@
   ],
   "verification": [
     {
-      "command": "go test ./internal/enginewire ./internal/studio -run TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest|TestRuntimePrepareAuthoredLightsAreStrictAndShadowless|TestNativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues|TestAuthoredLightProjectFormatPromotionAndNativeExportBoundary -count=1",
+      "command": "go test ./internal/enginewire ./internal/studio -run 'TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest|TestRuntimePrepareAuthoredLightsAreStrictAndShadowless|TestNativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues|TestAuthoredLightProjectFormatPromotionAndNativeExportBoundary' -count=1",
       "result": "pass"
     },
     {
@@ -61,7 +61,7 @@
       "result": "pass; five static source guard tests"
     },
     {
-      "command": "git diff --check",
+      "command": "git diff --check f2f7dca4d3ecf19832108dee894ededd27652206..9fd85989db02ed1467f28c284070be910e4fd8ce",
       "result": "pass"
     }
   ],
@@ -75,6 +75,83 @@
     {
       "owner": "repository maintainer",
       "action": "Build and run the same authored-light fixture on supported macOS and Windows SDK/GPU devices; record visible directional/point/spot results, shader diagnostics, device recovery, package acceptance, and platform behavior."
+    }
+  ],
+  "pullRequestSnapshots": [
+    {
+      "observedAtUtc": "2026-12-15T20:12:00+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "fdc5c3e79fb6f901aeefe4150f84ebbc46ce8674",
+      "workflowRun": {
+        "runNumber": 449,
+        "id": 49635317764,
+        "status": "queued",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationCommentsBeforeReview": 0,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "This is a timestamped initial PR observation; the earlier 20:03:59Z snapshot records pre-PR preparation."
+    },
+    {
+      "observedAtUtc": "2026-12-15T20:17:20+00:00",
+      "number": 308,
+      "url": "https://github.com/zxcv859500/vibereal/pull/308",
+      "state": "open",
+      "mergeable": true,
+      "headSha": "30c512b7f679712617d0c32541bb9f622592e751",
+      "workflowRuns": [],
+      "combinedStatusContexts": 0,
+      "conversationComments": 2,
+      "formalReviews": 0,
+      "inlineThreads": 0,
+      "note": "Post-R1-fix snapshot. No pull_request workflow run or combined status was returned for this head; the two top-level comments are the separate Code R1 and Evidence R1 notes."
+    }
+  ],
+  "reviewRounds": [
+    {
+      "round": 1,
+      "reviewedHead": "fdc5c3e79fb6f901aeefe4150f84ebbc46ce8674",
+      "reviewer": "Evidence/plan",
+      "findings": [
+        "P2: current-state docs still said PR creation was next after PR #308 opened.",
+        "P2: shell command in focused Go test log needed quoting; diff-check needed to target committed code range."
+      ],
+      "action": "Rerun focused tests with shell-safe log; record base..source diff-check; add timestamped PR snapshot to docs; request R2 at updated head.",
+      "resolution": {
+        "codeFinding": "Mac Metal/OpenGL now choose PBR direct specular only for PBR materials and Lambert for legacy meshes; source guards cover both branches.",
+        "evidenceFindings": "Current PR status/docs updated; focused test log is shell-quoted; diff check targets the committed base..source range.",
+        "resolutionCommit": "30c512b7f679712617d0c32541bb9f622592e751",
+        "revalidation": [
+          "focused Go tests passed",
+          "go vet passed",
+          "shared native catalog CPU runner passed (70 checks)",
+          "native source guards passed (5/5)",
+          "base..source diff-check passed"
+        ],
+        "reviewComments": {
+          "code": 7748389844,
+          "evidence": 7748391520
+        },
+        "reviewedHeadAfterFix": "30c512b7f679712617d0c32541bb9f622592e751"
+      }
+    },
+    {
+      "round": 2,
+      "reviewedHead": "30c512b7f679712617d0c32541bb9f622592e751",
+      "reviewers": [
+        "Code",
+        "Evidence/plan"
+      ],
+      "status": "requested after R1 fixes; independent re-review pending",
+      "priorReviewComments": {
+        "code": 7748389844,
+        "evidence": 7748391520
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 $ python3 -m unittest tests.native_runtime_pbr_source
 .....
 ----------------------------------------------------------------------
-Ran 5 tests in 0.008s
+Ran 5 tests in 0.005s
 
 OK

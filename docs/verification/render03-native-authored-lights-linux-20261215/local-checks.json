@@ -1,6 +1,6 @@
 {
-  "sourceCommit": "9fd85989db02ed1467f28c284070be910e4fd8ce",
-  "sourceTree": "f79768adcb463754fa3e04afd26859ef615a7e28",
+  "sourceCommit": "30c512b7f679712617d0c32541bb9f622592e751",
+  "sourceTree": "2ac361b92492f855801b15ad2c723f110666482e",
   "environment": {
     "os": "Linux-6.18.64-x86_64-with-glibc2.41",
     "python": "3.12.14",
@@ -37,19 +37,6 @@
       "log": "logs/go-vet.log"
     },
     {
-      "name": "shared-catalog-build",
-      "command": [
-        "g++",
-        "-std=c++17",
-        "-O1",
-        "tests/native_runtime_catalog.cpp",
-        "-o",
-        "/tmp/vibereal-runtime-catalog-lights"
-      ],
-      "exitCode": 0,
-      "log": "logs/shared-catalog-build.log"
-    },
-    {
       "name": "shared-catalog-run",
       "command": [
         "/tmp/vibereal-runtime-catalog-lights",
@@ -74,7 +61,9 @@
       "command": [
         "git",
         "diff",
-        "--check"
+        "--check",
+        "f2f7dca4d3ecf19832108dee894ededd27652206",
+        "30c512b7f679712617d0c32541bb9f622592e751"
       ],
       "exitCode": 0,
       "log": "logs/diff-check.log"

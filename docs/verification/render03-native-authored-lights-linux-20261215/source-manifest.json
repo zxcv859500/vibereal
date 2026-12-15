@@ -1,6 +1,6 @@
 {
-  "sourceCommit": "9fd85989db02ed1467f28c284070be910e4fd8ce",
-  "sourceTree": "f79768adcb463754fa3e04afd26859ef615a7e28",
+  "sourceCommit": "30c512b7f679712617d0c32541bb9f622592e751",
+  "sourceTree": "2ac361b92492f855801b15ad2c723f110666482e",
   "files": [
     {
       "path": "internal/enginewire/runtime_catalog.go",
@@ -44,7 +44,7 @@
     },
     {
       "path": "native/desktop/macos/Viewport.mm",
-      "sha256": "9dd064165ce7ecb7966677f96c76776b5f8ad381222a322ffc5de18690873ef4"
+      "sha256": "7c2b9f7ea4cec7279519725873cff1b32d97f22fd7de79b2ba4c1e1b9e295440"
     },
     {
       "path": "native/desktop/shared/runtime_catalog.hpp",
@@ -72,7 +72,7 @@
     },
     {
       "path": "tests/native_runtime_pbr_source.py",
-      "sha256": "4ae67001ec3eaab056610187fe3f1021b2aa37ede07a2fa24c0d4005f3136bca"
+      "sha256": "53b5aade8bf5bca68a7d57dab7ffa4fc6060b742ff0d01e180759282928ea8a3"
     }
   ]
 }
