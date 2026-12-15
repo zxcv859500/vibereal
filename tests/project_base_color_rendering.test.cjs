@@ -47,6 +47,27 @@ test('project validation preserves bounded PBR values only on mesh assets',()=>{
   assert.throws(()=>VibeEngine.validate(image),/PNG/);
 });
 
+test('project validation preserves supported base-color alpha modes and cutoffs',()=>{
+  const scene=VibeEngine.starter();
+  scene.assets=[{id:'mesh',name:'mesh',kind:'mesh',model:mesh,baseColorImageId:'image',alphaMode:'MASK',alphaCutoff:0.37},{id:'image',name:'image',kind:'image',png}];
+  assert.equal(VibeEngine.validate(scene).assets[0].alphaMode,'MASK');
+  assert.equal(VibeEngine.validate(scene).assets[0].alphaCutoff,0.37);
+  for(const update of [
+    {alphaMode:'ADD'},
+    {alphaMode:'BLEND',alphaCutoff:0.5},
+    {alphaMode:'MASK',alphaCutoff:-0.01},
+    {alphaMode:'MASK',alphaCutoff:1.01},
+    {alphaMode:'OPAQUE',alphaCutoff:0.5},
+  ]){
+    const invalid=structuredClone(scene);Object.assign(invalid.assets[0],update);
+    assert.throws(()=>VibeEngine.validate(invalid),/알파|alphaCutoff/);
+  }
+  const noBaseColor=structuredClone(scene);delete noBaseColor.assets[0].baseColorImageId;
+  assert.throws(()=>VibeEngine.validate(noBaseColor),/알파|alphaMode/);
+  const wrongKind=structuredClone(scene);wrongKind.assets[1].alphaMode='BLEND';
+  assert.throws(()=>VibeEngine.validate(wrongKind),/PNG/);
+});
+
 test('project PNG bytes do not consume the existing 3 MiB scene and runtime-object JSON budget',()=>{
   const scene=VibeEngine.starter();
   const payload='iVBORw0KGgo'+'A'.repeat(4*1024*1024-11);
@@ -124,6 +145,36 @@ test('PBR texture maps use the right color spaces and packed channels',()=>{
     const samePNG={baseColor:{id:'same',png},normal:{id:'same',png}};
     const separateSemantics=art.importedPBRMaterial(samePNG,'bottom-left');
     assert.notEqual(separateSemantics.map,separateSemantics.normalMap,'one PNG uses separate sRGB and linear texture views');
+  } finally {
+    art.dispose();
+    THREE.TextureLoader=originalLoader;
+  }
+});
+
+test('base-color alpha modes select opaque, cutout, and blended material state',()=>{
+  const originalLoader=THREE.TextureLoader;
+  THREE.TextureLoader=class { load(url){const texture=new THREE.Texture();texture.image={src:url};return texture;} };
+  const art=VibeArt.makeArt(THREE);
+  try {
+    const maps={baseColor:{id:'alpha',png}};
+    const opaque=art.importedPBRMaterial(maps,'top-left',0.96,0,'OPAQUE');
+    const mask=art.importedPBRMaterial(maps,'top-left',0.96,0,'MASK',0.37);
+    const blend=art.importedPBRMaterial(maps,'top-left',0.96,0,'BLEND');
+    assert.equal(opaque.transparent,false);
+    assert.equal(opaque.alphaTest,0);
+    assert.equal(opaque.depthWrite,true);
+    assert.equal(mask.transparent,false);
+    assert.equal(mask.alphaTest,0.37);
+    assert.equal(mask.depthWrite,true);
+    assert.equal(blend.transparent,true);
+    assert.equal(blend.alphaTest,0);
+    assert.equal(blend.depthWrite,false);
+    assert.notEqual(opaque,mask,'opaque and masked materials must not share alpha state');
+    assert.notEqual(mask,blend,'masked and blended materials must not share alpha state');
+    assert.equal(art.importedPBRMaterial(maps,'top-left',0.96,0,'BLEND'),blend,'identical alpha settings reuse the material');
+    const noBaseColor=art.importedPBRMaterial({normal:{id:'normal',png}},'top-left',0.96,0,'BLEND');
+    assert.equal(noBaseColor.transparent,false,'normal-map alpha is not used as base-color transparency');
+    assert.throws(()=>art.importedPBRMaterial(maps,'top-left',0.96,0,'MASK',1.01),/alphaMode/);
   } finally {
     art.dispose();
     THREE.TextureLoader=originalLoader;

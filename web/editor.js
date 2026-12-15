@@ -395,6 +395,8 @@
         browserProject.version = Math.max(browserProject.version || 1, 25);
       if (browserProject.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
         browserProject.version = Math.max(browserProject.version || 1, 26);
+      if (browserProject.assets?.some(asset => asset && (asset.alphaMode !== undefined || asset.alphaCutoff !== undefined)))
+        browserProject.version = Math.max(browserProject.version || 1, 27);
     }
     scene = checked;
     selectedIds = [...new Set((Array.isArray(selectionSet) ? selectionSet : [selectionSet]).filter(id => scene.objects.some(item => item.id === id)))];
@@ -718,7 +720,8 @@
       updated.version=Math.max(updated.version||1,26);
       const checked=validateCandidate(sceneFromProject(updated),updated);
       browserProject=updated;replaceProjectOnSave=true;apply(checked,selectedId,true,selectedIds);
-      notice(target.field==="normalImageId"?"법선 PNG를 가져와 연결했습니다.":"금속·거칠기 PNG를 가져와 연결했습니다.");
+      const labels={baseColorImageId:"기본색",normalImageId:"법선",metalRoughnessImageId:"금속·거칠기"};
+      notice((labels[target.field]||"PBR")+" PNG를 가져와 연결했습니다.");
     }catch(error){notice("PBR PNG를 가져오지 못했습니다. "+(error.message||""));}
     finally { projectImageSaving=false;$("project-image-file").value="";renderInspector(); }
   }
@@ -1270,6 +1273,15 @@
             const editMaterial = (key, value) => change(next => {
               const asset = next.assets?.find(entry => entry.id === materialAsset.id);
               if (!asset) throw new Error("재질을 편집할 메시 에셋을 찾을 수 없습니다.");
+              if(key==="alphaMode"){
+                if(value==="OPAQUE")delete asset.alphaMode;else asset.alphaMode=value;
+                if(value!=="MASK")delete asset.alphaCutoff;
+                return;
+              }
+              if(key==="alphaCutoff"){
+                if(value===0.5)delete asset.alphaCutoff;else asset.alphaCutoff=value;
+                return;
+              }
               const defaultValue = key === "roughness" ? 0.96 : 0;
               if (value === defaultValue) delete asset[key]; else asset[key] = value;
             });
@@ -1287,7 +1299,23 @@
               const asset = next.assets?.find(entry => entry.id === materialAsset.id);
               if (!asset) throw new Error("텍스처를 편집할 메시 에셋을 찾을 수 없습니다.");
               if (value) asset[key] = value; else delete asset[key];
+              if(key==="baseColorImageId"&&!value){delete asset.alphaMode;delete asset.alphaCutoff;}
             });
+            const baseColorMap = field("기본색 맵", "baseColorImageId", materialAsset.baseColorImageId || "", {
+              choices:imageChoices, required:false, onValue:value=>editTextureMap("baseColorImageId",value)
+            });
+            const importBaseColor = el("button","기본색 PNG 가져오기","inline-action");importBaseColor.type="button";importBaseColor.disabled=projectImageSaving||pending||conflict;
+            importBaseColor.addEventListener("click",()=>requestPBRTextureImport(materialAsset.id,"baseColorImageId"));
+            fields.push(baseColorMap,importBaseColor);
+            const alphaModes={OPAQUE:"불투명",MASK:"컷아웃",BLEND:"혼합"};
+            const alphaMode = field("기본색 알파", "alphaMode", materialAsset.alphaMode || "OPAQUE", {
+              choices:alphaModes, onValue:value=>editMaterial("alphaMode",value)
+            });
+            alphaMode.querySelector("select").disabled=mode!=="edit"||!materialAsset.baseColorImageId;
+            fields.push(alphaMode);
+            if((materialAsset.alphaMode||"OPAQUE")==="MASK")fields.push(field("컷아웃 기준값", "alphaCutoff", materialAsset.alphaCutoff ?? 0.5, {
+              type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("alphaCutoff",value)
+            }));
             const normalMap = field("법선 맵", "normalImageId", materialAsset.normalImageId || "", {
               choices:imageChoices, required:false, onValue:value=>editTextureMap("normalImageId",value)
             });
@@ -1298,7 +1326,7 @@
             });
             const importMetalRoughness = el("button","금속·거칠기 PNG 가져오기","inline-action");importMetalRoughness.type="button";importMetalRoughness.disabled=projectImageSaving||pending||conflict;
             importMetalRoughness.addEventListener("click",()=>requestPBRTextureImport(materialAsset.id,"metalRoughnessImageId"));
-            const mapNote = el("small", "PNG를 연결합니다. 금속·거칠기 맵은 glTF 규약대로 G 채널을 거칠기, B 채널을 금속성에 사용하며 두 맵은 선형 데이터로 읽습니다.", "field-note");
+            const mapNote = el("small", "기본색 PNG는 sRGB로 읽습니다. 알파는 불투명·컷아웃·혼합 모드로 처리하며 컷아웃 기준값은 기본 0.5입니다. 금속·거칠기 맵의 G 채널은 거칠기, B 채널은 금속성입니다. 법선·금속거칠기 데이터는 선형으로 읽습니다.", "field-note");
             mapNote.classList.add("span-two");
             fields.push(normalMap, importNormal, metalRoughnessMap, importMetalRoughness, mapNote);
           }

@@ -52,15 +52,17 @@
     const shared = new T.MeshStandardMaterial({vertexColors:true, roughness:0.96, metalness:0});
     const imported=shared.clone(); imported.side=T.DoubleSide;
     const importedMaterials = new Map(), importedTextures = new Map();
-    function materialKey(textureKey, roughness, metalness) {
-      return `${textureKey || 'plain'}:${roughness}:${metalness}`;
+    function materialKey(textureKey, roughness, metalness, alphaMode='OPAQUE', alphaCutoff=0.5) {
+      return `${textureKey || 'plain'}:${roughness}:${metalness}:${alphaMode}:${alphaCutoff}`;
     }
-    function importedPBRMaterial(maps={}, uvOrigin='bottom-left', roughness=0.96, metalness=0) {
+    function importedPBRMaterial(maps={}, uvOrigin='bottom-left', roughness=0.96, metalness=0, alphaMode='OPAQUE', alphaCutoff=0.5) {
       const entries=[['baseColor',maps.baseColor,T.SRGBColorSpace],['normal',maps.normal,T.NoColorSpace],['metalRoughness',maps.metalRoughness,T.NoColorSpace]];
       if(entries.some(([,image])=>image&&(!image.id||typeof image.png!=='string'||!image.png)))return null;
+      if(!['OPAQUE','MASK','BLEND'].includes(alphaMode)||!Number.isFinite(alphaCutoff)||alphaCutoff<0||alphaCutoff>1)throw new Error('PBR 재질의 alphaMode·alphaCutoff를 확인하세요.');
+      const effectiveAlphaMode=maps.baseColor?alphaMode:'OPAQUE';
       const textureKey=entries.filter(([,image])=>image).map(([role,image,colorSpace])=>`${role}:${image.id}:${uvOrigin}:${colorSpace}`).join('|');
       if(!textureKey)return importedMeshMaterial(roughness,metalness);
-      const key = materialKey('maps:' + textureKey,roughness,metalness);
+      const key = materialKey('maps:' + textureKey,roughness,metalness,effectiveAlphaMode,alphaCutoff);
       if (importedMaterials.has(key)) return importedMaterials.get(key);
       const textureFor=(role,image,colorSpace)=>{
         if(!image)return null;
@@ -83,13 +85,16 @@
       const metalRoughness=textureFor('metalRoughness',maps.metalRoughness,T.NoColorSpace);
       material.roughnessMap=metalRoughness;
       material.metalnessMap=metalRoughness;
+      material.transparent=effectiveAlphaMode==='BLEND';
+      material.depthWrite=!material.transparent;
+      material.alphaTest=effectiveAlphaMode==='MASK'?alphaCutoff:0;
       material.needsUpdate=true;
       importedMaterials.set(key,material);
       return material;
     }
-    function importedImageMaterial(id, png, uvOrigin='bottom-left', roughness=0.96, metalness=0) {
+    function importedImageMaterial(id, png, uvOrigin='bottom-left', roughness=0.96, metalness=0, alphaMode='OPAQUE', alphaCutoff=0.5) {
       if (!id || typeof png !== 'string' || !png) return null;
-      return importedPBRMaterial({baseColor:{id,png}},uvOrigin,roughness,metalness);
+      return importedPBRMaterial({baseColor:{id,png}},uvOrigin,roughness,metalness,alphaMode,alphaCutoff);
     }
     function importedMeshMaterial(roughness=0.96, metalness=0) {
       if (roughness === 0.96 && metalness === 0) return imported;

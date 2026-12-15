@@ -238,19 +238,19 @@
   const maxAudioBase64Chars=Math.ceil(8*1024*1024/3)*4;
   const validAudioBase64=value=>typeof value==='string'&&value.length>0&&value.length<=maxAudioBase64Chars&&value.length%4===0&&/^[A-Za-z0-9+/]*={0,2}$/.test(value);
   function checkedAsset(item, library) {
-    checkedKeys(item,'id name kind model png audioWav baseColorImageId normalImageId metalRoughnessImageId uvOrigin bundleFolder roughness metalness','에셋');
+    checkedKeys(item,'id name kind model png audioWav baseColorImageId normalImageId metalRoughnessImageId uvOrigin bundleFolder roughness metalness alphaMode alphaCutoff','에셋');
     if(!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
     const name=checkedName(item.name,'에셋 이름');
     const bundleFolder=checkedBundleFolder(item.bundleFolder);
     if(item.kind==='image'){
-      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.audioWav!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined)
+      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.audioWav!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined||item.alphaMode!==undefined||item.alphaCutoff!==undefined)
         throw new Error('PNG 이미지 에셋의 형식을 확인하세요.');
       const asset={id:item.id,name,kind:'image',png:item.png,...(bundleFolder===undefined?{}:{bundleFolder})};
       library.set(item.id,{model:null,uses:0,asset});
       return asset;
     }
     if(item.kind==='audio'){
-      if(typeof item.audioWav!=='string'||item.model!==undefined||item.png!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined)
+      if(typeof item.audioWav!=='string'||item.model!==undefined||item.png!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined||item.alphaMode!==undefined||item.alphaCutoff!==undefined)
         throw new Error('WAV 오디오 에셋의 형식을 확인하세요.');
       // The editor and standalone browser player load the full WAV parser.
       // Native Goja validators only need the bounded serialized shape here;
@@ -283,6 +283,14 @@
     }
     if(item.roughness!==undefined)asset.roughness=checkedNumber(item.roughness,0,1,'거칠기');
     if(item.metalness!==undefined)asset.metalness=checkedNumber(item.metalness,0,1,'금속성');
+    if(item.alphaMode!==undefined){
+      if(!['OPAQUE','MASK','BLEND'].includes(item.alphaMode)||!asset.baseColorImageId)throw new Error('기본색 텍스처 알파 모드를 사용하려면 연결된 기본색 PNG가 필요합니다.');
+      asset.alphaMode=item.alphaMode;
+    }
+    if(item.alphaCutoff!==undefined){
+      if(asset.alphaMode!=='MASK')throw new Error('alphaCutoff는 MASK 모드에서만 지정할 수 있습니다.');
+      asset.alphaCutoff=checkedNumber(item.alphaCutoff,0,1,'알파 컷오프');
+    }
     library.set(item.id,{model,uses:0,asset});
     return asset;
   }

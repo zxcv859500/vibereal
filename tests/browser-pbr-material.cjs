@@ -104,6 +104,26 @@ async function main(){
     },null,{timeout:15000});
     await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
 
+    await page.getByRole('button',{name:'기본색 PNG 가져오기'}).click();
+    await page.locator('#project-image-file').setInputFiles({name:'base-color-alpha.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='저장 중…',null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='자동 저장됨',null,{timeout:15000});
+    const baseColorImageID=await page.evaluate(async()=> (await(await fetch('/api/project')).json()).game.assets.find(item=>item.id==='pbr_mesh').baseColorImageId);
+    assert.ok(baseColorImageID,'a fresh Browser Studio project must save its imported base-color PNG');
+    assert.equal(await page.getByLabel('기본색 맵').inputValue(),baseColorImageID,'the imported base-color PNG is assigned immediately');
+    await page.getByLabel('기본색 알파').selectOption('MASK');
+    await page.waitForFunction(async()=>{
+      const game=(await(await fetch('/api/project')).json()).game,asset=game?.assets?.find(item=>item.id==='pbr_mesh');
+      return game?.version===27&&asset?.alphaMode==='MASK';
+    },null,{timeout:15000});
+    await page.getByLabel('컷아웃 기준값').fill('0.4');
+    await page.getByLabel('컷아웃 기준값').press('Tab');
+    await page.waitForFunction(async()=>{
+      const asset=(await(await fetch('/api/project')).json()).game?.assets?.find(item=>item.id==='pbr_mesh');
+      return asset?.alphaMode==='MASK'&&asset?.alphaCutoff===0.4;
+    },null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
+
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:20000});
     const reloadedID=await page.evaluate(async()=>{
@@ -115,6 +135,30 @@ async function main(){
     assert.equal(await page.getByLabel('금속성').inputValue(),'0.73','metalness survives editor reload');
     assert.equal(await page.getByLabel('법선 맵').inputValue(),normalImageID,'normal image assignment survives editor reload');
     assert.equal(await page.getByLabel('금속·거칠기 맵').inputValue(),metalRoughnessImageID,'packed map assignment survives editor reload');
+    assert.equal(await page.getByLabel('기본색 맵').inputValue(),baseColorImageID,'base-color image assignment survives editor reload');
+    assert.equal(await page.getByLabel('기본색 알파').inputValue(),'MASK','MASK mode survives editor reload');
+    assert.equal(await page.getByLabel('컷아웃 기준값').inputValue(),'0.4','MASK cutoff survives editor reload');
+
+    const alphaPixels=await page.evaluate(async(png)=>{
+      const T=window.THREE,art=window.VibeArt.makeArt(T),renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:false,preserveDrawingBuffer:true});
+      renderer.setPixelRatio(1);renderer.setSize(2,1,false);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0xff0000,1);
+      const geometry=new T.PlaneGeometry(2,1);geometry.setAttribute('color',new T.Float32BufferAttribute(new Array(geometry.attributes.position.count*3).fill(1),3));const scene=new T.Scene();scene.background=new T.Color(0xff0000);const light=new T.DirectionalLight(0xffffff,3);light.position.set(0,0,2);scene.add(light);
+      const camera=new T.OrthographicCamera(-1,1,.5,-.5,.1,10);camera.position.z=2;camera.lookAt(0,0,0);
+      const read=async(mode,cutoff)=>{
+        const material=art.importedPBRMaterial({baseColor:{id:'alpha-sample',png}},'bottom-left',0.96,0,mode,cutoff);
+        await new Promise((resolve,reject)=>{const started=performance.now(),poll=()=>{const image=material.map?.image;if(image?.complete&&image.naturalWidth){resolve();return;}if(performance.now()-started>5000){reject(new Error('base-color PNG texture did not load'));return;}setTimeout(poll,10);};poll();});
+        const mesh=new T.Mesh(geometry,material);scene.add(mesh);renderer.render(scene,camera);
+        const pixel=new Uint8Array(4);renderer.getContext().readPixels(1,0,1,1,renderer.getContext().RGBA,renderer.getContext().UNSIGNED_BYTE,pixel);
+        scene.remove(mesh);material.dispose();return [...pixel];
+      };
+      try{return {opaque:await read('OPAQUE',.5),maskDiscard:await read('MASK',.6),maskKeep:await read('MASK',.4),blend:await read('BLEND',.5)};}
+      finally{geometry.dispose();renderer.dispose();art.dispose();}
+    },png);
+    console.log('Browser alpha-mode pixels: '+JSON.stringify(alphaPixels));
+    assert.ok(alphaPixels.opaque[2]>alphaPixels.opaque[0],'OPAQUE keeps the base-color pixel solid');
+    assert.ok(alphaPixels.maskDiscard[0]>220&&alphaPixels.maskDiscard[2]<40,'MASK discards pixels below alphaCutoff');
+    assert.ok(alphaPixels.maskKeep[2]>alphaPixels.maskKeep[0],'MASK keeps pixels above alphaCutoff');
+    assert.ok(alphaPixels.blend[0]>alphaPixels.opaque[0]+40&&alphaPixels.blend[2]<alphaPixels.opaque[2]-30,'BLEND composites the base-color alpha over the scene');
 
     const downloadPromise=page.waitForEvent('download');
     await page.locator('#export').click();
@@ -127,10 +171,14 @@ async function main(){
     const exported=runtime.assets.find(item=>item.id==='pbr_mesh');
     assert.equal(exported.roughness,0.27);
     assert.equal(exported.metalness,0.73);
+    assert.equal(exported.baseColorImageId,baseColorImageID);
+    assert.equal(exported.alphaMode,'MASK');
+    assert.equal(exported.alphaCutoff,0.4);
     assert.equal(exported.normalImageId,normalImageID);
     assert.equal(exported.metalRoughnessImageId,metalRoughnessImageID);
     assert.equal(runtime.assets.find(item=>item.id===normalImageID).png,png,'HTML export closes the normal-map PNG dependency');
     assert.equal(runtime.assets.find(item=>item.id===metalRoughnessImageID).png,png,'HTML export closes the metal-roughness PNG dependency');
+    assert.equal(runtime.assets.find(item=>item.id===baseColorImageID).png,png,'HTML export closes the alpha base-color PNG dependency');
 
     const standaloneSeeded=await page.evaluate(async()=>{
       const current=await(await fetch('/api/project')).json(),scene=window.VibeEngine.starter('grove');
@@ -165,7 +213,7 @@ async function main(){
     assert.equal(await page.getByLabel('위치 X').inputValue(),'3.25','standalone scene edits still save and reload');
     assert.equal(await page.getByLabel('표면 거칠기').count(),0,'standalone reload still hides unsupported PBR controls');
     assert.deepEqual(errors,[],'the browser editor raised no exceptions during PBR material authoring');
-    console.log('Browser PBR authoring passed: project-mode format 26 scalar/maps save/reload/HTML export and standalone scene save/reload guard.');
+    console.log('Browser PBR authoring passed: project-mode format 27 scalar/maps/base-color alpha save/reload/HTML export, Chromium opaque/mask/blend pixels, and standalone scene save/reload guard.');
   }finally{await browser.close();}
 }
 

@@ -87,7 +87,7 @@
         return image?.kind==='image'?{id:image.id,png:image.png}:null;
       };
       const maps={baseColor:imageFor(libraryAsset.baseColorImageId),normal:imageFor(libraryAsset.normalImageId),metalRoughness:imageFor(libraryAsset.metalRoughnessImageId)};
-      if(maps.baseColor||maps.normal||maps.metalRoughness)return art.importedPBRMaterial(maps,uvOrigin,roughness,metalness);
+      if(maps.baseColor||maps.normal||maps.metalRoughness)return art.importedPBRMaterial(maps,uvOrigin,roughness,metalness,libraryAsset.alphaMode||'OPAQUE',libraryAsset.alphaCutoff??0.5);
       if(roughness!==0.96||metalness!==0)return art.importedMeshMaterial(roughness,metalness);
       return null;
     }
