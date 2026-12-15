@@ -138,8 +138,8 @@
   "log_manifest": [
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/diff-check.log",
-      "bytes": 72,
-      "sha256": "f590207a0ac2d01dcea069cedf0b9e4629041cd06c8ba8b3a5931d4370e9c8ef"
+      "bytes": 115,
+      "sha256": "12e10afff37c01224339df999f21456d728fc4085ea5c31b92aaf0a8d1f37bc0"
     },
     {
       "path": "docs/verification/render02-packaged-player-alpha-linux-20261215/logs/enginechild.log",
