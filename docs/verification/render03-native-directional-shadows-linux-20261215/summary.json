@@ -210,7 +210,8 @@
         "P2: restore GL_DEPTH_FUNC after shadow map pass",
         "P2: force GL_FILL for shadow map pass and restore prior polygon modes"
       ],
-      "state": "Both OpenGL state findings fixed; all native source guards pass 18/18; Code re-review pending."
+      "state": "Both OpenGL state findings fixed; all native source guards pass 18/18; Code re-review pending.",
+      "fix_commit": "aa533515c98fb40a2680034d670dee0de0485d11"
     },
     {
       "round": "Evidence R1",
@@ -222,5 +223,7 @@
       ],
       "state": "Progress records and exact-head workflow history updated; 21 source and 10 log hashes refreshed; Evidence re-review pending."
     }
-  ]
+  ],
+  "r1_fix_commit": "aa533515c98fb40a2680034d670dee0de0485d11",
+  "tested_source_commit": "aa533515c98fb40a2680034d670dee0de0485d11"
 }
