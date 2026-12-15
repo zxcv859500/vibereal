@@ -31,6 +31,8 @@ type Asset struct {
 	BundleFolder          string   `json:"bundleFolder,omitempty"`
 	Roughness             *float64 `json:"roughness,omitempty"`
 	Metalness             *float64 `json:"metalness,omitempty"`
+	AlphaMode             string   `json:"alphaMode,omitempty"`
+	AlphaCutoff           *float64 `json:"alphaCutoff,omitempty"`
 }
 
 const (
@@ -61,6 +63,8 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		BundleFolder          string   `json:"bundleFolder,omitempty"`
 		Roughness             *float64 `json:"roughness,omitempty"`
 		Metalness             *float64 `json:"metalness,omitempty"`
+		AlphaMode             string   `json:"alphaMode,omitempty"`
+		AlphaCutoff           *float64 `json:"alphaCutoff,omitempty"`
 	}
 	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind, BundleFolder: a.BundleFolder}
 	switch a.assetKind() {
@@ -72,13 +76,15 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		result.UVOrigin = a.UVOrigin
 		result.Roughness = a.Roughness
 		result.Metalness = a.Metalness
+		result.AlphaMode = a.AlphaMode
+		result.AlphaCutoff = a.AlphaCutoff
 	case "image":
-		if a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.Roughness != nil || a.Metalness != nil {
+		if a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil {
 			return nil, errors.New("PNG 이미지 에셋에는 재질 참조를 저장할 수 없습니다.")
 		}
 		result.PNG = a.PNG
 	case "audio":
-		if a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.Roughness != nil || a.Metalness != nil {
+		if a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil {
 			return nil, errors.New("WAV 오디오 에셋에는 재질 속성을 저장할 수 없습니다.")
 		}
 		result.AudioWAV = a.AudioWAV
@@ -126,14 +132,23 @@ func (a Asset) validateStructure() error {
 		if a.Metalness != nil && !within(*a.Metalness, 0, 1) {
 			return errors.New("재질 금속성은 0~1 사이여야 합니다.")
 		}
+		if a.AlphaMode != "" && a.AlphaMode != "OPAQUE" && a.AlphaMode != "MASK" && a.AlphaMode != "BLEND" {
+			return errors.New("재질 alphaMode는 OPAQUE, MASK 또는 BLEND여야 합니다.")
+		}
+		if a.AlphaMode != "" && a.BaseColorImageID == "" {
+			return errors.New("재질 alphaMode에는 기본색 PNG 이미지가 필요합니다.")
+		}
+		if a.AlphaCutoff != nil && (a.AlphaMode != "MASK" || !within(*a.AlphaCutoff, 0, 1)) {
+			return errors.New("MASK 재질의 alphaCutoff는 0~1 사이여야 합니다.")
+		}
 		return a.Model.validate()
 	case "image":
-		if a.Kind != "image" || a.AudioWAV != "" || a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "image" || a.AudioWAV != "" || a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("PNG 이미지 에셋의 형식을 확인하세요.")
 		}
 		return nil
 	case "audio":
-		if a.Kind != "audio" || a.AudioWAV == "" || len(a.AudioWAV) > base64.StdEncoding.EncodedLen(maxProjectAssetWAVFileBytes) || a.PNG != "" || a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "audio" || a.AudioWAV == "" || len(a.AudioWAV) > base64.StdEncoding.EncodedLen(maxProjectAssetWAVFileBytes) || a.PNG != "" || a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("WAV 오디오 에셋의 형식을 확인하세요.")
 		}
 		wav, err := base64.StdEncoding.Strict().DecodeString(a.AudioWAV)
@@ -281,6 +296,22 @@ func projectHasPBRTextureMaps(project GameProject) bool {
 	return false
 }
 
+func projectHasPBRAlphaMode(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.AlphaMode != "" || asset.AlphaCutoff != nil {
+			return true
+		}
+	}
+	for _, level := range project.Levels {
+		for _, asset := range level.Scene.Assets {
+			if asset.AlphaMode != "" || asset.AlphaCutoff != nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func sceneHasPBRMaterialSettings(scene Scene) bool {
 	for _, asset := range scene.Assets {
 		if asset.Roughness != nil || asset.Metalness != nil {
@@ -293,6 +324,15 @@ func sceneHasPBRMaterialSettings(scene Scene) bool {
 func sceneHasPBRTextureMaps(scene Scene) bool {
 	for _, asset := range scene.Assets {
 		if asset.NormalImageID != "" || asset.MetalRoughnessImageID != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func sceneHasPBRAlphaMode(scene Scene) bool {
+	for _, asset := range scene.Assets {
+		if asset.AlphaMode != "" || asset.AlphaCutoff != nil {
 			return true
 		}
 	}
@@ -347,11 +387,13 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		BundleFolder          string          `json:"bundleFolder,omitempty"`
 		Roughness             *float64        `json:"roughness,omitempty"`
 		Metalness             *float64        `json:"metalness,omitempty"`
+		AlphaMode             string          `json:"alphaMode,omitempty"`
+		AlphaCutoff           *float64        `json:"alphaCutoff,omitempty"`
 	}
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Roughness: wire.Roughness, Metalness: wire.Metalness}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
 	_, audioPresent := fields["audioWav"]
@@ -361,7 +403,9 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	_, uvOriginPresent := fields["uvOrigin"]
 	_, roughnessPresent := fields["roughness"]
 	_, metalnessPresent := fields["metalness"]
-	if err := rejectNullFields(data, "roughness", "metalness"); err != nil {
+	_, alphaModePresent := fields["alphaMode"]
+	_, alphaCutoffPresent := fields["alphaCutoff"]
+	if err := rejectNullFields(data, "roughness", "metalness", "alphaCutoff"); err != nil {
 		return err
 	}
 	if rawFolder, present := fields["bundleFolder"]; present && bytes.Equal(bytes.TrimSpace(rawFolder), []byte("null")) {
@@ -369,6 +413,9 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	}
 	if uvOriginPresent && wire.UVOrigin == "" {
 		return errors.New("메시 UV 원점에는 빈 문자열을 사용할 수 없습니다.")
+	}
+	if alphaModePresent && wire.AlphaMode == "" {
+		return errors.New("재질 alphaMode에는 빈 문자열을 사용할 수 없습니다.")
 	}
 	if _, kindPresent := fields["kind"]; kindPresent && wire.Kind == "" {
 		return errors.New("에셋 종류에는 빈 문자열을 사용할 수 없습니다.")
@@ -382,11 +429,11 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 			return err
 		}
 	case "image":
-		if wire.Kind != "image" || !pngPresent || audioPresent || modelPresent || imageIDPresent || normalImageIDPresent || metalRoughnessImageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
+		if wire.Kind != "image" || !pngPresent || audioPresent || modelPresent || imageIDPresent || normalImageIDPresent || metalRoughnessImageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || alphaModePresent || alphaCutoffPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
 			return errors.New("PNG 이미지 에셋에는 png 문자열만 저장해야 합니다.")
 		}
 	case "audio":
-		if wire.Kind != "audio" || !audioPresent || pngPresent || modelPresent || imageIDPresent || normalImageIDPresent || metalRoughnessImageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || bytes.Equal(bytes.TrimSpace(fields["audioWav"]), []byte("null")) {
+		if wire.Kind != "audio" || !audioPresent || pngPresent || modelPresent || imageIDPresent || normalImageIDPresent || metalRoughnessImageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || alphaModePresent || alphaCutoffPresent || bytes.Equal(bytes.TrimSpace(fields["audioWav"]), []byte("null")) {
 			return errors.New("WAV 오디오 에셋에는 audioWav 문자열만 저장해야 합니다.")
 		}
 	default:
@@ -766,6 +813,8 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 			}
 			a.BaseColorImageID = imageID
 			if imageID == "" {
+				a.AlphaMode = ""
+				a.AlphaCutoff = nil
 				return "기본색 이미지 연결을 해제했습니다.", nil
 			}
 			return "정적 메시의 기본색 이미지를 연결했습니다.", nil

@@ -29,6 +29,8 @@ type assetDedupContent struct {
 	UVOrigin              string    `json:"uvOrigin,omitempty"`
 	Roughness             *float64  `json:"roughness,omitempty"`
 	Metalness             *float64  `json:"metalness,omitempty"`
+	AlphaMode             string    `json:"alphaMode,omitempty"`
+	AlphaCutoff           *float64  `json:"alphaCutoff,omitempty"`
 	OBJSource             string    `json:"objSource,omitempty"`
 }
 
@@ -55,6 +57,8 @@ func (p GameProject) assetDedupFingerprint(asset Asset) ([]byte, string, error) 
 		content.UVOrigin = asset.UVOrigin
 		content.Roughness = asset.Roughness
 		content.Metalness = asset.Metalness
+		content.AlphaMode = asset.AlphaMode
+		content.AlphaCutoff = asset.AlphaCutoff
 		content.OBJSource = p.AssetSources[asset.ID]
 	}
 	canonical, err := json.Marshal(content)

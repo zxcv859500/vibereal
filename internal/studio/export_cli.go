@@ -167,6 +167,8 @@ type nativeExportAssetReport struct {
 	MetalRoughnessImageID string   `json:"metalRoughnessImageId,omitempty"`
 	Roughness             *float64 `json:"roughness,omitempty"`
 	Metalness             *float64 `json:"metalness,omitempty"`
+	AlphaMode             string   `json:"alphaMode,omitempty"`
+	AlphaCutoff           *float64 `json:"alphaCutoff,omitempty"`
 }
 
 type nativeExportPayloadSizeReport struct {
@@ -234,7 +236,7 @@ func nativeExportInventory(project GameProject) (int64, []nativeExportAssetRepor
 		}
 		assets = append(assets, nativeExportAssetReport{
 			ID: asset.ID, Name: asset.Name, Kind: asset.assetKind(), JSONBytes: len(raw),
-			BaseColorImageID: asset.BaseColorImageID, NormalImageID: asset.NormalImageID, MetalRoughnessImageID: asset.MetalRoughnessImageID, Roughness: asset.Roughness, Metalness: asset.Metalness,
+			BaseColorImageID: asset.BaseColorImageID, NormalImageID: asset.NormalImageID, MetalRoughnessImageID: asset.MetalRoughnessImageID, Roughness: asset.Roughness, Metalness: asset.Metalness, AlphaMode: asset.AlphaMode, AlphaCutoff: asset.AlphaCutoff,
 		})
 	}
 	return assetJSONBytes, assets, nil

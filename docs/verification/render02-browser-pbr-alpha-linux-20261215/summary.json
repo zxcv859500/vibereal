@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "feature": "RENDER-02 Browser Studio base-color alpha modes",
+  "verificationDate": "2026-12-15",
+  "sourceCommit": "b593e6ec4a5c102ef9e83876ea1ec1f7ac58f74f6",
+  "sourceBranch": "render02-pbr-alpha-modes-20261215",
+  "sourceHashes": "source-hashes.txt",
+  "logHashes": "log-hashes.txt",
+  "contract": {
+    "projectFormat": 27,
+    "assetFields": {
+      "alphaMode": ["OPAQUE", "MASK", "BLEND"],
+      "alphaCutoff": "Optional 0..1 value, valid only for MASK"
+    },
+    "authoring": "Browser Studio project mode imports and assigns a base-color PNG; alpha mode and MASK cutoff autosave, survive reload, and are included in the standalone HTML export.",
+    "rendering": "Standalone HTML WebGL uses the base-color texture alpha for opaque, alpha-test, and blended material behavior. Normal and packed metal-rough maps do not control alpha.",
+    "platformBoundary": "Native viewport and packaged player PBR, missing texture diagnostics, macOS/Windows acceptance, and real GPU/device acceptance remain unverified."
+  },
+  "environment": {
+    "runner": "Codex Cloud Linux",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "browser": "Chromium 156.0.8078.79 with SwiftShader WebGL",
+    "localResultsAreGitHubChecks": false,
+    "githubActionsManuallyStarted": false,
+    "githubWorkflowStatusSnapshot": {
+      "capturedAtUtc": "2026-12-15T00:28:44Z",
+      "pullRequest": 295,
+      "headSha": "f216a842863b0f5f069bcb8c6ba52a4575fa651b",
+      "run": {
+        "number": 381,
+        "id": 49428920735,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "scope": "Initial PR head metadata only; not local verification. The latest head and terminal result must be queried before merge."
+    }
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-go-tmp go test -v ./internal/studio -run 'TestProjectPBRAlphaMode|TestProjectPBRTextureMaps|TestProjectPBRMaterial|TestProjectBaseColorImage|TestProjectAssetUsageIncludesLevelsPrefabsAndBaseColor|TestAssetReplaceAndDeleteRewritesBaseColorDependencies' -count=1",
+      "result": "passed",
+      "details": "Alpha format 27 promotion, portable save/reload, runtime level view, invalid mode/cutoff/reference and under-version rejection, alpha-setting cleanup when clearing the base-color map, plus related base-color and PBR map cases passed.",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-render02-alpha-final-tmp node --test tests/project_base_color_rendering.test.cjs tests/levels.test.cjs tests/gameplay-roles.test.cjs tests/runtime_mesh_catalog.test.cjs",
+      "result": "passed",
+      "details": "52/52 tests passed, including PBR alpha material state, format-27 authoring catalog support, standalone rendering validation, and level asset closure.",
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-render02-alpha-r3-tmp VIBEREAL_INSTANCE=<temporary local instance.json> CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material",
+      "result": "passed",
+      "details": "Fresh Browser Studio project accepted format 24 and advanced through formats 25-27; rejected invalid PNG cases; imported maps; saved/reloaded alpha mode and cutoff; included PNG dependencies and alpha settings in standalone HTML export; exercised opaque, MASK discard/keep, and BLEND using rendered pixels; retained standalone scene save/reload guard.",
+      "pixelResults": {
+        "opaque": [36, 121, 251, 255],
+        "maskDiscardBelow0.6": [255, 0, 0, 255],
+        "maskKeepAt0.4": [36, 121, 251, 255],
+        "blendOverRed": [145, 61, 126, 255]
+      },
+      "log": "browser-pbr-material.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check on changed JavaScript and CJS files; git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    }
+  ],
+  "fullStudioGoSuite": "Not run; the feature's Go validation and related persistence/map cases were selected directly.",
+  "reviewRounds": [
+    {
+      "review": "Independent code R1",
+      "headSha": "f216a842863b0f5f069bcb8c6ba52a4575fa651b",
+      "finding": "P2: clearing the native project's base-color image left MASK/BLEND mode and cutoff attached, so format-27 project validation rejected the edit.",
+      "resolution": "assetBaseColorSet now clears alphaMode and alphaCutoff with the image reference; TestProjectPBRAlphaModeClearsWhenBaseColorImageIsRemoved verifies the format-27 project validates after the edit.",
+      "fixCommit": "b593e6ec4a5c102ef9e83876ea1ec1f7ac58f74f6",
+      "revalidation": "Targeted Go PBR/base-color tests passed on the fix commit; independent code re-review is pending."
+    },
+    {
+      "review": "Independent plan/evidence R1",
+      "headSha": "f216a842863b0f5f069bcb8c6ba52a4575fa651b",
+      "finding": "The open PR state and first head workflow snapshot were missing from the current-status documents.",
+      "resolution": "The documents now label the initial PR head and its in-progress run/status as a timestamped snapshot; later head status will be rechecked before merge.",
+      "revalidation": "PR #295 is open; independent plan/evidence re-review is pending."
+    }
+  ],
+  "reviewStatus": "Initial code and evidence findings have been fixed; independent re-reviews on the next pushed head are pending.",
+  "githubActions": "No workflow was manually started. The initial PR head snapshot is recorded above; no terminal result is claimed."
+}

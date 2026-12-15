@@ -1,0 +1,30 @@
+Source commit: b593e6ec4a5c102ef9e83876ea1ec1f7ac58f74f6 (code R1 fix commit; evidence and status follow-up are added separately)
+Source branch: render02-pbr-alpha-modes-20261215
+
+Go targeted tests:
+GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-go-tmp go test -v ./internal/studio -run 'TestProjectPBRAlphaMode|TestProjectPBRTextureMaps|TestProjectPBRMaterial|TestProjectBaseColorImage|TestProjectAssetUsageIncludesLevelsPrefabsAndBaseColor|TestAssetReplaceAndDeleteRewritesBaseColorDependencies' -count=1
+
+Node targeted tests:
+TMPDIR=/dev/shm/vibereal-render02-alpha-final-tmp node --test tests/project_base_color_rendering.test.cjs tests/levels.test.cjs tests/gameplay-roles.test.cjs tests/runtime_mesh_catalog.test.cjs
+
+Go static analysis:
+GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/studio
+
+Browser Studio server:
+GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-go-tmp go run . --serve --data-dir /dev/shm/vibereal-render02-alpha-r3-data --port 0
+
+Chromium workflow (server output and instance route token are not included in this evidence):
+TMPDIR=/dev/shm/vibereal-render02-alpha-r3-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-render02-alpha-r3-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material
+
+Syntax and whitespace checks:
+node --check web/editor.js
+node --check web/engine.js
+node --check web/render/art.js
+node --check web/scene/format.js
+node --check web/scene/components.js
+node --check tests/project_base_color_rendering.test.cjs
+node --check tests/gameplay-roles.test.cjs
+node --check tests/browser-pbr-material.cjs
+git diff --check
+
+All server and browser test processes were stopped after verification. No GitHub workflow was manually started. The targeted Go run includes the regression for clearing a base-color map from a format-27 MASK asset.
