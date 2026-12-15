@@ -1,0 +1,85 @@
+{
+  "objective": "RENDER-02 native editor viewport MASK/BLEND alpha",
+  "status": "Implemented and quota-free Linux targeted verification passed at source commit eb775837efb331ce21369e29506e38ab5324c2b0. The feature PR and independent reviews are pending. Packaged-player MASK/BLEND, missing-map diagnosis, and external OS/device acceptance remain open.",
+  "branch": "feature/render02-native-viewport-alpha-20261215",
+  "implementation_commit": "eb775837efb331ce21369e29506e38ab5324c2b0",
+  "base_commit": "ed3ad28",
+  "source_tree": "5b3ae935410f5b5038f2fbd322a95ec4386ff013",
+  "environment": {
+    "workspace": "/workspace/vibereal",
+    "host": "Cloud Linux",
+    "go_cache_and_test_temp": "/dev/shm"
+  },
+  "implementation_scope": [
+    "The desktop handshake negotiates the optional mesh.pbr.alphaMode.v1 feature. Older hosts keep the prior opaque/no-base-color-map fallback and receive no new PBR fields.",
+    "MASK and BLEND alpha mode, MASK cutoff, and a required base-color map are validated at the native IPC boundary for editor meshes. Runtime/player remains OPAQUE-only.",
+    "macOS Metal and OpenGL plus Windows Direct3D 11 and OpenGL 1.1 apply MASK discard, BLEND alpha compositing, depth-write rules, and stable far-to-near ordering of transparent draw parts.",
+    "Windows runtime frames that have no editor bounds avoid per-frame vertex scans unless a transparent part actually needs a sort depth. Opaque and MASK order remains stable."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./internal/studio -run '^TestDesktopHandshake' -count=1",
+      "result": "PASS: legacy hosts omit the optional feature; alpha-capable hosts negotiate it.",
+      "log": "logs/handshake.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./internal/enginechild -run '^TestDesktopMeshPBRMapsEngineVM$' -count=1",
+      "result": "PASS: production Goja editor bake preserves MASK cutoff and BLEND base-color alpha; legacy-host fallback stays opaque and omits the base-color map.",
+      "log": "logs/enginechild.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go vet ./internal/studio ./internal/enginechild",
+      "result": "PASS",
+      "log": "logs/vet.log"
+    },
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs && node --check web/runtime/mesh.js",
+      "result": "PASS: 9/9 tests; JavaScript syntax check passed.",
+      "log": "logs/node.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_viewport_alpha.py && TMPDIR=/dev/shm python3 tests/native_viewport_alpha_source.py && TMPDIR=/dev/shm python3 tests/native_viewport_pbr_maps_source.py && TMPDIR=/dev/shm python3 tests/native_pipe_runtime_fixture.py",
+      "result": "PASS: portable C++17 alpha/order contract; source guards 4/4 and 4/4; runtime peer fixture 4/4.",
+      "log": "logs/native.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff.log"
+    }
+  ],
+  "broader_regression": {
+    "command": "go test -p 1 ./internal/studio ./internal/enginechild",
+    "result": "NOT COMPLETED: the Cloud Linux overlay had no free space. The internal/studio package reported many TempDir ENOSPC failures; the run was interrupted after that package failed, before the enginechild package completed. Targeted tests above were rerun with TMPDIR and GOCACHE on /dev/shm and passed.",
+    "additional_observed_failures": [
+      "TestPrefabWAVActionsRetainRuntimeAsset failed an unrelated legacy gameplay-logic validation.",
+      "TestSavegameWorldCheckpointActualCompiledGoja failed an unrelated game:questLog fixture validation.",
+      "TestPropertiesProviderGrammarAndValidatedSharedUpgrade reported unexpected retry counts for both provider cases."
+    ],
+    "log": "No full raw log retained; this attempt is not represented as a clean suite."
+  },
+  "prior_pr_terminal_observation": {
+    "pr": 304,
+    "run_number": 433,
+    "run_id": 49567218042,
+    "conclusion": "failure",
+    "head_sha": "cfde7eb262b0940c4669d5ef1474f3942f2b78dc",
+    "observed_at": "2026-12-15T16:31:03Z",
+    "note": "This is the initial PR head, not the reviewed/merged head. Mac, Windows x64 and Linux jobs ended in failure. The terminal result and artifact links were posted separately to PR #304 Conversation comment 7742067963."
+  },
+  "unverified": [
+    "No Xcode/Metal SDK, Windows SDK, or supported native GPU/device is available in Cloud Linux. macOS/Windows compilation, native viewport pixels, physical texture orientation, and device acceptance were not verified.",
+    "BLEND ordering is by draw-part bounds center, not per triangle. Intersecting, concave, or internally overlapping transparent meshes can still exhibit sorting artifacts.",
+    "Packaged-player MASK/BLEND behavior is a separate remaining feature."
+  ],
+  "source_manifest": {
+    "path": "source-manifest.json",
+    "sha256": "e54b6f0480df7a699ba0ed131ad574c75c5215e02b2899ef49aa29f39ffe1f84",
+    "file_count": 25,
+    "scope": "Hashes and byte counts for the 25 source/test files changed from ed3ad28 at implementation commit eb775837efb331ce21369e29506e38ab5324c2b0. Evidence files are excluded."
+  },
+  "pull_request": {
+    "state": "not opened yet",
+    "note": "Open a feature-sized PR after this evidence is committed. Local test results are not GitHub status checks; no Actions run was manually started or rerun."
+  }
+}
