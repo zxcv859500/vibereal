@@ -64,6 +64,7 @@ class NativeRuntimePBRSource(unittest.TestCase):
     def test_windows_player_uploads_and_shades_pbr_vertices(self):
         renderer = (ROOT / "native/desktop/windows/viewport.cpp").read_text()
         transport = (ROOT / "native/desktop/windows/transport.cpp").read_text()
+        self.assertIn('(!parts[draw.resource].texture||textureViews[draw.resource].Get()!=nullptr))),"runtime GPU resource unavailable");', renderer)
         self.assertIn('"NORMAL"', renderer)
         self.assertIn("baseColorMap.Sample(materialSampler,v.uv)", renderer)
         self.assertIn("DXGI_FORMAT_R8G8B8A8_UNORM_SRGB", renderer)

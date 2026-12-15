@@ -657,7 +657,7 @@ bool Viewport::runtimeWorldFrame(const nlohmann::json &frame, bool &applied, std
             (!s->device || (draw.resource<buffers.size() && indexBuffers.size()==buffers.size() &&
              textureViews.size()==buffers.size()&&(parts[draw.resource].vertices.empty() || buffers[draw.resource])&&
              (parts[draw.resource].indices.empty()||indexBuffers[draw.resource])&&
-             (!parts[draw.resource].texture||textureViews[draw.resource].Get()!=nullptr)),"runtime GPU resource unavailable"));
+            (!parts[draw.resource].texture||textureViews[draw.resource].Get()!=nullptr))),"runtime GPU resource unavailable");
         for(const auto &draw:plan->draws)runtimecatalog::require(!s->gl||
             (draw.resource<glTextures.size()&&(!parts[draw.resource].texture||glTextures[draw.resource]!=0)),
             "runtime OpenGL texture resources unavailable");
