@@ -27,6 +27,12 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("hemisphereColor(environment,0.f)", windows)
         self.assertIn("environment*0.22", mac)
         self.assertIn("environment*.22", windows)
+        self.assertIn("environmentFresnel=f0+(1.0-f0)*pow(1.0-nv,5.0)", mac)
+        self.assertIn("environmentFresnel=f0+(1-f0)*pow(1-nv,5)", mac)
+        self.assertIn("environmentFresnel=f0+(1-f0)*pow(1-nv,5)", windows)
+        self.assertIn("(1.0-environmentFresnel)*environment", mac)
+        self.assertIn("(1-environmentFresnel)*environment", mac)
+        self.assertIn("(1-environmentFresnel)*environment", windows)
 
     def test_runtime_protocol_negotiates_all_pbr_maps(self):
         go = (ROOT / "internal/studio/desktop_transport.go").read_text()
