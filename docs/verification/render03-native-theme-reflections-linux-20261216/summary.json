@@ -5,20 +5,23 @@
   "tested_product_commit": "040a8bdad3519754158d587393c220f8f50fa48c",
   "verification_environment": "Cloud Linux x86_64, Python 3.12.14, GCC 14.2.0",
   "implementation_scope": [
-    "Native macOS Metal and OpenGL PBR editor viewport shaders sample the active theme hemisphere along the world-space reflection vector.",
-    "Native Windows Direct3D 11 PBR editor viewport uses the same reflection direction, theme colors, roughness blur, and view-angle Fresnel weighting.",
-    "Roughness interpolates the reflected hemisphere sample toward the average sky/ground color; no environment map, HDRI, reflection probe, project field, or player shader is added.",
-    "Windows OpenGL 1.1 fixed-function preview remains an averaged diffuse environment-light approximation and has no per-pixel environment reflection.",
-    "Korean native help and the project asset contract state the viewport-only scope and image-based-lighting limitation."
+    "Native macOS Metal and OpenGL PBR shaders render procedural theme-hemisphere reflections in both the editor viewport and packaged player.",
+    "Native Windows Direct3D 11 PBR shader uses the same reflection direction, theme colors, roughness blur, and view-angle Fresnel weighting in the viewport and packaged player.",
+    "Roughness interpolates the reflected hemisphere sample toward average sky/ground color; no environment image, HDRI, reflection probe, or serialized project field is added.",
+    "Windows OpenGL 1.1 fixed-function rendering remains an averaged diffuse environment-light approximation with no per-pixel environment reflection.",
+    "Korean native help and project asset contract document the shared viewport/player path and image-based-lighting limitation."
   ],
   "source_manifest": {
     "native/desktop/macos/Viewport.mm": "b45013b588ad9067f42d0558a0a4db42b7d16a295f2238877848a4f2f69a4f4b",
     "native/desktop/shared/viewport_guides.hpp": "bd4155273c5a56ef64ec92f11fc9a8d4f3125d5ecafbd094d2236d4aaecd3548",
     "native/desktop/windows/viewport.cpp": "24a54ad6d536134b6c8840849008051f21ee81d0aed3c8b491ceba2fc5c51443",
     "tests/native_hemisphere_environment.cpp": "9ea07bd2f08b8b21101daf52210576a789dd7e972b854ea1ac7f7e0576f390e6",
-    "tests/native_runtime_pbr_source.py": "32f2054c6ada9170d9f715ab82eb0e9f23cec155fa8dc2e69d357e59900ea543",
-    "web/native-help.ko.txt": "4e36cae9b79d32cee3da0e0e6c6d7928690a487f86135bc35f1dccc0ddd40a72",
-    "docs/PROJECT-ASSET-CONTRACT.ko.md": "6a078afea836cbd95bfded8114da922b587cad5818c6ddf6405bf3524c837620"
+    "tests/native_runtime_pbr_source.py": "72f59a3652023dd1718b28bd1ce28478147d10d0f626027d5f5f1ef194253908",
+    "web/native-help.ko.txt": "27d93a3a68c3e38dea19bd6822387c462ff85eca168d0d8e216039d38d9617e5",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "0ef0491311adb868eee73cf76d91ff134992b2cb014c054a1303f8a6558776b5",
+    "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
+    "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
+    "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0"
   },
   "tests": [
     {
@@ -26,7 +29,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "86c967a00f06ad033ecab8fdfd48f0dfe4f7c54ecd2a5af426df39e10af79aa8"
+      "sha256": "eb8c88bdf6d7bffd457b38469078be30b7e97db745e82c5f24162939bad78be2"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -40,7 +43,7 @@
       "result": "passed",
       "count": "5 tests",
       "log": "logs/directional-shadow-source.log",
-      "sha256": "9f169aa04896ef0203477ff61d8d57406ec0dab00b71ec15cf38cdae22509147"
+      "sha256": "3507612a5e67de7f909c5daf665e72ae48703638023e5a20bbbf698936a10064"
     },
     {
       "command": "python3 tests/native_directional_shadow_cpu.py",
@@ -82,9 +85,9 @@
   ],
   "limitations": [
     "Cloud has no xcrun/Metal compiler, glslangValidator, glslc, dxc, or clang; no native Metal/GLSL/HLSL shader compile was run.",
-    "No macOS or Windows SDK, supported GPU, or native app target is present; GPU pixels, visual quality, device recovery, package, and signing acceptance remain unverified.",
-    "The CPU helper and source guards establish the intended formulas and source wiring only; they do not substitute for native shader compilation or GPU output.",
-    "The feature provides a theme-colored procedural hemisphere approximation, not user-authored or image-based environment maps."
+    "No macOS or Windows SDK, supported GPU, or native app target is present; editor and packaged-player GPU pixels, visual quality, device recovery, package, and signing acceptance remain unverified.",
+    "The CPU helper and source guards establish the intended formulas and editor/player theme-data flow only; they do not substitute for native shader compilation or GPU output.",
+    "The feature provides procedural theme-colored hemisphere reflections, not user-authored or image-based environment maps."
   ],
   "review_rounds": [],
   "pre_merge_snapshot": null,

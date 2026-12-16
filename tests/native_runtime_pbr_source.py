@@ -67,9 +67,20 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("hemisphereSpecular", shared)
         help_text = (ROOT / "web/native-help.ko.txt").read_text()
         contract = (ROOT / "docs/PROJECT-ASSET-CONTRACT.ko.md").read_text()
-        self.assertIn("반사 방향과 roughness로 흐림을 계산", help_text)
+        self.assertIn("뷰포트와 패키지 플레이어는 장면 테마의 하늘·지면 색을 환경광과 specular 반사에 사용", help_text)
         self.assertIn("평균 환경광만 사용하며 픽셀별 환경 반사는 표시하지 않습니다", help_text)
-        self.assertIn("패키지 플레이어의 per-pixel 환경 반사는 이 범위에 포함되지 않는다", contract)
+        self.assertIn("네이티브 편집 뷰포트와 패키지 플레이어의 PBR 메시", contract)
+
+        mac_player = (ROOT / "native/desktop/macos/GamePlayer.m").read_text()
+        mac_runtime = (ROOT / "native/desktop/macos/RuntimeRender.mm").read_text()
+        mac_viewport = (ROOT / "native/desktop/macos/Viewport.mm").read_text()
+        windows_player = (ROOT / "native/desktop/windows/player.cpp").read_text()
+        windows_viewport = (ROOT / "native/desktop/windows/viewport.cpp").read_text()
+        self.assertIn("_viewport = [[VRViewport alloc]", mac_player)
+        self.assertIn("_theme = theme", mac_runtime)
+        self.assertIn("_runtime.hasPublishedFrame ? _runtime.theme : _scene[@\"theme\"]", mac_viewport)
+        self.assertIn("viewport = std::make_unique<Viewport>", windows_player)
+        self.assertIn("s->theme.swap(theme);s->runtimeDraw=std::move(plan)", windows_viewport)
 
     def test_runtime_protocol_negotiates_all_pbr_maps(self):
         go = (ROOT / "internal/studio/desktop_transport.go").read_text()
