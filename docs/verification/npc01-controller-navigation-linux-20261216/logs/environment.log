@@ -1,0 +1,7 @@
+os=Linux 6.18.64 x86_64
+go=go version go1.26.11 linux/amd64
+node=v24.22.3
+chromium=Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+workspace=/workspace/vibereal
+temp_storage=/dev/shm
+mac_files_or_sdk_used=no

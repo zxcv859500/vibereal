@@ -222,6 +222,16 @@ func addLifecycleAISchema(base schema, libraries [][]PrefabDefinition) {
 	}, "type", "variable", "itemVariable", "indexVariable", "actions")
 	actions17 = append(actions17, closedOptionalVariants(loop17["properties"].(schema), optional, []string{"keyVariable"})...)
 	defs["action17"] = schema{"anyOf": actions17}
+	actions18 := actionsForVersion(18)
+	loop18 := requiredObject(schema{
+		"type":          schema{"type": "string", "enum": []any{"forEach"}},
+		"variable":      schema{"type": "string"},
+		"itemVariable":  schema{"type": "string"},
+		"indexVariable": schema{"type": "string"},
+		"actions":       schema{"type": "array", "minItems": 1, "maxItems": 32, "items": schema{"$ref": "#/$defs/action18"}},
+	}, "type", "variable", "itemVariable", "indexVariable", "actions")
+	actions18 = append(actions18, closedOptionalVariants(loop18["properties"].(schema), optional, []string{"keyVariable"})...)
+	defs["action18"] = schema{"anyOf": actions18}
 }
 
 // An intentional edit may require a newer format. Loading a file with an
@@ -246,6 +256,9 @@ func candidateAuthoringContext(scene Scene, library []LogicFunction, current *Au
 	}
 	if scene.Logic != nil && scene.Logic.Version >= 8 {
 		next.ProjectVersion = max(next.ProjectVersion, 13)
+	}
+	if scene.Logic != nil && scene.Logic.Version >= 18 {
+		next.ProjectVersion = max(next.ProjectVersion, gameProjectNavigationVersion)
 	}
 	return &next
 }

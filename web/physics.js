@@ -209,7 +209,7 @@
       // not deserialized or accepted from the durable payload.
       if(!Object.is(data.configuration.gravity,input.gravity)||!cpEqual(data.configuration.extent,input.extent))cpFail('independent world source');
       for(const binding of cpList(input.bindings,MAX_OWNED)){
-        cpObject(binding,['ref','spec','half','shapeMatrix','fixedRotation','attachedExpected']);const ref=cpRef(binding.ref);cpBoolean(binding.attachedExpected);if(bindings.has(ref.actorId)||!actors.exists(ref)||!cpEqual(actors.reference(ref.actorId),ref)||actors.isActive(ref)!==binding.attachedExpected)cpFail('expected actor body binding');
+        cpObject(binding,['ref','spec','half','shapeMatrix','fixedRotation','attachedExpected'],['navigationDrive']);const ref=cpRef(binding.ref);cpBoolean(binding.attachedExpected);if(Object.hasOwn(binding,'navigationDrive'))cpBoolean(binding.navigationDrive);if(binding.navigationDrive&&(!binding.fixedRotation||binding.spec.kind!=='dynamic'))cpFail('navigation drive source');if(bindings.has(ref.actorId)||!actors.exists(ref)||!cpEqual(actors.reference(ref.actorId),ref)||actors.isActive(ref)!==binding.attachedExpected)cpFail('expected actor body binding');
         validateSpec(binding.spec,{x:0,y:0,z:0},binding.half,binding.fixedRotation);bindings.set(ref.actorId,binding);
       }
       if(bindings.size!==data.bodies.length-1)cpFail('missing expected body');
@@ -228,7 +228,9 @@
           // syncAttached/reset can subsequently change that pose without a
           // mass update, so derive from this separate bounded history value.
           body.position.set(...basis.position);body.quaternion.set(...basis.quaternion);body.updateMassProperties();
-          const constants=cpConstantValues(body);for(const k of checkpointConstants)if(!Object.is(constants[k],saved.state[k]))cpFail('trusted body configuration mismatch');
+          const constants=cpConstantValues(body),navigationDrive=!!b.navigationDrive;
+          for(const k of checkpointConstants){const expected=k==='friction'&&navigationDrive?0:constants[k];if(!Object.is(expected,saved.state[k]))cpFail('trusted body configuration mismatch');}
+          if(navigationDrive)body.material.friction=0;
           const authority=cpAuthority(body,C);
           if(!cpEqual(authority.inertia,saved.vectors.inertia)||!cpEqual(authority.invInertia,saved.vectors.invInertia))cpFail('source-derived inertia mismatch');
           const record=s.records.get(body);s.records.set(body,{...record,metadata:cpFreeze({...record.metadata,inertiaBasis:cpInertiaBasis(body),authority})});
@@ -931,6 +933,75 @@
       }
     }
 
+    findNavigationPath(body,destination,options={}) {
+      const s=state(this),record=owned(this,body,false);
+      if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body)||record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC)fail('경로 탐색에는 연결된 동적 본체가 필요합니다.');
+      if(!Array.isArray(destination)||destination.length!==3||destination.some(value=>!Number.isFinite(value)||Math.abs(value)>64))fail('경로 목적지는 -64~64 범위의 유한한 XYZ여야 합니다.');
+      const cell=options.cellSize??.5,halfHeight=options.halfHeight;
+      if(!Number.isFinite(cell)||cell<.25||cell>1||!Number.isFinite(halfHeight)||halfHeight<.05||halfHeight>20)fail('경로 탐색 간격·controller 높이를 확인하세요.');
+      const start=body.position.clone(),startAABB=body.aabbNeedsUpdate,startFloor=this.raycast(body,[0,-1,0],Math.min(64,halfHeight+8));
+      if(!startFloor||startFloor.normal[1]<.5)return null;
+      if(Math.abs(start.y-(startFloor.point[1]+halfHeight))>.35)return null;
+      const startY=startFloor.point[1],goalX=Math.round((destination[0]-start.x)/cell),goalZ=Math.round((destination[2]-start.z)/cell);
+      if(Math.abs(destination[0]-start.x)>24||Math.abs(destination[2]-start.z)>24)return null;
+      const margin=Math.ceil(4/cell),minX=Math.min(0,goalX)-margin,maxX=Math.max(0,goalX)+margin,minZ=Math.min(0,goalZ)-margin,maxZ=Math.max(0,goalZ)+margin;
+      if((maxX-minX+1)*(maxZ-minZ+1)>4096)return null;
+      const neighbors=[[-1,0,1],[0,-1,1],[0,1,1],[1,0,1],[-1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,-1,Math.SQRT2],[1,1,Math.SQRT2]],cache=new Map(),key=(x,z)=>x+','+z;
+      const probe=(x,z)=>{
+        const id=key(x,z);if(cache.has(id))return cache.get(id);
+        const px=start.x+x*cell,pz=start.z+z*cell;
+        body.position.set(px,start.y+4,pz);body.aabbNeedsUpdate=true;
+        const floor=this.raycast(body,[0,-1,0],8);
+        if(!floor||floor.normal[1]<.5||Math.abs(floor.point[1]-startY)>.5){cache.set(id,null);return null;}
+        body.position.set(px,floor.point[1]+halfHeight,pz);body.aabbNeedsUpdate=true;
+        for(const other of s.owned){
+          if(other===body||other===floor.body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
+          if(!other.collisionFilterMask||!body.collisionFilterMask||(body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
+          if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
+          if(this.overlaps(body,other)){cache.set(id,null);return null;}
+        }
+        const result={x:px,y:body.position.y,z:pz,floorY:floor.point[1]};cache.set(id,result);return result;
+      };
+      const heuristic=(x,z)=>{const dx=Math.abs(goalX-x),dz=Math.abs(goalZ-z),small=Math.min(dx,dz);return Math.max(dx,dz)-small+small*Math.SQRT2;};
+      const open=[],nodes=new Map(),startNode={x:0,z:0,g:0,h:heuristic(0,0),parent:null};
+      const less=(a,b)=>a.g+a.h<b.g+b.h||a.g+a.h===b.g+b.h&&(a.h<b.h||a.h===b.h&&(a.x<b.x||a.x===b.x&&a.z<b.z));
+      const push=node=>{let i=open.length;open.push(node);while(i){const p=(i-1)>>1;if(!less(node,open[p]))break;open[i]=open[p];i=p;open[i]=node;}};
+      const pop=()=>{const first=open[0],last=open.pop();if(open.length){let i=0;open[0]=last;for(;;){const left=i*2+1,right=left+1;let best=i;if(left<open.length&&less(open[left],open[best]))best=left;if(right<open.length&&less(open[right],open[best]))best=right;if(best===i)break;const swap=open[i];open[i]=open[best];open[best]=swap;i=best;}}return first;};
+      push(startNode);nodes.set(key(0,0),startNode);let found=null,expanded=0;
+      try{
+        while(open.length&&expanded<4096){
+          const current=pop();if(current.closed)continue;current.closed=true;expanded++;
+          if(current.x===goalX&&current.z===goalZ){found=current;break;}
+          const here=current.x===0&&current.z===0?{floorY:startY}:probe(current.x,current.z);if(!here)continue;
+          for(const [dx,dz,cost] of neighbors){
+            const x=current.x+dx,z=current.z+dz;if(x<minX||x>maxX||z<minZ||z>maxZ)continue;
+            const candidate=probe(x,z);if(!candidate||Math.abs(candidate.floorY-here.floorY)>.35)continue;
+            if(dx&&dz&&(!probe(current.x+dx,current.z)||!probe(current.x,current.z+dz)))continue;
+            const nodeKey=key(x,z),g=current.g+cost;let next=nodes.get(nodeKey);if(next?.closed||next&&g>=next.g)continue;
+            if(!next){next={x,z,g,h:heuristic(x,z),parent:current};nodes.set(nodeKey,next);}else{next.g=g;next.parent=current;}
+            push(next);
+          }
+        }
+        if(!found)return null;
+        const cells=[];for(let node=found;node;node=node.parent)cells.push(node);cells.reverse();
+        const route=[];for(let i=1;i<cells.length;i++){const point=probe(cells[i].x,cells[i].z);if(!point)return null;route.push([point.x,point.y,point.z]);}
+        const goal=probe(goalX,goalZ);if(!goal)return null;
+        body.position.set(destination[0],goal.y,destination[2]);body.aabbNeedsUpdate=true;
+        const exact=this.raycast(body,[0,-1,0],8);
+        if(!exact||exact.normal[1]<.5||Math.abs(exact.point[1]-goal.floorY)>.35)return null;
+        const exactCenter=[destination[0],exact.point[1]+halfHeight,destination[2]];
+        if(Math.abs(exactCenter[1]-destination[1])>.35)return null;
+        body.position.set(...exactCenter);body.aabbNeedsUpdate=true;
+        for(const other of s.owned){
+          if(other===body||other===exact.body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
+          if(!other.collisionFilterMask||!body.collisionFilterMask||(body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
+          if(body.position.distanceTo(other.position)<=body.boundingRadius+other.boundingRadius&&this.overlaps(body,other))return null;
+        }
+        if(!route.length||Math.hypot(route.at(-1)[0]-exactCenter[0],route.at(-1)[2]-exactCenter[2])>1e-6)route.push(exactCenter);
+        return [[start.x,start.y,start.z],...route];
+      }finally{body.position.copy(start);body.aabbNeedsUpdate=startAABB;}
+    }
+
     applyImpulse(body, impulse) {
       const record=owned(this,body,false),s=worlds.get(this);
       if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body))fail('충격량 대상은 이 월드에 연결된 본체여야 합니다.');
@@ -1043,6 +1114,33 @@
       body.velocity.x += dx*delta;
       body.velocity.z += dz*delta;
       s.revision++;
+    }
+
+    driveNavigation(body, vx, vz, dt) {
+      const s=state(this),record=owned(this,body);
+      if(record.status!=='attached'||body.world!==this.raw||record.metadata.spec.kind!=='dynamic'||!body.fixedRotation)fail('경로 이동에는 고정 회전 동적 본체가 필요합니다.');
+      if(!Number.isFinite(vx)||!Number.isFinite(vz)||!Number.isFinite(dt)||dt<0)fail('유효한 이동 입력이 필요합니다.');
+      // NPC pathing must retain its commanded speed against authored ground friction.
+      const dx=vx-body.velocity.x,dz=vz-body.velocity.z;
+      const delta=Math.min(1,40*dt/(Math.hypot(dx,dz)||1));
+      body.velocity.x+=dx*delta;body.velocity.z+=dz*delta;s.revision++;
+    }
+
+    lockNavigationBody(body) {
+      const s=state(this),record=owned(this,body);
+      if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body)||record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC)fail('경로 이동에는 연결된 동적 본체가 필요합니다.');
+      const rotationChanged=!body.fixedRotation||body.allowSleep;
+      body.fixedRotation=true;body.allowSleep=false;body.angularVelocity.setZero();body.wakeUp();
+      if(rotationChanged){body.updateMassProperties();body.updateInertiaWorld(true);body.aabbNeedsUpdate=true;}
+      body.material.friction=0;
+      const metadata=record.metadata;record.metadata=cpFreeze({...metadata,fixedRotation:true,inertiaBasis:cpInertiaBasis(body),authority:cpAuthority(body,this.C)});s.revision++;
+    }
+
+    stopNavigationDrive(body) {
+      const s=state(this),record=owned(this,body);
+      if(record.metadata.spec.kind!=='dynamic'||!body.fixedRotation)fail('경로 이동 대상은 고정 회전 동적 본체여야 합니다.');
+      body.material.friction=record.metadata.spec.friction;
+      const metadata=record.metadata;record.metadata=cpFreeze({...metadata,authority:cpAuthority(body,this.C)});s.revision++;
     }
 
     tryStepUp(body, displacement, heading) {

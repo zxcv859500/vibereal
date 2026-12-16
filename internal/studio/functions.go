@@ -323,6 +323,9 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if c.Values.Project && (a.Type == "impulse" || a.Type == "applyForce" || a.Type == "setVelocity" || a.Type == "setAngularVelocity") {
 					return false, errors.New("물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.")
 				}
+				if c.Values.Project && a.Type == "navigate" {
+					return false, errors.New("경로 이동은 레벨 행동에서만 사용할 수 있습니다.")
+				}
 				if timelineAction(a.Type) && c.Values.Version < 6 {
 					return false, errors.New("대기·작업 시작/취소·변환 보간에는 행동 형식 6이 필요합니다.")
 				}
@@ -344,6 +347,9 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if (a.Type == "playAudio" || a.Type == "stopAudio") && c.Values.Version < 17 {
 					return false, errors.New("게임 음원 재생·정지에는 행동 형식 17이 필요합니다.")
 				}
+				if a.Type == "navigate" && c.Values.Version < 18 {
+					return false, errors.New("경로 이동에는 행동 형식 18이 필요합니다.")
+				}
 				if c.Values.Project && (a.Type == "playAudio" || a.Type == "stopAudio") {
 					return false, errors.New("프로젝트 공용 함수에서는 게임 음원을 재생하거나 정지할 수 없습니다.")
 				}
@@ -359,6 +365,24 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 					}
 				}
 				switch a.Type {
+				case "navigate":
+					object, err := c.actor(a.Target, true)
+					if err != nil {
+						return false, err
+					}
+					if object != nil && !object.controlled() && (object.Components == nil || object.Components.Collider == nil || object.Components.Collider.Kind != "dynamic") {
+						return false, errors.New("경로 이동 대상에는 controller 또는 동적 collider가 필요합니다.")
+					}
+					var axes []json.RawMessage
+					if json.Unmarshal(a.Value, &axes) != nil || len(axes) != 3 {
+						return false, errors.New("경로 목적지에는 월드 XYZ 세 값이 필요합니다.")
+					}
+					for axis, value := range axes {
+						if err := c.boundValue(value, "number", -64, 64); err != nil {
+							return false, fmt.Errorf("목적지 축 %d: %w", axis+1, err)
+						}
+					}
+					return false, nil
 				case "playAudio":
 					if !idPattern.MatchString(a.AudioAssetID) || !c.Values.AudioAssets[a.AudioAssetID] {
 						return false, errors.New("현재 프로젝트의 WAV 오디오 에셋을 선택하세요.")

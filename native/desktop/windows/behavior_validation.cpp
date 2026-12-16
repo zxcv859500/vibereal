@@ -103,6 +103,8 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
         check(!c.projectFunction||(type!="respawn"&&type!="setRespawnPoint"),"프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다.");
         check(!c.projectFunction||(type!="playAudio"&&type!="stopAudio"),"프로젝트 공용 함수에서는 레벨 WAV 오디오를 재생하거나 정지할 수 없습니다.");
         check(!c.uiAction||(type!="playAudio"&&type!="stopAudio"),"게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.");
+        check(!c.projectFunction||type!="navigate","경로 이동은 레벨 행동에서만 사용할 수 있습니다.");
+        check(!c.uiAction||type!="navigate","게임 UI 버튼에서는 경로 이동을 사용할 수 없습니다.");
         check(!c.projectFunction||(type!="emit"&&type!="portal"),"공용 함수의 신호·레벨 이동은 호출한 곳에서 실행하세요.");
         if(type=="playAudio") {
             exactFields(a,{"type","audioAssetId","loop","bus"},{"type","audioAssetId"});
@@ -115,6 +117,12 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
         else if(type=="respawn") {
             check(a.size()==2&&a.contains("target"),"리스폰 행동은 target 액터만 필요합니다.");
             valid(validateActor(actorValue(a.at("target")),c));
+        } else if(type=="navigate") {
+            exactFields(a,{"type","target","value"},{"type","target","value"});
+            const auto target=actorValue(a.at("target"));valid(validateActor(target,c,true));
+            if(target.is_object()&&target.value("kind","")=="actor")if(const auto *object=lookup(c.objects,target.value("actor",""))){const auto components=object->value("components",Json::object());const bool controller=object->value("type","")=="player"||components.contains("controller");const bool dynamic=components.contains("collider")&&components.at("collider").value("kind","")=="dynamic";check(controller||dynamic,"경로 이동 대상에는 controller 또는 동적 collider가 필요합니다.");}
+            check(a.at("value").is_array()&&a.at("value").size()==3,"경로 목적지에는 숫자 XYZ 값 세 개가 필요합니다.");
+            for(const auto &axis:a.at("value")){valid(validate(axis,"number",c));auto n=literal(axis);if(n)check(n->is_number()&&n->get<double>()>=-64&&n->get<double>()<=64,"경로 목적지 XYZ는 각각 -64~64 범위여야 합니다.");}
         } else if(type=="setRespawnPoint") {
             check(a.size()==2&&a.contains("target"),"리스폰 지점 설정에는 target 액터만 필요합니다.");
             valid(validateActor(actorValue(a.at("target")),c));
@@ -217,7 +225,7 @@ int expressionVersion(const Json &v,const Context &c) {
     return version;
 }
 int actionVersion(const Json &a,const Context &c) {
-    const auto type=a.value("type","");int version=(type=="playAudio"||type=="stopAudio")?17:type=="setRespawnPoint"?16:type=="respawn"?15:type=="applyForce"?14:type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
+    const auto type=a.value("type","");int version=type=="navigate"?18:(type=="playAudio"||type=="stopAudio")?17:type=="setRespawnPoint"?16:type=="respawn"?15:type=="applyForce"?14:type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
     for(const char *key:{"target","enabled","text","condition","value","payload","seconds"})if(a.contains(key)) {
         const auto &value=a.at(key);int required=1;
         if(value.is_array())for(const auto &axis:value)required=std::max(required,expressionVersion(axis,c));else required=expressionVersion(value,c);

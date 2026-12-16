@@ -740,7 +740,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| NPC-01 | 신규 · P1 | NavMesh 또는 동등한 길 찾기, 장애물 회피·도착 판정 | NPC가 벽을 통과하지 않고 목적지에 도달하며 경로가 없을 때의 동작을 설명한다. | 대기 |
+| NPC-01 | 신규 · P1 | NavMesh 또는 동등한 길 찾기, 장애물 회피·도착 판정 | NPC가 벽을 통과하지 않고 목적지에 도달하며 경로가 없을 때의 동작을 설명한다. | 행동 형식 18·프로젝트 형식 34 `navigate` 구현 및 quota-free Linux 표적 검증 완료. Dynamic NPC route/blocked/cancel/respawn/checkpoint, Go·browser validator/runtime 및 Windows CPU/macOS source 승격 검사를 포함한다. [NPC-01 사용 안내](NPC-01.ko.md) · [검증 근거](verification/npc01-controller-navigation-linux-20261216/summary.json). Feature PR 독립 코드·계획/증거 리뷰와 병합 전. Mac/Windows GUI/GPU/device acceptance는 해당 환경 인수 대기. |
 | NPC-02 | 신규 · P1 | 순찰·감지·추적·공격·복귀 행동과 상태 디버깅 | 자연어로 경비병 행동을 만들고 현재 상태·전환 이유를 확인한다. | 대기 |
 | NPC-03 | 신규 · P2 | 군중·동적 경로 갱신·행동 재사용 | 문 개폐와 장애물 이동 후 경로를 갱신하고 NPC 수에 따른 성능 기준을 기록한다. | 대기 |
 

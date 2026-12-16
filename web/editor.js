@@ -393,9 +393,10 @@
     const hasAnimationEvents=next.objects?.some(object=>object.components?.animation?.events?.length);
     const hasUpperBodyAnimation=next.objects?.some(object=>object.components?.animation?.upperBodyRoot);
     const hasRootMotion=next.objects?.some(object=>object.components?.animation?.rootMotionNode);
+    const hasNavigation=JSON.stringify(next.logic||{}).includes('"navigate"');
     let validationProject=sourceProject;
-    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30||hasAnimationEvents&&sourceProject.version<31||hasUpperBodyAnimation&&sourceProject.version<32||hasRootMotion&&sourceProject.version<33))
-      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasRootMotion?33:hasUpperBodyAnimation?32:hasAnimationEvents?31:hasAnimations?30:hasSkeletalAssets?29:28)};
+    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30||hasAnimationEvents&&sourceProject.version<31||hasUpperBodyAnimation&&sourceProject.version<32||hasRootMotion&&sourceProject.version<33||hasNavigation&&sourceProject.version<34))
+      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasNavigation?34:hasRootMotion?33:hasUpperBodyAnimation?32:hasAnimationEvents?31:hasAnimations?30:hasSkeletalAssets?29:hasLights?28:1)};
     else if(!sourceProject&&hasLights)validationProject=projectForAuthoredLights(next);
     const checked = window.VibeEngine.validate(next,validationProject?.projectFunctions || [],projectAuthoring(validationProject));
     const document = validationProject ? projectSnapshot(checked, validationProject) : checked;

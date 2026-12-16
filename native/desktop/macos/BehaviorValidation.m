@@ -332,6 +332,8 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
     if([c[@"projectFunction"] boolValue] && ([kind isEqual:@"respawn"] || [kind isEqual:@"setRespawnPoint"]))return @"프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다.";
     if([c[@"projectFunction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"]))return @"프로젝트 공용 함수에서는 레벨 WAV 오디오를 재생하거나 정지할 수 없습니다.";
     if([c[@"uiAction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"]))return @"게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.";
+    if([c[@"projectFunction"] boolValue] && [kind isEqual:@"navigate"])return @"경로 이동은 레벨 행동에서만 사용할 수 있습니다.";
+    if([c[@"uiAction"] boolValue] && [kind isEqual:@"navigate"])return @"게임 UI 버튼에서는 경로 이동을 사용할 수 없습니다.";
     if([kind isEqual:@"playAudio"]) {
         if((error=timelineFields(a,@[@"type",@"audioAssetId"],@[@"loop",@"bus"])))return error;
         if(a[@"loop"] && (error=typed(a[@"loop"],@"boolean",c)))return error;
@@ -397,6 +399,17 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
         NSDictionary *signal;for(NSDictionary *s in c[@"signals"])if([s[@"name"] isEqual:a[@"name"]])signal=s;
         if([c[@"uiAction"] boolValue] && (!signal || ![c[@"uiExplicitLevels"] boolValue]))return @"적용 레벨을 명시하고 모든 레벨에 선언한 공개 신호를 선택하세요.";
         return signal && ![signal[@"type"] isEqual:@"none"]?typed(a[@"payload"],signal[@"type"],c):(a[@"payload"]?@"선언하지 않은 신호에는 전달값을 넣을 수 없습니다.":nil);
+    }
+    if([kind isEqual:@"navigate"]) {
+        if((error=timelineFields(a,@[@"type",@"target",@"value"],@[])))return error;
+        if((error=actorValueError(a[@"target"],c,YES,@[],NO)))return error;
+        id targetNode=[a[@"target"] isKindOfClass:NSString.class]?@{@"kind":@"actor",@"actor":a[@"target"]}:a[@"target"];
+        NSString *targetID=[targetNode[@"kind"] isEqual:@"actor"]?targetNode[@"actor"]:nil;
+        NSDictionary *targetObject=targetID?VRBehaviorDescriptor(c[@"scene"][@"objects"],targetID):nil,*targetComponents=targetObject[@"components"];
+        if(targetObject && !([targetObject[@"type"] isEqual:@"player"] || targetComponents[@"controller"] || [targetComponents[@"collider"][@"kind"] isEqual:@"dynamic"]))return @"경로 이동 대상에는 controller 또는 동적 collider가 필요합니다.";
+        NSArray *value=a[@"value"];if(![value isKindOfClass:NSArray.class]||value.count!=3)return @"경로 목적지에는 숫자 XYZ 값 세 개가 필요합니다.";
+        for(id axis in value){if((error=typed(axis,@"number",c)))return error;id number=literal(axis);if(number&&([number doubleValue]<-64||[number doubleValue]>64))return @"경로 목적지 XYZ는 각각 -64~64 범위여야 합니다.";}
+        return nil;
     }
     if(tween || [@[@"move",@"rotate",@"visible",@"collision",@"impulse",@"applyForce",@"setVelocity",@"setAngularVelocity"] containsObject:kind]) {
         BOOL physical=[@[@"impulse",@"applyForce",@"setVelocity",@"setAngularVelocity"] containsObject:kind];NSString *physicalName=[kind isEqual:@"impulse"]?@"충격량":[kind isEqual:@"applyForce"]?@"힘 적용":[kind isEqual:@"setVelocity"]?@"선속도 설정":@"각속도 설정";
@@ -675,6 +688,7 @@ static NSInteger actionVersion(NSArray *actions,NSDictionary *context) {
         if([type isEqual:@"respawn"])version=15;
         if([type isEqual:@"setRespawnPoint"])version=16;
         if([@[@"playAudio",@"stopAudio"] containsObject:type])version=17;
+        if([type isEqual:@"navigate"])version=18;
         if([type isEqual:@"call"] && [a[@"scope"] isEqual:@"project"])version=MAX(version,4);
         if(a[@"payload"])version=MAX(version,2);
         for(NSString *key in @[@"value",@"payload",@"condition",@"target",@"enabled",@"text",@"seconds"])

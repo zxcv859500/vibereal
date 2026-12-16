@@ -169,6 +169,24 @@ test('format 12 custom scenes can start without a controller or gate',()=>{
   assert.throws(()=>VibeSimulation.create({...custom,rules:{mode:'collect',seconds:60}}),/플레이어가 필요합니다/);
 });
 
+test('format 34 navigate action follows a collision-checked route and reports a blocked destination',()=>{
+  const wall={id:'wall',type:'entity',name:'벽',x:2,y:0,z:0,scale:1,components:{render:{shape:'box'},collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[.6,1,2],offset:[0,.5,0]}}};
+  const logic=destination=>({version:18,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'navigate',name:'목적지 이동',event:{type:'start'},conditions:[],actions:[{type:'navigate',target:{kind:'actor',actor:'guard'},value:destination}],once:true}]});
+  const guard=item('entity',0,0,0,{id:'guard',components:{collider:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[.5,1.2,.5],offset:[0,.6,0]}}});
+  const level=scene({version:12,rules:{mode:'custom',seconds:60},objects:[item('player',-5,0,0,{components:{controller:{speed:4,jump:7.35}}}),guard,wall],logic:logic([4,0,0])});
+  assert.doesNotThrow(()=>VibeComponents.logic(level.logic,level.objects,[],{projectVersion:34,componentTypes:[]}));
+  assert.throws(()=>VibeComponents.logic(level.logic,level.objects,[],{projectVersion:33,componentTypes:[]}),/프로젝트 형식 34/);
+  const sim=VibeSimulation.create(level,[],[],undefined);
+  for(let i=0;i<300;i++)sim.advance(1/60);
+  const final=pose(sim,'guard').p;
+  assert.ok(Math.hypot(final[0]-4,final[2])<.2,'NPC controller reaches the destination after routing around the wall: '+final);
+  assert.equal(sim.snapshot().componentTrace.entries.find(entry=>entry.id==='guard').navigation,'arrived');
+  sim.dispose();
+
+  assert.throws(()=>VibeSimulation.create({...level,logic:logic([2,0,0])},[],[],undefined),/경로를 찾을 수 없습니다/);
+  assert.throws(()=>VibeSimulation.create({...level,logic:logic([4,8,0])},[],[],undefined),/경로를 찾을 수 없습니다/,'a destination with unsupported world height cannot arrive at the floor instead');
+});
+
 test('project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons',()=>{
   const level=scene({version:23,rules:{mode:'custom',seconds:60},assets:[{id:'audio_tone',kind:'audio'}],logic:{version:17,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'audio',name:'오디오',event:{type:'start'},conditions:[],actions:[{type:'playAudio',audioAssetId:'audio_tone',loop:true,bus:'music'},{type:'stopAudio'}],once:false}]}});
   const sim=VibeSimulation.create(level);

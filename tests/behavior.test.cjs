@@ -225,7 +225,7 @@ test('component runtime diagnostics distinguish visible state, physics bodies an
   assert.equal(byID.get('group_zero').body.collisionEnabled,false,'zero collision group excludes every pair');
   assert.equal(byID.get('hero').controller.grounded,true);
   assert.equal(byID.get('hero').controller.facingDegrees,0);
-  assert.deepEqual(byID.get('ghost'),{id:'ghost',active:true,renderPresent:false,visible:false,body:null,controller:null});
+  assert.deepEqual(byID.get('ghost'),{id:'ghost',active:true,renderPresent:false,visible:false,body:null,controller:null,navigation:null});
   assert.equal(Object.hasOwn(frame.logic,'componentTrace'),false);
   assert.equal(Object.hasOwn(runtime.preview(),'componentTrace'),false);
   if(frame.visit)assert.equal(Object.hasOwn(frame.visit,'componentTrace'),false);

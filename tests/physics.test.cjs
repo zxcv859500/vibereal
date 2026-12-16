@@ -29,6 +29,26 @@ test('controller stair probing commits only vertical rise before fixed-step hori
   world.dispose();
 });
 
+test('navigation path planning locks a dynamic NPC body and routes around a wall without mutating it',()=>{
+  const world=new World({gravity:0}),controller=world.add({...dynamic,kind:'dynamic'},at(0,.5),{x:.25,y:.5,z:.25});
+  world.add({...dynamic,kind:'static'},at(2,.5),{x:.3,y:.5,z:1});
+  const original=controller.position.toArray(),path=world.findNavigationPath(controller,[4,.5,0],{halfHeight:.5});
+  assert.ok(Array.isArray(path)&&path.length>2,'a route contains intermediate waypoints');
+  assert.deepEqual(path[0],original,'the route starts at the controller');
+  assert.deepEqual(path.at(-1),[4,.5,0],'the route ends over the requested ground point');
+  assert.ok(path.some(point=>Math.abs(point[2])>1),'the route passes around the wall');
+  assert.deepEqual(controller.position.toArray(),original,'planning restores the live body position');
+  world.lockNavigationBody(controller);
+  assert.equal(controller.material.friction,0,'the navigation motor is not cancelled by authored floor friction');
+  const blocked=world.findNavigationPath(controller,[2,.5,0],{halfHeight:.5});
+  assert.equal(blocked,null,'a destination inside a solid obstacle has no path');
+  assert.equal(world.findNavigationPath(controller,[4,64,0],{halfHeight:.5}),null,'the requested body-center Y must match the supported goal height');
+  assert.deepEqual(controller.position.toArray(),original,'a failed plan also restores the live body');
+  world.stopNavigationDrive(controller);
+  assert.equal(controller.material.friction,dynamic.friction,'authored friction returns when navigation stops');
+  world.dispose();
+});
+
 test('support detection compares velocity at contact points on rotating supports',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,2),half,true);

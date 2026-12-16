@@ -31,7 +31,8 @@ const (
 	gameProjectAnimationEventsVersion     = 31
 	gameProjectUpperBodyLayersVersion     = 32
 	gameProjectRootMotionVersion          = 33
-	gameProjectFormatVersion              = gameProjectRootMotionVersion
+	gameProjectNavigationVersion          = 34
+	gameProjectFormatVersion              = gameProjectNavigationVersion
 	maxAnimationEventMarkers              = 16
 	gameUIVersion                         = 1
 	gameUIActionsVersion                  = 2
@@ -69,7 +70,8 @@ func validGameUIVersion(version int) bool {
 // glTF skeletal mesh data and named animation clips; format 30 adds
 // state-driven idle/move/attack clip transitions; format 31 adds authored
 // attack-clip signal markers; format 32 adds upper-body attack layers and
-// format 33 adds root-motion extraction synchronized to fixed-step physics.
+// format 33 adds root-motion extraction synchronized to fixed-step physics;
+// format 34 adds bounded controller path navigation actions.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }

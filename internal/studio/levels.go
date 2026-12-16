@@ -128,6 +128,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasRootMotion(next) && next.Version < gameProjectRootMotionVersion {
 		return errors.New("루트 모션에는 프로젝트 형식 33이 필요합니다.")
 	}
+	if projectUsesNavigationActions(next) && next.Version < gameProjectNavigationVersion {
+		return errors.New("경로 이동 행동에는 프로젝트 형식 34가 필요합니다.")
+	}
 	if next.DefaultCameraMode != "" && next.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")
 	}
@@ -461,6 +464,9 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasRootMotion(*p) && p.Version < gameProjectRootMotionVersion {
 		return errors.New("루트 모션에는 프로젝트 형식 33이 필요합니다.")
+	}
+	if projectUsesNavigationActions(*p) && p.Version < gameProjectNavigationVersion {
+		return errors.New("경로 이동 행동에는 프로젝트 형식 34가 필요합니다.")
 	}
 	if p.DefaultCameraMode != "" && p.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")

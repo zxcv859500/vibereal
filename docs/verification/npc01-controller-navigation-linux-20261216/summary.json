@@ -1,0 +1,243 @@
+{
+  "format": 1,
+  "goal": "NPC-01: bounded navigation actions for controllers and dynamic collider actors",
+  "repository": "zxcv859500/vibereal",
+  "platform": "Cloud Linux x86_64",
+  "baseCommit": "f0e5e95270523ff957cc7d82b525cb558f8b83d8",
+  "implementationCommit": "22dba9ebce0b4f64ee4b58793c5d6e8f3a053b02",
+  "featureBranch": "feat/npc-01-controller-navigation",
+  "recordedAt": "2026-12-16T17:06:02Z",
+  "scope": [
+    "Add behavior format 18 navigate action and project format 34 authoring/runtime support for controllers and dynamic collider actors; keep shared project functions and Game UI buttons out of unsupported execution contexts.",
+    "Plan bounded, deterministic grid A* paths around static colliders with a 4096-cell expansion and search-box budget; validate destination floor and step height before starting movement.",
+    "Move via fixed-step collision-resolved physics, restore authored friction on arrival/stop/cancel, retain the dynamic actor rotation lock for the body lifetime, and report moving/arrived/blocked/stopped/cancelled in componentTrace.",
+    "Synchronize spawned NPC poses on respawn, cancel paths on lifecycle/player input, and preserve active route drive state in a checkpoint so the route can be replanned after restore.",
+    "Promote Go, Browser, macOS and Windows behavior authoring validation; document user-facing limits and examples in docs/NPC-01.ko.md."
+  ],
+  "verificationEnvironment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "/workspace/vibereal; Cloud checkout only; no user Mac files or SDKs were used.",
+    "temporaryStorage": "/dev/shm for Go cache/temp data and test temp files",
+    "environmentLog": "logs/environment.log"
+  },
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-test-tmp node --test tests/physics.test.cjs tests/behavior.test.cjs tests/simulation.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "passed 129/129; navigation pathing, static wall avoidance, blocked routes, friction restore, respawn synchronization/cancellation, checkpoint route restoration, and completion status",
+      "rawLog": "logs/node-focused.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-test-tmp node --test tests/physics.test.cjs tests/behavior.test.cjs tests/simulation.test.cjs tests/simulation_lifecycle.test.cjs tests/levels.test.cjs",
+      "result": "passed 155/155 after Code R1; verifies format-34 standalone level authoring and rejects unsupported destination Y instead of reporting arrival at a different height",
+      "rawLog": "logs/node-focused-r1-fix.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/studio -run 'TestNavigationActionAcceptsDynamicNPCAndFormat34|TestBehaviorSchemaIncludesRecursiveNavigationAction18' -count=1",
+      "result": "passed",
+      "rawLog": "logs/go-studio-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/enginewire -run '^TestComponentTraceFrameContract$' -count=1",
+      "result": "passed; navigation trace accepts only known route states",
+      "rawLog": "logs/go-enginewire-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/studio",
+      "result": "passed with no diagnostics",
+      "rawLog": "logs/go-vet-studio.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/studio -run 'TestNavigationActionAcceptsDynamicNPCAndFormat34|TestBehaviorSchemaIncludesRecursiveNavigationAction18' -count=1",
+      "result": "passed after Code R1; authoring contract remains valid",
+      "rawLog": "logs/go-studio-r1-fix-final.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/studio",
+      "result": "passed after Code R1 with no diagnostics",
+      "rawLog": "logs/go-vet-r1-fix-final.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp node tests/browser-dynamic-actors.cjs",
+      "result": "passed in Chromium; Go-exported standalone HTML spawned, deactivated, reactivated, checkpointed, restored, destroyed and respawned dynamic actors",
+      "rawLog": "logs/browser-dynamic-actors.log"
+    },
+    {
+      "command": "python3 tests/native_state_machine_version.py",
+      "result": "passed; Windows CPU promotion through behavior 18 and macOS source wiring",
+      "rawLog": "logs/native-state-machine-version.log"
+    },
+    {
+      "command": "python3 tests/native_state_machine_validation.py",
+      "result": "passed; Windows production graph validation and macOS validator source wiring",
+      "rawLog": "logs/native-state-machine-validation.log"
+    },
+    {
+      "command": "for f in web/physics.js web/runtime/simulation.js web/runtime/behavior.js web/runtime/levels.js web/editor.js web/scene/components.js web/scene/format.js; do node --check \"$f\" || exit; done; gofmt -d internal/studio/ai.go; git diff --check",
+      "result": "passed after Code R1; JavaScript syntax, Go formatting and source diff whitespace",
+      "rawLog": "logs/syntax-r1-fix-final.log"
+    },
+    {
+      "command": "npm test",
+      "result": "failed 6/844 after Code R1. The same six tests fail on base f0e5e95 (6/840); NPC-01 adds four passing tests and introduces no new full-suite failure. Failing names and both run outputs are recorded in raw logs. Post-fix run duration was 29.668s.",
+      "rawLog": "logs/node-full-r1-fix.log",
+      "baselineLog": "logs/node-main-baseline.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./...",
+      "result": "Failed in enginechild, enginehost and studio before Code R1. Full output is retained; enginechild/host fixtures reject their old start-message version, and studio includes stale format/catalog fixtures and provider/configuration tests. Selected representative failures were rerun on base f0e5e95 and reproduced there; this does not claim every full-suite failure was independently compared. The internal/studio package took 183.974s. Code R1 changed the Browser runtime plus authoring guidance; focused Go tests and vet passed afterward, but the full Go suite was not repeated.",
+      "rawLog": "logs/go-full.log",
+      "baselineLog": "logs/go-main-baseline-targeted.log",
+      "baselineEngineHostLog": "logs/go-main-baseline-enginehost-targeted.log"
+    }
+  ],
+  "sourceManifest": "source.sha256",
+  "logManifest": "logs.sha256",
+  "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
+  "reviewState": "PR #318 is open. Historical exact-head snapshot at 1208bb187164fade2e31976d91fb8803b2303194 had run #541 queued, zero combined-status contexts, seven conversation comments, no submitted reviews, and no inline threads. At head 9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d, Code R3 was clean; Plan/Evidence R3 was resolved and documented in comment #7779897810. Plan/Evidence R4 finding comment #7779918423 was resolved by evidence-only commit 75ce38452fcd1cac9bbe3a6417e2543963ee26ee and resolution comment #7779966173. Actions run #542 was pending at the historical 9a2bd2e snapshot; it was not awaited or modified. Local validation is separate from GitHub checks.",
+  "platformLimitations": [
+    {
+      "platform": "macOS native editor",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run native macOS authoring/validation and GUI acceptance on a supported Mac; attach exact build and execution evidence."
+    },
+    {
+      "platform": "Windows native editor",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run native Windows authoring/validation and GUI acceptance on a supported Windows host; attach exact build and execution evidence."
+    },
+    {
+      "platform": "GPU and physical device",
+      "status": "open",
+      "owner": "repository maintainer/device owner",
+      "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
+    }
+  ],
+  "updatedAt": "2026-12-16T17:37:54Z",
+  "pullRequest": {
+    "number": 318,
+    "url": "https://github.com/zxcv859500/vibereal/pull/318",
+    "state": "open",
+    "baseSha": "f0e5e95270523ff957cc7d82b525cb558f8b83d8",
+    "headSha": "1208bb187164fade2e31976d91fb8803b2303194",
+    "mergeable": true,
+    "observations": [
+      {
+        "workflowRuns": [
+          {
+            "number": 536,
+            "id": 49855258916,
+            "status": "queued"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 0,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only initial PR snapshot; its exact query timestamp was not retained. The automatically queued run was not waited on or modified; local Linux verification is separate from GitHub checks."
+      },
+      {
+        "historicalBeforeEvidenceSyncCommit": true,
+        "headSha": "c4e59da9e75a659ff88e9d6286d085efb25f055b",
+        "workflowRuns": [
+          {
+            "number": 537,
+            "id": 49855853543,
+            "status": "pending"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 0,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "snapshotTiming": "Read-only exact-head refresh after PR metadata updated at 2026-12-16T17:11:27Z and before this documentation-only evidence update; the exact query timestamp was not retained.",
+        "note": "The pending run was neither started nor waited on; refresh again before review comments or merge."
+      },
+      {
+        "historicalBeforeCodeAndEvidenceFixes": true,
+        "headSha": "8332941242d7d6447789ab633d8b0ae8a5de922d",
+        "workflowRuns": [
+          {
+            "number": 540,
+            "id": 49857233485,
+            "status": "in_progress"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 4,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head snapshot before committing Code R1 fixes and updated evidence. Run #540 was not awaited or modified; refresh after the next push."
+      },
+      {
+        "historicalBeforePlanEvidenceR3Resolution": true,
+        "headSha": "1208bb187164fade2e31976d91fb8803b2303194",
+        "workflowRuns": [
+          {
+            "number": 541,
+            "id": 49859428306,
+            "status": "queued"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 7,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head read before this evidence-only correction. The run was not awaited or modified; refresh after this push."
+      }
+    ]
+  },
+  "reviewRounds": [
+    {
+      "reviewer": "Plan/Evidence R1",
+      "reviewedHead": "5bd98a4ac265ada4e72e9eddcbfeba9decc27c10",
+      "reviewCommentId": 7779334939,
+      "result": "Actionable P2: the second PR observation reused 17:11:00Z even though its refresh occurred after PR updated_at 17:11:27Z.",
+      "resolutionCommit": "8e54a0a6b0f57bf501a611b020fad7efa835910d",
+      "resolutionCommentId": 7779370605,
+      "resolution": "Removed the uncaptured exact observation timestamps and stated the verified ordering relative to PR updated_at. JSON, both SHA-256 manifests, and diff checks passed. Plan/Evidence R2 later confirmed clean at head 8332941."
+    },
+    {
+      "reviewer": "Plan/Evidence R2",
+      "reviewedHead": "8332941242d7d6447789ab633d8b0ae8a5de922d",
+      "reviewCommentId": 7779586561,
+      "result": "No actionable findings; confirmed the R1 timestamp fix, evidence claims, platform limits, and source/log SHA-256 manifests.",
+      "status": "Clean at 8332941; code R1 fixes followed, so a fresh evidence review is pending on the next head."
+    },
+    {
+      "reviewer": "Code R1",
+      "reviewedHead": "8332941242d7d6447789ab633d8b0ae8a5de922d",
+      "reviewCommentId": 7779451518,
+      "result": "Actionable P2: multi-level standalone HTML rejected project format 34; navigation ignored requested destination Y.",
+      "resolutionCommit": "debb96b4d447b2873291f4646728aa9c48e457ed",
+      "resolutionCommentId": 7779701640,
+      "resolution": "Added format-34 standalone authoring support and regression coverage, and require the resolved body-center Y to match a supported goal within 0.35m. Updated user/AI guidance. Node 155/155, focused Go, vet, syntax/format and diff checks passed; full Node has the same six base failures. Code R2 at 1208bb1 was clean (comment #7779750295); subsequent evidence-only changes require fresh plan/evidence review."
+    },
+    {
+      "reviewer": "Plan/Evidence R3",
+      "reviewedHead": "1208bb187164fade2e31976d91fb8803b2303194",
+      "reviewCommentId": 7779790803,
+      "result": "Actionable P2: Code R1 ledger said its resolution comment was pending, although comment #7779701640 was already posted, and omitted that comment ID.",
+      "resolutionCommit": "9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d",
+      "resolutionCommentId": 7779897810,
+      "resolution": "This summary correction records comment #7779701640 and the clean Code R2 result #7779750295. JSON parses and both complete SHA-256 manifests validate at this head. Plan/Evidence R4 confirmed those checks and raised a separate stale-wording finding, recorded in its own review round below."
+    },
+    {
+      "reviewer": "Plan/Evidence R4",
+      "reviewedHead": "9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d",
+      "reviewCommentId": 7779918423,
+      "result": "Actionable P2: the Plan/Evidence R3 ledger text still said validation would happen later and omitted the resolution commit, despite validated JSON and manifests.",
+      "resolutionCommit": "75ce38452fcd1cac9bbe3a6417e2543963ee26ee",
+      "resolutionCommentId": 7779966173,
+      "resolution": "Replaced pending validation wording with completed results and recorded this review round. JSON parsing, complete source/log manifest checks, and diff check passed."
+    }
+  ]
+}

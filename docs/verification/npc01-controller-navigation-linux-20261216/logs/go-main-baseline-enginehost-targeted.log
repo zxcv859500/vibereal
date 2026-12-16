@@ -1,0 +1,5 @@
+--- FAIL: TestCaptureHostStartRejectsRawBaseBudgetBeforeCanonicalization (0.00s)
+    capture_test.go:448: 엔진 시작 메시지의 버전이나 형식이 잘못되었습니다.
+FAIL
+FAIL	vibereal.studio/editor/internal/enginehost	0.005s
+FAIL

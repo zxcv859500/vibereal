@@ -71,6 +71,10 @@ int main() {
     Json stopAudio = {{"type", "stopAudio"}};
     logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({stopAudio})}}});
     if (minimumVersion(logic, context) != 17) return 20;
-    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, setAngularVelocity to 13, applyForce/update to 14, respawn to 15, setRespawnPoint and hypot to 16, and WAV actions to 17\n";
+    Json navigate = {{"type", "navigate"}, {"target", Json{{"kind", "actor"}, {"actor", "guard"}}}, {"value", Json::array({4, 0, 0})}};
+    logic["version"] = 17;
+    logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({navigate})}}});
+    if (minimumVersion(logic, context) != 18) return 21;
+    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, setAngularVelocity to 13, applyForce/update to 14, respawn to 15, setRespawnPoint and hypot to 16, WAV actions to 17, and NPC navigation to 18\n";
     return 0;
 }

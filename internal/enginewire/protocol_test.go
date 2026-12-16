@@ -382,7 +382,7 @@ func TestDebuggerCommandMaximumBreakpointsFitInputBudget(t *testing.T) {
 func TestComponentTraceFrameContract(t *testing.T) {
 	frame := `{"status":{"mode":"play","collected":0,"goal":0,"remaining":null,"message":""},"playTime":0,"poses":[{"id":"hero","p":[0,0,0],"q":[0,0,0,1],"matrix":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}],"hidden":[]}`
 	ids := map[string]bool{"hero": true}
-	trace := `{"version":1,"entries":[{"id":"hero","active":true,"renderPresent":true,"visible":true,"body":{"kind":"dynamic","attached":true,"collisionGroup":1,"collisionMask":-1,"collisionEnabled":true,"linearVelocity":[3,0,0],"angularVelocityDegrees":[0,90,-180]},"controller":{"grounded":true,"facingDegrees":359.5}}],"truncated":false,"omitted":0}`
+	trace := `{"version":1,"entries":[{"id":"hero","active":true,"renderPresent":true,"visible":true,"body":{"kind":"dynamic","attached":true,"collisionGroup":1,"collisionMask":-1,"collisionEnabled":true,"linearVelocity":[3,0,0],"angularVelocityDegrees":[0,90,-180]},"controller":{"grounded":true,"facingDegrees":359.5},"navigation":"moving"}],"truncated":false,"omitted":0}`
 	withTrace := strings.TrimSuffix(frame, `}`) + `,"componentTrace":` + trace + `}`
 	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
 		t.Fatal("valid transient component trace rejected", err)
@@ -405,6 +405,7 @@ func TestComponentTraceFrameContract(t *testing.T) {
 		strings.Replace(trace, `"angularVelocityDegrees":[0,90,-180]`, `"angularVelocityDegrees":[0,90,1000001]`, 1),
 		strings.Replace(trace, `"facingDegrees":359.5`, `"facingDegrees":-1`, 1),
 		strings.Replace(trace, `"facingDegrees":359.5`, `"facingDegrees":360`, 1),
+		strings.Replace(trace, `"navigation":"moving"`, `"navigation":"teleport"`, 1),
 		strings.Replace(trace, `"truncated":false,"omitted":0`, `"truncated":true,"omitted":0`, 1),
 		strings.Repeat(" ", 32*1024+1),
 	}

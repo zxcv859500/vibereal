@@ -48,6 +48,12 @@ def main():
         raise AssertionError("macOS logic normalization does not promote setRespawnPoint to behavior 16")
     if 'if([@[@"playAudio",@"stopAudio"] containsObject:type])version=17;' not in macos:
         raise AssertionError("macOS logic normalization does not promote WAV actions to behavior 17")
+    if 'if([type isEqual:@"navigate"])version=18;' not in macos or 'type=="navigate"?18:' not in windows:
+        raise AssertionError("native logic normalization does not promote navigation to behavior 18")
+    if 'validateActor(target,c,true)' not in windows or 'components.at("collider").value("kind","")=="dynamic"' not in windows:
+        raise AssertionError("Windows validator does not accept only controller or dynamic-collider navigation targets")
+    if 'actorValueError(a[@"target"],c,YES,@[],NO)' not in macos or 'controller 또는 동적 collider' not in macos:
+        raise AssertionError("macOS validator does not accept controller or dynamic-collider navigation targets")
     if 'if([kind isEqual:@"respawn"])' not in macos or 'if([kind isEqual:@"setRespawnPoint"])' not in macos or 'if(type=="respawn") {' not in windows or 'else if(type=="setRespawnPoint") {' not in windows:
         raise AssertionError("native validators do not validate the target-only respawn action")
     if '@"respawn"' not in mac_actions or '@"setRespawnPoint"' not in mac_actions or 'd.at("id")!="respawn"' not in windows_actions or 'd.at("id")!="setRespawnPoint"' not in windows_actions:
@@ -89,8 +95,8 @@ def main():
     )
     for name in catalog_wrappers:
         source = (ROOT / name).read_text()
-        if not re.search(r"componentCatalog['\"]\]\s*\[\s*['\"]version['\"]\]\s*==\s*17", source):
-            raise AssertionError(f"{name} does not expect component catalog version 17")
+        if not re.search(r"componentCatalog['\"]\]\s*\[\s*['\"]version['\"]\]\s*==\s*18", source):
+            raise AssertionError(f"{name} does not expect component catalog version 18")
     if 'for(NSDictionary *machine in logic[@"stateMachines"])' not in macos or 'actionVersion(state[@"onEnter"],context)' not in macos or 'valueVersion(condition[@"value"],context)' not in macos:
         raise AssertionError("macOS logic normalization does not inspect state-machine actions and transition conditions")
     if macos.index('if(logic[@"stateMachines"])version=MAX(version,9);') < macos.index("for(NSDictionary *v in logic[@\"variables\"])"):
@@ -116,7 +122,7 @@ def main():
             "-Wl,--gc-sections", "-o", str(binary),
         ], cwd=ROOT, env=env, check=True)
         subprocess.run([str(binary)], cwd=ROOT, env=env, check=True)
-    print("PASS: native source wiring, Windows CPU promotion through behavior 17 including hypot, and macOS format preservation")
+    print("PASS: native source wiring, Windows CPU promotion through behavior 18 including NPC navigation, and macOS format preservation")
 
 
 if __name__ == "__main__":

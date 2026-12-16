@@ -118,7 +118,7 @@ func TestAuthoredLightFieldsAndPerSceneCostLimits(t *testing.T) {
 			catalogLight = true
 		}
 	}
-	if !catalogLight || componentCatalog()["version"] != 17 {
+	if !catalogLight || componentCatalog()["version"] != 18 {
 		t.Fatal("browser light catalog leaked into the incompatible native catalog contract")
 	}
 	lightSchema := extendBehaviorSchemaForProject(patchSchema(), gameProjectAuthoredLightsVersion)["properties"].(schema)["componentEdits"].(schema)["items"].(schema)["properties"].(schema)["components"].(schema)["items"].(schema)["anyOf"].([]schema)

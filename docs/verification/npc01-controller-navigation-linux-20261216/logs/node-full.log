@@ -1,0 +1,1261 @@
+
+> vibereal-studio-dev-tests@0.0.0 test
+> node --test tests/*.test.cjs
+
+✔ empty registry and copied immutable seeds/catalog/returns (5.695915ms)
+✔ spawn validates forward parent indices and commits all members in one revision (5.468223ms)
+✔ destroy cascades across generation ownership while preserving weak refs and external parent (4.439807ms)
+✔ parent activation changes effective descendants, not their own flag; controller0/1 are valid (1.178752ms)
+✔ activation and spawn reject a second effective controller atomically, inactive controllers may coexist (3.660834ms)
+✔ opaque plans reject foreign registry, forged tokens, stale revision and replay (0.69177ms)
+✔ no-op revision is preserved, token consumed, other current plans remain valid (0.82441ms)
+✔ generation allocation skips all authored IDs even if deleted and never reuses a generation (0.269115ms)
+✔ all invalid spawn graphs leave generation, revision and membership untouched (0.969398ms)
+✔ depth32 accepts forward-index trees and depth33 rejects both spawn and restore (1.712796ms)
+✔ live256 includes inactive actors; destroy releases capacity without recycling identity (11.43087ms)
+✔ catalog4352 accepts nonrendering prototypes; duplicate/unknown/null controller rejected (14.722595ms)
+✔ create and typed ref reject malformed shapes without treating them as dead refs (1.218332ms)
+✔ restore retains weak identities and deleted seeds, preserves holes, and clones input (0.443597ms)
+✔ restore requires a snapshot and never silently recreates deleted authored actors (0.359881ms)
+✔ restore rejects wrong run/level, seed identity mutations and invalid generation IDs (2.676125ms)
+✔ restored generations require root0 and same-generation descendant paths; root parent is older (0.880875ms)
+✔ safe integer generation/revision boundaries reject changes before mutation but permit no-op (1.134476ms)
+✔ deterministic spawn/delete/activate schedule and snapshot restore across repeated visits (22.78215ms)
+✔ canonical fixtures replay transactions and reference queries shared with Go wire validation (9.96829ms)
+✔ semantic preview covers scene, object, model, component, body and portal edits (17.112284ms)
+✔ preview reports object and shared asset additions, deletions and geometry changes (0.763829ms)
+✔ logic diffs identify new keyed entries once and an unchanged scene is empty (0.799812ms)
+✔ object key order alone does not produce a semantic change (0.469636ms)
+✔ keyed action order changes are visible because priority can affect behavior (0.81149ms)
+✔ preview limits long plans and labels the omitted change count (0.975176ms)
+✔ editor loads the preview before use and rechecks revision and storage conflict after review (4.292014ms)
+✔ browser editor runs headless playtests and stages repair candidates for review (11.31755ms)
+✔ browser Game UI projects are preserved and sent whole to headless playtests (1.812495ms)
+✔ non-UI multi-level browser playtests retain scene-only repair context (1.696922ms)
+✔ provider selection restores its saved model and endpoint profile (2.555813ms)
+✔ OpenAI-compatible API protocol is configurable across browser and native settings (5.44688ms)
+✔ custom OpenAI endpoints require target-specific key consent (9.416ms)
+✔ named provider profiles can be saved and deleted through settings API (0.749017ms)
+✔ editor surfaces provider reported tokens and clearly labels unavailable costs (0.883329ms)
+✔ native clients use the staged preview protocol and explicit confirmation packets (11.795884ms)
+✔ format 30 animation controllers require three distinct named clips and a controlled skeletal actor (8.223397ms)
+✔ format 31 attack markers are ordered, bounded and no-payload signal declarations (1.32341ms)
+✔ format 32 upper-body layers require an optional named glTF root bone (4.122951ms)
+✔ format 33 root motion promotes the optional planar extraction joint (0.807585ms)
+✔ custom component IDs reserve the same built-ins as the Go and native editors (2.105427ms)
+✔ new built-in IDs remain available to custom types in legacy project formats (1.727498ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ project WAV parser reports PCM metadata and keeps canonical asset shape (49.038645ms)
+✔ project WAV validation rejects truncated, non-PCM, malformed and unsupported audio (1.211271ms)
+✔ shared scene validation accepts bounded WAV data when the optional browser parser is absent (4.09567ms)
+✔ large project WAV does not consume the scene transport budget and library quotas stay bounded (512.251306ms)
+✔ format 28 light authoring validates strict directional, point and spot contracts (5.708895ms)
+✔ scene light and shadow limits are enforced before render (1.627447ms)
+✔ public7 and internal7 select different spawn dialects despite sharing the number (9.134527ms)
+✔ scene12 is explicit while standalone scenes cannot invent a prefab library (4.265044ms)
+✔ version two signals remain valid and prefab state machines fail explicitly (0.268714ms)
+✔ project13 prefab signatures accept behavior12 while project12 rejects it (0.443517ms)
+✔ scene validation does not erase an invalid authoring context while adding defaults (0.302676ms)
+✔ scene12 custom permits zero or one controller while legacy and duplicate limits remain (1.609961ms)
+✔ nullable authored values require explicit null and never accept persisted weak references (11.249287ms)
+✔ safe queries and actor equality use public7 typing without exposing runtime references (1.762651ms)
+✔ public parameter capabilities remain static while unknown actor values defer to use time (2.037685ms)
+✔ spawn default validation preserves omitted fields and optional root transform expressions (3.159521ms)
+✔ spawn bindings validate exact actor variable signal and portal input signatures (3.794947ms)
+✔ legacy static input limits remain separate from dynamic target totals (1.059233ms)
+✔ authoring catalog rejects malformed signatures hierarchy and internal descriptor shapes (0.746222ms)
+✔ UI project13 authoring preserves scene12, accepts scene13 and rejects future scene versions (0.95763ms)
+✔ known parent depth is checked and nullable unknown parents consume no invented hierarchy (1.959752ms)
+✔ shared public functions use independent project12 context and cannot capture persistent bindings (1.560497ms)
+✔ public event.other is local to supported events and does not leak into shared functions (1.137581ms)
+✔ command validation carries project context without silently compiling public actions (22.477162ms)
+✔ fresh VM preserves nested caller-local aliases, chosen branches and independent returns without replaying starts (115.64577ms)
+✔ a suspended behavior 13 angular action restores in a fresh VM (33.218685ms)
+✔ a suspended behavior 14 update force restores in a fresh VM (45.905629ms)
+✔ a suspended behavior 15 respawn action restores in a fresh VM (32.582699ms)
+✔ zero wait advances only on the next explicit tick while tied timers and resumes retain FIFO (46.078063ms)
+✔ deferred UI tasks preserve cancelled queue reachability and distinct screen roots without early world start (195.897238ms)
+✔ program creation order, bornAfter horizon and shared captured dead actor parameter continue in fresh VM (78.512658ms)
+✔ mid-tween easing and channel cancellation preserve endpoints and suppress cancelled continuation (49.171274ms)
+✔ typed sensor pair memory remaps without duplicate edges and captured event values survive waiting (28.260619ms)
+✔ durable bytes preserve computed negative zero and lone UTF16 in persistent and suspended local values (42.015819ms)
+✔ capture busy and budget failures leave ongoing work intact and no preparation failure consumes shared budget (1249.597259ms)
+✔ codec rejects hostile data without accessors or partial reservations and owns successful decoded values (167.150272ms)
+✔ bad source locations and frame links reject before publication while a valid continuation still returns once (192.296927ms)
+✔ legal 128-flow scheduler captures intact and preserves the existing 129th-flow gameplay failure (352.937325ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ v5 components and typed logic round-trip without a compulsory gate (17.940088ms)
+✔ compound collider parts validate as bounded collider-local primitive shapes (3.442687ms)
+✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (16.362547ms)
+✔ animation markers enqueue no-payload signal events for existing gameplay rules (2.62657ms)
+✔ attack markers dispatch on crossed simulation time and retrigger cancels pending markers (57.733215ms)
+✔ recent rule diagnostics explain failed conditions without entering restorable state (3.640244ms)
+✔ a single failed condition does not claim later conditions were skipped (0.581705ms)
+✔ event diagnostics explain source, variable and signal-name filter mismatches (1.153545ms)
+✔ event diagnostics replace control characters in valid signal names (0.693102ms)
+✔ simulation frames expose bounded rule diagnostics outside logic and visit snapshots (3.415366ms)
+✔ component runtime diagnostics distinguish visible state, physics bodies and controller values (5.559701ms)
+✔ component runtime diagnostics keep non-finite physics values out of JSON (1.726446ms)
+✔ component runtime diagnostics stay under the per-frame byte cap and report omitted actors (371.047626ms)
+✔ function call diagnostics show nested scope, arguments, changed locals and return previews only in runtime frames (7.433479ms)
+✔ UI function diagnostics retain the source screen and button node (6.872725ms)
+✔ function diagnostics retain suspended task previews and remove cancelled or replaced calls (1.293976ms)
+✔ function call diagnostic output is capped to 16 entries and 64 KiB (58.323898ms)
+✔ rule diagnostics cap the trace window and condition details (8.418269ms)
+✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (100.977732ms)
+✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (11.33108ms)
+✔ a pointer interaction pulse triggers gameplay without a keyboard key and is not replayed (2.275161ms)
+✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (3.647815ms)
+✔ component render meshes are unit-local and logical entities emit no native geometry (145.239964ms)
+✔ component collider contact events follow the real physics contacts (24.748016ms)
+✔ fast collision begin event survives separation within one fixed physics tick (4.857776ms)
+✔ controller contact source includes ground and emits end when jumping away (6.279052ms)
+✔ controller can jump while moving uphill on a supported slope (32.343399ms)
+✔ controller can traverse and jump from a supported 60-degree slope (76.60547ms)
+✔ controller climbs and jumps from a vertically moving 15-degree kinematic slope (69.926256ms)
+✔ controller inherits vertical velocity from a moving kinematic platform when jumping (16.437219ms)
+✔ controller follows a moving kinematic platform while grounded (18.135823ms)
+✔ controller follows the contact-point velocity of a rotating kinematic platform (16.925482ms)
+✔ controller inherits averaged contact velocity from a compound rotating platform (17.802211ms)
+✔ controller inherits tangential contact velocity when jumping from a rotating kinematic platform (26.957609ms)
+✔ controller inherits vertical contact velocity when jumping from pitching and rolling kinematic platforms (20.256882ms)
+✔ controller climbs stairs up to 0.30 m with a supported landing and stops above its limit (49.623875ms)
+✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (51.791169ms)
+✔ natural-language variables, rules and component edits validate atomically (20.086807ms)
+✔ portal actions capture typed state and win/lose actions terminate custom gameplay (2.838288ms)
+✔ explicit small component boxes keep their requested physical size (0.821015ms)
+✔ rotating a falling dynamic component preserves its current position and velocity (18.337597ms)
+✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (23.975555ms)
+✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (9.335279ms)
+✔ behavior 11 applies one bounded world impulse to an active dynamic rigid body (5.356495ms)
+✔ behavior 12 sets world linear velocity on dynamic bodies and rejects old versions or controllers (5.710648ms)
+✔ behavior 13 sets bounded world angular velocity in degrees per second and keeps linear velocity (4.315279ms)
+✔ behavior 14 update events reapply bounded force before each fixed physics step (48.922881ms)
+✔ behavior 14 update transitions in state machines run before physics integration (48.694048ms)
+✔ impulse preserves legacy bodies and accepts collision-guaranteed function parameters (1.291402ms)
+✔ nullable actor locals, parameters, returns and safe guards retain dead weak values (13.170726ms)
+✔ spawn stores a typed result, follows live object lookup and destroy keeps external references (6.452033ms)
+✔ actor reference equality compares identity and does not emit changes for copied equal values (1.748309ms)
+✔ deleting an event owner stops its current flow without skipping the next queued event (1.731885ms)
+✔ disabled task owners and removed tween targets cancel retained work without resuming on enable (1.435539ms)
+✔ contact pairs capture event.other and suppress queued events for deleted subjects (1.03058ms)
+✔ trigger interaction only targets the current controller pair and emits live exits once (1.05093ms)
+✔ dead nullable arguments are safe but capability arguments dereference at call time (2.91318ms)
+✔ entity-owned state is disposed but level values referencing it remain (0.823628ms)
+✔ absent restored owners do not regain private values or process stale source events (0.463157ms)
+✔ actual mixed program and raw history prepares a v2 candidate without changing the running worlds (64.558414ms)
+✔ captured raw child holes, whole deletions, recreation and cross-level identities never alias (44.509263ms)
+✔ actual deleted seed collisions explain gaps using the next raw or program graph size (20.303323ms)
+✔ direct v2 witnesses may be sparse but captured complete history must explain every allocation (5.048002ms)
+✔ legacy visit restore and a genuine exhausted runtime ledger cannot claim complete captured history (4668.309949ms)
+✔ captured metadata, source sessions, counters and complete-history flags are checked atomically (25.000572ms)
+✔ empty actual history requires nextGeneration1 and captured levels derive exactly one source session (1.005643ms)
+✔ raw graphs accept256 nodes, forward parents and depth32 but reject malformed topology and unknown prototypes (13.58609ms)
+✔ raw witnesses bind canonical ordinals, prototypes and internal parents to the actual live forest (14.241596ms)
+✔ versioned witness schemas cannot be mixed and v1 lookup retains its established untagged shape (1.101938ms)
+✔ captured arrays and metadata are strict JSON data without invoking accessors or inherited array methods (1.048667ms)
+✔ capture owns basis and history data, freezes all returned raw nodes and leaves previous candidates intact after failure (11.235083ms)
+✔ MAX-1 remains a conditional raw witness while impossible complete-history gaps reject without iterating to MAX (78.405327ms)
+✔ raw node budgets accept16384 per level and65536 total and reject either overflow independently (1219.393451ms)
+✔ v2 retains generation witness count and captured level count limits independently of raw-node budgets (254.148704ms)
+✔ captured input has its own16MiB byte limit before conversion to the smaller v2 projection (2004.31406ms)
+✔ direct v2 input and session-expanded output independently enforce16MiB (2318.787064ms)
+✔ basis is opaque and owned; preparation remaps only session fields and freezes the candidate (11.500154ms)
+✔ live instances, deleted child holes and fully deleted generations remain distinct weak identities (2.528702ms)
+✔ generation lookup retains authored program nodes including holes and tombstones without aliasing (2.184776ms)
+✔ source references cannot alias another level, generation, seed or ordinal (1.875841ms)
+✔ foreign dead references including MAX stay unchanged and can never collide with the target session (2.073188ms)
+✔ visited subsets and empty projections are valid but do not prove unvisited source references (2.159838ms)
+✔ authored generated-looking IDs force allocation gaps even after deletion and cannot become witnesses (0.975287ms)
+✔ missing or duplicate witnesses, invalid ordinal, prototype and authored parent are rejected atomically (8.720944ms)
+✔ source and catalog hashes, sessions and level identity must match before any candidate is published (8.179131ms)
+✔ MAX-1 is a valid allocated generation but MAX is only an exhausted next counter or foreign weak value (1.471994ms)
+✔ strict object fields and reference grammar reject unknown fields and unsafe numeric values (8.21925ms)
+✔ dense arrays reject holes and attached fields at basis and projection boundaries (4.872337ms)
+✔ accessors and custom object or array prototypes are rejected without invoking inherited code (1.974539ms)
+✔ basis member namespaces reject duplicate levels, prototypes, seeds, programs and authored node IDs (0.948005ms)
+✔ program graphs accept forward parents and depth32 while rejecting cycles, malformed roots and depth33 (4.169881ms)
+✔ level256, catalog4352, actor256, program64 and node64 boundaries are enforced (63.168343ms)
+✔ witness4096 per level and16384 total allow tombstones but reject either next entry (452.062329ms)
+✔ basis32MiB budget rejects otherwise bounded catalogs before publishing a token (858.867409ms)
+✔ projection16MiB applies both before and after session remapping (3307.234759ms)
+✔ copy selection clones the selected hierarchy with fresh IDs and reconnects internal parents (7.665475ms)
+✔ the copied active object is the last selected ID in engine order (0.25871ms)
+✔ only top selected ancestors define roots, while external parents and outgoing references retain their meaning (0.380272ms)
+✔ copy duplicates source-bound behavior rules and remaps internal actor operands only (1.846419ms)
+✔ legacy v1/v2 behavior actor string targets reconnect inside copied source-bound rules (0.312269ms)
+✔ places named project assets by reference alongside stock actors and preserves the library across scene generation (34.082786ms)
+✔ compound edits update a private copy and preserve metadata (1.820689ms)
+✔ rejects the entire prompt if its final instruction fails (2.321834ms)
+✔ parses Korean and English mixed asset lists and distributes on free ground (4.820975ms)
+✔ adds ring, row and anchored objects to intended side (3.651895ms)
+✔ uses object id, unique display name, selection and all-of-type targeting (2.541284ms)
+✔ preserves decimals in position and size operations (22.456712ms)
+✔ handles scene rename, new collection game, requested counts and themes (3.340406ms)
+✔ adjusts playable collection goals and guards critical objects (2.255043ms)
+✔ combines goal and speed instructions, validates numeric ranges (2.81119ms)
+✔ reports unsupported or unselected operations and preserves original state (1.318234ms)
+✔ creates timed race and survival rules without rebuilding the current level on mode change (3.15026ms)
+✔ timer changes preserve active mode and reject values outside engine bounds (2.102184ms)
+✔ does not replace project when adding an asset to an existing game (0.303557ms)
+✔ reads independent counts and colors when a prompt repeats an asset (0.603769ms)
+✔ distinguishes changing a goal by an amount from setting its value (2.721535ms)
+✔ real starter, OBJ importer and validator preserve mesh geometry through local edits (31.952074ms)
+✔ sets exact scene gravity including zero and accepts both physics command languages (1.413527ms)
+✔ configures drop, shape and body materials independently while retaining the original object (3.984245ms)
+✔ applies bodies only to supported props and preserves scene on a bad compound command (1.412025ms)
+✔ adding dynamic bodies configures new objects together, preserving originals (2.005278ms)
+✔ requesting the physics scene calls its specific template without resetting incidental edits (0.571139ms)
+✔ physics words inside object names do not override delete, rename or recolor intent (6.548039ms)
+✔ selected placement reference keeps its original body when adding dynamic props beside it (1.013195ms)
+✔ version eight composite variables validate, execute assignment and validate runtime state (12.547771ms)
+✔ nested actor descriptor values validate, compare and remap without mutating their source (1.131823ms)
+✔ version nine hierarchical state machines lower entry exit actions and prioritized transitions (11.648818ms)
+✔ version eight composite conditions compare nested values by descriptor (1.52189ms)
+✔ version eight functions preserve composite parameter, local, return and result descriptors (4.600703ms)
+✔ version eight collection length reads typed array elements and map keys (4.639481ms)
+✔ version eight get reads scalar array indexes and own map keys (10.907833ms)
+✔ version eight contains and hasKey search typed arrays and own map keys (4.708255ms)
+✔ version eight sort returns deterministic typed scalar arrays without mutating sources (3.965047ms)
+✔ version eight append and removeAt create same-descriptor array results (8.277916ms)
+✔ version eight put and delete create same-descriptor maps atomically (7.373195ms)
+✔ version eight collection operations compose through typed computed inputs (3.532745ms)
+✔ checkpoint declaration projection preserves and enforces composite descriptors (5.739116ms)
+✔ version eight forEach snapshots primitive arrays and charges bounded synchronous iterations (210.624986ms)
+✔ version eight forEach snapshots map entries in sorted key order (1.864044ms)
+✔ version eight get and forEach bind matching nested composite descriptors (4.639471ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ documented component, behavior and AI examples exactly match the runnable project (4.569486ms)
+✔ project validation and live behavior read actor properties independently of custom data (48.01443ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ OBJ normalizes coordinates and triangulates a concave negative-index face (6.216393ms)
+✔ OBJ import reports ordered bounded progress without changing its mesh result (1.145514ms)
+✔ OBJ preserves UV and normal seams as per-vertex mesh attributes (5.361959ms)
+✔ OBJ rejects invalid coordinates, out-of-range references, wireframes and oversized data (33.894602ms)
+✔ old scenes round-trip and model geometry has independent storage and budgets (21.009724ms)
+✔ browser hemisphere environment lighting follows the active scene theme (275.912597ms)
+✔ project asset references round-trip, render imported topology and account for every placed copy (46.775716ms)
+✔ browser scene build binds assigned project PNGs to imported UV meshes and releases them on rebuild (53.153652ms)
+✔ HTML player canvas clicks share the cumulative E interaction input (48.155011ms)
+✔ HTML player interaction key can be rebound without changing clicks or reserved controls (128.92545ms)
+✔ HTML player action bindings route jump, interaction and restart while preserving movement aliases (67.935274ms)
+✔ standard gamepad states share runtime movement and emit jump, interaction and restart only on button edges (52.140177ms)
+✔ gamepad restart retains held movement and a held Start button does not restart again (62.327407ms)
+✔ restoring held gamepad state after a keyboard or button restart keeps movement without replaying actions (55.357899ms)
+✔ legacy collectible keeps live rotation preview until its drag is committed (67.0035ms)
+✔ multi-selection translates, rotates, and scales around shared and active pivots (74.501784ms)
+✔ viewport selection forwards modifier keys for editor multi-selection (27.27949ms)
+✔ multi-selection transforms a selected parent and child only once (33.951759ms)
+✔ play viewport interpolates poses and sheared affine transforms at 30, 60, and 120 Hz (217.595441ms)
+✔ logical entities have selectable viewport markers and can be focused (185.784353ms)
+✔ arriving viewport shows the destination and visit before the worker posts its first frame (61.727657ms)
+✔ all starter worlds can be won by moving; timers, hazards, jump and model overrides survive restart (333.793565ms)
+✔ physics preview synchronizes mesh poses, native GPU geometry and restores the editable scene (321.895056ms)
+✔ native preview frame v2 carries scalar PBR inputs, world normals and explicit unsupported-map limits (94.935605ms)
+✔ selected renderless collider and trigger gizmos match affine physics shapes (225.080853ms)
+✔ renderless collider handles preview drags, commit once, and cancel without a commit (81.826483ms)
+✔ coincident collider and trigger handles stay independently targetable (34.126051ms)
+✔ sphere size handle clamps one shared radius delta at both component bounds (25.900076ms)
+✔ native preview rejects a complete draw list over its budget before returning partial geometry (49.920152ms)
+✔ blocking WebGL keeps scene editing, native snapshots and physical simulation available (192.571745ms)
+✔ WebGL context loss clears held play input and reports restoration (26.904497ms)
+✔ stopping a stalled runtime restores the scene and ignores late frames from an old run (37.053605ms)
+✔ browser and native preview retain authored shear through play and stop (78.178135ms)
+✔ browser custom controller renders component meshes and restores visibility in both directions (48.158793ms)
+✔ format 28 authored lights attach to entity transforms and expose the native-preview boundary (22.981404ms)
+✔ HTML player camera presets switch projection, follow the actor and preserve fixed framing (272.763118ms)
+✔ standalone HTML camera modes keep their view policy when a controller respawns (423.153493ms)
+✔ third-person camera pulls in before a wall blocks its view of the actor (26.019635ms)
+✔ fixed HTML camera frames levels translated away from world origin (27.233121ms)
+✔ fixed HTML camera fits wide, deep and elevated level geometry in the viewport (42.971047ms)
+✔ actual UI and Simulation retain screen/node identity for identical compiled bodies without replaying rejected input (64.913469ms)
+✔ nested UI branches and level/project calls retain distinct bodies and caller positions across wait (8.753279ms)
+✔ named task replacement keeps the new UI root and fork callsite while deferred work waits for a real tick (23.607657ms)
+✔ a tween retains its executed branch location separately from the next cursor and releases it on completion or cancellation (47.331667ms)
+✔ UI-generated signals start world rule roots and preserve deferred start, payload and world action dialect (7.448266ms)
+✔ bound UI origins do not promote old world terminal semantics or change FIFO rule order (4.842385ms)
+✔ invalid UI origin or body is rejected before changing or cancelling an already waiting world flow (10.411514ms)
+✔ binding is atomic and one-time, empty bindings are final, and omitted origins remain compatible (18.904707ms)
+✔ input and returned origin metadata are owned and never become visit snapshot state (8.452917ms)
+✔ program rule and local function bodies retain program identity while a shared callee keeps instance context (14.954688ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ logic 2 promotes to scene 6, preserves AST and does not demote later edits (23.678964ms)
+✔ typed variable expressions compare, copy and read earlier actions in order (4.243934ms)
+✔ enum comparisons reject invalid direct constants but allow dynamic strings without allowing invalid assignments (26.25176ms)
+✔ hypot is a behavior16 operation and evaluates stable two-dimensional lengths (4.397345ms)
+✔ scalar operations use typed finite values and codepoint strings (20.15298ms)
+✔ raycast authoring is gated to behavior nine and requires a physical actor origin (1.839678ms)
+✔ shape overlap authoring promotes to behavior ten and requires two physical actors (6.208831ms)
+✔ change old/new and signal payload capture enqueue time while variable refs stay live (4.699421ms)
+✔ schema rejects invalid expressions, signal declarations and event contexts before play (7.177537ms)
+✔ expression depth 8 and node 64 boundaries include primitive leaves (3.21688ms)
+✔ runtime errors identify the rule and never change authored data (6.737516ms)
+✔ boolean and condition short-circuit skip invalid runtime computations (1.96087ms)
+✔ evaluated expression nodes consume the 2048 budget while legacy scalar costs stay unchanged (352.291976ms)
+✔ event source and typed payloads use the actual trigger and FIFO runtime path (7.104688ms)
+✔ revisit restores scalar state and once without replaying event payloads; restart starts fresh (3.013814ms)
+✔ Expression Lab example plays both levels and preserves captured signals on revisit (14.621839ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ logic 3 promotes to scene 7 and keeps old logic 1/2 and existing version 7 intact (26.972408ms)
+✔ one actor function applies typed dynamic properties to different real colliders and returns a scalar (27.607655ms)
+✔ locals are fresh for each recursive frame, parameter values are captured and result assignment supports locals (28.864765ms)
+✔ arguments evaluate in declaration order and failures identify the callee and parameter (1.898616ms)
+✔ functions explicitly capture event actor, old/new and payload while event.source remains string and events stay FIFO (3.299283ms)
+✔ function schema rejects unused, unreachable and nested invalid references rather than dropping them (11.59929ms)
+✔ actor capability typing disallows strings and prevents unchecked collision parameter forwarding (4.690276ms)
+✔ each selected action evaluates once and invalid dynamic axes or text have no partial concrete effect (3.310751ms)
+✔ raw 240-codepoint messages survive while AST strings remain limited to 160 (3.461978ms)
+✔ scalar return results validate destination state options at assignment time (1.414798ms)
+✔ return ends only its function, but logic 3 terminal actions unwind the whole tick and discard queued events/results (3.563211ms)
+✔ call-depth 8 passes and 9 fails with rule/function/action path; recursion consumes the shared budget (130.584949ms)
+✔ function, parameter, local, action count and block depth limits include unused branches (7.110798ms)
+✔ HTML coordinator validates unused functions and nested portal destinations before creating a viewport (2.803177ms)
+✔ Function Workshop plays its two levels, preserves only scoped state and starts fresh on restart (47.985116ms)
+✔ compiled3 keeps legacy1/2 worlds and validates UI-only lowered shared functions (11.190385ms)
+✔ compiled3 preserves legacy variable expressions and rejects hidden modern world actions (2.37279ms)
+✔ UI action table validation is strict, independent of the 128 world-rule limit (25.779404ms)
+✔ compiled3 byte and grammar budgets include dormant UI actions (17.617665ms)
+✔ compiled UI table replaces public actions by screen/node pair and spawns before world start (36.830971ms)
+✔ compiled UI target mismatches are rejected before start or any world mutation (21.843392ms)
+✔ intent-only UI1 needs an explicit empty table and ignores no surplus action records (2.087441ms)
+✔ browser Game UI starter creates a validated playable title screen (4.484717ms)
+✔ screen and node edits preserve parent contracts and can remove a subtree (3.465979ms)
+✔ screen deletion protects route destinations and leaves drafts unchanged (1.526747ms)
+✔ button screen routes promote UI format 4 and accept only modal pause destinations (3.185692ms)
+✔ browser button variable actions are cloned and promote to UI format 2 (1.268939ms)
+✔ browser screen levels and typed signal actions preserve their source drafts (1.359525ms)
+✔ browser bindings use typed fallbacks, update projection, and preserve the source draft (0.849208ms)
+✔ string-list text bindings promote UI format 3 and removing the final binding cleans up its field (0.754906ms)
+✔ localized text adds UI6 resources without replacing the base copy and supports removal (0.903179ms)
+✔ PNG metadata uses the embedded Game UI image dimensions (1.135869ms)
+✔ invalid image identifiers and unsupported component types are rejected (0.416536ms)
+✔ UI7 direct expressions, branches and wait survive absent and legacy world dialects (53.819618ms)
+✔ UI project calls accept descriptor-matching composite variables and literals without composite expressions (6.731538ms)
+✔ UI project calls pass descriptor-matching nested composite get results at runtime (5.695799ms)
+✔ UI calls retain version7 through nested project frames, local values, return and wait (9.012309ms)
+✔ UI level calls also carry the UI dialect into nested shared calls (1.804965ms)
+✔ UI startTask carries version7 through deferred start, nested call and later resume (19.196891ms)
+✔ UI terminals halt nested project calls and delayed tasks even over world2 (6.676955ms)
+✔ UI signal/change subscriptions retain world1/2 terminal semantics while UI terminals halt (5.748498ms)
+✔ world1 start keeps literal and nonhalting semantics after a UI7 dispatch (1.641078ms)
+✔ compiled lifecycle UI validates separate v7 actions over v1/2 worlds without public lowering (22.375172ms)
+✔ UI-spawned prefab keeps v7 private frames and restores beside legacy world variables (20.344728ms)
+✔ invalid UI7 actions fail before dispatch and caller actions/world stay unchanged (12.82837ms)
+✔ UI7 shared recursion retains the existing depth budget and dispose rejects further actions (1.63547ms)
+✔ nondeferred legacy world without logic keeps its existing snapshot shape (0.778251ms)
+✔ game UI shared project13 fixture projects all node types, both screens and scoped values (12.173975ms)
+✔ game UI shared fixture uses viewport units once and preserves all frozen inputs (1.679126ms)
+✔ game UI canvas anchor and pivot use stretched root content at multiple aspect ratios (0.842287ms)
+✔ game UI row excludes hidden children and gaps after resolving bindings and parent state (0.983429ms)
+✔ game UI column layout nests, uses array sibling order and returns stable preorder (0.420062ms)
+✔ game UI clip restricts children to content while container background keeps ancestor clip (0.4918ms)
+✔ game UI oversized padding clamps content to zero without rewriting authored children (0.403948ms)
+✔ game UI hit test uses reverse paint order, disabled blockers and intentional pointer pass (0.612301ms)
+✔ game UI modal value overrides role and boundaries are left/top inclusive, right/bottom exclusive (1.114086ms)
+✔ UI4 screen routing only points at a compatible modal pause page (1.328609ms)
+✔ UI5 conditional routes require a boolean and two applicable modal dialogue pages (1.92115ms)
+✔ UI6 localized text keeps source copy, uses exact then parent language fallback, and preserves dynamic bindings (1.272285ms)
+✔ UI6 text direction follows the locale script and lets explicit script override the language default (6.102671ms)
+✔ UI6 limits localized UTF-8 text per screen before an oversized save (4.462814ms)
+✔ game UI image contain, cover and stretch share source/destination math at non-unit scale (0.734375ms)
+✔ game UI image zero area and subnormal dimensions never produce non-finite output (1.755261ms)
+✔ game UI bindings use only own scoped values, typed fallbacks and canonical text conversion (0.749328ms)
+✔ game UI renders a bounded string list as journal lines and preserves the fallback (1.150311ms)
+✔ game UI present null, undefined, wrong type and non-finite runtime bindings are errors, even hidden (0.869428ms)
+✔ game UI validates all authored screens but resolves runtime values only for the selected one (0.267513ms)
+✔ game UI rejects malformed fields, explicit nulls, surrogates, numbers and unsupported type fields (2.760012ms)
+✔ game UI rejects invalid viewport sizes without mutating inputs (1.067106ms)
+✔ game UI rejects root mismatch, extra roots, missing parents, non-container parents and disconnected cycles (0.779874ms)
+✔ game UI exact depth, per-screen nodes, total nodes and screen budgets are enforced (26.538837ms)
+✔ game UI counts bindings across the entire UI, including hidden and unselected nodes (8.091513ms)
+✔ game UI requires image metadata and validates dimensions, RGBA totals, optional byte totals and shared IDs (1.791966ms)
+✔ game UI reserved-looking identifiers cannot change lookup prototypes (0.356156ms)
+✔ game UI standalone global works without CommonJS, DOM or Node globals (5.418342ms)
+✔ standalone worker runs the real Game UI visit and returns screen navigation receipts (15.338867ms)
+✔ standalone title phase renders without starting the world or advancing its clock (5.695418ms)
+✔ standalone worker returns a current visit snapshot through a correlated request (2.617949ms)
+✔ standalone HTML transport keeps generation provenance beside the legacy visit contract (11.500312ms)
+✔ HTML DOM renderer maps projected buttons to revisioned worker commands and traps modal clicks (11.347011ms)
+✔ HTML DOM renderer switches localized button copy and its accessible name without changing the frame (3.098762ms)
+✔ HTML DOM renderer applies script-aware locale direction and logical text alignment live (1.161077ms)
+✔ the complete UI wire frame fits 512 KiB and an oversized candidate preserves display history (114.22146ms)
+✔ the live UI sends only its bound string-list state across the projection boundary (9.104698ms)
+✔ UI v7 calls retain scalar signatures for world v8 functions using typed collections (9.969078ms)
+✔ UI2 onClick has strict carrier shapes, UI1 remains strict, and projection omits behavior (1.32902ms)
+✔ retained projector isolates its catalog and every returned frame from callers (0.61825ms)
+✔ retained projector preserves legal __proto__ image IDs as own metadata keys (1.521739ms)
+✔ title defers start/timer/wait, permits explicit UI changes, and New Game requests a host reset (6.551406ms)
+✔ paused UI dispatch never advances existing wait(0), timers or its own suspended function (14.674437ms)
+✔ UI4 dialogue choices route among modal pages, block play and restore the selected page (9.554734ms)
+✔ UI5 boolean dialogue branches select the current quest outcome page (13.136763ms)
+✔ UI signals use existing typed rules without consuming the deferred world start (2.590858ms)
+✔ UI-created tasks stay queued in title and pause until a real world tick (9.579572ms)
+✔ modal gameplay UI consumes movement/jump but world time continues (15.676084ms)
+✔ replaced and cancelled UI-created tasks do not accumulate deferred resumes (933.829068ms)
+✔ focus suspension survives Resume and released game keys do not reappear (6.220668ms)
+✔ sequence gaps, changed duplicate content, old visits and stale viewports cannot execute (3.002056ms)
+✔ click is rechecked against current visible/enabled state, not only an old drawn frame (2.332479ms)
+✔ UI can display a carried game variable absent from the current level declaration (7.228706ms)
+✔ mistyped carried bindings fail before any world start action (1.580158ms)
+✔ HUD, phase and overlay have stable paint order and modal top screens intercept input (3.261937ms)
+✔ portal actions halt their remaining list and freeze old visit until host transition (2.892161ms)
+✔ partial action failure is a terminal receipt, never replayed as successful input (2.65228ms)
+✔ failure receipts preserve Unicode scalars and keep empty-message failures terminal (5.543029ms)
+✔ bad action references are rejected before world start; prestarted adapters cannot show title (2.127941ms)
+✔ returned frames and receipts are isolated; old display history and closed visits reject input (4.029372ms)
+✔ legacy simulations still start immediately, while explicit deferStart also blocks accumulated input edges (4.380861ms)
+✔ generic health and inventory carries a key and health from the first level to unlock the vault (445.523463ms)
+✔ quest dialogue continue branches to accepted and declined modal pages (25.742778ms)
+✔ quest dialogue records a decline and presents the restart branch without accepting the quest (12.922521ms)
+✔ the second-level vault remains locked when entered without the first-level key (33.948623ms)
+✔ the vault requires every inventory type and does not consume items while locked (63.606898ms)
+✔ generic health reaches zero and ends the run after repeated hazard contact (139.784388ms)
+✔ generic healing pickup does not exceed maximum health when reached at full health (68.004849ms)
+✔ generic collect recipe increments score, hides each item, blocks early exit and wins at the goal (236.029655ms)
+✔ generic race recipe wins at the exit and loses when its behavior timer expires (541.602184ms)
+✔ generic survival pursuit matches the built-in survive preset speed and diagonal path (343.414565ms)
+✔ generic checkpoint survival uses the latest of two sequential respawn points (1757.399885ms)
+✔ generic checkpoint survival reports and uses the default start before checkpoint activation (1001.219701ms)
+✔ generic checkpoint survival HUD shows the latest checkpoint and preserves it across respawns (1254.851379ms)
+✔ generic survival result overlay stays hidden in play and shows the actual win or loss result (3760.947237ms)
+✔ generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes (3740.004839ms)
+✔ format-17 gameplay roles validate and route through legacy collection and exit behavior (22.440771ms)
+✔ generic hazard role uses the built-in survive collision path (3.842621ms)
+✔ gameplay roles reject old projects, unknown roles, and portals on non-exits (1.489762ms)
+✖ authoring catalog accepts stored project formats 17 through 27 and rejects the next format (1.042969ms)
+✔ legacy actor profiles carry bounded physics, control, and role sensor defaults (0.637359ms)
+✔ explicitly converted legacy actors preserve default runtime positions and gameplay state (71.550213ms)
+✔ offline command editor can assign an explicit gameplay role in format 17 (4.16119ms)
+✔ successful program generations survive deleted child holes, whole-tree deletion and recreation (49.478077ms)
+✔ raw spawns remain raw even with an identical program graph and retain only authored node identity (7.058851ms)
+✔ authored generated-looking IDs leave real generation gaps even when those seeds were deleted (5.74332ms)
+✔ generation namespaces belong to their actual world and level, including equal actor spellings (8.147056ms)
+✔ preparation failures do not allocate a generation, publish an origin or leak physical bodies (7.228144ms)
+✔ late behavior commit and physics finalize failure roll back origins together with actual program state (13.24728ms)
+✔ failed raw commit records neither a raw origin nor a consumed generation, and successful retry is raw (3.105322ms)
+✔ trusted program origins come only from a current private behavior plan; raw and membership changes have none (5.517931ms)
+✔ visit restore reports the unknown history prefix without inventing origins from live or deleted instances (11.521123ms)
+✔ generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt (3928.948647ms)
+✔ raw node count is a separate retention budget and never blocks a spawn or evicts earlier witnesses (796.295881ms)
+✔ owned frozen reports stay unchanged after caller edits and later successful mutations (4.260892ms)
+✔ origin capture rejects a transaction or physics step in progress and rejects a disposed world (6.151949ms)
+✔ the ledger stays outside existing frame and visit shapes and is absent from non-lifecycle worlds (5.384178ms)
+✔ scene hierarchy nests children and grandchildren while preserving scene order (1.922532ms)
+✔ renderless general entities are identified as logical entities (0.17243ms)
+✔ search keeps matching objects and their full ancestor path, but drops unrelated branches (1.7083ms)
+✔ missing parents are shown at the scene root and malformed cycles do not hide nodes (0.208433ms)
+✔ parent selector offers scene root, excludes self and descendants, and disambiguates duplicate names (0.410497ms)
+✔ searchable parent choices resolve exact labels and reject unlisted text (0.353652ms)
+✔ searchable parent choices disambiguate names that differ only by case (0.205319ms)
+✔ drag reparenting allows ancestors or scene root but rejects self and every descendant (0.215394ms)
+✔ sibling reordering changes only scene array order and keeps hierarchy ownership and object data (0.643669ms)
+✔ keyboard sibling moves resolve only the adjacent direct sibling in scene order (0.649917ms)
+✔ browser editor loads the hierarchy helper before wiring nested scene lists (2.197376ms)
+✔ standalone WAV playback waits for a gesture, loops, pauses with the game, and stops cleanly (10.973028ms)
+✔ standalone WAV playback caps voices at eight and drops events after a stop boundary (1.244022ms)
+✔ HTML mixer persists per-game music/effects volumes and spatial effects follow actor and listener poses (6.094008ms)
+✔ invalid saved mixer settings fall back to safe defaults and inaccessible storage does not block playback (0.943509ms)
+✔ runtime accepts the legacy in-memory audioWAV alias as well as canonical project audioWav (0.280172ms)
+✔ standalone player exposes saved music and effects sliders when the project has WAV audio (0.770209ms)
+✖ multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines (4.261732ms)
+✔ HTML progress uses a stable browser-local game identity and restores portal state (4.051795ms)
+✔ HTML progress rejects changed data versions and malformed browser records without overwriting them (1.242178ms)
+✔ HTML progress rejects unsafe values, cycles and records beyond the browser size bound (22.262984ms)
+✔ HTML progress bounds nested state before recursive traversal can exhaust the browser stack (0.359231ms)
+✔ HTML manual save slots round-trip three fixed slots independently of portal continue progress (1.203951ms)
+✔ HTML manual slots preserve incompatible versions for deletion and do not overwrite on failed writes (0.834405ms)
+✔ HTML manual slot storage bounds the aggregate and rejects duplicate or invalid slot entries (30.401127ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML format13 runtime keeps authored component support in complete-level validation (56.021922ms)
+✔ HTML level wrapper forwards interaction key rebinding to the viewport engine (14.35743ms)
+✔ HTML level wrapper forwards complete standalone action bindings (17.491916ms)
+✔ HTML level wrapper forwards supported player camera modes (21.399915ms)
+✔ HTML level wrapper forwards validated gamepad state to the viewport engine (17.044873ms)
+✔ standalone levels keep all PNG dependencies of their placed PBR meshes (6.561141ms)
+✔ standalone format-13 scenes bind PBR maps to the imported mesh material (14.433995ms)
+✔ HTML portal autosave resumes the latest level with shared quest state and restart clears it (81.73065ms)
+✔ HTML manual slots capture and restore the current logical visit while restart only clears autosave (63.894386ms)
+✔ HTML level restarts resynchronize held gamepad state without replaying actions (0.701705ms)
+✔ HTML portal transitions resynchronize held gamepad state without replaying actions (0.592311ms)
+✔ format13 HTML carries only Game UI referenced shared state into the next level (0.799483ms)
+✔ format13 HTML title starts deferred, new game and title return create clean start-level sessions (0.87711ms)
+✔ HTML start/portal cycles stop after 16 transitions even when every load takes a minute (492.047183ms)
+✔ HTML rejects invalid portal play time before changing the visit (1.378568ms)
+✔ HTML project 9 transports one property library across old/new caller levels and restores visit values (82.719735ms)
+✔ HTML admits format13 core projects only with their required project function library (13.063146ms)
+✔ standalone HTML runtime rejects an invalid authored player camera default (0.354812ms)
+✔ standalone worker compiles format13 composite behavior before simulation start (7.486342ms)
+✔ HTML carries format13 health and inventory gameplay across levels without Game UI (338.776838ms)
+✔ HTML timed portal cycles stop at transition 33 within ten real seconds (476.082482ms)
+✔ a quarter second of actual simulation resets only the consecutive automatic transition budget (366.651566ms)
+✔ HTML transition timestamps expire exactly at the ten-second window boundary (408.123901ms)
+✔ HTML coordinator carries format-6 scalar state without replaying captured event data (35.326927ms)
+✔ HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers (118.566251ms)
+✔ HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels (472.020542ms)
+✔ scene format 13 preserves explicit version 1 and legacy scenes keep their old wire shape (15.958001ms)
+✔ collect v1 golden keeps score, closed gate, opened gate and win identical to legacy rules (285.249329ms)
+✔ race v1 golden keeps exit wins and countdown timeout losses identical to legacy rules (45.480136ms)
+✔ survive v1 golden keeps hazard pursuit, contact loss and timeout win identical to legacy rules (29.681216ms)
+✔ macOS behavior validation declares its composite type guard before use (1.135468ms)
+✔ component types editor uses the public behavior-window body property (1.356672ms)
+✔ Mac editor exposes field rows and keeps an advanced path for nested descriptors (0.415345ms)
+✔ Windows editor builds strict record fields and keeps revision-bound host commits (0.336516ms)
+✔ native component type editors reserve the same built-in IDs as browser and Go validators (0.625681ms)
+✖ manual gives the platform-specific menu path and initial value budget (1.859848ms)
+✔ both native editors explain field limits and rejected-save recovery in context (0.327282ms)
+✔ Mac authoring help stays available while a save is pending (0.238169ms)
+✔ macOS function type defaults use valid Objective-C expression syntax (0.85092ms)
+✔ prepared affine bodies do not enter the world, ray queries or broadphase until commit (12.35523ms)
+✔ authored collision groups require reciprocal masks and survive behavior toggles in checkpoints (32.881561ms)
+✔ ray queries return the closest reciprocal-filter hit without mutating world state (4.013699ms)
+✔ shape overlap queries check live Cannon shapes and reciprocal filters without mutating the world (2.118698ms)
+✔ capsule collider uses the same bounded convex shape for contact and checkpoints (34.9943ms)
+✔ static model mesh colliders generate Cannon contacts and remain source-guarded (45.898756ms)
+✔ static mesh cooking applies the full authored affine parent transform (1.147707ms)
+✔ detach freezes real dynamics and ray presence; attach resumes saved velocity without a collision-mask substitute (9.24566ms)
+✔ detaching a support removes current contacts, friction, constraints, solver and pools immediately (56.951465ms)
+✔ removing a support wakes nearby sleepers and rollback restores their original sleep state (16.823321ms)
+✔ collision matrix reindexing preserves unrelated current and previous contact flags (1.863023ms)
+✔ a committed destroy can roll back exact membership, contacts, motion, shape identity and listeners (6.662063ms)
+✔ Cannon add/remove failures restore world lists, caches, matrices and all body state before surfacing the error (21.045163ms)
+✔ a throwing Cannon listener and reentrant lifecycle call both roll back without exposing half a change (1.306386ms)
+✔ shape cooking failure leaves the old body/world unchanged and releases failed prepared-body budget (33.42573ms)
+✔ plans and receipts reject foreign, forged, stale and reused values and block mutation during pending receipts (1.862302ms)
+✔ live256 and staged512 budgets permit an atomic full replacement and release deleted resources (89.425783ms)
+✔ before-step callbacks cannot step across an unfinished receipt or recursively advance the world (1.28274ms)
+✔ the authored world determinant boundary remains valid for staged affine physics (1.317402ms)
+✔ disposing in a safe callback prevents any subsequent physics step (0.45891ms)
+✔ repeated contact spawn/delete cycles leave no ghost collision bodies, equations, query hits or owned-budget growth (171.875362ms)
+✔ kinematic snapshots own their arrays and restore atomically with strict finite state validation (1.580568ms)
+✔ controller stair probing commits only vertical rise before fixed-step horizontal movement (28.071399ms)
+✔ navigation path planning locks a dynamic NPC body and routes around a wall without mutating it (24.48614ms)
+✔ support detection compares velocity at contact points on rotating supports (1.866488ms)
+✔ support motion averages contact-point velocity across contacts on one moving body (1.291653ms)
+✔ support motion prefers a moving support when a static floor shares the contact set (2.633622ms)
+✔ support detection accepts the 60-degree limit and rejects steeper contacts (0.576277ms)
+✔ world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values (2.324407ms)
+✔ world impulse wakes a sleeping dynamic rigid body so the impulse takes effect (2.823668ms)
+✔ minimum-mass maximum impulse stays within the collision substep budget and does not tunnel (10.545437ms)
+✔ impulse budget is rechecked after later same-tick velocity, spin, and force actions (6.224204ms)
+✔ checkpoint preserves an impulse budget queued by post-physics actions (32.088628ms)
+✔ pending impulse budget survives a detached solver tick and reactivation (4.442694ms)
+✔ destroy and discard remove pending impulse markers without breaking rollback (8.95269ms)
+✔ world force is central, bounded, wakes sleepers, and acts for one fixed step (1.559968ms)
+✔ world linear velocity sets a bounded dynamic velocity, wakes sleepers, and preserves angular velocity (2.412129ms)
+✔ world angular velocity converts bounded degrees per second, wakes sleepers, and preserves linear velocity (1.504374ms)
+✔ fixed-step simulation stacks boxes onto an elevated static body and the island is finite (49.981118ms)
+✔ a sphere transfers momentum to another dynamic sphere and finite mass changes the response (8.538896ms)
+✔ fast dynamic and controller collisions retain contacts across render cadences (20.450649ms)
+✔ maximum bounded velocity at minimum collider size stays within the collision substep budget (2.441463ms)
+✔ collision microsteps preserve one-tick forces and checkpoint restoration (7.658562ms)
+✔ friction slows a sliding box and restitution changes rebound height (17.18137ms)
+✔ different render cadences produce equal checkpoints, and a player motor pushes loose boxes (20.396568ms)
+✔ kinematic colliders follow authored fixed-step transforms and push dynamic bodies (2.869998ms)
+✔ kinematic collider checkpoint restores into a fresh physics world (12.057191ms)
+✔ compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking (8.207849ms)
+✔ static mesh checkpoint cooks the same source model in a fresh physics world (74.544003ms)
+✔ static mesh overlaps use triangle intersections across coplanar and transformed meshes (5.339714ms)
+✔ static mesh overlaps skip accepted degenerate faces before BVH candidate work (51.901798ms)
+✔ static mesh overlaps deduplicate repeated nondegenerate surfaces before candidate work (153.353195ms)
+✔ static mesh overlaps prune separated unique faces whose AABBs all overlap (363.352329ms)
+✔ static mesh overlaps retain near-parallel surfaces that share a contact line (2.158237ms)
+✔ standalone player key settings rebind, persist and keep every action unique per exported game (16.806836ms)
+✔ legacy interaction preference migrates and reset restores all defaults (0.568405ms)
+✔ storage failures keep valid key settings for the current session (0.718872ms)
+✔ HTML player camera mode applies immediately and persists independently for each game (0.592771ms)
+✔ key validation reserves movement, rejects duplicates and labels the default jump key (0.242775ms)
+✔ standard gamepad connects, maps movement/actions, updates device hints, vibrates only when enabled and releases on disconnect (2.566632ms)
+✔ gamepad gameplay input pauses in the settings UI context and held actions stay blocked after closing (0.509557ms)
+✔ gamepad labels follow common controller layouts and unsupported mappings are reported without input (0.379941ms)
+✔ gamepad API absence is reported and persisted vibration preference reloads (0.415776ms)
+✔ returning from a hidden tab cannot replay a held gamepad action (0.719923ms)
+✔ device hints recognize common USB vendor identifiers (0.217037ms)
+✔ gamepad stick deadzone validates, persists per game and changes the live movement threshold (0.726423ms)
+✔ authentic v1 and v2 candidates preserve existing visible shapes and validate inactive live consumers (16.879305ms)
+✔ forged tokens and candidates or an equivalent distinct identity basis reject without invoking caller code (7.240774ms)
+✔ actual parent to middle to child forwarding keeps canonical private bindings after the parent is deleted (39.97233ms)
+✔ dead owner program, variable key, type and ordered string options still constrain bindings (5.804172ms)
+✔ world game level and deleted entity addresses and dead program entity-node addresses select exact declarations (2.534774ms)
+✔ implicit none and explicit typed signals preserve world literals and exclude program input aliases (3.703653ms)
+✔ private owners reject foreign target-session cross-level seed raw and child addresses while ordinary foreign actor refs remain weak (3.08435ms)
+✔ declaration levels and programs must exactly match their branded identity basis including unused entries (4.903477ms)
+✔ declaration schemas enforce scoped owners types options duplicate keys and combined input namespaces (5.259985ms)
+✔ absent string options normalize to empty while declared options retain order and exact spelling (4.955896ms)
+✔ Unicode code-point limits and136-character entity keys preserve exact data without widening identity IDs (4.704418ms)
+✔ reserved-looking input IDs remain own data properties and cannot alter returned prototypes (1.578836ms)
+✔ binding maps require exact input sets and final-field failure preserves input prior output and reusable tokens (4.624317ms)
+✔ owned declaration and address snapshots resist caller mutation and expose only frozen prepared output (2.12722ms)
+✔ hostile declaration and binding JSON rejects holes symbols accessors cycles and custom prototypes without executing code (3.398113ms)
+✔ variables128 declared signals32 options32 and combined private inputs32 accept their boundaries and reject the next entry (8.049189ms)
+✔ effective signal budgets count unique local names and exclude valid program aliases (162.460502ms)
+✔ maximum legal binding signatures remain below64KiB while hostile oversized input is rejected (6.295342ms)
+✔ declaration JSON accepts exactly32MiB and rejects one extra byte without crossing a field or count limit (1388.485665ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ logic 4 promotes only its scene, old scenes and local commands retain their versions and never store context (40.494626ms)
+✔ same IDs stay in separate namespaces, named arguments survive reordering and shared locals start fresh (10.145995ms)
+✔ shared actor parameters affect real geometry/collision and capability forwarding is checked in every unused body (81.616024ms)
+✔ shared contexts reject level state, event capture, fixed actor IDs, local calls, emit and portal even when never called (12.16981ms)
+✔ shared functions cannot apply physics impulses (0.766433ms)
+✔ runtime shared functions cannot respawn an actor supplied by the caller (0.828116ms)
+✔ event data is explicitly captured by callers, shared results enqueue ordinary FIFO changes and omit call frames (3.329159ms)
+✔ mixed local/shared recursion shares depth 8 and tick budget 2048 without resetting at scope changes (101.02848ms)
+✔ shared win/lose unwind all callers, skip result storage and discard queued changes while return is local (3.513596ms)
+✔ each scope permits 32 functions; central UTF-8 512 KiB and combined scene/context 3 MiB are exact boundaries (93.226557ms)
+✔ HTML rejects old-envelope libraries, invalid offscreen calls and unused shared bodies before mounting (2.934525ms)
+✖ desktop HTTP and standalone worker transports send separate scene/library contexts (10.867952ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ project validation preserves image assets and checks texture references and UVs (9.765842ms)
+✔ project validation preserves bounded PBR values only on mesh assets (2.272239ms)
+✔ project validation preserves supported base-color alpha modes and cutoffs (2.082893ms)
+✔ native editor mesh bake preserves MASK cutoff and BLEND mode for the viewport (284.326484ms)
+✔ project PNG bytes do not consume the existing 3 MiB scene and runtime-object JSON budget (25.422759ms)
+✔ imported mesh geometry samples its assigned project PNG through UV coordinates (1.481478ms)
+✔ imported mesh materials apply and reuse roughness and metalness (0.909268ms)
+✔ PBR texture maps use the right color spaces and packed channels (0.834155ms)
+✔ base-color alpha modes select opaque, cutout, and blended material state (0.922047ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ the 58 fixed properties read typed current values, explicit settings and actual body state (41.763375ms)
+✔ property syntax, required components and typed capability forwarding are checked even in unused code (17.44689ms)
+✔ same-tick move, rotation, visibility and collision are read after each atomic action (5.665503ms)
+✔ local and world transforms include hierarchy shear and use canonical XYZ display orientation (10.657245ms)
+✔ dynamic children keep independent world poses while local reads follow current parent transforms (2.103084ms)
+✔ body-center world linear/angular velocities and latest controller/crystal animation are observable (12.111512ms)
+✔ presence, collected visibility and explicit components distinguish legacy implicit bodies (3.011702ms)
+✔ property targets count in depth, nodes and tick budgets, while boolean short circuits avoid reads (121.288057ms)
+✔ runtime property errors retain rule/property/actor context and preserve authored input (3.72904ms)
+✔ shared property functions retain old caller formats and actor reads stay live while scalar arguments are captured (10.332226ms)
+✔ event actor property reads use the current target and same-ID new levels never reuse old transforms (7.326512ms)
+✔ matrix reads reuse one state cache and invalidate on physics and transform actions (11.824961ms)
+✔ Property Lab exercises shared current-state queries, independent same-ID levels, revisit and restart (20.550128ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ quest editor exposes only supported shared declarations and maps string-list descriptors (1.848652ms)
+✔ quest data apply synchronizes every level while preserving local and unsupported variables (1.42884ms)
+✔ quest data history restores game declarations and format versions across levels without replacing local data (4.942065ms)
+✔ quest data validation rejects duplicate IDs, wrong values, oversize lists, and collisions with preserved variables (0.842287ms)
+✖ browser project menu persists quest data with revision protection and keeps a repairable draft on rejection (3.242288ms)
+✔ renderless general entities keep an empty, valid component object (3.072272ms)
+✔ compiled version7 is explicit while all public versions and the 58-property catalogue remain unchanged (2.811901ms)
+✔ collider groups and masks normalize signed 32-bit integer bitsets (0.483828ms)
+✔ capsule collider and trigger shapes use validated Y-axis dimensions (0.407634ms)
+✔ static mesh colliders require a source model and cannot be triggers or moving bodies (0.354583ms)
+✔ nullable actor variables, locals, arguments, returns and eq/ne normalize as owned copies (7.959185ms)
+✔ raw weak-reference literals, mixed actor operations and missing nullable fields are rejected (3.664243ms)
+✔ safe exists/active handle nullable references without adding public properties (3.902772ms)
+✔ event.other is typed only for contact and trigger events and cannot escape a shared function scope (3.053044ms)
+✔ shared compiled functions can create and return nullable actors using only local state and explicit actor inputs (2.734594ms)
+✔ static capabilities fail early while dynamic actor values are checked at their runtime dereference (2.863128ms)
+✔ spawn defaults parent to null, evaluates typed transforms, accepts forward parents and preserves frozen input (1.311242ms)
+✔ spawn rejects unknown prototypes, forests, cycles, malformed keys, count and depth overflow (4.967714ms)
+✔ spawn transform constants share legal local ranges and defer unknown parent placement until runtime (3.444032ms)
+✔ strict compiled input rejects sparse/non-JSON values and every missing top-level array (1.181337ms)
+✔ existing function, expression, declaration and byte budgets include unused compiled branches (30.052655ms)
+✔ the shared Start fixture validates before actual Cannon contact, self-deletion and drop generation (61.459317ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ imported native meshes retain shared topology and shade vertices from authored normals (11.791872ms)
+✔ scalar PBR assets ship linear base color, normalized normals and bounded material factors (5.156208ms)
+✔ opaque base-color maps preserve UVs and identify the image and UV origin for the native player (1.858577ms)
+✖ native player keeps OPAQUE base-color and supports normal and packed metal-rough maps (1.492986ms)
+✔ runtime catalog matches existing actual meshes at identity in all themes and keeps terrain separate (167.685738ms)
+✔ mesh keys are independent of actors; exact bytes share, color and procedural seed variants stay distinct (3.15687ms)
+✔ renderless actors retain null mapping and component shapes need no visual bounds or controller witness (1.244412ms)
+✔ geometry preparation and array test encoders preserve signed-zero vertex bits before sharing (1.596683ms)
+✔ validated project assets and inline geometry remain unchanged, including frozen inputs (31.175274ms)
+✔ strict catalog, prototype, object, asset, option and model inputs fail before geometry preparation (1.582751ms)
+✔ 4,352 prototype limit is independent of live actor limit and UTF-8 source size is bounded (106.066491ms)
+✔ runtime visit excludes unused PNG payloads and refuses unrendered base-color materials (269.256014ms)
+✔ browser project validation preserves safe asset folders and rejects unsafe paths (2.615194ms)
+✔ resident budget counts unique actual triangles, accepts 200,000 and rejects one additional triangle (174.175362ms)
+✔ failure disposes preparation resources and leaves prior results and source untouched (2.373701ms)
+✔ prototype validation shares authored rules without requiring a controller or synthetic parent (4.503385ms)
+✔ runtime batch validates assets once even when no prototype is requested (1.457183ms)
+✔ runtime object boundaries preserve component, legacy body, portal and asset contracts (1.019413ms)
+✔ authored scene validation retains hierarchy, controller and aggregate model checks (4.07412ms)
+✔ direct runtime object APIs reject sparse vectors and geometry arrays (1.097611ms)
+✔ two programs share AST but isolate variables, private signals, functions, tasks and timers (50.930637ms)
+✔ function diagnostics keep same-ID world, project and program scopes and qualify program instances (8.675893ms)
+✔ nested external slots/signals canonicalize to parent context and survive dead-owner restore (12.388629ms)
+✔ inactive start is deferred, consumed once, and canceled tasks do not resume after reactivation (9.111268ms)
+✔ deleted child keeps its weak identity while entity state disappears and malformed restore is rejected (10.415956ms)
+✔ private real non-player projectile contact destroys enemy and itself then creates independently initialized drop (28.151364ms)
+✔ behavior commit and physics finalize failure roll back the same result, registry, state and queue (6.184044ms)
+✔ aggregate private declarations are counted per instance before world allocation (5.245772ms)
+✔ new subscriptions ignore earlier queued events and deliberate implicit external channels are shared (7.073513ms)
+✔ portal cancels a queued first start without consuming it and private self-destruction stops its flow (11.301333ms)
+✔ result change and private-start event budget is reserved before world or result changes (184.644553ms)
+✔ bound gate portal is reconstructed on revisit before actual controller passage (13.835752ms)
+✔ unconstrained weak actor input retains a dead cross-level reference through restoration (4.937939ms)
+✔ legacy signal prefixes remain ordinary names and can be bound as external v2 channels (7.924022ms)
+✔ v2 requires registry and behavior visit snapshots together instead of dropping ownership (2.044316ms)
+✔ v2 base state rejects missing or unknown slots and non-once rule restoration (5.54348ms)
+✔ caller program mutations do not modify the owned shared AST or later instances (4.624478ms)
+✔ complete portal frame projection rejects oversized growth without allocating its generation (223.719794ms)
+✔ queued private-channel events die with their owner while independent subscribers remain alive (2.882247ms)
+✔ required-capability actor input may become dead and restore without losing its weak identity (4.410656ms)
+✔ compiled impulse rechecks a body input against the concrete bound body (8.244244ms)
+✔ compiled setVelocity rechecks a body input against the concrete bound body (8.50135ms)
+✔ compiled setAngularVelocity rechecks a body input against the concrete bound body (7.472382ms)
+✔ compiled prefab update events apply force before every physics step (22.980595ms)
+✔ nullable input permits depth32 and an actual depth1 parent rejects depth33 before generation commit (9.477629ms)
+✔ restored instance order cannot change the creation-order rule schedule (2.649046ms)
+✔ compiled-v2 is explicit, owns its copy, and keeps the public/v1 grammar closed (8.1747ms)
+✔ strict JSON rejects holes, extra array keys, cycles, invalid numbers and class instances (0.570619ms)
+✔ all template signatures are registered before recursive program bodies are validated (1.185824ms)
+✔ program node graph accepts forward parents and rejects cycles, forests and depth overflow (3.00419ms)
+✔ a nullable external parent does not consume a statically assumed hierarchy level (1.478855ms)
+✔ typed external variable and signal slots are validated without copying them into private declarations (3.509299ms)
+✔ actor input witnesses require only declared capabilities and preserve nullable actor values (2.767184ms)
+✔ compiled impulse defers dynamic-body checks for body inputs and rejects forced controllers (2.147641ms)
+✔ private state cannot own game variables or borrow undeclared actors/functions (1.006644ms)
+✔ input IDs are unique across categories and choices must match the durable target slot (1.452366ms)
+✔ untyped signals stay private or explicitly aliased and actor signals remain unsupported (1.13702ms)
+✔ program gate and portal actions resolve only declared portal inputs (1.742361ms)
+✔ shared functions may spawn through actor arguments but cannot capture persistent slots (0.972744ms)
+✔ independent catalog byte/count budgets include unused programs and malformed branches (11.886944ms)
+✔ retained library byte budget includes normalized defaults, not only the smaller input (146.39803ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ runtime visit includes exactly the real legacy environment and immutable shared prototype geometry (97.181323ms)
+✔ runtime resident budget includes environment once and accepts exact 600000 decoded vertices (415.897541ms)
+✔ format-33 root motion drives fixed-step physics from the planar glTF curve and caps controller speed (23.918176ms)
+✔ headless collect snapshots contain complete state and leave the editable scene intact (50.013537ms)
+✔ race clock consumes elapsed time, ignores paused time and survives resend of jump count (3.593026ms)
+✔ survival sends the chasing hazard pose and terminates on contact or timeout (3.250391ms)
+✔ format 12 custom scenes can start without a controller or gate (109.413386ms)
+✔ format 34 navigate action follows a collision-checked route and reports a blocked destination (234.523698ms)
+✔ project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons (2.160862ms)
+✔ effect audio inherits the triggering actor as its spatial source (2.29266ms)
+✔ audio event overflow rejects new playback while a full queue still preserves stop-all (33.908587ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=false (4.707472ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=true (26.160574ms)
+✔ a linked gate travels before reaching the collection goal and can use the destination player start (8.184384ms)
+✔ Cannon snapshots use imported scaled collider bounds and recover the original mesh origin (88.560021ms)
+✔ spawn changes real physics membership, pause by activation preserves velocity, destruction removes body and pose (41.703644ms)
+✔ component diagnostics follow lifecycle activation and omit destroyed actors (7.85647ms)
+✔ controller none keeps last camera after skipped frames, neutralizes old E/jump, then hands off to a new controller (21.023611ms)
+✔ empty world and renderless actors have valid membership, no controller and default camera (1.92099ms)
+✔ generic respawn restores any actor spawn transform and clears physics without a player or gate (9.877971ms)
+✔ respawning an NPC navigation body cancels its in-flight route and keeps its pose synchronized (16.673636ms)
+✔ generic respawn immediately returns a controller and camera focus to its spawn transform (3.285994ms)
+✔ controller respawn baseline uses the level entry gate position (2.721054ms)
+✔ generic respawn teleports kinematic colliders and clears their drive velocity (2.549887ms)
+✔ generic respawn cancels an in-flight transform tween and discards saved transform state (16.082807ms)
+✔ simulation checkpoint retains each actor spawn transform separately from moved state (10.304263ms)
+✔ checkpoint preserves and resumes an in-flight NPC navigation goal and its rotation lock (153.344987ms)
+✔ checkpoint restore preserves an authored respawn point for a later respawn action (9.720125ms)
+✔ checkpoint migration preserves the selected UI4 dialogue page (25.25728ms)
+✔ function-call diagnostics stay out of checkpoints and are rebuilt from restored live calls (8.041689ms)
+✔ setRespawnPoint updates an actor baseline and respawn returns to the latest point (2.332439ms)
+✔ generic respawn captures the runtime spawn transform of a newly created actor (2.201613ms)
+✔ compiled spawn result, non-player real contact pair and event.other remove projectile/enemy and drop an item (15.705069ms)
+✔ renderless point-in-trigger pairs work without a player and preserve event.other identity (4.826481ms)
+✔ generic triggers use physical volume overlap while controller sensing stays center-point based (17.794052ms)
+✔ static mesh colliders use inline and project asset models in the live simulation (90.73273ms)
+✔ generic trigger volume pairs obey reciprocal authored collision masks (8.71011ms)
+✔ collision behavior toggles preserve authored masks and checkpoint state (6.289357ms)
+✔ kinematic collider follows timeline motion, pushes a dynamic body and captures its physical kind (11.69099ms)
+✔ version nine raycast expressions return the closest reciprocal-filter actor reference (2.183996ms)
+✔ affine parent activation replaces static collider safely after movement while inactive (3.419945ms)
+✔ destroy/disable cancels actual retained tasks and tweens, deleted weak variables remain values (3.654608ms)
+✔ visit restores dynamic membership/placements/activity and references while physics motion resets (10.612798ms)
+✔ collect progress survives deletion and revisit without increasing authored goal, capped at256 (9.349026ms)
+✔ invalid graph, transform, parent/controller and restored placements reject before changing real world (4.942837ms)
+✔ sparse camera focus is rejected even with an empty world and no transform traversal (1.060355ms)
+✔ physics prepare and commit exceptions preserve registry/poses/real bodies and reclaim prepared resources (31.493964ms)
+✔ repeated collision-body spawn/remove and controller removal leave no ghost body or stale frame membership (144.108735ms)
+✔ aggregate imported-model budget rejects a whole spawn graph before bodies or IDs are allocated (6.362183ms)
+✔ initial behavior failures and explicit disposal release the whole physical world (2.031987ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ draw metadata is strict, complete, immutable and measured in triangle-list vertices (36.704293ms)
+✔ initial draw accepts exactly 600000 and rejects 600003 before physics exists (4.782326ms)
+✔ restored visibility is checked as a complete state before bodies or replayed visibility actions (11.050436ms)
+✔ one shared prototype costs every visible spawned instance and rejection preserves generation and real bodies (7.696855ms)
+✔ effective ancestor activation is one atomic draw decision, including newly attached children (7.351771ms)
+✔ visible show rejects before state write while hide then show in the same action flow frees capacity (26.610347ms)
+✔ hidden parent does not hide children but a non-rendered actor costs zero (2.750007ms)
+✔ collected hidden actors stay outside the draw total even when visibility is set true (4.820052ms)
+✔ decoded baked metadata counts instances independently from byte-identical resident mesh sharing (31.738922ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ Browser skeletal asset import embeds sibling files and builds a bind-pose mesh (54.338514ms)
+✔ Browser skeletal asset import handles GLB buffers and rejects missing sibling files (5.7693ms)
+✔ Browser skeletal asset import rejects malformed GLB and external paths (0.546662ms)
+✔ Browser skeletal asset import cancels an in-flight sibling resource read (4.103384ms)
+✔ Browser skeletal asset import stops awaiting GLTFLoader parsing when cancelled (9.861398ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ timeline grammar requires its new formats while shared-only calls preserve scene8/logic4 (10.725947ms)
+✔ all unused timeline syntax, target capabilities and transitive parameter requirements validate before execution (9.209145ms)
+✔ every supported static target is tween-capable without implying body or render (1.241478ms)
+✔ task names preserve Go White_Space semantics and count Unicode code points without trimming keys (16.294455ms)
+✔ wait suspends nested typed calls and chosen branches, then assigns each result once with independent locals (10.397804ms)
+✔ shared wait suspends an old caller and captures scalar parameters while properties remain live (28.757456ms)
+✔ event payload/old/new are captured across waits while later global reads use current values (2.506576ms)
+✔ zero wait yields to another tick, positive waits consume simulation time, and 600 seconds is accepted (2.28661ms)
+✔ named task arguments capture at fork, same event finishes before task FIFO, and owner/name keys stay distinct (2.009623ms)
+✔ replacement cancels an entire sleeping call chain and does not write its outstanding return value (1.397282ms)
+✔ input cancellation wins over a due continuation; missing cancel and self cancellation skip all trailing actions (2.340061ms)
+✔ self replacement starts a fresh task without returning to the cancelled caller and generated spawn cycles share the budget (85.643002ms)
+✔ 128 retained flows are allowed, the 129th is rejected, and a full scheduler can still cancel or replace (72.96637ms)
+✔ waiting recursive calls retain depth and all resumed work shares the one tick budget (104.085886ms)
+✔ local tweens apply exact easing midpoints and endpoints then continue, including zero-duration without yielding (119.502097ms)
+✔ rotation starts from authored local angles rather than canonical Euler and follows a moving nonuniform parent (41.88998ms)
+✔ same-channel instantaneous movement cancels the waiting flow; distinct channels can run together (32.539107ms)
+✔ named tween replacement begins at its current value and invalid replacements preserve the last applied transform (34.193916ms)
+✔ tween state is applied before trigger sensing and current property reads, while static physical velocity stays zero (21.311031ms)
+✔ pause freezes waits/tweens and restart/visit retain applied values but never pending frames or goals (67.511504ms)
+✔ terminal outcomes discard ready/sleeping tasks and their outstanding results without leaking snapshot state (1.521438ms)
+✔ external events precede due flows by deadline/creation order, then generated signals and forks keep FIFO order (0.694254ms)
+✔ concurrent typed calls keep distinct local frames, captured durations, and delayed result validation (1.740748ms)
+✔ 128 actual tween tasks coexist, capacity replacement stays bounded, and the 129th named task is rejected (1778.918644ms)
+✔ tween preflight rejects an invalid complete hierarchy before changing any transform (2.37336ms)
+✔ runtime tween capability is rechecked and errors discard other pending continuations (0.655105ms)
+✔ built-in victory, loss, timeout and physical portal stop pending work before further behavior runs (7.831007ms)
+✔ Timeline Lab completes its 1+3+1 second motion and preserves only applied state across portal/revisit/restart (250.32102ms)
+✔ named keys cross function scopes while shared task bodies require explicit actor parameters and shared callees (1.572986ms)
+✔ debugger pause, single step and resume leave authored state and checkpoints independent (0.783238ms)
+✔ breakpoints stop before their action and step executes it once without immediately re-hitting (0.488925ms)
+✔ debug trace includes branch, call and return locations and remains bounded (8.042616ms)
+✔ deep valid function paths stay within the Go debugger trace byte limit (2.832831ms)
+✔ simulation debugger input pauses physics and exposes transient trace in frames (1.868651ms)
+✔ single-step yields after a wait without advancing it while paused (3.858453ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ affine hierarchy matches THREE XYZ composition, preserving shear and inverse mapping (1.909844ms)
+✔ v4 transform validation rejects dangling parents, cycles, bad arrays and unstable hierarchy (7.099692ms)
+✔ legacy scenes stay legacy; authored identity transforms explicitly promote and round-trip (2.62508ms)
+✔ native meshes remain unit-local while collider bounds retain legacy scalar encoding (75.215273ms)
+✔ affine box physics uses transformed corners rather than an axis-aligned approximation (8.845869ms)
+✔ dynamic parents move and rotate visual children while preserving authored data (119.176936ms)
+✔ rotated nonuniform static bodies support falling bodies and snapshots contain every transform (127.615338ms)
+✔ offline transform commands preserve other fields and reject cycles as a whole (11.650893ms)
+✔ unknown authored data and null transform values are rejected instead of silently erased (0.767193ms)
+✔ renaming or deleting an object whose name mentions rotation does not execute a transform (12.541031ms)
+✔ a sideways portal detects entry in its authored local space (1.931194ms)
+✔ axis edits do not take a number from an object ID containing x or y (0.733904ms)
+✔ animated shear updates a static child collider to the same full affine as its rendered corners (106.297856ms)
+✔ versioned composite descriptors validate shared cross-language fixtures (2.732119ms)
+✔ composite descriptors and values enforce depth, element, and byte budgets (2.411106ms)
+✔ composite equality compares typed arrays, maps, and records by value (1.374627ms)
+✔ composite get expressions infer exact nested array, map, and record descriptors (1.847659ms)
+✔ actual world and program snapshots prepare through authentic v1 v2 and captured candidates without changing gameplay (62.566527ms)
+✔ composite actor leaves follow checkpoint identity remapping through nested arrays records and maps (24.324753ms)
+✔ variable preparation authenticates exact tokens and candidates before invoking any supplied property or callback (18.632603ms)
+✔ exact world inventory includes game level and inactive seed fields but excludes deleted seed fields (15.310356ms)
+✔ program inventory follows authored node ordinals and retains inactive live owners while omitting a deleted child hole (14.040486ms)
+✔ map owners reject dead raw seed child foreign remapped and cross-level program contexts (14.245143ms)
+✔ actor values remap only source sessions across live dead program raw seed and covered other-level references (11.21699ms)
+✔ unproven actor values and target-session collisions reject without aliasing while scalar lookalikes stay strings (10.928986ms)
+✔ scalar booleans and finite inclusive numeric bounds match the current runtime and preserve negative zero (10.259009ms)
+✔ scalar strings retain empty whitespace160 code points and unpaired code units exactly as current runtime values (11.33042ms)
+✔ string options require exact membership without case whitespace or Unicode normalization (10.291418ms)
+✔ an empty valid declaration inventory requires an explicit empty values object and never uses initializers (9.765006ms)
+✔ owned frozen output and declaration snapshots resist later input edits and final-field failure is atomic (9.193958ms)
+✔ hostile maps and owner or actor descriptors reject without getters prototypes symbols or recursive values running (8.681196ms)
+✔ 128 longest entity keys with legal maximum strings or actor refs pass and129 keys cannot publish a map (8.057879ms)
+✔ oversized hostile variable envelopes reject while reachable legal maps stay below the256KiB guard (10.82507ms)
+✔ unusual but valid variable IDs are ordinary own data keys in the prepared map (10.313911ms)
+✔ runtime visit import preserves program/raw deletion evidence and appends after a separate level visit (57.497894ms)
+✔ history import owns and freezes values without replaying creation or adding frame/visit fields (12.507249ms)
+✔ legacy revisit without history retains the honest unknown prefix and later imports that partial prefix (13.77703ms)
+✔ first visit cannot accept history and omitted history remains sticky across imports and future spawns (11.005251ms)
+✔ history requires exact version/session/level/frontier/derived complete and bounded omission ranges (15.520863ms)
+✔ retained witness ordering, node prototypes, ordinals and program-instance provenance are exact (18.228304ms)
+✔ deleted seed collisions explain gaps using every node and reject MAX-sized missing intervals promptly (13.815207ms)
+✔ unknown prefix and omitted suffix are not fabricated, while covered live generations need witnesses (13.093993ms)
+✔ raw graphs allow forward parents but reject unknown prototypes, cycles, extra fields and depth33 (10.571579ms)
+✔ descriptor preflight rejects getters, custom arrays, hidden fields, symbols, cycles and hostile byte volume without invoking code (75.548251ms)
+✔ imported witness capacity retains the prefix and overflow never rejects successful gameplay (40.792434ms)
+✔ raw retention count is recomputed and exact16384 nodes survive before future overflow becomes incomplete (100.511594ms)
+✔ late lifecycle failure after import preserves the imported immutable history and generation counter (7.7734ms)
+ℹ tests 844
+ℹ suites 0
+ℹ pass 838
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23464.680051
+
+✖ failing tests:
+
+test at tests/gameplay-roles.test.cjs:48:1
+✖ authoring catalog accepts stored project formats 17 through 27 and rejects the next format (1.042969ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (/workspace/vibereal/tests/gameplay-roles.test.cjs:52:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /프로젝트 버전/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests/html-audio.test.cjs:163:1
+✖ multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines (4.261732ms)
+  TypeError [Error]: globalThis.VibeComponents.objectHasRole is not a function
+      at evalmachine.<anonymous>:118:141
+      at Array.filter (<anonymous>)
+      at evalmachine.<anonymous>:118:100
+      at Array.map (<anonymous>)
+      at Object.mount (evalmachine.<anonymous>:118:42)
+      at TestContext.<anonymous> (/workspace/vibereal/tests/html-audio.test.cjs:191:29)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+
+test at tests/native-component-types-editor.test.cjs:52:1
+✖ manual gives the platform-specific menu path and initial value budget (1.859848ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /형식 17–29 프로젝트에서 사용자 타입 ID <code>light<\/code> 또는 <code>animation<\/code>을 사용 중이면, 이 형식 30 기능을 저장하기 전에/. Input:
+  
+  '<!doctype html>\n' +
+    '<html lang="ko">\n' +
+    '<head>\n' +
+    '  <meta charset="utf-8">\n' +
+    '  <meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+    '  <title>사용 설명서 · Vibereal Studio</title>\n' +
+    '  <style>\n' +
+    '    :root { color-scheme: light; --paper: #f7f7f2; --ink: #252b25; --muted: #515b51; --line: #d3d9ce; --green: #37592d; }\n' +
+    '    * { box-sizing: border-box; }\n' +
+    '    html { scroll-behavior: smooth; scroll-padding: 1.5rem; }\n' +
+    '    body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.72 Inter, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }\n' +
+    '    header { color: #f7f7f2; background: #242923; padding: .85rem max(1.25rem, calc((100vw - 1050px) / 2)); font-size: 1.03rem; font-weight: 650; }\n' +
+    '    header strong { color: #d0f480; }\n' +
+    '    .page { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 3.5rem; max-width: 1090px; margin: auto; padding: 2.8rem 1.25rem 4rem; }\n' +
+    '    nav { align-self: start; position: sticky; top: 1.25rem; border-left: 2px solid var(--line); padding: .25rem 1.05rem; }\n' +
+    '    nav strong { display: block; margin-bottom: .45rem; }\n' +
+    '    nav a { display: block; width: fit-content; padding: .22rem 0; color: var(--muted); font-size: .92rem; text-decoration: none; }\n' +
+    '    a:hover, a:focus-visible { color: var(--green); text-decoration: underline; }\n' +
+    '    main :first-child { margin-top: 0; }\n' +
+    '    h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); letter-spacing: -.06em; line-height: 1.14; margin: 0 0 .9rem; }\n' +
+    '    .lead { font-size: 1.08rem; color: var(--muted); margin: 0; }\n' +
+    '    section { margin-top: 2.6rem; border-top: 1px solid var(--line); padding-top: 1.55rem; }\n' +
+    '    h2 { font-size: 1.55rem; letter-spacing: -.045em; line-height: 1.3; margin: 0 0 .8rem; }\n' +
+    '    h3 { font-size: 1.07rem; margin: 1.35rem 0 .25rem; }\n' +
+    '    p, ul, ol, dl { margin: .45rem 0 .8rem; }\n' +
+    '    ul, ol { padding-left: 1.5rem; }\n' +
+    '    li { margin: .3rem 0; }\n' +
+    '    dt { font-weight: 680; margin-top: .9rem; }\n' +
+    '    dd { margin: .15rem 0; }\n' +
+    '    blockquote { margin: .55rem 0; border-left: .22rem solid #9db65e; padding: .5rem .85rem; background: #edf1e4; color: #2e442d; }\n' +
+    '    kbd, code { font: .88em/1.4 "SFMono-Regular", Consolas, monospace; }\n' +
+    '    kbd { border: 1px solid #cbd0c6; border-radius: .25rem; padding: .08rem .3rem; background: #fff; white-space: nowrap; }\n' +
+    '    code { overflow-wrap: anywhere; }\n' +
+    '    @media (max-width: 760px) { .page { display: flex; flex-direction: column; gap: 1.6rem; padding-top: 1.45rem; } nav { position: static; padding: 0; border: 0; } nav a { display: inline-block; margin-right: .8rem; } }\n' +
+    '    @media print { header, nav { display:none; } .page { display: block; padding: 0; } body { background: #fff; font-size: 10.5pt; } h2,h3,dt { break-after: avoid; } blockquote { break-inside: avoid; } }\n' +
+    '    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }\n' +
+    '  </style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<header>Vibereal <strong>Studio</strong></header>\n' +
+    '<div class="page">\n' +
+    '  <nav aria-label="목차">\n' +
+    '    <strong>목차</strong>\n' +
+    '    <a href="#s0">처음 실행하기</a>\n' +
+    '    <a href="#first-game">첫 게임 완성하기</a>\n' +
+    '    <a href="#layout">레벨 편집기 둘러보기</a>\n' +
+    '    <a href="#levels">여러 레벨과 포탈</a>\n' +
+    '    <a href="#assets">프로젝트 에셋</a>\n' +
+    '    <a href="#s1">문장으로 게임 만들기</a>\n' +
+    '    <a href="#s2">플레이와 게임 규칙</a>\n' +
+    '    <a href="#components">컴포넌트로 일반 엔티티 만들기 · 1.7</a>\n' +
+    '    <a href="#behavior">변수와 이벤트·조건·행동 · 1.7</a>\n' +
+    '    <a href="#expressions">값·수식과 신호 데이터 · 1.9</a>\n' +
+    '    <a href="#functions">동작 속성과 재사용 함수 · 1.10</a>\n' +
+    '    <a href="#project-functions">프로젝트 공용 함수 · 1.11</a>\n' +
+    '    <a href="#properties">실행 중 액터 속성 조회 · 1.12</a>\n' +
+    '    <a href="#authoring-contracts">행동·컴포넌트·AI 예제</a>\n' +
+    '    <a href="#timeline">대기·작업 취소·변환 보간 · 1.13</a>\n' +
+    '    <a href="#prefabs">공용 프리팹 · 1.14 개발</a>\n' +
+    '    <a href="#lifecycle">생성·삭제 · 별도 개발</a>\n' +
+    '    <a href="#s3">장면, 모델과 물리</a>\n' +
+    '    <a href="#transforms">회전과 부모자식 관계</a>\n' +
+    '    <a href="#s4">그래픽 설정</a>\n' +
+    '    <a href="#s5">AI 연결과 자격 증명</a>\n' +
+    '    <a href="#s6">저장과 공유</a>\n' +
+    '    <a href="#game-release">게임 배포 설정 · 개발</a>\n' +
+    '    <a href="#native-export">네이티브 게임 내보내기</a>\n' +
+    '    <a href="#native-export-cli">명령행 일괄 내보내기 · 개발</a>\n' +
+    '    <a href="#s7">문제 해결</a>\n' +
+    '  </nav>\n' +
+    '  <main>\n' +
+    '    <h1>1.14 개발 사용 설명서</h1>\n' +
+    '    <p>이 설명서는 프리팹을 추가한 Vibereal Studio 1.14 개발 기능을 안내합니다. 아직 미배포이며 현재 공식 배포는 1.13.0 build 14입니다. 각 기능의 최소 버전과 실제 제작 경로·제한을 확인하세요.</p>\n' +
+    '    <section id="s0">\n' +
+    '      <h2>처음 실행하기</h2>\n' +
+    '      <p>macOS에서는 Universal ZIP을 풀고 Vibereal Studio.app을 엽니다. Windows에서는 PC에 맞는 x64 또는 ARM64 EXE를 실행합니다. 첫 화면에는 솔바람 섬이 열립니다. 편집기 창과 3D 뷰포트는 운영체제에서 직접 실행됩니다. 기본 제작 기능은 오프라인에서도 사용할 수 있습니다.</p>\n' +
+    '      <p>macOS는 프로젝트 메뉴, Windows는 파일 메뉴에서 새 프로젝트를 만들거나 기존 프로젝트 파일을 엽니다. 다른 프로젝트에서 작업하다 돌아오려면 먼저 현재 게임을 프로젝트 파일로 저장하세요.</p>\n' +
+    '    </section>\n' +
+    '    <section id="first-game">\n' +
+    '      <h2>첫 게임 완성하기: 퀘스트와 금고</h2>\n' +
+    '      <p>개발 저장소의 <code>examples/Generic-Health-Inventory.vibereal.json</code>을 열어 수호자의 부탁, 열쇠·룬 수집, 금고 보상 흐름을 직접 바꿔 보세요. 이 예제는 형식 13이라 개발 소스가 필요하며 공식 Studio 1.13에서는 열리지 않습니다.</p>\n' +
+    '      <ol>\n' +
+    '        <li>프로젝트 메뉴(macOS) 또는 파일 메뉴(Windows)의 <strong>프로젝트 열기</strong>에서 위 예제를 선택합니다.</li>\n' +
+    '        <li><strong>게임 UI…</strong>에서 <code>title</code>, <code>quest_dialogue</code>, <code>quest_details</code>, <code>hud</code> 화면을 골라 제목·대사·목표·버튼 문구를 자신의 이야기로 바꿉니다. 화면을 적용/저장한 뒤 macOS의 <strong>프로젝트 파일 저장…</strong> 또는 Windows의 <strong>프로젝트 저장…</strong>으로 프로젝트를 <code>.vibereal</code>로 저장합니다.</li>\n' +
+    '        <li>macOS의 <strong>웹 게임 HTML 내보내기…</strong> 또는 Windows의 <strong>브라우저용 HTML 내보내기…</strong>로 별도 HTML 파일을 만들고 브라우저에서 엽니다. 이 형식의 내장 Studio 플레이와 네이티브 게임 내보내기는 아직 제공하지 않지만 standalone HTML 출력은 지원합니다.</li>\n' +
+    '        <li>HUD의 <strong>퀘스트 대화</strong>를 엽니다. 세부 목표를 먼저 보려면 <strong>임무 내용 더 보기</strong>를 누르고 <strong>대화로 돌아가기</strong>를 선택합니다. 그다음 <strong>퀘스트 수락</strong> → <strong>계속하기</strong> → 수락 결과 화면의 <strong>닫고 계속하기</strong>를 차례로 누릅니다. 수락 뒤에는 상세 버튼이 숨겨집니다. 치료제·열쇠·룬을 모아 관문을 지나 금고로 갑니다. 보상 상자에서 HUD의 보상 버튼을 누른 뒤 열쇠와 룬으로 금고 문을 열어 임무를 완료합니다. WASD/방향키로 이동, Space로 점프, E로 일반 상호작용합니다.</li>\n' +
+    '      </ol>\n' +
+    '      <p>다른 제작자에게 편집을 맡길 때는 <code>.vibereal</code> 원본을, 바로 플레이하게 할 때는 HTML 게임을 전달하세요. 브라우저 편집기의 프로젝트 메뉴에서 Game UI 화면·요소를 편집할 수 있습니다. native Studio와 AI 제공자 기능은 별도로 확인하세요. 샘플의 화면·버튼·일지 구성은 <a href="#game-ui">게임 UI 개발 제작기</a>와 퀘스트 일지 예제에서 확인하세요.</p>\n' +
+    '    </section>\n' +
+    '    <section id="layout">\n' +
+    '      <h2>레벨 편집기 둘러보기</h2>\n' +
+    '      <p>큰 레벨 뷰포트에서 장면을 보고 오른쪽 위 월드 아웃라이너에서 액터를 찾습니다. 검색란에 “나무”를 입력하면 일치하는 항목을 좁힐 수 있습니다. 뷰포트나 목록에서 액터를 선택하면 오른쪽 아래 디테일에 그 액터의 속성이 표시됩니다.</p>\n' +
+    '      <p>뷰포트 상단에서 원근·상단·정면·우측 시점과 솔리드·와이어프레임 표시를 고릅니다. 원근에서는 왼쪽 버튼으로 드래그해 시점을 회전합니다. 가운데 버튼 드래그로 화면을 이동하고 휠로 확대·축소합니다. 액터를 선택한 뒤 뷰포트에서 F를 누르면 그 액터가 화면 중앙에 들어옵니다.</p>\n' +
+    '      <p>브라우저 편집기에서는 선택한 오브젝트의 이동·회전·크기 도구를 뷰포트 왼쪽 위에서 고릅니다. 색 축을 드래그해 해당 축을 조정하며, 이동·회전은 세계 또는 로컬 축을 선택할 수 있습니다. 크기는 오브젝트 로컬 축을 사용합니다. Ctrl 또는 ⌘를 누르고 계층 행이나 오브젝트를 클릭하면 여러 개를 선택해 한 번에 조정할 수 있습니다. 여러 개를 선택하면 공유 중심 또는 활성 오브젝트에 피벗을 둘 수 있습니다. 스냅은 이동 0.25, 회전 15도, 크기 0.1 단위입니다. 놓을 때마다 장면에 한 번 적용되어 실행 취소·다시 실행 및 자동 저장에 연결됩니다. 빈 뷰포트를 드래그하면 시점이 회전하고, 플레이 중에는 변환 도구를 사용할 수 없습니다. 기즈모 편집은 WebGL이 필요하며 WebGL을 사용할 수 없으면 속성 입력으로 배치를 조정하세요.</p>\n' +
+    '      <p>계층의 복사·붙여넣기·복제는 선택한 오브젝트와 자손을 함께 처리합니다. Ctrl/⌘+C와 Ctrl/⌘+V는 브라우저 시스템 클립보드 대신 이 편집기 안의 임시 복사본을 사용하며, Ctrl/⌘+D는 바로 복제합니다. 복제본은 새 ID를 받고 루트가 1단위 옆으로 이동합니다. 계층 부모와 복사한 이벤트 원본에 속한 행동 규칙 및 내부 액터 참조는 새 ID로 연결합니다. 선택 바깥의 부모와 행동 대상, 다른 레벨 포탈, 공용 프로젝트 에셋은 기존 대상을 계속 가리킵니다. 각 붙여넣기·복제는 한 번의 실행 취소·다시 실행과 자동 저장으로 묶입니다.</p>\n' +
+    '      <p>아래쪽 콘텐츠 드로어에서 기본 액터를 골라 장면에 추가할 수 있습니다. Ctrl+Space로도 드로어를 열 수 있습니다. 바이브 콘솔 탭을 누르면 명령 입력으로 돌아옵니다. 열려 있는 탭을 다시 누르면 하단 패널이 접히고 뷰포트가 넓어집니다.</p>\n' +
+    '    </section>\n' +
+    '    <section id="levels">\n' +
+    '      <h2>여러 레벨과 포탈</h2>\n' +
+    '      <p>상단의 현재 레벨 이름을 눌러 레벨 관리를 엽니다. 새 레벨을 추가해 템플릿을 고르거나, 목록에서 기존 레벨을 복제·열기·이름 변경·삭제할 수 있습니다. 모든 레벨이 같은 프로젝트 에셋을 사용합니다. 배치한 액터와 게임 규칙은 레벨별로 저장됩니다.</p>\n' +
+    '      <p>브라우저 편집기에서는 기존의 간단한 멀티레벨 <code>.vibereal</code> 프로젝트를 열고 상단의 편집 레벨 목록에서 레벨을 전환할 수 있습니다. 장면을 편집하면 현재 레벨만 바뀌며 다른 레벨·포탈·공용 메시 에셋은 프로젝트 저장에 유지됩니다. 프로젝트 메뉴의 <strong>게임 화면 편집</strong>에서 화면·계층 요소를 만들고 미리 본 뒤 프로젝트에 적용할 수 있습니다. 형식 12 프로젝트에 처음 적용하면 형식 13으로 승격하며, 프로젝트 되돌리기로 이전 형식을 복원할 수 있습니다. 브라우저에서는 레벨 추가·복제·이름 변경·삭제와 시작 레벨 지정은 할 수 없습니다. OBJ 원본, 프로젝트 공용 함수, 프리팹, 사용자 컴포넌트, 식별·출시 설정이 있는 프로젝트는 데스크톱 편집기에서 여세요.</p>\n' +
+    '      <p>목록에서 첫 레벨을 선택해 시작 레벨로 지정하세요. 상단 플레이는 편집 중인 레벨을 테스트합니다. 시작 레벨에서 플레이를 누르거나 내보낸 게임을 열면 지정한 시작 레벨에서 게임이 시작됩니다. Esc로 플레이를 끝내면 편집하던 레벨로 돌아옵니다.</p>\n' +
+    '      <p>관문 액터를 선택한 뒤 디테일의 포탈 연결에서 목적지 레벨을 고르고, 도착 위치로 그 레벨의 플레이어 시작점이나 관문을 지정합니다. 되돌아오는 문은 반대편 관문에도 연결하세요. 도착한 관문을 벗어났다가 다시 들어가면 돌아갈 수 있습니다. 개별 관문에 문 모양의 OBJ를 적용해도 연결은 유지됩니다.</p>\n' +
+    '      <p>포탈은 수정 수와 관계없이 작동합니다. 목적지가 없는 관문은 해당 레벨의 수집·레이스 승리 조건에 사용합니다. 같은 플레이에서 다시 방문하면 수집한 수정과 남은 시간이 유지되며, 물리 물체는 배치한 위치에서 새로 시작합니다. 다시 시작하면 방문 기록이 초기화됩니다.</p>\n' +
+    '      <p>바이브 콘솔에 “서리 유적 레벨 만들기”, “서리 유적 레벨 열기”, “서리 유적을 시작 레벨로 지정”을 입력할 수 있습니다. 관문을 선택하고 “서리 유적 레벨로 포탈 연결” 또는 “포탈 연결 해제”를 입력하세요. 도착 관문을 직접 고를 때는 디테일을 사용하세요.</p>\n' +
+    '      <p>레벨을 삭제하면 일반 관문의 단순 포탈 연결은 해제됩니다. 일반 관문의 단순 연결이나 프리팹의 기존 포탈 입력에서 도착 관문만 삭제되면 플레이어 시작점으로 바뀝니다. 레벨 소유 일반 행동의 포탈이 그 관문을 참조하면 먼저 행동의 도착 관문을 고쳐야 삭제할 수 있습니다. 행동의 목적지 참조나 프리팹의 필수 목적지 입력이 남아 있으면 레벨 삭제도 거절합니다. 먼저 다른 레벨로 연결을 바꾸거나 연결 해제 후 남은 행동 참조까지 정리하세요. 전체 변경은 실행 취소로 복원할 수 있습니다. 여러 레벨의 기본 형식은 Vibereal Studio 1.4부터 지원하며, 이후 추가한 기능은 아래의 기능별 최소 버전이 필요합니다. 기존 단일 장면 프로젝트도 열어 레벨을 추가할 수 있습니다.</p>\n' +
+    '    </section>\n' +
+    '    <section id="assets">\n' +
+    '      <h2>프로젝트 에셋</h2>\n' +
+    '      <p>콘텐츠 드로어를 열고 프로젝트 에셋에서 OBJ 가져오기를 선택합니다. 에셋을 검색해 모델을 미리 보고 레벨에 배치하거나 바이브 콘솔에 “정원 의자 두 개를 배치해 줘”처럼 입력합니다. 배치한 액터는 각각 위치·이름·색상·물리를 편집할 수 있습니다.</p>\n' +
+    '      <p>목록에서 에셋을 선택해 모델을 교체하면 모든 레벨에서 그 에셋을 쓰는 액터의 외형이 함께 바뀝니다. 각 액터의 위치와 색상은 유지됩니다. 에셋 이름을 바꿔도 연결은 유지됩니다. 보관함에서 삭제해도 배치한 액터는 현재 모델을 보관합니다. 실행 취소로 보관함과 연결을 복원할 수 있습니다. macOS·Windows 프로젝트 에셋으로 가져오거나 다시 가져온 OBJ 원본은 프로젝트 형식 18에 함께 저장됩니다. 휴대용 <code>.vibereal</code> 묶음에는 <code>sources</code> 파일로 분리해 보관합니다. OBJ 하나는 최대 2 MiB, 프로젝트 원본 합계는 최대 32 MiB입니다. 원본 OBJ는 게임 내보내기에 포함하지 않습니다. 프로젝트 파일에는 사용하지 않은 메시 에셋도 함께 저장되며, 내보낸 게임에는 모든 레벨이 사용하는 메시만 포함됩니다. 에셋을 가져온 단일 장면 파일은 Vibereal Studio 1.3 이상에서 다시 열 수 있습니다.</p>\n' +
+    '      <p>브라우저 Studio 프로젝트에서 가져온 메시를 사용하는 액터를 선택하면 디테일에서 표면 거칠기(기본 0.96), 금속성(기본 0), 기본색·법선·금속·거칠기 맵을 편집할 수 있습니다. 각 맵의 PNG 가져오기 버튼에서 4 MiB 이하의 정적 PNG를 선택하면 프로젝트에 추가하고 해당 맵에 바로 연결합니다. 기본색 PNG의 알파는 불투명·컷아웃·혼합 모드로 '... 53490 more characters
+  
+      at TestContext.<anonymous> (/workspace/vibereal/tests/native-component-types-editor.test.cjs:55:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<!doctype html>\n<html lang="ko">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>사용 설명서 · Vibereal Studio</title>\n  <style>\n    :root { color-scheme: light; --paper: #f7f7f2; --ink: #252b25; --muted: #515b51; --line: #d3d9ce; --green: #37592d; }\n    * { box-sizing: border-box; }\n    html { scroll-behavior: smooth; scroll-padding: 1.5rem; }\n    body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.72 Inter, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }\n    header { color: #f7f7f2; background: #242923; padding: .85rem max(1.25rem, calc((100vw - 1050px) / 2)); font-size: 1.03rem; font-weight: 650; }\n    header strong { color: #d0f480; }\n    .page { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 3.5rem; max-width: 1090px; margin: auto; padding: 2.8rem 1.25rem 4rem; }\n    nav { align-self: start; position: sticky; top: 1.25rem; border-left: 2px solid var(--line); padding: .25rem 1.05rem; }\n    nav strong { display: block; margin-bottom: .45rem; }\n    nav a { display: block; width: fit-content; padding: .22rem 0; color: var(--muted); font-size: .92rem; text-decoration: none; }\n    a:hover, a:focus-visible { color: var(--green); text-decoration: underline; }\n    main :first-child { margin-top: 0; }\n    h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); letter-spacing: -.06em; line-height: 1.14; margin: 0 0 .9rem; }\n    .lead { font-size: 1.08rem; color: var(--muted); margin: 0; }\n    section { margin-top: 2.6rem; border-top: 1px solid var(--line); padding-top: 1.55rem; }\n    h2 { font-size: 1.55rem; letter-spacing: -.045em; line-height: 1.3; margin: 0 0 .8rem; }\n    h3 { font-size: 1.07rem; margin: 1.35rem 0 .25rem; }\n    p, ul, ol, dl { margin: .45rem 0 .8rem; }\n    ul, ol { padding-left: 1.5rem; }\n    li { margin: .3rem 0; }\n    dt { font-weight: 680; margin-top: .9rem; }\n    dd { margin: .15rem 0; }\n    blockquote { margin: .55rem 0; border-left: .22rem solid #9db65e; padding: .5rem .85rem; background: #edf1e4; color: #2e442d; }\n    kbd, code { font: .88em/1.4 "SFMono-Regular", Consolas, monospace; }\n    kbd { border: 1px solid #cbd0c6; border-radius: .25rem; padding: .08rem .3rem; background: #fff; white-space: nowrap; }\n    code { overflow-wrap: anywhere; }\n    @media (max-width: 760px) { .page { display: flex; flex-direction: column; gap: 1.6rem; padding-top: 1.45rem; } nav { position: static; padding: 0; border: 0; } nav a { display: inline-block; margin-right: .8rem; } }\n    @media print { header, nav { display:none; } .page { display: block; padding: 0; } body { background: #fff; font-size: 10.5pt; } h2,h3,dt { break-after: avoid; } blockquote { break-inside: avoid; } }\n    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }\n  </style>\n</head>\n<body>\n<header>Vibereal <strong>Studio</strong></header>\n<div class="page">\n  <nav aria-label="목차">\n    <strong>목차</strong>\n    <a href="#s0">처음 실행하기</a>\n    <a href="#first-game">첫 게임 완성하기</a>\n    <a href="#layout">레벨 편집기 둘러보기</a>\n    <a href="#levels">여러 레벨과 포탈</a>\n    <a href="#assets">프로젝트 에셋</a>\n    <a href="#s1">문장으로 게임 만들기</a>\n    <a href="#s2">플레이와 게임 규칙</a>\n    <a href="#components">컴포넌트로 일반 엔티티 만들기 · 1.7</a>\n    <a href="#behavior">변수와 이벤트·조건·행동 · 1.7</a>\n    <a href="#expressions">값·수식과 신호 데이터 · 1.9</a>\n    <a href="#functions">동작 속성과 재사용 함수 · 1.10</a>\n    <a href="#project-functions">프로젝트 공용 함수 · 1.11</a>\n    <a href="#properties">실행 중 액터 속성 조회 · 1.12</a>\n    <a href="#authoring-contracts">행동·컴포넌트·AI 예제</a>\n    <a href="#timeline">대기·작업 취소·변환 보간 · 1.13</a>\n    <a href="#prefabs">공용 프리팹 · 1.14 개발</a>\n    <a href="#lifecycle">생성·삭제 · 별도 개발</a>\n    <a href="#s3">장면, 모델과 물리</a>\n    <a href="#transforms">회전과 부모자식 관계</a>\n    <a href="#s4">그래픽 설정</a>\n    <a href="#s5">AI 연결과 자격 증명</a>\n    <a href="#s6">저장과 공유</a>\n    <a href="#game-release">게임 배포 설정 · 개발</a>\n    <a href="#native-export">네이티브 게임 내보내기</a>\n    <a href="#native-export-cli">명령행 일괄 내보내기 · 개발</a>\n    <a href="#s7">문제 해결</a>\n  </nav>\n  <main>\n    <h1>1.14 개발 사용 설명서</h1>\n    <p>이 설명서는 프리팹을 추가한 Vibereal Studio 1.14 개발 기능을 안내합니다. 아직 미배포이며 현재 공식 배포는 1.13.0 build 14입니다. 각 기능의 최소 버전과 실제 제작 경로·제한을 확인하세요.</p>\n    <section id="s0">\n      <h2>처음 실행하기</h2>\n      <p>macOS에서는 Universal ZIP을 풀고 Vibereal Studio.app을 엽니다. Windows에서는 PC에 맞는 x64 또는 ARM64 EXE를 실행합니다. 첫 화면에는 솔바람 섬이 열립니다. 편집기 창과 3D 뷰포트는 운영체제에서 직접 실행됩니다. 기본 제작 기능은 오프라인에서도 사용할 수 있습니다.</p>\n      <p>macOS는 프로젝트 메뉴, Windows는 파일 메뉴에서 새 프로젝트를 만들거나 기존 프로젝트 파일을 엽니다. 다른 프로젝트에서 작업하다 돌아오려면 먼저 현재 게임을 프로젝트 파일로 저장하세요.</p>\n    </section>\n    <section id="first-game">\n      <h2>첫 게임 완성하기: 퀘스트와 금고</h2>\n      <p>개발 저장소의 <code>examples/Generic-Health-Inventory.vibereal.json</code>을 열어 수호자의 부탁, 열쇠·룬 수집, 금고 보상 흐름을 직접 바꿔 보세요. 이 예제는 형식 13이라 개발 소스가 필요하며 공식 Studio 1.13에서는 열리지 않습니다.</p>\n      <ol>\n        <li>프로젝트 메뉴(macOS) 또는 파일 메뉴(Windows)의 <strong>프로젝트 열기</strong>에서 위 예제를 선택합니다.</li>\n        <li><strong>게임 UI…</strong>에서 <code>title</code>, <code>quest_dialogue</code>, <code>quest_details</code>, <code>hud</code> 화면을 골라 제목·대사·목표·버튼 문구를 자신의 이야기로 바꿉니다. 화면을 적용/저장한 뒤 macOS의 <strong>프로젝트 파일 저장…</strong> 또는 Windows의 <strong>프로젝트 저장…</strong>으로 프로젝트를 <code>.vibereal</code>로 저장합니다.</li>\n        <li>macOS의 <strong>웹 게임 HTML 내보내기…</strong> 또는 Windows의 <strong>브라우저용 HTML 내보내기…</strong>로 별도 HTML 파일을 만들고 브라우저에서 엽니다. 이 형식의 내장 Studio 플레이와 네이티브 게임 내보내기는 아직 제공하지 않지만 standalone HTML 출력은 지원합니다.</li>\n        <li>HUD의 <strong>퀘스트 대화</strong>를 엽니다. 세부 목표를 먼저 보려면 <strong>임무 내용 더 보기</strong>를 누르고 <strong>대화로 돌아가기</strong>를 선택합니다. 그다음 <strong>퀘스트 수락</strong> → <strong>계속하기</strong> → 수락 결과 화면의 <strong>닫고 계속하기</strong>를 차례로 누릅니다. 수락 뒤에는 상세 버튼이 숨겨집니다. 치료제·열쇠·룬을 모아 관문을 지나 금고로 갑니다. 보상 상자에서 HUD의 보상 버튼을 누른 뒤 열쇠와 룬으로 금고 문을 열어 임무를 완료합니다. WASD/방향키로 이동, Space로 점프, E로 일반 상호작용합니다.</li>\n      </ol>\n      <p>다른 제작자에게 편집을 맡길 때는 <code>.vibereal</code> 원본을, 바로 플레이하게 할 때는 HTML 게임을 전달하세요. 브라우저 편집기의 프로젝트 메뉴에서 Game UI 화면·요소를 편집할 수 있습니다. native Studio와 AI 제공자 기능은 별도로 확인하세요. 샘플의 화면·버튼·일지 구성은 <a href="#game-ui">게임 UI 개발 제작기</a>와 퀘스트 일지 예제에서 확인하세요.</p>\n    </section>\n    <section id="layout">\n      <h2>레벨 편집기 둘러보기</h2>\n      <p>큰 레벨 뷰포트에서 장면을 보고 오른쪽 위 월드 아웃라이너에서 액터를 찾습니다. 검색란에 “나무”를 입력하면 일치하는 항목을 좁힐 수 있습니다. 뷰포트나 목록에서 액터를 선택하면 오른쪽 아래 디테일에 그 액터의 속성이 표시됩니다.</p>\n      <p>뷰포트 상단에서 원근·상단·정면·우측 시점과 솔리드·와이어프레임 표시를 고릅니다. 원근에서는 왼쪽 버튼으로 드래그해 시점을 회전합니다. 가운데 버튼 드래그로 화면을 이동하고 휠로 확대·축소합니다. 액터를 선택한 뒤 뷰포트에서 F를 누르면 그 액터가 화면 중앙에 들어옵니다.</p>\n      <p>브라우저 편집기에서는 선택한 오브젝트의 이동·회전·크기 도구를 뷰포트 왼쪽 위에서 고릅니다. 색 축을 드래그해 해당 축을 조정하며, 이동·회전은 세계 또는 로컬 축을 선택할 수 있습니다. 크기는 오브젝트 로컬 축을 사용합니다. Ctrl 또는 ⌘를 누르고 계층 행이나 오브젝트를 클릭하면 여러 개를 선택해 한 번에 조정할 수 있습니다. 여러 개를 선택하면 공유 중심 또는 활성 오브젝트에 피벗을 둘 수 있습니다. 스냅은 이동 0.25, 회전 15도, 크기 0.1 단위입니다. 놓을 때마다 장면에 한 번 적용되어 실행 취소·다시 실행 및 자동 저장에 연결됩니다. 빈 뷰포트를 드래그하면 시점이 회전하고, 플레이 중에는 변환 도구를 사용할 수 없습니다. 기즈모 편집은 WebGL이 필요하며 WebGL을 사용할 수 없으면 속성 입력으로 배치를 조정하세요.</p>\n      <p>계층의 복사·붙여넣기·복제는 선택한 오브젝트와 자손을 함께 처리합니다. Ctrl/⌘+C와 Ctrl/⌘+V는 브라우저 시스템 클립보드 대신 이 편집기 안의 임시 복사본을 사용하며, Ctrl/⌘+D는 바로 복제합니다. 복제본은 새 ID를 받고 루트가 1단위 옆으로 이동합니다. 계층 부모와 복사한 이벤트 원본에 속한 행동 규칙 및 내부 액터 참조는 새 ID로 연결합니다. 선택 바깥의 부모와 행동 대상, 다른 레벨 포탈, 공용 프로젝트 에셋은 기존 대상을 계속 가리킵니다. 각 붙여넣기·복제는 한 번의 실행 취소·다시 실행과 자동 저장으로 묶입니다.</p>\n      <p>아래쪽 콘텐츠 드로어에서 기본 액터를 골라 장면에 추가할 수 있습니다. Ctrl+Space로도 드로어를 열 수 있습니다. 바이브 콘솔 탭을 누르면 명령 입력으로 돌아옵니다. 열려 있는 탭을 다시 누르면 하단 패널이 접히고 뷰포트가 넓어집니다.</p>\n    </section>\n    <section id="levels">\n      <h2>여러 레벨과 포탈</h2>\n      <p>상단의 현재 레벨 이름을 눌러 레벨 관리를 엽니다. 새 레벨을 추가해 템플릿을 고르거나, 목록에서 기존 레벨을 복제·열기·이름 변경·삭제할 수 있습니다. 모든 레벨이 같은 프로젝트 에셋을 사용합니다. 배치한 액터와 게임 규칙은 레벨별로 저장됩니다.</p>\n      <p>브라우저 편집기에서는 기존의 간단한 멀티레벨 <code>.vibereal</code> 프로젝트를 열고 상단의 편집 레벨 목록에서 레벨을 전환할 수 있습니다. 장면을 편집하면 현재 레벨만 바뀌며 다른 레벨·포탈·공용 메시 에셋은 프로젝트 저장에 유지됩니다. 프로젝트 메뉴의 <strong>게임 화면 편집</strong>에서 화면·계층 요소를 만들고 미리 본 뒤 프로젝트에 적용할 수 있습니다. 형식 12 프로젝트에 처음 적용하면 형식 13으로 승격하며, 프로젝트 되돌리기로 이전 형식을 복원할 수 있습니다. 브라우저에서는 레벨 추가·복제·이름 변경·삭제와 시작 레벨 지정은 할 수 없습니다. OBJ 원본, 프로젝트 공용 함수, 프리팹, 사용자 컴포넌트, 식별·출시 설정이 있는 프로젝트는 데스크톱 편집기에서 여세요.</p>\n      <p>목록에서 첫 레벨을 선택해 시작 레벨로 지정하세요. 상단 플레이는 편집 중인 레벨을 테스트합니다. 시작 레벨에서 플레이를 누르거나 내보낸 게임을 열면 지정한 시작 레벨에서 게임이 시작됩니다. Esc로 플레이를 끝내면 편집하던 레벨로 돌아옵니다.</p>\n      <p>관문 액터를 선택한 뒤 디테일의 포탈 연결에서 목적지 레벨을 고르고, 도착 위치로 그 레벨의 플레이어 시작점이나 관문을 지정합니다. 되돌아오는 문은 반대편 관문에도 연결하세요. 도착한 관문을 벗어났다가 다시 들어가면 돌아갈 수 있습니다. 개별 관문에 문 모양의 OBJ를 적용해도 연결은 유지됩니다.</p>\n      <p>포탈은 수정 수와 관계없이 작동합니다. 목적지가 없는 관문은 해당 레벨의 수집·레이스 승리 조건에 사용합니다. 같은 플레이에서 다시 방문하면 수집한 수정과 남은 시간이 유지되며, 물리 물체는 배치한 위치에서 새로 시작합니다. 다시 시작하면 방문 기록이 초기화됩니다.</p>\n      <p>바이브 콘솔에 “서리 유적 레벨 만들기”, “서리 유적 레벨 열기”, “서리 유적을 시작 레벨로 지정”을 입력할 수 있습니다. 관문을 선택하고 “서리 유적 레벨로 포탈 연결” 또는 “포탈 연결 해제”를 입력하세요. 도착 관문을 직접 고를 때는 디테일을 사용하세요.</p>\n      <p>레벨을 삭제하면 일반 관문의 단순 포탈 연결은 해제됩니다. 일반 관문의 단순 연결이나 프리팹의 기존 포탈 입력에서 도착 관문만 삭제되면 플레이어 시작점으로 바뀝니다. 레벨 소유 일반 행동의 포탈이 그 관문을 참조하면 먼저 행동의 도착 관문을 고쳐야 삭제할 수 있습니다. 행동의 목적지 참조나 프리팹의 필수 목적지 입력이 남아 있으면 레벨 삭제도 거절합니다. 먼저 다른 레벨로 연결을 바꾸거나 연결 해제 후 남은 행동 참조까지 정리하세요. 전체 변경은 실행 취소로 복원할 수 있습니다. 여러 레벨의 기본 형식은 Vibereal Studio 1.4부터 지원하며, 이후 추가한 기능은 아래의 기능별 최소 버전이 필요합니다. 기존 단일 장면 프로젝트도 열어 레벨을 추가할 수 있습니다.</p>\n    </section>\n    <section id="assets">\n      <h2>프로젝트 에셋</h2>\n      <p>콘텐츠 드로어를 열고 프로젝트 에셋에서 OBJ 가져오기를 선택합니다. 에셋을 검색해 모델을 미리 보고 레벨에 배치하거나 바이브 콘솔에 “정원 의자 두 개를 배치해 줘”처럼 입력합니다. 배치한 액터는 각각 위치·이름·색상·물리를 편집할 수 있습니다.</p>\n      <p>목록에서 에셋을 선택해 모델을 교체하면 모든 레벨에서 그 에셋을 쓰는 액터의 외형이 함께 바뀝니다. 각 액터의 위치와 색상은 유지됩니다. 에셋 이름을 바꿔도 연결은 유지됩니다. 보관함에서 삭제해도 배치한 액터는 현재 모델을 보관합니다. 실행 취소로 보관함과 연결을 복원할 수 있습니다. macOS·Windows 프로젝트 에셋으로 가져오거나 다시 가져온 OBJ 원본은 프로젝트 형식 18에 함께 저장됩니다. 휴대용 <code>.vibereal</code> 묶음에는 <code>sources</code> 파일로 분리해 보관합니다. OBJ 하나는 최대 2 MiB, 프로젝트 원본 합계는 최대 32 MiB입니다. 원본 OBJ는 게임 내보내기에 포함하지 않습니다. 프로젝트 파일에는 사용하지 않은 메시 에셋도 함께 저장되며, 내보낸 게임에는 모든 레벨이 사용하는 메시만 포함됩니다. 에셋을 가져온 단일 장면 파일은 Vibereal Studio 1.3 이상에서 다시 열 수 있습니다.</p>\n      <p>브라우저 Studio 프로젝트에서 가져온 메시를 사용하는 액터를 선택하면 디테일에서 표면 거칠기(기본 0.96), 금속성(기본 0), 기본색·법선·금속·거칠기 맵을 편집할 수 있습니다. 각 맵의 PNG 가져오기 버튼에서 4 MiB 이하의 정적 PNG를 선택하면 프로젝트에 추가하고 해당 맵에 바로 연결합니다. 기본색 PNG의 알파는 불투명·컷아웃·혼합 모드로 '... 53490 more characters,
+    expected: /형식 17–29 프로젝트에서 사용자 타입 ID <code>light<\/code> 또는 <code>animation<\/code>을 사용 중이면, 이 형식 30 기능을 저장하기 전에/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests/project-functions.test.cjs:195:1
+✖ desktop HTTP and standalone worker transports send separate scene/library contexts (10.867952ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   authoringProjectVersion: 13,
+      colliders: [],
+      projectFunctions: [
+        {
+          actions: [
+            {
+  
+      at TestContext.<anonymous> (/workspace/vibereal/tests/project-functions.test.cjs:205:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { version: 1, authoringProjectVersion: 13, scene: { version: 8, name: '공용 함수', theme: 'grove', goal: 0, speed: 4, objects: [Array], rules: [Object], logic: [Object] }, colliders: [], projectFunctions: [ [Object] ] },
+    expected: { version: 1, scene: { version: 8, name: '공용 함수', theme: 'grove', goal: 0, speed: 4, objects: [Array], rules: [Object], logic: [Object] }, colliders: [], projectFunctions: [ [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/quest-data.test.cjs:115:1
+✖ browser project menu persists quest data with revision protection and keeps a repairable draft on rejection (3.242288ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /VibeEngine\.validate\(next,sourceProject\?\.projectFunctions \|\| \[\],projectAuthoring\(sourceProject\)\)/. Input:
+  
+  '(() => {\n' +
+    '  "use strict";\n' +
+    '  const $ = (id) => document.getElementById(id);\n' +
+    '  const types = {\n' +
+    '    player: "플레이어", crystal: "수정", tree: "나무", rock: "바위",\n' +
+    '    gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불", entity: "엔티티",\n' +
+    '  };\n' +
+    '  const bodyTypes = new Set(window.VibeComponents.actorProfiles.filter(profile=>profile.rigidBody).map(profile=>profile.type));\n' +
+    '  const ruleNames = {collect:"수정 수집", race:"시간제 레이스", survive:"생존"};\n' +
+    '  const themeNames = {grove: "숲", dusk: "황혼", frost: "설원"};\n' +
+    '  const iconPaths = {\n' +
+    `    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>',\n` +
+    `    folder: '<path d="M3 7V5h6l2 2h10v12H3z"/>',\n` +
+    `    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',\n` +
+    `    "file-plus": '<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 15h6m-3-3v6"/>',\n` +
+    `    save: '<path d="M3 4h15l3 3v13H3zM7 4v6h10V4M7 20v-6h10v6"/>',\n` +
+    `    "chevron-down": '<path d="m6 9 6 6 6-6"/>',\n` +
+    `    undo: '<path d="m8 4-5 5 5 5M3 9h9a7 7 0 0 1 7 7v3"/>',\n` +
+    `    redo: '<path d="m16 4 5 5-5 5m5-5h-9a7 7 0 0 0-7 7v3"/>',\n` +
+    `    settings: '<path d="m9 3 .6 2.5-1.9 1.1-2.1-.8-2.4 4 1.8 1.6v2.1l-1.8 1.6 2.4 4 2.2-.8 1.8 1 .6 2.3h4l.6-2.4 1.8-1 2.2.8 2.3-4-1.8-1.6v-2.1l1.8-1.6-2.3-4-2.2.8-1.9-1.1L14 3z"/><circle cx="12" cy="12" r="3"/>',\n` +
+    `    help: '<circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.5 2.5 0 1 1 4 2.2c-1.3.8-1.7 1.2-1.7 2.8m0 3h.01"/>',\n` +
+    `    export: '<path d="M12 14V3m-4 4 4-4 4 4M4 14v6h16v-6"/>',\n` +
+    `    "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m7.5 12 3 3 6-6"/>',\n` +
+    `    play: '<path fill="currentColor" stroke="none" d="M5 3.5a1 1 0 0 1 1.5-.8l14 8.5a1 1 0 0 1 0 1.6l-14 8.5a1 1 0 0 1-1.5-.8z"/>',\n` +
+    `    stop: '<rect x="4" y="4" width="16" height="16" rx="1.5" fill="currentColor" stroke="none"/>',\n` +
+    `    layers: '<path d="m12 3 10 5-10 5L2 8zm-9 9 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',\n` +
+    `    plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>',\n` +
+    `    scene: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 16 5-5 3 3 3-4 5 6"/>',\n` +
+    `    search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',\n` +
+    `    mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v5"/>',\n` +
+    `    box: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>',\n` +
+    `    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',\n` +
+    `    logical: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7"/>',\n` +
+    `    view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',\n` +
+    `    expand: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',\n` +
+    `    shrink: '<path d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/>',\n` +
+    `    crystal: '<path d="m12 2 7 8-7 12-7-12zm0 0 2 8-2 12-2-12zM5 10h14"/>',\n` +
+    `    flag: '<path d="M5 21V3c5-3 8 3 14 0v11c-6 3-9-3-14 0"/>',\n` +
+    `    sliders: '<path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',\n` +
+    `    spark: '<path d="m10 3 2.4 6.6L19 12l-6.6 2.4L10 21l-2.4-6.6L1 12l6.6-2.4zM19 2l.9 2.1L22 5l-2.1.9L19 8l-.9-2.1L16 5l2.1-.9z"/>',\n` +
+    `    link: '<path d="m10 14 4-4m-3-2 3-3a4 4 0 1 1 5 5l-3 3m-3 3-3 3a4 4 0 1 1-5-5l3-3"/>',\n` +
+    `    "arrow-up": '<path d="M12 19V5m-6 6 6-6 6 6"/>',\n` +
+    `    arrow: '<path d="M5 17 18 5M9 5h9v9"/>',\n` +
+    `    player: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3z"/>',\n` +
+    `    tree: '<path d="m12 2 6 8h-3l5 6H4l5-6H6zM12 16v6"/>',\n` +
+    `    rock: '<path d="m3 15 5-9 8-2 5 11-5 5H7zM8 6l3 7 10 2m-10-2-4 7"/>',\n` +
+    `    gate: '<path d="M3 21V9l9-7 9 7v12h-4V11l-5-4-5 4v10z"/>',\n` +
+    `    platform: '<path d="m2 11 10-5 10 5-10 5zm0 0v4l10 5 10-5v-4"/>',\n` +
+    `    hazard: '<path d="m12 3 10 17H2zM12 8v5m0 3h.01"/>',\n` +
+    `    lamp: '<path d="M8 7h8l2 9-6 3-6-3zM8 7l4-4 4 4M12 19v3"/>',\n` +
+    `    focus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',\n` +
+    `    trash: '<path d="M3 6h18M8 6V3h8v3m-11 0 1 15h12l1-15M10 10v7m4-7v7"/>',\n` +
+    `    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',\n` +
+    `    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',\n` +
+    `    screen: '<rect x="2.5" y="3.5" width="19" height="17" rx="2"/><path d="M7 8h10M7 12h6m-6 4h10"/>',\n` +
+    '  };\n' +
+    '  function el(tag, text, className) {\n' +
+    '    const element = document.createElement(tag);\n' +
+    '    if (text != null) element.textContent = text;\n' +
+    '    if (className) element.className = className;\n' +
+    '    return element;\n' +
+    '  }\n' +
+    '  function paintIcon(element, name) {\n' +
+    '    element.dataset.icon = name;\n' +
+    '    element.setAttribute("aria-hidden", "true");\n' +
+    '    // SVG content comes exclusively from the static icon dictionary above.\n' +
+    `    element.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + (iconPaths[name] || iconPaths.box) + '</svg>';\n` +
+    '    return element;\n' +
+    '  }\n' +
+    '  const icon = (name) => paintIcon(el("i"), name);\n' +
+    '  document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));\n' +
+    '  let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;\n' +
+    '  let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;\n' +
+    '  let settings = {provider: "local", model: "", endpoint: "", hasKey: false};\n' +
+    '  let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;\n' +
+    '  let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";\n' +
+    '  let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;\n' +
+    '  let settingsTab = "ai";\n' +
+    '  let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;\n' +
+    '  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;\n' +
+    '  let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;\n' +
+    '  let projectImageImportTarget = null, projectImageSaving = false;\n' +
+    '  let gameUIEditor = null;\n' +
+    '  let draggedObjectId = null;\n' +
+    '  let objectClipboard = null;\n' +
+    '  const undoStack = [], redoStack = [];\n' +
+    '  const objectDragType = "application/x-vibereal-object-id";\n' +
+    '  const copy = (value) => JSON.parse(JSON.stringify(value));\n' +
+    '  const currentObject = () => scene?.objects.find((object) => object.id === selectedId);\n' +
+    '  function projectLevel(project, levelId = project?.activeLevelId) {\n' +
+    '    return project?.levels?.find((level) => level.id === levelId) || null;\n' +
+    '  }\n' +
+    '  function sceneFromProject(project, levelId = project?.activeLevelId) {\n' +
+    '    const level = projectLevel(project, levelId);\n' +
+    '    if (!level) throw new Error("편집할 레벨을 찾을 수 없습니다.");\n' +
+    '    const value = copy(level.scene);\n' +
+    '    if (project.assets?.length) value.assets = copy(project.assets);\n' +
+    '    return value;\n' +
+    '  }\n' +
+    '  function projectAuthoring(project) {\n' +
+    '    if (!project) return {};\n' +
+    '    const authoring = {projectVersion:project.version};\n' +
+    '    if (project.componentTypes) authoring.componentTypes = project.componentTypes;\n' +
+    '    return authoring;\n' +
+    '  }\n' +
+    '  function storeProjectScene(project, sceneValue, levelId = project?.activeLevelId) {\n' +
+    '    const level = projectLevel(project, levelId);\n' +
+    '    if (!level) throw new Error("저장할 레벨을 찾을 수 없습니다.");\n' +
+    '    const value = copy(sceneValue);\n' +
+    '    delete value.assets;\n' +
+    '    level.scene = value;\n' +
+    '  }\n' +
+    '  function projectSnapshot(sceneValue = scene, sourceProject = browserProject) {\n' +
+    '    if (!sourceProject) return null;\n' +
+    '    const project = copy(sourceProject);\n' +
+    '    if (Array.isArray(sceneValue.assets)) project.assets = copy(sceneValue.assets);\n' +
+    '    storeProjectScene(project, sceneValue);\n' +
+    '    if (project.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))\n' +
+    '      project.version = Math.max(project.version || 1, 25);\n' +
+    '    if (project.assets?.some(asset => asset?.skeletalGltf)) project.version = Math.max(project.version || 1, 29);\n' +
+    '    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation))) project.version = Math.max(project.version || 1, 30);\n' +
+    '    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.events?.length))) project.version = Math.max(project.version || 1, 31);\n' +
+    '    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.upperBodyRoot))) project.version = Math.max(project.version || 1, 32);\n' +
+    '    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.rootMotionNode))) project.version = Math.max(project.version || 1, 33);\n' +
+    '    if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))\n' +
+    '      project.version = Math.max(project.version || 1, 26);\n' +
+    '    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))\n' +
+    '      project.version = Math.max(project.version || 1, 28);\n' +
+    '    return project;\n' +
+    '  }\n' +
+    '  function projectForAuthoredLights(sceneValue) {\n' +
+    '    const levelScene=copy(sceneValue),assets=Array.isArray(levelScene.assets)?copy(levelScene.assets):[];\n' +
+    '    delete levelScene.assets;\n' +
+    '    return {version:28,name:sceneValue.name,startLevelId:"level-1",activeLevelId:"level-1",assets,\n' +
+    '      levels:[{id:"level-1",scene:levelScene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};\n' +
+    '  }\n' +
+    '  function currentProjectDocument(sceneValue = scene) {\n' +
+    '    return projectSnapshot(sceneValue) || sceneValue;\n' +
+    '  }\n' +
+    '  function browserProjectSupported(project) {\n' +
+    '    return Boolean(project && Array.isArray(project.levels) && project.levels.length > 0\n' +
+    '      && (!project.assetSources || Object.keys(project.assetSources).length === 0)\n' +
+    '      && (!project.prefabs || project.prefabs.length === 0)\n' +
+    '      && (!project.prefabInstances || project.prefabInstances.length === 0)\n' +
+    '      && (!project.prefabRuleO'... 148690 more characters
+  
+      at TestContext.<anonymous> (/workspace/vibereal/tests/quest-data.test.cjs:122:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `(() => {\n  "use strict";\n  const $ = (id) => document.getElementById(id);\n  const types = {\n    player: "플레이어", crystal: "수정", tree: "나무", rock: "바위",\n    gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불", entity: "엔티티",\n  };\n  const bodyTypes = new Set(window.VibeComponents.actorProfiles.filter(profile=>profile.rigidBody).map(profile=>profile.type));\n  const ruleNames = {collect:"수정 수집", race:"시간제 레이스", survive:"생존"};\n  const themeNames = {grove: "숲", dusk: "황혼", frost: "설원"};\n  const iconPaths = {\n    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>',\n    folder: '<path d="M3 7V5h6l2 2h10v12H3z"/>',\n    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',\n    "file-plus": '<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 15h6m-3-3v6"/>',\n    save: '<path d="M3 4h15l3 3v13H3zM7 4v6h10V4M7 20v-6h10v6"/>',\n    "chevron-down": '<path d="m6 9 6 6 6-6"/>',\n    undo: '<path d="m8 4-5 5 5 5M3 9h9a7 7 0 0 1 7 7v3"/>',\n    redo: '<path d="m16 4 5 5-5 5m5-5h-9a7 7 0 0 0-7 7v3"/>',\n    settings: '<path d="m9 3 .6 2.5-1.9 1.1-2.1-.8-2.4 4 1.8 1.6v2.1l-1.8 1.6 2.4 4 2.2-.8 1.8 1 .6 2.3h4l.6-2.4 1.8-1 2.2.8 2.3-4-1.8-1.6v-2.1l1.8-1.6-2.3-4-2.2.8-1.9-1.1L14 3z"/><circle cx="12" cy="12" r="3"/>',\n    help: '<circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.5 2.5 0 1 1 4 2.2c-1.3.8-1.7 1.2-1.7 2.8m0 3h.01"/>',\n    export: '<path d="M12 14V3m-4 4 4-4 4 4M4 14v6h16v-6"/>',\n    "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m7.5 12 3 3 6-6"/>',\n    play: '<path fill="currentColor" stroke="none" d="M5 3.5a1 1 0 0 1 1.5-.8l14 8.5a1 1 0 0 1 0 1.6l-14 8.5a1 1 0 0 1-1.5-.8z"/>',\n    stop: '<rect x="4" y="4" width="16" height="16" rx="1.5" fill="currentColor" stroke="none"/>',\n    layers: '<path d="m12 3 10 5-10 5L2 8zm-9 9 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',\n    plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>',\n    scene: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 16 5-5 3 3 3-4 5 6"/>',\n    search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',\n    mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v5"/>',\n    box: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>',\n    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',\n    logical: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7"/>',\n    view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',\n    expand: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',\n    shrink: '<path d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/>',\n    crystal: '<path d="m12 2 7 8-7 12-7-12zm0 0 2 8-2 12-2-12zM5 10h14"/>',\n    flag: '<path d="M5 21V3c5-3 8 3 14 0v11c-6 3-9-3-14 0"/>',\n    sliders: '<path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',\n    spark: '<path d="m10 3 2.4 6.6L19 12l-6.6 2.4L10 21l-2.4-6.6L1 12l6.6-2.4zM19 2l.9 2.1L22 5l-2.1.9L19 8l-.9-2.1L16 5l2.1-.9z"/>',\n    link: '<path d="m10 14 4-4m-3-2 3-3a4 4 0 1 1 5 5l-3 3m-3 3-3 3a4 4 0 1 1-5-5l3-3"/>',\n    "arrow-up": '<path d="M12 19V5m-6 6 6-6 6 6"/>',\n    arrow: '<path d="M5 17 18 5M9 5h9v9"/>',\n    player: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3z"/>',\n    tree: '<path d="m12 2 6 8h-3l5 6H4l5-6H6zM12 16v6"/>',\n    rock: '<path d="m3 15 5-9 8-2 5 11-5 5H7zM8 6l3 7 10 2m-10-2-4 7"/>',\n    gate: '<path d="M3 21V9l9-7 9 7v12h-4V11l-5-4-5 4v10z"/>',\n    platform: '<path d="m2 11 10-5 10 5-10 5zm0 0v4l10 5 10-5v-4"/>',\n    hazard: '<path d="m12 3 10 17H2zM12 8v5m0 3h.01"/>',\n    lamp: '<path d="M8 7h8l2 9-6 3-6-3zM8 7l4-4 4 4M12 19v3"/>',\n    focus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',\n    trash: '<path d="M3 6h18M8 6V3h8v3m-11 0 1 15h12l1-15M10 10v7m4-7v7"/>',\n    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',\n    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',\n    screen: '<rect x="2.5" y="3.5" width="19" height="17" rx="2"/><path d="M7 8h10M7 12h6m-6 4h10"/>',\n  };\n  function el(tag, text, className) {\n    const element = document.createElement(tag);\n    if (text != null) element.textContent = text;\n    if (className) element.className = className;\n    return element;\n  }\n  function paintIcon(element, name) {\n    element.dataset.icon = name;\n    element.setAttribute("aria-hidden", "true");\n    // SVG content comes exclusively from the static icon dictionary above.\n    element.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + (iconPaths[name] || iconPaths.box) + '</svg>';\n    return element;\n  }\n  const icon = (name) => paintIcon(el("i"), name);\n  document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));\n  let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;\n  let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;\n  let settings = {provider: "local", model: "", endpoint: "", hasKey: false};\n  let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;\n  let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";\n  let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;\n  let settingsTab = "ai";\n  let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;\n  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;\n  let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;\n  let projectImageImportTarget = null, projectImageSaving = false;\n  let gameUIEditor = null;\n  let draggedObjectId = null;\n  let objectClipboard = null;\n  const undoStack = [], redoStack = [];\n  const objectDragType = "application/x-vibereal-object-id";\n  const copy = (value) => JSON.parse(JSON.stringify(value));\n  const currentObject = () => scene?.objects.find((object) => object.id === selectedId);\n  function projectLevel(project, levelId = project?.activeLevelId) {\n    return project?.levels?.find((level) => level.id === levelId) || null;\n  }\n  function sceneFromProject(project, levelId = project?.activeLevelId) {\n    const level = projectLevel(project, levelId);\n    if (!level) throw new Error("편집할 레벨을 찾을 수 없습니다.");\n    const value = copy(level.scene);\n    if (project.assets?.length) value.assets = copy(project.assets);\n    return value;\n  }\n  function projectAuthoring(project) {\n    if (!project) return {};\n    const authoring = {projectVersion:project.version};\n    if (project.componentTypes) authoring.componentTypes = project.componentTypes;\n    return authoring;\n  }\n  function storeProjectScene(project, sceneValue, levelId = project?.activeLevelId) {\n    const level = projectLevel(project, levelId);\n    if (!level) throw new Error("저장할 레벨을 찾을 수 없습니다.");\n    const value = copy(sceneValue);\n    delete value.assets;\n    level.scene = value;\n  }\n  function projectSnapshot(sceneValue = scene, sourceProject = browserProject) {\n    if (!sourceProject) return null;\n    const project = copy(sourceProject);\n    if (Array.isArray(sceneValue.assets)) project.assets = copy(sceneValue.assets);\n    storeProjectScene(project, sceneValue);\n    if (project.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))\n      project.version = Math.max(project.version || 1, 25);\n    if (project.assets?.some(asset => asset?.skeletalGltf)) project.version = Math.max(project.version || 1, 29);\n    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation))) project.version = Math.max(project.version || 1, 30);\n    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.events?.length))) project.version = Math.max(project.version || 1, 31);\n    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.upperBodyRoot))) project.version = Math.max(project.version || 1, 32);\n    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.rootMotionNode))) project.version = Math.max(project.version || 1, 33);\n    if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))\n      project.version = Math.max(project.version || 1, 26);\n    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))\n      project.version = Math.max(project.version || 1, 28);\n    return project;\n  }\n  function projectForAuthoredLights(sceneValue) {\n    const levelScene=copy(sceneValue),assets=Array.isArray(levelScene.assets)?copy(levelScene.assets):[];\n    delete levelScene.assets;\n    return {version:28,name:sceneValue.name,startLevelId:"level-1",activeLevelId:"level-1",assets,\n      levels:[{id:"level-1",scene:levelScene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};\n  }\n  function currentProjectDocument(sceneValue = scene) {\n    return projectSnapshot(sceneValue) || sceneValue;\n  }\n  function browserProjectSupported(project) {\n    return Boolean(project && Array.isArray(project.levels) && project.levels.length > 0\n      && (!project.assetSources || Object.keys(project.assetSources).length === 0)\n      && (!project.prefabs || project.prefabs.length === 0)\n      && (!project.prefabInstances || project.prefabInstances.length === 0)\n      && (!project.prefabRuleO`... 148690 more characters,
+    expected: /VibeEngine\.validate\(next,sourceProject\?\.projectFunctions \|\| \[\],projectAuthoring\(sourceProject\)\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests/runtime_mesh_catalog.test.cjs:81:1
+✖ native player keeps OPAQUE base-color and supports normal and packed metal-rough maps (1.492986ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /OPAQUE/. Input:
+  
+  'Error: 이 네이티브 플레이어는 MASK/BLEND 투명도 기능을 알리지 않았습니다. 지원되는 최신 플레이어를 실행하세요.'
+  
+      at TestContext.<anonymous> (/workspace/vibereal/tests/runtime_mesh_catalog.test.cjs:85:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 이 네이티브 플레이어는 MASK/BLEND 투명도 기능을 알리지 않았습니다. 지원되는 최신 플레이어를 실행하세요.
+        at Object.bakeRuntimeCatalog (/workspace/vibereal/web/runtime/mesh.js:203:74)
+        at bake (/workspace/vibereal/tests/runtime_mesh_catalog.test.cjs:15:28)
+        at /workspace/vibereal/tests/runtime_mesh_catalog.test.cjs:85:21
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (/workspace/vibereal/tests/runtime_mesh_catalog.test.cjs:85:10)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1402:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+        at Test.postRun (node:internal/test_runner/test:1542:19),
+    expected: /OPAQUE/,
+    operator: 'throws',
+    diff: 'simple'
+  }
