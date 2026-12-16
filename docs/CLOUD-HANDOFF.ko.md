@@ -1,5 +1,7 @@
 # Cloud 개발 재개 확인 및 남은 실패
 
+**2026-12-16 07:04Z · ANIM-02 PR #314 근거 보완:** R4 plan/evidence 리뷰가 `tests/authored-lights.test.cjs`의 per-file syntax 기록 누락을 지적했다 ([finding](https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762145730)). 전체 PR diff의 변경된 JS/CJS 11개 파일을 각각 `node --check`로 검사하고 두 diff-check 명령을 재실행해 로그를 보완했다. R5 코드 리뷰는 head `b727819`에서 무발견이다 ([comment](https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762122597)); 수정 근거를 커밋·푸시한 뒤 resolution과 새 exact-head R6 독립 코드/증거 리뷰를 남긴다. GitHub run #505는 `success`지만 문서 변경 가드만 실행했고 Mac/Linux 전체/Windows product jobs는 skip, combined status contexts는 0이었다. Actions를 수동 실행하지 않았다.
+
 **2026-12-16 06:56Z · ANIM-02 최종 근거 갱신:** 컨트롤러 매뉴얼의 형식 17–29 사용자 ID 안내와 Node 계약 검사를 추가했고, 표적 Node 17/17 및 per-file syntax/diff 기록을 다시 생성했다. 44개 소스 해시와 16개 로그 연결을 확인했다. 코드 R4는 무발견으로 댓글을 남겼다. 근거 로그 갱신으로 PR head가 한 번 더 바뀌므로, 새 exact head의 코드·증거 R5 재리뷰를 받은 뒤 병합한다.
 
 **2026-12-16 06:53Z · ANIM-02 안내 보완:** R3 증거 리뷰는 format-30의 `light`·`animation` 이전 조건이 사용자 타입 안내에는 있지만 애니메이션 상태 기능 설명에는 없다고 지적했다. [사용자 매뉴얼](../web/manual.html)의 컨트롤러 절에 ID와 사용처를 먼저 바꾸라는 안내를 넣고 Node 계약 테스트로 고정했다. 현재 표적 Node 17/17이 통과했다. R3 지적이 반영된 새 head에서 코드·증거 exact-head R4 재리뷰를 진행하며, 그 뒤 PR #314를 최신 리뷰 SHA에서 병합한다. Actions는 다시 실행하지 않는다. 실제 Mac/Windows 빌드·GPU/기기 인수와 전체 `internal/studio` 회귀는 확인하지 않았다.

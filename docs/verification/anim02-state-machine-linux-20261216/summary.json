@@ -15,7 +15,7 @@
     "number": 314,
     "url": "https://github.com/zxcv859500/vibereal/pull/314",
     "state": "open",
-    "review_status": "R1–R3 findings are resolved; code R4 found no additional findings at 5a03e66. The final syntax log and 44-file source manifest were refreshed, so exact-head R5 code/evidence reviews are pending."
+    "review_status": "R1–R3 findings resolved. Code R4 at 5a03e66 and Code R5 at b727819 found no additional issues. Plan/evidence R4 found the changed tests/authored-lights.test.cjs missing from the per-file syntax log; the local log now includes all 11 changed JS/CJS files and both diff checks. Commit/push and separate R4 resolution plus exact-head R6 code/evidence reviews are pending."
   },
   "scope": [
     "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
@@ -73,14 +73,25 @@
     },
     {
       "commands": [
-        "node --check web/scene/components.js",
         "node --check tests/animation-controller.test.cjs",
+        "node --check tests/authored-lights.test.cjs",
         "node --check tests/browser-skeletal-assets.cjs",
         "node --check tests/native-component-types-editor.test.cjs",
-        "git diff --check"
+        "node --check web/editor.js",
+        "node --check web/engine.js",
+        "node --check web/runtime/client.js",
+        "node --check web/runtime/levels.js",
+        "node --check web/runtime/simulation.js",
+        "node --check web/scene/components.js",
+        "node --check web/scene/format.js",
+        "git diff --check",
+        "git diff --check origin/main...HEAD"
       ],
       "result": "passed",
-      "raw_log": "logs/review-round-2-compat-v2-syntax.log"
+      "passed": 11,
+      "failed": 0,
+      "raw_log": "logs/review-round-2-compat-v2-syntax.log",
+      "note": "Each changed JavaScript/CommonJS file in origin/main...HEAD is syntax-checked separately; both working-tree and PR-base diff checks passed."
     }
   ],
   "broader_suite": {
@@ -123,10 +134,65 @@
         "Evidence: place the format-30 light/animation custom-ID migration warning next to the state-controller instructions, not only in the custom component section."
       ],
       "resolution": "Added the warning to the animation-controller manual paragraph and a Node manual contract assertion; the targeted Node suite passes 17/17. Final exact-head R4 reviews pending."
+    },
+    {
+      "round": "R4",
+      "reviewed_head": "5a03e666a52642d318b47cbca904b37fe7d7cb9a",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762054051",
+      "evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762145730",
+      "findings": [
+        "Plan/evidence P2: changed tests/authored-lights.test.cjs was omitted from the per-file node --check evidence log."
+      ],
+      "resolution_status": "Local evidence refresh now records node --check for every changed JS/CJS file (11 files) and both diff checks; resolution comment and independent re-review remain pending."
+    },
+    {
+      "round": "R5",
+      "reviewed_head": "b72781980d42f7111770407813c44de585c2935c",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762122597",
+      "plan_evidence_review_comment": null,
+      "findings": [
+        "Code review: no actionable findings; the evidence completeness issue from R4 is not yet independently resolved."
+      ],
+      "resolution_status": "Code clean at b727819. The evidence change is being committed and pushed for R4 resolution and R6 exact-head reviews."
     }
   ],
   "latest_review_snapshot": {
-    "status": "pending PR metadata and R5 review comments after final evidence-log refresh"
+    "observed_at_utc": "2026-12-16T07:00:34Z",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_sha": "b72781980d42f7111770407813c44de585c2935c",
+    "base_sha": "4763bbdba226d281391b9267a7aee2c832314122",
+    "github_workflow_run": {
+      "run_number": 505,
+      "run_id": 49739250851,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "Check whether this push changes native QA inputs",
+          "conclusion": "success",
+          "detail": "documentation-only change guard and exact pushed-commit comparison"
+        },
+        {
+          "name": "Build current native package and verify Mac CPU paths",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Actual Windows x64 host and savegame checks",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Linux full regression against the same native package",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    "combined_status_contexts": 0,
+    "formal_review_submissions": 0,
+    "inline_review_threads": 0,
+    "code_review": "R5 clean at this head",
+    "plan_evidence_review": "R4 syntax-log finding; local evidence refresh is not pushed yet",
+    "next": "Commit and push the expanded syntax evidence, then obtain separate R4 resolution and R6 exact-head code/evidence comments."
   },
   "superseded_logs": [
     {
