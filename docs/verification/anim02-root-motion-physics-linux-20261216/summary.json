@@ -6,7 +6,7 @@
   "baseCommit": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
   "implementationCommit": "4bf42e0266831ef519d2fc4a79931d890a58c149",
   "featureBranch": "feat/anim-02-root-motion-physics",
-  "recordedAt": "2026-12-16T14:04:41Z",
+  "recordedAt": "2026-12-16T14:10:58Z",
   "scope": [
     "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
     "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
@@ -62,7 +62,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions workflow was started, rerun, or waited on. Local results are not GitHub status checks.",
-  "reviewState": "Code R1 P2 is resolved in commit 3c184a560ee894224f48b832b7b15db89e0d4599 and PR resolution comment #7773337704. The latest read at head 58259ac64055d076317b0619ed42291ad5f50d45 shows run #533 queued, 0 combined status contexts, and 6 Conversation comments; this evidence sync will advance the PR head. Code R2 and Plan/Evidence R3 exact-head reviews are required after the sync push.",
+  "reviewState": "At the read-only 14:10:58Z snapshot, PR head 44fca0f30feb9f8c1a12a794c60dc1af96da60d7 was open and mergeable; run #534 was pending, combined contexts 0, 8 Conversation comments, no submitted reviews or inline threads. Code R2 is clean (#7773497487). Plan/Evidence R3 found a stale codeReviewFix.status field (#7773546102); this evidence sync resolves it. Actions were not started or awaited; exact-head Code/Evidence re-reviews are required after this sync push.",
   "platformLimitations": [
     {
       "platform": "macOS",
@@ -89,12 +89,12 @@
       "action": "Run release signing and provider-backed acceptance with authorized credentials; retain the release evidence."
     }
   ],
-  "updatedAt": "2026-12-16T14:04:41Z",
+  "updatedAt": "2026-12-16T14:10:58Z",
   "pullRequest": {
     "number": 317,
     "url": "https://github.com/zxcv859500/vibereal/pull/317",
     "createdHeadSha": "48d729f877acfd2880bd9e1073e634f5be53beab",
-    "headShaAtLastSnapshot": "58259ac64055d076317b0619ed42291ad5f50d45",
+    "headShaAtLastSnapshot": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
     "state": "open",
     "mergeable": true,
     "observations": [
@@ -165,6 +165,32 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only refresh after Code R1 resolution comment #7773337704 and before this evidence-ledger sync commit. Actions were not started or awaited; the documentation sync advances the PR head."
+      },
+      {
+        "observedAt": "2026-12-16T14:10:58Z",
+        "historicalBeforeEvidenceR3ResolutionSync": true,
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "headSha": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
+        "workflowRun": {
+          "number": 534,
+          "status": "pending"
+        },
+        "combinedStatusContexts": 0,
+        "conversationComments": 8,
+        "conversationCommentIds": [
+          7772853600,
+          7772860003,
+          7772925859,
+          7772976604,
+          7773075354,
+          7773337704,
+          7773497487,
+          7773546102
+        ],
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head snapshot after Code R2 clean comment and Plan/Evidence R3 finding. The docs-only resolution commit will advance the PR head; no Actions were started or awaited."
       }
     ]
   },
@@ -193,6 +219,20 @@
       "findingCommentId": 7773075354,
       "resolutionCommit": "3c184a560ee894224f48b832b7b15db89e0d4599",
       "resolutionCommentId": 7773337704
+    },
+    {
+      "reviewer": "Code R2",
+      "reviewedHead": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
+      "result": "No actionable code findings; rechecked the world-basis transformation and nonuniform-scale regression.",
+      "reviewCommentId": 7773497487,
+      "status": "Clean at this head; documentation sync advances the head."
+    },
+    {
+      "reviewer": "Plan/Evidence R3",
+      "reviewedHead": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
+      "result": "Actionable P2: codeReviewFix.status incorrectly said the already-posted Code R1 resolution comment was pending.",
+      "findingCommentId": 7773546102,
+      "status": "Resolution in this evidence sync; exact-head re-review required after push."
     }
   ],
   "verificationLimitations": [
@@ -221,6 +261,6 @@
         "log": "logs/syntax-format-diff-r1.log"
       }
     ],
-    "status": "fixed and quota-free verified on Cloud Linux; separate PR resolution comment and exact-head independent re-review still pending"
+    "status": "Code R1 was fixed and its separate resolution is comment #7773337704; Code R2 is clean at head 44fca0f (#7773497487). Plan/Evidence R3 found this stale status field in comment #7773546102; it is corrected in the following evidence sync. Exact-head Code/Evidence re-reviews remain required after that push."
   }
 }

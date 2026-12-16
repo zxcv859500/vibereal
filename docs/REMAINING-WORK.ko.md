@@ -1,5 +1,8 @@
 # Vibereal Studio 남은 구현과 검증
 
+**2026-12-16 14:10Z · PR #317 Evidence R3 수정:** Code R2 reviewed head `44fca0f30feb9f8c1a12a794c60dc1af96da60d7` with no actionable findings ([comment #7773497487](https://github.com/zxcv859500/vibereal/pull/317#issuecomment-7773497487)). Plan/Evidence R3 found P2 that `summary.json` still said the Code R1 resolution comment was pending although [#7773337704](https://github.com/zxcv859500/vibereal/pull/317#issuecomment-7773337704) was already posted ([finding #7773546102](https://github.com/zxcv859500/vibereal/pull/317#issuecomment-7773546102)). The review ledger, exact-head snapshot and status field are synchronized together. At 14:10:58Z PR was open·mergeable at `44fca0f`, run #534 pending, contexts 0, comments 8, submitted reviews/threads 0. This is a historical read before the docs-only fix; exact-head Code/Evidence re-reviews follow it. No Actions were started or awaited.
+
+
 **2026-12-16 14:04Z · PR #317 Code R1 resolution:** commit `3c184a560ee894224f48b832b7b15db89e0d4599` transforms extracted root-motion vectors by the effective actor world basis and adds nonuniform-scale regression coverage. Resolution is recorded as a separate PR Conversation comment [#7773337704](https://github.com/zxcv859500/vibereal/pull/317#issuecomment-7773337704). At 14:04:38Z PR #317 was open·mergeable at head `58259ac64055d076317b0619ed42291ad5f50d45`, run #533 queued, combined status contexts 0, comments 6, formal reviews/inline threads 0. This is the read-only snapshot before the evidence-ledger sync commit. Code R2 and Plan/Evidence R3 exact-head reviews follow that sync. Actions were not started or awaited; local Cloud Linux tests are not GitHub checks.
 
 
