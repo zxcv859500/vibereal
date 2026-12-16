@@ -6,7 +6,7 @@
   "baseCommit": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
   "implementationCommit": "4bf42e0266831ef519d2fc4a79931d890a58c149",
   "featureBranch": "feat/anim-02-root-motion-physics",
-  "recordedAt": "2026-12-16T13:40:24Z",
+  "recordedAt": "2026-12-16T13:42:23Z",
   "scope": [
     "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
     "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
@@ -89,13 +89,32 @@
       "action": "Run release signing and provider-backed acceptance with authorized credentials; retain the release evidence."
     }
   ],
-  "updatedAt": "2026-12-16T13:40:24Z",
+  "updatedAt": "2026-12-16T13:42:23Z",
   "pullRequest": {
     "number": 317,
     "url": "https://github.com/zxcv859500/vibereal/pull/317",
-    "state": "open",
-    "headSha": "48d729f877acfd2880bd9e1073e634f5be53beab",
-    "reviewState": "independent Code and Plan/Evidence reviews pending"
+    "state": "open at the 13:49Z observation; refreshed after documentation sync before independent reviews.",
+    "reviewState": "independent Code and Plan/Evidence reviews pending",
+    "createdHeadSha": "48d729f877acfd2880bd9e1073e634f5be53beab",
+    "mergeable": true,
+    "headShaAtLastSnapshot": "9d7563f1c67857ab0dee29bfdbf78ffbc13ee2b2",
+    "observations": [
+      {
+        "observedAt": "2026-12-16T13:42:23Z",
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "headSha": "9d7563f1c67857ab0dee29bfdbf78ffbc13ee2b2",
+        "workflowRun": {
+          "number": 529,
+          "status": "pending"
+        },
+        "combinedStatusContexts": 0,
+        "conversationComments": 0,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Historical observation before this documentation-only synchronization commit; refresh PR metadata before reviews and merge. No waiting or rerun."
+      }
+    ]
   },
   "reviewRounds": []
 }
