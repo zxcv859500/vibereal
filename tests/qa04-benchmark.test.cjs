@@ -95,6 +95,7 @@ test('QA-04 creator sessions summarize success, editing, time and errors by scen
     completedCount: 1, successRate: 0.5, helpFreeCompletedCount: 1, helpFreeSuccessRate: 0.5,
     medianElapsedSeconds: 150, medianCompletionSeconds: 120, medianManualEdits: 2, medianErrorCount: 1
   });
+  assert.equal(summary.groups[1].helpFreeSuccessRate, 0);
   assert.throws(() => summarizeSessions([{ ...records[0], participantCode: 'someone@example.com' }]), /가명 participantCode/);
 });
 

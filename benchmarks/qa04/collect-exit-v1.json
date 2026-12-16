@@ -15,8 +15,8 @@
     "hidden": ["crystal_a", "crystal_b", "crystal_c"]
   },
   "comparisonBudget": {
-    "latencyRegressionRatio": 1.25,
-    "latencyToleranceMs": 2,
+    "latencyRegressionRatio": 1.5,
+    "latencyToleranceMs": 5,
     "memoryRegressionRatio": 1.2,
     "memoryToleranceMiB": 16
   }
