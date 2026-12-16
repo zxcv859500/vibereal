@@ -1,5 +1,7 @@
 # Cloud 개발 재개 확인 및 남은 실패
 
+**2026-12-16 06:56Z · ANIM-02 최종 근거 갱신:** 컨트롤러 매뉴얼의 형식 17–29 사용자 ID 안내와 Node 계약 검사를 추가했고, 표적 Node 17/17 및 per-file syntax/diff 기록을 다시 생성했다. 44개 소스 해시와 16개 로그 연결을 확인했다. 코드 R4는 무발견으로 댓글을 남겼다. 근거 로그 갱신으로 PR head가 한 번 더 바뀌므로, 새 exact head의 코드·증거 R5 재리뷰를 받은 뒤 병합한다.
+
 **2026-12-16 06:53Z · ANIM-02 안내 보완:** R3 증거 리뷰는 format-30의 `light`·`animation` 이전 조건이 사용자 타입 안내에는 있지만 애니메이션 상태 기능 설명에는 없다고 지적했다. [사용자 매뉴얼](../web/manual.html)의 컨트롤러 절에 ID와 사용처를 먼저 바꾸라는 안내를 넣고 Node 계약 테스트로 고정했다. 현재 표적 Node 17/17이 통과했다. R3 지적이 반영된 새 head에서 코드·증거 exact-head R4 재리뷰를 진행하며, 그 뒤 PR #314를 최신 리뷰 SHA에서 병합한다. Actions는 다시 실행하지 않는다. 실제 Mac/Windows 빌드·GPU/기기 인수와 전체 `internal/studio` 회귀는 확인하지 않았다.
 
 **2026-12-16 06:42Z · ANIM-02 호환성 수정:** R2 코드 리뷰에서 형식 17–29 프로젝트의 기존 사용자 타입 ID `light`·`animation`을 거부하는 회귀를 찾았다. 두 이름의 예약을 형식 30부터 적용하고, Go/Browser/macOS/Windows 검증기와 정의 편집기의 형식 판정을 맞췄다. format-29 프로젝트의 두 사용자 타입 ID 저장·재열기 회귀, Go 표적 테스트, Node 17/17, Browser Studio·standalone HTML 전환 테스트가 통과했다. [요약과 새 로그](verification/anim02-state-machine-linux-20261216/summary.json). PR #314의 다음 exact-head 코드·증거 재리뷰를 진행한다. format 30 기능을 쓰려면 기존 사용자 타입 ID와 사용처를 먼저 바꿔야 할 수 있다. Mac/Windows 실제 빌드·GUI 인수, GPU/기기 수용 및 전체 `internal/studio` 회귀는 확인하지 않았다.

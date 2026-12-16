@@ -819,7 +819,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh dra
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | ANIM-01 | P1 | Linux Browser Studio 구현·검증 완료 · PR #313 병합 · R4 코드/증거 재리뷰 무발견 · Mac/Windows·GPU/기기 수용 대기 | glTF 2.0/GLB 2.0 스켈레탈 메시·클립을 프로젝트에 저장하고 Browser Studio 미리보기와 독립 HTML에서 재생한다. macOS/Windows 패키지, GPU·실기기 및 native editor/player 수용은 각 플랫폼에서 확인한다. [Linux 근거](verification/anim01-skeletal-animation-linux-20261216/summary.json) |
-| ANIM-02 | P1 | Idle/Move/Attack 상태 컨트롤러 및 crossfade 구현 · R1/R2 리뷰 지적 수정 · R3 매뉴얼 안내 보완 · Linux Go/Node/Browser Studio/standalone HTML 검증 완료 · exact-head R4 재리뷰 중 | 애니메이션 이벤트와 이벤트 기반 게임 동작, 상체 레이어 블렌딩, 루트 모션과 물리 이동/충돌 동기화. [Linux 근거](verification/anim02-state-machine-linux-20261216/summary.json) |
+| ANIM-02 | P1 | Idle/Move/Attack 상태 컨트롤러 및 crossfade 구현 · R1/R2 리뷰 지적 수정 · R3 매뉴얼 안내 보완 · Linux Go/Node/Browser Studio/standalone HTML 검증 완료 · exact-head R5 근거 재리뷰 중 | 애니메이션 이벤트와 이벤트 기반 게임 동작, 상체 레이어 블렌딩, 루트 모션과 물리 이동/충돌 동기화. [Linux 근거](verification/anim02-state-machine-linux-20261216/summary.json) |
 | ANIM-03 | P2 | 대기 | 리타게팅·IK·리깅 보조와 발/손 접촉 조정. |
 | ANIM-04 | P2 | 대기 | 컷신 타임라인·카메라·음향·애니메이션 연출과 건너뛰기/재시작/레벨 전환. |
 

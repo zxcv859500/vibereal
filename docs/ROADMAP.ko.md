@@ -717,7 +717,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
 | ANIM-01 | 신규 · P1 | 스켈레탈 메시·스키닝·애니메이션 클립 | 가져온 캐릭터의 걷기·공격 클립을 Browser Studio와 독립 HTML 게임에서 같은 시간 기준으로 재생한다. | Linux Browser Studio 구현·검증 완료 · PR #313 병합 · R4 코드/증거 재리뷰 무발견 · Mac/Windows·GPU/기기 수용 대기. macOS/Windows 패키지, GPU·실기기 및 native editor/player 수용은 각 플랫폼에서 확인한다. [Linux 근거](verification/anim01-skeletal-animation-linux-20261216/summary.json) |
-| ANIM-02 | 신규 · P1 | 상태 전환·블렌딩·레이어·애니메이션 이벤트·루트 모션 | 이동 속도와 상태에 따라 클립이 전환되고 공격 이벤트·충돌·이동의 기준이 일치한다. | Idle/Move/Attack 상태 컨트롤러 및 crossfade 구현, Linux Go/Node/Browser Studio/standalone HTML 검증 완료. PR #314 R1 crossfade 증거, R2 형식 17–29 사용자 ID 호환성, R3 매뉴얼 안내를 수정해 exact-head R4 재리뷰 중. 형식 30은 `light`·`animation` 사용자 타입 ID를 예약하며, 구형 프로젝트의 기존 ID는 읽고 저장한다. 이벤트·상체 레이어·루트 모션/물리 동기화는 별도 후속 slice로 남음. [Linux 근거](verification/anim02-state-machine-linux-20261216/summary.json) |
+| ANIM-02 | 신규 · P1 | 상태 전환·블렌딩·레이어·애니메이션 이벤트·루트 모션 | 이동 속도와 상태에 따라 클립이 전환되고 공격 이벤트·충돌·이동의 기준이 일치한다. | Idle/Move/Attack 상태 컨트롤러 및 crossfade 구현, Linux Go/Node/Browser Studio/standalone HTML 검증 완료. PR #314 R1 crossfade 증거, R2 형식 17–29 사용자 ID 호환성, R3 매뉴얼 안내를 수정했다. 새 syntax/evidence log 갱신 후 exact-head R5 재리뷰 중. 형식 30은 `light`·`animation` 사용자 타입 ID를 예약하며, 구형 프로젝트의 기존 ID는 읽고 저장한다. 이벤트·상체 레이어·루트 모션/물리 동기화는 별도 후속 slice로 남음. [Linux 근거](verification/anim02-state-machine-linux-20261216/summary.json) |
 | ANIM-03 | 신규 · P2 | 리타게팅·IK·리깅 보조 | 서로 다른 캐릭터에 애니메이션을 적용하고 발·손 접촉을 조정한다. | 대기 |
 | ANIM-04 | 신규 · P2 | 타임라인·컷신·카메라 연출 | 장면·카메라·소리·애니메이션을 묶고 건너뛰기·재시작·레벨 전환을 처리한다. | 대기 |
 

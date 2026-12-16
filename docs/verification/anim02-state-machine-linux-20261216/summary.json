@@ -15,7 +15,7 @@
     "number": 314,
     "url": "https://github.com/zxcv859500/vibereal/pull/314",
     "state": "open",
-    "review_status": "R1/R2 code and evidence findings are resolved. R3 evidence finding about migration guidance beside the controller was fixed in the manual and Node contract test; final exact-head R4 reviews are pending."
+    "review_status": "R1–R3 findings are resolved; code R4 found no additional findings at 5a03e66. The final syntax log and 44-file source manifest were refreshed, so exact-head R5 code/evidence reviews are pending."
   },
   "scope": [
     "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
@@ -126,7 +126,7 @@
     }
   ],
   "latest_review_snapshot": {
-    "status": "pending fresh metadata and R4 comments after the manual follow-up commit"
+    "status": "pending PR metadata and R5 review comments after final evidence-log refresh"
   },
   "superseded_logs": [
     {
