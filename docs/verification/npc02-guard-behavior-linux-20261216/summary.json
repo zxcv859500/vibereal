@@ -168,8 +168,8 @@
   ],
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
-  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. Run #545 was auto-queued on initial head d226b63; the 0d6b829 refresh returned no run/status; exact-head read on 43c4203 found auto-pending run #548 and zero combined-status contexts. These runs were not waited on. Local Linux results are not GitHub checks.",
-  "reviewState": "Code R1 and Plan/Evidence R1 findings are resolved. Plan/Evidence R2 found and corrected an incorrect Node baseline reference; its resolution comment and a refreshed independent evidence review are pending. Code R2 review is pending on the next evidence-synchronized head.",
+  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. Run #545 was auto-queued on initial head d226b63; the 0d6b829 refresh returned no run/status; exact-head reads found auto-pending #548 on 43c4203 and #549 on dd209de, each with zero combined-status contexts. These runs were not waited on. Local Linux results are not GitHub checks.",
+  "reviewState": "Code R1, Plan/Evidence R1, and Plan/Evidence R2 findings are resolved in code/evidence and separate PR comments. Code R2 and Plan/Evidence R3 re-reviews are pending the next synchronized head.",
   "platformLimitations": [
     {
       "platform": "macOS native editor/build",
@@ -271,6 +271,24 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only exact-head PR/run/status/comments/reviews/threads refresh. The run was automatically pending and was not awaited or modified."
+      },
+      {
+        "at": "2026-12-16T19:22:46Z",
+        "headSha": "dd209de1589b30b3926e545ad6ee8da04b6a864e",
+        "workflowRuns": [
+          {
+            "number": 549,
+            "id": 49883620036,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 4,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head PR/run/status/comments/reviews/threads refresh. Workflow run was automatically pending and was not waited on or modified."
       }
     ],
     "reviewComments": [
@@ -298,10 +316,20 @@
         "id": 7782826261,
         "reviewer": "Plan/Evidence R2",
         "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50"
+      },
+      {
+        "id": 7782826261,
+        "reviewer": "Plan/Evidence R2",
+        "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50"
+      },
+      {
+        "id": 7782899411,
+        "reviewer": "Plan/Evidence R2 resolution",
+        "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50"
       }
     ]
   },
-  "updatedAt": "2026-12-16T19:17:41Z",
+  "updatedAt": "2026-12-16T19:22:46Z",
   "reviewRounds": [
     {
       "reviewer": "Plan/Evidence R1",
@@ -332,7 +360,8 @@
       "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50",
       "reviewCommentId": 7782826261,
       "result": "Actionable baseline mismatch: the full Node baseline pointed to f0e5e95 (840/834), not PR base 5c4641e. Exact-base npm test now gives 844/838; the branch gives 849/843 with exactly the same six failures. Reviewer also noted the PR snapshot ledger should include head 43c/run #548.",
-      "resolution": "Updated Node baseline log, comparison, and latest snapshot in this summary. Resolution comment and Evidence R3 are pending."
+      "resolution": "Ran npm test on exact PR base 5c4641e: 844 tests, 838 pass, six fail. PR branch: 849 tests, 843 pass, same six failure names. Updated base log, comparison, PR body, latest snapshot, and SHA manifests. Evidence R3 is pending.",
+      "resolutionCommentId": 7782899411
     }
   ]
 }
