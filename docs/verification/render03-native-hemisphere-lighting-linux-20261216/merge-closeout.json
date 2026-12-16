@@ -1,0 +1,43 @@
+{
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/311",
+  "title": "RENDER-03: Add native theme-aware hemisphere lighting",
+  "state": "merged",
+  "reviewed_head": "e5627309c05b4338913b95604804ba24372d3471",
+  "merge_commit": "9b9883b355a8ecb86c2773405f9e51de864793e8",
+  "merged_at": "2026-12-16T00:34:44Z",
+  "merge_method": "squash",
+  "reviews": {
+    "code_r1": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754560210",
+      "finding": "P2: ambient hemisphere Fresnel reused direct-light half-vector Fresnel.",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754635281",
+      "resolution_commit": "72da74da74f23a74e8cb5a6dc4c8ab7b43eb0001"
+    },
+    "code_r2": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754641094",
+      "result": "No actionable findings at the exact merged head."
+    },
+    "plan_evidence_r1": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754698462",
+      "result": "No actionable findings; log hashes and claimed scope were checked."
+    },
+    "pre_merge_snapshot_comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754718050"
+  },
+  "quota_free_verification": {
+    "summary": "summary.json",
+    "result": "Focused source, native CPU catalog, and C++ hemisphere helper tests passed; git diff --check passed.",
+    "actions": "The exact-head run #480 was pending at the pre-merge snapshot. It was not started, rerun, or awaited; combined status had zero contexts. Local results are not GitHub checks."
+  },
+  "platform_acceptance_open": [
+    "Metal and Direct3D 11 shader compilation",
+    "macOS OpenGL and Windows OpenGL runtime visual acceptance",
+    "Supported Mac and Windows SDK, GPU/device recovery, packaged-player, and signing acceptance",
+    "Actual GPU pixel comparison across themes",
+    "Environment maps, specular reflections, and image-based lighting remain the next native RENDER-03 P1 slice."
+  ],
+  "cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_and_origin_main": "9b9883b355a8ecb86c2773405f9e51de864793e8"
+  }
+}

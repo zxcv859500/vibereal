@@ -70,9 +70,44 @@
       "comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754560210",
       "finding": "P2: environment diffuse Fresnel reused the direct-light half-vector value, tying ambient brightness to the unrelated preview key-light direction.",
       "resolution_commit": "72da74da74f23a74e8cb5a6dc4c8ab7b43eb0001",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754635281",
       "resolution": "Metal, macOS OpenGL, and Windows D3D11 now compute environment Fresnel from the normal-view cosine; source guards assert each path uses the view-based value.",
       "reverification": "python3 tests/native_runtime_pbr_source.py passed (6 tests); git diff --check passed."
+    },
+    {
+      "round": 2,
+      "review": "independent code re-review",
+      "reviewed_head": "e5627309c05b4338913b95604804ba24372d3471",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754641094",
+      "result": "No actionable findings; ambient Fresnel is independent of the direct-light half-vector in Metal, macOS OpenGL, and Windows D3D11."
+    },
+    {
+      "round": 1,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "e5627309c05b4338913b95604804ba24372d3471",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754698462",
+      "result": "No actionable findings; all seven referenced logs and hashes match, native editor/package scope is supported, and platform/GPU/Actions limits are accurate."
     }
   ],
+  "pre_merge_snapshot": {
+    "observed_at": "2026-12-16T00:34Z",
+    "pull_request": "https://github.com/zxcv859500/vibereal/pull/311",
+    "reviewed_head": "e5627309c05b4338913b95604804ba24372d3471",
+    "state": "open and mergeable",
+    "workflow_run": {"run_number": 480, "id": 49683976655, "status": "pending", "conclusion": null},
+    "combined_status_contexts": 0,
+    "formal_review_submissions": 0,
+    "inline_review_threads": 0,
+    "comment": "https://github.com/zxcv859500/vibereal/pull/311#issuecomment-7754718050",
+    "note": "Actions were not started, rerun, or awaited; local verification is not a GitHub status check."
+  },
+  "merge": {
+    "reviewed_head": "e5627309c05b4338913b95604804ba24372d3471",
+    "merge_commit": "9b9883b355a8ecb86c2773405f9e51de864793e8",
+    "merged_at": "2026-12-16T00:34:44Z",
+    "feature_branch": "feature/render03-native-hemisphere-lighting-20261216",
+    "local_and_remote_feature_branch_deleted": true,
+    "main_head_after_merge": "9b9883b355a8ecb86c2773405f9e51de864793e8"
+  },
   "github_actions": "Not started or rerun manually."
 }
