@@ -19,7 +19,7 @@ test('Mac editor exposes field rows and keeps an advanced path for nested descri
   assert.match(editorSource, /component-field-initial/);
   assert.match(editorSource, /editAdvancedJSON:/);
   assert.match(editorSource, /VRComponentFieldType\(kind\)/);
-  assert.match(editorSource, /NSInteger _selectedIndex;/);
+  assert.match(editorSource, /NSInteger _selectedIndex,_projectFormat;/);
   assert.match(editorSource, /item\.representedObject=@\(i\)/);
   assert.match(editorSource, /_definitions\[_selectedIndex\]=definition;/);
   assert.match(editorSource, /initialData\.length>\(256<<10\)/);
@@ -39,9 +39,20 @@ test('Windows editor builds strict record fields and keeps revision-bound host c
   assert.match(windowsSource, /!field\.at\(\"name\"\)\.is_string\(\)/);
 });
 
+test('native component type editors reserve the same built-in IDs as browser and Go validators', () => {
+  for (const id of ['render','collider','trigger','controller','gameplay','light','animation','custom']) {
+    assert.ok(windowsSource.includes(`"${id}"`), `Windows editor must reserve ${id}`);
+    assert.ok(editorSource.includes(`@"${id}"`), `Mac editor must reserve ${id}`);
+  }
+  assert.match(windowsSource, /projectFormat>=30\)\{reserved\.insert\("light"\);reserved\.insert\("animation"\);\}/);
+  assert.match(editorSource, /_projectFormat>=30\)\{\[reserved addObject:@"light"\];\[reserved addObject:@"animation"\];\}/);
+  assert.match(editorSource, /initWithDefinitions:\(NSArray \*\)definitions projectFormat:\(NSInteger\)projectFormat/);
+});
+
 test('manual gives the platform-specific menu path and initial value budget', () => {
   assert.match(manualSource, /macOS의 프로젝트 메뉴 → 사용자 컴포넌트 정의, Windows의 편집 메뉴 → 사용자 컴포넌트 정의/);
   assert.match(manualSource, /초기 record JSON은 256 KiB까지/);
+  assert.match(manualSource, /형식 17–29 프로젝트에서 사용자 타입 ID <code>light<\/code> 또는 <code>animation<\/code>을 사용 중이면, 이 형식 30 기능을 저장하기 전에/);
 });
 
 test('both native editors explain field limits and rejected-save recovery in context', () => {

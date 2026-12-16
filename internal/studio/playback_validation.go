@@ -11,7 +11,7 @@ import (
 
 // All production entrypoints and real-child host tests share both validators.
 func playbackEngineConfig() enginehost.Config {
-	return enginehost.Config{ValidateContext: validatePlaybackContext, ValidateLifecycle: validatePlaybackLifecycle}
+	return enginehost.Config{ValidateProjectContext: validatePlaybackContextWithVersion, ValidateLifecycle: validatePlaybackLifecycle}
 }
 
 // Compiled visit state belongs to its program/registry, not to Scene.Logic.
@@ -33,7 +33,7 @@ func validatePlaybackLifecycle(raw json.RawMessage) error {
 		return err
 	}
 	if len(lifecycle.Behavior) == 0 {
-		return validatePlaybackContext(start.Scene, start.ProjectFunctions)
+		return validatePlaybackContextWithVersion(start.Scene, start.ProjectFunctions, playbackProjectVersion(start))
 	}
 	var scene map[string]json.RawMessage
 	if err := json.Unmarshal(start.Scene, &scene); err != nil {
@@ -51,7 +51,7 @@ func validatePlaybackLifecycle(raw json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	if err := validatePlaybackContext(clean, start.ProjectFunctions); err != nil {
+	if err := validatePlaybackContextWithVersion(clean, start.ProjectFunctions, playbackProjectVersion(start)); err != nil {
 		return err
 	}
 	// Decode declarations only: internal actions such as spawnProgram are not
@@ -71,6 +71,13 @@ func validatePlaybackLifecycle(raw json.RawMessage) error {
 	return validateProjectGameState(game, definitions)
 }
 
+func playbackProjectVersion(start enginewire.Start) int {
+	if start.AuthoringProjectVersion == 0 {
+		return enginewire.ProjectVersion
+	}
+	return start.AuthoringProjectVersion
+}
+
 // Playback metadata is host-owned and never a saved Scene property. Validate
 // and remove only these fields before strict authoring schema validation.
 func validatePlaybackScene(raw json.RawMessage) error {
@@ -78,6 +85,10 @@ func validatePlaybackScene(raw json.RawMessage) error {
 }
 
 func validatePlaybackContext(raw, library json.RawMessage) error {
+	return validatePlaybackContextWithVersion(raw, library, enginewire.ProjectVersion)
+}
+
+func validatePlaybackContextWithVersion(raw, library json.RawMessage, projectVersion int) error {
 	var functions []LogicFunction
 	if library != nil {
 		if err := json.Unmarshal(library, &functions); err != nil {
@@ -127,7 +138,13 @@ func validatePlaybackContext(raw, library json.RawMessage) error {
 	if err := json.Unmarshal(clean, &s); err != nil {
 		return err
 	}
-	if err := s.validate(functions); err != nil {
+	if projectVersion == 0 {
+		projectVersion = enginewire.ProjectVersion
+	}
+	// Play requests carry a validated level snapshot and its project format.
+	// Keep runtime checks aligned with the authoring contract that accepted it.
+	authoring := &AuthoringContext{ProjectVersion: projectVersion, Prefabs: []PrefabDefinition{}, ComponentTypes: []ComponentTypeDefinition{}}
+	if err := s.validateWithAuthoring(functions, authoring); err != nil {
 		return err
 	}
 	if err := validateGameState(gameState, s); err != nil {

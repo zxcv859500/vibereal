@@ -1,0 +1,29 @@
+Changed JavaScript/CommonJS files: node --check individually
+
+$ node --check tests/animation-controller.test.cjs
+
+$ node --check tests/authored-lights.test.cjs
+
+$ node --check tests/browser-skeletal-assets.cjs
+
+$ node --check tests/native-component-types-editor.test.cjs
+
+$ node --check web/editor.js
+
+$ node --check web/engine.js
+
+$ node --check web/runtime/client.js
+
+$ node --check web/runtime/levels.js
+
+$ node --check web/runtime/simulation.js
+
+$ node --check web/scene/components.js
+
+$ node --check web/scene/format.js
+
+$ git diff --check
+
+$ git diff --check origin/main...HEAD
+
+PASS: all changed JS/CJS syntax checks and working-tree/base diff checks

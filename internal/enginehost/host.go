@@ -14,8 +14,9 @@ import (
 )
 
 type Config struct {
-	ValidateScene   func(json.RawMessage) error
-	ValidateContext func(json.RawMessage, json.RawMessage) error
+	ValidateScene          func(json.RawMessage) error
+	ValidateContext        func(json.RawMessage, json.RawMessage) error
+	ValidateProjectContext func(json.RawMessage, json.RawMessage, int) error
 	// ValidateLifecycle receives the complete canonical Start after wire checks.
 	// It replaces the legacy scene callback only for StartLifecycle; when nil,
 	// that path retains ValidateContext/ValidateScene for existing callers.

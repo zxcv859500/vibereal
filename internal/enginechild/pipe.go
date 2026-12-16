@@ -185,7 +185,9 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, queue *r
 	}
 	init, err := function(vm, `s=>{const r=JSON.parse(s),{arrivalGateId,visit,gameState,...authored}=r.scene;
 		// Authoring validation always runs before the separately validated compiled program.
-		const scene=VibeEngine.validate(authored,r.projectFunctions);
+		const projectVersion=r.authoringProjectVersion||13,authoring={projectVersion};
+		if(projectVersion>=17)authoring.componentTypes=[];
+		const scene=VibeEngine.validate(authored,r.projectFunctions,authoring);
 		let projectFunctions=r.projectFunctions,lifecycle=r.lifecycle;
 		if(lifecycle&&Object.hasOwn(lifecycle,'behavior')){
 			const program=lifecycle.behavior.version===2

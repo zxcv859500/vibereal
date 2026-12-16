@@ -78,7 +78,7 @@ func ValidateStart(data []byte) (Start, error) {
 	if len(data) > MaxStartWithRestoreBytes {
 		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
 	}
-	fields, err := Object(data, "version type scene colliders projectFunctions lifecycle visitEpoch resourceRevision ui checkpointBasis restoreCandidate debugger", "version type scene colliders")
+	fields, err := Object(data, "version type authoringProjectVersion scene colliders projectFunctions lifecycle visitEpoch resourceRevision ui checkpointBasis restoreCandidate debugger", "version type scene colliders")
 	if err != nil {
 		return start, err
 	}
@@ -90,6 +90,13 @@ func ValidateStart(data []byte) (Start, error) {
 	}
 	if start.Version != Version || start.Type != "start" {
 		return start, errors.New("엔진 시작 메시지의 버전이나 형식이 잘못되었습니다.")
+	}
+	if raw, present := fields["authoringProjectVersion"]; present {
+		version, err := registryInteger(raw, 1, MaxAuthoringProjectVersion)
+		if err != nil {
+			return start, errors.New("제작 프로젝트 버전을 확인하세요.")
+		}
+		start.AuthoringProjectVersion = int(version)
 	}
 	if start.Debugger != nil {
 		if err := ValidateDebuggerStart(*start.Debugger); err != nil {
@@ -415,7 +422,7 @@ func idList(raw json.RawMessage, ids map[string]bool, max int) bool {
 	return true
 }
 func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
-	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace componentTrace debuggerTrace", "status poses hidden playTime")
+	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents animations ruleTrace functionTrace componentTrace debuggerTrace", "status poses hidden playTime")
 	if err != nil {
 		return err
 	}
@@ -424,6 +431,31 @@ func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
 	}
 	_, err = validateAudioEvents(f["audioEvents"], nil, 0)
 	return err
+}
+
+func validateAnimationStates(raw json.RawMessage, ids map[string]bool) error {
+	bad := errors.New("엔진 프레임의 애니메이션 상태가 올바르지 않습니다.")
+	var entries []json.RawMessage
+	if json.Unmarshal(raw, &entries) != nil || entries == nil || len(entries) > 256 {
+		return bad
+	}
+	seen := make(map[string]bool, len(entries))
+	for _, encoded := range entries {
+		entry, err := Object(encoded, "id state attackSequence", "id state attackSequence")
+		if err != nil {
+			return bad
+		}
+		var id, state string
+		if json.Unmarshal(entry["id"], &id) != nil || !ValidID(id) || ids != nil && !ids[id] || seen[id] ||
+			json.Unmarshal(entry["state"], &state) != nil || !slices.Contains([]string{"idle", "move", "attack"}, state) {
+			return bad
+		}
+		if _, err := registryInteger(entry["attackSequence"], 0, MaxSequence); err != nil {
+			return bad
+		}
+		seen[id] = true
+	}
+	return nil
 }
 
 func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, registry *ActorRegistry, programs *runtimeProgramLibrary,
@@ -464,6 +496,11 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 			return bad
 		}
 		seen[id] = true
+	}
+	if animations, ok := f["animations"]; ok {
+		if err := validateAnimationStates(animations, ids); err != nil {
+			return err
+		}
 	}
 	if !idList(f["hidden"], ids, 256) {
 		return bad

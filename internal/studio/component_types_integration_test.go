@@ -54,6 +54,72 @@ func TestUserComponentTypesPersistInProjectAndPrefabInstances(t *testing.T) {
 	}
 }
 
+func TestUserComponentTypesRejectBuiltInIDsAcrossRuntimeAndAuthoring(t *testing.T) {
+	for _, id := range []string{"render", "collider", "trigger", "controller", "gameplay", "light", "animation", "custom"} {
+		t.Run(id, func(t *testing.T) {
+			definition := componentTypeFixture()
+			definition.ID = id
+			if err := validateComponentTypeDefinitions([]ComponentTypeDefinition{definition}); err == nil {
+				t.Fatalf("reserved built-in component ID %q was accepted", id)
+			}
+		})
+	}
+}
+
+func TestBuiltInComponentIDsReserveAtTheirProjectFormat(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		id         string
+		version    int
+		wantReject bool
+	}{
+		{"gameplay at format 17", "gameplay", gameComponentTypesVersion, true},
+		{"light through format 29", "light", gameProjectAnimationControllerVersion - 1, false},
+		{"light at format 30", "light", gameProjectAnimationControllerVersion, true},
+		{"animation before format 30", "animation", gameProjectAnimationControllerVersion - 1, false},
+		{"animation at format 30", "animation", gameProjectAnimationControllerVersion, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			definition := componentTypeFixture()
+			definition.ID = test.id
+			err := validateComponentTypeDefinitionsForVersion([]ComponentTypeDefinition{definition}, test.version)
+			if (err != nil) != test.wantReject {
+				t.Fatalf("ID %q at format %d: err=%v, wantReject=%v", test.id, test.version, err, test.wantReject)
+			}
+		})
+	}
+}
+
+func TestFormat29ProjectRoundTripsLegacyBuiltInNameCustomComponentIDs(t *testing.T) {
+	for _, id := range []string{"light", "animation"} {
+		t.Run(id, func(t *testing.T) {
+			project := componentTypesProjectFixture()
+			project.Version = gameProjectSkeletalAnimationVersion
+			project.ComponentTypes[0].ID = id
+			project.Levels[0].Scene.Objects[2].Components.Custom = map[string]json.RawMessage{
+				id: json.RawMessage(`{"current":25,"tags":["pickup"]}`),
+			}
+			project.Prefabs[0].Objects[0].Components.Custom = map[string]json.RawMessage{
+				id: json.RawMessage(`{"current":100,"tags":["enemy"]}`),
+			}
+			if err := project.validate(); err != nil {
+				t.Fatalf("format-29 project rejected its existing %s custom component ID: %v", id, err)
+			}
+			raw, err := json.Marshal(project)
+			if err != nil {
+				t.Fatal("marshal legacy format-29 project:", err)
+			}
+			var reopened GameProject
+			if err := json.Unmarshal(raw, &reopened); err != nil {
+				t.Fatal("reopen legacy format-29 project:", err)
+			}
+			if reopened.ComponentTypes[0].ID != id || string(reopened.Levels[0].Scene.Objects[2].Components.Custom[id]) != `{"current":25,"tags":["pickup"]}` {
+				t.Fatalf("legacy custom %s component changed on reopen: %#v", id, reopened.ComponentTypes)
+			}
+		})
+	}
+}
+
 func TestUserComponentTypesPersistThroughProjectEnvelopes(t *testing.T) {
 	project := componentTypesProjectFixture()
 	project.Identity = saveIdentityFixture(t)

@@ -21,7 +21,8 @@ function document(uri='character.bin'){
     meshes:[{primitives:[{attributes:{POSITION:0,JOINTS_0:1,WEIGHTS_0:2},indices:3}]}],skins:[{joints:[2],inverseBindMatrices:4}],
     animations:[
       {name:'Walk',samplers:[{input:5,output:6}],channels:[{sampler:0,target:{node:2,path:'translation'}}]},
-      {name:'Attack',samplers:[{input:5,output:7}],channels:[{sampler:0,target:{node:2,path:'translation'}}]}
+      {name:'Attack',samplers:[{input:5,output:7}],channels:[{sampler:0,target:{node:2,path:'translation'}}]},
+      {name:'Idle',samplers:[{input:5,output:6}],channels:[{sampler:0,target:{node:2,path:'translation'}}]}
     ],buffers:[{uri,byteLength:224}],
     bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:12},{buffer:0,byteOffset:48,byteLength:48},{buffer:0,byteOffset:96,byteLength:6},{buffer:0,byteOffset:104,byteLength:64},{buffer:0,byteOffset:168,byteLength:8},{buffer:0,byteOffset:176,byteLength:24},{buffer:0,byteOffset:200,byteLength:24}],
     accessors:[
@@ -38,13 +39,25 @@ function document(uri='character.bin'){
 }
 function patchAnimationProbe(){
   if(window.__skeletalProbeInstalled||!window.THREE?.AnimationMixer)return;
-  window.__skeletalProbeInstalled=true;window.__skeletalBoneSamples=[];window.__skeletalActiveClips=[];
+  window.__skeletalProbeInstalled=true;window.__skeletalBoneSamples=[];window.__skeletalActiveClips=[];window.__skeletalActionWeights=[];
   const update=THREE.AnimationMixer.prototype.update;
   THREE.AnimationMixer.prototype.update=function(delta){
-    const result=update.call(this,delta),root=this.getRoot();window.__skeletalActiveClips.push(...this._actions.filter(action=>action.isRunning()).map(action=>action._clip.name));root.updateMatrixWorld(true);
+    const result=update.call(this,delta),root=this.getRoot(),running=this._actions.filter(action=>action.isRunning()),weighted=this._actions.filter(action=>action.enabled&&action.getEffectiveWeight()>.001);window.__skeletalActiveClips.push(...running.map(action=>action._clip.name));window.__skeletalActionWeights.push(Object.fromEntries(weighted.map(action=>[action._clip.name,action.getEffectiveWeight()])));root.updateMatrixWorld(true);
     root.traverse(node=>{if(node.isBone&&node.name==='joint')window.__skeletalBoneSamples.push(node.position.y);});
     return result;
   };
+}
+async function clearAnimationWeights(page){await page.evaluate(()=>{window.__skeletalActionWeights.length=0;});}
+async function waitForAnimationWeight(page,clip,after=1){
+  const result=await page.waitForFunction(([name,start])=>{const index=window.__skeletalActionWeights.findIndex((weights,i)=>i>=start-1&&weights[name]>.8);return index<0?false:index+1;},[clip,after],{timeout:10000});
+  return result.jsonValue();
+}
+async function waitForAnimationBlend(page,first,second,after=1){
+  try{
+    const result=await page.waitForFunction(([a,b,start])=>{const index=window.__skeletalActionWeights.findIndex((weights,i)=>i>=start-1&&weights[a]>.1&&weights[b]>.1);return index<0?false:index+1;},[first,second,after],{timeout:10000});
+    return result.jsonValue();
+  }
+  catch(error){const weights=await page.evaluate(()=>window.__skeletalActionWeights.slice(-20));throw new Error(error.message+'; expected blend '+first+'/'+second+'; recent weights='+JSON.stringify(weights));}
 }
 
 async function main(){
@@ -109,7 +122,7 @@ async function main(){
     assert.equal(await page.locator('#save-state').getAttribute('data-error'),'false','skeletal import autosave state: '+await page.locator('#save-state').textContent());
     const importedOnDisk=await page.evaluate(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game);
     assert.equal(importedOnDisk.version,29,'skeletal import promotes the saved project to format 29');
-    assert.ok(importedOnDisk.assets.some(asset=>asset.skeletalGltf&&asset.animationClips?.length===2),'skeletal import persists the glTF and clip metadata');
+    assert.ok(importedOnDisk.assets.some(asset=>asset.skeletalGltf&&asset.animationClips?.length===3),'skeletal import persists the glTF and all three named state clips');
     assert.ok((await page.evaluate(()=>window.__skeletalAuthoringVersions)).includes(29),'Browser Studio validates the imported asset with project format 29');
     const imported=await page.evaluate(async()=>{
       const game=(await(await fetch('/api/project',{cache:'no-store'})).json()).game,object=game.levels[0].scene.objects.find(item=>item.type==='rock'),asset=game.assets.find(item=>item.id===object.assetId);
@@ -117,7 +130,7 @@ async function main(){
     });
     assert.equal(imported.version,29);
     assert.equal(imported.asset.animationClip,'Walk');
-    assert.deepEqual(imported.asset.animationClips.map(clip=>clip.name),['Walk','Attack']);
+    assert.deepEqual(imported.asset.animationClips.map(clip=>clip.name),['Walk','Attack','Idle']);
     assert.ok(imported.asset.skeletalGltf.includes('data:application/octet-stream;base64,'),'the project stores the binary resource inline');
     await page.waitForFunction(()=>window.__skeletalBoneSamples?.length>8,null,{timeout:20000});
     let samples=await page.evaluate(()=>window.__skeletalBoneSamples.slice());
@@ -146,6 +159,69 @@ async function main(){
     assert.equal(reopened.game.assets.find(asset=>asset.skeletalGltf)?.animationClip,'Attack','the selected clip survives project reopen');
     assert.ok(reopened.clips.includes('Attack'),'the reopened Browser Studio plays the saved clip');
 
+    const converted=await page.evaluate(async(targetID)=>{
+      const game=(await(await fetch('/api/project',{cache:'no-store'})).json()).game,scene=game.levels[0].scene;
+      const hero=scene.objects.find(object=>object.type==='player'),imported=scene.objects.find(object=>object.id===targetID);
+      if(!hero||!imported?.assetId)throw new Error('the starter player and imported skeletal asset must be available');
+      const assetID=imported.assetId;
+      hero.type='entity';delete hero.body;hero.components={render:{shape:'player'},controller:{speed:4,jump:7.35}};hero.assetId=assetID;
+      delete imported.assetId;delete imported.model;game.version=29;
+      const response=await fetch('/api/project/bundle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(game)}),bytes=new Uint8Array(await response.arrayBuffer());
+      if(!response.ok)throw new Error('could not bundle skeletal player project: '+new TextDecoder().decode(bytes));
+      return {heroID:hero.id,bytes:Array.from(bytes)};
+    },seeded.id);
+    await page.locator('#project-file').setInputFiles({name:'skeletal-player.vibereal',mimeType:'application/zip',buffer:Buffer.from(converted.bytes)});
+    await page.waitForFunction(()=>document.querySelector('#toast-message').textContent.includes('프로젝트를 열었습니다.'),null,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨'),null,{timeout:15000});
+    await page.locator('.object-row[data-id="'+converted.heroID+'"]').click();
+    await page.getByRole('button',{name:'컴포넌트 설정'}).click();
+    await page.locator('#component-add-select').selectOption('animation');
+    await page.locator('#component-add').click();
+    assert.equal(await page.locator('[data-component-key="idleClip"]').inputValue(),'Idle','the authoring form selects the named idle clip');
+    assert.equal(await page.locator('[data-component-key="moveClip"]').inputValue(),'Walk','the authoring form selects the named locomotion clip');
+    assert.equal(await page.locator('[data-component-key="attackClip"]').inputValue(),'Attack','the authoring form selects the named attack clip');
+    const animationSave=page.waitForResponse(response=>{
+      const request=response.request();
+      if(new URL(response.url()).pathname!=="/api/project"||request.method()!=="PUT")return false;
+      try{
+        const game=request.postDataJSON()?.game,hero=game?.levels?.[0]?.scene?.objects?.find(object=>object.id===converted.heroID);
+        return game?.version===30&&hero?.components?.animation?.attackClip==="Attack";
+      }catch{return false;}
+    },{timeout:20000});
+    await page.locator('#component-form button[type="submit"]').click();
+    const animationSaveResponse=await animationSave;
+    assert.equal(animationSaveResponse.status(),200,'the state controller is persisted through the project save endpoint');
+    await page.waitForFunction(()=>{
+      const state=document.querySelector('#save-state');
+      return state.textContent.includes('자동 저장됨')&&state.dataset.error==='false';
+    },null,{timeout:20000});
+    const configured=await page.evaluate(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game);
+    const configuredActor=configured.levels[0].scene.objects.find(object=>object.id===converted.heroID);
+    assert.equal(configured.version,30,'saving a state controller promotes the project to format 30');
+    assert.deepEqual(configuredActor.components.animation,{idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2});
+
+    await page.evaluate(()=>{window.__skeletalActionWeights.length=0;window.__skeletalActiveClips.length=0;});
+    await page.locator('#play').click();
+    await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),null,{timeout:15000});
+    await waitForAnimationWeight(page,'Idle');
+    await clearAnimationWeights(page);
+    await page.keyboard.down('w');
+    const studioMoveBlend=await waitForAnimationBlend(page,'Idle','Walk');
+    const studioMoveDominant=await waitForAnimationWeight(page,'Walk',studioMoveBlend);
+    await clearAnimationWeights(page);
+    await page.keyboard.up('w');
+    const studioIdleBlend=await waitForAnimationBlend(page,'Walk','Idle');
+    await waitForAnimationWeight(page,'Idle',studioIdleBlend);
+    await clearAnimationWeights(page);
+    await page.keyboard.press('e');
+    const studioAttackBlend=await waitForAnimationBlend(page,'Idle','Attack');
+    const studioAttackDominant=await waitForAnimationWeight(page,'Attack',studioAttackBlend);
+    const studioReturnBlend=await waitForAnimationBlend(page,'Attack','Idle',studioAttackDominant+1);
+    await waitForAnimationWeight(page,'Idle',studioReturnBlend);
+    assert.ok([studioMoveBlend,studioMoveDominant,studioIdleBlend,studioAttackBlend,studioAttackDominant,studioReturnBlend].every(index=>Number.isInteger(index)&&index>0),'Browser Studio observes ordered locomotion, attack, and return crossfade samples');
+    await page.locator('#play').click();
+    await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('편집 모드'),null,{timeout:15000});
+
     const downloadPromise=page.waitForEvent('download',{timeout:10000}).catch(async error=>{
       const diagnostic=await page.evaluate(()=>({toast:document.querySelector('#toast-message').textContent,status:document.querySelector('#export-status-message').textContent,disabled:document.querySelector('#export').disabled,save:document.querySelector('#save-state').textContent,error:document.querySelector('#save-state').dataset.error}));
       throw new Error(error.message+'; export diagnostic='+JSON.stringify(diagnostic)+' traffic='+JSON.stringify(exportTraffic));
@@ -157,7 +233,7 @@ async function main(){
     assert(match,'standalone HTML contains the serialized game');
     assert.ok(html.includes('var VibeGLTF='),'standalone HTML bundles the GLTF animation runtime');
     const runtime=JSON.parse(match[1]);
-    assert.equal(runtime.authoringProjectVersion,29);
+    assert.equal(runtime.authoringProjectVersion,30);
     const exported=runtime.assets.find(asset=>asset.id===imported.asset.id);
     assert.equal(exported.animationClip,'Attack');
     assert.equal(exported.skeletalGltf,imported.asset.skeletalGltf);
@@ -171,12 +247,28 @@ async function main(){
       await gamePage.locator('#input-settings').waitFor({timeout:20000});
       await gamePage.evaluate(patchAnimationProbe);
       await gamePage.waitForFunction(()=>window.__skeletalBoneSamples?.length>8,null,{timeout:20000});
+      await gamePage.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights.Idle>.8),null,{timeout:10000});
       const exportedPlayback=await gamePage.evaluate(()=>({clips:window.__skeletalActiveClips.slice(),samples:window.__skeletalBoneSamples.slice()}));
-      assert.ok(exportedPlayback.clips.includes('Attack'),'the standalone HTML starts the selected Attack clip');
+      assert.ok(exportedPlayback.clips.includes('Idle'),'the standalone HTML starts the controller idle clip');
+      await clearAnimationWeights(gamePage);
+      await gamePage.keyboard.down('w');
+      const exportMoveBlend=await waitForAnimationBlend(gamePage,'Idle','Walk');
+      const exportMoveDominant=await waitForAnimationWeight(gamePage,'Walk',exportMoveBlend);
+      await clearAnimationWeights(gamePage);
+      await gamePage.keyboard.up('w');
+      const exportIdleBlend=await waitForAnimationBlend(gamePage,'Walk','Idle');
+      await waitForAnimationWeight(gamePage,'Idle',exportIdleBlend);
+      await clearAnimationWeights(gamePage);
+      await gamePage.keyboard.press('e');
+      const exportAttackBlend=await waitForAnimationBlend(gamePage,'Idle','Attack');
+      const exportAttackDominant=await waitForAnimationWeight(gamePage,'Attack',exportAttackBlend);
+      const exportReturnBlend=await waitForAnimationBlend(gamePage,'Attack','Idle',exportAttackDominant+1);
+      await waitForAnimationWeight(gamePage,'Idle',exportReturnBlend);
+      assert.ok([exportMoveBlend,exportMoveDominant,exportIdleBlend,exportAttackBlend,exportAttackDominant,exportReturnBlend].every(index=>Number.isInteger(index)&&index>0),'exported HTML observes ordered locomotion, attack, and return crossfade samples');
       assert.ok(Math.max(...exportedPlayback.samples)-Math.min(...exportedPlayback.samples)>.5,'the standalone HTML animates the skeletal mesh');
       assert.deepEqual(errors,[],'Browser Studio and exported standalone HTML start without client errors');
     }finally{await gamePage.close();await new Promise(resolve=>server.close(resolve));}
-    console.log('PASS: Browser glTF import, v29 save/reopen, live Walk/Attack preview before and after reopen, and standalone HTML animation playback.');
+    console.log('PASS: glTF import, v29 reopen, format-30 state controller authoring, overlapping Idle/Walk and Idle/Attack crossfades, and Attack-to-Idle return in Browser Studio and standalone HTML.');
   }finally{await browser.close();}
 }
 

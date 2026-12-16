@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "repository": "zxcv859500/vibereal",
+  "pull_request": {
+    "number": 313,
+    "url": "https://github.com/zxcv859500/vibereal/pull/313",
+    "state": "closed",
+    "merged": true,
+    "reviewed_head": "782653d26d13ff9382c1496848c41164617318e2",
+    "merge_method": "squash",
+    "merge_commit_sha": "4763bbdba226d281391b9267a7aee2c832314122",
+    "merged_at": "2026-12-16T04:23:12Z"
+  },
+  "reviews": {
+    "code_r4": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7759082167",
+    "evidence_r4": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7759128243",
+    "latest_round": "R4 no actionable findings; earlier R1–R3 findings were fixed and re-reviewed"
+  },
+  "quota_free_verification": {
+    "summary": "summary.json",
+    "linux_checks": [
+      "targeted Go glTF/project bundle/standalone export tests",
+      "Node skeletal asset cancellation, authored-light, and project format tests: 25/25",
+      "Chromium Browser Studio skeletal glTF import, format-29 save/reopen, Walk/Attack playback, standalone HTML playback",
+      "Chromium export/OBJ cancellation and job progress",
+      "JavaScript syntax and git diff checks"
+    ],
+    "broader_suite": "go test ./internal/studio failed on the feature head after 168.712 seconds; all 14 named groups and 51 failures/subtests reproduced at exact base 5f8e0b17cee38551cdccf1fe912c27a9b67fb08e. No full-suite success is claimed."
+  },
+  "github_workflow": {
+    "run_id": 49717279683,
+    "run_number": 497,
+    "head": "782653d26d13ff9382c1496848c41164617318e2",
+    "status": "completed",
+    "conclusion": "success",
+    "combined_status_contexts": 0,
+    "scope": "documentation-only guard success; native package, Windows x64, and Linux full-regression jobs skipped because run_native=false",
+    "manual_run_or_rerun": false
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "main_synced_to": "4763bbdba226d281391b9267a7aee2c832314122"
+  },
+  "remaining_acceptance": [
+    "macOS/Windows native editor/player/package acceptance",
+    "GPU-specific rendering and physical-device acceptance"
+  ]
+}

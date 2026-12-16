@@ -51,11 +51,12 @@ func (d *desktop) setComponentTypes(op desktopInput) error {
 	if definitions == nil {
 		return errors.New("사용자 컴포넌트 정의는 null이 아닌 배열이어야 합니다.")
 	}
-	if err := validateComponentTypeDefinitions(definitions); err != nil {
+	projectVersion := max(d.project.Version, gameComponentTypesVersion)
+	if err := validateComponentTypeDefinitionsForVersion(definitions, projectVersion); err != nil {
 		return err
 	}
 	next := d.project.editable()
-	next.Version = max(next.Version, gameComponentTypesVersion)
+	next.Version = projectVersion
 	next.ComponentTypes = cloneComponentTypes(definitions)
 	next.promoteVersion()
 	if err := next.validate(); err != nil {

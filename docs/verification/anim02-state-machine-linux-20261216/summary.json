@@ -1,0 +1,260 @@
+{
+  "format": 1,
+  "goal": "ANIM-02 slice: state-driven skeletal animation controller",
+  "date_utc": "2026-12-16",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "4763bbdba226d281391b9267a7aee2c832314122",
+  "included_preexisting_doc_commit": {
+    "sha": "3c5645d802fd3a69c99445308ddd3be76eeb640d",
+    "subject": "docs: close out ANIM-01 merge",
+    "note": "This already-existing local documentation commit records the preceding ANIM-01 merge and updates roadmap/handoff state. It is included in the feature branch because it had not yet been pushed to origin/main when this feature began."
+  },
+  "pull_request_base_commit": "4763bbdba226d281391b9267a7aee2c832314122",
+  "feature_branch": "feat/anim-02-animation-state-machine",
+  "pull_request": {
+    "number": 314,
+    "url": "https://github.com/zxcv859500/vibereal/pull/314",
+    "state": "open",
+    "review_status": "R1–R3 findings are resolved. R4 evidence finding (changed JS/CJS syntax log omitted authored-lights.test.cjs) was fixed at c184f5d and its resolution comment was posted. Code R5 was clean at b727819 and Code R6 was clean at d60d51c. Evidence review found the summary snapshot pointed to f1bce73 while the inspected PR head was d60d51c; this progress-only commit refreshes the recorded snapshot before exact-head R7 review."
+  },
+  "scope": [
+    "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
+    "Drive Idle/Move from authoritative runtime input and Attack from the interaction input; return to the locomotion state after the attack clip duration.",
+    "Validate component ownership, distinct clip names, skeletal asset references, and clip existence in browser authoring, Go project validation, and the isolated playback host.",
+    "Carry the project format version across browser and native playback boundaries and validate animation frame states before rendering.",
+    "Exercise the same state transitions in Browser Studio and exported standalone HTML."
+  ],
+  "deferred_anim02_scope": [
+    "Authored animation event markers and event-driven gameplay actions.",
+    "Animation layers and upper-body blending.",
+    "Root motion and explicit synchronization between rendered skeleton motion and physics movement."
+  ],
+  "verification_environment": {
+    "os": "Linux x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "Cloud Linux; no local Mac files or SDKs were used. GitHub Actions were not manually triggered or counted as product verification."
+  },
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/enginewire ./internal/enginehost -count=1",
+      "result": "passed",
+      "raw_log": "logs/go-wire-host.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/enginechild -count=1",
+      "result": "passed",
+      "raw_log": "logs/go-enginechild.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run 'Test(AnimationController|SkeletalGLTF)' -count=1",
+      "result": "passed",
+      "raw_log": "logs/go-studio-animation.log"
+    },
+    {
+      "command": "node --test tests/animation-controller.test.cjs tests/native-component-types-editor.test.cjs tests/authored-lights.test.cjs tests/skeletal-assets.test.cjs",
+      "result": "passed",
+      "passed": 17,
+      "failed": 0,
+      "raw_log": "logs/review-round-2-compat-v2-node.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=<fresh Browser Studio instance.json> CHROMIUM_BIN=/usr/bin/chromium node tests/browser-skeletal-assets.cjs",
+      "result": "passed",
+      "observed": "Browser Studio and exported standalone HTML both prove Idle↔Walk and Idle↔Attack overlapping action weights, Attack becoming dominant, and Attack→Idle return. Enabled paused actions remain visible to the probe during the return blend.",
+      "raw_log": "logs/review-round-2-compat-v2-browser.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run 'Test(UserComponentTypes|BuiltInComponentIDs|Format29ProjectRoundTripsLegacyBuiltInNameCustomComponentIDs|AnimationController|SkeletalGLTF)' -count=1",
+      "result": "passed",
+      "raw_log": "logs/review-round-2-compat-v2-go.log"
+    },
+    {
+      "commands": [
+        "node --check tests/animation-controller.test.cjs",
+        "node --check tests/authored-lights.test.cjs",
+        "node --check tests/browser-skeletal-assets.cjs",
+        "node --check tests/native-component-types-editor.test.cjs",
+        "node --check web/editor.js",
+        "node --check web/engine.js",
+        "node --check web/runtime/client.js",
+        "node --check web/runtime/levels.js",
+        "node --check web/runtime/simulation.js",
+        "node --check web/scene/components.js",
+        "node --check web/scene/format.js",
+        "git diff --check",
+        "git diff --check origin/main...HEAD"
+      ],
+      "result": "passed",
+      "passed": 11,
+      "failed": 0,
+      "raw_log": "logs/review-round-2-compat-v2-syntax.log",
+      "note": "Each changed JavaScript/CommonJS file in origin/main...HEAD is syntax-checked separately; both working-tree and PR-base diff checks passed."
+    }
+  ],
+  "broader_suite": {
+    "result": "not run",
+    "interpretation": "This feature slice has targeted quota-free Linux verification only; no full studio-suite pass is claimed."
+  },
+  "not_verified": [
+    "macOS and Windows native editor/player packages",
+    "GPU-specific behavior and physical-device acceptance",
+    "Native GUI and signing/provider acceptance",
+    "Authored event markers, animation layers, and root-motion/physics synchronization",
+    "Format-30 project upgrades with legacy custom type IDs light or animation require renaming those IDs and their instances first; format-29 read/save compatibility is covered."
+  ],
+  "source_hash_manifest": "source.sha256",
+  "review_rounds": [
+    {
+      "round": "R1",
+      "reviewed_head": "06274251874fe161fb8b75ec9f515f142bb8edba",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7761249691",
+      "evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7761247522",
+      "findings": [
+        "Code: align reserved custom component IDs across Go, Browser, Windows, and macOS validators for light, animation, and gameplay.",
+        "Evidence: assert actual crossfade overlap and exported Attack-to-Idle return; document the actual per-file node --check invocations."
+      ],
+      "resolution": "Go, Browser, macOS, and Windows now enforce the same built-in IDs. The R2 follow-up made light/animation reservations format-aware and preserved format-17–29 projects."
+    },
+    {
+      "round": "R2",
+      "reviewed_head": "4970397d53bed0bc245c71e97be4ff92be6d7770",
+      "findings": [
+        "Code: global reservation of animation rejected format-17–29 custom component IDs on project open; native/Go-origin format-28–29 light IDs also needed grandfathering.",
+        "Evidence: three initial R1 logs were unreferenced after the R2 replacement run; they are now marked superseded."
+      ],
+      "resolution": "Format 17–29 retains existing light/animation custom IDs; format 30 reserves both across Go, Browser, macOS, and Windows. Go round-trip tests cover legacy format-29 projects; replaced logs are marked superseded. Exact-head R3 reviews pending."
+    },
+    {
+      "round": "R3",
+      "reviewed_head": "db31f4f530df16c490878973508696f8e8af4947",
+      "findings": [
+        "Evidence: place the format-30 light/animation custom-ID migration warning next to the state-controller instructions, not only in the custom component section."
+      ],
+      "resolution": "Added the warning to the animation-controller manual paragraph and a Node manual contract assertion; the targeted Node suite passes 17/17. Final exact-head R4 reviews pending."
+    },
+    {
+      "round": "R4",
+      "reviewed_head": "5a03e666a52642d318b47cbca904b37fe7d7cb9a",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762054051",
+      "evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762145730",
+      "findings": [
+        "Plan/evidence P2: changed tests/authored-lights.test.cjs was omitted from the per-file node --check evidence log."
+      ],
+      "resolution_status": "Resolved at c184f5d0bb66b97082659b86eaae01b5525aa109: all 11 changed JS/CJS files have individual node --check entries and both diff checks are recorded. Plan/evidence resolution comment posted; the final exact-head review continues.",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762416615"
+    },
+    {
+      "round": "R5",
+      "reviewed_head": "b72781980d42f7111770407813c44de585c2935c",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762122597",
+      "plan_evidence_review_comment": null,
+      "findings": [
+        "Code review: no actionable findings; the evidence completeness issue from R4 is not yet independently resolved."
+      ],
+      "resolution_status": "Code clean at b727819. The evidence change is being committed and pushed for R4 resolution and R6 exact-head reviews."
+    },
+    {
+      "round": "R6",
+      "reviewed_head": "d60d51c7057aabae5cffad6b60f16fd80ddc2aee",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762398157",
+      "plan_evidence_review_status": "The evidence audit found latest_review_snapshot still pointed to f1bce73 while PR metadata was d60d51c; this progress-only commit refreshes the snapshot to d60/#508.",
+      "findings": [
+        "Code re-review: no runtime, manual, or test changes since R5 and no code findings.",
+        "Evidence: refresh the verification summary snapshot to the inspected d60d51c head and run #508 before the final review."
+      ],
+      "resolution_status": "Snapshot refresh is included in this commit; exact-head R7 code/evidence review remains pending."
+    }
+  ],
+  "latest_review_snapshot": {
+    "observed_at_utc": "2026-12-16T07:11:53Z",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_sha": "d60d51c7057aabae5cffad6b60f16fd80ddc2aee",
+    "base_sha": "4763bbdba226d281391b9267a7aee2c832314122",
+    "github_workflow_run": {
+      "run_number": 508,
+      "run_id": 49741300613,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "Check whether this push changes native QA inputs",
+          "conclusion": "success",
+          "steps": [
+            "Verify documentation-only change guard",
+            "Compare exact pushed commits"
+          ]
+        },
+        {
+          "name": "Build current native package and verify Mac CPU paths",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Actual Windows x64 host and savegame checks",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Linux full regression against the same native package",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    "combined_status_contexts": 0,
+    "formal_review_submissions": 0,
+    "inline_review_threads": 0,
+    "review_status": "Code R6 is clean at d60d51c. Evidence R4 syntax finding is resolved at c184f5d; this progress-only commit refreshes the snapshot to d60/#508 after the R6 evidence audit found the prior f1/#507 snapshot stale.",
+    "snapshot_relation": "This snapshot records the most recent fully inspected PR head before this progress-only snapshot-refresh commit; it does not self-reference the commit that records it.",
+    "next": "Request separate R4 resolution and exact-head R7 code/evidence comments at the new pushed head; do not trigger or wait for Actions."
+  },
+  "superseded_logs": [
+    {
+      "path": "logs/browser-skeletal-assets.log",
+      "superseded_by": "logs/review-round-2-browser-skeletal-assets.log",
+      "note": "R1 baseline ran the prior browser scenario; R2 adds measured overlapping weights and exported Attack-to-Idle return."
+    },
+    {
+      "path": "logs/targeted-node.log",
+      "superseded_by": "logs/review-round-2-node-targeted.log",
+      "note": "R1 baseline recorded the earlier 8-test selection; R2 includes the new reserved-ID tests and records all 16 passing tests."
+    },
+    {
+      "path": "logs/syntax-and-diff.log",
+      "superseded_by": "logs/review-round-2-syntax-and-diff.log",
+      "note": "R1 baseline is retained as history; R2 records each actual node --check command and git diff --check."
+    },
+    {
+      "path": "logs/review-round-2-go-studio.log",
+      "superseded_by": "logs/review-round-2-compat-v2-go.log",
+      "note": "R2 first pass did not test legacy-ID format boundaries; current Go log covers boundary and format-29 project round-trip cases."
+    },
+    {
+      "path": "logs/review-round-2-node-targeted.log",
+      "superseded_by": "logs/review-round-2-compat-v2-node.log",
+      "note": "R2 first pass was 16 tests; current log reruns the expanded 17-test selection with format-aware legacy ID coverage."
+    },
+    {
+      "path": "logs/review-round-2-browser-skeletal-assets.log",
+      "superseded_by": "logs/review-round-2-compat-v2-browser.log",
+      "note": "R2 first pass preceded format-aware authoring validation; current browser log uses the final validator code."
+    },
+    {
+      "path": "logs/review-round-2-syntax-and-diff.log",
+      "superseded_by": "logs/review-round-2-compat-v2-syntax.log",
+      "note": "R2 first pass preceded final compatibility changes; current syntax/diff log covers the final source edits."
+    },
+    {
+      "path": "logs/review-round-2-legacy-compat-go.log",
+      "superseded_by": "logs/review-round-2-compat-v2-go.log",
+      "note": "Initial compatibility pass preserved animation and light only before their individual version thresholds; the current log verifies the final shared format-30 boundary."
+    },
+    {
+      "path": "logs/review-round-2-legacy-compat-node.log",
+      "superseded_by": "logs/review-round-2-compat-v2-node.log",
+      "note": "Initial compatibility pass used the earlier light threshold; the current log verifies the final format-30 boundary."
+    }
+  ],
+  "source_hash_manifest_count": 44
+}

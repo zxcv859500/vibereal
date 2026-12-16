@@ -492,6 +492,7 @@
     if (value.assets !== undefined && !Array.isArray(value.assets)) throw new Error('프로젝트 에셋 목록을 확인하세요.');
     const assets = checkedAssets(value.assets || [],library);
     if(assets.some(asset=>asset.skeletalGltf)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<29))throw new Error('스켈레탈 메시와 애니메이션 클립에는 프로젝트 형식 29가 필요합니다.');
+    if(value.objects.some(object=>object.components?.animation)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<30))throw new Error('애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.');
     let totalVertices=0,totalIndices=0;
     const objects = value.objects.map(item => {
       const obj=objectValue(item,library,false,objectAuthoring);
@@ -501,6 +502,14 @@
       else if(obj.model){totalVertices+=obj.model.vertices.length;totalIndices+=obj.model.indices.length;}
       return obj;
     });
+    for(const object of objects){
+      const animation=object.components?.animation;
+      if(!animation)continue;
+      const asset=library.get(object.assetId)?.asset;
+      if(!asset?.skeletalGltf)throw new Error('애니메이션 상태 컨트롤러에는 스켈레탈 glTF 에셋이 필요합니다.');
+      for(const name of [animation.idleClip,animation.moveClip,animation.attackClip])
+        if(!asset.animationClips.some(clip=>clip.name===name))throw new Error('애니메이션 상태 컨트롤러가 에셋에 없는 클립을 참조합니다: '+name);
+    }
     const authoredLights=objects.filter(object=>object.components?.light);
     if(authoredLights.length>8)throw new Error('한 레벨에는 광원을 8개까지 추가할 수 있습니다.');
     if(authoredLights.filter(object=>object.components.light.castShadow).length>1)throw new Error('그림자 투사 광원은 한 레벨에 하나까지 설정할 수 있습니다. 해상도와 렌더링 비용을 조절하세요.');

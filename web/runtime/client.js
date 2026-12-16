@@ -12,7 +12,7 @@
     return data;
   }
 
-  function desktop({scene, colliders, projectFunctions=[]}, onFrame, onError) {
+  function desktop({scene, colliders, projectFunctions=[], projectVersion=13}, onFrame, onError) {
     let id = '', events = null, closed = false;
     let queuedInput = null, sending = false, inputSeq = 0, frameSeq = 0;
     const startRequest = new AbortController(), inputs = new AbortController();
@@ -48,7 +48,7 @@
       } catch (error) { fail(error); }
       finally { sending = false; }
     }
-    post('start', {version:1,scene,colliders,projectFunctions}, {signal:startRequest.signal}).then(result => {
+    post('start', {version:1,authoringProjectVersion:projectVersion,scene,colliders,projectFunctions}, {signal:startRequest.signal}).then(result => {
       if (result.version !== 1 || !result.id) throw new Error('호환되지 않는 엔진 연결입니다.');
       id = result.id;
       if (closed) { stopProcess(); return; }

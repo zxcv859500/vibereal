@@ -19,6 +19,7 @@ type Components struct {
 	Controller *ControllerComponent       `json:"controller,omitempty"`
 	Gameplay   *GameplayComponent         `json:"gameplay,omitempty"`
 	Light      *LightComponent            `json:"light,omitempty"`
+	Animation  *AnimationComponent        `json:"animation,omitempty"`
 	Custom     map[string]json.RawMessage `json:"custom,omitempty"`
 }
 type RenderComponent struct {
@@ -75,6 +76,21 @@ type LightComponent struct {
 	Decay            float64 `json:"decay"`
 	CastShadow       bool    `json:"castShadow"`
 	ShadowResolution int     `json:"shadowResolution"`
+}
+
+// AnimationComponent selects clips for the browser skeletal preview/player.
+// Input-driven locomotion is authoritative in the simulation snapshot; the
+// renderer only crossfades between the authored clips.
+type AnimationComponent struct {
+	IdleClip    string  `json:"idleClip"`
+	MoveClip    string  `json:"moveClip"`
+	AttackClip  string  `json:"attackClip"`
+	FadeSeconds float64 `json:"fadeSeconds"`
+}
+
+func (v *AnimationComponent) UnmarshalJSON(data []byte) error {
+	type wire AnimationComponent
+	return decodeRequired(data, (*wire)(v), "idleClip", "moveClip", "attackClip", "fadeSeconds")
 }
 
 func capsuleDimensions(shape string, size Vector3) bool {
@@ -159,7 +175,7 @@ type LogicAction struct {
 
 func (v *Components) UnmarshalJSON(b []byte) error {
 	type wire Components
-	if e := rejectNullFields(b, "render", "collider", "trigger", "controller", "gameplay", "light", "custom"); e != nil {
+	if e := rejectNullFields(b, "render", "collider", "trigger", "controller", "gameplay", "light", "animation", "custom"); e != nil {
 		return e
 	}
 	props, err := objectFields(b)
@@ -237,6 +253,10 @@ func cloneComponents(components *Components) *Components {
 	if components.Light != nil {
 		value := *components.Light
 		clone.Light = &value
+	}
+	if components.Animation != nil {
+		value := *components.Animation
+		clone.Animation = &value
 	}
 	if components.Custom != nil {
 		clone.Custom = make(map[string]json.RawMessage, len(components.Custom))
@@ -478,6 +498,21 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 			!within(light.Intensity, 0, 50) || !within(light.Distance, 0, 100) || !within(light.Angle, .01, 1.55) ||
 			!within(light.Penumbra, 0, 1) || !within(light.Decay, 0, 2) || !slices.Contains([]int{256, 512, 1024, 2048}, light.ShadowResolution) {
 			return errors.New("광원의 종류·색·밝기·범위·원뿔·그림자 설정을 확인하세요.")
+		}
+	}
+	if c.Animation != nil {
+		a := c.Animation
+		if version < gameProjectAnimationControllerVersion {
+			return errors.New("애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.")
+		}
+		if !validName(a.IdleClip) || !validName(a.MoveClip) || !validName(a.AttackClip) || a.IdleClip == a.MoveClip || a.AttackClip == a.IdleClip || a.AttackClip == a.MoveClip || !within(a.FadeSeconds, 0, 2) {
+			return errors.New("애니메이션 Idle·이동·공격 클립과 전환 시간을 확인하세요.")
+		}
+		if o.AssetID == "" {
+			return errors.New("애니메이션 상태 컨트롤러에는 스켈레탈 에셋이 필요합니다.")
+		}
+		if !o.controlled() {
+			return errors.New("애니메이션 상태 컨트롤러는 플레이어 조작 컴포넌트가 있는 엔티티에 추가하세요.")
 		}
 	}
 	if o.Portal != nil && !o.hasRole("exit") {

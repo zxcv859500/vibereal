@@ -215,6 +215,24 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 				indices += len(a.Model.Indices)
 			}
 			placed[o.AssetID] = true
+			if o.Components != nil && o.Components.Animation != nil {
+				animation := o.Components.Animation
+				if a.SkeletalGLTF == "" {
+					return fmt.Errorf("애니메이션 상태 컨트롤러의 에셋은 스켈레탈 glTF여야 합니다 (%s).", o.Name)
+				}
+				for _, name := range []string{animation.IdleClip, animation.MoveClip, animation.AttackClip} {
+					found := false
+					for _, clip := range a.AnimationClips {
+						if clip.Name == name {
+							found = true
+							break
+						}
+					}
+					if !found {
+						return fmt.Errorf("애니메이션 상태 컨트롤러가 에셋에 없는 클립을 참조합니다 (%s: %s).", o.Name, name)
+					}
+				}
+			}
 		} else if o.Model != nil {
 			if err := o.Model.validate(); err != nil {
 				return err

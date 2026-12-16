@@ -49,7 +49,7 @@ func (v *AuthoringContext) UnmarshalJSON(b []byte) error {
 	if !validGameProjectCoreVersion(v.ProjectVersion) || v.Prefabs == nil || len(v.Prefabs) > 64 {
 		return errors.New("제작 문맥의 프로젝트 버전·프리팹 목록을 확인하세요.")
 	}
-	if err := validateComponentTypeDefinitions(v.ComponentTypes); err != nil {
+	if err := validateComponentTypeDefinitionsForVersion(v.ComponentTypes, v.ProjectVersion); err != nil {
 		return err
 	}
 	return nil

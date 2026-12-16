@@ -315,7 +315,7 @@
 
     function clearContent() {
       contentGeneration++;
-      for(const mixer of animationMixers.values())mixer.stopAllAction();
+      for(const controller of animationMixers.values())controller.mixer.stopAllAction();
       animationMixers.clear();
       if(!content) return;
       world.remove(content);
@@ -347,7 +347,7 @@
       }
       return task;
     }
-    async function installSkeletalGLTF(root,sourceAsset,generationToken) {
+    async function installSkeletalGLTF(root,sourceAsset,generationToken,object) {
       try {
         const gltf=await loadSkeletalGLTF(sourceAsset);
         if(disposed||generationToken!==contentGeneration||!root.parent)return;
@@ -361,12 +361,26 @@
           node.userData.objectId=root.userData.objectId;
         });
         root.add(model);
-        const clipName=sourceAsset.animationClip||sourceAsset.animationClips?.[0]?.name;
-        const clip=gltf.animations.find(candidate=>candidate.name===clipName)||gltf.animations[0];
-        if(!clip)throw new Error('실행할 애니메이션 클립이 없습니다.');
-        const mixer=new T.AnimationMixer(model),action=mixer.clipAction(clip);
-        action.setLoop(T.LoopRepeat,Infinity);action.play();
-        animationMixers.set(root.uuid,mixer);
+        const mixer=new T.AnimationMixer(model),config=object?.components?.animation;
+        if(config){
+          const names={idle:config.idleClip,move:config.moveClip,attack:config.attackClip},actions={};
+          for(const [state,name] of Object.entries(names)){
+            const clip=gltf.animations.find(candidate=>candidate.name===name);
+            if(!clip)throw new Error('애니메이션 상태 클립을 에셋에서 찾을 수 없습니다: '+name);
+            const action=mixer.clipAction(clip);
+            action.setLoop(state==='attack'?T.LoopOnce:T.LoopRepeat,state==='attack'?1:Infinity);
+            if(state==='attack')action.clampWhenFinished=true;
+            actions[state]=action;
+          }
+          actions.idle.reset().setEffectiveWeight(1).play();
+          animationMixers.set(root.uuid,{id:root.userData.objectId,mixer,actions,state:'idle',attackSequence:0,fadeSeconds:config.fadeSeconds});
+        }else{
+          const clipName=sourceAsset.animationClip||sourceAsset.animationClips?.[0]?.name;
+          const clip=gltf.animations.find(candidate=>candidate.name===clipName)||gltf.animations[0];
+          if(!clip)throw new Error('실행할 애니메이션 클립이 없습니다.');
+          const action=mixer.clipAction(clip);action.setLoop(T.LoopRepeat,Infinity);action.play();
+          animationMixers.set(root.uuid,{id:root.userData.objectId,mixer,actions:null,state:'preview',attackSequence:0,fadeSeconds:0});
+        }
       } catch(error) {
         if(!disposed&&generationToken===contentGeneration)tell('스켈레탈 메시를 미리 볼 수 없습니다. '+error.message);
       }
@@ -382,7 +396,7 @@
       if(pose?.matrix)setMatrix(mesh,pose.matrix);else mesh.position.set(o.x,o.y,o.z);
       const light=addAuthoredLight(o.components?.light,mesh,Math.max(extent.rx,extent.rz)*1.55);
       content.add(mesh);
-      if(libraryAsset?.skeletalGltf)installSkeletalGLTF(mesh,libraryAsset,contentGeneration);
+      if(libraryAsset?.skeletalGltf)installSkeletalGLTF(mesh,libraryAsset,contentGeneration,o);
       const entry={o,mesh,light,generation:record.generation,prototypeId:record.prototypeId};
       if(typeof options.onSelect==='function'&&o.type==='entity'&&!o.components?.render){
         const marker=new T.Mesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xa98df0,depthTest:false,depthWrite:false}));
@@ -398,7 +412,7 @@
     }
     function removeRuntimeActor(id,entry) {
       content?.remove(entry.mesh);
-      const mixer=animationMixers.get(entry.mesh.uuid);mixer?.stopAllAction();animationMixers.delete(entry.mesh.uuid);
+      const controller=animationMixers.get(entry.mesh.uuid);controller?.mixer.stopAllAction();animationMixers.delete(entry.mesh.uuid);
       entry.mesh.traverse(node=>{if(node.isLight)node.shadow?.map?.dispose();if(node.isMesh&&!node.userData.vibeSkeletalGLTF)node.geometry?.dispose();});
       if(entry.marker){content?.remove(entry.marker);entry.marker.geometry.dispose();entry.marker.material.dispose();}
       records.delete(id);
@@ -448,7 +462,7 @@
         setMatrix(mesh,matrices.get(o.id));
         const light=addAuthoredLight(o.components?.light,mesh,reach);
         content.add(mesh);
-        if(libraryAsset?.skeletalGltf)installSkeletalGLTF(mesh,libraryAsset,contentGeneration);
+        if(libraryAsset?.skeletalGltf)installSkeletalGLTF(mesh,libraryAsset,contentGeneration,o);
         const entry={o,mesh,light};
         if(typeof options.onSelect==='function'&&o.type==='entity'&&!o.components?.render){
           const marker=new T.Mesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xa98df0,depthTest:false,depthWrite:false}));
@@ -1032,8 +1046,27 @@
       if(report) tell();
     }
 
+    function updateSkeletalAnimationStates(animations){
+      const states=new Map((animations||[]).map(entry=>[entry.id,entry]));
+      for(const controller of animationMixers.values()){
+        if(!controller.actions)continue;
+        const state=states.get(controller.id);
+        if(!state||!['idle','move','attack'].includes(state.state))continue;
+        const repeatedAttack=state.state==='attack'&&state.attackSequence!==controller.attackSequence;
+        const next=controller.actions[state.state],previous=controller.actions[controller.state];
+        if(state.state===controller.state&&!repeatedAttack)continue;
+        controller.attackSequence=state.attackSequence;
+        if(next===previous){if(repeatedAttack)next.reset().setEffectiveWeight(1).play();controller.state=state.state;continue;}
+        next.reset().setEffectiveWeight(1).play();
+        if(previous&&controller.fadeSeconds>0)previous.crossFadeTo(next,controller.fadeSeconds,false);
+        else{previous?.stop();next.setEffectiveWeight(1);}
+        controller.state=state.state;
+      }
+    }
+
     function applyFrame(snapshot) {
       syncRuntimeActors(snapshot);
+      updateSkeletalAnimationStates(snapshot.animations);
       if(Object.hasOwn(snapshot,'camera'))actor=snapshot.camera?.controller?records.get(snapshot.camera.controller.actorId)||null:null;
       const receivedAt=performance.now(),firstFrame=!currentRenderPoses,nextPoses=new Map(snapshot.poses.map(pose=>[pose.id,pose]));
       if(currentRenderPoses){previousRenderPoses=currentRenderPoses;previousRenderAt=currentRenderAt;}
@@ -1202,6 +1235,13 @@
         projectFunctionAuthoring.componentTypes=componentTypes;
         options.projectVersion=projectVersion;
       }
+      if(next.objects?.some(object=>object.components?.animation)&&(!authoring||authoring.projectVersion<30)){
+        const componentTypes=Array.isArray(authoring?.componentTypes)?authoring.componentTypes:[];
+        authoring={...(authoring||{}),projectVersion:30,componentTypes};
+        projectFunctionAuthoring.projectVersion=30;
+        projectFunctionAuthoring.componentTypes=componentTypes;
+        options.projectVersion=30;
+      }
       if(next.objects?.some(object=>object.components?.light)&&(!authoring||authoring.projectVersion<28)){
         authoring={...(authoring||{}),projectVersion:28,componentTypes:authoring?.componentTypes||[]};
         projectFunctionAuthoring.projectVersion=28;
@@ -1363,7 +1403,7 @@
           mesh.matrix.compose(mesh.position,mesh.quaternion,mesh.scale);mesh.matrixWorldNeedsUpdate=true;
         }
       }
-      for(const mixer of animationMixers.values())mixer.update(dt);
+      for(const controller of animationMixers.values())controller.mixer.update(dt);
       applyInterpolatedFrame(time);
       updateCamera(dt);
       if(renderer) renderer.render(world,camera);

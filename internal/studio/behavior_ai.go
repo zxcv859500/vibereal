@@ -110,6 +110,9 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 }
 
 func maxAIComponentsForProject(projectVersion int) int {
+	if projectVersion >= gameProjectAnimationControllerVersion {
+		return 8 // Seven built-ins, including animation, plus one declared custom component.
+	}
 	if projectVersion >= gameProjectAuthoredLightsVersion {
 		return 7 // Six built-ins, including lights, plus one declared custom component.
 	}
