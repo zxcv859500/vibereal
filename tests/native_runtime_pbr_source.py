@@ -1,8 +1,8 @@
-"""Portable source guards for packaged native PBR texture-map wiring.
+"""Portable source guards for native PBR viewport and packaged texture-map wiring.
 
 Cloud Linux cannot compile the AppKit/Metal or Win32/D3D11 player targets. These
-checks cover source routing and vertex/material contracts only; they do not
-claim shader compilation, GPU output, or device acceptance.
+checks cover source routing, vertex/material contracts, and theme reflection
+formulas only; they do not claim shader compilation, GPU output, or device acceptance.
 """
 from pathlib import Path
 import unittest
@@ -33,6 +33,43 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("(1.0-environmentFresnel)*environment", mac)
         self.assertIn("(1-environmentFresnel)*environment", mac)
         self.assertIn("(1-environmentFresnel)*environment", windows)
+
+    def test_native_pbr_uses_roughness_blurred_hemisphere_specular_reflections(self):
+        mac = (ROOT / "native/desktop/macos/Viewport.mm").read_text()
+        windows = (ROOT / "native/desktop/windows/viewport.cpp").read_text()
+        metal_start = mac.index("fragment float4 fs(")
+        metal_end = mac.index(")shader\"", metal_start)
+        metal = mac[metal_start:metal_end]
+        gl_start = mac.index('static const char *glFragment = R"(#version 150')
+        gl_end = mac.index(')\";', gl_start)
+        gl = mac[gl_start:gl_end]
+        hlsl_start = windows.index("float4 pixelMain(Out v):SV_Target{const float PI=")
+        hlsl_end = windows.index('";', hlsl_start)
+        hlsl = windows[hlsl_start:hlsl_end]
+
+        self.assertIn("reflect(-viewDirection,N)", metal)
+        self.assertIn("reflect(-V,N)", gl)
+        self.assertIn("reflect(-V,N)", hlsl)
+        self.assertIn("reflectionBlur=clamp(r*r,0.0,1.0)", metal)
+        self.assertIn("reflectionBlur=clamp(r*r,0,1)", gl)
+        self.assertIn("reflectionBlur=saturate(r*r)", hlsl)
+        self.assertIn("environmentAverage=(u.environmentGround.rgb+u.environmentSky.rgb)*0.5", metal)
+        self.assertIn("(environmentGround+environmentSky)*.5", gl)
+        self.assertIn("environmentAverage=(environmentGround.rgb+environmentSky.rgb)*.5", hlsl)
+        self.assertIn("environmentSpecular=reflectedEnvironment*environmentFresnel*0.28", metal)
+        self.assertIn("environmentSpecular=reflectedEnvironment*environmentFresnel*.28", gl)
+        self.assertIn("environmentSpecular=reflectedEnvironment*environmentFresnel*.28", hlsl)
+        for shader in (metal, gl, hlsl):
+            self.assertIn("environmentFresnel", shader)
+            self.assertIn("reflectedEnvironment", shader)
+        shared = (ROOT / "native/desktop/shared/viewport_guides.hpp").read_text()
+        self.assertIn("hemisphereReflectionColor", shared)
+        self.assertIn("hemisphereSpecular", shared)
+        help_text = (ROOT / "web/native-help.ko.txt").read_text()
+        contract = (ROOT / "docs/PROJECT-ASSET-CONTRACT.ko.md").read_text()
+        self.assertIn("반사 방향과 roughness로 흐림을 계산", help_text)
+        self.assertIn("평균 환경광만 사용하며 픽셀별 환경 반사는 표시하지 않습니다", help_text)
+        self.assertIn("패키지 플레이어의 per-pixel 환경 반사는 이 범위에 포함되지 않는다", contract)
 
     def test_runtime_protocol_negotiates_all_pbr_maps(self):
         go = (ROOT / "internal/studio/desktop_transport.go").read_text()
