@@ -1,0 +1,11 @@
+✔ QA-04 fixed collect-and-exit route completes the checked-in project (161.798351ms)
+✔ QA-04 comparison applies only to an identical project, profile and machine (88.811884ms)
+✔ QA-04 creator sessions summarize success, editing, time and errors by scenario and device (1.998396ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 362.317698

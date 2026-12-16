@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-16T20:04:32.773Z",
+  "source": {
+    "revision": "be7314fc0d11cca91700a1dc7855b66504d4f6cb",
+    "dirty": false
+  },
+  "project": {
+    "name": "범용 행동 수집",
+    "file": "Generic-Collect.vibereal.json",
+    "sha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
+    "levelId": "main",
+    "objectCount": 5
+  },
+  "profile": {
+    "id": "qa04-generic-collect-exit-v1",
+    "title": "수정 3개를 모아 관문으로 이동",
+    "sha256": "0ffb0abfea6b5aecf9f2b2917f4e554cbc7debbd5c3c30b7c74134427efe300c",
+    "expectedMode": "won",
+    "fixedStepSeconds": 0.016666666666666666,
+    "warmups": 3,
+    "measuredRuns": 20
+  },
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpuCount": 5,
+    "memoryGiB": 17.6,
+    "nodeMajor": 24,
+    "osRelease": "6.18.64",
+    "nodeVersion": "v24.22.3",
+    "hardwareSignature": "35a6fbcb481478881334adba354bc703f0c606b90f60be5caf203f4611e01523"
+  },
+  "statistics": {
+    "taskSuccessRate": 1,
+    "completedRuns": 20,
+    "failedRuns": 0,
+    "errorCount": 0,
+    "simulationInitializationMs": {
+      "min": 0.431,
+      "median": 0.778,
+      "p95": 1.725,
+      "max": 2.263
+    },
+    "routeMs": {
+      "min": 28.121,
+      "median": 32.217,
+      "p95": 56.825,
+      "max": 81.505
+    },
+    "totalMs": {
+      "min": 28.552,
+      "median": 33.43,
+      "p95": 58.051,
+      "max": 83.202
+    },
+    "framesPerSecond": {
+      "min": 1582.718,
+      "median": 4004.418,
+      "p95": 4445.069,
+      "max": 4587.329
+    },
+    "simulationFrames": {
+      "min": 129,
+      "median": 129,
+      "p95": 129,
+      "max": 129
+    },
+    "sampledPeakRssMiB": {
+      "min": 59.656,
+      "median": 61.186,
+      "p95": 71.057,
+      "max": 71.84
+    }
+  },
+  "runs": [
+    {
+      "simulationInitializationMs": 1.201,
+      "routeMs": 55.526,
+      "totalMs": 56.727,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 2323.22,
+      "sampledPeakRssMiB": 59.656,
+      "rssStartMiB": 55.281,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 1.142,
+      "routeMs": 33.676,
+      "totalMs": 34.819,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 3830.566,
+      "sampledPeakRssMiB": 59.906,
+      "rssStartMiB": 59.656,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.82,
+      "routeMs": 30.815,
+      "totalMs": 31.635,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4186.263,
+      "sampledPeakRssMiB": 59.906,
+      "rssStartMiB": 59.906,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 1.089,
+      "routeMs": 29.439,
+      "totalMs": 30.529,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4381.881,
+      "sampledPeakRssMiB": 61.156,
+      "rssStartMiB": 59.906,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 1.241,
+      "routeMs": 32.488,
+      "totalMs": 33.729,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 3970.719,
+      "sampledPeakRssMiB": 60.34,
+      "rssStartMiB": 60.215,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.738,
+      "routeMs": 31.09,
+      "totalMs": 31.828,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4149.266,
+      "sampledPeakRssMiB": 60.59,
+      "rssStartMiB": 60.34,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.824,
+      "routeMs": 31.315,
+      "totalMs": 32.139,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4119.435,
+      "sampledPeakRssMiB": 60.59,
+      "rssStartMiB": 60.59,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.641,
+      "routeMs": 35.783,
+      "totalMs": 36.425,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 3605.023,
+      "sampledPeakRssMiB": 60.84,
+      "rssStartMiB": 60.59,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.787,
+      "routeMs": 31.626,
+      "totalMs": 32.413,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4078.906,
+      "sampledPeakRssMiB": 60.965,
+      "rssStartMiB": 60.84,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 1.185,
+      "routeMs": 31.946,
+      "totalMs": 33.131,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4038.116,
+      "sampledPeakRssMiB": 61.09,
+      "rssStartMiB": 60.965,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.704,
+      "routeMs": 36.928,
+      "totalMs": 37.632,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 3493.265,
+      "sampledPeakRssMiB": 61.215,
+      "rssStartMiB": 61.09,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.501,
+      "routeMs": 33.927,
+      "totalMs": 34.428,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 3802.285,
+      "sampledPeakRssMiB": 61.34,
+      "rssStartMiB": 61.215,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.431,
+      "routeMs": 28.121,
+      "totalMs": 28.552,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4587.329,
+      "sampledPeakRssMiB": 61.465,
+      "rssStartMiB": 61.34,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.434,
+      "routeMs": 29.695,
+      "totalMs": 30.129,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4344.181,
+      "sampledPeakRssMiB": 61.465,
+      "rssStartMiB": 61.465,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.769,
+      "routeMs": 29.07,
+      "totalMs": 29.839,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4437.582,
+      "sampledPeakRssMiB": 61.715,
+      "rssStartMiB": 61.465,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.644,
+      "routeMs": 53.442,
+      "totalMs": 54.086,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 2413.836,
+      "sampledPeakRssMiB": 66.215,
+      "rssStartMiB": 61.715,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 1.697,
+      "routeMs": 81.505,
+      "totalMs": 83.202,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 1582.718,
+      "sampledPeakRssMiB": 70.09,
+      "rssStartMiB": 66.34,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.471,
+      "routeMs": 35.074,
+      "totalMs": 35.544,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 3677.963,
+      "sampledPeakRssMiB": 71.84,
+      "rssStartMiB": 70.09,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 0.555,
+      "routeMs": 29.891,
+      "totalMs": 30.446,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 4315.748,
+      "sampledPeakRssMiB": 70.266,
+      "rssStartMiB": 70.266,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    },
+    {
+      "simulationInitializationMs": 2.263,
+      "routeMs": 37.769,
+      "totalMs": 40.032,
+      "simulationFrames": 129,
+      "simulatedSeconds": 2.15,
+      "framesPerSecond": 3415.519,
+      "sampledPeakRssMiB": 71.016,
+      "rssStartMiB": 70.266,
+      "completed": true,
+      "errorCount": 0,
+      "error": null
+    }
+  ],
+  "comparison": null
+}
