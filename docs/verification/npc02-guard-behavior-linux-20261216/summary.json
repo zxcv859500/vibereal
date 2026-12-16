@@ -137,6 +137,14 @@
     {
       "log": "logs/native-properties-windows-source-before-fix.log",
       "note": "Earlier Python harness indentation failure was fixed; final harness py_compile passes. Windows native execution remains untested here."
+    },
+    {
+      "log": "logs/go-studio-full-before-final-validation.log",
+      "note": "Earlier full Studio output before the final rule-name bound change; the current full run is logs/go-studio-full-latest.log."
+    },
+    {
+      "log": "logs/node-full-before-final-validation.log",
+      "note": "Earlier full Node run; the current full run is logs/node-full-final.log."
     }
   ],
   "sourceManifest": "source.sha256",
@@ -170,5 +178,5 @@
     }
   ],
   "pullRequest": null,
-  "updatedAt": "2026-12-16T18:58:08Z"
+  "updatedAt": "2026-12-16T19:00:00Z"
 }
