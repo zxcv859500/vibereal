@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "flow": "Browser Studio open portable starter, edit crystal_b Z, save .vibereal, reopen, and verify",
+  "starterSha256": "51af0e22e194b0b49f1c813798556be78533b30c1c729d43cebf8da4765be223",
+  "submittedSha256": "07591ebcb51a85f3d85f4f524c1e19504c78ac6ff1d71dfd450c69119769c0cc",
+  "taskConfigSha256": "15ebd63d8128707ff470cb634d668af09317436de93859fb204a23236fff9b0f",
+  "taskInstructionsSha256": "e359e8540bc9044e670a8b6246dc12a3fb821fa6dd895fed39ff51fc06162303",
+  "savedProjectReopened": true,
+  "checkerPassed": true,
+  "errors": []
+}

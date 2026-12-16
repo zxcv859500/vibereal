@@ -4,13 +4,13 @@
   "repository": "zxcv859500/vibereal",
   "platform": "Cloud Linux x86_64",
   "baseCommit": "62d253ea078372703099fad7f236dd20d0a2d445",
-  "implementationCommit": "0534ce4a912a482a6423d004eb4faec5e8526079",
+  "implementationCommit": "da3c8bb8801223be1e5d737e1898749b11c5205a",
   "featureBranch": "feat/qa04-project-benchmark",
-  "recordedAt": "2026-12-16T20:37:36.319Z",
+  "recordedAt": "2026-12-16T21:09:55Z",
   "scope": [
-    "Add a local Node CLI that deterministically replays the checked-in Generic-Collect project route, after warmup, and reports simulation initialization, route time, simulated frames, sampled process RSS, completion and errors without project names, filenames, object IDs or source data.",
-    "Require at least 20 CLI runs for p95, and compare timing/RSS only when CPU/OS/Node hardware signature, project SHA-256 and route-profile SHA-256 match; reject cross-device or changed-input comparisons.",
-    "Fix a participant Browser Studio task card, precise success/edit/error timing rules and automatic saved-file rubric for the crystal_b placement task.",
+    "Replay the checked-in Generic-Collect route after warmup and report simulation initialization, route time, simulated frames, sampled process RSS, completion and errors without project names, filenames, object IDs or source data.",
+    "Require at least 20 measured runs for p95, and compare timing/RSS only when CPU/OS/Node hardware signature, project SHA-256 and route-profile SHA-256 match; reject cross-device or changed-input comparisons.",
+    "Provide a fixed Browser Studio task using an editable portable .vibereal project, verify normal saved archives after reopening, and compare the complete project while allowing only the target object's X/Y/Z coordinates to change.",
     "Capture evaluator-entered anonymized creator-task completion, help use, elapsed time, manual edits and errors as local JSONL; summarize total and help-free success without network upload."
   ],
   "verificationEnvironment": {
@@ -28,33 +28,53 @@
       "rawLog": null
     },
     {
+      "command": "node --check tests/browser-qa04-creator-task.cjs",
+      "result": "passed",
+      "rawLog": null
+    },
+    {
       "command": "node --test tests/qa04-benchmark.test.cjs",
-      "result": "passed 6/6, including full-project edit isolation, 600-second boundary, separate task hashes and local session capture",
+      "result": "passed 7/7; fixed-route replay, 20-run p95 requirement, input identity comparison, session boundary, full-project edit isolation, archive reading and local session capture",
       "rawLog": "logs/node-test.log"
     },
     {
-      "command": "node tools/qa04-benchmark.cjs verify-creator-output --project build/qa04-participant-result.vibereal.json",
-      "result": "passed fixed placement and full-project comparison; returned separate task configuration and participant instructions SHA-256 values",
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-qa04-browser-app-r4/instance.json CHROMIUM_BIN=/usr/bin/chromium VIBEREAL_QA_OUTPUT=build/qa04-browser-evidence npm run test:browser:qa04-creator-task",
+      "result": "passed: open the portable starter in Browser Studio, edit crystal_b Z, save a .vibereal archive, reopen it, and pass the full-project checker with no page errors",
+      "rawLog": "logs/browser-creator-roundtrip.log",
+      "rawReport": "logs/browser-roundtrip.json"
+    },
+    {
+      "command": "node tools/qa04-benchmark.cjs verify-creator-output --project build/qa04-browser-evidence/participant-result-246358.vibereal",
+      "result": "passed; starter archive, task configuration, instructions and submitted archive hashes were recorded",
       "rawReport": "logs/creator-verification.json"
     },
     {
       "command": "npm run qa04:benchmark -- --runs 20 --warmups 3 --output baseline.json",
-      "result": "passed 20/20 routes with taskSuccessRate 1, 0 failed runs, 0 errors. Median/p95 route 35.485/56.035 ms; median/p95 scripted frame throughput 3635.341/4914.636 frames per second; p95 sampled process RSS 75.345 MiB.",
+      "result": "passed 20/20 routes with taskSuccessRate 1, 0 failed runs and 0 errors. Baseline route median/p95 31.345/40.389 ms; frame throughput median/p95 4115.627/4725.963 simulated frames per second; sampled process RSS p95 72.905 MiB.",
       "rawReport": "baseline.json"
     },
     {
       "command": "npm run qa04:benchmark -- --runs 20 --warmups 3 --compare baseline.json --output comparison.json",
-      "result": "passed 20/20 routes. p95 simulation initialization 1.111 ms against 8.086 ms budget; route 51.737 ms against 89.053 ms; sampled process RSS 73.567 MiB against 106.414 MiB.",
+      "result": "passed 20/20 routes. p95 initialization 1.052 ms against 7.160 ms budget; route 43.118 ms against 65.584 ms; sampled process RSS 72.919 MiB against 103.486 MiB.",
       "rawReport": "comparison.json"
     },
     {
       "command": "git diff --check",
-      "result": "passed before evidence commit",
+      "result": "passed for the implementation commit and refreshed evidence before evidence commit",
       "rawLog": null
     }
   ],
+  "creatorTaskIdentity": {
+    "starterProject": "examples/Generic-Collect-QA04.vibereal",
+    "starterProjectSha256": "51af0e22e194b0b49f1c813798556be78533b30c1c729d43cebf8da4765be223",
+    "taskConfigSha256": "15ebd63d8128707ff470cb634d668af09317436de93859fb204a23236fff9b0f",
+    "taskInstructionsSha256": "e359e8540bc9044e670a8b6246dc12a3fb821fa6dd895fed39ff51fc06162303",
+    "browserSavedSubmissionSha256": "07591ebcb51a85f3d85f4f524c1e19504c78ac6ff1d71dfd450c69119769c0cc",
+    "browserSavedProjectReopened": true,
+    "automaticCheckerPassed": true
+  },
   "baselineIdentity": {
-    "sourceRevision": "0534ce4a912a482a6423d004eb4faec5e8526079",
+    "sourceRevision": "da3c8bb8801223be1e5d737e1898749b11c5205a",
     "sourceTreeClean": true,
     "project": "examples/Generic-Collect.vibereal.json",
     "projectSha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
@@ -65,18 +85,13 @@
   "githubAutomation": {
     "manualActionsRun": false,
     "localResultsClaimedAsGithubChecks": false,
-    "latestObservedPullRequestRun": {
-      "number": 553,
-      "status": "in_progress",
-      "conclusion": null,
-      "combinedStatusContexts": 0
-    }
+    "workflowRunDetailsRecordedIn": "PR Conversation review-round comment for the exact reviewed head"
   },
   "limitations": [
-    "This route is scripted and headless. Its repeat completion rate is not human creator success rate and route throughput is not real-time rendered FPS.",
-    "RSS is the Node benchmark process maximum sampled every 12 simulation frames; it excludes separately hosted editor, GPU memory and short unsampled peaks.",
-    "No human participant sessions were collected in Cloud. The task card and exact file rubric only prepare a repeatable study; representative Mac and Windows Browser Studio success, manual edits and completion time remain open for the product maintainer to collect with participants. This does not accept native editor builds."
+    "The route is scripted and headless. Its repeat completion rate is not human creator success rate, and route throughput is not real-time rendered FPS.",
+    "RSS is the Node benchmark process maximum sampled every 12 simulation frames; it excludes the separately hosted editor, GPU memory and short unsampled peaks.",
+    "No human participant sessions were collected in Cloud. Representative Mac and Windows Browser Studio success, manual edits and completion time remain open for the product maintainer to collect with participants. Native desktop, GPU, device, signing and provider acceptance remain unverified."
   ],
   "sourceManifest": "source.sha256",
-  "reviewStatus": "R2 code/evidence findings fixed on commit 0534ce4; R3 independent code and plan/evidence review pending"
+  "reviewStatus": "R3 code and evidence findings fixed on da3c8bb; R4 independent code and evidence reviews pending on the final evidence head"
 }

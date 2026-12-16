@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "scenarioId": "qa04-place-crystal-z-v1",
-  "taskConfigSha256": "6cd686535d2676a750a208529f76ae60a65cb0a8b6be6ac8ddfc118ea91a8dbc",
-  "taskInstructionsSha256": "9620ad0ec11d0e42dee0c0d2e180a6161c23fb3f3da232b2e68b6ae7a68ee506",
-  "starterProjectSha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
-  "submittedProjectSha256": "d053e764cb881873042b9162a831883a45a2a17a76c5fdc46058360cb7b29606",
+  "taskConfigSha256": "15ebd63d8128707ff470cb634d668af09317436de93859fb204a23236fff9b0f",
+  "taskInstructionsSha256": "e359e8540bc9044e670a8b6246dc12a3fb821fa6dd895fed39ff51fc06162303",
+  "starterProjectSha256": "51af0e22e194b0b49f1c813798556be78533b30c1c729d43cebf8da4765be223",
+  "submittedProjectSha256": "07591ebcb51a85f3d85f4f524c1e19504c78ac6ff1d71dfd450c69119769c0cc",
   "passed": true,
   "errors": []
 }
