@@ -3,9 +3,21 @@
   "goal": "ANIM-02 slice: state-driven skeletal animation controller",
   "date_utc": "2026-12-16",
   "repository": "zxcv859500/vibereal",
-  "base_commit": "3c5645d802fd3a69c99445308ddd3be76eeb640d",
+  "base_commit": "4763bbdba226d281391b9267a7aee2c832314122",
+  "included_preexisting_doc_commit": {
+    "sha": "3c5645d802fd3a69c99445308ddd3be76eeb640d",
+    "subject": "docs: close out ANIM-01 merge",
+    "note": "This already-existing local documentation commit records the preceding ANIM-01 merge and updates roadmap/handoff state. It is included in the feature branch because it had not yet been pushed to origin/main when this feature began."
+  },
+  "pull_request_base_commit": "4763bbdba226d281391b9267a7aee2c832314122",
+  "verified_feature_head": "09c5180df19164ac5cc4a91fe1f757d2eb9a5b8a",
   "feature_branch": "feat/anim-02-animation-state-machine",
-  "pull_request": null,
+  "pull_request": {
+    "number": 314,
+    "url": "https://github.com/zxcv859500/vibereal/pull/314",
+    "state": "open",
+    "review_status": "Independent code and evidence reviews pending at the verified feature head."
+  },
   "scope": [
     "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
     "Drive Idle/Move from authoritative runtime input and Attack from the interaction input; return to the locomotion state after the attack clip duration.",
