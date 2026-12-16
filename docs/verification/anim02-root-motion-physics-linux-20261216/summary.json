@@ -6,7 +6,7 @@
   "baseCommit": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
   "implementationCommit": "4bf42e0266831ef519d2fc4a79931d890a58c149",
   "featureBranch": "feat/anim-02-root-motion-physics",
-  "recordedAt": "2026-12-16T14:10:58Z",
+  "recordedAt": "2026-12-16T14:19:44Z",
   "scope": [
     "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
     "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
@@ -62,7 +62,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions workflow was started, rerun, or waited on. Local results are not GitHub status checks.",
-  "reviewState": "At the read-only 14:10:58Z snapshot, PR head 44fca0f30feb9f8c1a12a794c60dc1af96da60d7 was open and mergeable; run #534 was pending, combined contexts 0, 8 Conversation comments, no submitted reviews or inline threads. Code R2 is clean (#7773497487). Plan/Evidence R3 found a stale codeReviewFix.status field (#7773546102); this evidence sync resolves it. Actions were not started or awaited; exact-head Code/Evidence re-reviews are required after this sync push.",
+  "reviewState": "PR #317 merged at 2026-12-16T14:17:37Z as 948f8573ff3aaf8970efe9d78ed15dc69039ab7e from the clean reviewed head 78e958987306b69776819ab9446e92a2bfafd50d. Code R3 and Plan/Evidence R4 were clean; Code R1 and Evidence R3 findings were resolved. PR run #535 succeeded only for the documentation guard; product jobs were skipped. Cloud Linux quota-free code/browser verification is recorded separately. Local and remote feature branches were deleted; main is synced to the merge commit.",
   "platformLimitations": [
     {
       "platform": "macOS",
@@ -89,13 +89,13 @@
       "action": "Run release signing and provider-backed acceptance with authorized credentials; retain the release evidence."
     }
   ],
-  "updatedAt": "2026-12-16T14:10:58Z",
+  "updatedAt": "2026-12-16T14:19:44Z",
   "pullRequest": {
     "number": 317,
     "url": "https://github.com/zxcv859500/vibereal/pull/317",
     "createdHeadSha": "48d729f877acfd2880bd9e1073e634f5be53beab",
-    "headShaAtLastSnapshot": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
-    "state": "open",
+    "headShaAtLastSnapshot": "78e958987306b69776819ab9446e92a2bfafd50d",
+    "state": "closed",
     "mergeable": true,
     "observations": [
       {
@@ -191,8 +191,37 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only exact-head snapshot after Code R2 clean comment and Plan/Evidence R3 finding. The docs-only resolution commit will advance the PR head; no Actions were started or awaited."
+      },
+      {
+        "observedAt": "2026-12-16T14:19:44Z",
+        "state": "closed",
+        "merged": true,
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "reviewedHeadSha": "78e958987306b69776819ab9446e92a2bfafd50d",
+        "mergeSha": "948f8573ff3aaf8970efe9d78ed15dc69039ab7e",
+        "mergedAt": "2026-12-16T14:17:37Z",
+        "prHeadWorkflowRun": {
+          "number": 535,
+          "status": "completed",
+          "conclusion": "success",
+          "runId": 49816563034
+        },
+        "prHeadCombinedStatusContexts": 0,
+        "mergeCommitPullRequestRuns": [],
+        "mergeCommitPushRuns": [],
+        "mergeCommitCombinedStatusContexts": 0,
+        "conversationComments": 11,
+        "formalReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Run #535 logs show only the verified documentation-only guard succeeded (`run_native: false`); Mac package, Windows x64, and Linux full-regression product jobs were skipped. Run logs were inspected through GitHub. Cloud Linux local test evidence remains separately identified. Feature branch was deleted locally and remotely; main is at mergeSha."
       }
-    ]
+    ],
+    "merged": true,
+    "mergedAt": "2026-12-16T14:17:37Z",
+    "mergeSha": "948f8573ff3aaf8970efe9d78ed15dc69039ab7e",
+    "mergeMethod": "squash",
+    "reviewedHeadSha": "78e958987306b69776819ab9446e92a2bfafd50d"
   },
   "reviewRounds": [
     {
@@ -214,7 +243,7 @@
     {
       "reviewer": "Code R1",
       "reviewedHead": "9687486140b7a3592a32cfce540e2068f5637ee7",
-      "status": "Resolved in implementation commit 3c184a560ee894224f48b832b7b15db89e0d4599 and top-level PR comment #7773337704. Exact-head Code/Evidence re-reviews are pending after this evidence sync.",
+      "status": "Resolved in commit 3c184a560ee894224f48b832b7b15db89e0d4599 and PR comment #7773337704; Code R2/R3 re-reviews were clean.",
       "result": "Actionable P2: root-motion displacement used maximum actor scale for both planar axes, so nonuniform scale could make physics move four times farther than the visual curve.",
       "findingCommentId": 7773075354,
       "resolutionCommit": "3c184a560ee894224f48b832b7b15db89e0d4599",
@@ -232,7 +261,30 @@
       "reviewedHead": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
       "result": "Actionable P2: codeReviewFix.status incorrectly said the already-posted Code R1 resolution comment was pending.",
       "findingCommentId": 7773546102,
-      "status": "Resolution in this evidence sync; exact-head re-review required after push."
+      "status": "Resolved in the evidence sync; Plan/Evidence R4 comment #7773707965 confirmed no remaining findings.",
+      "resolutionCommit": "78e958987306b69776819ab9446e92a2bfafd50d",
+      "resolutionCommentId": 7773707965
+    },
+    {
+      "reviewer": "Code R2",
+      "reviewedHead": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
+      "result": "No actionable code findings; rechecked world-basis transform and nonuniform-scale regression.",
+      "reviewCommentId": 7773497487,
+      "status": "Clean; exact-head Code R3 also clean."
+    },
+    {
+      "reviewer": "Code R3",
+      "reviewedHead": "78e958987306b69776819ab9446e92a2bfafd50d",
+      "result": "No actionable findings; final docs sync changed no code/test behavior.",
+      "reviewCommentId": 7773630002,
+      "status": "Clean at merged reviewed head."
+    },
+    {
+      "reviewer": "Plan/Evidence R4",
+      "reviewedHead": "78e958987306b69776819ab9446e92a2bfafd50d",
+      "result": "No actionable findings; all 31 source and 13 log hashes matched, claims/limits/snapshot consistent.",
+      "reviewCommentId": 7773707965,
+      "status": "Clean at merged reviewed head."
     }
   ],
   "verificationLimitations": [
@@ -261,6 +313,33 @@
         "log": "logs/syntax-format-diff-r1.log"
       }
     ],
-    "status": "Code R1 was fixed and its separate resolution is comment #7773337704; Code R2 is clean at head 44fca0f (#7773497487). Plan/Evidence R3 found this stale status field in comment #7773546102; it is corrected in the following evidence sync. Exact-head Code/Evidence re-reviews remain required after that push."
+    "status": "Resolved in commit 3c184a560ee894224f48b832b7b15db89e0d4599 and comment #7773337704; Code R2/R3 found no further issues; PR #317 was squash-merged from reviewed head 78e958987306b69776819ab9446e92a2bfafd50d."
+  },
+  "finalWorkflowObservation": {
+    "headSha": "78e958987306b69776819ab9446e92a2bfafd50d",
+    "runNumber": 535,
+    "runId": 49816563034,
+    "conclusion": "success",
+    "combinedStatusContexts": 0,
+    "jobs": [
+      {
+        "name": "Check whether this push changes native QA inputs",
+        "conclusion": "success",
+        "log": "verified documentation-only change; run_native=false"
+      },
+      {
+        "name": "Build current native package and verify Mac CPU paths",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Actual Windows x64 host and savegame checks",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Linux full regression against the same native package",
+        "conclusion": "skipped"
+      }
+    ],
+    "interpretation": "This Actions run did not validate product code. No Actions were manually started, rerun, or awaited. Local Cloud Linux results are not GitHub checks."
   }
 }
