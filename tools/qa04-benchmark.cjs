@@ -47,6 +47,12 @@ function readJson(filePath, label) {
   }
 }
 
+let creatorTaskCache = null;
+function loadCreatorTask() {
+  if (!creatorTaskCache) creatorTaskCache = readJson(CREATOR_TASK, '제작 과업').value;
+  return creatorTaskCache;
+}
+
 function validateProfile(profile) {
   if (!profile || profile.schemaVersion !== 1) throw new Error('profile.schemaVersion은 1이어야 합니다.');
   if (typeof profile.id !== 'string' || !profile.id.trim()) throw new Error('profile.id가 필요합니다.');
@@ -348,6 +354,10 @@ function validateSession(session, lineNumber = null) {
     if (!Number.isFinite(session[field]) || session[field] < 0) throw new Error(`${prefix}: ${field}는 0 이상의 숫자여야 합니다.`);
   }
   if (!Number.isInteger(session.manualEdits) || !Number.isInteger(session.errorCount)) throw new Error(`${prefix}: manualEdits와 errorCount는 정수여야 합니다.`);
+  const task = loadCreatorTask();
+  if (session.scenarioId === task.id && session.elapsedSeconds > task.timeLimitSeconds) {
+    throw new Error(`${prefix}: ${task.id}는 제한 시간 ${task.timeLimitSeconds}초를 넘길 수 없습니다. 시간 초과 실패는 ${task.timeLimitSeconds}초로 기록하세요.`);
+  }
   return session;
 }
 
@@ -459,6 +469,7 @@ async function captureSession(outputPath) {
 function verifyCreatorOutput(projectPath) {
   if (!projectPath) throw new Error('verify-creator-output에는 --project 결과.vibereal.json 경로가 필요합니다.');
   const { value: task, bytes: taskBytes } = readJson(CREATOR_TASK, '제작 과업');
+  const taskInstructionsBytes = fs.readFileSync(path.join(REPO_ROOT, 'docs/QA04-CREATOR-TASK.ko.md'));
   const { value: starter, bytes: starterBytes } = readJson(path.resolve(REPO_ROOT, task.starterProject), '기준 프로젝트');
   if (sha256(starterBytes) !== task.starterProjectSha256) throw new Error('QA-04 제작 과업의 기준 프로젝트 해시가 달라졌습니다. 작업 카드와 기준을 함께 갱신하세요.');
   const { value: submitted, bytes: submittedBytes } = readJson(path.resolve(projectPath), '제출 프로젝트');
@@ -486,16 +497,16 @@ function verifyCreatorOutput(projectPath) {
     for (const axis of ['x', 'y', 'z']) expectedTarget[axis] = target[axis];
     if (stableJson(expectedTarget) !== stableJson(target)) errors.push(`${task.target.objectId}의 위치 외 속성이 기준 프로젝트와 다릅니다.`);
   }
-  for (const [id, original] of before) {
-    if (id === task.target.objectId) continue;
-    const current = after.get(id);
-    if (!current) continue;
-    if (stableJson(original) !== stableJson(current)) errors.push(`${id} 객체가 기준 프로젝트와 다릅니다.`);
-  }
+  const expectedProject = structuredClone(starter);
+  const expectedLevel = expectedProject.levels.find(level => level.id === task.levelId);
+  const expectedTarget = expectedLevel.scene.objects.find(object => object.id === task.target.objectId);
+  if (target && expectedTarget) for (const axis of ['x', 'y', 'z']) expectedTarget[axis] = target[axis];
+  if (stableJson(expectedProject) !== stableJson(submitted)) errors.push('목표 위치 외의 레벨·객체·에셋·프로젝트 데이터가 기준과 다릅니다.');
   return {
     schemaVersion: 1,
     scenarioId: task.id,
-    taskCardSha256: sha256(taskBytes),
+    taskConfigSha256: sha256(taskBytes),
+    taskInstructionsSha256: sha256(taskInstructionsBytes),
     starterProjectSha256: sha256(starterBytes),
     submittedProjectSha256: sha256(submittedBytes),
     passed: errors.length === 0,

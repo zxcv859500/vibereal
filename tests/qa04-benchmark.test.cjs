@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
@@ -97,22 +98,43 @@ test('QA-04 creator sessions summarize success, editing, time and errors by scen
   });
   assert.equal(summary.groups[1].helpFreeSuccessRate, 0);
   assert.throws(() => summarizeSessions([{ ...records[0], participantCode: 'someone@example.com' }]), /가명 participantCode/);
+  const fixedTask = { ...records[0], scenarioId: 'qa04-place-crystal-z-v1' };
+  assert.equal(summarizeSessions([{ ...fixedTask, elapsedSeconds: 600 }]).sessionCount, 1);
+  assert.throws(() => summarizeSessions([{ ...fixedTask, elapsedSeconds: 601 }]), /제한 시간 600초/);
 });
 
-test('QA-04 creator-task checker validates the exact placement and rejects unrelated object changes', () => {
+test('QA-04 creator-task checker limits edits to the target position and hashes config and instructions separately', () => {
   const tempDir = fs.mkdtempSync(path.join(root, 'build/qa04-creator-task-'));
   try {
-    const project = JSON.parse(fs.readFileSync(path.join(root, 'examples/Generic-Collect.vibereal.json'), 'utf8'));
+    const starterText = fs.readFileSync(path.join(root, 'examples/Generic-Collect.vibereal.json'), 'utf8');
+    const project = JSON.parse(starterText);
     project.levels[0].scene.objects.find(item => item.id === 'crystal_b').z = 2;
     const submittedPath = path.join(tempDir, 'submitted.vibereal.json');
     fs.writeFileSync(submittedPath, JSON.stringify(project));
-    assert.equal(verifyCreatorOutput(submittedPath).passed, true);
+    const passed = verifyCreatorOutput(submittedPath);
+    assert.equal(passed.passed, true);
+    assert.equal(passed.taskConfigSha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'benchmarks/qa04/creator-task-v1.json'))).digest('hex'));
+    assert.equal(passed.taskInstructionsSha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'docs/QA04-CREATOR-TASK.ko.md'))).digest('hex'));
 
     project.levels[0].scene.objects.find(item => item.id === 'crystal_a').z = 1;
     fs.writeFileSync(submittedPath, JSON.stringify(project));
     const rejected = verifyCreatorOutput(submittedPath);
     assert.equal(rejected.passed, false);
-    assert.match(rejected.errors[0], /crystal_a 객체/);
+    assert.match(rejected.errors[0], /기준과 다릅니다/);
+
+    const changedProjectMetadata = JSON.parse(starterText);
+    changedProjectMetadata.levels[0].scene.objects.find(item => item.id === 'crystal_b').z = 2;
+    changedProjectMetadata.name = 'changed project metadata';
+    fs.writeFileSync(submittedPath, JSON.stringify(changedProjectMetadata));
+    assert.equal(verifyCreatorOutput(submittedPath).passed, false);
+
+    const changedOtherLevel = JSON.parse(starterText);
+    changedOtherLevel.levels[0].scene.objects.find(item => item.id === 'crystal_b').z = 2;
+    changedOtherLevel.levels.push({ id: 'other', scene: structuredClone(changedOtherLevel.levels[0].scene) });
+    fs.writeFileSync(submittedPath, JSON.stringify(changedOtherLevel));
+    const levelRejected = verifyCreatorOutput(submittedPath);
+    assert.equal(levelRejected.passed, false);
+    assert.ok(levelRejected.errors.some(error => /레벨·객체·에셋·프로젝트 데이터/.test(error)));
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
