@@ -43,14 +43,14 @@
       "rawLog": "logs/node-contract.log"
     },
     {
-      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-anim02-unused-skin-test/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs",
-      "result": "passed: glTF import, format-31 markers, format-32 authoring/save, Go runtime, lower/upper track layering, standalone HTML, rejection of unused-skin roots/tracks, and acceptance of locomotion tracks on an ancestor transform of the active skeleton",
-      "rawLog": "logs/browser-skeletal-assets.log"
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-anim02-r3-app/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs",
+      "result": "passed after R2 fixes: Browser Studio and standalone HTML layer flow, rejection of unused-skin roots/tracks, rejection of roots from skinned meshes outside the selected/default scene, and acceptance of ancestor locomotion transforms",
+      "rawLog": "logs/browser-skeletal-nondefault-scene.log"
     },
     {
-      "command": "node --check each of the 8 changed JavaScript/CommonJS files listed in logs/syntax-and-diff.log; git diff --check 2d56b8d239e0e4de82461e03f04a1e746d52c7e9",
-      "result": "passed after R1 fixes: all 8 individual syntax checks and diff check; per-command exit codes are in the raw log",
-      "rawLog": "logs/syntax-and-diff.log"
+      "command": "node --check each of the 8 JavaScript/CommonJS files listed in logs/syntax-and-diff-r3.log; git diff --check 2d56b8d239e0e4de82461e03f04a1e746d52c7e9",
+      "result": "passed after R2 fixes; each syntax and diff command exit code is recorded in the raw log",
+      "rawLog": "logs/syntax-and-diff-r3.log"
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run '^TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks$' -count=1",
@@ -61,6 +61,16 @@
       "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/studio",
       "result": "passed after R1 code fixes; exit 0",
       "rawLog": "logs/go-vet-studio-r1-fix.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run ^TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks$ -count=1",
+      "result": "passed: rejects unused-skin roots/tracks and roots whose skinned mesh exists only outside the selected/default scene; preserves active-scene ancestor locomotion tracks",
+      "rawLog": "logs/go-upper-body-active-scene.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/studio",
+      "result": "passed after R2 code fix; exit 0",
+      "rawLog": "logs/go-vet-studio-nondefault-scene.log"
     }
   ],
   "broaderSuite": {
@@ -99,7 +109,7 @@
     "combinedStatusContexts": 0,
     "formalReviews": 0,
     "inlineReviewThreads": 0,
-    "note": "Snapshot is the initial PR head; subsequent PR evidence/documentation commits advance the head.",
+    "note": "The top-level fields preserve the initial PR snapshot. Later exact-head observations are recorded in snapshots below; Actions were not manually started or polled.",
     "snapshots": [
       {
         "observedAtDate": "2026-12-16",
@@ -150,6 +160,22 @@
         "formalReviews": 0,
         "inlineReviewThreads": 0,
         "note": "Documentation-change guard only; no product regression job ran. Local Linux verification remains separate and is not a GitHub status check."
+      },
+      {
+        "observedAt": "2026-12-16T10:44:28Z",
+        "headSha": "57bd377648a3ff886faba12435bf1cf71e927229",
+        "workflowRuns": [
+          {
+            "id": 49778123904,
+            "runNumber": 523,
+            "status": "queued",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "formalReviews": 0,
+        "inlineReviewThreads": 0,
+        "note": "Exact-head snapshot recorded before the R2 review comments were posted. The queued run had no conclusion; this is not product validation."
       }
     ]
   },
@@ -157,7 +183,7 @@
     {
       "review": "Independent evidence/plan review R1",
       "reviewedHeadSha": "df3e12af293a003668e5470b3b260d396fa26c01",
-      "result": "actionable evidence findings; files and hashes repaired locally; re-review pending publication",
+      "result": "R1 evidence findings corrected in the published follow-up head 57bd377648a3ff886faba12435bf1cf71e927229; R2 review raised a progress-snapshot refresh.",
       "conversationCommentId": 7766985849,
       "findings": [
         "P2: syntax log did not list the eight per-file commands or exit codes",
@@ -168,10 +194,28 @@
     {
       "review": "Independent code review R1",
       "reviewedHeadSha": "df3e12af293a003668e5470b3b260d396fa26c01",
-      "result": "actionable P2; Go/Browser validator and regression fixes pass locally; re-review pending publication",
+      "result": "R1 findings corrected in the published follow-up head 57bd377648a3ff886faba12435bf1cf71e927229; R2 re-review raised one additional scene-selection edge.",
       "conversationCommentId": 7767044679,
       "findings": [
         "A root and Attack tracks from a skin unused by any skinned mesh passed Go and Browser upper-body validation, so the visible mesh could remain unchanged during attacks."
+      ]
+    },
+    {
+      "review": "Independent code review R2",
+      "reviewedHeadSha": "57bd377648a3ff886faba12435bf1cf71e927229",
+      "result": "actionable P2: nodes from non-default glTF scenes could satisfy active-skin validation; fixed in this follow-up, R3 re-review pending",
+      "conversationCommentId": 7768089429,
+      "findings": [
+        "Go and Browser validators scanned all skinned mesh nodes instead of only nodes reachable from the selected/default scene."
+      ]
+    },
+    {
+      "review": "Independent evidence/plan review R2",
+      "reviewedHeadSha": "57bd377648a3ff886faba12435bf1cf71e927229",
+      "result": "actionable P2: current head/run snapshot and progress entries were stale; refreshed in this follow-up, R3 re-review pending",
+      "conversationCommentId": 7768093810,
+      "findings": [
+        "Summary and handoff/roadmap/remaining-work text still said R1 fixes awaited publication; exact head 57bd377 run #523 was queued with zero combined contexts."
       ]
     }
   ],
@@ -179,16 +223,28 @@
     {
       "artifact": "logs/browser-skeletal-unused-skin-attempt1.log",
       "result": "The first Browser regression attempt failed because its test harness omitted project.componentTypes when calling VibeEngine.validate; the test now supplies the saved project authoring context and the corrected scenario passes."
+    },
+    {
+      "artifact": "logs/browser-skeletal-nondefault-scene-attempt1.log",
+      "result": "The first R2 Browser startup exposed a JavaScript declaration collision between the new scene traversal stack and an existing pending binding. Renamed the stack to pendingSceneNodes, then reran the full Browser Studio and standalone HTML skeletal scenario successfully; the first failure and diagnostic are preserved."
     }
   ],
   "codeReviewFix": {
     "finding": "A joint root or Attack channel from a skin unused by any skinned mesh could pass upper-body validation.",
-    "resolution": "Go and Browser validation now derive relevant joints from skins referenced by skinned mesh nodes, allow ancestor transform tracks that affect active joints, and exclude unused-skin channels from upper/lower track evidence.",
+    "resolution": "Go and Browser validation now derive relevant joints from skinned mesh nodes reachable from the selected/default glTF scene, allow ancestor transforms that affect active joints, and exclude unused-skin/non-default-scene channels from upper/lower track evidence.",
     "regressions": [
       "Go: rejects an unused skin root",
       "Go: rejects Attack-only tracks from an unused skin beneath an active root",
       "Go: accepts Idle/Walk ancestor transform tracks that affect the active skeleton",
-      "Browser Studio: exercises the same three cases"
+      "Browser Studio: exercises the same three cases",
+      "Go and Browser Studio: reject a root whose only skinned mesh is reachable only from a non-default glTF scene"
     ]
-  }
+  },
+  "evidenceReviewFixes": [
+    {
+      "reviewedHeadSha": "57bd377648a3ff886faba12435bf1cf71e927229",
+      "resolution": "R1 fixes are published; the #523 queued snapshot is recorded; progress rows now identify the R2 findings and the follow-up/re-review state.",
+      "conversationCommentId": 7768093810
+    }
+  ]
 }

@@ -399,9 +399,38 @@ func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent)
 		return err
 	}
 	usedJointNodes := make(map[int]bool)
-	for _, node := range document.Nodes {
-		if node.Skin == nil {
+	roots, err := gltfRoots(document)
+	if err != nil {
+		return err
+	}
+	activeSceneNodes := make(map[int]bool)
+	var visitActiveScene func(int) error
+	visitActiveScene = func(index int) error {
+		if index < 0 || index >= len(document.Nodes) {
+			return errors.New("glTF 기본 scene node 인덱스가 올바르지 않습니다.")
+		}
+		if activeSceneNodes[index] {
+			return nil
+		}
+		activeSceneNodes[index] = true
+		for _, child := range document.Nodes[index].Children {
+			if err := visitActiveScene(child); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, root := range roots {
+		if err := visitActiveScene(root); err != nil {
+			return err
+		}
+	}
+	for index, node := range document.Nodes {
+		if !activeSceneNodes[index] || node.Skin == nil || node.Mesh == nil {
 			continue
+		}
+		if *node.Skin < 0 || *node.Skin >= len(document.Skins) {
+			return errors.New("기본 scene의 스켈레탈 skin 인덱스가 올바르지 않습니다.")
 		}
 		var skin gltfSkinMetadata
 		if err := json.Unmarshal(document.Skins[*node.Skin], &skin); err != nil {

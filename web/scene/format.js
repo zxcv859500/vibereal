@@ -321,8 +321,27 @@
   function validateUpperBodyAnimationLayer(asset,animation){
     let gltf;
     try{gltf=JSON.parse(asset.skeletalGltf);}catch{throw new Error('상체 레이어의 스켈레탈 glTF를 읽을 수 없습니다.');}
-    const nodes=gltf.nodes||[],skins=gltf.skins||[],jointNodes=new Set();
-    for(const node of nodes){
+    const nodes=gltf.nodes||[],skins=gltf.skins||[],jointNodes=new Set(),scenes=gltf.scenes||[];
+    let roots;
+    if(scenes.length){
+      const sceneIndex=Number.isInteger(gltf.scene)?gltf.scene:0,scene=scenes[sceneIndex];
+      if(!scene||!Array.isArray(scene.nodes))throw new Error('상체 레이어의 기본 glTF scene을 읽을 수 없습니다.');
+      roots=scene.nodes;
+    }else{
+      const childNodes=new Set();
+      nodes.forEach(node=>{for(const child of node?.children||[])if(Number.isInteger(child))childNodes.add(child);});
+      roots=nodes.map((_,index)=>index).filter(index=>!childNodes.has(index));
+    }
+    const activeSceneNodes=new Set(),pendingSceneNodes=roots.slice();
+    while(pendingSceneNodes.length){
+      const index=pendingSceneNodes.pop();
+      if(!Number.isInteger(index)||index<0||index>=nodes.length)throw new Error('상체 레이어의 기본 glTF scene node 인덱스가 올바르지 않습니다.');
+      if(activeSceneNodes.has(index))continue;
+      activeSceneNodes.add(index);
+      for(const child of nodes[index]?.children||[])pendingSceneNodes.push(child);
+    }
+    for(const index of activeSceneNodes){
+      const node=nodes[index];
       if(!Number.isInteger(node?.skin)||!Number.isInteger(node?.mesh))continue;
       for(const index of skins[node.skin]?.joints||[])if(Number.isInteger(index))jointNodes.add(index);
     }

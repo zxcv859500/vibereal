@@ -215,6 +215,12 @@ func TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks(t *
 	if err := unusedAttackTrack.validate(); err == nil || !strings.Contains(err.Error(), "공격 클립") {
 		t.Fatalf("upper-body attack tracks from a skin unused by any mesh accepted: %v", err)
 	}
+	nonDefaultSceneSkin := reopened.editable()
+	nonDefaultSceneSkin.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "non-default-spine"
+	nonDefaultSceneSkin.Assets[0].SkeletalGLTF = addNonDefaultSceneSkinAndAttackTrack(t, nonDefaultSceneSkin.Assets[0].SkeletalGLTF)
+	if err := nonDefaultSceneSkin.validate(); err == nil || !strings.Contains(err.Error(), "메시가 사용하는") {
+		t.Fatalf("upper-body root from a skin used only outside the default scene accepted: %v", err)
+	}
 	ancestorLocomotion := reopened.editable()
 	ancestorLocomotion.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "joint"
 	ancestorLocomotion.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, ancestorLocomotion.Assets[0].SkeletalGLTF, "Idle", 0)
@@ -317,6 +323,42 @@ func addUnreferencedSkinChildAttackTrack(t *testing.T, payload, parentName strin
 			"sampler": sampler,
 			"target":  map[string]any{"node": handIndex, "path": "translation"},
 		}}
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
+func addNonDefaultSceneSkinAndAttackTrack(t *testing.T, payload string) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	nodes := document["nodes"].([]any)
+	sceneRoot, meshNode, spine, hand := float64(len(nodes)), float64(len(nodes)+1), float64(len(nodes)+2), float64(len(nodes)+3)
+	document["nodes"] = append(nodes,
+		map[string]any{"children": []any{meshNode, spine}},
+		map[string]any{"mesh": float64(0), "skin": float64(1)},
+		map[string]any{"name": "non-default-spine", "children": []any{hand}},
+		map[string]any{"name": "non-default-hand"},
+	)
+	scenes := document["scenes"].([]any)
+	document["scenes"] = append(scenes, map[string]any{"nodes": []any{sceneRoot}})
+	document["skins"] = append(document["skins"].([]any), map[string]any{"joints": []any{spine, hand}})
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != "Attack" {
+			continue
+		}
+		channels := animation["channels"].([]any)
+		sampler := channels[0].(map[string]any)["sampler"]
+		animation["channels"] = append(channels, map[string]any{
+			"sampler": sampler,
+			"target":  map[string]any{"node": hand, "path": "translation"},
+		})
 	}
 	raw, err := json.Marshal(document)
 	if err != nil {

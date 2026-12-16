@@ -265,6 +265,18 @@ async function main(){
     },{project:layeredProject,heroID:converted.heroID});
     assert.equal(unusedSkinValidation.accepted,false,'the Browser Studio rejects upper-body roots and Attack tracks from skins unused by every mesh');
     assert.match(unusedSkinValidation.error,/실제 스키닝 메시/);
+    const nonDefaultSceneSkinValidation=await page.evaluate(({project,heroID})=>{
+      const scene=structuredClone(project.levels[0].scene);scene.assets=structuredClone(project.assets);
+      const asset=scene.assets.find(value=>value.skeletalGltf),gltf=JSON.parse(asset.skeletalGltf),sceneRoot=gltf.nodes.length,meshNode=sceneRoot+1,spine=sceneRoot+2,hand=sceneRoot+3;
+      gltf.nodes.push({children:[meshNode,spine]},{mesh:0,skin:1},{name:'non-default-spine',children:[hand]},{name:'non-default-hand'});
+      gltf.scenes.push({nodes:[sceneRoot]});gltf.skins.push({joints:[spine,hand]});
+      const attack=gltf.animations.find(clip=>clip.name==='Attack'),channel=structuredClone(attack.channels[0]);channel.target.node=hand;attack.channels.push(channel);asset.skeletalGltf=JSON.stringify(gltf);
+      const hero=scene.objects.find(object=>object.id===heroID);hero.components.animation.upperBodyRoot='non-default-spine';
+      try{window.VibeEngine.validate(scene,project.projectFunctions||[],{projectVersion:32,componentTypes:project.componentTypes||[]});return{accepted:true,error:''};}
+      catch(error){return{accepted:false,error:error.message};}
+    },{project:layeredProject,heroID:converted.heroID});
+    assert.equal(nonDefaultSceneSkinValidation.accepted,false,'the Browser Studio rejects a root used only by a skinned mesh outside the active glTF scene');
+    assert.match(nonDefaultSceneSkinValidation.error,/실제 스키닝 메시/);
     const unusedAttackTrackValidation=await page.evaluate(({project,heroID})=>{
       const scene=structuredClone(project.levels[0].scene);scene.assets=structuredClone(project.assets);
       const asset=scene.assets.find(value=>value.skeletalGltf),gltf=JSON.parse(asset.skeletalGltf),parentIndex=gltf.nodes.findIndex(node=>node.name==='joint'),rootIndex=gltf.nodes.length,handIndex=rootIndex+1;
