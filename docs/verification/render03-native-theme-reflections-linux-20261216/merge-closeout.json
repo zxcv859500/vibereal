@@ -1,0 +1,94 @@
+{
+  "feature": "RENDER-03 native procedural theme reflections",
+  "pr_number": 312,
+  "pr_url": "https://github.com/zxcv859500/vibereal/pull/312",
+  "title": "RENDER-03: Add native theme environment reflections",
+  "reviewed_head": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
+  "merge_method": "squash",
+  "merge_commit_sha": "d9084f255216ef7609576300ff15a4bd57d2dded",
+  "merged_at": "2026-12-16T01:45:35Z",
+  "reviews": {
+    "code_round_8": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756091990",
+    "plan_evidence_round_8": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756107803",
+    "result": "Both independent R8 reviews found no actionable findings. Earlier actionable findings and resolution comments are recorded in summary.json and the PR Conversation."
+  },
+  "pre_merge_snapshot": {
+    "captured_at": "2026-12-16T01:44:18Z",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_sha": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
+    "base_sha": "ca49545462d52a773d27a6cbc3ac78a25e9c5635",
+    "workflow_runs": [
+      {
+        "id": 49694983060,
+        "run_number": 493,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "details": "Documentation-only guard tests passed: test_unknown_diff_or_git_failure_runs and test_verified_docs_only_push_skips; output run_native=false."
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ]
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 28,
+    "formal_reviews": 0,
+    "inline_threads": 0,
+    "final_status_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756148078"
+  },
+  "quota_free_verification": {
+    "environment": "Cloud Linux x86_64",
+    "pbr_source": "7/7 passed",
+    "runtime_lights_source": "3/3 passed",
+    "directional_shadow_source": "5/5 passed",
+    "directional_shadow_cpu": "1 test passed; shared C++ catalog 71 checks passed",
+    "hemisphere_reflection_cpp": "compiled with -Wall -Wextra -Werror and passed assertions",
+    "python_syntax": "passed",
+    "diff_check": "passed",
+    "manifest": "13 source hashes and 8 referenced log hashes match; no orphan logs",
+    "summary": "summary.json"
+  },
+  "workflow_run": {
+    "id": 49694983060,
+    "run_number": 493,
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "scope": "Documentation-only guard; test_unknown_diff_or_git_failure_runs and test_verified_docs_only_push_skips passed; output run_native=false.",
+    "skipped_jobs": [
+      "Mac package and CPU paths",
+      "Linux full regression",
+      "Windows x64 host/savegame checks"
+    ],
+    "combined_status_contexts": 0,
+    "manually_started_or_rerun": false,
+    "awaited": false
+  },
+  "branch_cleanup": {
+    "local_branch": "feature/render03-native-theme-reflections-20261216",
+    "local_deleted": true,
+    "remote_deleted": true,
+    "main_synced_to_merge_sha": true
+  },
+  "limitations": [
+    "No native Metal/GLSL/HLSL shader compilation or GPU pixel output was verified in Cloud Linux.",
+    "Mac and Windows SDK, device/GPU, packaged-player, resource recovery, and signing acceptance remain open for the repository maintainer with the corresponding platforms and toolchains.",
+    "User-authored image/HDRI environment maps are deferred follow-up work outside this procedural theme-reflection P1 slice."
+  ]
+}

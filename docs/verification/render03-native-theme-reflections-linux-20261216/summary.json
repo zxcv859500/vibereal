@@ -16,15 +16,15 @@
     "native/desktop/shared/viewport_guides.hpp": "bd4155273c5a56ef64ec92f11fc9a8d4f3125d5ecafbd094d2236d4aaecd3548",
     "native/desktop/windows/viewport.cpp": "24a54ad6d536134b6c8840849008051f21ee81d0aed3c8b491ceba2fc5c51443",
     "tests/native_hemisphere_environment.cpp": "9ea07bd2f08b8b21101daf52210576a789dd7e972b854ea1ac7f7e0576f390e6",
-    "tests/native_runtime_pbr_source.py": "dde6e8a6b83261194881ccef978ad5212c5c7c52f006cdc579c69ff4d77e98b1",
+    "tests/native_runtime_pbr_source.py": "9c0c742dd049c0c431ee588531a11d058219f6b155ea9b3b7938fc30e2ebd81b",
     "web/native-help.ko.txt": "27d93a3a68c3e38dea19bd6822387c462ff85eca168d0d8e216039d38d9617e5",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "0ef0491311adb868eee73cf76d91ff134992b2cb014c054a1303f8a6558776b5",
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
-    "docs/CLOUD-HANDOFF.ko.md": "a63a5d6d6e741951b030c2e72c6c5921a1cb663eb91892303e42cc740d40630f",
-    "docs/ROADMAP.ko.md": "27ff3d4e755ca2f9c2b6ea69419096ee9abba3e30b3982061dd0f18de9be3cf4",
-    "docs/REMAINING-WORK.ko.md": "d217b88517b4a9f0cfd0a47c789aa803c62c47ca62594fc1918ff92908dea499"
+    "docs/CLOUD-HANDOFF.ko.md": "8d9c26388af80aea449229ae9185d17419fd6ebc5e1fcafa13bff6ad16bb469d",
+    "docs/ROADMAP.ko.md": "7edf86001b4271cd5c36828af1babae64c1567c59c1249a9853a184176d5f77c",
+    "docs/REMAINING-WORK.ko.md": "d7d4c137017ef9da249eeaf6936bea7e24973a6d244f892b27f677837185fd2b"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "d0e0085ddf95446911817d30fe7f13e707652a1db88457062aa2dce5bc0a8ae6"
+      "sha256": "87578f2fe4d6902dff24988aed54087da09e87393d7135be492b1066cbaba89d"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -237,31 +237,117 @@
       "resolution_status": "Resolved and pushed; separate plan/evidence resolution comment posted.",
       "resolution": "Preserved the previous snapshot in review_snapshot_history and refreshed latest_review_snapshot to the exact R7 head/run/status observation.",
       "reverification": "All 13 source hashes and 8 log hashes match, no unreferenced logs; PBR source guards 7/7, syntax and diff checks pass."
+    },
+    {
+      "round": 8,
+      "review": "independent code re-review",
+      "reviewed_head": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756091990",
+      "result": "No actionable findings. The current-round source guard, R6 ledger correction, renderer paths, theme routing, formulas and platform fallback were reviewed."
+    },
+    {
+      "round": 8,
+      "review": "independent plan/evidence re-review",
+      "reviewed_head": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756107803",
+      "result": "No actionable findings. Snapshot history, resolution links, current progress entries, 13 source hashes, 8 log hashes, tests, scope and platform limits were verified."
     }
   ],
-  "pre_merge_snapshot": null,
-  "merge": null,
-  "github_actions": "The automatic pull_request run #481 was observed in_progress for initial head 5f4346c with zero combined-status contexts. No Actions run was manually started/rerun or awaited; local verification is not a GitHub status check.",
+  "pre_merge_snapshot": {
+    "captured_at": "2026-12-16T01:44:18Z",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_sha": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
+    "base_sha": "ca49545462d52a773d27a6cbc3ac78a25e9c5635",
+    "workflow_runs": [
+      {
+        "id": 49694983060,
+        "run_number": 493,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "details": "Documentation-only guard tests passed: test_unknown_diff_or_git_failure_runs and test_verified_docs_only_push_skips; output run_native=false."
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ]
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 28,
+    "formal_reviews": 0,
+    "inline_threads": 0,
+    "final_status_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756148078"
+  },
+  "merge": {
+    "merged": true,
+    "method": "squash",
+    "reviewed_head": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
+    "merge_commit_sha": "d9084f255216ef7609576300ff15a4bd57d2dded",
+    "merged_at": "2026-12-16T01:45:35Z",
+    "pr_url": "https://github.com/zxcv859500/vibereal/pull/312",
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_synced": true
+  },
+  "github_actions": "No Actions were manually started, rerun, or awaited. Exact reviewed PR head 13640286ab50cd261d69a3003ae5aff0020d6ef7 run #493 completed success, but only the documentation-change guard ran (run_native=false); Mac package, Linux full regression, and Windows x64 product jobs were skipped. Combined status contexts were zero. Local Linux results are not GitHub checks.",
   "scope_resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
-  "latest_review_head": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
+  "latest_review_head": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
   "roadmap_resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
   "latest_roadmap_resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
   "latest_review_snapshot": {
-    "captured_at": "2026-12-16T01:39:10Z",
+    "captured_at": "2026-12-16T01:44:18Z",
     "pr_state": "open",
     "mergeable": true,
-    "head_sha": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
-    "workflow_run": {
-      "id": 49694241864,
-      "run_number": 491,
-      "event": "pull_request",
-      "status": "in_progress",
-      "conclusion": null
-    },
+    "head_sha": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
+    "base_sha": "ca49545462d52a773d27a6cbc3ac78a25e9c5635",
+    "workflow_runs": [
+      {
+        "id": 49694983060,
+        "run_number": 493,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "details": "Documentation-only guard tests passed: test_unknown_diff_or_git_failure_runs and test_verified_docs_only_push_skips; output run_native=false."
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ]
+      }
+    ],
     "combined_status_contexts": 0,
-    "conversation_comments": 24,
+    "conversation_comments": 28,
     "formal_reviews": 0,
-    "inline_threads": 0
+    "inline_threads": 0,
+    "final_status_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756148078"
   },
   "latest_review_resolution_commit": "5340c0ff2a5602bb2ca99ae0a837b733567876e8",
   "review_snapshot_history": [
@@ -298,6 +384,46 @@
       "conversation_comments": 24,
       "formal_reviews": 0,
       "inline_threads": 0
+    },
+    {
+      "captured_at": "2026-12-16T01:44:18Z",
+      "pr_state": "open",
+      "mergeable": true,
+      "head_sha": "13640286ab50cd261d69a3003ae5aff0020d6ef7",
+      "base_sha": "ca49545462d52a773d27a6cbc3ac78a25e9c5635",
+      "workflow_runs": [
+        {
+          "id": 49694983060,
+          "run_number": 493,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success",
+          "jobs": [
+            {
+              "name": "Check whether this push changes native QA inputs",
+              "conclusion": "success",
+              "details": "Documentation-only guard tests passed: test_unknown_diff_or_git_failure_runs and test_verified_docs_only_push_skips; output run_native=false."
+            },
+            {
+              "name": "Build current native package and verify Mac CPU paths",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Linux full regression against the same native package",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Actual Windows x64 host and savegame checks",
+              "conclusion": "skipped"
+            }
+          ]
+        }
+      ],
+      "combined_status_contexts": 0,
+      "conversation_comments": 28,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "final_status_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756148078"
     }
   ]
 }

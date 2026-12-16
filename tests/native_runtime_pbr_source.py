@@ -84,9 +84,9 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("s->theme.swap(theme);s->runtimeDraw=std::move(plan)", windows_viewport)
         roadmap_row = next(line for line in (ROOT / "docs/ROADMAP.ko.md").read_text().splitlines() if line.startswith("| RENDER-03 |"))
         remaining_row = next(line for line in (ROOT / "docs/REMAINING-WORK.ko.md").read_text().splitlines() if line.startswith("| RENDER-03 |"))
-        self.assertIn("PR #312 is the active P1", roadmap_row)
+        self.assertIn("PR #312 was squash-merged", roadmap_row)
         self.assertIn("image/HDRI environment maps are deferred follow-up work", roadmap_row)
-        self.assertIn("PR #312 is the active procedural theme-reflection feature", remaining_row)
+        self.assertIn("PR #312 reviewed head", remaining_row)
         self.assertIn("image/HDRI environment maps are deferred follow-up work", remaining_row)
         self.assertNotIn("Native environment maps/reflections", remaining_row)
         review_summary = json.loads(
