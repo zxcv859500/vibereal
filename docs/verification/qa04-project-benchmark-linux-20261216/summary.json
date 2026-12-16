@@ -4,9 +4,9 @@
   "repository": "zxcv859500/vibereal",
   "platform": "Cloud Linux x86_64",
   "baseCommit": "62d253ea078372703099fad7f236dd20d0a2d445",
-  "implementationCommit": "7eb37edc2f001625772f704abcf21a4da0adaaa3",
+  "implementationCommit": "0534ce4a912a482a6423d004eb4faec5e8526079",
   "featureBranch": "feat/qa04-project-benchmark",
-  "recordedAt": "2026-12-16T20:23:54Z",
+  "recordedAt": "2026-12-16T20:37:36.319Z",
   "scope": [
     "Add a local Node CLI that deterministically replays the checked-in Generic-Collect project route, after warmup, and reports simulation initialization, route time, simulated frames, sampled process RSS, completion and errors without project names, filenames, object IDs or source data.",
     "Require at least 20 CLI runs for p95, and compare timing/RSS only when CPU/OS/Node hardware signature, project SHA-256 and route-profile SHA-256 match; reject cross-device or changed-input comparisons.",
@@ -29,32 +29,32 @@
     },
     {
       "command": "node --test tests/qa04-benchmark.test.cjs",
-      "result": "passed 6/6: deterministic route completion, minimum p95 sample guard, same-device baseline comparison, anonymized session capture/aggregation and exact creator-task rubric",
+      "result": "passed 6/6, including full-project edit isolation, 600-second boundary, separate task hashes and local session capture",
       "rawLog": "logs/node-test.log"
     },
     {
       "command": "node tools/qa04-benchmark.cjs verify-creator-output --project build/qa04-participant-result.vibereal.json",
-      "result": "passed the crystal_b placement rubric, unchanged object data and starter-project hash",
+      "result": "passed fixed placement and full-project comparison; returned separate task configuration and participant instructions SHA-256 values",
       "rawReport": "logs/creator-verification.json"
     },
     {
       "command": "npm run qa04:benchmark -- --runs 20 --warmups 3 --output baseline.json",
-      "result": "passed 20/20 routes; task success rate 1.0, 0 failed runs, 0 errors. Median/p95 route 33.806/52.753 ms, median/p95 scripted frame throughput 3816.48/4429.565 frames per second, p95 sampled process RSS 71.211 MiB.",
+      "result": "passed 20/20 routes with taskSuccessRate 1, 0 failed runs, 0 errors. Median/p95 route 35.485/56.035 ms; median/p95 scripted frame throughput 3635.341/4914.636 frames per second; p95 sampled process RSS 75.345 MiB.",
       "rawReport": "baseline.json"
     },
     {
       "command": "npm run qa04:benchmark -- --runs 20 --warmups 3 --compare baseline.json --output comparison.json",
-      "result": "passed 20/20 routes. p95 simulation initialization 1.505 ms against 6.862 ms budget; route 55.265 ms against 84.13 ms; sampled process RSS 68.947 MiB against 101.453 MiB.",
+      "result": "passed 20/20 routes. p95 simulation initialization 1.111 ms against 8.086 ms budget; route 51.737 ms against 89.053 ms; sampled process RSS 73.567 MiB against 106.414 MiB.",
       "rawReport": "comparison.json"
     },
     {
-      "command": "git diff --cached --check",
+      "command": "git diff --check",
       "result": "passed before evidence commit",
       "rawLog": null
     }
   ],
   "baselineIdentity": {
-    "sourceRevision": "7eb37edc2f001625772f704abcf21a4da0adaaa3",
+    "sourceRevision": "0534ce4a912a482a6423d004eb4faec5e8526079",
     "sourceTreeClean": true,
     "project": "examples/Generic-Collect.vibereal.json",
     "projectSha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
@@ -64,7 +64,13 @@
   },
   "githubAutomation": {
     "manualActionsRun": false,
-    "localResultsClaimedAsGithubChecks": false
+    "localResultsClaimedAsGithubChecks": false,
+    "latestObservedPullRequestRun": {
+      "number": 553,
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatusContexts": 0
+    }
   },
   "limitations": [
     "This route is scripted and headless. Its repeat completion rate is not human creator success rate and route throughput is not real-time rendered FPS.",
@@ -72,5 +78,5 @@
     "No human participant sessions were collected in Cloud. The task card and exact file rubric only prepare a repeatable study; representative Mac and Windows Browser Studio success, manual edits and completion time remain open for the product maintainer to collect with participants. This does not accept native editor builds."
   ],
   "sourceManifest": "source.sha256",
-  "reviewStatus": "R1 code and plan/evidence findings fixed on this source; independent R2 review pending"
+  "reviewStatus": "R2 code/evidence findings fixed on commit 0534ce4; R3 independent code and plan/evidence review pending"
 }
