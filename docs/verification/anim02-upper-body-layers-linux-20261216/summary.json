@@ -122,8 +122,8 @@
     "number": 316,
     "url": "https://github.com/zxcv859500/vibereal/pull/316",
     "state": "open",
-    "observedAt": "2026-12-16T11:45:17Z",
-    "headSha": "60c0899a833313a3e798a157c7cf25116087d332",
+    "observedAt": "2026-12-16T12:05:35Z",
+    "headSha": "8efbabe14be84b34d0187f10f9b51f9d820ec8ac",
     "base": "main",
     "baseSha": "2d56b8d239e0e4de82461e03f04a1e746d52c7e9",
     "workflowRuns": [
@@ -137,7 +137,7 @@
     "combinedStatusContexts": 0,
     "formalReviews": 0,
     "inlineReviewThreads": 0,
-    "note": "The latest exact-head snapshot is at the end of this list; earlier head/run entries are historical observations.",
+    "note": "The latest recorded head/run observation is timestamped below. Top-level comments are separate review records; later comments do not change the historical counts in earlier snapshots.",
     "snapshots": [
       {
         "observedAtDate": "2026-12-16",
@@ -276,14 +276,31 @@
           }
         ],
         "combinedStatusContexts": 0,
-        "conversationComments": 8,
+        "conversationComments": 6,
         "formalReviews": 0,
         "inlineReviewThreads": 0,
         "note": "Exact-head terminal run snapshot. Documentation guard succeeded. The Mac package job failed at its isolated packaging/build step; the exact build error was not available from the retained job-log response, so no cause is inferred. The immutable artifact and raw job log are linked in logs/github-run-525.log. Downstream Mac acceptance, Linux full regression, and Windows actual-host checks were skipped. This workflow is not product validation; Actions were not started or rerun."
+      },
+      {
+        "observedAt": "2026-12-16T12:05:35Z",
+        "headSha": "8efbabe14be84b34d0187f10f9b51f9d820ec8ac",
+        "workflowRuns": [
+          {
+            "id": 49791308169,
+            "runNumber": 526,
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 11,
+        "formalReviews": 0,
+        "inlineReviewThreads": 0,
+        "note": "Single exact-head observation after the R4 fix commit. Run #526 was in_progress; no repeated polling or rerun was performed. This Actions run is not product validation. The earlier #525 failure and its artifact remain a historical result."
       }
     ],
     "mergeable": true,
-    "conversationComments": 8
+    "conversationComments": 12
   },
   "reviewRounds": [
     {
@@ -365,6 +382,22 @@
         "Four retained logs were neither cited nor marked superseded.",
         "The current snapshot stopped at b7f/#524 rather than live head 60c0899a833313a3e798a157c7cf25116087d332 / completed failure #525."
       ]
+    },
+    {
+      "review": "Independent code review R5",
+      "reviewedHeadSha": "8efbabe14be84b34d0187f10f9b51f9d820ec8ac",
+      "result": "No actionable findings. The format-29 Go reopen/save regression, Browser Studio reopen/play, standalone export, and R1–R3 fixes were verified.",
+      "conversationCommentId": 7769958562,
+      "findings": []
+    },
+    {
+      "review": "Independent evidence/plan review R5",
+      "reviewedHeadSha": "8efbabe14be84b34d0187f10f9b51f9d820ec8ac",
+      "result": "Found a P2 chronology/count mismatch in the historical #525 snapshot and current handoff. Corrected in this documentation follow-up; R6 evidence re-review pending.",
+      "conversationCommentId": 7770047219,
+      "findings": [
+        "The #525 snapshot at 11:45:17Z stated 8 Conversation comments although only six existed then; the two R4 findings comments were posted at 11:50:04Z and 11:50:09Z. The current handoff paragraph also used 11:45Z while describing later comments."
+      ]
     }
   ],
   "verificationAdjustments": [
@@ -411,6 +444,10 @@
     {
       "artifact": "run #525 / artifact 16993881160",
       "result": "GitHub completed failure at the exact head 60c0899a833313a3e798a157c7cf25116087d332. The documentation guard succeeded; the Mac package job failed at “Build genuine helpers, templates and editors in an isolated copy.” The precise build error was not available from the job-log response and is not inferred. Artifact digest and raw job log are recorded in the latest snapshot and logs/github-run-525.log. Mac acceptance, Linux full regression, and Windows host checks were skipped; this is not product validation."
+    },
+    {
+      "artifact": "R5 chronology and count finding / comment 7770047219",
+      "result": "Corrected the #525 snapshot from 8 to 6 comments at 11:45:17Z; R4 review comments were posted after that observation. Added a later exact-head #526 observation rather than rewriting #525 history, and timestamped the handoff update after the later R5 comments."
     }
   ],
   "codeReviewFix": {
@@ -438,7 +475,12 @@
       "reviewedHeadSha": "b7f26f3f63b2b42762a89ed3950e3b3465e170e1",
       "resolution": "Recorded exact head/run #524 queue snapshot, updated progress and default-scene user guidance, linked Browser server startup log, and marked the two older logs as superseded.",
       "conversationCommentId": 7768573083
+    },
+    {
+      "reviewedHeadSha": "8efbabe14be84b34d0187f10f9b51f9d820ec8ac",
+      "resolution": "Corrected the 11:45:17Z #525 historical snapshot comment count to 6, added the 12:05:35Z exact-head #526 observation with the count at that time, and moved the current handoff timestamp to 12:06Z after the R5 evidence finding.",
+      "conversationCommentId": 7770047219
     }
   ],
-  "updatedAt": "2026-12-16T11:45:17Z"
+  "updatedAt": "2026-12-16T12:08:32Z"
 }
