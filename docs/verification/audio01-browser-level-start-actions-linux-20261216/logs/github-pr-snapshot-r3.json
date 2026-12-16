@@ -1,0 +1,67 @@
+{
+  "observed_at_utc": "2026-12-16T23:27:30Z",
+  "pr": {
+    "number": 323,
+    "url": "https://github.com/zxcv859500/vibereal/pull/323",
+    "state": "open",
+    "draft": false,
+    "mergeable": true,
+    "base": "main",
+    "base_sha": "5a567f3e181bdcd5dc5d66709cbfb896378a7baa",
+    "head_branch": "feat/audio01-browser-level-start-actions-20261216",
+    "head_sha": "da7c989a07ec225b059934dab9ec4f716dca68ad"
+  },
+  "pull_request_workflow_runs": [
+    {
+      "run_number": 563,
+      "id": 49931356175,
+      "name": "Cloud native QA",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs_summary": "logs/github-workflow-run-563-summary.json",
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/49931356175"
+    }
+  ],
+  "combined_status_contexts": [],
+  "conversation_comments": [
+    {
+      "id": 7788948754,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7788948754",
+      "created_at": "2026-12-16T23:16:54Z"
+    },
+    {
+      "id": 7788957630,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7788957630",
+      "created_at": "2026-12-16T23:17:18Z"
+    },
+    {
+      "id": 7789032932,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7789032932",
+      "created_at": "2026-12-16T23:20:44Z"
+    },
+    {
+      "id": 7789067777,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7789067777",
+      "created_at": "2026-12-16T23:22:17Z"
+    },
+    {
+      "id": 7789094565,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7789094565",
+      "created_at": "2026-12-16T23:23:32Z"
+    },
+    {
+      "id": 7789146286,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7789146286",
+      "created_at": "2026-12-16T23:25:55Z"
+    },
+    {
+      "id": 7789160393,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7789160393",
+      "created_at": "2026-12-16T23:26:34Z"
+    }
+  ],
+  "formal_review_submissions": [],
+  "inline_review_threads": [],
+  "actions_manually_started_or_rerun": false,
+  "local_results_are_github_checks": false
+}
