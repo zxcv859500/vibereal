@@ -22,9 +22,9 @@
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
-    "docs/CLOUD-HANDOFF.ko.md": "7d2cbfe51750e63554271af94f844e88f841b40e03d052ac2204676cbfdcad0e",
-    "docs/ROADMAP.ko.md": "bad6a241efc0f39afd0d3e254eb91cddac5c825cd3e66ec13472cb23273f7c58",
-    "docs/REMAINING-WORK.ko.md": "bfa8c7fc8d00a084456dff505a2e05ba98630b11ec225df1fa2bdd42ac41a297"
+    "docs/CLOUD-HANDOFF.ko.md": "2c2432b2f921c2e9ac86d00b21ba232ed57cf7cdb20b56e718b35cdc1e7fdb9f",
+    "docs/ROADMAP.ko.md": "def3077f5b8d87344b5c0abce4680b1222b6910e9d996d1958a3fca2a4991da9",
+    "docs/REMAINING-WORK.ko.md": "bc5a24db1352cf9c6dbc9b99118e6e0c9974be9af83fc9b05a398bb91b64916e"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "c8904f75939074499eaa0d8a5add9f1fd5007a4e4e5e75cc9b1ce324d8f4b69c"
+      "sha256": "ec83b3c456c77fbfd941032cee006c132ed17c1cb01117189f1e28836e31cb7b"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -188,17 +188,34 @@
       "finding": "P2: Cloud handoff and roadmap still said R4 was requested, and REMAINING-WORK said refreshed hashes were pending after they had already been refreshed.",
       "resolution_commit": "dddd525e1c81daffa0e731f507403011e90fdfab",
       "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755849642",
-      "resolution_status": "The current progress entries are being updated to the R5 results; request evidence re-review after the fix is committed and pushed.",
+      "resolution_status": "Resolved in commit dddd525e1c81daffa0e731f507403011e90fdfab; the progress entries and source guard are updated. See resolution comment https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755849642.",
       "resolution": "Synchronized the latest Cloud handoff, roadmap, and remaining-work entries with the R5 review state, added source guards for the current progress entries, and refreshed the source/log manifest.",
       "reverification": "PBR source guards 7/7, Python syntax, git diff --check, 13 source hashes, 8 referenced log hashes; all passed and no logs are unreferenced.",
       "code_review_resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755851318"
+    },
+    {
+      "round": 6,
+      "review": "independent code re-review",
+      "reviewed_head": "073c539af4458ca787d4f82782594e583e729e16",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755895180",
+      "finding": "P2: the R5 evidence-resolution entry retained stale resolution_status text saying its fix was still pending, despite having a resolution commit and comment.",
+      "resolution_commit": null,
+      "resolution_comment": null,
+      "resolution_status": "Correct the R5 summary field and request code/evidence re-review."
+    },
+    {
+      "round": 6,
+      "review": "independent plan/evidence re-review",
+      "reviewed_head": "073c539af4458ca787d4f82782594e583e729e16",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755918419",
+      "result": "No actionable findings; latest progress entries, R5 resolution links, 13 source hashes, 8 log hashes, no-orphan condition, tests, scope and platform limits were verified."
     }
   ],
   "pre_merge_snapshot": null,
   "merge": null,
   "github_actions": "The automatic pull_request run #481 was observed in_progress for initial head 5f4346c with zero combined-status contexts. No Actions run was manually started/rerun or awaited; local verification is not a GitHub status check.",
   "scope_resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
-  "latest_review_head": "de97f30c3acab90515ad2e1a916d14354d1250e0",
+  "latest_review_head": "073c539af4458ca787d4f82782594e583e729e16",
   "roadmap_resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
   "latest_roadmap_resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
   "latest_review_snapshot": {
