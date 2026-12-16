@@ -21,7 +21,10 @@
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "0ef0491311adb868eee73cf76d91ff134992b2cb014c054a1303f8a6558776b5",
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
-    "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0"
+    "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
+    "docs/CLOUD-HANDOFF.ko.md": "d238291aa13a36ad606001e18e0be08686c92a916b3de37b6d0eb0f979d992a9",
+    "docs/ROADMAP.ko.md": "bde16d44b58806219b80a7564970d4fcf52443e03dfa2e88f18891525a63be59",
+    "docs/REMAINING-WORK.ko.md": "f2fe0da6948ac82d09cfcce351bbd9c45f651b9007b2400b4e69e84374f1cd5b"
   },
   "tests": [
     {
@@ -76,7 +79,7 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "command": "git diff --check HEAD^ HEAD",
+      "command": "git diff --check",
       "result": "passed",
       "count": "no whitespace errors",
       "log": "logs/diff-check.log",
@@ -89,8 +92,49 @@
     "The CPU helper and source guards establish the intended formulas and editor/player theme-data flow only; they do not substitute for native shader compilation or GPU output.",
     "The feature provides procedural theme-colored hemisphere reflections, not user-authored or image-based environment maps."
   ],
-  "review_rounds": [],
+  "review_rounds": [
+    {
+      "round": 1,
+      "review": "independent code review",
+      "reviewed_head": "5f4346c22bf69c82e88ed8ee75867be0f9555afa",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755117143",
+      "finding": "P2: Shared PBR renderers also apply environment reflections in the macOS and Windows packaged players; the original PR scope/docs incorrectly excluded them.",
+      "resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755211783",
+      "resolution": "Expanded the intended behavior and PR/user docs to include packaged players; added source guards for macOS GamePlayer → VRViewport/runtime catalog theme and Windows player → Viewport runtime catalog theme flow.",
+      "reverification": "PBR source guards 7/7, authored-light guards 3/3, directional-shadow source guards 5/5, C++ hemisphere/reflection assertions, syntax, and diff checks passed."
+    },
+    {
+      "round": 1,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "5f4346c22bf69c82e88ed8ee75867be0f9555afa",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755136097",
+      "findings": [
+        "P2: the packaged-player path was omitted from the declared scope.",
+        "P3: logs/hemisphere-cpp.log was an unreferenced duplicate artifact."
+      ],
+      "resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755213260",
+      "resolution": "Updated scope/docs and runtime-route source assertions; removed the unreferenced duplicate log. The summary now names all 10 source files and all 8 raw logs."
+    },
+    {
+      "round": 2,
+      "review": "independent code re-review",
+      "reviewed_head": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755235755",
+      "result": "No actionable findings; packaged-player theme flow and Windows GL1.1 fallback are documented accurately."
+    },
+    {
+      "round": 2,
+      "review": "independent plan/evidence re-review",
+      "reviewed_head": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755232598",
+      "result": "No actionable findings; all source/log hashes match, no unreferenced logs remain, and limitations are accurate."
+    }
+  ],
   "pre_merge_snapshot": null,
   "merge": null,
-  "github_actions": "No Actions run was manually started or rerun; local verification is not a GitHub status check."
+  "github_actions": "The automatic pull_request run #481 was observed in_progress for initial head 5f4346c with zero combined-status contexts. No Actions run was manually started/rerun or awaited; local verification is not a GitHub status check.",
+  "scope_resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+  "latest_review_head": "b927acd3a0de394087ebdf5f22768d7227ef30c3"
 }
