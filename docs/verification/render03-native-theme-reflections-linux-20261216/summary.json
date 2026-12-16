@@ -1,0 +1,93 @@
+{
+  "feature": "RENDER-03 native theme environment specular reflections",
+  "base_ref": "main",
+  "base_sha": "ca49545462d52a773d27a6cbc3ac78a25e9c5635",
+  "tested_product_commit": "040a8bdad3519754158d587393c220f8f50fa48c",
+  "verification_environment": "Cloud Linux x86_64, Python 3.12.14, GCC 14.2.0",
+  "implementation_scope": [
+    "Native macOS Metal and OpenGL PBR editor viewport shaders sample the active theme hemisphere along the world-space reflection vector.",
+    "Native Windows Direct3D 11 PBR editor viewport uses the same reflection direction, theme colors, roughness blur, and view-angle Fresnel weighting.",
+    "Roughness interpolates the reflected hemisphere sample toward the average sky/ground color; no environment map, HDRI, reflection probe, project field, or player shader is added.",
+    "Windows OpenGL 1.1 fixed-function preview remains an averaged diffuse environment-light approximation and has no per-pixel environment reflection.",
+    "Korean native help and the project asset contract state the viewport-only scope and image-based-lighting limitation."
+  ],
+  "source_manifest": {
+    "native/desktop/macos/Viewport.mm": "b45013b588ad9067f42d0558a0a4db42b7d16a295f2238877848a4f2f69a4f4b",
+    "native/desktop/shared/viewport_guides.hpp": "bd4155273c5a56ef64ec92f11fc9a8d4f3125d5ecafbd094d2236d4aaecd3548",
+    "native/desktop/windows/viewport.cpp": "24a54ad6d536134b6c8840849008051f21ee81d0aed3c8b491ceba2fc5c51443",
+    "tests/native_hemisphere_environment.cpp": "9ea07bd2f08b8b21101daf52210576a789dd7e972b854ea1ac7f7e0576f390e6",
+    "tests/native_runtime_pbr_source.py": "32f2054c6ada9170d9f715ab82eb0e9f23cec155fa8dc2e69d357e59900ea543",
+    "web/native-help.ko.txt": "4e36cae9b79d32cee3da0e0e6c6d7928690a487f86135bc35f1dccc0ddd40a72",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "6a078afea836cbd95bfded8114da922b587cad5818c6ddf6405bf3524c837620"
+  },
+  "tests": [
+    {
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "result": "passed",
+      "count": "7 tests",
+      "log": "logs/pbr-source.log",
+      "sha256": "86c967a00f06ad033ecab8fdfd48f0dfe4f7c54ecd2a5af426df39e10af79aa8"
+    },
+    {
+      "command": "python3 tests/native_runtime_lights_source.py",
+      "result": "passed",
+      "count": "3 tests",
+      "log": "logs/runtime-lights.log",
+      "sha256": "5279d1fc9a1ced44f9c96da1414ef59e4676f963fbad52e7a1a2903538819b0d"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_source.py",
+      "result": "passed",
+      "count": "5 tests",
+      "log": "logs/directional-shadow-source.log",
+      "sha256": "9f169aa04896ef0203477ff61d8d57406ec0dab00b71ec15cf38cdae22509147"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_cpu.py",
+      "result": "passed",
+      "count": "1 test; shared native CPU catalog reported 71 checks PASS",
+      "log": "logs/directional-shadow-cpu.log",
+      "sha256": "ce445f7b2cb4dd708ea7199fdbd040e9652b92694934f17552999079e81c5250",
+      "note": "The existing shared C++ catalog emits compiler warnings; the test passed."
+    },
+    {
+      "command": "g++ -std=c++17 -Wall -Wextra -Werror tests/native_hemisphere_environment.cpp -o /tmp/vibereal-native-hemisphere-reflections && /tmp/vibereal-native-hemisphere-reflections",
+      "result": "passed",
+      "count": "sRGB theme conversion, hemisphere interpolation, reflection sharp/rough endpoints, normal/grazing Fresnel assertions",
+      "logs": [
+        {
+          "path": "logs/hemisphere-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "logs/hemisphere-run.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "command": "python3 -m py_compile tests/native_runtime_pbr_source.py",
+      "result": "passed",
+      "count": "syntax check",
+      "log": "logs/python-syntax.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --check HEAD^ HEAD",
+      "result": "passed",
+      "count": "no whitespace errors",
+      "log": "logs/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "limitations": [
+    "Cloud has no xcrun/Metal compiler, glslangValidator, glslc, dxc, or clang; no native Metal/GLSL/HLSL shader compile was run.",
+    "No macOS or Windows SDK, supported GPU, or native app target is present; GPU pixels, visual quality, device recovery, package, and signing acceptance remain unverified.",
+    "The CPU helper and source guards establish the intended formulas and source wiring only; they do not substitute for native shader compilation or GPU output.",
+    "The feature provides a theme-colored procedural hemisphere approximation, not user-authored or image-based environment maps."
+  ],
+  "review_rounds": [],
+  "pre_merge_snapshot": null,
+  "merge": null,
+  "github_actions": "No Actions run was manually started or rerun; local verification is not a GitHub status check."
+}
