@@ -118,6 +118,7 @@
     if (project.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))
       project.version = Math.max(project.version || 1, 25);
     if (project.assets?.some(asset => asset?.skeletalGltf)) project.version = Math.max(project.version || 1, 29);
+    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation))) project.version = Math.max(project.version || 1, 30);
     if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
       project.version = Math.max(project.version || 1, 26);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))
@@ -385,9 +386,10 @@
     if (next.rules?.mode === "custom" && (next.version || 1) < 12) next.version = 12;
     const hasLights=next.objects?.some(object=>object.components?.light);
     const hasSkeletalAssets=next.assets?.some(asset=>asset?.skeletalGltf);
+    const hasAnimations=next.objects?.some(object=>object.components?.animation);
     let validationProject=sourceProject;
-    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29))
-      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasSkeletalAssets?29:28)};
+    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30))
+      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasAnimations?30:hasSkeletalAssets?29:28)};
     else if(!sourceProject&&hasLights)validationProject=projectForAuthoredLights(next);
     const checked = window.VibeEngine.validate(next,validationProject?.projectFunctions || [],projectAuthoring(validationProject));
     const document = validationProject ? projectSnapshot(checked, validationProject) : checked;
@@ -417,6 +419,8 @@
         browserProject.version = Math.max(browserProject.version || 1, 29);
       if (checked.objects.some(object=>object.components?.light))
         browserProject.version = Math.max(browserProject.version || 1, 28);
+      if (checked.objects.some(object=>object.components?.animation))
+        browserProject.version = Math.max(browserProject.version || 1, 30);
     }
     scene = checked;
     selectedIds = [...new Set((Array.isArray(selectionSet) ? selectionSet : [selectionSet]).filter(id => scene.objects.some(item => item.id === id)))];
@@ -1952,6 +1956,18 @@
         textarea.value = typeof raw === "string" ? raw : JSON.stringify(value[descriptor.key] ?? descriptor.default ?? [], null, 2);
         textarea.setAttribute("aria-label", descriptor.label); wrapper.append(textarea);
         textarea.dataset.componentKey = descriptor.key;
+      } else if (descriptor.type === "string") {
+        const input=el("input");input.type="text";input.maxLength=descriptor.maxLength||80;
+        input.value=componentRawFields[componentType]?.[descriptor.key]??value[descriptor.key]??descriptor.default;
+        input.required=true;input.dataset.componentKey=descriptor.key;
+        if(componentType==="animation"&&componentTarget){
+          const object=scene.objects.find(entry=>entry.id===componentTarget.id),asset=scene.assets?.find(entry=>entry.id===object?.assetId);
+          if(asset?.animationClips?.length){
+            const listID="animation-clips-"+componentTarget.id,datalist=el("datalist");datalist.id=listID;
+            for(const clip of asset.animationClips){const option=el("option");option.value=clip.name;datalist.append(option);}
+            input.setAttribute("list",listID);wrapper.append(input,datalist);
+          }else wrapper.append(input);
+        }else wrapper.append(input);
       }
       const owner = componentType, controls = [...wrapper.querySelectorAll("[data-component-key]")];
       for (const input of controls) for (const eventName of ["input", "change"])
@@ -1974,6 +1990,23 @@
     const definition = componentDefinition($("component-add-select").value);
     if (!definition || !componentDraft || Object.hasOwn(componentDraft, definition.id)) return;
     componentDraft[definition.id] = componentDefaults(definition);
+    if(definition.id==="animation"){
+      const object=scene.objects.find(entry=>entry.id===componentTarget?.id),asset=scene.assets?.find(entry=>entry.id===object?.assetId),names=(asset?.animationClips||[]).map(clip=>clip.name);
+      const distinct=[...new Set(names)];
+      if(distinct.length<3){
+        delete componentDraft[definition.id];
+        $("component-error").textContent="애니메이션 상태에는 서로 다른 대기·이동·공격 클립 세 개가 필요합니다.";
+        $("component-error").hidden=false;
+        return;
+      }
+      const take=(pattern,excluded)=>names.find(name=>pattern.test(name)&&!excluded.has(name));
+      const idle=take(/idle|stand/i,new Set())||distinct[0],used=new Set([idle]);
+      const move=take(/walk|run|move|locomotion/i,used)||distinct.find(name=>!used.has(name));used.add(move);
+      const attack=take(/attack|hit|strike/i,used)||distinct.find(name=>!used.has(name));
+      componentDraft.animation.idleClip=idle;
+      componentDraft.animation.moveClip=move;
+      componentDraft.animation.attackClip=attack;
+    }
     componentType = definition.id;
     $("component-error").hidden = true;
     renderComponentFields();
@@ -2016,6 +2049,9 @@
           } else if (descriptor.type === "color") {
             if (typeof raw !== "string" || !/^#[a-fA-F0-9]{6}$/.test(raw)) throw new Error(descriptor.label + "은 #RRGGBB 색상이어야 합니다.");
             value = raw.toLowerCase();
+          } else if (descriptor.type === "string") {
+            if(typeof raw!=="string"||!raw.trim()||[...raw.trim()].length>(descriptor.maxLength||80))throw new Error(descriptor.label+" 값을 확인하세요.");
+            value=raw.trim();
           }
           else if (descriptor.type === "lines") {
             try { value = JSON.parse(raw); } catch { throw new Error(descriptor.label + "은 JSON 배열이어야 합니다."); }
@@ -2779,7 +2815,7 @@
       const [projectResult, settingsResult, componentResult] = await Promise.allSettled([backend("/api/project"),backend("/api/settings"),backend("/api/components")]);
       if (settingsResult.status === "fulfilled") settings = settingsResult.value;
       if (componentResult.status === "fulfilled" && Array.isArray(componentResult.value.components))
-        componentCatalog = componentResult.value.components.filter(component => ["render","collider","trigger","controller","light"].includes(component.id));
+        componentCatalog = componentResult.value.components.filter(component => ["render","collider","trigger","controller","light","animation"].includes(component.id));
       renderProviderBadge();
       const projectData = projectResult.status === "fulfilled" ? projectResult.value : null;
       const game = projectData?.game;

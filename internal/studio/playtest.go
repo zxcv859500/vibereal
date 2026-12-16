@@ -857,7 +857,7 @@ func (a *studio) runPlaytest(ctx context.Context, project GameProject, levelID s
 			}
 			startUI = &copy
 		}
-		id, err = a.hostEngine.StartLifecycle(runVisit.scene, []enginehost.Collider{}, library, enginehost.LifecycleOptions{Context: contextRaw, VisitEpoch: runVisit.epoch, ResourceRevision: 1, UI: startUI})
+		id, err = a.hostEngine.StartLifecycle(runVisit.scene, []enginehost.Collider{}, library, enginehost.LifecycleOptions{Context: contextRaw, AuthoringProjectVersion: project.Version, VisitEpoch: runVisit.epoch, ResourceRevision: 1, UI: startUI})
 		if err != nil {
 			return err
 		}

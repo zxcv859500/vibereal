@@ -25,26 +25,39 @@ func (h *Host) Start(scene json.RawMessage, colliders []Collider, libraries ...j
 	if len(libraries) > 0 {
 		library = libraries[0]
 	}
-	return h.startValidated(scene, colliders, library, nil, nil)
+	return h.startValidated(scene, colliders, library, nil, nil, enginewire.ProjectVersion)
+}
+
+// StartWithProjectVersion carries the validated project's format to the child
+// so runtime validation uses the same authoring contract as the editor.
+func (h *Host) StartWithProjectVersion(scene json.RawMessage, colliders []Collider, library json.RawMessage, projectVersion int) (string, error) {
+	return h.startValidated(scene, colliders, library, nil, nil, projectVersion)
 }
 
 // StartWithDebugger starts a legacy-compatible world with an editor-only
 // transient debugger configuration.
 func (h *Host) StartWithDebugger(scene json.RawMessage, colliders []Collider, library json.RawMessage, debugger *enginewire.DebuggerStart) (string, error) {
-	return h.startValidated(scene, colliders, library, nil, debugger)
+	return h.startValidated(scene, colliders, library, nil, debugger, enginewire.ProjectVersion)
+}
+
+// StartWithDebuggerAndProjectVersion preserves the authoring contract for a
+// native play session that also carries the transient debugger settings.
+func (h *Host) StartWithDebuggerAndProjectVersion(scene json.RawMessage, colliders []Collider, library json.RawMessage, debugger *enginewire.DebuggerStart, projectVersion int) (string, error) {
+	return h.startValidated(scene, colliders, library, nil, debugger, projectVersion)
 }
 
 // LifecycleOptions binds a compiled world to one delivery stream. Context owns
 // logical actor references; VisitEpoch is fresh for each visit and is never
 // restored from a saved world. ResourceRevision identifies its prepared catalog.
 type LifecycleOptions struct {
-	Context          json.RawMessage
-	VisitEpoch       string
-	ResourceRevision uint64
-	UI               *enginewire.GameUIStart
-	CheckpointBasis  *enginewire.CheckpointBasis
-	RestoreCandidate *enginewire.RestoreCandidate
-	Debugger         *enginewire.DebuggerStart
+	Context                 json.RawMessage
+	AuthoringProjectVersion int
+	VisitEpoch              string
+	ResourceRevision        uint64
+	UI                      *enginewire.GameUIStart
+	CheckpointBasis         *enginewire.CheckpointBasis
+	RestoreCandidate        *enginewire.RestoreCandidate
+	Debugger                *enginewire.DebuggerStart
 }
 
 // StartLifecycle uses the same supervised process and immutable latest-frame
@@ -54,10 +67,16 @@ func (h *Host) StartLifecycle(scene json.RawMessage, colliders []Collider, libra
 	if len(options.Context) == 0 {
 		return "", errors.New("실행 중 객체 수명 문맥이 필요합니다.")
 	}
-	return h.startValidated(scene, colliders, library, &options, options.Debugger)
+	return h.startValidated(scene, colliders, library, &options, options.Debugger, options.AuthoringProjectVersion)
 }
 
-func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, library json.RawMessage, lifecycle *LifecycleOptions, debugger *enginewire.DebuggerStart) (string, error) {
+func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, library json.RawMessage, lifecycle *LifecycleOptions, debugger *enginewire.DebuggerStart, projectVersion int) (string, error) {
+	if projectVersion == 0 {
+		projectVersion = enginewire.ProjectVersion
+	}
+	if projectVersion < 1 || projectVersion > enginewire.MaxAuthoringProjectVersion {
+		return "", errors.New("제작 프로젝트 버전을 확인하세요.")
+	}
 	if err := enginewire.ValidateSceneContext(scene, library); err != nil {
 		return "", err
 	}
@@ -79,6 +98,10 @@ func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, libra
 	if validateLifecycle {
 		// The full envelope is constructed and wire-validated below before the
 		// lifecycle callback can inspect compiled state or any child is started.
+	} else if h.config.ValidateProjectContext != nil {
+		if err := h.config.ValidateProjectContext(scene, library, projectVersion); err != nil {
+			return "", err
+		}
 	} else if h.config.ValidateContext != nil {
 		if err := h.config.ValidateContext(scene, library); err != nil {
 			return "", err
@@ -103,7 +126,7 @@ func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, libra
 	for i, c := range colliders {
 		bounds[i] = Collider{ID: c.ID, Half: slices.Clone(c.Half), Offset: slices.Clone(c.Offset)}
 	}
-	initial := startMessage{Version: wireVersion, Type: "start", Scene: bytes.Clone(scene), Colliders: bounds, ProjectFunctions: bytes.Clone(library), Debugger: debugger}
+	initial := startMessage{Version: wireVersion, Type: "start", AuthoringProjectVersion: projectVersion, Scene: bytes.Clone(scene), Colliders: bounds, ProjectFunctions: bytes.Clone(library), Debugger: debugger}
 	if lifecycle != nil {
 		// Check raw base/history budgets before canonical whitespace removal.
 		// The sidecar allowance never enlarges the existing world/context cap.

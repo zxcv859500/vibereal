@@ -188,7 +188,7 @@ func (d *desktop) launchLevel() error {
 	if view.Version >= 4 || d.project.UI != nil || d.project.Identity != nil && d.project.Identity.SaveEnabled {
 		return d.prepareRuntime(scene, library, compiled)
 	}
-	id, err := d.app.hostEngine.StartWithDebugger(scene, d.geometry.Colliders, library, d.debuggerConfiguration())
+	id, err := d.app.hostEngine.StartWithDebuggerAndProjectVersion(scene, d.geometry.Colliders, library, d.debuggerConfiguration(), d.project.Version)
 	if err != nil {
 		return err
 	}

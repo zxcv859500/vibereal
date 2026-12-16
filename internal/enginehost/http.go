@@ -51,7 +51,7 @@ func (h *Host) handleStart(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "엔진 버전과 장면 데이터를 확인하세요.")
 		return
 	}
-	id, err := h.Start(in.Scene, in.Colliders, in.ProjectFunctions)
+	id, err := h.StartWithProjectVersion(in.Scene, in.Colliders, in.ProjectFunctions, in.AuthoringProjectVersion)
 	if err != nil {
 		status := http.StatusBadRequest
 		if errors.Is(err, errCapacity) {

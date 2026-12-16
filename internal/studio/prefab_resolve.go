@@ -67,7 +67,7 @@ func (p GameProject) validatePrefabDefinitions() error {
 		}
 		return nil
 	}
-	if (p.Version != 11 && p.Version != 12 && p.Version != gameUIProjectVersion && p.Version != gameComponentTypesVersion && p.Version != gameProjectAssetSourceVersion && p.Version != gameProjectMeshAttributesVersion && p.Version != gameProjectTypedAssetsVersion && p.Version != gameProjectBaseColorAssetsVersion && p.Version != gameProjectAssetBundleFoldersVersion && p.Version != gameProjectAudioAssetsVersion && p.Version != gameProjectCameraModeVersion && p.Version != gameProjectPBRMaterialVersion && p.Version != gameProjectPBRTextureMapsVersion && p.Version != gameProjectPBRAlphaModeVersion && p.Version != gameProjectAuthoredLightsVersion && p.Version != gameProjectSkeletalAnimationVersion) || p.Prefabs == nil || p.PrefabInstances == nil || p.PrefabRuleOrders == nil {
+	if (p.Version != 11 && p.Version != 12 && p.Version != gameUIProjectVersion && p.Version != gameComponentTypesVersion && p.Version != gameProjectAssetSourceVersion && p.Version != gameProjectMeshAttributesVersion && p.Version != gameProjectTypedAssetsVersion && p.Version != gameProjectBaseColorAssetsVersion && p.Version != gameProjectAssetBundleFoldersVersion && p.Version != gameProjectAudioAssetsVersion && p.Version != gameProjectCameraModeVersion && p.Version != gameProjectPBRMaterialVersion && p.Version != gameProjectPBRTextureMapsVersion && p.Version != gameProjectPBRAlphaModeVersion && p.Version != gameProjectAuthoredLightsVersion && p.Version != gameProjectSkeletalAnimationVersion && p.Version != gameProjectAnimationControllerVersion) || p.Prefabs == nil || p.PrefabInstances == nil || p.PrefabRuleOrders == nil {
 		return fmt.Errorf("프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.")
 	}
 	if len(p.Prefabs) > maxPrefabDefinitions || len(p.PrefabInstances) > maxPrefabInstances {
@@ -339,6 +339,9 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 func validatePrefabObject(o Object, catalog assetCatalog, authoring *AuthoringContext) error {
 	if !idPattern.MatchString(o.ID) || !validName(o.Name) || !slices.Contains(objectTypes, o.Type) {
 		return fmt.Errorf("프리팹 액터 %q의 ID·이름·종류를 확인하세요.", o.ID)
+	}
+	if o.Components != nil && o.Components.Animation != nil {
+		return errors.New("애니메이션 상태 컨트롤러는 생성 프리팹 액터에서 아직 지원하지 않습니다.")
 	}
 	if o.Components != nil && o.Components.Light != nil {
 		return errors.New("광원은 생성 횟수와 렌더링 비용을 제한할 수 있도록 레벨 엔티티에 직접 추가하세요.")

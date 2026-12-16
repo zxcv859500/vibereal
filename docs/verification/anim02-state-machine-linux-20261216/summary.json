@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "goal": "ANIM-02 slice: state-driven skeletal animation controller",
+  "date_utc": "2026-12-16",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "3c5645d802fd3a69c99445308ddd3be76eeb640d",
+  "feature_branch": "feat/anim-02-animation-state-machine",
+  "pull_request": null,
+  "scope": [
+    "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
+    "Drive Idle/Move from authoritative runtime input and Attack from the interaction input; return to the locomotion state after the attack clip duration.",
+    "Validate component ownership, distinct clip names, skeletal asset references, and clip existence in browser authoring, Go project validation, and the isolated playback host.",
+    "Carry the project format version across browser and native playback boundaries and validate animation frame states before rendering.",
+    "Exercise the same state transitions in Browser Studio and exported standalone HTML."
+  ],
+  "deferred_anim02_scope": [
+    "Authored animation event markers and event-driven gameplay actions.",
+    "Animation layers and upper-body blending.",
+    "Root motion and explicit synchronization between rendered skeleton motion and physics movement."
+  ],
+  "verification_environment": {
+    "os": "Linux x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "Cloud Linux; no local Mac files, SDKs, or GitHub Actions were used"
+  },
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/enginewire ./internal/enginehost -count=1",
+      "result": "passed",
+      "raw_log": "logs/go-wire-host.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/enginechild -count=1",
+      "result": "passed",
+      "raw_log": "logs/go-enginechild.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run 'Test(AnimationController|SkeletalGLTF)' -count=1",
+      "result": "passed",
+      "raw_log": "logs/go-studio-animation.log"
+    },
+    {
+      "command": "node --test tests/animation-controller.test.cjs tests/authored-lights.test.cjs tests/skeletal-assets.test.cjs",
+      "result": "passed",
+      "passed": 8,
+      "failed": 0,
+      "raw_log": "logs/targeted-node.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=<fresh Browser Studio instance.json> CHROMIUM_BIN=/usr/bin/chromium node tests/browser-skeletal-assets.cjs",
+      "result": "passed",
+      "observed": "Browser Studio imports the skeletal asset, saves and reopens project format 30 with the controller, then runs Idle/Walk/Attack crossfades. Exported standalone HTML runs the same controller states.",
+      "raw_log": "logs/browser-skeletal-assets.log"
+    },
+    {
+      "command": "node --check web/editor.js web/engine.js web/runtime/client.js web/runtime/levels.js web/runtime/simulation.js web/scene/components.js web/scene/format.js tests/authored-lights.test.cjs tests/browser-skeletal-assets.cjs tests/animation-controller.test.cjs; git diff --check",
+      "result": "passed",
+      "raw_log": "logs/syntax-and-diff.log"
+    }
+  ],
+  "broader_suite": {
+    "result": "not run",
+    "interpretation": "This feature slice has targeted quota-free Linux verification only; no full studio-suite pass is claimed."
+  },
+  "not_verified": [
+    "macOS and Windows native editor/player packages",
+    "GPU-specific behavior and physical-device acceptance",
+    "Native GUI and signing/provider acceptance",
+    "Authored event markers, animation layers, and root-motion/physics synchronization"
+  ],
+  "source_hash_manifest": "source.sha256"
+}

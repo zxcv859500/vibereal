@@ -16,27 +16,28 @@ import (
 )
 
 const (
-	Version                  = 13
-	ProjectVersion           = 13
-	SceneVersion             = 13
-	RuntimeUIVersion         = 1
-	MeshVersion              = 3
-	MaxSceneBytes            = 3 << 20
-	MaxProjectFunctionsBytes = 512 << 10
-	MaxWorldStartBytes       = 8 << 20
-	MaxUIStartBytes          = 8 << 20
-	MaxStartBytes            = 16 << 20
-	MaxInputBytes            = 8 << 10
-	MaxFrameBytes            = 512 << 10
-	MaxUIFrameBytes          = 512 << 10
-	MaxPacketBytes           = (1 << 20) + 4096
-	MaxUIAckBytes            = 8 << 10
-	MaxJobRequestBytes       = 14 << 20
-	MaxJobResponseBytes      = 32 << 20
-	MaxJobProgressBytes      = 1024
-	MaxJobProgressEvents     = 10000
-	MaxMessageBytes          = 4096
-	MaxSequence              = 1<<53 - 2 // reserve one safe integer for the terminal diagnostic
+	Version                    = 13
+	ProjectVersion             = 13
+	MaxAuthoringProjectVersion = 30
+	SceneVersion               = 13
+	RuntimeUIVersion           = 1
+	MeshVersion                = 3
+	MaxSceneBytes              = 3 << 20
+	MaxProjectFunctionsBytes   = 512 << 10
+	MaxWorldStartBytes         = 8 << 20
+	MaxUIStartBytes            = 8 << 20
+	MaxStartBytes              = 16 << 20
+	MaxInputBytes              = 8 << 10
+	MaxFrameBytes              = 512 << 10
+	MaxUIFrameBytes            = 512 << 10
+	MaxPacketBytes             = (1 << 20) + 4096
+	MaxUIAckBytes              = 8 << 10
+	MaxJobRequestBytes         = 14 << 20
+	MaxJobResponseBytes        = 32 << 20
+	MaxJobProgressBytes        = 1024
+	MaxJobProgressEvents       = 10000
+	MaxMessageBytes            = 4096
+	MaxSequence                = 1<<53 - 2 // reserve one safe integer for the terminal diagnostic
 )
 
 type Limits struct {
@@ -86,18 +87,19 @@ type Collider struct {
 	Offset []float64 `json:"offset"`
 }
 type Start struct {
-	Version          int               `json:"version"`
-	Type             string            `json:"type"`
-	Scene            json.RawMessage   `json:"scene"`
-	Colliders        []Collider        `json:"colliders"`
-	ProjectFunctions json.RawMessage   `json:"projectFunctions,omitempty"`
-	Lifecycle        json.RawMessage   `json:"lifecycle,omitempty"`
-	VisitEpoch       string            `json:"visitEpoch,omitempty"`
-	ResourceRevision uint64            `json:"resourceRevision,omitempty"`
-	UI               *GameUIStart      `json:"ui,omitempty"`
-	CheckpointBasis  *CheckpointBasis  `json:"checkpointBasis,omitempty"`
-	RestoreCandidate *RestoreCandidate `json:"restoreCandidate,omitempty"`
-	Debugger         *DebuggerStart    `json:"debugger,omitempty"`
+	Version                 int               `json:"version"`
+	Type                    string            `json:"type"`
+	AuthoringProjectVersion int               `json:"authoringProjectVersion,omitempty"`
+	Scene                   json.RawMessage   `json:"scene"`
+	Colliders               []Collider        `json:"colliders"`
+	ProjectFunctions        json.RawMessage   `json:"projectFunctions,omitempty"`
+	Lifecycle               json.RawMessage   `json:"lifecycle,omitempty"`
+	VisitEpoch              string            `json:"visitEpoch,omitempty"`
+	ResourceRevision        uint64            `json:"resourceRevision,omitempty"`
+	UI                      *GameUIStart      `json:"ui,omitempty"`
+	CheckpointBasis         *CheckpointBasis  `json:"checkpointBasis,omitempty"`
+	RestoreCandidate        *RestoreCandidate `json:"restoreCandidate,omitempty"`
+	Debugger                *DebuggerStart    `json:"debugger,omitempty"`
 }
 
 // DebuggerStart is a transient editor-only configuration. It is not part of

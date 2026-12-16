@@ -13,36 +13,37 @@ import (
 )
 
 const (
-	gameUIProjectVersion                 = 13
-	gameComponentTypesVersion            = 17
-	gameProjectAssetSourceVersion        = 18
-	gameProjectMeshAttributesVersion     = 19
-	gameProjectTypedAssetsVersion        = 20
-	gameProjectBaseColorAssetsVersion    = 21
-	gameProjectAssetBundleFoldersVersion = 22
-	gameProjectAudioAssetsVersion        = 23
-	gameProjectCameraModeVersion         = 24
-	gameProjectPBRMaterialVersion        = 25
-	gameProjectPBRTextureMapsVersion     = 26
-	gameProjectPBRAlphaModeVersion       = 27
-	gameProjectAuthoredLightsVersion     = 28
-	gameProjectSkeletalAnimationVersion  = 29
-	gameProjectFormatVersion             = gameProjectSkeletalAnimationVersion
-	gameUIVersion                        = 1
-	gameUIActionsVersion                 = 2
-	gameUIStringListVersion              = 3
-	gameUIScreenNavigationVersion        = 4
-	gameUIConditionalNavigationVersion   = 5
-	gameUILocalizationVersion            = 6
-	gameUIMaxClickActions                = 16
-	gameUIMaxScreens                     = 16
-	gameUIMaxNodes                       = 512
-	gameUIMaxScreenNodes                 = 256
-	gameUIMaxDepth                       = 16
-	gameUIMaxBindings                    = 256
-	gameUIMaxImages                      = 64
-	gameUIMaxImageBytes                  = 4 << 20
-	gameUIMaxRGBABytes                   = 32 << 20
+	gameUIProjectVersion                  = 13
+	gameComponentTypesVersion             = 17
+	gameProjectAssetSourceVersion         = 18
+	gameProjectMeshAttributesVersion      = 19
+	gameProjectTypedAssetsVersion         = 20
+	gameProjectBaseColorAssetsVersion     = 21
+	gameProjectAssetBundleFoldersVersion  = 22
+	gameProjectAudioAssetsVersion         = 23
+	gameProjectCameraModeVersion          = 24
+	gameProjectPBRMaterialVersion         = 25
+	gameProjectPBRTextureMapsVersion      = 26
+	gameProjectPBRAlphaModeVersion        = 27
+	gameProjectAuthoredLightsVersion      = 28
+	gameProjectSkeletalAnimationVersion   = 29
+	gameProjectAnimationControllerVersion = 30
+	gameProjectFormatVersion              = gameProjectAnimationControllerVersion
+	gameUIVersion                         = 1
+	gameUIActionsVersion                  = 2
+	gameUIStringListVersion               = 3
+	gameUIScreenNavigationVersion         = 4
+	gameUIConditionalNavigationVersion    = 5
+	gameUILocalizationVersion             = 6
+	gameUIMaxClickActions                 = 16
+	gameUIMaxScreens                      = 16
+	gameUIMaxNodes                        = 512
+	gameUIMaxScreenNodes                  = 256
+	gameUIMaxDepth                        = 16
+	gameUIMaxBindings                     = 256
+	gameUIMaxImages                       = 64
+	gameUIMaxImageBytes                   = 4 << 20
+	gameUIMaxRGBABytes                    = 32 << 20
 )
 
 func validGameUIVersion(version int) bool {
@@ -61,8 +62,8 @@ func validGameUIVersion(version int) bool {
 // normal and packed metal-roughness texture references; format 27 adds
 // base-color texture alpha modes and the MASK cutoff; format 28 adds authored
 // directional, point, and spot light components; format 29 adds embedded
-// glTF skeletal mesh data and named animation clips for browser previews and
-// standalone HTML games.
+// glTF skeletal mesh data and named animation clips; format 30 adds
+// state-driven idle/move/attack clip transitions.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }

@@ -116,6 +116,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasSkeletalAssets(next) && next.Version < gameProjectSkeletalAnimationVersion {
 		return errors.New("스켈레탈 메시와 애니메이션 클립에는 프로젝트 형식 29가 필요합니다.")
 	}
+	if projectHasAnimationComponents(next) && next.Version < gameProjectAnimationControllerVersion {
+		return errors.New("애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.")
+	}
 	if next.DefaultCameraMode != "" && next.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")
 	}
@@ -330,7 +333,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, errors.New("메시 기본색 이미지 알파 모드에는 프로젝트 형식 27의 프로젝트 파일이 필요합니다.")
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion, gameProjectSkeletalAnimationVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion, gameProjectSkeletalAnimationVersion, gameProjectAnimationControllerVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -437,6 +440,9 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasSkeletalAssets(*p) && p.Version < gameProjectSkeletalAnimationVersion {
 		return errors.New("스켈레탈 메시와 애니메이션 클립에는 프로젝트 형식 29가 필요합니다.")
+	}
+	if projectHasAnimationComponents(*p) && p.Version < gameProjectAnimationControllerVersion {
+		return errors.New("애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.")
 	}
 	if p.DefaultCameraMode != "" && p.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")

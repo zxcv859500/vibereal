@@ -95,6 +95,9 @@ func (p GameProject) marshalProjectCoreWithRuntimeSkeletalAssets(allow bool) ([]
 	if !allow && projectHasSkeletalAssets(p) && p.Version < gameProjectSkeletalAnimationVersion {
 		return nil, errors.New("스켈레탈 메시와 애니메이션 클립에는 프로젝트 형식 29가 필요합니다.")
 	}
+	if !allow && projectHasAnimationComponents(p) && p.Version < gameProjectAnimationControllerVersion {
+		return nil, errors.New("애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.")
+	}
 	if p.Version >= gameComponentTypesVersion {
 		return json.Marshal(struct {
 			wire

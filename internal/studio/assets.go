@@ -360,6 +360,17 @@ func projectHasSkeletalAssets(project GameProject) bool {
 	return false
 }
 
+func projectHasAnimationComponents(project GameProject) bool {
+	for _, level := range project.Levels {
+		for _, object := range level.Scene.Objects {
+			if object.Components != nil && object.Components.Animation != nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func projectHasUnsupportedNativeShadowLights(project GameProject) bool {
 	for _, level := range project.Levels {
 		for _, object := range level.Scene.Objects {

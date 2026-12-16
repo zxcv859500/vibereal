@@ -187,6 +187,7 @@
       modePreset.objective === 'surviveTimer' ? '시간이 끝날 때까지 가시 덤불을 피하세요.' :
       scene.goal === 0 ? '관문으로 이동하세요.' : '수정을 모아 관문에 도착하세요.';
     let keys = new Set(), lastJump = 0,lastInteract=0, jumpPending = false, paused = false, interactions=0,debuggerInputSequence=0;
+    let animationMoving=false,animationAttackSequence=0,animationAttackUntil=0;
     let airSpeed = 0, grounded = arrival.y === 0;
     let world, playerBody;
     let height = 0.6 * (actor?.scale||1),rigid = [],bodyInfo=new Map();
@@ -754,8 +755,14 @@
       if(!started)state={...state,paused:true};
       const inputBlocked=!!state.paused||!!state.blocked;
       const nextKeys=new Set(inputBlocked?[]:state.keys);
-      if(Number.isSafeInteger(state.interact)&&state.interact>=0){if(state.interact>lastInteract){if(!inputBlocked&&actor)interactions+=state.interact-lastInteract;lastInteract=state.interact;}}
-      else if(!inputBlocked&&actor&&nextKeys.has('KeyE')&&!keys.has('KeyE'))interactions++;
+      const triggerAnimationAttack=count=>{
+        const component=actor?.components?.animation;
+        if(!component||mode!=='play'||count<=0)return;
+        const asset=scene.assets?.find(item=>item.id===actor.assetId),clip=asset?.animationClips?.find(item=>item.name===component.attackClip);
+        animationAttackSequence+=count;animationAttackUntil=visitTime+(clip?.duration||.6);
+      };
+      if(Number.isSafeInteger(state.interact)&&state.interact>=0){if(state.interact>lastInteract){const count=state.interact-lastInteract;if(!inputBlocked&&actor){interactions+=count;triggerAnimationAttack(count);}lastInteract=state.interact;}}
+      else if(!inputBlocked&&actor&&nextKeys.has('KeyE')&&!keys.has('KeyE')){interactions++;triggerAnimationAttack(1);}
       paused = !!state.paused;
       keys = nextKeys;
       if (state.jump > lastJump) {
@@ -770,18 +777,19 @@
 
     function movement(dt) {
       invalidateMatrices();
-      if(!actor)return [0,0];
+      if(!actor){animationMoving=false;return [0,0];}
       const pressed = (a, b) => Number(keys.has(a) || keys.has(b));
       const right = pressed('KeyD','ArrowRight') - pressed('KeyA','ArrowLeft');
       const forward = pressed('KeyW','ArrowUp') - pressed('KeyS','ArrowDown');
       const length = Math.hypot(right, forward);
-      if (!length) { player.q = quaternion(facing); return [0, 0]; }
+      if (!length) { animationMoving=false;player.q = quaternion(facing); return [0, 0]; }
       const dx = (right * Math.cos(yaw) - forward * Math.sin(yaw)) / length;
       const dz = (-right * Math.sin(yaw) - forward * Math.cos(yaw)) / length;
       const turn = Math.atan2(dx, dz) - facing;
       facing += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-18 * dt));
       stepTime += dt * speed * 3.8;
       player.q = quaternion(facing, Math.sin(stepTime) * 0.045);
+      animationMoving=true;
       return [dx, dz];
     }
 
@@ -830,6 +838,7 @@
       const spawn=H.position(bases.get(actor.id));
       [pos[0], pos[1], pos[2]] = spawn;
       airSpeed = 0; grounded = spawn[1] === 0; stepTime = 0; gateHint = false; jumpPending = false;
+      animationAttackUntil=0;animationMoving=false;
       if (world) world.reset(playerBody, {x:spawn[0]+playerOffset[0], y:spawn[1]+playerOffset[1], z:spawn[2]+playerOffset[2]});
     }
 
@@ -1044,6 +1053,7 @@
       const runtimeVisit=lifecycle?{registry:registry.snapshot(),placements:lifecycle.placements(authored),camera,collected:collectedCount}:null;
       const remaining=modePreset.countdown?Math.ceil(timer):null;
       const pendingAudioEvents=pure?[]:audioEvents.splice(0);
+      const animation=actor?.components?.animation?{id:actor.id,state:animationAttackUntil>visitTime?'attack':animationMoving?'move':'idle',attackSequence:animationAttackSequence}:null;
       return {
         playTime:Math.round(visitTime*1e9)/1e9,
         status:{mode, collected:lifecycle?collectedCount:hidden.size, goal:scene.goal, remaining, message},
@@ -1052,6 +1062,7 @@
           return {id:o.id,p:H.position(matrix),q:pose ? pose.q.slice() : H.orientation(matrix),matrix:matrix.slice()};
         }),
         hidden:Array.from(hiddenIDs),
+        ...(animation?{animations:[animation]}:{}),
         ...(lifecycle?{registry:runtimeVisit.registry,camera}:{}),
         ...(pendingAudioEvents.length?{audioEvents:pendingAudioEvents}:{}),
         ...(logic?{logic}:{}),
