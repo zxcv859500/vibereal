@@ -122,16 +122,24 @@ func maxAIComponentsForProject(projectVersion int) int {
 func behaviorFieldSchema(field fields) schema {
 	var result schema
 	if field["jsonArray"] == true {
-		vector := func(min, max float64) schema {
-			return schema{"type": "array", "items": schema{"type": "number", "minimum": min, "maximum": max}, "minItems": 3, "maxItems": 3}
+		if field["key"] == "events" {
+			marker := requiredObject(schema{
+				"time":   schema{"type": "number", "minimum": 0, "maximum": 600},
+				"signal": schema{"type": "string", "minLength": 1, "maxLength": 80, "pattern": `\S`},
+			}, "time", "signal")
+			result = schema{"type": "array", "items": marker, "maxItems": maxAnimationEventMarkers}
+		} else {
+			vector := func(min, max float64) schema {
+				return schema{"type": "array", "items": schema{"type": "number", "minimum": min, "maximum": max}, "minItems": 3, "maxItems": 3}
+			}
+			part := requiredObject(schema{
+				"shape":    schema{"type": "string", "enum": []string{"box", "sphere", "capsule"}},
+				"size":     vector(.05, 20),
+				"offset":   vector(-20, 20),
+				"rotation": vector(-360, 360),
+			}, "shape", "size", "offset", "rotation")
+			result = schema{"type": "array", "items": part, "maxItems": 7}
 		}
-		part := requiredObject(schema{
-			"shape":    schema{"type": "string", "enum": []string{"box", "sphere", "capsule"}},
-			"size":     vector(.05, 20),
-			"offset":   vector(-20, 20),
-			"rotation": vector(-360, 360),
-		}, "shape", "size", "offset", "rotation")
-		result = schema{"type": "array", "items": part, "maxItems": 7}
 	} else {
 		switch field["type"] {
 		case "number":

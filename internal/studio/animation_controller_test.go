@@ -156,6 +156,50 @@ func TestAnimationEventMarkersPromoteRoundTripAndValidate(t *testing.T) {
 	}
 }
 
+func TestAnimationEventMarkersHaveFormat31AISchema(t *testing.T) {
+	root := extendBehaviorSchemaForProject(patchSchema(), gameProjectAnimationEventsVersion)
+	componentEdits := root["properties"].(schema)["componentEdits"].(schema)
+	components := componentEdits["items"].(schema)["properties"].(schema)["components"].(schema)
+	variants := components["items"].(schema)["anyOf"].([]schema)
+	var animation, collider schema
+	for _, variant := range variants {
+		properties, ok := variant["properties"].(schema)
+		if !ok {
+			continue
+		}
+		typeField, ok := properties["type"].(schema)
+		if !ok {
+			continue
+		}
+		if reflect.DeepEqual(typeField["enum"], []any{"animation"}) {
+			animation = variant
+		}
+		if reflect.DeepEqual(typeField["enum"], []any{"collider"}) {
+			collider = variant
+		}
+	}
+	if animation == nil || collider == nil {
+		t.Fatal("format-31 AI schema omitted animation or collider component")
+	}
+	animationProperties := animation["properties"].(schema)
+	if !reflect.DeepEqual(animation["required"], []string{"type", "idleClip", "moveClip", "attackClip", "fadeSeconds", "events"}) {
+		t.Fatalf("format-31 AI animation schema must require the marker field: %#v", animation["required"])
+	}
+	events := animationProperties["events"].(schema)
+	marker, ok := events["items"].(schema)
+	if events["type"] != "array" || events["maxItems"] != maxAnimationEventMarkers || !ok || marker["additionalProperties"] != false {
+		t.Fatalf("format-31 AI marker schema is not a closed array capped at %d: %#v", maxAnimationEventMarkers, events)
+	}
+	markerProperties := marker["properties"].(schema)
+	if !reflect.DeepEqual(marker["required"], []string{"time", "signal"}) || markerProperties["time"].(schema)["type"] != "number" || markerProperties["time"].(schema)["minimum"] != 0 || markerProperties["time"].(schema)["maximum"] != 600 || markerProperties["signal"].(schema)["type"] != "string" {
+		t.Fatalf("AI markers must require bounded numeric time and a signal string: %#v", marker)
+	}
+	parts := collider["properties"].(schema)["parts"].(schema)
+	if parts["maxItems"] != 7 || parts["items"].(schema)["properties"].(schema)["shape"] == nil {
+		t.Fatalf("collider parts schema changed while adding animation marker schema: %#v", parts)
+	}
+}
+
 func TestAnimationControllerPassesPlaybackHostValidation(t *testing.T) {
 	project := animationControllerTestProject(t)
 	project.promoteVersion()

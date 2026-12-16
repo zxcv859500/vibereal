@@ -1,0 +1,184 @@
+{
+  "head": "740d238e3ddb29b3df6229c52826c1f495d6809e",
+  "reviewState": "local changes not yet committed",
+  "checks": [
+    {
+      "name": "focused Go animation tests",
+      "command": [
+        "go",
+        "test",
+        "./internal/studio",
+        "-run",
+        "TestAnimation(EventMarkers|Controller)",
+        "-count=1"
+      ],
+      "exitCode": 0,
+      "output": "ok  \tvibereal.studio/editor/internal/studio\t0.048s\n"
+    },
+    {
+      "name": "Go vet",
+      "command": [
+        "go",
+        "vet",
+        "./internal/studio"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "targeted Node regression",
+      "command": [
+        "node",
+        "--test",
+        "tests/behavior.test.cjs",
+        "tests/animation-controller.test.cjs"
+      ],
+      "exitCode": 0,
+      "output": "✔ format 30 animation controllers require three distinct named clips and a controlled skeletal actor (3.605797ms)\n✔ format 31 attack markers are ordered, bounded and no-payload signal declarations (1.789499ms)\n✔ custom component IDs reserve the same built-ins as the Go and native editors (1.321313ms)\n✔ new built-in IDs remain available to custom types in legacy project formats (1.181612ms)\nScripts \"build/three.js\" and \"build/three.min.js\" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation\n✔ v5 components and typed logic round-trip without a compulsory gate (15.078345ms)\n✔ compound collider parts validate as bounded collider-local primitive shapes (1.58509ms)\n✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (5.202415ms)\n✔ animation markers enqueue no-payload signal events for existing gameplay rules (1.730519ms)\n✔ attack markers dispatch on crossed simulation time and retrigger cancels pending markers (47.174254ms)\n✔ recent rule diagnostics explain failed conditions without entering restorable state (4.287856ms)\n✔ a single failed condition does not claim later conditions were skipped (0.667307ms)\n✔ event diagnostics explain source, variable and signal-name filter mismatches (1.688125ms)\n✔ event diagnostics replace control characters in valid signal names (0.801018ms)\n✔ simulation frames expose bounded rule diagnostics outside logic and visit snapshots (5.317328ms)\n✔ component runtime diagnostics distinguish visible state, physics bodies and controller values (7.519459ms)\n✔ component runtime diagnostics keep non-finite physics values out of JSON (1.756298ms)\n✔ component runtime diagnostics stay under the per-frame byte cap and report omitted actors (231.774087ms)\n✔ function call diagnostics show nested scope, arguments, changed locals and return previews only in runtime frames (3.325955ms)\n✔ UI function diagnostics retain the source screen and button node (2.278446ms)\n✔ function diagnostics retain suspended task previews and remove cancelled or replaced calls (0.840958ms)\n✔ function call diagnostic output is capped to 16 entries and 64 KiB (16.851135ms)\n✔ rule diagnostics cap the trace window and condition details (5.491971ms)\n✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (75.006521ms)\n✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (13.609281ms)\n✔ a pointer interaction pulse triggers gameplay without a keyboard key and is not replayed (2.432789ms)\n✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (7.065899ms)\n✔ component render meshes are unit-local and logical entities emit no native geometry (64.863884ms)\n✔ component collider contact events follow the real physics contacts (23.214763ms)\n✔ fast collision begin event survives separation within one fixed physics tick (7.097198ms)\n✔ controller contact source includes ground and emits end when jumping away (7.140292ms)\n✔ controller can jump while moving uphill on a supported slope (20.899961ms)\n✔ controller can traverse and jump from a supported 60-degree slope (43.398011ms)\n✔ controller climbs and jumps from a vertically moving 15-degree kinematic slope (33.249049ms)\n✔ controller inherits vertical velocity from a moving kinematic platform when jumping (12.908695ms)\n✔ controller follows a moving kinematic platform while grounded (107.245822ms)\n✔ controller follows the contact-point velocity of a rotating kinematic platform (219.565984ms)\n✔ controller inherits averaged contact velocity from a compound rotating platform (38.772057ms)\n✔ controller inherits tangential contact velocity when jumping from a rotating kinematic platform (30.00056ms)\n✔ controller inherits vertical contact velocity when jumping from pitching and rolling kinematic platforms (24.048139ms)\n✔ controller climbs stairs up to 0.30 m with a supported landing and stops above its limit (45.975248ms)\n✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (22.410728ms)\n✔ natural-language variables, rules and component edits validate atomically (19.264893ms)\n✔ portal actions capture typed state and win/lose actions terminate custom gameplay (2.718371ms)\n✔ explicit small component boxes keep their requested physical size (0.954169ms)\n✔ rotating a falling dynamic component preserves its current position and velocity (11.356453ms)\n✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (12.828813ms)\n✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (6.292934ms)\n✔ behavior 11 applies one bounded world impulse to an active dynamic rigid body (4.956268ms)\n✔ behavior 12 sets world linear velocity on dynamic bodies and rejects old versions or controllers (4.246646ms)\n✔ behavior 13 sets bounded world angular velocity in degrees per second and keeps linear velocity (4.227127ms)\n✔ behavior 14 update events reapply bounded force before each fixed physics step (35.4393ms)\n✔ behavior 14 update transitions in state machines run before physics integration (26.911876ms)\n✔ impulse preserves legacy bodies and accepts collision-guaranteed function parameters (1.457112ms)\nℹ tests 53\nℹ suites 0\nℹ pass 53\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1453.847532\n"
+    },
+    {
+      "name": "JavaScript syntax: tests/animation-controller.test.cjs",
+      "command": [
+        "node",
+        "--check",
+        "tests/animation-controller.test.cjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: tests/authored-lights.test.cjs",
+      "command": [
+        "node",
+        "--check",
+        "tests/authored-lights.test.cjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: tests/behavior.test.cjs",
+      "command": [
+        "node",
+        "--check",
+        "tests/behavior.test.cjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: tests/browser-skeletal-assets.cjs",
+      "command": [
+        "node",
+        "--check",
+        "tests/browser-skeletal-assets.cjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: web/editor.js",
+      "command": [
+        "node",
+        "--check",
+        "web/editor.js"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: web/engine.js",
+      "command": [
+        "node",
+        "--check",
+        "web/engine.js"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: web/runtime/behavior.js",
+      "command": [
+        "node",
+        "--check",
+        "web/runtime/behavior.js"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: web/runtime/levels.js",
+      "command": [
+        "node",
+        "--check",
+        "web/runtime/levels.js"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: web/runtime/simulation.js",
+      "command": [
+        "node",
+        "--check",
+        "web/runtime/simulation.js"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: web/scene/components.js",
+      "command": [
+        "node",
+        "--check",
+        "web/scene/components.js"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "JavaScript syntax: web/scene/format.js",
+      "command": [
+        "node",
+        "--check",
+        "web/scene/format.js"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "gofmt check",
+      "command": [
+        "gofmt",
+        "-d",
+        "internal/studio/animation_controller_test.go",
+        "internal/studio/assets.go",
+        "internal/studio/behavior.go",
+        "internal/studio/behavior_ai.go",
+        "internal/studio/behavior_catalog.go",
+        "internal/studio/export.go",
+        "internal/studio/game_ui.go",
+        "internal/studio/levels.go",
+        "internal/studio/prefab_resolve.go",
+        "internal/studio/project_functions.go",
+        "internal/studio/scene.go",
+        "internal/studio/studio_test.go",
+        "internal/studio/transforms.go"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "name": "diff whitespace check",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "main...HEAD"
+      ],
+      "exitCode": 0,
+      "output": ""
+    }
+  ],
+  "passed": true
+}
