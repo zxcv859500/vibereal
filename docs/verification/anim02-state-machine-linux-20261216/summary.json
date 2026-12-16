@@ -112,5 +112,22 @@
     "tested_source_commit": "529f7d2fa7b7adb713a277fb1a188a66c6c8f479",
     "previous_reviewed_head": "06274251874fe161fb8b75ec9f515f142bb8edba"
   },
-  "verified_source_commit": "529f7d2fa7b7adb713a277fb1a188a66c6c8f479"
+  "verified_source_commit": "529f7d2fa7b7adb713a277fb1a188a66c6c8f479",
+  "superseded_logs": [
+    {
+      "path": "logs/browser-skeletal-assets.log",
+      "superseded_by": "logs/review-round-2-browser-skeletal-assets.log",
+      "note": "R1 baseline ran the prior browser scenario; R2 adds measured overlapping weights and exported Attack-to-Idle return."
+    },
+    {
+      "path": "logs/targeted-node.log",
+      "superseded_by": "logs/review-round-2-node-targeted.log",
+      "note": "R1 baseline recorded the earlier 8-test selection; R2 includes the new reserved-ID tests and records all 16 passing tests."
+    },
+    {
+      "path": "logs/syntax-and-diff.log",
+      "superseded_by": "logs/review-round-2-syntax-and-diff.log",
+      "note": "R1 baseline is retained as history; R2 records each actual node --check command and git diff --check."
+    }
+  ]
 }
