@@ -345,6 +345,36 @@ func makeSelfContainedGLTF(sourcePath string, documentBytes, glbBinary []byte, d
 	return result, nil
 }
 
+// normalizeStoredSkeletalGLTFDefaultScene upgrades old self-contained
+// animation payloads when a project is reopened. Before scenes were
+// normalized on import, valid format-29 projects could store node hierarchies
+// without a default scene; GLTFLoader then returned no render scene at runtime.
+// Leave malformed payloads unchanged so normal asset validation reports them.
+func normalizeStoredSkeletalGLTFDefaultScene(payload string) string {
+	var document gltfDocument
+	if err := json.Unmarshal([]byte(payload), &document); err != nil || document.Asset.Version != "2.0" || len(document.Scenes) != 0 || document.Scene != nil {
+		return payload
+	}
+	roots, err := gltfRoots(document)
+	if err != nil {
+		return payload
+	}
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(payload), &root); err != nil {
+		return payload
+	}
+	root["scene"] = json.RawMessage("0")
+	root["scenes"], err = json.Marshal([]gltfScene{{Nodes: roots}})
+	if err != nil {
+		return payload
+	}
+	normalized, err := json.Marshal(root)
+	if err != nil {
+		return payload
+	}
+	return string(normalized)
+}
+
 func validateSkeletalAsset(asset Asset) error {
 	if asset.SkeletalGLTF == "" {
 		if len(asset.SkeletalCenter) != 0 || len(asset.AnimationClips) != 0 || asset.AnimationClip != "" {

@@ -502,7 +502,7 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, SkeletalGLTF: wire.SkeletalGLTF, SkeletalCenter: wire.SkeletalCenter, AnimationClips: wire.AnimationClips, AnimationClip: wire.AnimationClip, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, SkeletalGLTF: normalizeStoredSkeletalGLTFDefaultScene(wire.SkeletalGLTF), SkeletalCenter: wire.SkeletalCenter, AnimationClips: wire.AnimationClips, AnimationClip: wire.AnimationClip, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
 	_, audioPresent := fields["audioWav"]

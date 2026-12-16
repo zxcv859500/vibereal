@@ -78,6 +78,26 @@
       "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run '^(TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks|TestSkeletalGLTFWithoutScenesNormalizesHierarchyRootsForPlayback)$' -count=1",
       "result": "passed after R3 code fixes; exact shell command was rerun with a quoted Go test regexp",
       "rawLog": "logs/go-scene-normalization-r5.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run '^(TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks|TestSkeletalGLTFWithoutScenesNormalizesHierarchyRootsForPlayback|TestReopeningFormat29NormalizesSceneLessSkeletalAsset)$' -count=1",
+      "result": "passed; includes format-29 stored payload reopen/save and preserves hierarchy roots in default scene 0",
+      "rawLog": "logs/go-legacy-reopen-r4.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/studio",
+      "result": "passed after stored legacy asset compatibility fix; exit 0",
+      "rawLog": "logs/go-vet-studio-r4.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go run . --serve --data-dir /dev/shm/vibereal-anim02-r4-app --port 0; VIBEREAL_INSTANCE=/dev/shm/vibereal-anim02-r4-app/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs",
+      "result": "passed; Browser Studio reopens a legacy scene-less saved asset, plays Idle, and standalone HTML preserves its normalized default scene; server stopped with SIGINT after completion",
+      "rawLog": "logs/browser-server-r4.log and logs/browser-skeletal-assets-r4.log"
+    },
+    {
+      "command": "node --check tests/browser-skeletal-assets.cjs; node --check web/scene/format.js; node --check web/scene/skeletal_assets.js; gofmt -d internal/studio/assets.go internal/studio/gltf_animation.go internal/studio/gltf_animation_test.go; git diff --check 2d56b8d239e0e4de82461e03f04a1e746d52c7e9",
+      "result": "all checks passed with exit code 0",
+      "rawLog": "logs/syntax-and-diff-r4.log"
     }
   ],
   "broaderSuite": {
@@ -95,14 +115,15 @@
   ],
   "hashManifests": {
     "source": "source.sha256",
-    "logs": "logs.sha256"
+    "logs": "logs.sha256",
+    "sourceFiles": 33
   },
   "pullRequest": {
     "number": 316,
     "url": "https://github.com/zxcv859500/vibereal/pull/316",
     "state": "open",
-    "observedAt": "2026-12-16T09:54:00Z",
-    "headSha": "92918f770ff5974f5c31c9fc405eae1b7cd435bd",
+    "observedAt": "2026-12-16T11:45:17Z",
+    "headSha": "60c0899a833313a3e798a157c7cf25116087d332",
     "base": "main",
     "baseSha": "2d56b8d239e0e4de82461e03f04a1e746d52c7e9",
     "workflowRuns": [
@@ -116,7 +137,7 @@
     "combinedStatusContexts": 0,
     "formalReviews": 0,
     "inlineReviewThreads": 0,
-    "note": "The top-level fields preserve the initial PR snapshot. Later exact-head observations are recorded in snapshots below; Actions were not manually started or polled.",
+    "note": "The latest exact-head snapshot is at the end of this list; earlier head/run entries are historical observations.",
     "snapshots": [
       {
         "observedAtDate": "2026-12-16",
@@ -219,8 +240,50 @@
         "formalReviews": 0,
         "inlineReviewThreads": 0,
         "note": "Terminal run snapshot: provenance/documentation guard succeeded, but package-release failed while cross-compiling Windows desktop on the macOS arm64 runner: native/desktop/windows/viewport.cpp:1035-1036 references undeclared shadowMatrix/shadowParams. This file is unchanged from PR base and is outside PR changed files. Native exports, Windows host, and Linux full regression were skipped. Artifact/raw job detail is linked in logs/github-run-524.log. This is not product validation for PR #316."
+      },
+      {
+        "observedAt": "2026-12-16T11:45:17Z",
+        "headSha": "60c0899a833313a3e798a157c7cf25116087d332",
+        "workflowRuns": [
+          {
+            "id": 49786214833,
+            "runNumber": 525,
+            "status": "completed",
+            "conclusion": "failure",
+            "failedJob": "Build current native package and verify Mac CPU paths",
+            "failedStep": "Build genuine helpers, templates and editors in an isolated copy",
+            "artifactId": 16993881160,
+            "artifactName": "native-macos-evidence-60c0899a833313a3e798a157c7cf25116087d332",
+            "artifactDigest": "sha256:9087051681de0f946fc596a33d8d98225bea30670ace52f98710b028d3ba4c11"
+          }
+        ],
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "failure"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 8,
+        "formalReviews": 0,
+        "inlineReviewThreads": 0,
+        "note": "Exact-head terminal run snapshot. Documentation guard succeeded. The Mac package job failed at its isolated packaging/build step; the exact build error was not available from the retained job-log response, so no cause is inferred. The immutable artifact and raw job log are linked in logs/github-run-525.log. Downstream Mac acceptance, Linux full regression, and Windows actual-host checks were skipped. This workflow is not product validation; Actions were not started or rerun."
       }
-    ]
+    ],
+    "mergeable": true,
+    "conversationComments": 8
   },
   "reviewRounds": [
     {
@@ -282,6 +345,26 @@
         "Browser server startup command was present only in an unreferenced raw log.",
         "Historical browser-skeletal-assets.log and syntax-and-diff.log were not marked superseded."
       ]
+    },
+    {
+      "review": "Independent code review R4",
+      "reviewedHeadSha": "60c0899a833313a3e798a157c7cf25116087d332",
+      "result": "Found a P2 legacy-project compatibility gap. The stored-payload normalization and Go/Browser reopen regressions are implemented and verified in this follow-up; R5 re-review is pending.",
+      "conversationCommentId": 7769635995,
+      "findings": [
+        "A valid format-29 project can reopen a saved scene-less SkeletalGLTF payload and preserve the missing default scene through playback/export; normalize compatible stored payloads on project decode and cover persistence/playback/export."
+      ]
+    },
+    {
+      "review": "Independent evidence/plan review R4",
+      "reviewedHeadSha": "60c0899a833313a3e798a157c7cf25116087d332",
+      "result": "Found a missing changed-source hash, four unclassified historical logs, and a stale b7f/#524 snapshot. These are corrected in this follow-up; R5 re-review is pending.",
+      "conversationCommentId": 7769638303,
+      "findings": [
+        "source.sha256 omitted changed web/scene/skeletal_assets.js.",
+        "Four retained logs were neither cited nor marked superseded.",
+        "The current snapshot stopped at b7f/#524 rather than live head 60c0899a833313a3e798a157c7cf25116087d332 / completed failure #525."
+      ]
     }
   ],
   "verificationAdjustments": [
@@ -308,11 +391,31 @@
     {
       "artifact": "run #524 / artifact 16992966458",
       "result": "GitHub completed failure on PR head b7f26f3. The macOS arm64 package workflow failed during Windows desktop cross-compilation because native/desktop/windows/viewport.cpp references undeclared shadowMatrix and shadowParams at lines 1035-1036. The file is unchanged from PR base and not part of PR #316. Linux full regression and Windows actual-host jobs were skipped. Details: logs/github-run-524.log. No Actions were started or rerun."
+    },
+    {
+      "artifact": "logs/browser-server-r3.log",
+      "result": "Superseded by logs/browser-server-r4.log, which records the server prerequisite for the legacy format-29 reopen/browser playback/export scenario."
+    },
+    {
+      "artifact": "logs/browser-skeletal-nondefault-scene.log",
+      "result": "Superseded by logs/browser-skeletal-assets-r4.log, which reruns Browser Studio and standalone skeletal asset coverage including saved legacy project reopening."
+    },
+    {
+      "artifact": "logs/go-vet-studio-nondefault-scene.log",
+      "result": "Superseded by logs/go-vet-studio-r4.log, which records vet after the format-29 stored-payload compatibility fix."
+    },
+    {
+      "artifact": "logs/syntax-and-diff-r3.log",
+      "result": "Superseded by logs/syntax-and-diff-r4.log, which records current JavaScript/CommonJS syntax, gofmt, and diff-check exits."
+    },
+    {
+      "artifact": "run #525 / artifact 16993881160",
+      "result": "GitHub completed failure at the exact head 60c0899a833313a3e798a157c7cf25116087d332. The documentation guard succeeded; the Mac package job failed at “Build genuine helpers, templates and editors in an isolated copy.” The precise build error was not available from the job-log response and is not inferred. Artifact digest and raw job log are recorded in the latest snapshot and logs/github-run-525.log. Mac acceptance, Linux full regression, and Windows host checks were skipped; this is not product validation."
     }
   ],
   "codeReviewFix": {
     "finding": "A joint root or Attack channel from a skin unused by any skinned mesh could pass upper-body validation.",
-    "resolution": "Go and Browser validation derive relevant joints from skinned mesh nodes reachable from the selected/default glTF scene, exclude joints and tracks outside that scene, allow ancestor transforms that affect active joints, and normalize animated scene-less source hierarchy roots to an explicit default scene before Browser GLTFLoader playback.",
+    "resolution": "Go and Browser validation derive relevant joints from skinned mesh nodes reachable from the selected/default glTF scene, exclude joints and tracks outside that scene, allow ancestor transforms that affect active joints, and normalize animated scene-less source hierarchy roots to an explicit default scene before Browser GLTFLoader playback. Project decoding now also normalizes valid scene-less SkeletalGLTF strings stored in old projects; malformed or unsupported payloads are returned unchanged for regular validation.",
     "regressions": [
       "Go: rejects an unused skin root",
       "Go: rejects Attack-only tracks from an unused skin beneath an active root",
@@ -320,7 +423,9 @@
       "Browser Studio: exercises the same three cases",
       "Go and Browser Studio: reject a root whose only skinned mesh is reachable only from a non-default glTF scene",
       "Go and Browser Studio: reject an active-scene mesh skin whose upper-body joint nodes are not reachable from the selected scene",
-      "Go and Browser Studio/standalone: import/play a scene-less animated GLTF by normalizing hierarchy roots into default scene 0"
+      "Go and Browser Studio/standalone: import/play a scene-less animated GLTF by normalizing hierarchy roots into default scene 0",
+      "Go: reopens a format-29 project with a saved scene-less skeletal asset, then saves and reopens the normalized scene hierarchy.",
+      "Browser Studio: reopens a saved scene-less skeletal project, plays it, and preserves the normalized asset in standalone HTML export."
     ]
   },
   "evidenceReviewFixes": [
@@ -335,5 +440,5 @@
       "conversationCommentId": 7768573083
     }
   ],
-  "updatedAt": "2026-12-16T11:21:47Z"
+  "updatedAt": "2026-12-16T11:45:17Z"
 }

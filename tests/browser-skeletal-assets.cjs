@@ -336,6 +336,29 @@ async function main(){
     await page.locator('#play').click();
     await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('편집 모드'),null,{timeout:15000});
 
+    const legacyReopen=await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project',{cache:'no-store'})).json(),game=structuredClone(current.game),asset=game.assets.find(value=>value.skeletalGltf),gltf=JSON.parse(asset.skeletalGltf);
+      delete gltf.scene;delete gltf.scenes;asset.skeletalGltf=JSON.stringify(gltf);
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision})});
+      const stored=await(await fetch('/api/project',{cache:'no-store'})).json(),reopenedAsset=stored.game.assets.find(value=>value.id===asset.id),normalized=JSON.parse(reopenedAsset.skeletalGltf);
+      return {status:response.status,version:stored.game.version,upperBodyRoot:stored.game.levels[0].scene.objects.find(object=>object.components?.animation)?.components?.animation?.upperBodyRoot,payload:reopenedAsset.skeletalGltf,scene:normalized.scene,roots:normalized.scenes?.[0]?.nodes};
+    });
+    assert.equal(legacyReopen.status,200,'the Browser Studio accepts a saved format-29 style asset with a scene-less glTF payload');
+    assert.equal(legacyReopen.version,32);
+    assert.equal(legacyReopen.upperBodyRoot,'joint');
+    assert.equal(legacyReopen.scene,0,'reopening an older saved skeletal project adds its default playback scene');
+    assert.deepEqual(legacyReopen.roots,[0],'legacy hierarchy roots remain rendered after the project is reopened');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:20000});
+    await page.evaluate(patchAnimationProbe);
+    await page.locator('#play').click();
+    await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),null,{timeout:15000});
+    await waitForAnimationWeight(page,'Idle');
+    const reopenedPlayback=await page.evaluate(()=>({clips:window.__skeletalActiveClips.slice(),samples:window.__skeletalBoneSamples.slice()}));
+    assert.ok(reopenedPlayback.clips.includes('Idle')&&reopenedPlayback.samples.length>2,'a reopened legacy scene-less skeletal project plays in Browser Studio');
+    await page.locator('#play').click();
+    await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('편집 모드'),null,{timeout:15000});
+
     const downloadPromise=page.waitForEvent('download',{timeout:10000}).catch(async error=>{
       const diagnostic=await page.evaluate(()=>({toast:document.querySelector('#toast-message').textContent,status:document.querySelector('#export-status-message').textContent,disabled:document.querySelector('#export').disabled,save:document.querySelector('#save-state').textContent,error:document.querySelector('#save-state').dataset.error}));
       throw new Error(error.message+'; export diagnostic='+JSON.stringify(diagnostic)+' traffic='+JSON.stringify(exportTraffic));
@@ -350,7 +373,7 @@ async function main(){
     assert.equal(runtime.authoringProjectVersion,32);
     const exported=runtime.assets.find(asset=>asset.id===imported.asset.id);
     assert.equal(exported.animationClip,'Attack');
-    assert.equal(exported.skeletalGltf,imported.asset.skeletalGltf);
+    assert.equal(exported.skeletalGltf,legacyReopen.payload,'standalone HTML preserves the normalized payload from the reopened legacy asset');
     const gamePage=await browser.newPage({viewport:{width:1280,height:800}});
     gamePage.on('pageerror',error=>errors.push(error.message));
     const server=http.createServer((_request,response)=>{response.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});response.end(html);});

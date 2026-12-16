@@ -192,6 +192,66 @@ func TestSkeletalGLTFWithoutScenesNormalizesHierarchyRootsForPlayback(t *testing
 	}
 }
 
+func TestReopeningFormat29NormalizesSceneLessSkeletalAsset(t *testing.T) {
+	path := writeSkeletalFixture(t, ".gltf")
+	mesh, payload, center, clips, err := importAnimatedGLTFAsset(context.Background(), path, "legacy.gltf")
+	if err != nil {
+		t.Fatal("import skeletal source:", err)
+	}
+	var source map[string]any
+	if err := json.Unmarshal([]byte(payload), &source); err != nil {
+		t.Fatal("decode stored skeletal source:", err)
+	}
+	delete(source, "scene")
+	delete(source, "scenes")
+	legacyPayload, err := json.Marshal(source)
+	if err != nil {
+		t.Fatal("encode legacy scene-less source:", err)
+	}
+	asset := Asset{ID: "skeletal", Name: "legacy", Kind: "mesh", Model: mesh, SkeletalGLTF: string(legacyPayload),
+		SkeletalCenter: []float64{center[0], center[1], center[2]}, AnimationClips: clips, AnimationClip: clips[0].Name}
+	project := singleLevel(sample())
+	project.Version = gameProjectSkeletalAnimationVersion
+	project.ProjectFunctions = []LogicFunction{}
+	project.Prefabs = []PrefabDefinition{}
+	project.PrefabInstances = []PrefabInstance{}
+	project.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
+	project.ComponentTypes = []ComponentTypeDefinition{}
+	project.Assets = []Asset{asset}
+	raw, err := json.Marshal(project)
+	if err != nil {
+		t.Fatal("encode legacy format-29 project:", err)
+	}
+	reopened, err := parseProject(raw)
+	if err != nil {
+		t.Fatal("reopen legacy format-29 project:", err)
+	}
+	assertScene := func(label string, stored string) {
+		t.Helper()
+		var normalized map[string]any
+		if err := json.Unmarshal([]byte(stored), &normalized); err != nil {
+			t.Fatalf("decode %s skeletal asset: %v", label, err)
+		}
+		if normalized["scene"] != float64(0) {
+			t.Fatalf("%s skeletal asset did not persist default scene 0: %v", label, normalized["scene"])
+		}
+		scenes, ok := normalized["scenes"].([]any)
+		if !ok || len(scenes) != 1 || !reflect.DeepEqual(scenes[0].(map[string]any)["nodes"], []any{float64(0)}) {
+			t.Fatalf("%s skeletal asset did not persist hierarchy root 0: %v", label, normalized["scenes"])
+		}
+	}
+	assertScene("reopened", reopened.Assets[0].SkeletalGLTF)
+	portable, err := reopened.portable()
+	if err != nil {
+		t.Fatal("save reopened legacy project:", err)
+	}
+	saved, err := parseProject(portable)
+	if err != nil {
+		t.Fatal("reopen saved legacy project:", err)
+	}
+	assertScene("saved", saved.Assets[0].SkeletalGLTF)
+}
+
 func TestSkeletalGLTFProjectExportsStandaloneAnimationRuntime(t *testing.T) {
 	path := writeSkeletalFixture(t, ".gltf")
 	mesh, payload, center, clips, err := importAnimatedGLTFAsset(context.Background(), path, "animated.gltf")
