@@ -9,6 +9,35 @@ struct Vertex {
 static_assert(sizeof(Vertex) == 6 * sizeof(float), "Native vertex layout must match mesh buffers");
 using Vertices = std::vector<Vertex>;
 
+struct HemisphereEnvironment {
+    Vec sky;
+    Vec ground;
+};
+inline Vec linearSRGB(uint32_t rgb) {
+    Vec result{};
+    for (int channel = 0; channel < 3; ++channel) {
+        const unsigned shift = static_cast<unsigned>((2 - channel) * 8);
+        const float encoded = static_cast<float>((rgb >> shift) & 0xffu) / 255.f;
+        result[channel] = encoded <= .04045f ? encoded / 12.92f : std::pow((encoded + .055f) / 1.055f, 2.4f);
+    }
+    return result;
+}
+// Match the browser HemisphereLight palette while keeping shader inputs linear.
+inline HemisphereEnvironment hemisphereEnvironment(std::string_view theme) {
+    if (theme == "dusk")
+        return {linearSRGB(0xf5d8d4), linearSRGB(0xdfbeb0)};
+    if (theme == "frost")
+        return {linearSRGB(0xe2eeff), linearSRGB(0xd3e3e8)};
+    return {linearSRGB(0xdcebe2), linearSRGB(0xd2dfcf)};
+}
+inline Vec hemisphereColor(const HemisphereEnvironment &environment, float normalY) {
+    const float skyWeight = std::clamp(normalY * .5f + .5f, 0.f, 1.f);
+    Vec result{};
+    for (int channel = 0; channel < 3; ++channel)
+        result[channel] = environment.ground[channel] * (1.f - skyWeight) + environment.sky[channel] * skyWeight;
+    return result;
+}
+
 inline Vec horizonColor(std::string_view theme) {
     if (theme == "dusk")
         return {.81f, .67f, .64f};

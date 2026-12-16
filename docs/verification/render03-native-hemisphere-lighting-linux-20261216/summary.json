@@ -1,0 +1,66 @@
+{
+  "feature": "RENDER-03 native theme-aware hemisphere diffuse lighting",
+  "base_ref": "main",
+  "base_sha": "3751917f82c6c6180fe2f5dc883099c439ecae8d",
+  "verification_environment": "Cloud Linux",
+  "implementation_scope": [
+    "Native Metal and macOS OpenGL PBR shaders receive the active scene theme's upper-sky and lower-ground environment colors.",
+    "Native Windows Direct3D 11 PBR receives the same theme colors; the Windows OpenGL 1.1 fallback uses their averaged diffuse ambient color.",
+    "Theme palette values match web/render/art.js ambient and haze colors and are converted from sRGB to linear RGB before shading.",
+    "PBR diffuse environment irradiance varies by the world-space normal's Y direction and remains energy-weighted by material metalness and view Fresnel.",
+    "No environment texture, specular reflection probe, or serialized project field is added."
+  ],
+  "tests": [
+    {
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "result": "passed",
+      "count": "6 tests",
+      "log": "logs/native-runtime-pbr-source.log",
+      "sha256": "3b276704f3e563f93455088f7ce46c6323f4b89f61012ff8ddd99bba729ec60f"
+    },
+    {
+      "command": "python3 tests/native_runtime_lights_source.py",
+      "result": "passed",
+      "count": "3 tests",
+      "log": "logs/native-runtime-lights-source.log",
+      "sha256": "5279d1fc9a1ced44f9c96da1414ef59e4676f963fbad52e7a1a2903538819b0d"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_source.py",
+      "result": "passed",
+      "count": "5 tests",
+      "log": "logs/native-directional-shadow-source.log",
+      "sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_cpu.py",
+      "result": "passed",
+      "count": "1 test; native shared CPU catalog reported PASS",
+      "log": "logs/native-directional-shadow-cpu.log",
+      "sha256": "295207e1b54a1c95156f1266c05bf8250ae2be936c4665e0bedb1bfa00c02c01",
+      "note": "The existing shared C++ catalog emits compiler warnings; the test completed successfully."
+    },
+    {
+      "command": "g++ -std=c++17 -Wall -Wextra -Werror tests/native_hemisphere_environment.cpp -o /tmp/vibereal-native-hemisphere-environment && /tmp/vibereal-native-hemisphere-environment",
+      "result": "passed",
+      "count": "theme palette conversion, upper/lower hemisphere interpolation, equator interpolation, theme differentiation, and clamping assertions",
+      "logs": [
+        {"path": "logs/hemisphere-test-build.log", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+        {"path": "logs/hemisphere-test-run.log", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+      ]
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "logs/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "limitations": [
+    "No glslangValidator, glslc, dxc, or Metal SDK/compiler is installed in this Cloud Linux environment.",
+    "Metal, Direct3D 11, and OpenGL shader compilation plus real GPU pixel output are not verified here.",
+    "macOS and Windows SDK, device recovery, packaged player, signing, and platform visual acceptance remain open for the repository maintainer.",
+    "Specular environment reflections and image-based lighting remain a later RENDER-03 P1 slice."
+  ],
+  "github_actions": "Not started or rerun manually."
+}
