@@ -167,8 +167,8 @@
   ],
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
-  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. PR run #545 was auto-queued for initial head d226b63; the later read-only refresh on head 0d6b829 returned no pull_request run or combined status. Local Linux results are not GitHub checks.",
-  "reviewState": "Code R1 and Plan/Evidence R1 findings have been fixed locally. Separate resolution comments and a refreshed independent Code plus Plan/Evidence review are pending the evidence-sync push.",
+  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. Run #545 was auto-queued on initial head d226b63; the 0d6b829 refresh returned no run/status; latest read on 6491ae7 found auto-pending run #547 and zero combined-status contexts. These reads were not waited on. Local Linux results are not GitHub checks.",
+  "reviewState": "Code R1 and Plan/Evidence R1 findings are fixed. Their separate resolution comments #7782684822 and #7782687879 are posted. Independent Code and Plan/Evidence R2 re-reviews are pending the next evidence-synchronized head.",
   "platformLimitations": [
     {
       "platform": "macOS native editor/build",
@@ -234,6 +234,24 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only refreshed snapshot after PR metadata sync. No run or status was returned for this head; no Actions run was started or awaited."
+      },
+      {
+        "at": "2026-12-16T19:15:27Z",
+        "headSha": "6491ae7dbe79181e412039d34df1040e563c26dd",
+        "workflowRuns": [
+          {
+            "number": 547,
+            "id": 49882076842,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 2,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only PR metadata/run/status/comment/review/thread refresh. The workflow was automatically pending and was not waited on or modified."
       }
     ],
     "reviewComments": [
@@ -246,10 +264,20 @@
         "id": 7782531300,
         "reviewer": "Code R1",
         "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc"
+      },
+      {
+        "id": 7782684822,
+        "reviewer": "Code R1 resolution",
+        "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc"
+      },
+      {
+        "id": 7782687879,
+        "reviewer": "Plan/Evidence R1 resolution",
+        "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc"
       }
     ]
   },
-  "updatedAt": "2026-12-16T19:12:09Z",
+  "updatedAt": "2026-12-16T19:17:14Z",
   "reviewRounds": [
     {
       "reviewer": "Plan/Evidence R1",
@@ -259,8 +287,12 @@
         "summary.json said PR creation was pending and had pullRequest=null even though PR #319 was open.",
         "Go comparison called an NPC-01 feature-branch log a main/base run."
       ],
-      "resolutionCommit": "0d6b82937dffe34968134eb70ba1e8312853bdb3",
-      "resolution": "Recorded PR #319 and the initial workflow snapshot. Ran the full Studio Go package on exact base 5c4641e; 51 branch failure names match 51 of the 52 exact-base failures, and one exact-base failure is now passing. Updated both baseline comparisons and source hash manifest. Resolution comment is pending."
+      "resolution": "Recorded PR #319 and review state, then ran Studio Go on exact PR base 5c4641e; 51 current failure names match 51 of the 52 base failures, with one base failure passing. Node 843/849 has the same six failures as exact base. Updated summary, source/log manifests, and PR body. Evidence R2 is pending.",
+      "resolutionCommits": [
+        "0d6b82937dffe34968134eb70ba1e8312853bdb3",
+        "6491ae7dbe79181e412039d34df1040e563c26dd"
+      ],
+      "resolutionCommentId": 7782687879
     },
     {
       "reviewer": "Code R1",
@@ -268,7 +300,8 @@
       "reviewCommentId": 7782531300,
       "result": "P2: failed navigation replan left the previous task active and route status stale instead of recording blocked. No other actionable issues.",
       "resolutionCommit": "87abc1a7a08732a05a894e0da91a97aab987b8d0",
-      "resolution": "Failed route search now stops the stale task, records the attempted destination and marks blocked before surfacing the error. Added a valid-route-to-unreachable-goal regression. Focused simulation/NPC 17/17 and broader Node 128/128 pass. Resolution comment is pending."
+      "resolution": "Stopped the stale route and set blocked when replanning finds no path; added valid-route-to-unreachable-goal coverage. Focused simulation/NPC 17/17 and broader Node 128/128 pass. Code R2 is pending.",
+      "resolutionCommentId": 7782684822
     }
   ]
 }
