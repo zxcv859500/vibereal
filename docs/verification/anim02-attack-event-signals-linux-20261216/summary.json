@@ -3,7 +3,7 @@
   "platform": "Cloud Linux",
   "baseCommit": "08d97fe020ee9928113f5f7bafbf3efb51c3a0cd",
   "implementationCommit": "85d1c77cbc92c128df9fad42824903e3f9c8f9aa",
-  "recordedAt": "2026-12-16T08:23:45Z",
+  "recordedAt": "2026-12-16T08:25:49Z",
   "behavior": {
     "projectFormat": 31,
     "componentField": "animation.events",
@@ -209,7 +209,8 @@
       "code": {
         "finding": "P2: format-31 AI animation.events used the collider parts schema, preventing valid marker authoring",
         "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7763796479",
-        "resolution": "Fix commit 1e31e2a adds marker-specific format-31 schema and a Go schema regression test; exact-head re-review pending."
+        "resolution": "Fix commit 1e31e2a adds marker-specific format-31 schema and a Go regression test; R1 resolution is recorded in a separate Conversation comment. Code R2 pending.",
+        "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764032892"
       },
       "evidence": {
         "findings": [
@@ -217,23 +218,25 @@
           "verification claims lacked command/exit-code evidence"
         ],
         "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7763729445",
-        "resolution": "The suite failures are explicitly unclassified (base behavior unknown); raw full-suite output was not retained. A command/exit record plus vet and focused-test logs are committed. A separate Conversation correction is still pending; exact-head re-review pending."
+        "resolution": "The unclassified failure status and missing raw output are stated explicitly in the evidence and a separate Conversation correction; command/exit logs and updated hashes are committed. Evidence R2 pending.",
+        "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764035094"
       }
     }
   ],
   "latestPRSnapshot": {
-    "observedAt": "2026-12-16T08:22:54Z",
+    "observedAt": "2026-12-16T08:25:49Z",
     "prNumber": 315,
     "state": "open",
-    "head": "1e31e2a2d896069f9b329043216931d0c363c177",
+    "head": "d5696ff1bffb8e26a316748f05746e975d3890ca",
+    "snapshotKind": "read before this docs-only status refresh is committed",
     "run": {
-      "number": 511,
-      "id": 49752687621,
-      "status": "in_progress",
+      "number": 512,
+      "id": 49753015098,
+      "status": "pending",
       "conclusion": null
     },
     "combinedStatusContexts": 0,
-    "conversationComments": 2,
+    "conversationComments": 4,
     "formalReviews": 0,
     "inlineReviewThreads": 0
   }
