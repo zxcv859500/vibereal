@@ -187,6 +187,30 @@ test('format 34 navigate action follows a collision-checked route and reports a 
   assert.throws(()=>VibeSimulation.create({...level,logic:logic([4,8,0])},[],[],undefined),/경로를 찾을 수 없습니다/,'a destination with unsupported world height cannot arrive at the floor instead');
 });
 
+test('format 34 reports blocked after a chase replan fails and stops the stale route',()=>{
+  const wall={id:'wall',type:'entity',name:'벽',x:2,y:0,z:0,scale:1,components:{render:{shape:'box'},collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[.6,1,2],offset:[0,.5,0]}}};
+  const guard=item('entity',0,0,0,{id:'guard',components:{collider:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[.5,1.2,.5],offset:[0,.6,0]}}});
+  const player=item('player',-5,0,0,{components:{controller:{speed:4,jump:7.35}}});
+  const goal='entity:guard:goalX',goalX={kind:'variable',variable:goal},zero={kind:'literal',value:0};
+  const navigate=value=>({type:'navigate',target:{kind:'actor',actor:'guard'},value});
+  const logic={version:18,variables:[{id:'goalX',name:'목표 X',scope:'entity',owner:'guard',type:'number',initial:4}],signals:[],functions:[],stateMachines:[],rules:[
+    {id:'initialRoute',name:'초기 경로',event:{type:'start'},conditions:[],actions:[navigate([{kind:'literal',value:4},zero,zero])],once:true},
+    {id:'blockRoute',name:'막힌 목표 지정',event:{type:'timer',seconds:.5},conditions:[],actions:[{type:'set',variable:goal,value:{kind:'literal',value:2}}],once:true},
+    {id:'follow',name:'현재 목표 추적',event:{type:'update'},conditions:[],actions:[navigate([goalX,zero,zero])],once:false}
+  ]};
+  const level=scene({version:12,rules:{mode:'custom',seconds:60},objects:[player,guard,wall],logic});
+  const sim=VibeSimulation.create(level);let status='';
+  for(let i=0;i<120;i++){
+    try{sim.advance(1/60);}catch(error){assert.match(error.message,/경로를 찾을 수 없습니다/);}
+    status=sim.snapshot().componentTrace.entries.find(entry=>entry.id==='guard').navigation;
+    if(status==='blocked')break;
+  }
+  assert.equal(status,'blocked','a failed destination search updates the observable navigation status');
+  const stopped=pose(sim,'guard').p;frames(sim,30);const after=pose(sim,'guard').p;
+  assert.ok(Math.hypot(after[0]-stopped[0],after[2]-stopped[2])<.05,'failed replanning cancels the previous route instead of following its stale target');
+  sim.dispose();
+});
+
 test('format 34 update-follow navigation reuses a nearby route goal instead of searching each fixed tick',()=>{
   const guard=item('entity',0,0,0,{id:'guard',components:{collider:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[.5,1.2,.5],offset:[0,.6,0]}}});
   const target=item('player',7,0,0,{components:{controller:{speed:4,jump:7.35}}});

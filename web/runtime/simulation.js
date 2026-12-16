@@ -589,7 +589,12 @@
         const root=H.position(matrices().get(id)),body=info.body,offset=[body.position.x-root[0],body.position.y-root[1],body.position.z-root[2]];
         const destination=action.value.map((value,index)=>value+offset[index]);
         const path=world.findNavigationPath(body,destination,{halfHeight:info.half.y});
-        if(!path)throw new Error('경로를 찾을 수 없습니다. 목적지 주변에 바닥과 빈 공간이 있는지 확인하세요.');
+        if(!path){
+          finishNavigation(id,'blocked');
+          navigationGoals.set(id,action.value.slice());
+          navigationStatuses.set(id,'blocked');
+          throw new Error('경로를 찾을 수 없습니다. 목적지 주변에 바닥과 빈 공간이 있는지 확인하세요.');
+        }
         if(!isController)world.lockNavigationBody(body);
         const speed=object.components?.controller?.speed??scene.speed;
         navigationGoals.set(id,action.value.slice());
