@@ -15,7 +15,7 @@
     "number": 314,
     "url": "https://github.com/zxcv859500/vibereal/pull/314",
     "state": "open",
-    "review_status": "R1 evidence gaps and R2 legacy component-ID compatibility findings fixed; current Cloud Linux checks pass and exact-head R3 reviews are pending."
+    "review_status": "R1/R2 code and evidence findings are resolved. R3 evidence finding about migration guidance beside the controller was fixed in the manual and Node contract test; final exact-head R4 reviews are pending."
   },
   "scope": [
     "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
@@ -115,10 +115,18 @@
         "Evidence: three initial R1 logs were unreferenced after the R2 replacement run; they are now marked superseded."
       ],
       "resolution": "Format 17–29 retains existing light/animation custom IDs; format 30 reserves both across Go, Browser, macOS, and Windows. Go round-trip tests cover legacy format-29 projects; replaced logs are marked superseded. Exact-head R3 reviews pending."
+    },
+    {
+      "round": "R3",
+      "reviewed_head": "db31f4f530df16c490878973508696f8e8af4947",
+      "findings": [
+        "Evidence: place the format-30 light/animation custom-ID migration warning next to the state-controller instructions, not only in the custom component section."
+      ],
+      "resolution": "Added the warning to the animation-controller manual paragraph and a Node manual contract assertion; the targeted Node suite passes 17/17. Final exact-head R4 reviews pending."
     }
   ],
   "latest_review_snapshot": {
-    "status": "pending fresh PR metadata and review comments after pushing the compatibility fix"
+    "status": "pending fresh metadata and R4 comments after the manual follow-up commit"
   },
   "superseded_logs": [
     {

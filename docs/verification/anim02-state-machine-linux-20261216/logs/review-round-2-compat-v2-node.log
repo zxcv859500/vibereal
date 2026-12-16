@@ -1,21 +1,21 @@
-✔ format 30 animation controllers require three distinct named clips and a controlled skeletal actor (3.949695ms)
-✔ custom component IDs reserve the same built-ins as the Go and native editors (4.158879ms)
-✔ new built-in IDs remain available to custom types in legacy project formats (1.895798ms)
-✔ format 28 light authoring validates strict directional, point and spot contracts (7.374751ms)
-✔ scene light and shadow limits are enforced before render (2.782651ms)
-✔ component types editor uses the public behavior-window body property (2.03696ms)
-✔ Mac editor exposes field rows and keeps an advanced path for nested descriptors (0.644808ms)
-✔ Windows editor builds strict record fields and keeps revision-bound host commits (0.572971ms)
-✔ native component type editors reserve the same built-in IDs as browser and Go validators (0.802717ms)
-✔ manual gives the platform-specific menu path and initial value budget (0.480141ms)
-✔ both native editors explain field limits and rejected-save recovery in context (0.498238ms)
-✔ Mac authoring help stays available while a save is pending (0.39269ms)
+✔ format 30 animation controllers require three distinct named clips and a controlled skeletal actor (4.648211ms)
+✔ custom component IDs reserve the same built-ins as the Go and native editors (5.203366ms)
+✔ new built-in IDs remain available to custom types in legacy project formats (2.513431ms)
+✔ format 28 light authoring validates strict directional, point and spot contracts (13.036378ms)
+✔ scene light and shadow limits are enforced before render (2.929874ms)
+✔ component types editor uses the public behavior-window body property (2.146762ms)
+✔ Mac editor exposes field rows and keeps an advanced path for nested descriptors (0.563934ms)
+✔ Windows editor builds strict record fields and keeps revision-bound host commits (0.533118ms)
+✔ native component type editors reserve the same built-in IDs as browser and Go validators (0.819235ms)
+✔ manual gives the platform-specific menu path and initial value budget (0.357645ms)
+✔ both native editors explain field limits and rejected-save recovery in context (0.422633ms)
+✔ Mac authoring help stays available while a save is pending (0.32716ms)
 Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
-✔ Browser skeletal asset import embeds sibling files and builds a bind-pose mesh (67.779236ms)
-✔ Browser skeletal asset import handles GLB buffers and rejects missing sibling files (9.260404ms)
-✔ Browser skeletal asset import rejects malformed GLB and external paths (0.601634ms)
-✔ Browser skeletal asset import cancels an in-flight sibling resource read (5.427334ms)
-✔ Browser skeletal asset import stops awaiting GLTFLoader parsing when cancelled (13.289447ms)
+✔ Browser skeletal asset import embeds sibling files and builds a bind-pose mesh (95.915864ms)
+✔ Browser skeletal asset import handles GLB buffers and rejects missing sibling files (18.985344ms)
+✔ Browser skeletal asset import rejects malformed GLB and external paths (1.152475ms)
+✔ Browser skeletal asset import cancels an in-flight sibling resource read (13.723525ms)
+✔ Browser skeletal asset import stops awaiting GLTFLoader parsing when cancelled (12.29929ms)
 ℹ tests 17
 ℹ suites 0
 ℹ pass 17
@@ -23,4 +23,4 @@ Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 430.229226
+ℹ duration_ms 474.808558
