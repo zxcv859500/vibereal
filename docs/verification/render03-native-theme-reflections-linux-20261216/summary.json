@@ -16,7 +16,7 @@
     "native/desktop/shared/viewport_guides.hpp": "bd4155273c5a56ef64ec92f11fc9a8d4f3125d5ecafbd094d2236d4aaecd3548",
     "native/desktop/windows/viewport.cpp": "24a54ad6d536134b6c8840849008051f21ee81d0aed3c8b491ceba2fc5c51443",
     "tests/native_hemisphere_environment.cpp": "9ea07bd2f08b8b21101daf52210576a789dd7e972b854ea1ac7f7e0576f390e6",
-    "tests/native_runtime_pbr_source.py": "3bc6805f5b7a8bc8d6360dcdb422f666375c21067f023ab79928d9b010301490",
+    "tests/native_runtime_pbr_source.py": "c2823a6c15485fbae90a2ce7c4f4408dd2c4c7c500c2765005e11d95bfb341bb",
     "web/native-help.ko.txt": "27d93a3a68c3e38dea19bd6822387c462ff85eca168d0d8e216039d38d9617e5",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "0ef0491311adb868eee73cf76d91ff134992b2cb014c054a1303f8a6558776b5",
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
@@ -24,7 +24,7 @@
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
     "docs/CLOUD-HANDOFF.ko.md": "25b6f3ee3667ed27c47e43d23b929b52b03e3d8c586edc682e37821cd16dd56d",
     "docs/ROADMAP.ko.md": "b2f87659784ce142b823df52de623e91c5f019a447ef038ad1855f54f23d38f4",
-    "docs/REMAINING-WORK.ko.md": "84c9985fa1c555ec3ae2a9512a0ad4ad770b15daef6214efc5a6a70a0abd11c1"
+    "docs/REMAINING-WORK.ko.md": "eff863aebe02c8e8dd375c8d1e243441a422c88ec987763892549e6697af1546"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "4784c448796f80cab2b7625b9fd54f88cd35bbe61c44536e88108801b85243f3"
+      "sha256": "a079ba332ae3109b87ed9b5d9177d90a398afe9be889d1598580fb40cdc832de"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -151,12 +151,34 @@
       "resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
       "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755458239",
       "resolution": "The progress documents now identify PR #312 as active and defer user-authored image/HDRI maps as later work outside this P1 criterion."
+    },
+    {
+      "round": 4,
+      "review": "independent code review",
+      "reviewed_head": "2e27d144fd8e38e175d6190d7e3075ca00ff61c3",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755510465",
+      "finding": "P2: an older sentence in the RENDER-03 row still said native environment maps/reflections were a separate follow-up after PR #311, contradicting active PR #312.",
+      "resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755676618",
+      "resolution": "Reworded the stale sentence to defer user-authored image/HDRI environment maps outside this P1 slice and added a source assertion rejecting the contradictory phrase.",
+      "reverification": "PBR source guards 7/7, Python syntax check, and git diff --check passed."
+    },
+    {
+      "round": 4,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "2e27d144fd8e38e175d6190d7e3075ca00ff61c3",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755510247",
+      "result": "No actionable findings in the evidence review.",
+      "resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755674460",
+      "resolution": "Recorded the parallel code-review fix and reverification as a separate top-level Conversation comment."
     }
   ],
   "pre_merge_snapshot": null,
   "merge": null,
   "github_actions": "The automatic pull_request run #481 was observed in_progress for initial head 5f4346c with zero combined-status contexts. No Actions run was manually started/rerun or awaited; local verification is not a GitHub status check.",
   "scope_resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
-  "latest_review_head": "b935a708c2162b820b95461d21a50677bb49ad55",
-  "roadmap_resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004"
+  "latest_review_head": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
+  "roadmap_resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
+  "latest_roadmap_resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727"
 }
