@@ -16,10 +16,10 @@ import (
 )
 
 const (
-	Version        = 15 // Animation frames carry the fixed-step root-motion clip time.
+	Version        = 15
 	ProjectVersion = 13
 	// Keep this aligned with internal/studio's current game project format.
-	MaxAuthoringProjectVersion = 33
+	MaxAuthoringProjectVersion = 34
 	SceneVersion               = 13
 	RuntimeUIVersion           = 1
 	MeshVersion                = 3

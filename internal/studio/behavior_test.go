@@ -808,6 +808,74 @@ func TestBehaviorApplyForceRequiresVersionFourteenAndUpdateEvent(t *testing.T) {
 	}
 }
 
+func TestNavigationActionAcceptsDynamicNPCAndFormat34(t *testing.T) {
+	validScene := func() Scene {
+		s := behaviorScene(t)
+		s.Objects = append(s.Objects, Object{ID: "guard", Name: "경비병", Type: "entity", X: 0, Y: 0, Z: 0, Scale: 1,
+			Components: &Components{Collider: &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 1, Friction: .5, Bounce: 0, Size: Vector3{.5, 1.2, .5}, Offset: Vector3{0, .6, 0}}}})
+		s.Version = 12
+		s.authoring = &AuthoringContext{ProjectVersion: gameProjectNavigationVersion}
+		s.Logic.Version = 18
+		s.Logic.Variables = []LogicVariable{}
+		s.Logic.Signals = []LogicSignal{}
+		s.Logic.Functions = []LogicFunction{}
+		s.Logic.StateMachines = []LogicStateMachine{}
+		s.Logic.Rules = []LogicRule{{ID: "navigate", Name: "이동", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{
+			Type: "navigate", Target: json.RawMessage(`{"kind":"actor","actor":"guard"}`), Value: json.RawMessage(`[4,0,-2]`),
+		}}, Once: true}}
+		return s
+	}
+	if err := validScene().validate(); err != nil {
+		t.Fatalf("valid dynamic NPC route rejected: %v", err)
+	}
+	oldProject := validScene()
+	oldProject.authoring.ProjectVersion = 33
+	if err := oldProject.validate(); err == nil {
+		t.Fatal("navigation accepted in project format 33")
+	}
+	oldScene := validScene()
+	oldScene.Version = 11
+	if err := oldScene.validate(); err == nil {
+		t.Fatal("navigation accepted in scene format 11")
+	}
+	wrongTarget := validScene()
+	wrongTarget.Logic.Rules[0].Actions[0].Target = json.RawMessage(`{"kind":"actor","actor":"door"}`)
+	if err := wrongTarget.validate(); err == nil {
+		t.Fatal("static collider target accepted")
+	}
+	badDestination := validScene()
+	badDestination.Logic.Rules[0].Actions[0].Value = json.RawMessage(`[65,0,0]`)
+	if err := badDestination.validate(); err == nil {
+		t.Fatal("out-of-range destination accepted")
+	}
+}
+
+func TestBehaviorSchemaIncludesRecursiveNavigationAction18(t *testing.T) {
+	base := schema{"properties": schema{}, "required": []string{}}
+	format := extendBehaviorSchemaForProject(base, gameProjectNavigationVersion)
+	definitions := format["$defs"].(schema)
+	actions := definitions["action18"].(schema)["anyOf"].([]schema)
+	var navigate, recursive bool
+	for _, action := range actions {
+		props := action["properties"].(schema)
+		values, _ := props["type"].(schema)["enum"].([]any)
+		if len(values) != 1 {
+			continue
+		}
+		if values[0] == "navigate" {
+			required := action["required"].([]string)
+			value := props["value"].(schema)
+			navigate = slices.Contains(required, "target") && slices.Contains(required, "value") && value["minItems"] == 3 && value["maxItems"] == 3
+		}
+		if values[0] == "forEach" {
+			recursive = props["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action18"
+		}
+	}
+	if !navigate || !recursive || functionActionRef(18) != "#/$defs/action18" {
+		t.Fatalf("navigation schema=%v recursive forEach=%v functionRef=%q", navigate, recursive, functionActionRef(18))
+	}
+}
+
 func TestBehaviorAIVersionFourteenIncludesUpdateAndApplyForce(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "매 틱 동적 상자에 힘을 적용해 줘", 13)
 	defs := format["$defs"].(schema)

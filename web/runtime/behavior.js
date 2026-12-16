@@ -571,9 +571,10 @@
     }
     function concrete(a,event,frame,resolvedActor){
       if(version(frame)<3)return a;
-      if(['visible','collision','move','rotate','impulse','applyForce','setVelocity','setAngularVelocity','respawn','setRespawnPoint'].includes(a.type)){
+      if(['visible','collision','move','rotate','impulse','applyForce','setVelocity','setAngularVelocity','navigate','respawn','setRespawnPoint'].includes(a.type)){
         const physical=a.type==='impulse'||a.type==='applyForce'||a.type==='setVelocity'||a.type==='setAngularVelocity';
-        const actor=resolvedActor||actorValue(a.target,event,frame,true,a.type==='collision'||physical);
+        const actor=resolvedActor||actorValue(a.target,event,frame,true,a.type==='collision'||physical||a.type==='navigate');
+        if(a.type==='navigate'&&actor&&schema.objectHasRole(actor,'controller')!==true&&!actor.components?.controller&&actor.components?.collider?.kind!=='dynamic')throw new Error('경로 이동 대상에는 controller 또는 동적 collider가 필요합니다.');
         if(a.type==='respawn'||a.type==='setRespawnPoint'){
           if(lifecycle&&!lifecycle.isActive(lifecycle.reference(actor.id)))throw new Error(a.type==='respawn'?'리스폰 대상 액터는 활성 상태여야 합니다.':'리스폰 지점을 설정할 액터는 활성 상태여야 합니다.');
           return {...a,target:actor.id};

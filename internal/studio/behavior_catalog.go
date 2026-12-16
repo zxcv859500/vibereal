@@ -70,7 +70,7 @@ func componentCatalog() fields {
 		return field("easing", "보간 방식", "enum", "linear", fields{"options": choice("linear", "일정하게", "easeIn", "점점 빠르게", "easeOut", "점점 느리게", "easeInOut", "천천히 시작·끝")})
 	}
 	return fields{
-		"version":       17,
+		"version":       18,
 		"actorProfiles": actorProfiles,
 		"modePresets":   builtinModePresetCatalog(),
 		"expressions":   expressionCatalog(),
@@ -111,6 +111,9 @@ func componentCatalog() fields {
 			introducedAction(16, item("setRespawnPoint", "액터 리스폰 지점 설정", actor("target", "리스폰 지점을 설정할 액터"))),
 			introducedAction(17, item("playAudio", "프로젝트 WAV 재생", field("audioAssetId", "프로젝트 WAV", "audioAsset", nil, nil), field("loop", "반복 재생", "boolean", false, fields{"optional": true}), field("bus", "플레이어 믹서 버스", "enum", "effects", fields{"optional": true, "options": choice("effects", "효과음", "music", "음악")}))),
 			introducedAction(17, item("stopAudio", "모든 음원 정지")),
+			introducedAction(18, item("navigate", "경로를 찾아 이동",
+				field("target", "controller 또는 동적 collider 액터", "actor", nil, fields{"expression": true, "requiresCollision": true}),
+				field("value", "목적지 월드 XYZ", "vector", Vector3{}, fields{"min": -64, "max": 64, "expression": true}))),
 			introducedAction(7, item("spawn", "프리팹 생성",
 				field("prefabId", "생성할 프리팹", "prefab", nil, nil),
 				field("bindings", "외부 입력 연결", "spawnBindings", nil, nil),

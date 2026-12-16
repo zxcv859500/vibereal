@@ -74,7 +74,7 @@ func (s *Scene) promoteVersion() {
 		s.Version = 13
 		return
 	}
-	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && (s.Logic.Version == 7 || s.Logic.Version == 8 || s.Logic.Version == 9 || s.Logic.Version == 10 || s.Logic.Version == 11 || s.Logic.Version == 12 || s.Logic.Version == 13 || s.Logic.Version == 14 || s.Logic.Version == 15 || s.Logic.Version == 16 || s.Logic.Version == 17) {
+	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && (s.Logic.Version == 7 || s.Logic.Version == 8 || s.Logic.Version == 9 || s.Logic.Version == 10 || s.Logic.Version == 11 || s.Logic.Version == 12 || s.Logic.Version == 13 || s.Logic.Version == 14 || s.Logic.Version == 15 || s.Logic.Version == 16 || s.Logic.Version == 17 || s.Logic.Version == 18) {
 		s.Version = 12
 		return
 	}
@@ -167,6 +167,9 @@ func (p *GameProject) promoteVersion() {
 	if projectUsesAudioActions(*p) {
 		p.Version = max(p.Version, gameProjectAudioAssetsVersion)
 	}
+	if projectUsesNavigationActions(*p) {
+		p.Version = max(p.Version, gameProjectNavigationVersion)
+	}
 	if projectHasTypedAssets(*p) {
 		p.Version = max(p.Version, gameProjectTypedAssetsVersion)
 	}
@@ -245,6 +248,20 @@ func projectUsesAudioActions(p GameProject) bool {
 	}
 	for _, prefab := range p.Prefabs {
 		if prefab.Logic != nil && prefab.Logic.Version >= 17 {
+			return true
+		}
+	}
+	return false
+}
+
+func projectUsesNavigationActions(p GameProject) bool {
+	for _, level := range p.Levels {
+		if level.Scene.Logic != nil && level.Scene.Logic.Version >= 18 {
+			return true
+		}
+	}
+	for _, prefab := range p.Prefabs {
+		if prefab.Logic != nil && prefab.Logic.Version >= 18 {
 			return true
 		}
 	}

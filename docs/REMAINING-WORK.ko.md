@@ -837,7 +837,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh dra
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | ANIM-01 | P1 | Linux Browser Studio 구현·검증 완료 · PR #313 병합 · R4 코드/증거 재리뷰 무발견 · Mac/Windows·GPU/기기 수용 대기 | glTF 2.0/GLB 2.0 스켈레탈 메시·클립을 프로젝트에 저장하고 Browser Studio 미리보기와 독립 HTML에서 재생한다. macOS/Windows 패키지, GPU·실기기 및 native editor/player 수용은 각 플랫폼에서 확인한다. [Linux 근거](verification/anim01-skeletal-animation-linux-20261216/summary.json) |
-| ANIM-02 | P1 | PR #314–#316 병합 · root-motion/physics implementation `4bf42e0`와 quota-free Linux 검증 완료 · PR #317 open · Code/Plan-Evidence 독립 리뷰 pending | format 33의 선택 root joint planar MoveClip을 fixed-step physics 이동에 연결하고 collision-resolved actor transform을 단일 렌더 root로 사용한다. 고유 active skin joint, 수평 곡선, identity root/ancestor basis를 Go·Browser에서 검증한다. enginewire, Studio 표적 Go, vet, Node 44/44, Browser Studio/standalone 및 JS/Go format 검사가 통과했다. 현재 단계는 PR #317의 Code/Plan-Evidence 리뷰·수정·재리뷰·병합이다. [Linux 근거·로그·해시](verification/anim02-root-motion-physics-linux-20261216/summary.json). macOS/Windows native·GUI, GPU/device, signing/provider acceptance는 소유자가 대상 환경에서 실행·확인할 때까지 열려 있다. |
+| ANIM-02 | P1 | Linux 구현·검증·PR #317 병합 완료 · macOS/Windows·GPU/device·signing/provider 수용 대기 | format 33의 선택 root joint planar MoveClip을 fixed-step physics 이동에 연결하고 collision-resolved actor transform을 단일 렌더 root로 사용한다. 고유 active skin joint, 수평 곡선, identity root/ancestor basis를 Go·Browser에서 검증했다. 최종 리뷰·병합과 quota-free Cloud Linux 결과는 [근거·merge closeout](verification/anim02-root-motion-physics-linux-20261216/summary.json)에 있다. macOS/Windows native·GUI, GPU/device, signing/provider acceptance는 담당자가 실제 환경에서 확인할 때까지 열린다. |
 | ANIM-03 | P2 | 대기 | 리타게팅·IK·리깅 보조와 발/손 접촉 조정. |
 | ANIM-04 | P2 | 대기 | 컷신 타임라인·카메라·음향·애니메이션 연출과 건너뛰기/재시작/레벨 전환. |
 
@@ -858,7 +858,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh dra
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| NPC-01 | P1 | 대기 | NavMesh 또는 동등한 경로 탐색·장애물 회피·도착/경로 없음 처리. |
+| NPC-01 | P1 | Linux 구현·표적 검증 완료 · feature PR 리뷰/병합 pending · 플랫폼 수용 대기 | 행동 형식 18·프로젝트 형식 34 `navigate`로 controller와 동적 collider 액터가 bounded grid A* 경로를 따라 고정 장애물을 피하고 목적지에 도달한다. 이동·막힘·취소 상태, NPC 리스폰 동기화, in-flight 경로 checkpoint 복원과 기존 collider 마찰 복원을 검증했다. [사용 안내](NPC-01.ko.md) · [Linux 근거·로그](verification/npc01-controller-navigation-linux-20261216/summary.json). macOS/Windows native GUI/GPU/device acceptance는 실제 환경에서 확인할 때까지 열린다. |
 | NPC-02 | P1 | 대기 | 재사용 순찰·감지·추적·공격·복귀와 현재 상태/전환 이유 표시. |
 | NPC-03 | P2 | 대기 | 군중·문/장애물 변경에 따른 경로 갱신·행동 재사용·규모별 성능 검사. |
 

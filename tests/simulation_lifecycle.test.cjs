@@ -109,6 +109,21 @@ test('generic respawn restores any actor spawn transform and clears physics with
   world.dispose();
 });
 
+test('respawning an NPC navigation body cancels its in-flight route and keeps its pose synchronized',()=>{
+  const guard=entity('guard',{collider:collider('dynamic',[.5,1.2,.5])});
+  const behavior=logic([], [
+    rule('navigate',[{type:'navigate',target:actor('guard'),value:[8,0,0]}]),
+    rule('respawn',[{type:'respawn',target:actor('guard')}],{type:'timer',seconds:.1})
+  ]);behavior.version=18;behavior.stateMachines=[];
+  const s=scene([hero(),guard],behavior);s.version=34;const {runtime:r,world}=start(s);
+  assert.equal(r.snapshot().componentTrace.entries.find(value=>value.id==='guard').navigation,'moving');
+  advance(r,.12);
+  const entry=r.snapshot().componentTrace.entries.find(value=>value.id==='guard');
+  assert.equal(entry.navigation,'cancelled');
+  assert.ok(Math.hypot(...pose(r,'guard').p)<.03,'the respawned NPC pose follows the reset physics body: '+JSON.stringify(pose(r,'guard').p));
+  world.dispose();
+});
+
 test('generic respawn immediately returns a controller and camera focus to its spawn transform',()=>{
   const player=hero(),timer=rule('respawn',[{type:'respawn',target:actor('hero')}],{type:'timer',seconds:1/60});timer.once=true;
   const behavior=logic([], [rule('move',[{type:'move',target:actor('hero'),value:[-2,0,0]}]),timer]);behavior.version=15;behavior.stateMachines=[];
@@ -177,6 +192,34 @@ test('simulation checkpoint retains each actor spawn transform separately from m
   const respawns=JSON.parse(JSON.stringify(saved.respawns));assert.equal(respawns.length,1);assert.equal(respawns[0].id,'marker');assert.deepEqual(respawns[0].position,[4,0,2]);near(respawns[0].rotation[0],0);near(respawns[0].rotation[1],45);near(respawns[0].rotation[2],0);
   assert.equal(saved.sceneCache.find(value=>value.id==='marker').position[0],9);
   world.dispose();
+});
+
+test('checkpoint preserves and resumes an in-flight NPC navigation goal and its rotation lock',()=>{
+  const player=hero(),guard=entity('guard',{collider:collider('dynamic',[.5,1.2,.5])}),behavior=logic([], [rule('navigate',[{type:'navigate',target:actor('guard'),value:[4,0,0]}])]);
+  behavior.version=18;behavior.stateMachines=[];
+  const s=scene([player,guard],behavior);s.version=34;
+  const sourceContext=context(s),{runtime:source,world:sourceWorld}=start(s,sourceContext);
+  const contentHash='1'.repeat(64),catalogHash='2'.repeat(64),basis=VibeCheckpointIdentity.createBasis({contentHash,levels:[{levelId:'room',catalogHash,prototypes:sourceContext.config.catalog,seeds:sourceContext.config.actors,programs:[]}]});
+  const declarations=VibeCheckpointIdentity.createBindingBasis(basis,{version:1,contentHash,levels:[{levelId:'room',catalogHash,world:{variables:[],signals:[],implicitSignals:[]},programs:[]}]});
+  let candidate=null,restored=null,restoredWorld=null;
+  try{
+    advance(source,.02);
+    const captured=source.captureCheckpoint({contentHash,catalogHash}),saved=VibeCheckpointCodec.decode(captured.simulation),savedPhysics=VibeCheckpointCodec.decode(captured.physics);
+    assert.deepEqual(JSON.parse(JSON.stringify(saved.navigation)),[{actorId:'guard',destination:[4,0,0],speed:4}]);
+    assert.deepEqual(JSON.parse(JSON.stringify(saved.navigationBodies)),['guard']);
+    assert.equal(savedPhysics.bodies.find(body=>body.key.ref?.actorId==='guard').state.friction,0,'an in-flight NPC route saves its frictionless motor state');
+    const checkpoint=VibeWorldCheckpoint.capture({world:source,contentHash,catalogHash});
+    candidate=VibeWorldCheckpoint.prepare({checkpoint,source:s,context:context(s,[],'restored'),basis,declarations,targetSession:'restored',portalCatalog:[]});
+    restoredWorld=VibeWorldCheckpoint.consumeCandidate(candidate).world;candidate=null;
+    assert.equal(restoredWorld.snapshot().componentTrace.entries.find(entry=>entry.id==='guard').navigation,'moving');
+    advance(restoredWorld,3);
+    assert.ok(Math.abs(pose(restoredWorld,'guard').p[0]-4)<.2,'restored NPC route reaches its saved goal');
+    const completed=restoredWorld.captureCheckpoint({contentHash,catalogHash}),completedPhysics=VibeCheckpointCodec.decode(completed.physics);
+    assert.equal(completedPhysics.bodies.find(body=>body.key.ref?.actorId==='guard').state.friction,.5,'the authored NPC friction returns after arrival');
+  }finally{
+    if(candidate)VibeWorldCheckpoint.disposeCandidate(candidate);
+    restoredWorld?.dispose();sourceWorld.dispose();
+  }
 });
 
 test('checkpoint restore preserves an authored respawn point for a later respawn action',()=>{

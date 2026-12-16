@@ -935,7 +935,7 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 	}
 	seen := make(map[string]bool)
 	for _, rawEntry := range entries {
-		entry, err := Object(rawEntry, "id active renderPresent visible body controller", "id active renderPresent visible")
+		entry, err := Object(rawEntry, "id active renderPresent visible body controller navigation", "id active renderPresent visible")
 		if err != nil {
 			return bad
 		}
@@ -1019,6 +1019,12 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 				return bad
 			}
 			if currentControllerKnown && (id == currentControllerID) != (grounded != nil && facing != nil) {
+				return bad
+			}
+		}
+		if rawNavigation, exists := entry["navigation"]; exists {
+			var navigation *string
+			if json.Unmarshal(rawNavigation, &navigation) != nil || navigation != nil && !slices.Contains([]string{"moving", "arrived", "blocked", "stopped", "cancelled"}, *navigation) {
 				return bad
 			}
 		}
