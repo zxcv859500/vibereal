@@ -26,7 +26,8 @@ const (
 	gameProjectPBRTextureMapsVersion     = 26
 	gameProjectPBRAlphaModeVersion       = 27
 	gameProjectAuthoredLightsVersion     = 28
-	gameProjectFormatVersion             = gameProjectAuthoredLightsVersion
+	gameProjectSkeletalAnimationVersion  = 29
+	gameProjectFormatVersion             = gameProjectSkeletalAnimationVersion
 	gameUIVersion                        = 1
 	gameUIActionsVersion                 = 2
 	gameUIStringListVersion              = 3
@@ -59,7 +60,9 @@ func validGameUIVersion(version int) bool {
 // roughness and metalness settings to static mesh assets; format 26 adds
 // normal and packed metal-roughness texture references; format 27 adds
 // base-color texture alpha modes and the MASK cutoff; format 28 adds authored
-// directional, point, and spot light components.
+// directional, point, and spot light components; format 29 adds embedded
+// glTF skeletal mesh data and named animation clips for browser previews and
+// standalone HTML games.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }

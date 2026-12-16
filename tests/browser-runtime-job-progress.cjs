@@ -143,6 +143,7 @@ async function run() {
       window.__exportBodyFinished = false;
       window.__exportAborted = false;
       window.__exportJobIDs = [];
+      window.__finishExportBody = null;
       window.fetch = (input,init={}) => {
         if (input === '/api/export') {
           const run = window.__exportJobIDs.length;
@@ -162,10 +163,10 @@ async function run() {
           return Promise.resolve(new Response(new ReadableStream({
             start(controller) {
               controller.enqueue(new TextEncoder().encode('<!doctype html><title>fixture game</title>'));
-              window.setTimeout(() => {
+              window.__finishExportBody = () => {
                 window.__exportBodyFinished = true;
                 controller.close();
-              },1200);
+              };
             }
           }),{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}}));
         }
@@ -202,13 +203,14 @@ async function run() {
       document.querySelector('#obj-import-cancel').click();
       return document.querySelector('#obj-import-status-message').textContent;
     });
-    assert.equal(cancelMessage,'OBJ 가져오기를 취소하는 중…');
+    assert.equal(cancelMessage,'모델 가져오기를 취소하는 중…');
     await waitForJobAbort(requestIDs[1]);
     await page.locator('#obj-import-status').waitFor({state:'hidden'});
     await page.waitForTimeout(500);
     assert.equal(await page.evaluate(() => window.__exportBodyFinished),false,'export body download remains active during OBJ cancellation');
     assert((statusCounts.get(retryExportID)||0)>=2,'HTML export continues status polling while the response body is downloading');
     assert(exportPollDuringBody,'the test observed an export poll during the response body download');
+    await page.evaluate(() => window.__finishExportBody?.());
     const download = await downloadEvent;
     assert.match(download.suggestedFilename(), /.html$/);
     await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.'));

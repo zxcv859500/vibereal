@@ -1,0 +1,154 @@
+{
+  "goal": "ANIM-01 skeletal glTF/GLB clips in Browser Studio and standalone HTML",
+  "date_utc": "2026-12-16",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "5f8e0b17cee38551cdccf1fe912c27a9b67fb08e",
+  "feature_branch": "feat/anim-01-skeletal-clips",
+  "pull_request": {
+    "number": 313,
+    "url": "https://github.com/zxcv859500/vibereal/pull/313",
+    "last_head_documented_in_review_ledger": "e1ba496d159bc2b0898b73a29378d9fde328f42d",
+    "review_history_scope": "This embedded ledger records rounds through R3; later exact-head review results are separate PR Conversation comments. It is not a live PR status field."
+  },
+  "verification_environment": {
+    "os": "Linux x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "Cloud Linux; no local Mac files, SDKs, or GitHub Actions were used"
+  },
+  "feature_scenario": [
+    "Import a glTF 2.0 skeletal character and its sibling binary resource in Browser Studio.",
+    "Persist the self-contained model and animation metadata in project format 29.",
+    "Select and play Walk and Attack in the editor preview before and after reopening the project.",
+    "Export standalone HTML and verify that the selected Attack clip is loaded and advances on its skeleton."
+  ],
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run '^(TestSkeletalGLTF|TestGLTF|TestProjectBundleSeparatesAndRestoresPortableProjectData|TestBrowserPortableProjectBundleEndpoints|TestSkeletalGLTFProjectExportsStandaloneAnimationRuntime)$' -count=1",
+      "result": "passed",
+      "raw_log": "logs/targeted-go.log"
+    },
+    {
+      "command": "node --test tests/skeletal-assets.test.cjs tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs",
+      "result": "passed",
+      "passed": 25,
+      "failed": 0,
+      "raw_log": "logs/targeted-node.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=<fresh Browser Studio instance.json> CHROMIUM_BIN=/usr/bin/chromium node tests/browser-skeletal-assets.cjs",
+      "result": "passed",
+      "observed": "Sibling .bin import, project v29 save/reopen, Walk/Attack preview before and after reopen, and standalone Attack animation playback.",
+      "raw_log": "logs/browser-skeletal-assets.log"
+    },
+    {
+      "command": "Repeat the fresh-instance Browser Studio skeletal flow",
+      "result": "passed",
+      "observed": "The complete glTF import/save/reopen/preview/standalone playback flow passed again after the format-29 authoring-context fix.",
+      "raw_log": "logs/browser-skeletal-assets-repeat.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=<separate fresh Browser Studio instance.json> VIBEREAL_CHROME=/usr/bin/chromium node tests/browser-runtime-job-progress.cjs",
+      "result": "passed",
+      "observed": "Export cancellation discards partial output; OBJ cancellation remains available; queued/running job status is reported.",
+      "raw_log": "logs/browser-runtime-job-progress.log"
+    },
+    {
+      "command": "node --check web/scene/skeletal_assets.js; node --check web/editor.js; node --check web/engine.js; node --check web/scene/format.js; node --check tests/browser-skeletal-assets.cjs; node --check tests/browser-runtime-job-progress.cjs; node --check web/runtime/levels.js; git diff --check",
+      "result": "passed",
+      "raw_log": "logs/syntax-and-diff.log"
+    }
+  ],
+  "broader_suite": {
+    "feature_commit": "8992dde432b36ef8ccd7344760965502e904803b",
+    "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -count=1",
+    "result": "failed after 168.712 seconds",
+    "raw_log": "logs/internal-studio.log.gz",
+    "comparison": "failure-comparison.json",
+    "interpretation": "All 14 named failing test groups, including their subtest names, reproduced in the focused comparison against the exact base commit. This package suite is not green; no full-suite success is claimed. The focused comparison is not presented as a full baseline-suite run."
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "head": "8992dde432b36ef8ccd7344760965502e904803b",
+      "code_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758398445",
+        "finding": "P2: the skeletal importer did not use the editor AbortSignal, so cancel waited for file reads and GLTFLoader parsing.",
+        "fix": "Pass the signal into the importer, cancel File streams, stop awaiting GLTFLoader parsing on abort, and dispose late parser results. The same review cycle also fixed format-29 authoring promotion to preserve an empty componentTypes array."
+      },
+      "evidence_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758389076",
+        "finding": "P2: evidence lacked raw logs, source/input hashes, full base SHA and per-failure attribution.",
+        "fix": "Preserve full and focused-baseline logs, exact commit IDs, per-failure comparison, and a source/hash manifest."
+      },
+      "status": "fixes implemented; exact-head re-review is required after the follow-up push"
+    },
+    {
+      "round": 2,
+      "head": "e10aa2592aee580c9aac0f21098d0b2cdf7f48e2",
+      "code_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758853257",
+        "finding": null,
+        "result": "No new actionable findings; R1 cancellation and format-29 componentTypes fixes verified."
+      },
+      "evidence_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758968702",
+        "finding": "P2: baseline -run regular expression in failure-comparison.json.commands.baseline_subset was not shell-quoted.",
+        "fix": "Quoted the test-name regular expression; bash -n and dash -n both accept the recorded command.",
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758993951"
+      },
+      "status": "evidence command quoting was fixed in e1ba496d159bc2b0898b73a29378d9fde328f42d and re-reviewed at that exact head"
+    },
+    {
+      "round": 3,
+      "head": "e1ba496d159bc2b0898b73a29378d9fde328f42d",
+      "code_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7759022257",
+        "finding": null,
+        "result": "No new findings; reviewed diff contained only the two evidence JSON files and the source fixes remained intact."
+      },
+      "evidence_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7759040630",
+        "finding": "P2: workflow observation was labeled latest although run #496 for this exact head was pending; R2 resolution comment was missing from the embedded ledger.",
+        "fix": "Record per-head read-only workflow observations without a latest claim, link the R2 resolution, and state that later exact-head review results are separate PR comments."
+      },
+      "status": "R3 evidence ledger correction committed; exact-head re-review pending"
+    }
+  ],
+  "github": {
+    "manual_actions_start_or_rerun": false,
+    "local_result_published_as_github_check": false,
+    "workflow_observations": [
+      {
+        "run_id": 49711392790,
+        "run_number": 494,
+        "head": "8992dde432b36ef8ccd7344760965502e904803b",
+        "observed_status": "in_progress",
+        "combined_status_contexts": []
+      },
+      {
+        "run_id": 49715454047,
+        "run_number": 495,
+        "head": "e10aa2592aee580c9aac0f21098d0b2cdf7f48e2",
+        "observed_status": "queued",
+        "combined_status_contexts": []
+      },
+      {
+        "run_id": 49716702018,
+        "run_number": 496,
+        "head": "e1ba496d159bc2b0898b73a29378d9fde328f42d",
+        "observed_status": "pending",
+        "combined_status_contexts": []
+      }
+    ],
+    "workflow_observation_note": "Read-only, per-head snapshots; the list records observations made during this feature review and is not a live or exhaustive status feed. Each new PR commit may create a later run."
+  },
+  "not_verified": [
+    "macOS and Windows native editor/player packages",
+    "GPU-specific behavior, physical devices, and native GUI acceptance",
+    "Provider-backed external acceptance and signing credentials"
+  ],
+  "source_hash_manifest": "source.sha256"
+}

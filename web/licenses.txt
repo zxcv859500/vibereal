@@ -1,6 +1,7 @@
 Vibereal Studio — Third-party software notices
 
 Three.js r159
+Bundled addons: GLTFLoader and SkeletonUtils (same MIT license as Three.js)
 The MIT License
 
 Copyright © 2010-2023 three.js authors

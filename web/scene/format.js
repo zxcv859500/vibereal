@@ -237,20 +237,25 @@
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);
   const maxAudioBase64Chars=Math.ceil(8*1024*1024/3)*4;
   const validAudioBase64=value=>typeof value==='string'&&value.length>0&&value.length<=maxAudioBase64Chars&&value.length%4===0&&/^[A-Za-z0-9+/]*={0,2}$/.test(value);
+  const validEmbeddedGLTFURI=(value,types)=>{
+    if(typeof value!=='string'||value.length===0||value.length>16*1024*1024)return false;
+    const match=value.match(/^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/i);
+    return !!match&&types.includes(match[1].toLowerCase())&&match[2].length%4===0;
+  };
   function checkedAsset(item, library) {
-    checkedKeys(item,'id name kind model png audioWav baseColorImageId normalImageId metalRoughnessImageId uvOrigin bundleFolder roughness metalness alphaMode alphaCutoff','에셋');
+    checkedKeys(item,'id name kind model png audioWav baseColorImageId normalImageId metalRoughnessImageId uvOrigin bundleFolder roughness metalness alphaMode alphaCutoff skeletalGltf skeletalCenter animationClips animationClip','에셋');
     if(!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
     const name=checkedName(item.name,'에셋 이름');
     const bundleFolder=checkedBundleFolder(item.bundleFolder);
     if(item.kind==='image'){
-      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.audioWav!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined||item.alphaMode!==undefined||item.alphaCutoff!==undefined)
+      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.audioWav!==undefined||item.skeletalGltf!==undefined||item.skeletalCenter!==undefined||item.animationClips!==undefined||item.animationClip!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined||item.alphaMode!==undefined||item.alphaCutoff!==undefined)
         throw new Error('PNG 이미지 에셋의 형식을 확인하세요.');
       const asset={id:item.id,name,kind:'image',png:item.png,...(bundleFolder===undefined?{}:{bundleFolder})};
       library.set(item.id,{model:null,uses:0,asset});
       return asset;
     }
     if(item.kind==='audio'){
-      if(typeof item.audioWav!=='string'||item.model!==undefined||item.png!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined||item.alphaMode!==undefined||item.alphaCutoff!==undefined)
+      if(typeof item.audioWav!=='string'||item.model!==undefined||item.png!==undefined||item.skeletalGltf!==undefined||item.skeletalCenter!==undefined||item.animationClips!==undefined||item.animationClip!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined||item.alphaMode!==undefined||item.alphaCutoff!==undefined)
         throw new Error('WAV 오디오 에셋의 형식을 확인하세요.');
       // The editor and standalone browser player load the full WAV parser.
       // Native Goja validators only need the bounded serialized shape here;
@@ -265,6 +270,25 @@
     if(item.kind!==undefined&&item.kind!=='mesh') throw new Error('지원하지 않는 에셋 종류입니다.');
     if(item.png!==undefined||item.audioWav!==undefined) throw new Error('메시 에셋에는 PNG·WAV 파일을 저장할 수 없습니다.');
     const model=checkedModel(item.model),asset={id:item.id,name,model,...(bundleFolder===undefined?{}:{bundleFolder})};
+    if(item.skeletalGltf!==undefined){
+      if(typeof item.skeletalGltf!=='string'||!item.skeletalGltf||item.skeletalGltf.length>16*1024*1024||!Array.isArray(item.skeletalCenter)||item.skeletalCenter.length!==3||!Array.isArray(item.animationClips)||item.animationClips.length<1||item.animationClips.length>32)
+        throw new Error('스켈레탈 glTF payload·중심·클립 수를 확인하세요.');
+      let gltf;
+      try{gltf=JSON.parse(item.skeletalGltf);}catch{throw new Error('스켈레탈 glTF JSON을 읽을 수 없습니다.');}
+      if(!gltf||gltf.asset?.version!=='2.0'||!Array.isArray(gltf.skins)||!gltf.skins.length||!Array.isArray(gltf.animations)||gltf.animations.length!==item.animationClips.length||!Array.isArray(gltf.buffers)||gltf.buffers.length<1||gltf.buffers.length>16||gltf.buffers.some(buffer=>!buffer||typeof buffer!=='object'||!Number.isInteger(buffer.byteLength)||buffer.byteLength<1||!validEmbeddedGLTFURI(buffer.uri,['application/octet-stream','application/gltf-buffer']))||!Array.isArray(gltf.bufferViews)||gltf.images!==undefined&&!Array.isArray(gltf.images)||Array.isArray(gltf.images)&&gltf.images.some(image=>!image||typeof image!=='object'||Array.isArray(image)||image.uri!==undefined&&(image.bufferView!==undefined||!validEmbeddedGLTFURI(image.uri,['image/png','image/jpeg']))||image.uri===undefined&&(!Number.isInteger(image.bufferView)||image.bufferView<0||image.bufferView>=gltf.bufferViews.length||!['image/png','image/jpeg'].includes(image.mimeType))))
+        throw new Error('스켈레탈 glTF에는 skin·animation과 포함된 buffer·image가 필요합니다.');
+      if(item.skeletalCenter.some(value=>!Number.isFinite(value)||Math.abs(value)>1e6))throw new Error('스켈레탈 메시 중심 좌표를 확인하세요.');
+      const clips=item.animationClips.map((clip,index)=>{
+        if(!clip||typeof clip!=='object'||typeof clip.name!=='string'||!clip.name.trim()||[...clip.name].length>80||!Number.isFinite(clip.duration)||clip.duration<=0||clip.duration>600)throw new Error('애니메이션 클립 '+(index+1)+'의 이름·길이를 확인하세요.');
+        return {name:clip.name,duration:clip.duration};
+      });
+      if(new Set(clips.map(clip=>clip.name)).size!==clips.length)throw new Error('애니메이션 클립 이름은 중복할 수 없습니다.');
+      if(gltf.animations.some((animation,index)=>!animation||typeof animation!=='object'||animation.name!==clips[index].name))throw new Error('애니메이션 클립 이름과 glTF track이 일치하지 않습니다.');
+      if(item.animationClip!==undefined&&typeof item.animationClip!=='string'||item.animationClip&&!clips.some(clip=>clip.name===item.animationClip))throw new Error('선택한 애니메이션 클립이 에셋에 없습니다.');
+      asset.skeletalGltf=item.skeletalGltf;asset.skeletalCenter=[...item.skeletalCenter];asset.animationClips=clips;asset.animationClip=item.animationClip||clips[0].name;
+    }else if(item.skeletalCenter!==undefined||item.animationClips!==undefined||item.animationClip!==undefined){
+      throw new Error('스켈레탈 클립 메타데이터에는 skeletalGltf payload가 필요합니다.');
+    }
     if(item.uvOrigin!==undefined){
       if(!['top-left','bottom-left'].includes(item.uvOrigin)||!model.texcoords)throw new Error('메시 UV 원점과 UV 좌표를 확인하세요.');
       asset.uvOrigin=item.uvOrigin;
@@ -351,6 +375,7 @@
     if(audio.length>32||audio.reduce((total,asset)=>total+asset.audioWav.length,0)>16*1024*1024)
       throw new Error('프로젝트 WAV 오디오 한도(32개·base64 16 MiB)를 초과했습니다.');
     if(audio.length&&globalThis.VibeAudioAssets)globalThis.VibeAudioAssets.validateLibrary(assets);
+    if(assets.reduce((total,asset)=>total+(asset.skeletalGltf?.length||0),0)>16*1024*1024)throw new Error('프로젝트 스켈레탈 glTF payload는 16 MiB까지 저장할 수 있습니다.');
     validateAssetLinks(assets,library);
     return assets;
   }
@@ -367,7 +392,7 @@
       return {...item,audioWav:''};
     });
     if(images>64||imageBytes>16*1024*1024)throw new Error('프로젝트 PNG 이미지 한도(64개·base64 16 MiB)를 초과했습니다.');
-    return {...value,assets};
+    return {...value,assets:assets.map(item=>item?.skeletalGltf?{...item,skeletalGltf:''}:item)};
   }
   function objectValue(item, library, parented=false, authoring={}) {
     checkedKeys(item,'id type name x y z scale color model assetId body portal rotation scale3 parentId components','오브젝트');
@@ -466,6 +491,7 @@
     const library = new Map();
     if (value.assets !== undefined && !Array.isArray(value.assets)) throw new Error('프로젝트 에셋 목록을 확인하세요.');
     const assets = checkedAssets(value.assets || [],library);
+    if(assets.some(asset=>asset.skeletalGltf)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<29))throw new Error('스켈레탈 메시와 애니메이션 클립에는 프로젝트 형식 29가 필요합니다.');
     let totalVertices=0,totalIndices=0;
     const objects = value.objects.map(item => {
       const obj=objectValue(item,library,false,objectAuthoring);

@@ -1,0 +1,22 @@
+Go target tests:
+TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run '^(TestSkeletalGLTF|TestGLTF|TestProjectBundleSeparatesAndRestoresPortableProjectData|TestBrowserPortableProjectBundleEndpoints|TestSkeletalGLTFProjectExportsStandaloneAnimationRuntime)$' -count=1
+
+Node target tests:
+node --test tests/skeletal-assets.test.cjs tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs
+
+Browser Studio skeletal flow (run against a fresh instance):
+VIBEREAL_INSTANCE=/dev/shm/vibereal-anim01-fresh-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-skeletal-assets.cjs
+
+Repeat after the project format 29 authoring-context fix:
+VIBEREAL_INSTANCE=/dev/shm/vibereal-anim01-fixctx-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-skeletal-assets.cjs
+
+Browser runtime job progress (run against a different fresh instance):
+VIBEREAL_INSTANCE=/dev/shm/vibereal-anim01-job-data/instance.json VIBEREAL_CHROME=/usr/bin/chromium node tests/browser-runtime-job-progress.cjs
+
+JavaScript syntax and diff:
+node --check web/scene/skeletal_assets.js && node --check web/editor.js && node --check web/engine.js && node --check web/scene/format.js && node --check tests/browser-skeletal-assets.cjs && node --check tests/browser-runtime-job-progress.cjs && node --check web/runtime/levels.js && git diff --check
+
+Full package attempt at feature commit 8992dde432b36ef8ccd7344760965502e904803b (raw output: `internal-studio.log.gz`):
+TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -count=1
+
+Baseline comparison at 5f8e0b17cee38551cdccf1fe912c27a9b67fb08e used the exact 14 failing top-level test names from the full suite with `-run` and `-count=1`; see `../failure-comparison.json` for the literal regex and results.

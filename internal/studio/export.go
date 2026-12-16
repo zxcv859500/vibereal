@@ -496,7 +496,7 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		// overlapping its source graph with the marshaled project core.
 	}
 	p.DefaultCameraMode = ""
-	core, err := p.marshalProjectCore()
+	core, err := p.marshalHTMLRuntimeCore()
 	if err != nil {
 		return err
 	}
@@ -513,7 +513,9 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		// authoring formats. Carry only their validation capability across the
 		// downgrade; the simulation worker continues to receive format 13.
 		validationVersion := gameComponentTypesVersion
-		if authoringVersion >= gameProjectAuthoredLightsVersion {
+		if authoringVersion >= gameProjectSkeletalAnimationVersion {
+			validationVersion = gameProjectSkeletalAnimationVersion
+		} else if authoringVersion >= gameProjectAuthoredLightsVersion {
 			validationVersion = gameProjectAuthoredLightsVersion
 		}
 		fields["authoringProjectVersion"] = htmlJSONLiteralWriter(fmt.Sprint(validationVersion))
@@ -640,14 +642,14 @@ func (a *studio) playerHTMLWithGameUIWritersToContext(ctx context.Context, name,
 		{"@@CHECKPOINT_BUNDLE@@", "runtime/checkpoint_bundle.js"},
 		{"@@RUNTIME_PROGRAMS@@", "scene/runtime_programs.js"},
 		{"@@PLAYER_CONTROLS@@", "player-controls.js"},
-		{"@@THREE@@", "vendor/three.min.js"}, {"@@ENGINE@@", "engine.js"}, {"@@CANNON@@", "vendor/cannon.min.js"}, {"@@PHYSICS@@", "physics.js"},
+		{"@@THREE@@", "vendor/three.min.js"}, {"@@GLTF_LOADER@@", "vendor/gltf-loader.min.js"}, {"@@ENGINE@@", "engine.js"}, {"@@CANNON@@", "vendor/cannon.min.js"}, {"@@PHYSICS@@", "physics.js"},
 		{"@@SIMULATION@@", "runtime/simulation.js"}, {"@@RUNTIME_CLIENT@@", "runtime/client.js"}, {"@@RUNTIME_WORKER@@", "runtime/worker.js"},
 		{"@@SCENE_FORMAT@@", "scene/format.js"}, {"@@LEVELS@@", "runtime/levels.js"}, {"@@RENDER_ART@@", "render/art.js"},
 	} {
 		tokens = append(tokens, htmlTokenReplacement{token: pair[0], path: pair[1]})
 	}
 	var notices []string
-	for _, n := range []string{"vendor/three-LICENSE.txt", "vendor/cannon-LICENSE.txt"} {
+	for _, n := range []string{"vendor/three-LICENSE.txt", "vendor/three-addons-NOTICE.txt", "vendor/cannon-LICENSE.txt"} {
 		if err := ctx.Err(); err != nil {
 			return err
 		}

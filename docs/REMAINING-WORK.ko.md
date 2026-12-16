@@ -818,7 +818,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh dra
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| ANIM-01 | P1 | 대기 | 스켈레탈 메시·스키닝·애니메이션 클립 가져오기와 편집기/게임 재생. |
+| ANIM-01 | P1 | Linux Browser Studio 구현·검증 완료 · feature PR 리뷰 대기 | glTF 2.0/GLB 2.0 스켈레탈 메시·클립을 프로젝트에 저장하고 Browser Studio 미리보기와 독립 HTML에서 재생한다. macOS/Windows 패키지, GPU·실기기 및 native editor/player 수용은 각 플랫폼에서 확인한다. [Linux 근거](verification/anim01-skeletal-animation-linux-20261216/summary.json) |
 | ANIM-02 | P1 | 대기 | 상태 전환·블렌딩·레이어·애니메이션 이벤트·루트 모션과 이동/충돌 동기화. |
 | ANIM-03 | P2 | 대기 | 리타게팅·IK·리깅 보조와 발/손 접촉 조정. |
 | ANIM-04 | P2 | 대기 | 컷신 타임라인·카메라·음향·애니메이션 연출과 건너뛰기/재시작/레벨 전환. |

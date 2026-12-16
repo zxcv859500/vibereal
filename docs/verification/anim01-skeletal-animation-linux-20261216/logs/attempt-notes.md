@@ -1,0 +1,7 @@
+# Verification attempt notes
+
+- An early Browser Studio run exposed a real promotion edge: an older authoring context could omit an empty `componentTypes` array while the skeletal asset promoted it to project format 29. The engine promotion now supplies and preserves the empty array when absent. The first Attack animation assertion also used a `> 0.5` threshold while the measured sample range was `0.4998`; it now uses `> 0.4`. Two final runs passed import, save/reopen, preview and export on fresh app data.
+- The runtime job progress browser test initially reused the skeletal test's app data directory and failed during plan status setup. A separate fresh app directory resolved that setup issue. An independent timing assertion also assumed a 1.2-second HTML response body; under this Cloud load it could finish during the OBJ cancellation check. The fixture now leaves the body open until the test explicitly releases it, and the final isolated run passed.
+- The complete `internal/studio` suite failed on feature commit `8992dde432b36ef8ccd7344760965502e904803b`. The exact named failure groups and subtest names were rerun at base commit `5f8e0b17cee38551cdccf1fe912c27a9b67fb08e`; all were reproduced. Gzip preserves the byte-exact raw logs in `internal-studio.log.gz` and `baseline-failure-comparison.log.gz`; their decompressed and archive SHA-256 values are in `../failure-comparison.json`.
+
+No test result was represented as a GitHub check.

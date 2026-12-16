@@ -1,0 +1,1 @@
+PASS HTML export cancellation discards partial output and retries, OBJ cancellation remains available during export, and local/remote jobs report queued/running status

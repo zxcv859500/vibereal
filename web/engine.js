@@ -83,6 +83,7 @@
     sun.shadow.normalBias=0.035;
     world.add(ambient,sun,sun.target);
     let content=null, records=new Map(), runtimeAssetsByID=new Map(), extent=bounds(scene), selected=null, selectedIds=[], selectionGizmo=null, selectionHandles=null;
+    const skeletalGLTFCache=new Map(),animationMixers=new Map();let contentGeneration=0;
     let transformTool='translate',transformSpace='world',transformPivot='shared',transformSnap=false,transformDrag=null;
     function materialForObject(object, libraryAsset) {
       if(!renderer||!libraryAsset)return null;
@@ -313,11 +314,15 @@
     }
 
     function clearContent() {
+      contentGeneration++;
+      for(const mixer of animationMixers.values())mixer.stopAllAction();
+      animationMixers.clear();
       if(!content) return;
       world.remove(content);
       content.traverse(o=>{
         if(o.isLight)o.shadow?.map?.dispose();
         if(!o.isMesh)return;
+        if(o.userData.vibeSkeletalGLTF)return;
         o.geometry.dispose();
         if(o.userData.editorLogicalEntityMarker)o.material.dispose();
       });
@@ -330,16 +335,54 @@
       mesh.matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
       mesh.matrixWorldNeedsUpdate=true;
     }
+    function loadSkeletalGLTF(sourceAsset) {
+      if(!globalThis.VibeGLTF?.GLTFLoader)throw new Error('glTF 애니메이션 loader를 불러올 수 없습니다.');
+      const payload=sourceAsset.skeletalGltf;
+      let task=skeletalGLTFCache.get(payload);
+      if(!task){
+        const loader=new VibeGLTF.GLTFLoader();
+        task=new Promise((resolve,reject)=>loader.parse(payload,'',resolve,reject));
+        skeletalGLTFCache.set(payload,task);
+        task.catch(()=>{if(skeletalGLTFCache.get(payload)===task)skeletalGLTFCache.delete(payload);});
+      }
+      return task;
+    }
+    async function installSkeletalGLTF(root,sourceAsset,generationToken) {
+      try {
+        const gltf=await loadSkeletalGLTF(sourceAsset);
+        if(disposed||generationToken!==contentGeneration||!root.parent)return;
+        const model=VibeGLTF.SkeletonUtils.clone(gltf.scene);
+        const center=sourceAsset.skeletalCenter||[0,0,0];
+        model.position.set(-center[0],-center[1],-center[2]);
+        model.traverse(node=>{
+          if(!node.isMesh)return;
+          node.userData.vibeSkeletalGLTF=true;
+          node.castShadow=true;node.receiveShadow=true;
+          node.userData.objectId=root.userData.objectId;
+        });
+        root.add(model);
+        const clipName=sourceAsset.animationClip||sourceAsset.animationClips?.[0]?.name;
+        const clip=gltf.animations.find(candidate=>candidate.name===clipName)||gltf.animations[0];
+        if(!clip)throw new Error('실행할 애니메이션 클립이 없습니다.');
+        const mixer=new T.AnimationMixer(model),action=mixer.clipAction(clip);
+        action.setLoop(T.LoopRepeat,Infinity);action.play();
+        animationMixers.set(root.uuid,mixer);
+      } catch(error) {
+        if(!disposed&&generationToken===contentGeneration)tell('스켈레탈 메시를 미리 볼 수 없습니다. '+error.message);
+      }
+    }
     function addRuntimeActor(record,pose) {
       const runtime=options.getRuntimeLevel?.(),prototype=runtime?.prototypes?.find(item=>item.id===record.prototypeId);
       if(!prototype)throw new Error('실행 액터의 표시 원본을 찾을 수 없습니다: '+record.prototypeId);
       const o={...prototype.object,id:record.id,...(record.parentId?{parentId:record.parentId}:{})};
       if(!record.parentId)delete o.parentId;
       const libraryAsset=runtimeAssetsByID.get(o.assetId),imageMaterial=materialForObject(o,libraryAsset);
-      const mesh=asset(art,{...o,scale:1},palettes[scene.theme],scene.theme,libraryAsset?.model,imageMaterial);
+      const mesh=libraryAsset?.skeletalGltf?new T.Group():asset(art,{...o,scale:1},palettes[scene.theme],scene.theme,libraryAsset?.model,imageMaterial);
+      mesh.userData.objectId=o.id;
       if(pose?.matrix)setMatrix(mesh,pose.matrix);else mesh.position.set(o.x,o.y,o.z);
       const light=addAuthoredLight(o.components?.light,mesh,Math.max(extent.rx,extent.rz)*1.55);
       content.add(mesh);
+      if(libraryAsset?.skeletalGltf)installSkeletalGLTF(mesh,libraryAsset,contentGeneration);
       const entry={o,mesh,light,generation:record.generation,prototypeId:record.prototypeId};
       if(typeof options.onSelect==='function'&&o.type==='entity'&&!o.components?.render){
         const marker=new T.Mesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xa98df0,depthTest:false,depthWrite:false}));
@@ -355,7 +398,8 @@
     }
     function removeRuntimeActor(id,entry) {
       content?.remove(entry.mesh);
-      entry.mesh.traverse(node=>{if(node.isLight)node.shadow?.map?.dispose();if(node.isMesh)node.geometry?.dispose();});
+      const mixer=animationMixers.get(entry.mesh.uuid);mixer?.stopAllAction();animationMixers.delete(entry.mesh.uuid);
+      entry.mesh.traverse(node=>{if(node.isLight)node.shadow?.map?.dispose();if(node.isMesh&&!node.userData.vibeSkeletalGLTF)node.geometry?.dispose();});
       if(entry.marker){content?.remove(entry.marker);entry.marker.geometry.dispose();entry.marker.material.dispose();}
       records.delete(id);
       if(actor===entry)actor=null;
@@ -399,10 +443,12 @@
       const matrices=authoredMatrices();
       for(const o of scene.objects){
         const libraryAsset=assetsByID.get(o.assetId),imageMaterial=materialForObject(o,libraryAsset);
-        const mesh=asset(art,{...o,scale:1},p,scene.theme,libraryAsset?.model,imageMaterial);
+        const mesh=libraryAsset?.skeletalGltf?new T.Group():asset(art,{...o,scale:1},p,scene.theme,libraryAsset?.model,imageMaterial);
+        mesh.userData.objectId=o.id;
         setMatrix(mesh,matrices.get(o.id));
         const light=addAuthoredLight(o.components?.light,mesh,reach);
         content.add(mesh);
+        if(libraryAsset?.skeletalGltf)installSkeletalGLTF(mesh,libraryAsset,contentGeneration);
         const entry={o,mesh,light};
         if(typeof options.onSelect==='function'&&o.type==='entity'&&!o.components?.render){
           const marker=new T.Mesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xa98df0,depthTest:false,depthWrite:false}));
@@ -870,8 +916,9 @@
         }
         return colliders;
       }
-      for (const {o,mesh} of records.values()) {
+      for (const {o} of records.values()) {
         if (!o.body) continue;
+        const libraryAsset=runtimeAssetsByID.get(o.assetId),mesh=asset(art,{...o,scale:1},palettes[scene.theme],scene.theme,libraryAsset?.model);
         if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
         const box=mesh.geometry.boundingBox;
         colliders.push({
@@ -879,6 +926,7 @@
           half:box.getSize(new T.Vector3()).multiplyScalar(o.scale/2).toArray(),
           offset:box.getCenter(new T.Vector3()).multiplyScalar(o.scale).toArray()
         });
+        mesh.geometry.dispose();
       }
       return colliders;
     }
@@ -1146,6 +1194,14 @@
     function setScene(next) {
       finishTransformDrag(false);
       finishShapeDrag(false);
+      if(next.assets?.some(asset=>asset?.skeletalGltf)){
+        const projectVersion=Math.max(authoring?.projectVersion||options.projectVersion||10,29);
+        const componentTypes=Array.isArray(authoring?.componentTypes)?authoring.componentTypes:[];
+        authoring={...(authoring||{}),projectVersion,componentTypes};
+        projectFunctionAuthoring.projectVersion=projectVersion;
+        projectFunctionAuthoring.componentTypes=componentTypes;
+        options.projectVersion=projectVersion;
+      }
       if(next.objects?.some(object=>object.components?.light)&&(!authoring||authoring.projectVersion<28)){
         authoring={...(authoring||{}),projectVersion:28,componentTypes:authoring?.componentTypes||[]};
         projectFunctionAuthoring.projectVersion=28;
@@ -1307,6 +1363,7 @@
           mesh.matrix.compose(mesh.position,mesh.quaternion,mesh.scale);mesh.matrixWorldNeedsUpdate=true;
         }
       }
+      for(const mixer of animationMixers.values())mixer.update(dt);
       applyInterpolatedFrame(time);
       updateCamera(dt);
       if(renderer) renderer.render(world,camera);
@@ -1334,7 +1391,7 @@
       const entries=[...records.values()];
       const markers=entries.map(entry=>entry.marker).filter(marker=>marker?.visible);
       const markerHit=ray.intersectObjects(markers,false)[0];
-      const sceneHit=markerHit ? null : ray.intersectObjects(entries.map(entry=>entry.mesh),false)[0];
+      const sceneHit=markerHit ? null : ray.intersectObjects(entries.map(entry=>entry.mesh),true)[0];
       const id=(markerHit||sceneHit)?.object.userData.objectId || null;
       select(id);options.onSelect?.(id,event);
     }
@@ -1621,7 +1678,22 @@
     function dispose(){
       disposed=true;cancelAnimationFrame(frame);observer.disconnect();
       finishTransformDrag(false);for(const remove of listeners) remove();clearSelectionGizmo();clearSelectionHandles();clearTransformGizmo();transformOverlay.remove();
-      clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
+      clearRuntime();clearContent();
+      for(const task of skeletalGLTFCache.values())task.then(gltf=>{
+        const geometries=new Set(),materials=new Set(),textures=new Set();
+        gltf.scene.traverse(node=>{
+          if(node.geometry)geometries.add(node.geometry);
+          const list=Array.isArray(node.material)?node.material:node.material?[node.material]:[];
+          for(const material of list){
+            materials.add(material);
+            for(const value of Object.values(material))if(value?.isTexture)textures.add(value);
+          }
+        });
+        for(const texture of textures)texture.dispose();
+        for(const material of materials)material.dispose();
+        for(const geometry of geometries)geometry.dispose();
+      },()=>{});
+      skeletalGLTFCache.clear();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
     return {setScene,select,play,enterLevel,stop,dispose,setView,setCameraMode,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput,canCaptureProgressVisit,captureProgressVisit,captureWorldCheckpoint};
