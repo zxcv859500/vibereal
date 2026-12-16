@@ -1,0 +1,291 @@
+--- FAIL: TestPrefabWAVActionsRetainRuntimeAsset (0.00s)
+    audio_wav_test.go:251: valid prefab WAV action rejected: json: error calling MarshalJSON for type *studioapp.GameplayLogic: 행동 형식 9에는 signals·functions·stateMachines 배열이 필요합니다.
+--- FAIL: TestAuthoringRuntimeRealHostGameActorRoundTrip (2.11s)
+    authoring_runtime_test.go:68: journey +0s begin level=a run= want=true geometry=true epoch=3G5EMARU4IUO34FO4KOMXZYJOX revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.799s received runtimeMesh level=a run= want=true geometry=true epoch=3G5EMARU4IUO34FO4KOMXZYJOX revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.913s finished runtimeMesh level=a run= want=true geometry=true epoch=3G5EMARU4IUO34FO4KOMXZYJOX revision=1 awaitingACK=true frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.913s sending simulated prepared ACK level=a run= want=true geometry=true epoch=3G5EMARU4IUO34FO4KOMXZYJOX revision=1 awaitingACK=true frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.931s accepted simulated prepared ACK level=a run=KCQVRNLK4VOS3SND4EVGINBGPI want=false geometry=true epoch=3G5EMARU4IUO34FO4KOMXZYJOX revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:228: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics (9.77s)
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/1 (1.80s)
+        authoring_runtime_test.go:309: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/2 (1.93s)
+        authoring_runtime_test.go:309: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/3 (1.42s)
+        authoring_runtime_test.go:309: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/4 (1.63s)
+        authoring_runtime_test.go:309: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/5 (1.52s)
+        authoring_runtime_test.go:309: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/6 (1.46s)
+        authoring_runtime_test.go:309: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestAuthoringRuntimeInitialControllerAndFailedPreparation (1.79s)
+    authoring_runtime_test.go:336: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestAuthoringRuntimeContactOtherDropAndTaskCleanup (1.93s)
+    authoring_runtime_test.go:68: journey +0s begin level=a run= want=true geometry=true epoch=DVG2XKPFRQ2JVH3G5HCKUURTR7 revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.668s received runtimeMesh level=a run= want=true geometry=true epoch=DVG2XKPFRQ2JVH3G5HCKUURTR7 revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.762s finished runtimeMesh level=a run= want=true geometry=true epoch=DVG2XKPFRQ2JVH3G5HCKUURTR7 revision=1 awaitingACK=true frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.762s sending simulated prepared ACK level=a run= want=true geometry=true epoch=DVG2XKPFRQ2JVH3G5HCKUURTR7 revision=1 awaitingACK=true frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.778s accepted simulated prepared ACK level=a run=Z2JDFMMJ4D5ZBFPSL5OQSJFTVT want=false geometry=true epoch=DVG2XKPFRQ2JVH3G5HCKUURTR7 revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:398: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects (0.00s)
+    browser_project_test.go:37: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestBrowserProjectDocumentPreservesProjectFunctions (0.00s)
+    browser_project_test.go:75: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve (0.00s)
+    --- FAIL: TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve/OBJ_source (0.00s)
+        browser_project_test.go:109: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve/prefab (0.00s)
+        browser_project_test.go:109: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve/prefab_instance (0.00s)
+        browser_project_test.go:109: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve/prefab_rule_order (0.00s)
+        browser_project_test.go:109: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve/custom_component (0.00s)
+        browser_project_test.go:109: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve/identity (0.00s)
+        browser_project_test.go:109: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve/release_settings (0.00s)
+        browser_project_test.go:109: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestBrowserProjectPreservesPNGBaseColorAssets (0.00s)
+    browser_project_test.go:135: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestRuntimeUIRealHostResetPauseFocusAndViewport (1.65s)
+    desktop_game_ui_runtime_test.go:294: actual child output: <nil> {"version":15,"type":"error","seq":1,"message":"실행 규칙 진단을 확인하세요."}
+--- FAIL: TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn (1.68s)
+    desktop_game_ui_runtime_test.go:475: actual child output: <nil> {"version":15,"type":"error","seq":1,"message":"실행 규칙 진단을 확인하세요."}
+--- FAIL: TestRuntimeUIRealHostResizeBeforePrepared (1.63s)
+    desktop_game_ui_runtime_test.go:551: actual child output: <nil> {"version":15,"type":"error","seq":1,"message":"실행 규칙 진단을 확인하세요."}
+--- FAIL: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost (2.97s)
+    --- FAIL: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost/editor (1.60s)
+        desktop_savegame_controller_test.go:219: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+    --- FAIL: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost/player (1.38s)
+        desktop_savegame_controller_test.go:219: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestDesktopSavegameMigrationCommitsAfterAcceptedFrame (1.69s)
+    desktop_savegame_controller_test.go:225: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestDesktopSavegamePlayerMigrationCommitsAfterAcceptedFrame (1.52s)
+    desktop_savegame_controller_test.go:229: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestDesktopSavegameMigrationCASConflictPreservesConcurrentSlot (1.47s)
+    desktop_savegame_controller_test.go:233: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost (4.63s)
+    --- FAIL: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost/editor (1.71s)
+        desktop_savegame_controller_test.go:742: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+    --- FAIL: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost/player (2.92s)
+        desktop_savegame_controller_test.go:742: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestVisitHistoryRealHostRoundTripAndNextGeneration (1.44s)
+    authoring_runtime_test.go:68: journey +0s begin level=a run= want=true geometry=true epoch=UXXT4RBOVN67SUQAKDF7EMH6YR revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.218s received runtimeMesh level=a run= want=true geometry=true epoch=UXXT4RBOVN67SUQAKDF7EMH6YR revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.294s finished runtimeMesh level=a run= want=true geometry=true epoch=UXXT4RBOVN67SUQAKDF7EMH6YR revision=1 awaitingACK=true frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.294s sending simulated prepared ACK level=a run= want=true geometry=true epoch=UXXT4RBOVN67SUQAKDF7EMH6YR revision=1 awaitingACK=true frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.304s accepted simulated prepared ACK level=a run=APINW27HWMFVDY6K7RNU3GRAP6 want=false geometry=true epoch=UXXT4RBOVN67SUQAKDF7EMH6YR revision=1 awaitingACK=false frames=0 playTime=none
+    desktop_visit_history_test.go:149: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration (1.43s)
+    desktop_visit_history_test.go:314: actual child output: <nil> {"version":15,"type":"error","seq":1,"message":"실행 규칙 진단을 확인하세요."}
+--- FAIL: TestVisitHistoryObservedFatalWinsOverQueuedFallback (1.52s)
+    desktop_visit_history_test.go:392: actual engine child stopped: 실행 규칙 진단을 확인하세요.
+--- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload (1.00s)
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/defaults (0.02s)
+        export_native_release_test.go:576: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/explicit-defaults (0.02s)
+        export_native_release_test.go:576: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/custom-title (0.01s)
+        export_native_release_test.go:576: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/custom-icon (0.03s)
+        export_native_release_test.go:576: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/inherited-title (0.01s)
+        export_native_release_test.go:576: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/legacy-name-override (0.01s)
+        export_native_release_test.go:576: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/window-default-only (0.01s)
+        export_native_release_test.go:576: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/graphics-quality-only (0.01s)
+        export_native_release_test.go:576: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/defaults (0.27s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/explicit-defaults (0.03s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/custom-title (0.02s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/custom-icon (0.03s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/inherited-title (0.01s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/legacy-name-override (0.02s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/window-default-only (0.01s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/graphics-quality-only (0.02s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/defaults (0.01s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/explicit-defaults (0.01s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/custom-title (0.01s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/custom-icon (0.03s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/inherited-title (0.01s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/legacy-name-override (0.02s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/window-default-only (0.03s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/graphics-quality-only (0.02s)
+        export_native_release_test.go:576: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+--- FAIL: TestHTMLGameUsesAuthoredProjectCameraDefault (0.00s)
+    export_release_html_test.go:97: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestExpressionsAIApplyAndReferenceSchema (0.00s)
+    expressions_test.go:288: generated logic 2 rejected <nil>
+--- FAIL: TestExpressionsProviderRequestAndValidatedRetry (0.15s)
+    --- FAIL: TestExpressionsProviderRequestAndValidatedRetry/openai (0.06s)
+        expressions_test.go:385: provider expression request failed <nil>
+    --- FAIL: TestExpressionsProviderRequestAndValidatedRetry/ollama (0.09s)
+        expressions_test.go:385: provider expression request failed <nil>
+--- FAIL: TestFunctionsProviderSchemaAndValidatedRetry (0.17s)
+    --- FAIL: TestFunctionsProviderSchemaAndValidatedRetry/openai (0.06s)
+        functions_test.go:317: provider function integration <nil>
+    --- FAIL: TestFunctionsProviderSchemaAndValidatedRetry/ollama (0.11s)
+        functions_test.go:317: provider function integration <nil>
+--- FAIL: TestGenericGameplayRecipeExamplesRoundTrip (0.07s)
+    --- FAIL: TestGenericGameplayRecipeExamplesRoundTrip/Generic-Health-Inventory (0.03s)
+        gameplay_recipes_test.go:151: health and inventory recipe must include its UI5 HUD and conditional dialogue pages
+--- FAIL: TestJobProgressPipeValidatesAndStreamsEvents (0.01s)
+    --- FAIL: TestJobProgressPipeValidatesAndStreamsEvents/progress (0.01s)
+        jobs_test.go:73: progress = [], result="", err=엔진 작업 진행 상태를 확인할 수 없습니다.
+    --- FAIL: TestJobProgressPipeValidatesAndStreamsEvents/bad-progress (0.01s)
+        jobs_test.go:68: invalid progress was accepted: result="" events=[] err=엔진 작업 진행 상태를 확인할 수 없습니다.
+--- FAIL: TestJobProgressDoesNotHideOBJParserErrors (0.00s)
+    jobs_test.go:86: 엔진 작업 진행 상태를 확인할 수 없습니다.
+--- FAIL: TestPlaytestRunsGameUIButtonsInIsolatedHeadlessChild (0.18s)
+    playtest_test.go:172: headless UI playtest failed: report={Version:2 ID:7EYCIUTX666Y4ELWPBVMXZEHUQ Status:error Summary:타이틀 버튼과 HUD 버튼 확인 LevelID:a SourceSHA256:59b857d3d59c5d3af46f4e4499f18b4007c52c443202a1ec79e80408005cfb42 StartedAt:2026-12-16T18:32:54.744504451Z FinishedAt:2026-12-16T18:32:54.915347408Z Plan:0x22ec2503c050 Steps:[] Diagnostics:[{Step:0 Phase:startup Message:실행 규칙 진단을 확인하세요. Assertion:<nil> Related:[]}] Usage:<nil> Error:실행 규칙 진단을 확인하세요.} err=실행 규칙 진단을 확인하세요.
+--- FAIL: TestPlaytestRouteGeneratesAndRunsPlanFromGameUIButtonCatalog (0.17s)
+    playtest_test.go:239: generated UI playtest failed: status=500 report={Version:0 ID: Status: Summary: LevelID: SourceSHA256: StartedAt: FinishedAt: Plan:<nil> Steps:[] Diagnostics:[] Usage:<nil> Error:} body={"version":2,"id":"FQUNYYEOOMUZN3K7VDKXSOJL62","status":"error","summary":"타이틀 버튼과 HUD 버튼 확인","levelId":"a","sourceSHA256":"59b857d3d59c5d3af46f4e4499f18b4007c52c443202a1ec79e80408005cfb42","startedAt":"2026-12-16T18:32:54.934848717Z","finishedAt":"2026-12-16T18:32:55.090281784Z","plan":{"version":1,"summary":"타이틀 버튼과 HUD 버튼 확인","steps":[{"name":"게임 시작","keys":[],"jump":false,"interact":false,"seconds":0.1,"uiAction":{"screenId":"title","nodeId":"start"}},{"name":"코인 버튼","keys":[],"jump":false,"interact":false,"seconds":0.1,"uiAction":{"screenId":"hud","nodeId":"increment"}}],"assertions":[{"step":1,"kind":"uiPhase","expected":"playing"},{"step":2,"kind":"variable","target":"game:coins","operator":"eq","expected":10},{"step":2,"kind":"uiPhase","expected":"playing"}]},"steps":[],"diagnostics":[{"phase":"startup","message":"실행 규칙 진단을 확인하세요.","related":[]}],"usage":{"provider":"openai","model":"fixture","calls":1,"reportedCalls":1,"tokenStatus":"reported","inputTokens":19,"outputTokens":6,"totalTokens":25,"costStatus":"not_reported"},"error":"실행 규칙 진단을 확인하세요."}
+--- FAIL: TestPlaytestRunsIsolatedHeadlessChildAndSavesReport (0.13s)
+    playtest_test.go:253: headless child run failed: 실행 규칙 진단을 확인하세요. {2 T6U44G5YY7G5OQ7W5D7DRIPDYQ error 시작 행동과 플레이 상태 확인 a 70fa923ece06d5a6e3eb807d59324c14fcb1867387fd25f0aa8525c7f9eadb77 2026-12-16T18:32:55.093301612Z 2026-12-16T18:32:55.216811873Z 0x22ec252ec0a0 [] [{0 startup 실행 규칙 진단을 확인하세요. <nil> []}] <nil> 실행 규칙 진단을 확인하세요.}
+--- FAIL: TestPlaytestRunRouteReportsProviderTokenUsage (0.14s)
+    playtest_test.go:302: playtest route failed: 500 {"version":2,"id":"TRM7IH7TD4JTXM2FYXGFDIX63D","status":"error","summary":"시작 행동과 플레이 상태 확인","levelId":"a","sourceSHA256":"70fa923ece06d5a6e3eb807d59324c14fcb1867387fd25f0aa8525c7f9eadb77","startedAt":"2026-12-16T18:32:55.224503585Z","finishedAt":"2026-12-16T18:32:55.358562322Z","plan":{"version":1,"summary":"시작 행동과 플레이 상태 확인","steps":[{"name":"시작 대기","keys":[],"jump":false,"interact":false,"seconds":0.1}],"assertions":[{"step":1,"kind":"variable","target":"level:ready","operator":"eq","expected":true},{"step":1,"kind":"statusMode","expected":"play"},{"step":1,"kind":"actorExists","target":"player","expected":true}]},"steps":[],"diagnostics":[{"phase":"startup","message":"실행 규칙 진단을 확인하세요.","related":[]}],"usage":{"provider":"openai","model":"fixture","calls":1,"reportedCalls":1,"tokenStatus":"reported","inputTokens":23,"outputTokens":8,"totalTokens":31,"costStatus":"not_reported"},"error":"실행 규칙 진단을 확인하세요."}
+--- FAIL: TestPlaytestRepairExplainsFailureAndRetestsSamePlan (0.13s)
+    playtest_test.go:350: expected a replayable assertion failure: {2 WEF3AS3WYCEP5GYIIOIZ2VDKJF error 시작 행동과 플레이 상태 확인 a 5b94e3cfe48c8df084d091d171807f210f5d4a72458ac8af25166268ae5c85fd 2026-12-16T18:32:55.364214012Z 2026-12-16T18:32:55.49176571Z 0x22ec252ec050 [] [{0 startup 실행 규칙 진단을 확인하세요. <nil> []}] <nil> 실행 규칙 진단을 확인하세요.} 실행 규칙 진단을 확인하세요.
+--- FAIL: TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate (0.12s)
+    playtest_test.go:393: setup failure was not reproduced: {2 O2BMNBNL4KSKYTBSRMQCPR3LRQ error 시작 행동과 플레이 상태 확인 a 5b94e3cfe48c8df084d091d171807f210f5d4a72458ac8af25166268ae5c85fd 2026-12-16T18:32:55.495292629Z 2026-12-16T18:32:55.615723322Z 0x22ec252ec0f0 [] [{0 startup 실행 규칙 진단을 확인하세요. <nil> []}] <nil> 실행 규칙 진단을 확인하세요.} 실행 규칙 진단을 확인하세요.
+--- FAIL: TestPlaytestRepairRouteUsesReadOnlyGameUIContext (0.16s)
+    playtest_test.go:465: setup did not reproduce a failed UI-button playtest: report={Version:2 ID:U5QVR4YUC7KCPJ6FVLTEORE6M3 Status:error Summary:시작 버튼으로 준비 상태 확인 LevelID:a SourceSHA256:33550c1441e98992478f0e4c7a709f548654c803a974efc72c47a0f4671069a6 StartedAt:2026-12-16T18:32:55.625320042Z FinishedAt:2026-12-16T18:32:55.771713295Z Plan:0x22ec2503c0a0 Steps:[] Diagnostics:[{Step:0 Phase:startup Message:실행 규칙 진단을 확인하세요. Assertion:<nil> Related:[]}] Usage:<nil> Error:실행 규칙 진단을 확인하세요.} err=실행 규칙 진단을 확인하세요.
+--- FAIL: TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash (0.00s)
+    playtest_test.go:589: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestPlaytestRepairRejectsMismatchedReportedUIAction (0.15s)
+    playtest_test.go:636: expected failed UI playtest with both button actions: report={Version:2 ID:IRQMZJ535N4ZOVTKBDMSAMTYIS Status:error Summary:타이틀 버튼과 HUD 버튼 확인 LevelID:a SourceSHA256:59b857d3d59c5d3af46f4e4499f18b4007c52c443202a1ec79e80408005cfb42 StartedAt:2026-12-16T18:32:55.785611916Z FinishedAt:2026-12-16T18:32:55.930119934Z Plan:0x22ec2503c140 Steps:[] Diagnostics:[{Step:0 Phase:startup Message:실행 규칙 진단을 확인하세요. Assertion:<nil> Related:[]}] Usage:<nil> Error:실행 규칙 진단을 확인하세요.} err=실행 규칙 진단을 확인하세요.
+--- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource (0.51s)
+    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64 (0.24s)
+        prefab_export_test.go:78: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-arm64 (0.19s)
+        prefab_export_test.go:78: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+--- FAIL: TestPrefabBehaviorElevenCompilesWorldImpulse (0.00s)
+    prefab_resolve_test.go:150: compile v11 prefab impulse: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestPrefabBehaviorTwelveCompilesWorldLinearVelocity (0.00s)
+    prefab_resolve_test.go:190: compile v12 prefab setVelocity: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestPrefabBehaviorThirteenCompilesWorldAngularVelocity (0.00s)
+    prefab_resolve_test.go:230: compile v13 prefab setAngularVelocity: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestPrefabBehaviorFourteenCompilesUpdateForce (0.00s)
+    prefab_resolve_test.go:271: compile v14 prefab update force: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestPrefabBehaviorSixteenCompilesRespawnActions (0.00s)
+    prefab_resolve_test.go:309: compile v16 prefab respawn actions: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectAssetBundleFolderMovesAssetAndSourceTogether (0.00s)
+    project_asset_bundle_folder_test.go:30: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectAssetBundleFolderValidationAndNestedRepair (0.00s)
+    project_asset_bundle_folder_test.go:108: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions (0.00s)
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/case-only_folder (0.00s)
+        project_asset_bundle_folder_test.go:144: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/nested_case-only_folder (0.00s)
+        project_asset_bundle_folder_test.go:144: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/case-only_shared_prefix (0.00s)
+        project_asset_bundle_folder_test.go:144: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/unicode_normalization (0.00s)
+        project_asset_bundle_folder_test.go:144: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/case-only_asset_filename (0.00s)
+        project_asset_bundle_folder_test.go:144: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/asset_file_used_as_folder (0.00s)
+        project_asset_bundle_folder_test.go:144: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/OBJ_source_file_used_as_folder (0.00s)
+        project_asset_bundle_folder_test.go:144: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/exact_shared_folder_remains_valid (0.00s)
+        project_asset_bundle_folder_test.go:174: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/legacy_default_paths_remain_valid (0.00s)
+        project_asset_bundle_folder_test.go:185: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectAssetBundleFolderRequiresFormat22AndRoundTrips (0.00s)
+    project_asset_bundle_folder_test.go:211: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectAssetBundleFolderCommandValidatesAndSupportsUndoRedo (0.00s)
+    project_asset_bundle_folder_test.go:238: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker (0.27s)
+    project_asset_source_test.go:241: valid OBJ edit did not save source and mesh as one undoable project change
+--- FAIL: TestProjectBundleSeparatesAndRestoresPortableProjectData (0.00s)
+    project_bundle_test.go:52: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectBundleOpensWithoutOriginalSourceRecords (0.00s)
+    project_bundle_test.go:92: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectDirectoryRoundTripAndOverwrite (0.00s)
+    project_bundle_test.go:135: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectDirectoryRelocationPreservesAssetReferencesAndSave (0.00s)
+    project_bundle_test.go:190: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectDirectoryDesktopCommands (0.00s)
+    project_bundle_test.go:230: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectDirectoryRejectsUnexpectedOrCorruptFilesWithoutOverwriting (0.00s)
+    project_bundle_test.go:249: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectDirectoryRejectsSymbolicLinks (0.00s)
+    project_bundle_test.go:282: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectBundleRejectsCorruptAndUnlistedFiles (0.00s)
+    project_bundle_test.go:295: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestBrowserPortableProjectBundleEndpoints (0.03s)
+    project_bundle_test.go:465: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats (0.00s)
+    project_format_boundary_test.go:20: current format 34 camera mode was not accepted: version=0 mode="" err=프로젝트 파일 버전을 확인하세요.
+--- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary (0.06s)
+    --- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary/openai (0.03s)
+        project_functions_ai_test.go:296: theme-only plan changed scene/library scope 1 <nil>
+    --- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary/ollama (0.03s)
+        project_functions_ai_test.go:296: theme-only plan changed scene/library scope 1 <nil>
+--- FAIL: TestProjectBundleRepairsMissingOrCorruptImportedAssets (0.00s)
+    --- FAIL: TestProjectBundleRepairsMissingOrCorruptImportedAssets/missing_asset_file (0.00s)
+        project_repair_test.go:39: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+    --- FAIL: TestProjectBundleRepairsMissingOrCorruptImportedAssets/hash_mismatch (0.00s)
+        project_repair_test.go:39: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectBundleAssetRepairWorksForArchiveAndDirectoryInputs (0.00s)
+    project_repair_test.go:71: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker (0.00s)
+    project_repair_test.go:126: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestDesktopOpenDirectoryLeavesCurrentProjectWhenAssetCannotBeRepaired (0.00s)
+    project_repair_test.go:168: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestDesktopSaveDirectoryPreservesChangesMadeAfterOpening (0.00s)
+    project_repair_test.go:191: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectDirectorySavePreservesChangesDuringReplacement (0.00s)
+    project_repair_test.go:211: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectAssetRepairReportsUnrecoverablePaths (0.00s)
+    project_repair_test.go:239: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestProjectBundleRepairUsesLegacyNameFallback (0.00s)
+    project_repair_test.go:262: invalid bundle fixture 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestComponentCatalogDefaultsAreAcceptedByRuntime (0.01s)
+    properties_test.go:142: expected five shared component descriptors, got []map[string]interface {}{map[string]interface {}{"fields":[]map[string]interface {}{map[string]interface {}{"default":"box", "key":"shape", "label":"모양", "options":[]map[string]interface {}{map[string]interface {}{"label":"상자", "value":"box"}, map[string]interface {}{"label":"구", "value":"sphere"}, map[string]interface {}{"label":"가져온 모델", "value":"model"}, map[string]interface {}{"label":"탐험가", "value":"player"}, map[string]interface {}{"label":"수정", "value":"crystal"}, map[string]interface {}{"label":"가문비나무", "value":"tree"}, map[string]interface {}{"label":"이끼 바위", "value":"rock"}, map[string]interface {}{"label":"별빛 관문", "value":"gate"}, map[string]interface {}{"label":"돌 단상", "value":"platform"}, map[string]interface {}{"label":"가시 덤불", "value":"hazard"}, map[string]interface {}{"label":"등불", "value":"lamp"}}, "type":"enum"}}, "id":"render", "label":"표시"}, map[string]interface {}{"fields":[]map[string]interface {}{map[string]interface {}{"default":"static", "key":"kind", "label":"동작", "options":[]map[string]interface {}{map[string]interface {}{"label":"정적", "value":"static"}, map[string]interface {}{"label":"동적", "value":"dynamic"}, map[string]interface {}{"label":"키네마틱", "value":"kinematic"}}, "type":"enum"}, map[string]interface {}{"default":"box", "key":"shape", "label":"모양", "options":[]map[string]interface {}{map[string]interface {}{"label":"상자", "value":"box"}, map[string]interface {}{"label":"구", "value":"sphere"}, map[string]interface {}{"label":"캡슐", "value":"capsule"}, map[string]interface {}{"label":"정적 메시", "value":"mesh"}}, "type":"enum"}, map[string]interface {}{"default":1, "key":"mass", "label":"질량", "max":100, "min":0.1, "type":"number"}, map[string]interface {}{"default":0.5, "key":"friction", "label":"마찰", "max":1, "min":0, "type":"number"}, map[string]interface {}{"default":0, "key":"bounce", "label":"반발", "max":1, "min":0, "type":"number"}, map[string]interface {}{"default":studioapp.Vector3{1, 1, 1}, "key":"size", "label":"전체 크기 XYZ", "max":20, "min":0.05, "type":"vector"}, map[string]interface {}{"default":studioapp.Vector3{0, 0.5, 0}, "key":"offset", "label":"중심 XYZ", "max":20, "min":-20, "type":"vector"}, map[string]interface {}{"default":[]map[string]interface {}{}, "jsonArray":true, "key":"parts", "label":"추가 형상 JSON 배열 · 최대 7개", "maxLength":12000, "multiline":true, "type":"lines"}, map[string]interface {}{"default":1, "integer":true, "key":"collisionGroup", "label":"충돌 그룹 비트 마스크", "max":2147483647, "min":-2147483648, "type":"number"}, map[string]interface {}{"default":-1, "integer":true, "key":"collisionMask", "label":"접촉 허용 그룹 비트 마스크", "max":2147483647, "min":-2147483648, "type":"number"}}, "id":"collider", "label":"충돌체"}, map[string]interface {}{"fields":[]map[string]interface {}{map[string]interface {}{"default":"box", "key":"shape", "label":"모양", "options":[]map[string]interface {}{map[string]interface {}{"label":"상자", "value":"box"}, map[string]interface {}{"label":"구", "value":"sphere"}, map[string]interface {}{"label":"캡슐", "value":"capsule"}}, "type":"enum"}, map[string]interface {}{"default":studioapp.Vector3{2, 2, 2}, "key":"size", "label":"전체 크기 XYZ", "max":20, "min":0.05, "type":"vector"}, map[string]interface {}{"default":studioapp.Vector3{0, 1, 0}, "key":"offset", "label":"중심 XYZ", "max":20, "min":-20, "type":"vector"}}, "id":"trigger", "label":"감지 영역"}, map[string]interface {}{"fields":[]map[string]interface {}{map[string]interface {}{"default":4, "key":"speed", "label":"이동 속도", "max":15, "min":1, "type":"number"}, map[string]interface {}{"default":7.35, "key":"jump", "label":"점프 속도", "max":20, "min":0, "type":"number"}}, "id":"controller", "label":"플레이어 조작"}, map[string]interface {}{"fields":[]map[string]interface {}{map[string]interface {}{"default":"collectible", "key":"role", "label":"역할", "options":[]map[string]interface {}{map[string]interface {}{"label":"수집 대상", "value":"collectible"}, map[string]interface {}{"label":"위험 요소", "value":"hazard"}, map[string]interface {}{"label":"출구", "value":"exit"}}, "type":"enum"}}, "id":"gameplay", "label":"게임 역할"}, map[string]interface {}{"fields":[]map[string]interface {}{map[string]interface {}{"default":"Idle", "key":"idleClip", "label":"대기 클립 이름", "maxLength":80, "type":"string"}, map[string]interface {}{"default":"Walk", "key":"moveClip", "label":"이동 클립 이름", "maxLength":80, "type":"string"}, map[string]interface {}{"default":"Attack", "key":"attackClip", "label":"공격 클립 이름", "maxLength":80, "type":"string"}, map[string]interface {}{"default":0.2, "key":"fadeSeconds", "label":"클립 전환 시간(초)", "max":2, "min":0, "type":"number"}, map[string]interface {}{"default":[]map[string]interface {}{}, "jsonArray":true, "key":"events", "label":"공격 이벤트 마커 JSON 배열 · 초와 신호", "maxLength":12000, "multiline":true, "type":"lines"}, map[string]interface {}{"default":"", "key":"upperBodyRoot", "label":"상체 루트 본 이름 · 선택", "maxLength":80, "minimumVersion":32, "optional":true, "type":"string"}, map[string]interface {}{"default":"", "key":"rootMotionNode", "label":"루트 모션 본 이름 · 선택", "maxLength":80, "minimumVersion":33, "optional":true, "type":"string"}}, "id":"animation", "label":"스켈레탈 애니메이션 상태"}}
+--- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade (0.20s)
+    --- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade/openai (0.08s)
+        properties_test.go:573: shared upgrade/provider retry 1 <nil>
+    --- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade/ollama (0.12s)
+        properties_test.go:573: shared upgrade/provider retry 2 <nil>
+--- FAIL: TestSavegameContentIgnoresHTMLPlayerCameraPreference (0.00s)
+    savegame_content_test.go:130: invalid browser multi-level fixture: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestSavegameWorldCheckpointActualCompiledGoja (0.64s)
+    savegame_world_checkpoint_goja_test.go:89: Error: 규칙 ui.actions[0]: 변수를 찾을 수 없습니다: game:questLog at block (scene/components.js:1044:31(2415))
+--- FAIL: TestSavegameWorldCheckpointMigrationActualCompiledGoja (0.79s)
+    savegame_world_checkpoint_goja_test.go:523: engine child did not publish the restored first frame: {"version":15,"type":"error","seq":1,"message":"실행 규칙 진단을 확인하세요."} (<nil>)
+--- FAIL: TestSavegameWorldCheckpointMigrationFallbackLevelActualCompiledGoja (1.08s)
+    savegame_world_checkpoint_goja_test.go:523: engine child did not publish the restored first frame: {"version":15,"type":"error","seq":1,"message":"실행 규칙 진단을 확인하세요."} (<nil>)
+--- FAIL: TestSavegameWorldCheckpointActualCompiledGojaUI (1.71s)
+    savegame_world_checkpoint_goja_test.go:1033: engine child did not publish the restored first frame: {"version":15,"type":"error","seq":1,"message":"실행 규칙 진단을 확인하세요."} (<nil>)
+--- FAIL: TestTimelineGoAndRuntimeCapabilityContract (0.01s)
+    timeline_test.go:229: Go/runtime actor capabilities differ for type=player body=absent collider=absent controller=false: Go=[body] JS=[body controller]
+--- FAIL: TestTimelineSchemasAndMockProviderUpgrade (0.36s)
+    --- FAIL: TestTimelineSchemasAndMockProviderUpgrade/openai (0.15s)
+        timeline_test.go:436: AI atomic shared-only upgrade
+    --- FAIL: TestTimelineSchemasAndMockProviderUpgrade/ollama (0.21s)
+        timeline_test.go:436: AI atomic shared-only upgrade
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	92.927s
+FAIL

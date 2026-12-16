@@ -43,6 +43,7 @@ var actorProperties = func() []actorProperty {
 	add("physics.friction", "현재 본체 마찰", "number", "", "body", "실제 물리 본체 재질의 마찰입니다.")
 	add("physics.bounce", "현재 본체 반발", "number", "", "body", "실제 물리 본체 재질의 반발입니다.")
 	add("collision.enabled", "현재 충돌 활성", "boolean", "", "body", "물리 본체의 현재 충돌 마스크가 0이 아닌지 읽습니다.")
+	add("navigation.status", "현재 경로 이동 상태", "string", "", "body", "행동 형식 18의 경로 이동 상태입니다. 경로를 시작하지 않았으면 idle, 이동 중이면 moving, 도착하면 arrived, 진행할 수 없는 경로면 blocked입니다.")
 	add("controller.speed", "조작 이동 속도 설정", "number", "m/s", "controller", "controller의 제작 설정이며 현재 실제 속도와 다릅니다.")
 	add("controller.jump", "조작 점프 속도 설정", "number", "m/s", "controller", "controller의 제작 설정입니다.")
 	add("collider.kind", "충돌체 동작 설정", "string", "", "collider", "제작 설정의 static, dynamic 또는 kinematic입니다.")
@@ -66,10 +67,16 @@ var actorProperties = func() []actorProperty {
 func propertyCatalog() []fields {
 	result := make([]fields, 0, len(actorProperties))
 	for _, p := range actorProperties {
-		result = append(result, fields{"id": p.ID, "label": p.Label, "type": p.Type, "unit": p.Unit, "requires": p.Requires, "description": p.Description})
+		entry := fields{"id": p.ID, "label": p.Label, "type": p.Type, "unit": p.Unit, "requires": p.Requires, "description": p.Description}
+		if minimum := actorPropertyMinimumVersions[p.ID]; minimum > 0 {
+			entry["minimumVersion"] = minimum
+		}
+		result = append(result, entry)
 	}
 	return result
 }
+
+var actorPropertyMinimumVersions = map[string]int{"navigation.status": 18}
 
 func actorRequirementsCatalog() []fields {
 	return []fields{

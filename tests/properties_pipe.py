@@ -154,7 +154,7 @@ def run(binary, legacy=None):
             studio.send('ready'); initial = studio.expect('state'); studio.expect('mesh')
             catalog = initial['componentCatalog']; expressions = catalog['expressions']
             assert catalog['version'] == 6 and expressions['version'] == 4
-            assert 'property' in expressions['nodes'] and len(expressions['properties']) == 58
+            assert 'property' in expressions['nodes'] and len(expressions['properties']) == 59
             assert {p['id'] for p in expressions['actorRequirements']} == {'body', 'render', 'collider', 'trigger', 'controller', 'tween'}
             # New metadata and a no-op editor apply preserve prior stored grammars.
             for name, version in [('Key-and-Door', 5), ('Expression-Lab', 6), ('Function-Workshop', 7), ('Shared-Workshop', 8)]:

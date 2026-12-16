@@ -465,7 +465,9 @@ func expressionSchemaVersion(version int, nodesOnly bool) schema {
 	if version >= 5 {
 		ids := make([]string, 0, len(actorProperties))
 		for _, property := range actorProperties {
-			ids = append(ids, property.ID)
+			if actorPropertyMinimumVersions[property.ID] <= version {
+				ids = append(ids, property.ID)
+			}
 		}
 		target := schema{"anyOf": []schema{
 			requiredObject(schema{"kind": kind("actor"), "actor": str}, "kind", "actor"),

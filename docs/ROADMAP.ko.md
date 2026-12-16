@@ -743,7 +743,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
 | NPC-01 | Linux 구현·검증·PR 병합 완료 · 플랫폼 인수 대기 · P1 | NavMesh 또는 동등한 길 찾기, 장애물 회피·도착 판정 | NPC가 벽을 통과하지 않고 목적지에 도달하며 경로가 없을 때의 동작을 설명한다. | PR #318 reviewed head `0e2328fb8829816b1e2a4a51ce8dc0453b175ccc`를 merge `b666dd13c8b30ceacea0214e3b835fb6e01ddcf9`로 병합했다. Code R4/Evidence R5 무발견이며 Cloud Linux 검증과 제한은 [summary](verification/npc01-controller-navigation-linux-20261216/summary.json)·[merge closeout](verification/npc01-controller-navigation-linux-20261216/merge-closeout.json)에 있다. Mac/Windows native GUI/build와 GPU/device acceptance 대기. |
-| NPC-02 | 신규 · P1 | 순찰·감지·추적·공격·복귀 행동과 상태 디버깅 | 자연어로 경비병 행동을 만들고 현재 상태·전환 이유를 확인한다. | 대기 |
+| NPC-02 | Linux 구현·표적 검증 완료 · PR #319 독립 리뷰 pending · P1 | 순찰·감지·추적·공격·복귀 행동과 상태 디버깅 | 자연어로 경비병 행동을 만들고 현재 상태·전환 이유를 확인한다. | PR #319에서 형식 18 `navigation.status`, 같은 목표 경로 재사용·재계획, 이름 있는 상태 전환 진단과 경비 행동 AI 안내를 리뷰 중이다. Linux 검증과 남은 플랫폼 한계는 [가이드](NPC-02.ko.md) 및 [검증 요약](verification/npc02-guard-behavior-linux-20261216/summary.json)에 기록한다. Mac/Windows GUI/build와 GPU/device acceptance 대기. |
 | NPC-03 | 신규 · P2 | 군중·동적 경로 갱신·행동 재사용 | 문 개폐와 장애물 이동 후 경로를 갱신하고 NPC 수에 따른 성능 기준을 기록한다. | 대기 |
 
 ## 게임 시스템과 장르

@@ -190,7 +190,7 @@
     let animationMoving=false,animationAttackSequence=0,animationAttackUntil=0,animationAttackStart=-1,animationAttackEventIndex=0;
     let airSpeed = 0, grounded = arrival.y === 0;
     let world, playerBody;
-    let height = 0.6 * (actor?.scale||1),rigid = [],bodyInfo=new Map(),navigationTasks=new Map(),navigationStatuses=new Map(),navigationOffsets=new Map();
+    let height = 0.6 * (actor?.scale||1),rigid = [],bodyInfo=new Map(),navigationTasks=new Map(),navigationStatuses=new Map(),navigationOffsets=new Map(),navigationGoals=new Map();
     let playerOffset=[0,height,0],behavior;
     let speed=actor?.components?.controller?.speed ?? scene.speed;
     let attached=[];
@@ -437,7 +437,7 @@
         // pointer publication cannot leave a witness for a rolled-back spawn.
         generationHistory=nextGenerationHistory;
         for(const ref of preview.deactivated)finishNavigation(ref.actorId,'stopped');
-        for(const id of removedIDs){navigationTasks.delete(id);navigationStatuses.delete(id);navigationOffsets.delete(id);}
+        for(const id of removedIDs){navigationTasks.delete(id);navigationStatuses.delete(id);navigationOffsets.delete(id);navigationGoals.delete(id);}
         return result;
       }catch(error){
         behavior?.rollbackChange(behaviorReceipt);
@@ -506,6 +506,7 @@
       else if(property==='visible')result=active(id)&&(o.type!=='entity'||!!o.components?.render)&&!hidden.has(id)&&behavior?.state.visible[id]!==false;
       else if(parts[0]==='has')result=parts[1]==='body'?!!body:!!o.components?.[parts[1]];
       else if(property==='collision.enabled')result=active(id)&&behavior?.state.collision[id]!==false;
+      else if(property==='navigation.status')result=navigationStatuses.get(id)||'idle';
       else if(parts[0]==='physics'){
         if(parts[1]==='velocity')result=body.velocity[parts[2]];
         else if(parts[1]==='angularVelocity')result=body.angularVelocity[parts[2]]*180/Math.PI;
@@ -577,13 +578,27 @@
         const id=action.target,object=originalByID.get(id),info=bodyInfo.get(id);
         const isController=object&&controlled(object),isDynamicCollider=object?.components?.collider?.kind==='dynamic';
         if(!object||!active(id)||!world||!info||!world.isAttached(info.body)||info.spec.kind!=='dynamic'||!(isController||isDynamicCollider))throw new Error('경로 이동에는 활성 controller 또는 동적 collider가 필요합니다.');
+        const sameGoal=(left,right)=>left&&Math.hypot(left[0]-right[0],left[1]-right[1],left[2]-right[2])<=0.5;
+        const previousGoal=navigationGoals.get(id),currentTask=navigationTasks.get(id),status=navigationStatuses.get(id);
+        if(sameGoal(previousGoal,action.value)&&(currentTask||status==='blocked'))return;
+        if(sameGoal(previousGoal,action.value)&&status==='arrived'){
+          const arrivedRoot=H.position(matrices().get(id));
+          if(Math.hypot(arrivedRoot[0]-previousGoal[0],arrivedRoot[1]-previousGoal[1],arrivedRoot[2]-previousGoal[2])<=0.2)return;
+        }
+        if(currentTask&&currentTask.repathElapsed<0.25)return;
         const root=H.position(matrices().get(id)),body=info.body,offset=[body.position.x-root[0],body.position.y-root[1],body.position.z-root[2]];
         const destination=action.value.map((value,index)=>value+offset[index]);
         const path=world.findNavigationPath(body,destination,{halfHeight:info.half.y});
-        if(!path)throw new Error('경로를 찾을 수 없습니다. 목적지 주변에 바닥과 빈 공간이 있는지 확인하세요.');
+        if(!path){
+          finishNavigation(id,'blocked');
+          navigationGoals.set(id,action.value.slice());
+          navigationStatuses.set(id,'blocked');
+          throw new Error('경로를 찾을 수 없습니다. 목적지 주변에 바닥과 빈 공간이 있는지 확인하세요.');
+        }
         if(!isController)world.lockNavigationBody(body);
         const speed=object.components?.controller?.speed??scene.speed;
-        navigationTasks.set(id,{path,index:1,destination:action.value.slice(),speed,offset,last:[body.position.x,body.position.y,body.position.z],stalled:0});
+        navigationGoals.set(id,action.value.slice());
+        navigationTasks.set(id,{path,index:1,destination:action.value.slice(),speed,offset,last:[body.position.x,body.position.y,body.position.z],stalled:0,repathElapsed:0});
         navigationOffsets.set(id,offset.slice());navigationStatuses.set(id,'moving');return;
       }
       if(action.type==='playAudio'||action.type==='stopAudio'){
@@ -880,7 +895,9 @@
     }
 
     function finishNavigation(id,status) {
-      if(!navigationTasks.delete(id))return false;
+      const hadTask=navigationTasks.delete(id);
+      if(status==='cancelled'||status==='stopped')navigationGoals.delete(id);
+      if(!hadTask){if(status==='cancelled'||status==='stopped')navigationStatuses.set(id,status);return false;}
       const info=bodyInfo.get(id),object=originalByID.get(id);
       if(info?.body&&!controlled(object)&&info.spec.kind==='dynamic')world.stopNavigationDrive(info.body);
       navigationStatuses.set(id,status);return true;
@@ -888,6 +905,7 @@
 
     function driveNavigationTasks(dt) {
       for(const [id,task] of navigationTasks){
+        task.repathElapsed+=dt;
         const info=bodyInfo.get(id),body=info?.body;
         if(!active(id)||!body||!world.isAttached(body)){finishNavigation(id,'stopped');continue;}
         let point=task.path[task.index];
@@ -927,7 +945,7 @@
     function respawnActor(id){
       const o=originalByID.get(id),saved=respawnTransforms.get(id);
       if(!o||!saved||!active(id))throw new Error('리스폰 대상 액터가 없거나 비활성 상태입니다: '+id);
-      if(!finishNavigation(id,'cancelled'))navigationStatuses.delete(id);
+      finishNavigation(id,'cancelled');
       const before=matrices(),candidate={...o,x:saved.position[0],y:saved.position[1],z:saved.position[2],rotation:saved.rotation.slice()};
       const matrix=o.parentId?H.multiply(before.get(o.parentId),H.local(candidate)):H.local(candidate);
       H.world(authored.map(object=>object.id===id?candidate:object),new Map([...poses].filter(([key])=>key!==id).map(([key])=>[key,before.get(key)])));
@@ -1174,7 +1192,7 @@
           grounded:isCurrentController?grounded:null,
           facingDegrees:isCurrentController&&Number.isFinite(facing)?((facing*180/Math.PI%360)+360)%360:null,
         }:null;
-        entries.push({id:o.id,active:isActive,renderPresent,visible:isActive&&renderPresent&&!hidden.has(o.id)&&behavior?.state.visible[o.id]!==false,body,controller,navigation:navigationStatuses.get(o.id)||null});
+        entries.push({id:o.id,active:isActive,renderPresent,visible:isActive&&renderPresent&&!hidden.has(o.id)&&behavior?.state.visible[o.id]!==false,body,controller,navigation:navigationStatuses.get(o.id)||'idle'});
       }
       const encoder=new TextEncoder(),entryBytes=entries.map(entry=>encoder.encode(JSON.stringify(entry)).length);
       let size=encoder.encode('{"version":1,"entries":[],"truncated":true,"omitted":1000000}').length+
@@ -1428,7 +1446,7 @@
       if(actor){player=poses.get(actor.id);pos=player.p;playerBody=bodyInfo.get(actor.id).body;if(!cpSame(pos,value.position)||!cpSame(playerOffset,H.vector(bodyInfo.get(actor.id).base,bodyInfo.get(actor.id).localOffset))||!Object.is(height,.6*actor.scale)||!Object.is(speed,actor.components?.controller?.speed??scene.speed))cpFail('controller 원본/위치 alias가 다릅니다.');}
       else{player=null;playerBody=null;pos=cpVector(value.position);if(jumpPending||interactions!==0)cpFail('controller 없는 입력 상태입니다.');}
       invalidateMatrices();
-      navigationTasks=new Map();navigationStatuses=new Map();navigationOffsets=new Map();
+      navigationTasks=new Map();navigationStatuses=new Map();navigationOffsets=new Map();navigationGoals=new Map();
       for(const id of navigationBodyIDs){const info=bodyInfo.get(id),object=originalByID.get(id);if(!info||!object||!controlled(object)&&info.spec.kind!=='dynamic')cpFail('복원할 경로 이동 본체가 없습니다.');const root=H.position(matrices().get(id));navigationOffsets.set(id,[info.body.position.x-root[0],info.body.position.y-root[1],info.body.position.z-root[2]]);}
       for(const saved of value.navigation||[]){
         const info=bodyInfo.get(saved.actorId),object=originalByID.get(saved.actorId);
@@ -1436,7 +1454,7 @@
         const root=H.position(matrices().get(saved.actorId)),body=info.body,offset=[body.position.x-root[0],body.position.y-root[1],body.position.z-root[2]];
         const destination=saved.destination.map((value,index)=>value+offset[index]),path=world.findNavigationPath(body,destination,{halfHeight:info.half.y});
         if(!path)cpFail('저장된 경로 이동 목적지에 경로가 없습니다.');
-        navigationTasks.set(saved.actorId,{path,index:1,destination:saved.destination.slice(),speed:saved.speed,offset,last:[body.position.x,body.position.y,body.position.z],stalled:0});navigationOffsets.set(saved.actorId,offset.slice());navigationStatuses.set(saved.actorId,'moving');
+        navigationTasks.set(saved.actorId,{path,index:1,destination:saved.destination.slice(),speed:saved.speed,offset,last:[body.position.x,body.position.y,body.position.z],stalled:0,repathElapsed:0});navigationOffsets.set(saved.actorId,offset.slice());navigationStatuses.set(saved.actorId,'moving');navigationGoals.set(saved.actorId,saved.destination.slice());
       }
       behavior=globalThis.VibeBehavior.prepareCheckpoint({scene:source,perform:action=>perform(action),projectFunctions,readProperty,transforms:{read:readTransform,validate:validateTransform},lifecycle:adapter,programs:lifecycle.programs,uiActions:options.uiActions,checkpoint:options.behavior,identity,declarations:options.declarations,contentHash:options.contentHash,catalogHash:options.catalogHash,budget:options.budget,queryPhysics,queryShapeOverlap});
       if(!options.history||options.history.session!==identity.sourceSession||options.history.levelId!==current.levelId||options.history.nextGeneration!==current.nextGeneration)cpFail('활성 방문의 생성 이력이 다릅니다.');

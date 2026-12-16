@@ -232,7 +232,7 @@ func TestTimelineGoAndRuntimeCapabilityContract(t *testing.T) {
 			}
 		}
 	}
-	if len(actorProperties) != 58 || len(actorRequirements) != 6 {
+	if len(actorProperties) != 59 || len(actorRequirements) != 6 {
 		t.Fatal("registry changed")
 	}
 	for _, p := range actorProperties {

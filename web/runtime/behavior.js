@@ -173,7 +173,7 @@
       const observedEvent={type:event.type};
       if(event.type==='change')observedEvent.variable=event.address?.key??event.variable??'';
       if(event.type==='signal')observedEvent.name=traceText(event.address?.key??event.name??'');
-      const value={ruleId:rule.id,...(typeof owner==='string'?{owner}:{}),event:observedEvent,
+      const value={ruleId:rule.id,name:traceText(rule.name),...(typeof owner==='string'?{owner}:{}),event:observedEvent,
         result:passed?'condition-pass':'condition-fail',conditions:conditions.slice(0,RULE_CONDITION_LIMIT),truncated,shortCircuited};
       const key=JSON.stringify([context??null,rule.id]);
       recentRuleEvaluations.delete(key);recentRuleEvaluations.set(key,value);
@@ -183,13 +183,13 @@
       const item=context===null?null:instances.get(context),owner=item?.root?.actorId,observedEvent={type:event.type};
       if(event.type==='change')observedEvent.variable=event.address?.key??event.variable??'';
       if(event.type==='signal')observedEvent.name=traceText(event.address?.name??event.name??'');
-      const value={ruleId:rule.id,...(typeof owner==='string'?{owner}:{}),event:observedEvent,result:'event-mismatch',
+      const value={ruleId:rule.id,name:traceText(rule.name),...(typeof owner==='string'?{owner}:{}),event:observedEvent,result:'event-mismatch',
         conditions:[],truncated:false,shortCircuited:false,mismatch:{reason:mismatch.reason,actual:mismatch.actual,expected:mismatch.expected}};
       const key=JSON.stringify([context??null,rule.id]);recentRuleEvaluations.delete(key);recentRuleEvaluations.set(key,value);
       while(recentRuleEvaluations.size>RULE_TRACE_LIMIT)recentRuleEvaluations.delete(recentRuleEvaluations.keys().next().value);
     }
-    function ruleTrace(){return {version:2,entries:[...recentRuleEvaluations.values()].reverse().map(copy)};}
-    function traceText(value){return String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ');}
+    function ruleTrace(){return {version:3,entries:[...recentRuleEvaluations.values()].reverse().map(copy)};}
+    function traceText(value){return String(value??'').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g,' ');}
     function traceLabel(value,limit=40){
       let out='',count=0;for(const character of String(value??'')){if(count>=limit)break;const code=character.codePointAt(0);out+=code<=0x1f||code>=0x7f&&code<=0x9f||code===0x2028||code===0x2029?' ':character;count++;}return out;
     }
@@ -396,6 +396,7 @@
           }
           const info=schema.propertyByID.get(node.property);
           if((frame?.project?5:version(frame))<5||!info)throw new Error('지원하지 않는 액터 속성입니다.');
+          if(info.minimumVersion>version(frame))throw new Error('속성 '+node.property+'에는 행동 형식 '+info.minimumVersion+'이 필요합니다.');
           if(typeof readProperty!=='function')throw new Error('속성 조회 실행기가 없습니다.');
           if(!lifecycle&&(!['actor','parameter','event'].includes(node.target?.kind)||(node.target.kind==='event'&&node.target.field!=='actor')))throw new Error('속성 대상에는 actor 참조가 필요합니다.');
           const actor=actorValue(node.target,event,frame,false,false,info.requires?[info.requires]:[]);id=actor.id;

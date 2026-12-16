@@ -201,7 +201,7 @@ func (c stateChart) initialRule() (LogicRule, bool) {
 		return LogicRule{}, false
 	}
 	return LogicRule{
-		ID: stateMachineRuleID(c.machine.ID, "initial", c.machine.Initial), Name: c.machine.Name,
+		ID: stateMachineRuleID(c.machine.ID, "initial", c.machine.Initial), Name: fmt.Sprintf("%s · %s", c.machine.Name, c.states[c.machine.Initial].Name),
 		Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{c.stateCondition(c.machine.Initial)},
 		Actions: actions, Once: true,
 	}, true
@@ -230,7 +230,7 @@ func (c stateChart) transitionRule(transition LogicStateTransition, fromLeaf str
 	conditions = append(conditions, c.stateCondition(fromLeaf))
 	conditions = append(conditions, transition.Conditions...)
 	return LogicRule{
-		ID: stateMachineRuleID(c.machine.ID, transition.ID, fromLeaf), Name: c.machine.Name,
+		ID: stateMachineRuleID(c.machine.ID, transition.ID, fromLeaf), Name: fmt.Sprintf("%s · %s", c.machine.Name, transition.Name),
 		Event: transition.Event, Conditions: conditions, Actions: actions,
 	}
 }

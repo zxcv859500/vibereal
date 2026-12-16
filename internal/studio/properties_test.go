@@ -79,8 +79,8 @@ func TestPropertiesCatalogMatchesRuntimeAndTypedReads(t *testing.T) {
 	if err = json.Unmarshal([]byte(value.String()), &runtime); err != nil {
 		t.Fatal(err)
 	}
-	if len(runtime) != 58 || len(actorProperties) != 58 {
-		t.Fatal("closed registry must have 58 entries", len(runtime), len(actorProperties))
+	if len(runtime) != 59 || len(actorProperties) != 59 {
+		t.Fatal("closed registry must have 59 entries", len(runtime), len(actorProperties))
 	}
 	byID := map[string]actorProperty{}
 	for _, p := range actorProperties {
@@ -100,16 +100,30 @@ func TestPropertiesCatalogMatchesRuntimeAndTypedReads(t *testing.T) {
 		t.Fatal("missing runtime properties", byID)
 	}
 	o := Object{ID: "all", Type: "entity", Components: &Components{Render: &RenderComponent{}, Collider: &ColliderComponent{}, Trigger: &TriggerComponent{}, Controller: &ControllerComponent{}}}
-	ctx := expressionContext{Version: 5, Objects: map[string]Object{o.ID: o}}
+	ctx := expressionContext{Version: 18, Objects: map[string]Object{o.ID: o}}
 	for _, p := range actorProperties {
 		got, err := ctx.infer(propertyValue(p.ID, `{"kind":"actor","actor":"all"}`))
 		if err != nil || got.Kind != p.Type || got.Literal != nil {
 			t.Fatal("typed property", p.ID, got, err)
 		}
 	}
+	legacy := ctx
+	legacy.Version = 17
+	if _, err := legacy.infer(propertyValue("navigation.status", `{"kind":"actor","actor":"all"}`)); err == nil {
+		t.Fatal("navigation status was accepted before behavior format 18")
+	}
+	var status fields
+	for _, candidate := range propertyCatalog() {
+		if candidate["id"] == "navigation.status" {
+			status = candidate
+		}
+	}
+	if status["minimumVersion"] != 18 {
+		t.Fatal("navigation status catalog version", status)
+	}
 	catalog := componentCatalog()
 	expressions := catalog["expressions"].(fields)
-	if catalog["version"] != 18 || expressions["version"] != 6 || len(expressions["properties"].([]fields)) != 58 || len(expressions["safeProperties"].([]fields)) != 2 || len(expressions["actorRequirements"].([]fields)) != 6 {
+	if catalog["version"] != 18 || expressions["version"] != 6 || len(expressions["properties"].([]fields)) != 59 || len(expressions["safeProperties"].([]fields)) != 2 || len(expressions["actorRequirements"].([]fields)) != 6 {
 		t.Fatal("catalog negotiation metadata")
 	}
 }

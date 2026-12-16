@@ -667,6 +667,7 @@ static NSInteger valueVersion(id value,NSDictionary *context) {
     if([kind isEqual:@"operation"] && [value[@"op"] isEqual:@"hypot"])version=16;
     if([kind isEqual:@"operation"] && [@[@"length",@"get",@"contains",@"hasKey",@"sort",@"append",@"removeAt",@"put",@"delete"] containsObject:value[@"op"]])version=8;
     if([kind isEqual:@"operation"] && [value[@"op"] isEqual:@"overlaps"])version=10;
+    if([kind isEqual:@"property"] && [value[@"property"] isEqual:@"navigation.status"])version=18;
     if(([kind isEqual:@"literal"] && value[@"value"]==NSNull.null) || ([kind isEqual:@"variable"] && actorExpression(value,context)) || ([kind isEqual:@"event"] && ![value[@"field"] isEqual:@"actor"] && actorExpression(value,context)) || ([kind isEqual:@"property"] && [@[@"actor.exists",@"actor.active"] containsObject:value[@"property"]]))version=7;
     if([kind isEqual:@"operation"] && [@[@"eq",@"ne"] containsObject:value[@"op"]])for(id argument in value[@"args"])if(actorExpression(argument,context))version=7;
     version=MAX(version,valueVersion(value[@"args"],context));

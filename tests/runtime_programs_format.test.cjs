@@ -22,7 +22,7 @@ test('compiled-v2 is explicit, owns its copy, and keeps the public/v1 grammar cl
   assert.throws(()=>VibeComponents.runtimeLogic(source.logic,[entity('hero')],[],prototypes),/행동/);
   const publicLogic=clone(source.logic);publicLogic.version=6;assert.throws(()=>VibeComponents.logic(publicLogic,[entity('hero')]),/행동/);
   assert.throws(()=>valid({...source,ignored:1}),/속성/);
-  assert.equal(VibeComponents.properties.length,58);
+  assert.equal(VibeComponents.properties.length,59);
 });
 
 test('strict JSON rejects holes, extra array keys, cycles, invalid numbers and class instances',()=>{

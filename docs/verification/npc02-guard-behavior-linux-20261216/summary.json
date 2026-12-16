@@ -1,0 +1,367 @@
+{
+  "format": 1,
+  "goal": "NPC-02: guard patrol, sensing, chase, attack, return, and state diagnostics",
+  "repository": "zxcv859500/vibereal",
+  "platform": "Cloud Linux x86_64",
+  "baseCommit": "5c4641e1197a59e44837a30110bcaf80a8866a61",
+  "implementationCommit": "7d7b69c6a7301648f338c00f5db5d724be69b393",
+  "featureBranch": "feat/npc-02-guard-behavior",
+  "recordedAt": "2026-12-16T18:58:08Z",
+  "scope": [
+    "Add behavior format 18 actor property navigation.status and expose idle, moving, arrived, blocked, stopped, and cancelled route states to guard logic.",
+    "Reuse an active route for a stable chase target, throttle replanning for changed targets, and permit the same destination to restart after an arrived actor is displaced.",
+    "Preserve authored state-machine and transition names in version 3 runtime rule traces; render names in macOS and Windows native runtime diagnostics while retaining old trace compatibility.",
+    "Extend the behavior AI request with guard state, raycast sensing, bounded attack/leash, stand-off chase, home return and route status guidance.",
+    "Add a deterministic patrol/sense/chase/attack/blocked-line-of-sight/return/patrol-resume scenario and authoring/version regression coverage."
+  ],
+  "verificationEnvironment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "/workspace/vibereal; Cloud checkout; no user Mac-local files or SDKs were used.",
+    "environmentLog": "logs/environment.log"
+  },
+  "checks": [
+    {
+      "command": "go test ./internal/enginewire -count=1",
+      "result": "passed; accepts version 3 named rule traces with bounded Unicode labels and idle component navigation status.",
+      "rawLog": "logs/go-enginewire-final.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go test ./internal/studio -run '^(TestBehaviorAIInstructionsDescribeGuardStateAndNavigationDiagnostics|TestPropertiesCatalogMatchesRuntimeAndTypedReads|TestLogicStateMachineRulesPreserveHierarchyAndPriority|TestAuthoringLifecycleStateCatalogAndUsage)$' -count=1",
+      "result": "passed all four selected authoring, property, state-machine and AI guidance tests.",
+      "rawLog": "logs/go-studio-focused-final.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go vet ./internal/enginewire ./internal/studio",
+      "result": "passed with no diagnostics.",
+      "rawLog": "logs/go-vet-final.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go test ./internal/studio -count=1",
+      "result": "The full PR-branch Studio package has 51 failures; all 51 failure names also occur in a full Studio run on exact PR base commit 5c4641e (52 failures). One base failure, TestAuthoringLifecycleStateCatalogAndUsage, now passes on the branch; no new failure names.",
+      "rawLog": "logs/go-studio-full-latest.log",
+      "baselineLog": "logs/go-studio-exact-base.log"
+    },
+    {
+      "command": "python3 tests/native_state_machine_version.py",
+      "result": "passed; Windows CPU validator promotion through behavior 18 and macOS source wiring.",
+      "rawLog": "logs/native-state-machine-version-final.log"
+    },
+    {
+      "command": "python3 tests/native_state_machine_validation.py",
+      "result": "passed; Windows production graph validation and macOS validator source wiring.",
+      "rawLog": "logs/native-state-machine-validation-final.log"
+    },
+    {
+      "command": "python3 tests/rule_trace_viewer_native.py",
+      "result": "passed; native Mac/Windows rule trace viewer source checks, including legacy traces without a name.",
+      "rawLog": "logs/native-rule-trace-viewer-final.log"
+    },
+    {
+      "command": "python3 tests/native_debugger_source.py",
+      "result": "passed; native diagnostic source wiring.",
+      "rawLog": "logs/native-debugger-source-final.log"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_properties_windows.py",
+      "result": "passed; Windows property harness syntax only, not a Windows execution.",
+      "rawLog": "logs/native-properties-windows-python-syntax.log"
+    },
+    {
+      "command": "node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && gofmt -d ... && git diff --check",
+      "result": "passed; JavaScript syntax, Go formatting and patch whitespace.",
+      "rawLog": "logs/syntax-format-diff-final.log"
+    },
+    {
+      "command": "node --test tests/npc-guard.test.cjs tests/behavior.test.cjs tests/composite-behavior.test.cjs tests/simulation.test.cjs tests/property-queries.test.cjs tests/runtime_behavior_format.test.cjs tests/runtime_programs_format.test.cjs",
+      "result": "passed 128/128 after the blocked replan fix; includes guard flow, format gates, route reuse/replan, and authored transition diagnostics.",
+      "rawLog": "logs/node-focused-latest.log"
+    },
+    {
+      "command": "node --test tests/simulation.test.cjs tests/npc-guard.test.cjs",
+      "result": "passed 17/17; unreachable chase replan sets blocked and stops the prior route.",
+      "rawLog": "logs/node-blocked-replan-fix.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go test ./internal/studio -count=1 at exact base commit 5c4641e1197a59e44837a30110bcaf80a8866a61",
+      "result": "52 failing test names; the current branch has 51 of these and no additional failure name. This is a baseline run, not a clean test result.",
+      "rawLog": "logs/go-studio-exact-base.log"
+    }
+  ],
+  "baselineComparisons": {
+    "baseCommit": "5c4641e1197a59e44837a30110bcaf80a8866a61",
+    "fullNode": {
+      "current": {
+        "tests": 849,
+        "passed": 843,
+        "failed": 6
+      },
+      "exactBase": {
+        "commit": "5c4641e1197a59e44837a30110bcaf80a8866a61",
+        "tests": 844,
+        "passed": 838,
+        "failed": 6
+      },
+      "onlyCurrentFailures": [],
+      "onlyBaseFailures": [],
+      "sameFailingNames": [
+        "authoring catalog accepts stored project formats 17 through 27 and rejects the next format",
+        "multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines",
+        "manual gives the platform-specific menu path and initial value budget",
+        "desktop HTTP and standalone worker transports send separate scene/library contexts",
+        "browser project menu persists quest data with revision protection and keeps a repairable draft on rejection",
+        "native player keeps OPAQUE base-color and supports normal and packed metal-rough maps"
+      ],
+      "currentLog": "logs/node-full-latest.log",
+      "baseLog": "logs/node-exact-base.log"
+    },
+    "fullStudioGo": {
+      "currentFailureCount": 51,
+      "exactBaseFailureCount": 52,
+      "onlyCurrentFailureNames": [],
+      "onlyBaseFailureNames": [
+        "TestAuthoringLifecycleStateCatalogAndUsage"
+      ],
+      "currentLog": "logs/go-studio-full-latest.log",
+      "baseLog": "logs/go-studio-exact-base.log"
+    }
+  },
+  "historicalAttempts": [
+    {
+      "log": "logs/go-studio-focused-first-attempt.log",
+      "note": "Initial targeted attempt before the enginewire v3 trace and idle navigation contract fixes; superseded by go-studio-focused-final.log."
+    },
+    {
+      "log": "logs/go-studio-full-before-ipc-fix.log",
+      "note": "Full Studio run before accepting rule trace v3 names and idle route state at IPC; superseded by go-studio-full-latest.log."
+    },
+    {
+      "log": "logs/go-studio-full-initial-before-catalog-fix.log",
+      "note": "Earlier full run before an unrelated catalog test expectation correction; retained for history."
+    },
+    {
+      "log": "logs/native-properties-windows-source-before-fix.log",
+      "note": "Earlier Python harness indentation failure was fixed; final harness py_compile passes. Windows native execution remains untested here."
+    },
+    {
+      "log": "logs/go-studio-full-before-ipc-fix.log",
+      "note": "Earlier Studio full run before the enginewire v3 named trace and idle navigation contracts were accepted. The current branch and exact-base comparison are recorded in the final logs."
+    },
+    {
+      "log": "logs/go-studio-full-initial-before-catalog-fix.log",
+      "note": "Earlier full run before an unrelated catalog fixture expectation correction; retained as history."
+    },
+    {
+      "log": "logs/go-studio-focused-first-attempt.log",
+      "note": "Initial focused Go attempt before the enginewire v3 named trace and idle navigation fixes; superseded by the final focused run."
+    },
+    {
+      "log": "logs/native-properties-windows-source-before-fix.log",
+      "note": "Earlier Python harness indentation failure was fixed; final harness py_compile passes. Windows native execution remains untested here."
+    },
+    {
+      "log": "logs/node-full-before-final-validation.log",
+      "note": "Earlier full Node output before the final blocked-replan regression was added; current full run is logs/node-full-latest.log."
+    }
+  ],
+  "sourceManifest": "source.sha256",
+  "logManifest": "logs.sha256",
+  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. Run #545 was auto-queued on initial head d226b63; the 0d6b829 refresh returned no run/status; exact-head reads found auto-pending #548 on 43c4203 and #549 on dd209de, each with zero combined-status contexts. These runs were not waited on. Local Linux results are not GitHub checks.",
+  "reviewState": "Code R1, Plan/Evidence R1, and Plan/Evidence R2 findings are resolved in code/evidence and separate PR comments. Code R2 and Plan/Evidence R3 re-reviews are pending the next synchronized head.",
+  "platformLimitations": [
+    {
+      "platform": "macOS native editor/build",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Build and run the native authoring/diagnostics UI on a supported Mac; attach exact build and execution evidence."
+    },
+    {
+      "platform": "Windows native editor/build",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Build and run the native authoring/diagnostics UI on a supported Windows host; attach exact build and execution evidence."
+    },
+    {
+      "platform": "GPU and physical device",
+      "status": "open",
+      "owner": "repository maintainer/device owner",
+      "action": "Verify rendered NPC path movement, collision and runtime diagnostics on representative physical GPU/device configurations."
+    },
+    {
+      "platform": "live AI provider",
+      "status": "open",
+      "owner": "provider/credential owner",
+      "action": "Run the guard prompt through an authorized structured-output provider and confirm accepted generated logic in Studio."
+    }
+  ],
+  "pullRequest": {
+    "number": 319,
+    "url": "https://github.com/zxcv859500/vibereal/pull/319",
+    "state": "open",
+    "merged": false,
+    "baseSha": "5c4641e1197a59e44837a30110bcaf80a8866a61",
+    "initialHeadSha": "d226b63d653dd04cfb93a021faced794d7390adc",
+    "createdAt": "2026-12-16T19:00:24Z",
+    "draft": false,
+    "mergeableAtInitialSnapshot": true,
+    "observations": [
+      {
+        "at": "2026-12-16T19:00:24Z",
+        "headSha": "d226b63d653dd04cfb93a021faced794d7390adc",
+        "workflowRuns": [
+          {
+            "number": 545,
+            "id": 49878883329,
+            "status": "queued",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 0,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only first PR snapshot; queued workflow was not waited on or modified. Refresh on the next head before acting."
+      },
+      {
+        "at": "2026-12-16T19:03:51Z",
+        "headSha": "0d6b82937dffe34968134eb70ba1e8312853bdb3",
+        "workflowRuns": [],
+        "combinedStatusContexts": 0,
+        "conversationComments": 0,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only refreshed snapshot after PR metadata sync. No run or status was returned for this head; no Actions run was started or awaited."
+      },
+      {
+        "at": "2026-12-16T19:15:27Z",
+        "headSha": "6491ae7dbe79181e412039d34df1040e563c26dd",
+        "workflowRuns": [
+          {
+            "number": 547,
+            "id": 49882076842,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 2,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only PR metadata/run/status/comment/review/thread refresh. The workflow was automatically pending and was not waited on or modified."
+      },
+      {
+        "at": "2026-12-16T19:17:41Z",
+        "headSha": "43c4203bd5f4bbdada22d10cbe99a810678dbd50",
+        "workflowRuns": [
+          {
+            "number": 548,
+            "id": 49882541821,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 4,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head PR/run/status/comments/reviews/threads refresh. The run was automatically pending and was not awaited or modified."
+      },
+      {
+        "at": "2026-12-16T19:22:46Z",
+        "headSha": "dd209de1589b30b3926e545ad6ee8da04b6a864e",
+        "workflowRuns": [
+          {
+            "number": 549,
+            "id": 49883620036,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 4,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head PR/run/status/comments/reviews/threads refresh. Workflow run was automatically pending and was not waited on or modified."
+      }
+    ],
+    "reviewComments": [
+      {
+        "id": 7782376104,
+        "reviewer": "Plan/Evidence R1",
+        "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc"
+      },
+      {
+        "id": 7782531300,
+        "reviewer": "Code R1",
+        "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc"
+      },
+      {
+        "id": 7782684822,
+        "reviewer": "Code R1 resolution",
+        "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc"
+      },
+      {
+        "id": 7782687879,
+        "reviewer": "Plan/Evidence R1 resolution",
+        "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc"
+      },
+      {
+        "id": 7782826261,
+        "reviewer": "Plan/Evidence R2",
+        "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50"
+      },
+      {
+        "id": 7782826261,
+        "reviewer": "Plan/Evidence R2",
+        "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50"
+      },
+      {
+        "id": 7782899411,
+        "reviewer": "Plan/Evidence R2 resolution",
+        "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50"
+      }
+    ]
+  },
+  "updatedAt": "2026-12-16T19:22:46Z",
+  "reviewRounds": [
+    {
+      "reviewer": "Plan/Evidence R1",
+      "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc",
+      "reviewCommentId": 7782376104,
+      "findings": [
+        "summary.json said PR creation was pending and had pullRequest=null even though PR #319 was open.",
+        "Go comparison called an NPC-01 feature-branch log a main/base run."
+      ],
+      "resolution": "Recorded PR #319 and review state, then ran Studio Go on exact PR base 5c4641e; 51 current failure names match 51 of the 52 base failures, with one base failure passing. Node 843/849 has the same six failures as exact base. Updated summary, source/log manifests, and PR body. Evidence R2 is pending.",
+      "resolutionCommits": [
+        "0d6b82937dffe34968134eb70ba1e8312853bdb3",
+        "6491ae7dbe79181e412039d34df1040e563c26dd"
+      ],
+      "resolutionCommentId": 7782687879
+    },
+    {
+      "reviewer": "Code R1",
+      "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc",
+      "reviewCommentId": 7782531300,
+      "result": "P2: failed navigation replan left the previous task active and route status stale instead of recording blocked. No other actionable issues.",
+      "resolutionCommit": "87abc1a7a08732a05a894e0da91a97aab987b8d0",
+      "resolution": "Stopped the stale route and set blocked when replanning finds no path; added valid-route-to-unreachable-goal coverage. Focused simulation/NPC 17/17 and broader Node 128/128 pass. Code R2 is pending.",
+      "resolutionCommentId": 7782684822
+    },
+    {
+      "reviewer": "Plan/Evidence R2",
+      "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50",
+      "reviewCommentId": 7782826261,
+      "result": "Actionable baseline mismatch: the full Node baseline pointed to f0e5e95 (840/834), not PR base 5c4641e. Exact-base npm test now gives 844/838; the branch gives 849/843 with exactly the same six failures. Reviewer also noted the PR snapshot ledger should include head 43c/run #548.",
+      "resolution": "Ran npm test on exact PR base 5c4641e: 844 tests, 838 pass, six fail. PR branch: 849 tests, 843 pass, same six failure names. Updated base log, comparison, PR body, latest snapshot, and SHA manifests. Evidence R3 is pending.",
+      "resolutionCommentId": 7782899411
+    }
+  ]
+}

@@ -187,6 +187,71 @@ test('format 34 navigate action follows a collision-checked route and reports a 
   assert.throws(()=>VibeSimulation.create({...level,logic:logic([4,8,0])},[],[],undefined),/경로를 찾을 수 없습니다/,'a destination with unsupported world height cannot arrive at the floor instead');
 });
 
+test('format 34 reports blocked after a chase replan fails and stops the stale route',()=>{
+  const wall={id:'wall',type:'entity',name:'벽',x:2,y:0,z:0,scale:1,components:{render:{shape:'box'},collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[.6,1,2],offset:[0,.5,0]}}};
+  const guard=item('entity',0,0,0,{id:'guard',components:{collider:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[.5,1.2,.5],offset:[0,.6,0]}}});
+  const player=item('player',-5,0,0,{components:{controller:{speed:4,jump:7.35}}});
+  const goal='entity:guard:goalX',goalX={kind:'variable',variable:goal},zero={kind:'literal',value:0};
+  const navigate=value=>({type:'navigate',target:{kind:'actor',actor:'guard'},value});
+  const logic={version:18,variables:[{id:'goalX',name:'목표 X',scope:'entity',owner:'guard',type:'number',initial:4}],signals:[],functions:[],stateMachines:[],rules:[
+    {id:'initialRoute',name:'초기 경로',event:{type:'start'},conditions:[],actions:[navigate([{kind:'literal',value:4},zero,zero])],once:true},
+    {id:'blockRoute',name:'막힌 목표 지정',event:{type:'timer',seconds:.5},conditions:[],actions:[{type:'set',variable:goal,value:{kind:'literal',value:2}}],once:true},
+    {id:'follow',name:'현재 목표 추적',event:{type:'update'},conditions:[],actions:[navigate([goalX,zero,zero])],once:false}
+  ]};
+  const level=scene({version:12,rules:{mode:'custom',seconds:60},objects:[player,guard,wall],logic});
+  const sim=VibeSimulation.create(level);let status='';
+  for(let i=0;i<120;i++){
+    try{sim.advance(1/60);}catch(error){assert.match(error.message,/경로를 찾을 수 없습니다/);}
+    status=sim.snapshot().componentTrace.entries.find(entry=>entry.id==='guard').navigation;
+    if(status==='blocked')break;
+  }
+  assert.equal(status,'blocked','a failed destination search updates the observable navigation status');
+  const stopped=pose(sim,'guard').p;frames(sim,30);const after=pose(sim,'guard').p;
+  assert.ok(Math.hypot(after[0]-stopped[0],after[2]-stopped[2])<.05,'failed replanning cancels the previous route instead of following its stale target');
+  sim.dispose();
+});
+
+test('format 34 update-follow navigation reuses a nearby route goal instead of searching each fixed tick',()=>{
+  const guard=item('entity',0,0,0,{id:'guard',components:{collider:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[.5,1.2,.5],offset:[0,.6,0]}}});
+  const target=item('player',7,0,0,{components:{controller:{speed:4,jump:7.35}}});
+  const destination={kind:'operation',op:'subtract',args:[{kind:'property',property:'transform.world.position.x',target:{kind:'actor',actor:'player'}},{kind:'literal',value:1}]};
+  const logic={version:18,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'follow',name:'follow',event:{type:'update'},conditions:[],actions:[{type:'navigate',target:{kind:'actor',actor:'guard'},value:[destination,0,{kind:'literal',value:0}]}],once:false}]};
+  const level=scene({version:12,rules:{mode:'custom',seconds:60},objects:[guard,target],logic});
+  const original=VibePhysics.World.prototype.findNavigationPath;let searches=0;
+  VibePhysics.World.prototype.findNavigationPath=function(...args){searches++;return original.apply(this,args);};
+  try{
+    const sim=VibeSimulation.create(level);frames(sim,90);
+    assert.equal(searches,1,'a stable live target is not re-planned on each update tick');
+    assert.ok(pose(sim,'guard').p[0]>1,'guard follows the target using the active route');
+    assert.ok(['moving','arrived'].includes(sim.snapshot().componentTrace.entries.find(entry=>entry.id==='guard').navigation));
+    const settledSearches=searches;sim.input({keys:['KeyD'],jump:0,paused:false});frames(sim,30);sim.input({keys:[],jump:0,paused:false});
+    assert.ok(searches>settledSearches&&searches<=settledSearches+4,'a materially moving target causes bounded replans: '+searches);
+    sim.dispose();
+  }finally{VibePhysics.World.prototype.findNavigationPath=original;}
+});
+
+test('format 34 retries the same route after an arrived actor is displaced',()=>{
+  const guard=item('entity',0,0,0,{id:'guard',components:{collider:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[.5,1.2,.5],offset:[0,.6,0]}}});
+  const logic={version:18,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'home',name:'home',event:{type:'update'},conditions:[],actions:[{type:'navigate',target:{kind:'actor',actor:'guard'},value:[{kind:'literal',value:1},0,{kind:'literal',value:0}]}],once:false}]};
+  const level=scene({version:12,rules:{mode:'custom',seconds:60},objects:[guard],logic});
+  const OriginalWorld=VibePhysics.World;let world,searches=0;
+  VibePhysics.World=class extends OriginalWorld{
+    constructor(...args){super(...args);world=this;}
+    findNavigationPath(...args){searches++;return super.findNavigationPath(...args);}
+  };
+  try{
+    const sim=VibeSimulation.create(level);frames(sim,240);
+    assert.equal(sim.snapshot().componentTrace.entries.find(entry=>entry.id==='guard').navigation,'arrived');
+    assert.equal(searches,1);
+    const body=world.raw.bodies.find(value=>value.mass>0);
+    body.position.x-=1;body.velocity.set(0,0,0);body.aabbNeedsUpdate=true;
+    sim.advance(1/60);
+    assert.equal(searches,2,'an arrived actor that left its waypoint can request the same route again');
+    assert.equal(sim.snapshot().componentTrace.entries.find(entry=>entry.id==='guard').navigation,'moving');
+    sim.dispose();
+  }finally{VibePhysics.World=OriginalWorld;}
+});
+
 test('project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons',()=>{
   const level=scene({version:23,rules:{mode:'custom',seconds:60},assets:[{id:'audio_tone',kind:'audio'}],logic:{version:17,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'audio',name:'오디오',event:{type:'start'},conditions:[],actions:[{type:'playAudio',audioAssetId:'audio_tone',loop:true,bus:'music'},{type:'stopAudio'}],once:false}]}});
   const sim=VibeSimulation.create(level);
