@@ -85,7 +85,7 @@
         out.light={kind:c.kind,color:c.color.toLowerCase(),intensity:number(c.intensity,0,50,'광원 밝기'),distance:number(c.distance,0,100,'광원 거리'),angle:number(c.angle,.01,1.55,'스폿 반각'),penumbra:number(c.penumbra,0,1,'스폿 가장자리'),decay:number(c.decay,0,2,'거리 감쇠'),castShadow:c.castShadow,shadowResolution:c.shadowResolution};
       } else if(kind==='animation') {
         if((authoring.projectVersion||0)<30)throw new Error('애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.');
-        keys(c,'idleClip moveClip attackClip fadeSeconds events upperBodyRoot','idleClip moveClip attackClip fadeSeconds');
+        keys(c,'idleClip moveClip attackClip fadeSeconds events upperBodyRoot rootMotionNode','idleClip moveClip attackClip fadeSeconds');
         if(!o.assetId||!(objectHasRole({...o,components:value},'controller')||value.controller))throw new Error('애니메이션 상태에는 스켈레탈 에셋과 플레이어 조작 컴포넌트가 필요합니다.');
         const clip=name=>text(name,80,'애니메이션 클립 이름').trim();
         const idleClip=clip(c.idleClip),moveClip=clip(c.moveClip),attackClip=clip(c.attackClip);
@@ -109,7 +109,13 @@
           upperBodyRoot=text(c.upperBodyRoot,80,'상체 루트 본 이름').trim();
           if(!upperBodyRoot)throw new Error('상체 루트 본 이름을 확인하세요.');
         }
-        out.animation={idleClip,moveClip,attackClip,fadeSeconds:number(c.fadeSeconds,0,2,'클립 전환 시간'),...(events?.length?{events}:{}),...(upperBodyRoot?{upperBodyRoot}:{})};
+        let rootMotionNode;
+        if(Object.hasOwn(c,'rootMotionNode')){
+          if((authoring.projectVersion||0)<33)throw new Error('루트 모션에는 프로젝트 형식 33이 필요합니다.');
+          rootMotionNode=text(c.rootMotionNode,80,'루트 모션 본 이름').trim();
+          if(!rootMotionNode)throw new Error('루트 모션 본 이름을 확인하세요.');
+        }
+        out.animation={idleClip,moveClip,attackClip,fadeSeconds:number(c.fadeSeconds,0,2,'클립 전환 시간'),...(events?.length?{events}:{}),...(upperBodyRoot?{upperBodyRoot}:{}),...(rootMotionNode?{rootMotionNode}:{})};
       } else if(kind==='custom') {
         if((authoring.projectVersion||0)<17||!(authoring.componentTypes instanceof Map))throw new Error('사용자 컴포넌트에는 프로젝트 형식 17과 선언이 필요합니다.');
         strictJSON(c);
@@ -502,7 +508,7 @@
   function authoringCatalog(options={},defaultProjectVersion=10) {
     strictJSON(options);keys(options,'projectVersion prefabs componentTypes','','작성 문맥');
     const projectVersion=Object.hasOwn(options,'projectVersion')?options.projectVersion:defaultProjectVersion;
-    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=32))throw new Error('작성 프로젝트 버전을 확인하세요.');
+    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=33))throw new Error('작성 프로젝트 버전을 확인하세요.');
     const componentTypesPresent=Object.hasOwn(options,'componentTypes');
     if(projectVersion>=17&&(!componentTypesPresent||!Array.isArray(options.componentTypes))||projectVersion<17&&componentTypesPresent)throw new Error('사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.');
     const componentTypeValues=componentTypesPresent?options.componentTypes:[];

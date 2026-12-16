@@ -78,7 +78,7 @@ function mount(data,{loadDelay=0,progressStore=null,playerCameraSettings=false}=
   };
 }
 
-test('HTML format13 runtime keeps format17 gameplay roles in complete-level validation',()=>{
+test('HTML format13 runtime keeps authored component support in complete-level validation',()=>{
   const data=project([level('a',null)]);
   data.version=13;
   data.projectFunctions=[];
@@ -96,6 +96,15 @@ test('HTML format13 runtime keeps format17 gameplay roles in complete-level vali
     assert.equal(h.errors.length,0);
     assert.equal(mountedOptions.projectVersion,13,'the simulation worker must keep the runtime version');
     assert.equal(mountedOptions.authoring.projectVersion,17,'scene validation must retain gameplay component support');
+  }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
+
+  const current={...data,authoringProjectVersion:33};
+  let currentOptions;
+  window.VibeEngine.mount=(container,scene,options)=>{currentOptions=options;return originalMount(container,scene,options);};
+  try{
+    h=mount(current);
+    assert.equal(h.errors.length,0);
+    assert.equal(currentOptions.authoring.projectVersion,33,'format-33 animation fields remain available in standalone validation');
   }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
 
   const unsupported={...data,authoringProjectVersion:18};

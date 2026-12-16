@@ -104,6 +104,9 @@ func (p GameProject) marshalProjectCoreWithRuntimeSkeletalAssets(allow bool) ([]
 	if !allow && projectHasUpperBodyAnimationLayers(p) && p.Version < gameProjectUpperBodyLayersVersion {
 		return nil, errors.New("상체 공격 레이어에는 프로젝트 형식 32가 필요합니다.")
 	}
+	if !allow && projectHasRootMotion(p) && p.Version < gameProjectRootMotionVersion {
+		return nil, errors.New("루트 모션에는 프로젝트 형식 33이 필요합니다.")
+	}
 	if p.Version >= gameComponentTypesVersion {
 		return json.Marshal(struct {
 			wire

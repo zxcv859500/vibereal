@@ -441,7 +441,7 @@ func validateAnimationStates(raw json.RawMessage, ids map[string]bool) error {
 	}
 	seen := make(map[string]bool, len(entries))
 	for _, encoded := range entries {
-		entry, err := Object(encoded, "id state attackSequence locomotionState", "id state attackSequence")
+		entry, err := Object(encoded, "id state attackSequence locomotionState rootMotionTime", "id state attackSequence")
 		if err != nil {
 			return bad
 		}
@@ -456,6 +456,12 @@ func validateAnimationStates(raw json.RawMessage, ids map[string]bool) error {
 		if rawLocomotion, ok := entry["locomotionState"]; ok {
 			var locomotion string
 			if json.Unmarshal(rawLocomotion, &locomotion) != nil || !slices.Contains([]string{"idle", "move"}, locomotion) || state != "attack" && locomotion != state {
+				return bad
+			}
+		}
+		if rawTime, ok := entry["rootMotionTime"]; ok {
+			var time float64
+			if json.Unmarshal(rawTime, &time) != nil || !finite(time, 1e12) || time < 0 {
 				return bad
 			}
 		}

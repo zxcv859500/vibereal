@@ -121,6 +121,7 @@
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation))) project.version = Math.max(project.version || 1, 30);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.events?.length))) project.version = Math.max(project.version || 1, 31);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.upperBodyRoot))) project.version = Math.max(project.version || 1, 32);
+    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.rootMotionNode))) project.version = Math.max(project.version || 1, 33);
     if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
       project.version = Math.max(project.version || 1, 26);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))
@@ -391,9 +392,10 @@
     const hasAnimations=next.objects?.some(object=>object.components?.animation);
     const hasAnimationEvents=next.objects?.some(object=>object.components?.animation?.events?.length);
     const hasUpperBodyAnimation=next.objects?.some(object=>object.components?.animation?.upperBodyRoot);
+    const hasRootMotion=next.objects?.some(object=>object.components?.animation?.rootMotionNode);
     let validationProject=sourceProject;
-    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30||hasAnimationEvents&&sourceProject.version<31||hasUpperBodyAnimation&&sourceProject.version<32))
-      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasUpperBodyAnimation?32:hasAnimationEvents?31:hasAnimations?30:hasSkeletalAssets?29:28)};
+    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30||hasAnimationEvents&&sourceProject.version<31||hasUpperBodyAnimation&&sourceProject.version<32||hasRootMotion&&sourceProject.version<33))
+      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasRootMotion?33:hasUpperBodyAnimation?32:hasAnimationEvents?31:hasAnimations?30:hasSkeletalAssets?29:28)};
     else if(!sourceProject&&hasLights)validationProject=projectForAuthoredLights(next);
     const checked = window.VibeEngine.validate(next,validationProject?.projectFunctions || [],projectAuthoring(validationProject));
     const document = validationProject ? projectSnapshot(checked, validationProject) : checked;

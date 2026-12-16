@@ -52,6 +52,17 @@ test('format 32 upper-body layers require an optional named glTF root bone',()=>
     'existing format-31 controllers remain unchanged when no layer is authored');
 });
 
+test('format 33 root motion promotes the optional planar extraction joint',()=>{
+  const authored={controller:actor.components.controller,animation:{...controller,rootMotionNode:'hips'}};
+  const checked=VibeComponents.components(authored,actor,{projectVersion:33,prefabs:[],componentTypes:[]});
+  assert.equal(checked.animation.rootMotionNode,'hips');
+  assert.throws(()=>VibeComponents.components(authored,actor,{projectVersion:32,prefabs:[],componentTypes:[]}),/프로젝트 형식 33/);
+  for(const rootMotionNode of ['', ' '.repeat(1), 'x'.repeat(81), null])
+    assert.throws(()=>VibeComponents.components({controller:actor.components.controller,animation:{...controller,rootMotionNode}},actor,{projectVersion:33,prefabs:[],componentTypes:[]}));
+  assert.deepEqual(VibeComponents.components({controller:actor.components.controller,animation:controller},actor,{projectVersion:32,prefabs:[],componentTypes:[]}).animation,controller,
+    'existing format-32 controllers remain unchanged when root motion is unset');
+});
+
 test('custom component IDs reserve the same built-ins as the Go and native editors',()=>{
   for(const id of ['render','collider','trigger','controller','gameplay','light','animation','custom']){
     assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType(id)]}),/예약되지 않아야 합니다/,id);

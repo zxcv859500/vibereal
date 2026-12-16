@@ -40,6 +40,58 @@ function walk(sim, x, z) {
   assert.fail('unreachable waypoint ' + [x,z]);
 }
 
+function rootMotionAsset(distance) {
+  const bytes=Buffer.alloc(32);
+  bytes.writeFloatLE(0,0);bytes.writeFloatLE(1,4);
+  [0,0,0,0,0,distance].forEach((value,index)=>bytes.writeFloatLE(value,8+index*4));
+  const gltf={nodes:[{name:'hips'}],animations:[{name:'Walk',samplers:[{input:0,output:1}],channels:[{sampler:0,target:{node:0,path:'translation'}}]}],
+    buffers:[{uri:'data:application/octet-stream;base64,'+bytes.toString('base64'),byteLength:bytes.length}],
+    bufferViews:[{buffer:0,byteOffset:0,byteLength:8},{buffer:0,byteOffset:8,byteLength:24}],
+    accessors:[{bufferView:0,componentType:5126,count:2,type:'SCALAR'},{bufferView:1,componentType:5126,count:2,type:'VEC3'}]};
+  return {id:'root-motion-asset',skeletalGltf:JSON.stringify(gltf),animationClips:[{name:'Walk',duration:1}]};
+}
+
+function rootMotionScene(distance) {
+  const level=scene({assets:[rootMotionAsset(distance)]});
+  level.objects[0]={...level.objects[0],assetId:'root-motion-asset',components:{animation:{idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2,rootMotionNode:'hips'}}};
+  return level;
+}
+
+test('format-33 root motion drives fixed-step physics from the planar glTF curve and caps controller speed',()=>{
+  const idle=VibeSimulation.create(rootMotionScene(1));
+  frames(idle,60);
+  assert.deepEqual(pose(idle).p,[0,0,0],'root-motion clips do not move the actor without movement input');
+  assert.equal(idle.snapshot().animations[0].rootMotionTime,0,'idle does not advance the extracted root-motion clock');
+  idle.dispose();
+
+  const sim=VibeSimulation.create(rootMotionScene(1));
+  sim.input({keys:['KeyW'],jump:0,paused:false});
+  for(let i=0;i<120;i++)sim.advance(1/120);
+  const moved=pose(sim).p,animation=sim.snapshot().animations[0];
+  assert.ok(Math.hypot(moved[0],moved[2])>.85&&Math.hypot(moved[0],moved[2])<1.1,
+    'one meter of authored planar root translation drives about one meter of collision-resolved travel: '+moved);
+  assert.ok(Math.abs(animation.rootMotionTime-1)<1e-9,'the fixed-step root-motion clock advances with the move clip');
+  sim.dispose();
+
+  const blockedScene=rootMotionScene(1);blockedScene.objects.push(item('tree',-.1,0,-.8));
+  const blocked=VibeSimulation.create(blockedScene);
+  blocked.input({keys:['KeyW'],jump:0,paused:false});
+  for(let i=0;i<120;i++)blocked.advance(1/120);
+  const blockedPosition=pose(blocked).p,blockedAnimation=blocked.snapshot().animations[0];
+  assert.ok(Math.hypot(blockedPosition[0],blockedPosition[2])<.75,
+    'a static collider blocks extracted root travel instead of the visual skeleton walking through it: '+blockedPosition);
+  assert.ok(blockedAnimation.rootMotionTime>.9,'the authored gait clock can continue while collision resolution constrains actor motion');
+  blocked.dispose();
+
+  const capped=VibeSimulation.create(rootMotionScene(10));
+  capped.input({keys:['KeyW'],jump:0,paused:false});
+  for(let i=0;i<120;i++)capped.advance(1/120);
+  const distance=Math.hypot(pose(capped).p[0],pose(capped).p[2]);
+  assert.ok(distance>3.5&&distance<=4.2+1e-6,
+    'an unusually fast root-motion clip is capped by the authored controller speed: '+distance);
+  capped.dispose();
+});
+
 test('headless collect snapshots contain complete state and leave the editable scene intact', () => {
   const level = scene({goal:1});
   level.objects.push(item('crystal',-2,0,0));

@@ -82,12 +82,13 @@ type LightComponent struct {
 // Input-driven locomotion is authoritative in the simulation snapshot; the
 // renderer only crossfades between the authored clips.
 type AnimationComponent struct {
-	IdleClip      string                 `json:"idleClip"`
-	MoveClip      string                 `json:"moveClip"`
-	AttackClip    string                 `json:"attackClip"`
-	FadeSeconds   float64                `json:"fadeSeconds"`
-	Events        []AnimationEventMarker `json:"events,omitempty"`
-	UpperBodyRoot string                 `json:"upperBodyRoot,omitempty"`
+	IdleClip       string                 `json:"idleClip"`
+	MoveClip       string                 `json:"moveClip"`
+	AttackClip     string                 `json:"attackClip"`
+	FadeSeconds    float64                `json:"fadeSeconds"`
+	Events         []AnimationEventMarker `json:"events,omitempty"`
+	UpperBodyRoot  string                 `json:"upperBodyRoot,omitempty"`
+	RootMotionNode string                 `json:"rootMotionNode,omitempty"`
 }
 
 // AnimationEventMarker emits one no-payload gameplay signal when the attack
@@ -103,7 +104,7 @@ func (v *AnimationEventMarker) UnmarshalJSON(data []byte) error {
 }
 
 func (v *AnimationComponent) UnmarshalJSON(data []byte) error {
-	if err := rejectNullFields(data, "events", "upperBodyRoot"); err != nil {
+	if err := rejectNullFields(data, "events", "upperBodyRoot", "rootMotionNode"); err != nil {
 		return err
 	}
 	type wire AnimationComponent
@@ -537,6 +538,14 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 			}
 			if strings.TrimSpace(a.UpperBodyRoot) != a.UpperBodyRoot || !validName(a.UpperBodyRoot) {
 				return errors.New("상체 루트 본 이름을 확인하세요.")
+			}
+		}
+		if a.RootMotionNode != "" {
+			if version < gameProjectRootMotionVersion {
+				return errors.New("루트 모션에는 프로젝트 형식 33이 필요합니다.")
+			}
+			if strings.TrimSpace(a.RootMotionNode) != a.RootMotionNode || !validName(a.RootMotionNode) {
+				return errors.New("루트 모션 본 이름을 확인하세요.")
 			}
 		}
 		previousTime := -1.0
