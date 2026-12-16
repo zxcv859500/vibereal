@@ -7,8 +7,8 @@
   "pull_request": {
     "number": 313,
     "url": "https://github.com/zxcv859500/vibereal/pull/313",
-    "reviewed_head": "e10aa2592aee580c9aac0f21098d0b2cdf7f48e2",
-    "current_review_state": "R2 code review found no new issue; R2 evidence P2 command-record quoting is fixed in the follow-up. Exact-head re-review is pending."
+    "last_head_documented_in_review_ledger": "e1ba496d159bc2b0898b73a29378d9fde328f42d",
+    "review_history_scope": "This embedded ledger records rounds through R3; later exact-head review results are separate PR Conversation comments. It is not a live PR status field."
   },
   "verification_environment": {
     "os": "Linux x86_64",
@@ -96,28 +96,54 @@
       "evidence_review": {
         "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758968702",
         "finding": "P2: baseline -run regular expression in failure-comparison.json.commands.baseline_subset was not shell-quoted.",
-        "fix": "Quoted the test-name regular expression; bash -n and dash -n both accept the recorded command."
+        "fix": "Quoted the test-name regular expression; bash -n and dash -n both accept the recorded command.",
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758993951"
       },
-      "status": "evidence command fix committed after R2; exact-head re-review pending"
+      "status": "evidence command quoting was fixed in e1ba496d159bc2b0898b73a29378d9fde328f42d and re-reviewed at that exact head"
+    },
+    {
+      "round": 3,
+      "head": "e1ba496d159bc2b0898b73a29378d9fde328f42d",
+      "code_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7759022257",
+        "finding": null,
+        "result": "No new findings; reviewed diff contained only the two evidence JSON files and the source fixes remained intact."
+      },
+      "evidence_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7759040630",
+        "finding": "P2: workflow observation was labeled latest although run #496 for this exact head was pending; R2 resolution comment was missing from the embedded ledger.",
+        "fix": "Record per-head read-only workflow observations without a latest claim, link the R2 resolution, and state that later exact-head review results are separate PR comments."
+      },
+      "status": "R3 evidence ledger correction committed; exact-head re-review pending"
     }
   ],
   "github": {
-    "initial_automatic_pr_workflow": {
-      "run_id": 49711392790,
-      "run_number": 494,
-      "head": "8992dde432b36ef8ccd7344760965502e904803b",
-      "observed_status": "in_progress",
-      "combined_status_contexts": []
-    },
     "manual_actions_start_or_rerun": false,
     "local_result_published_as_github_check": false,
-    "latest_automatic_pr_workflow": {
-      "run_id": 49715454047,
-      "run_number": 495,
-      "head": "e10aa2592aee580c9aac0f21098d0b2cdf7f48e2",
-      "observed_status": "queued",
-      "combined_status_contexts": []
-    }
+    "workflow_observations": [
+      {
+        "run_id": 49711392790,
+        "run_number": 494,
+        "head": "8992dde432b36ef8ccd7344760965502e904803b",
+        "observed_status": "in_progress",
+        "combined_status_contexts": []
+      },
+      {
+        "run_id": 49715454047,
+        "run_number": 495,
+        "head": "e10aa2592aee580c9aac0f21098d0b2cdf7f48e2",
+        "observed_status": "queued",
+        "combined_status_contexts": []
+      },
+      {
+        "run_id": 49716702018,
+        "run_number": 496,
+        "head": "e1ba496d159bc2b0898b73a29378d9fde328f42d",
+        "observed_status": "pending",
+        "combined_status_contexts": []
+      }
+    ],
+    "workflow_observation_note": "Read-only, per-head snapshots; the list records observations made during this feature review and is not a live or exhaustive status feed. Each new PR commit may create a later run."
   },
   "not_verified": [
     "macOS and Windows native editor/player packages",
