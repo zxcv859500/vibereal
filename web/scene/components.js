@@ -901,7 +901,7 @@
               ...(ctx.version>=14||runtime&&ctx.version===7?{applyForce:'type target value'}:{}),
               ...(ctx.version>=15||runtime&&ctx.version===7?{respawn:'type target'}:{}),
               ...(ctx.version>=16||runtime&&ctx.version===7?{setRespawnPoint:'type target'}:{}),
-              ...(ctx.version>=17||runtime&&ctx.version===7?{playAudio:'type audioAssetId loop',stopAudio:'type'}:{}),
+              ...(ctx.version>=17||runtime&&ctx.version===7?{playAudio:'type audioAssetId loop bus',stopAudio:'type'}:{}),
               ...(ctx.version>=18||runtime&&ctx.version===7?{navigate:'type target value'}:{}),
               ...(ctx.version>=7?{destroy:'type target',active:'type target enabled',spawn:runtime?'type nodes parent result':'type prefabId bindings parent active transform result'}:{}),
               ...(runtime&&programContext?{spawnProgram:'type programId bindings parent active transform result'}:{}),
@@ -917,6 +917,7 @@
             if(ctx.project&&a.type==='navigate')throw new Error('경로 이동은 레벨 행동에서만 사용할 수 있습니다.');
             if(a.type==='playAudio'){
               if(!id(a.audioAssetId)||Object.hasOwn(a,'loop')&&typeof a.loop!=='boolean')throw new Error('WAV 오디오 에셋 ID와 반복 여부를 확인하세요.');
+              if(Object.hasOwn(a,'bus')&&!['effects','music'].includes(a.bus))throw new Error('오디오 버스는 effects 또는 music이어야 합니다.');
             }
             if(a.type==='spawn'){if(runtime)spawn(a,ctx);else publicSpawn(a,ctx);}
             if(a.type==='spawnProgram')spawnProgram(a,ctx);

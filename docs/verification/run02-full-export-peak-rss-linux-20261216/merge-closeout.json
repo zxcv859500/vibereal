@@ -1,0 +1,67 @@
+{
+  "pr_number": 322,
+  "pr_url": "https://github.com/zxcv859500/vibereal/pull/322",
+  "title": "RUN-02 full HTML export RSS admission",
+  "state": "closed",
+  "merged": true,
+  "merge_method": "squash",
+  "final_reviewed_head_sha": "a6a00803dca90842a279ed2dfa98398292c98fbf",
+  "merge_sha": "5a567f3e181bdcd5dc5d66709cbfb896378a7baa",
+  "merged_at": "2026-12-16T22:42:21Z",
+  "reviews": [
+    {
+      "kind": "independent code review",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/322#issuecomment-7787973357",
+      "reviewed_code_head_sha": "74c6dfec22125c7c1c4a441c544285f29b0ec029"
+    },
+    {
+      "kind": "independent plan and evidence review",
+      "result": "no actionable findings after R1 and R2 fixes",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/322#issuecomment-7788163815",
+      "reviewed_head_sha": "a6a00803dca90842a279ed2dfa98398292c98fbf"
+    }
+  ],
+  "workflow": {
+    "head_sha": "a6a00803dca90842a279ed2dfa98398292c98fbf",
+    "run_number": 560,
+    "run_id": "49923044062",
+    "event": "pull_request",
+    "conclusion": "success",
+    "successful_job": "Check whether this push changes native QA inputs",
+    "successful_steps": [
+      "documentation guard",
+      "commit comparison"
+    ],
+    "product_jobs": {
+      "macos_package": "skipped",
+      "windows_x64": "skipped",
+      "linux_full_regression": "skipped"
+    },
+    "combined_status_contexts": 0,
+    "manually_started_or_retried": false,
+    "description": "Automatic exact-head pull_request workflow. The successful documentation-only guard is not a product test result."
+  },
+  "merge_commit_workflow": {
+    "push_runs": 0,
+    "combined_status_contexts": 0
+  },
+  "verification": {
+    "local_linux": "Targeted normal/race Go tests, browser Chromium fixture, RSS measurement, go vet, and source/diff checks are recorded in summary.json.",
+    "github_status_check_claimed_for_local_results": false
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_synced_to_merge_sha": true
+  },
+  "remaining_external_acceptance": {
+    "owner": "repository maintainer",
+    "actions": [
+      "Run native desktop HTML export on macOS and Windows with the supported SDKs.",
+      "Verify GUI, GPU, device, package, and signing behavior on the supported platforms.",
+      "Prepare provider credentials or services before live provider acceptance."
+    ],
+    "linux_acceptance_substitute": false
+  }
+}

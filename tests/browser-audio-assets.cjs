@@ -84,33 +84,56 @@ async function main(){
     assert.equal(unbundled.status(),200,'portable WAV project must reopen in the browser');
     assert.equal((await unbundled.json()).assets[0].audioWav,replaced.audioWav);
 
-    const actionSaved=await page.evaluate(async(id)=>{
-      const current=await(await fetch('/api/project')).json(),game=current.game;
-      const logic=game.levels[0].scene.logic||{};
-      game.levels[0].scene.logic={...logic,version:17,variables:logic.variables||[],signals:logic.signals||[],functions:logic.functions||[],stateMachines:logic.stateMachines||[],rules:[...(logic.rules||[]),{id:'wav-reference',name:'WAV 참조',event:{type:'start'},conditions:[],actions:[{type:'playAudio',audioAssetId:id}],once:false}]};
-      game.levels[0].scene.version=12;
-      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision})});
-      return {ok:response.ok,error:response.ok?'':await response.text()};
+    await page.locator('#audio-action-asset').selectOption(originalID);
+    await page.locator('#audio-action-bus').selectOption('music');
+    await page.locator('#audio-action-loop').check();
+    await page.locator('#audio-action-add').click();
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='자동 저장됨',null,{timeout:15000});
+    const authoredSnapshot=await page.evaluate(async id=>{
+      const game=(await(await fetch('/api/project')).json()).game;
+      const level=game.levels.find(item=>item.id===game.activeLevelId);
+      return {id:game.activeLevelId,levels:game.levels.map(item=>({id:item.id,version:item.scene?.logic?.version,rules:item.scene?.logic?.rules?.map(rule=>({id:rule.id,actions:rule.actions}))})),action:level?.scene?.logic?.rules?.find(rule=>rule.actions?.[0]?.audioAssetId===id)};
     },originalID);
-    assert.deepEqual(actionSaved,{ok:true,error:''},'format 23 audio references must remain valid through browser autosave');
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.locator('#stage canvas').waitFor({timeout:15000});
-    await page.locator('#project-menu-button').click();
-    await page.locator('[data-action="audio-assets"]').click();
+    const authored=authoredSnapshot.action;
+    assert.ok(authored,`the level start action should persist through autosave: ${JSON.stringify(authoredSnapshot)}`);
+    assert.equal(authored.event.type,'start','the authored audio action must run on level start');
+    assert.equal(authored.actions[0].bus,'music','the Browser Studio must preserve the selected mixer bus');
+    assert.equal(authored.actions[0].loop,true,'the Browser Studio must preserve repeat playback');
+    assert.equal(await page.locator('#audio-actions-list .audio-action-row').count(),1,'the start action must be visible in the WAV dialog');
+    assert.equal(await page.locator('#audio-action-add').isDisabled(),true,'the same WAV must not be added twice through the start-action form');
+    const actionGame=await page.evaluate(async()=>(await(await fetch('/api/project')).json()).game);
+    const actionBundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:actionGame,headers:{'content-type':'application/json'}});
+    assert.equal(actionBundle.status(),200,'a project containing the authored audio action must export as a portable bundle');
+    const actionReopen=await page.request.post(new URL('/api/project/unbundle',url).href,{data:await actionBundle.body(),headers:{'content-type':'application/zip'}});
+    assert.equal(actionReopen.status(),200,'a portable bundle must reopen the authored level-start audio action');
+    const reopenedScene=(await actionReopen.json()).levels.find(level=>level.id==='level-audio')?.scene;
+    assert.ok(reopenedScene?.logic?.rules?.some(rule=>rule.event?.type==='start'&&rule.actions?.some(action=>action.audioAssetId===originalID&&action.bus==='music'&&action.loop===true)),'the portable bundle must preserve the action settings and WAV reference');
     const referencedRemove=page.locator('.audio-asset-row').first().getByRole('button',{name:/사용 중/});
     assert.equal(await referencedRemove.isDisabled(),true,'an audio asset referenced by a level action must not be deletable');
 
-    const unreferenced=await page.evaluate(async()=>{
-      const current=await(await fetch('/api/project')).json(),game=current.game;
-      game.levels[0].scene.logic.rules=game.levels[0].scene.logic.rules.filter(rule=>rule.id!=='wav-reference');
-      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision})});
-      return {ok:response.ok,error:response.ok?'':await response.text()};
-    });
-    assert.deepEqual(unreferenced,{ok:true,error:''});
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.locator('#stage canvas').waitFor({timeout:15000});
+    await page.locator('#audio-assets-dialog .dialog-foot button[data-close]').click();
+    await page.locator('#undo').click();
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='자동 저장됨',null,{timeout:15000});
+    const undone=await page.evaluate(async id=>{
+      const game=(await(await fetch('/api/project')).json()).game,scene=game.levels.find(level=>level.id===game.activeLevelId)?.scene;
+      return !scene?.logic?.rules?.some(rule=>rule.actions?.some(action=>action.audioAssetId===id));
+    },originalID);
+    assert.equal(undone,true,'undo must remove the new level-start audio action');
+    await page.locator('#redo').click();
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent==='자동 저장됨',null,{timeout:15000});
+    const redone=await page.evaluate(async id=>{
+      const game=(await(await fetch('/api/project')).json()).game,scene=game.levels.find(level=>level.id===game.activeLevelId)?.scene;
+      return scene?.logic?.rules?.some(rule=>rule.event?.type==='start'&&rule.actions?.some(action=>action.audioAssetId===id&&action.bus==='music'&&action.loop===true));
+    },originalID);
+    assert.equal(redone,true,'redo must restore the selected WAV, bus, and loop settings');
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="audio-assets"]').click();
+    await page.locator('#audio-actions-list .audio-action-row button').click();
+    await page.waitForFunction(async id=>{
+      const game=(await(await fetch('/api/project')).json()).game,scene=game.levels.find(level=>level.id===game.activeLevelId)?.scene;
+      return !scene?.logic?.rules?.some(rule=>rule.actions?.some(action=>action.audioAssetId===id));
+    },originalID);
+    assert.equal(await page.locator('.audio-asset-row').first().getByRole('button',{name:'삭제'}).isDisabled(),false,'the unused WAV can be deleted after its start action is removed');
     await page.locator('.audio-asset-row').first().getByRole('button',{name:'삭제'}).click();
     await page.waitForFunction(async()=>((await(await fetch('/api/project')).json()).game?.assets||[]).length===0);
     await page.locator('#audio-assets-dialog .dialog-foot button[data-close]').click();
@@ -119,7 +142,7 @@ async function main(){
     await page.locator('#redo').click();
     await page.waitForFunction(async()=>((await(await fetch('/api/project')).json()).game?.assets||[]).length===0);
     assert.deepEqual(errors,[],'the browser editor raised an exception during WAV authoring');
-    console.log('Browser WAV authoring passed: v23 project open/save, import, preview, rename, stable-ID replacement, bundle round trip, referenced deletion protection, and asset-aware undo/redo.');
+    console.log('Browser WAV authoring passed: v23 project open/save, import, preview, rename, stable-ID replacement, level-start play action with music bus and loop, duplicate prevention, action undo/redo, referenced deletion protection, bundle round trip, and asset-aware undo/redo.');
   }finally{await browser.close();}
 }
 

@@ -1,0 +1,123 @@
+{
+  "feature": "AUDIO-01 Browser Studio level-start WAV authoring",
+  "base_sha": "5a567f3e181bdcd5dc5d66709cbfb896378a7baa",
+  "branch": "feat/audio01-browser-level-start-actions-20261216",
+  "reviewed_head_sha": null,
+  "environment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "browser": "Chromium 156.0.8078.79 headless with SwiftShader"
+  },
+  "user_flow": [
+    "Open a project format 23 or newer in Browser Studio and import or select a PCM WAV asset.",
+    "In Project > WAV audio assets, select the active level's start behavior settings: WAV, effects/music bus, and repeat playback.",
+    "Add the start behavior, then inspect or remove it from the same dialog.",
+    "Undo and redo the behavior; autosave and portable bundle preserve the authored action and asset reference.",
+    "Prevent duplicate start behavior for the same WAV and prevent deleting a WAV while a level action references it."
+  ],
+  "contract_changes": [
+    "Promote an older edited scene to format 12 before writing behavior format 17.",
+    "Allow the already-supported playAudio.bus field in Browser Studio validation and restrict it to effects or music.",
+    "Preserve explicit bus and loop values on the authored playAudio action."
+  ],
+  "checks": [
+    {
+      "command": "node --check web/editor.js && node --check web/scene/components.js && node --check tests/browser-audio-assets.cjs && node --check tests/audio-assets.test.cjs && node --check tests/html-audio.test.cjs && git diff --check",
+      "result": "PASS",
+      "log": "logs/static-checks.log"
+    },
+    {
+      "command": "node --test tests/audio-assets.test.cjs",
+      "result": "PASS",
+      "passed": 5,
+      "failed": 0,
+      "log": "logs/node-audio-tests.log"
+    },
+    {
+      "command": "node --test tests/html-audio.test.cjs",
+      "result": "PASS",
+      "passed": 7,
+      "failed": 0,
+      "log": "logs/html-audio-tests.log"
+    },
+    {
+      "command": "node --test tests/audio-assets.test.cjs tests/html-audio.test.cjs",
+      "result": "PASS",
+      "passed": 12,
+      "failed": 0,
+      "log": "logs/audio-regression-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestProjectWAVAssetImportReimportAndPortableRoundTrip|TestBrowserProject|TestGameReleaseHTMLExportsReferencedWAVAudio' -count=1",
+      "result": "PASS",
+      "log": "logs/go-audio-targeted.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestProjectWAVAssetImportReimportAndPortableRoundTrip|TestBrowserProject|TestGameReleaseHTMLExportsReferencedWAVAudio' -count=1",
+      "result": "PASS",
+      "log": "logs/go-audio-targeted-race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=<isolated Cloud test instance> node tests/browser-audio-assets.cjs",
+      "result": "PASS",
+      "log": "logs/browser-audio-assets.log"
+    }
+  ],
+  "browser_coverage": [
+    "Project format 23 open/save, WAV import, preview, rename, stable-ID replacement, and bundle roundtrip.",
+    "Add a level-start playAudio rule from the WAV dialog and save music bus plus loop settings.",
+    "Reject duplicate start action from the form, protect referenced WAV deletion, and verify undo/redo of the new action.",
+    "Remove the action and WAV, then verify asset undo/redo."
+  ],
+  "github": {
+    "pr_number": null,
+    "pr_state": "not created yet",
+    "head_workflow_runs": null,
+    "combined_status_contexts": null,
+    "local_results_are_github_checks": false,
+    "actions_manually_started_or_rerun": false
+  },
+  "limitations": [
+    "Browser preview HTMLMediaElement.play was mocked; acoustic output, physical audio devices, and browser autoplay policy were not tested.",
+    "The authoring controls create and remove simple level-start playAudio rules. They do not provide a general-purpose behavior editor.",
+    "Native macOS/Windows GUI and audio-device acceptance require those operating systems and remain open.",
+    "This is targeted verification; the full repository regression suite was not run.",
+    "Local Cloud Linux output is not a GitHub status check."
+  ],
+  "logs": {
+    "browser_server": "A local temporary Studio server was started with an isolated /dev/shm data directory and shut down after the test.",
+    "test_data": "/dev/shm/vibereal-audio-start-actions-20261216"
+  },
+  "verification_notes": [
+    "The multi-level HTML regression harness now supplies its missing objectHasRole test stub; final standalone and combined suites pass (7/7 and 12/12)."
+  ],
+  "source_sha256": {
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "7ad96b324651dd1c372fc968a7ccd9e2d2cb76bf4983c3905d6ad0b2391907f5",
+    "docs/REMAINING-WORK.ko.md": "02daf370424f3c14564be6132fcd565a48a89a4533984d57a38bb36d932b93b7",
+    "docs/ROADMAP.ko.md": "bc68700782c38aa4cc8eba85bfdea3ee6fccb8ab592dbe0b396f297558505342",
+    "tests/audio-assets.test.cjs": "9647ad6ace2afb8d488bbdab2906586395ca432c5f5a7061034023a0657da9be",
+    "tests/browser-audio-assets.cjs": "799df6a57739629d0fac8bf9803b44f2d0c5916d587b01b7802aab0fb36a161d",
+    "tests/html-audio.test.cjs": "394407ab388b8fdbb88405c83a849a2bf6f8c8276b4a830d195150c8f107ed47",
+    "web/editor.css": "2a928c1b10cd819a8c56a54456dc91e69fa2b4c873e263233e1913421658732f",
+    "web/editor.js": "51047054e58b7cb055754ec5e8811d880887395a1ac60fbab2c13a3870fd6902",
+    "web/index.html": "a94955310bf00b60c376898e037c0c3d380519756071f7d2491e657fa9f1400d",
+    "web/scene/components.js": "f04c013618e36cf096da2cf257911a92219321283bd0b4936204eaf09106e7d6"
+  },
+  "log_sha256": {
+    "logs/audio-regression-tests.log": "f134ff2c8adfd8cc3ac515edc8602dbfb7a29d3af4f9db93cb2707f001b581f3",
+    "logs/browser-audio-assets.log": "b1ae708296144b6134250a7e4a752553611d2adcde212f05cfc3597c653e6621",
+    "logs/go-audio-targeted-race.log": "c671eb73cd426b9a49c2bbd2959762722f47ba787dc8955c8943d87e69b69142",
+    "logs/go-audio-targeted.log": "aa9e75bb537609ca96e7d08bb850e29badebf8295cf3fcac07eb77fd68f5176c",
+    "logs/go-vet.log": "5785534cfdf83144ddbb14fc2d631cf3addfe51a138fdbddde1fe271b435504c",
+    "logs/html-audio-tests.log": "c6f107f2304fe3509dd2510f45b58fb107b001ee9f8f7085fa9de889908ad533",
+    "logs/node-audio-tests.log": "78773b8b18e99c9644f09de28cd119afc5a892f3c0a1e46f65a5f380f382d275",
+    "logs/static-checks.log": "853a4888a8b530f5d1b54ec500dd6b69eaa22c98f2e370bb41c65fecebdc532b"
+  },
+  "merge_closeout_sha256": "92c47fd82602146e7e7f6c39ffd9ae1e377c8e0865b0d8e34a04ab0ffd4b71e7"
+}

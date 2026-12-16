@@ -776,6 +776,75 @@
     for (const levelScene of scenes) visit(levelScene?.logic);
     return count;
   }
+  function levelStartAudioRules() {
+    return (scene?.logic?.rules || []).filter(rule => rule?.event?.type === "start" && Array.isArray(rule.conditions) && rule.conditions.length === 0 && Array.isArray(rule.actions) && rule.actions.length === 1 && rule.actions[0]?.type === "playAudio");
+  }
+  function renderAudioActions() {
+    const selector = $("audio-action-asset"), list = $("audio-actions-list");
+    const assets = projectAudioAssets().filter(asset => asset?.kind === "audio");
+    const selected = selector.value;
+    selector.replaceChildren();
+    if (!assets.length) {
+      const option = el("option", "먼저 WAV를 가져오세요."); option.value = ""; selector.append(option);
+    } else {
+      for (const asset of assets) {
+        const option = el("option", asset.name); option.value = asset.id; selector.append(option);
+      }
+      if (assets.some(asset => asset.id === selected)) selector.value = selected;
+    }
+    const canEdit = mode === "edit" && !pending && !audioAssetsSaving && !conflict && assets.length > 0;
+    const add = $("audio-action-add");
+    add.disabled = !canEdit || levelStartAudioRules().some(rule => rule.actions[0].audioAssetId === selector.value);
+    list.replaceChildren();
+    const rules = levelStartAudioRules();
+    if (!rules.length) list.append(el("p", "레벨 시작 오디오 행동이 없습니다.", "field-note audio-assets-empty"));
+    for (const rule of rules) {
+      const action = rule.actions[0], asset = assets.find(item => item.id === action.audioAssetId);
+      const row = el("article", null, "audio-action-row"); row.dataset.audioRuleId = rule.id; row.setAttribute("role", "listitem");
+      const description = el("div");
+      const title = el("strong", asset?.name || "찾을 수 없는 WAV");
+      const details = el("span", `${action.bus === "music" ? "음악" : "효과음"} · ${action.loop === true ? "반복" : "한 번"}`);
+      description.append(title, details);
+      const remove = el("button", "제거", "inline-action"); remove.type = "button"; remove.setAttribute("aria-label", `${title.textContent} 시작 행동 제거`); remove.disabled = !canEdit;
+      remove.addEventListener("click", () => removeAudioStartAction(rule.id));
+      row.append(description, remove); list.append(row);
+    }
+  }
+  function addAudioStartAction() {
+    const assetID = $("audio-action-asset").value, asset = projectAudioAssets().find(item => item?.id === assetID && item.kind === "audio");
+    try {
+      if (!browserProject || !asset) throw new Error("현재 레벨에 사용할 WAV 오디오 에셋을 선택하세요.");
+      if (levelStartAudioRules().some(rule => rule.actions[0].audioAssetId === assetID)) throw new Error("선택한 WAV의 레벨 시작 행동이 이미 있습니다.");
+      const bus = $("audio-action-bus").value;
+      if (!['effects','music'].includes(bus)) throw new Error("플레이어 믹서 버스를 확인하세요.");
+      const ruleIDs = new Set((scene.logic?.rules || []).map(rule => rule.id));
+      const ruleID = makeCopyId("audio", ruleIDs);
+      const ruleName = `레벨 시작: ${[...asset.name].slice(0,68).join("")}`;
+      const action = {type:"playAudio", audioAssetId:assetID, loop:$("audio-action-loop").checked, bus};
+      if (!change(next => {
+        next.version = Math.max(next.version || 1, 12);
+        const previous = next.logic || {};
+        const version = Math.max(Number.isInteger(previous.version) ? previous.version : 1, 17);
+        const rules = Array.isArray(previous.rules) ? previous.rules : [];
+        if (rules.length >= 128) throw new Error("레벨 행동 규칙은 128개까지 저장할 수 있습니다.");
+        next.logic = {
+          ...previous,
+          version,
+          variables:Array.isArray(previous.variables) ? previous.variables : [],
+          signals:Array.isArray(previous.signals) ? previous.signals : [],
+          functions:Array.isArray(previous.functions) ? previous.functions : [],
+          rules:[...rules,{id:ruleID,name:ruleName,event:{type:"start"},conditions:[],actions:[action],once:false}],
+          ...(version >= 9 ? {stateMachines:Array.isArray(previous.stateMachines) ? previous.stateMachines : []} : {})
+        };
+      })) return;
+      renderAudioAssets(); showAudioAssetError(); notice("레벨 시작 WAV 행동을 추가했습니다. 실행 취소로 되돌릴 수 있습니다.");
+    } catch (error) { showAudioAssetError("레벨 시작 행동을 추가하지 못했습니다. " + (error.message || "")); }
+  }
+  function removeAudioStartAction(ruleID) {
+    if (!levelStartAudioRules().some(rule => rule.id === ruleID)) return;
+    if (!change(next => { next.logic.rules = next.logic.rules.filter(rule => rule.id !== ruleID); })) return;
+    renderAudioAssets(); showAudioAssetError(); notice("레벨 시작 WAV 행동을 제거했습니다. 실행 취소로 되돌릴 수 있습니다.");
+  }
   function audioDurationLabel(milliseconds) {
     return `${(milliseconds / 1000).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}초`;
   }
@@ -813,6 +882,7 @@
     }
     const importButton=$("audio-asset-import");
     importButton.disabled=assets.length>=window.VibeAudioAssets.MAX_ASSETS || mode!=="edit" || pending || audioAssetsSaving || conflict;
+    renderAudioActions();
   }
   function showAudioAssetError(message="") {
     const error=$("audio-assets-error");error.textContent=message;error.hidden=!message;
@@ -2771,6 +2841,8 @@
     $("quest-data-apply").addEventListener("click",saveQuestData);
     $("audio-asset-import").addEventListener("click",()=>{audioImportTarget=null;$("audio-file").click();});
     $("audio-file").addEventListener("change",()=>importAudioAsset($("audio-file").files[0]));
+    $("audio-action-asset").addEventListener("change",renderAudioActions);
+    $("audio-action-add").addEventListener("click",addAudioStartAction);
     $("project-image-file").addEventListener("change",()=>importPBRTexture($("project-image-file").files[0]));
     $("audio-assets-dialog").addEventListener("close",stopAudioAssetPreview);
     $("project-checkpoint-form").addEventListener("submit",createProjectCheckpoint);

@@ -1,0 +1,14 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ project WAV parser reports PCM metadata and keeps canonical asset shape (53.658053ms)
+✔ project WAV validation rejects truncated, non-PCM, malformed and unsupported audio (1.501168ms)
+✔ shared scene validation accepts bounded WAV data when the optional browser parser is absent (6.149038ms)
+✔ project WAV start actions preserve explicit effects and music buses (3.894868ms)
+✔ large project WAV does not consume the scene transport budget and library quotas stay bounded (405.962233ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 625.757253
