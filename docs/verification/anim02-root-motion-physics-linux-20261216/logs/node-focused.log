@@ -1,0 +1,53 @@
+✔ format 30 animation controllers require three distinct named clips and a controlled skeletal actor (13.86671ms)
+✔ format 31 attack markers are ordered, bounded and no-payload signal declarations (1.596301ms)
+✔ format 32 upper-body layers require an optional named glTF root bone (0.877981ms)
+✔ format 33 root motion promotes the optional planar extraction joint (0.757419ms)
+✔ custom component IDs reserve the same built-ins as the Go and native editors (2.635896ms)
+✔ new built-in IDs remain available to custom types in legacy project formats (10.193895ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML format13 runtime keeps authored component support in complete-level validation (370.546302ms)
+✔ HTML level wrapper forwards interaction key rebinding to the viewport engine (131.916431ms)
+✔ HTML level wrapper forwards complete standalone action bindings (83.083508ms)
+✔ HTML level wrapper forwards supported player camera modes (88.892777ms)
+✔ HTML level wrapper forwards validated gamepad state to the viewport engine (42.486685ms)
+✔ standalone levels keep all PNG dependencies of their placed PBR meshes (9.594404ms)
+✔ standalone format-13 scenes bind PBR maps to the imported mesh material (63.253727ms)
+✔ HTML portal autosave resumes the latest level with shared quest state and restart clears it (326.133169ms)
+✔ HTML manual slots capture and restore the current logical visit while restart only clears autosave (192.111616ms)
+✔ HTML level restarts resynchronize held gamepad state without replaying actions (1.133535ms)
+✔ HTML portal transitions resynchronize held gamepad state without replaying actions (1.832557ms)
+✔ format13 HTML carries only Game UI referenced shared state into the next level (1.383472ms)
+✔ format13 HTML title starts deferred, new game and title return create clean start-level sessions (1.307027ms)
+✔ HTML start/portal cycles stop after 16 transitions even when every load takes a minute (1206.64116ms)
+✔ HTML rejects invalid portal play time before changing the visit (1.444413ms)
+✔ HTML project 9 transports one property library across old/new caller levels and restores visit values (351.783764ms)
+✔ HTML admits format13 core projects only with their required project function library (172.705104ms)
+✔ standalone HTML runtime rejects an invalid authored player camera default (0.320492ms)
+✔ standalone worker compiles format13 composite behavior before simulation start (32.87349ms)
+✔ HTML carries format13 health and inventory gameplay across levels without Game UI (899.132965ms)
+✔ HTML timed portal cycles stop at transition 33 within ten real seconds (1670.167174ms)
+✔ a quarter second of actual simulation resets only the consecutive automatic transition budget (970.773201ms)
+✔ HTML transition timestamps expire exactly at the ten-second window boundary (1583.44066ms)
+✔ HTML coordinator carries format-6 scalar state without replaying captured event data (77.650153ms)
+✔ HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers (227.882742ms)
+✔ HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels (996.98747ms)
+✔ format-33 root motion drives fixed-step physics from the planar glTF curve and caps controller speed (68.65321ms)
+✔ headless collect snapshots contain complete state and leave the editable scene intact (82.850658ms)
+✔ race clock consumes elapsed time, ignores paused time and survives resend of jump count (9.155342ms)
+✔ survival sends the chasing hazard pose and terminates on contact or timeout (31.361383ms)
+✔ format 12 custom scenes can start without a controller or gate (29.214224ms)
+✔ project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons (24.503542ms)
+✔ effect audio inherits the triggering actor as its spatial source (13.069161ms)
+✔ audio event overflow rejects new playback while a full queue still preserves stop-all (96.364637ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=false (22.144052ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=true (155.633395ms)
+✔ a linked gate travels before reaching the collection goal and can use the destination player start (23.382116ms)
+✔ Cannon snapshots use imported scaled collider bounds and recover the original mesh origin (388.32298ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10050.205172

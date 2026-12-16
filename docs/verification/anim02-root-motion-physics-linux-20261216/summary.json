@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "goal": "ANIM-02 slice: root-motion and physics synchronization",
+  "repository": "zxcv859500/vibereal",
+  "platform": "Cloud Linux x86_64",
+  "baseCommit": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+  "implementationCommit": "4bf42e0266831ef519d2fc4a79931d890a58c149",
+  "featureBranch": "feat/anim-02-root-motion-physics",
+  "recordedAt": "2026-12-16T13:38:17Z",
+  "scope": [
+    "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
+    "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
+    "Sample self-contained LINEAR, STEP, and CUBICSPLINE GLTF translation curves on fixed physics ticks; orient and scale displacement with the actor, cap it at controller speed, and resolve it through the existing collision/step-up path.",
+    "Strip the selected root translation from Browser Studio skeletal clips and synchronize movement clip time to the physics clock, preventing visual double movement.",
+    "Allow format-33 authored projects in standalone HTML and document authoring constraints."
+  ],
+  "verificationEnvironment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "Cloud Linux checkout at /workspace/vibereal; no user Mac files or SDKs were used.",
+    "temporaryStorage": "/dev/shm for Go build/temp data, Browser app data, and Chromium temp files.",
+    "browserServerCommand": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go run . --serve --data-dir /dev/shm/vibereal-root-motion-app-v4 --port 0",
+    "browserServerInstance": "/dev/shm/vibereal-root-motion-app-v4/instance.json",
+    "browserServerLog": "logs/browser-server.log",
+    "rawEnvironment": "logs/environment.log"
+  },
+  "checks": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/enginewire -count=1",
+      "result": "passed",
+      "rawLog": "logs/go-enginewire.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/studio -run 'TestRootMotion|TestUpperBodyAnimationLayer|TestAnimationController|TestAnimationEventMarkers' -count=1",
+      "result": "passed; root-motion round-trip, planar-track/active-joint, rotated root/ancestor rejection, upper-body interaction, controller and event regressions",
+      "rawLog": "logs/go-studio-focused.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/enginewire ./internal/studio",
+      "result": "passed; no diagnostics",
+      "rawLog": "logs/go-vet.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node --test tests/simulation.test.cjs tests/animation-controller.test.cjs tests/levels.test.cjs",
+      "result": "passed: 44/44",
+      "rawLog": "logs/node-focused.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-root-motion-app-v4/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node tests/browser-skeletal-assets.cjs",
+      "result": "passed: Browser Studio and standalone HTML import, authoring, validation, root-motion playback, root track extraction, and export preservation",
+      "rawLog": "logs/browser-skeletal-assets.log"
+    },
+    {
+      "command": "node --check on each changed JavaScript/CommonJS file; gofmt -d on each changed Go file; git diff --check on implementation commit and working tree",
+      "result": "passed; per-file and command exit codes recorded",
+      "rawLog": "logs/syntax-format-diff.log"
+    }
+  ],
+  "exploratoryAttempts": "logs/browser-development-attempts.log records the fixture expectation correction, the standalone format-33 allowlist bug and fix, the legacy skeletal sample wait, and the scoped standalone root-motion assertions.",
+  "sourceManifest": "source.sha256",
+  "logManifest": "logs.sha256",
+  "actions": "No GitHub Actions workflow was started, rerun, or waited on. Local results are not GitHub status checks.",
+  "reviewState": "Feature PR and independent Code/Plan-Evidence reviews pending.",
+  "platformLimitations": [
+    {
+      "platform": "macOS",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run the native macOS package build and GUI acceptance on a supported Mac; attach the exact build/device evidence."
+    },
+    {
+      "platform": "Windows",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run the Windows native build and GUI acceptance on a supported Windows host; attach the exact build/device evidence."
+    },
+    {
+      "platform": "GPU and device playback",
+      "status": "open",
+      "owner": "repository maintainer/device owner",
+      "action": "Verify root-motion playback and collision behavior on representative physical GPU/device configurations."
+    },
+    {
+      "platform": "signing and provider acceptance",
+      "status": "open",
+      "owner": "repository release/provider owner",
+      "action": "Run release signing and provider-backed acceptance with authorized credentials; retain the release evidence."
+    }
+  ],
+  "updatedAt": "2026-12-16T13:38:17Z"
+}
