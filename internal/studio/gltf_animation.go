@@ -249,6 +249,17 @@ func makeSelfContainedGLTF(sourcePath string, documentBytes, glbBinary []byte, d
 	if err := json.Unmarshal(documentBytes, &root); err != nil {
 		return nil, err
 	}
+	if len(document.Scenes) == 0 {
+		roots, err := gltfRoots(document)
+		if err != nil {
+			return nil, err
+		}
+		root["scene"] = json.RawMessage("0")
+		root["scenes"], err = json.Marshal([]gltfScene{{Nodes: roots}})
+		if err != nil {
+			return nil, err
+		}
+	}
 	if len(document.Buffers) == 0 {
 		return nil, errors.New("스켈레탈 glTF에는 하나 이상의 버퍼가 필요합니다.")
 	}
@@ -334,6 +345,36 @@ func makeSelfContainedGLTF(sourcePath string, documentBytes, glbBinary []byte, d
 	return result, nil
 }
 
+// normalizeStoredSkeletalGLTFDefaultScene upgrades old self-contained
+// animation payloads when a project is reopened. Before scenes were
+// normalized on import, valid format-29 projects could store node hierarchies
+// without a default scene; GLTFLoader then returned no render scene at runtime.
+// Leave malformed payloads unchanged so normal asset validation reports them.
+func normalizeStoredSkeletalGLTFDefaultScene(payload string) string {
+	var document gltfDocument
+	if err := json.Unmarshal([]byte(payload), &document); err != nil || document.Asset.Version != "2.0" || len(document.Scenes) != 0 || document.Scene != nil {
+		return payload
+	}
+	roots, err := gltfRoots(document)
+	if err != nil {
+		return payload
+	}
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(payload), &root); err != nil {
+		return payload
+	}
+	root["scene"] = json.RawMessage("0")
+	root["scenes"], err = json.Marshal([]gltfScene{{Nodes: roots}})
+	if err != nil {
+		return payload
+	}
+	normalized, err := json.Marshal(root)
+	if err != nil {
+		return payload
+	}
+	return string(normalized)
+}
+
 func validateSkeletalAsset(asset Asset) error {
 	if asset.SkeletalGLTF == "" {
 		if len(asset.SkeletalCenter) != 0 || len(asset.AnimationClips) != 0 || asset.AnimationClip != "" {
@@ -385,6 +426,145 @@ func parseStoredSkeletalGLTF(payload string) (gltfDocument, error) {
 		return gltfDocument{}, err
 	}
 	return document, nil
+}
+
+// validateUpperBodyAnimationLayer resolves the authored bone name against the
+// embedded glTF skeleton and confirms that the attack clip animates that
+// subtree while both locomotion clips retain at least one track outside it.
+func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent) error {
+	if animation == nil || animation.UpperBodyRoot == "" {
+		return nil
+	}
+	document, err := parseStoredSkeletalGLTF(asset.SkeletalGLTF)
+	if err != nil {
+		return err
+	}
+	usedJointNodes := make(map[int]bool)
+	roots, err := gltfRoots(document)
+	if err != nil {
+		return err
+	}
+	activeSceneNodes := make(map[int]bool)
+	var visitActiveScene func(int) error
+	visitActiveScene = func(index int) error {
+		if index < 0 || index >= len(document.Nodes) {
+			return errors.New("glTF 기본 scene node 인덱스가 올바르지 않습니다.")
+		}
+		if activeSceneNodes[index] {
+			return nil
+		}
+		activeSceneNodes[index] = true
+		for _, child := range document.Nodes[index].Children {
+			if err := visitActiveScene(child); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, root := range roots {
+		if err := visitActiveScene(root); err != nil {
+			return err
+		}
+	}
+	for index, node := range document.Nodes {
+		if !activeSceneNodes[index] || node.Skin == nil || node.Mesh == nil {
+			continue
+		}
+		if *node.Skin < 0 || *node.Skin >= len(document.Skins) {
+			return errors.New("기본 scene의 스켈레탈 skin 인덱스가 올바르지 않습니다.")
+		}
+		var skin gltfSkinMetadata
+		if err := json.Unmarshal(document.Skins[*node.Skin], &skin); err != nil {
+			return errors.New("스켈레탈 skin을 읽을 수 없습니다.")
+		}
+		for _, node := range skin.Joints {
+			if activeSceneNodes[node] {
+				usedJointNodes[node] = true
+			}
+		}
+	}
+	animationNodes := make(map[int]bool, len(usedJointNodes))
+	for joint := range usedJointNodes {
+		animationNodes[joint] = true
+	}
+	parents := make(map[int]int, len(document.Nodes))
+	for parent, node := range document.Nodes {
+		for _, child := range node.Children {
+			parents[child] = parent
+		}
+	}
+	for joint := range usedJointNodes {
+		seen := map[int]bool{joint: true}
+		for current := joint; ; {
+			parent, exists := parents[current]
+			if !exists || seen[parent] {
+				break
+			}
+			seen[parent] = true
+			animationNodes[parent] = true
+			current = parent
+		}
+	}
+	rootIndex := -1
+	for index, node := range document.Nodes {
+		if node.Name != animation.UpperBodyRoot {
+			continue
+		}
+		if rootIndex >= 0 || !usedJointNodes[index] {
+			return fmt.Errorf("상체 루트 본 이름은 실제 스키닝 메시가 사용하는 joint 하나와 정확히 일치해야 합니다 (%s).", animation.UpperBodyRoot)
+		}
+		rootIndex = index
+	}
+	if rootIndex < 0 {
+		return fmt.Errorf("상체 루트 본을 glTF 스켈레톤에서 찾을 수 없습니다 (%s).", animation.UpperBodyRoot)
+	}
+	upperBodyNodes := map[int]bool{}
+	var visit func(int)
+	visit = func(index int) {
+		if index < 0 || index >= len(document.Nodes) || upperBodyNodes[index] {
+			return
+		}
+		upperBodyNodes[index] = true
+		for _, child := range document.Nodes[index].Children {
+			visit(child)
+		}
+	}
+	visit(rootIndex)
+	clipByName := make(map[string]gltfAnimationMetadata, len(document.Animations))
+	for _, raw := range document.Animations {
+		var clip gltfAnimationMetadata
+		if err := json.Unmarshal(raw, &clip); err != nil {
+			return errors.New("스켈레탈 애니메이션 채널을 읽을 수 없습니다.")
+		}
+		clipByName[clip.Name] = clip
+	}
+	for _, name := range []string{animation.IdleClip, animation.MoveClip, animation.AttackClip} {
+		clip, exists := clipByName[name]
+		if !exists {
+			return fmt.Errorf("상체 레이어가 참조하는 애니메이션 클립을 glTF에서 찾을 수 없습니다 (%s).", name)
+		}
+		upper, lower := false, false
+		for _, channel := range clip.Channels {
+			if channel.Target.Node == nil {
+				continue
+			}
+			if !animationNodes[*channel.Target.Node] {
+				continue
+			}
+			if upperBodyNodes[*channel.Target.Node] {
+				upper = true
+			} else {
+				lower = true
+			}
+		}
+		if name == animation.AttackClip && !upper {
+			return fmt.Errorf("공격 클립에 상체 루트 본 하위의 애니메이션 트랙이 없습니다 (%s).", animation.UpperBodyRoot)
+		}
+		if (name == animation.IdleClip || name == animation.MoveClip) && !lower {
+			return fmt.Errorf("대기·이동 클립에는 상체 루트 본 바깥의 트랙이 필요합니다 (%s).", name)
+		}
+	}
+	return nil
 }
 
 func validateSelfContainedGLTFResources(document gltfDocument, buffers [][]byte) error {

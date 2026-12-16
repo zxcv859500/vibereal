@@ -31,6 +31,12 @@ func animationControllerTestAsset(t *testing.T) Asset {
 			t.Fatal(err)
 		}
 		animation["name"] = name
+		if name == "Attack" {
+			channels := animation["channels"].([]any)
+			channel := channels[0].(map[string]any)
+			target := channel["target"].(map[string]any)
+			target["node"] = float64(3)
+		}
 		animations = append(animations, animation)
 	}
 	document["animations"] = animations
@@ -156,6 +162,247 @@ func TestAnimationEventMarkersPromoteRoundTripAndValidate(t *testing.T) {
 	}
 }
 
+func TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks(t *testing.T) {
+	project := animationControllerTestProject(t)
+	project.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "joint"
+	project.promoteVersion()
+	if project.Version != gameProjectUpperBodyLayersVersion {
+		t.Fatalf("upper-body layer did not promote project to format 32: %d", project.Version)
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid upper-body animation layer rejected:", err)
+	}
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("serialize upper-body layer:", err)
+	}
+	reopened, err := parseProject(raw)
+	if err != nil {
+		t.Fatal("reopen format-32 upper-body layer:", err)
+	}
+	if reopened.Version != gameProjectUpperBodyLayersVersion || reopened.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot != "joint" {
+		t.Fatalf("upper-body layer did not survive project round trip: version=%d animation=%+v", reopened.Version, reopened.Levels[0].Scene.Objects[0].Components.Animation)
+	}
+
+	oldFormat := reopened.editable()
+	oldFormat.Version = gameProjectAnimationEventsVersion
+	if err := oldFormat.validate(); err == nil || !strings.Contains(err.Error(), "형식 32") {
+		t.Fatalf("format 31 project accepted an upper-body layer: %v", err)
+	}
+	unknownRoot := reopened.editable()
+	unknownRoot.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "missing"
+	if err := unknownRoot.validate(); err == nil || !strings.Contains(err.Error(), "찾을 수 없습니다") {
+		t.Fatalf("unknown upper-body root accepted: %v", err)
+	}
+	noAttackTrack := reopened.editable()
+	noAttackTrack.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, noAttackTrack.Assets[0].SkeletalGLTF, "Attack", 2)
+	if err := noAttackTrack.validate(); err == nil || !strings.Contains(err.Error(), "공격 클립") {
+		t.Fatalf("attack clip without an upper-body track accepted: %v", err)
+	}
+	noLocomotionTrack := reopened.editable()
+	noLocomotionTrack.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, noLocomotionTrack.Assets[0].SkeletalGLTF, "Walk", 3)
+	if err := noLocomotionTrack.validate(); err == nil || !strings.Contains(err.Error(), "대기·이동 클립") {
+		t.Fatalf("locomotion clip without a lower-body track accepted: %v", err)
+	}
+	unusedSkin := reopened.editable()
+	unusedSkin.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "unused-spine"
+	unusedSkin.Assets[0].SkeletalGLTF = addUnreferencedSkinAndAttackTrack(t, unusedSkin.Assets[0].SkeletalGLTF)
+	if err := unusedSkin.validate(); err == nil || !strings.Contains(err.Error(), "메시가 사용하는") {
+		t.Fatalf("upper-body root from a skin unused by any mesh accepted: %v", err)
+	}
+	unusedAttackTrack := reopened.editable()
+	unusedAttackTrack.Assets[0].SkeletalGLTF = addUnreferencedSkinChildAttackTrack(t, unusedAttackTrack.Assets[0].SkeletalGLTF, "joint")
+	if err := unusedAttackTrack.validate(); err == nil || !strings.Contains(err.Error(), "공격 클립") {
+		t.Fatalf("upper-body attack tracks from a skin unused by any mesh accepted: %v", err)
+	}
+	nonDefaultSceneSkin := reopened.editable()
+	nonDefaultSceneSkin.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "non-default-spine"
+	nonDefaultSceneSkin.Assets[0].SkeletalGLTF = addNonDefaultSceneSkinAndAttackTrack(t, nonDefaultSceneSkin.Assets[0].SkeletalGLTF)
+	if err := nonDefaultSceneSkin.validate(); err == nil || !strings.Contains(err.Error(), "메시가 사용하는") {
+		t.Fatalf("upper-body root from a skin used only outside the default scene accepted: %v", err)
+	}
+	offSceneJoints := reopened.editable()
+	offSceneJoints.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "off-scene-spine"
+	offSceneJoints.Assets[0].SkeletalGLTF = moveReferencedSkinJointsOutsideScene(t, offSceneJoints.Assets[0].SkeletalGLTF)
+	if err := offSceneJoints.validate(); err == nil || !strings.Contains(err.Error(), "메시가 사용하는") {
+		t.Fatalf("upper-body root from a referenced skin but outside the selected scene accepted: %v", err)
+	}
+	ancestorLocomotion := reopened.editable()
+	ancestorLocomotion.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "joint"
+	ancestorLocomotion.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, ancestorLocomotion.Assets[0].SkeletalGLTF, "Idle", 0)
+	ancestorLocomotion.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, ancestorLocomotion.Assets[0].SkeletalGLTF, "Walk", 0)
+	if err := ancestorLocomotion.validate(); err != nil {
+		t.Fatalf("valid locomotion tracks on the skinned mesh's ancestor node were rejected: %v", err)
+	}
+}
+
+func rewriteSkeletalClipTarget(t *testing.T, payload, name string, node int) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != name {
+			continue
+		}
+		channel := animation["channels"].([]any)[0].(map[string]any)
+		channel["target"].(map[string]any)["node"] = float64(node)
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
+func addUnreferencedSkinAndAttackTrack(t *testing.T, payload string) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	nodes := document["nodes"].([]any)
+	root := nodes[0].(map[string]any)
+	children, _ := root["children"].([]any)
+	root["children"] = append(children, float64(len(nodes)))
+	rootIndex, handIndex := float64(len(nodes)), float64(len(nodes)+1)
+	document["nodes"] = append(nodes,
+		map[string]any{"name": "unused-spine", "children": []any{handIndex}},
+		map[string]any{"name": "unused-hand"},
+	)
+	document["skins"] = append(document["skins"].([]any), map[string]any{"joints": []any{rootIndex, handIndex}})
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != "Attack" {
+			continue
+		}
+		channels := animation["channels"].([]any)
+		sampler := channels[0].(map[string]any)["sampler"]
+		animation["channels"] = append(channels, map[string]any{
+			"sampler": sampler,
+			"target":  map[string]any{"node": handIndex, "path": "translation"},
+		})
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
+func addUnreferencedSkinChildAttackTrack(t *testing.T, payload, parentName string) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	nodes := document["nodes"].([]any)
+	parentIndex := -1
+	for index, value := range nodes {
+		if value.(map[string]any)["name"] == parentName {
+			parentIndex = index
+			break
+		}
+	}
+	if parentIndex < 0 {
+		t.Fatalf("skeletal fixture omitted parent node %q", parentName)
+	}
+	rootIndex, handIndex := float64(len(nodes)), float64(len(nodes)+1)
+	parent := nodes[parentIndex].(map[string]any)
+	children, _ := parent["children"].([]any)
+	parent["children"] = append(children, rootIndex)
+	document["nodes"] = append(nodes,
+		map[string]any{"name": "unused-spine", "children": []any{handIndex}},
+		map[string]any{"name": "unused-hand"},
+	)
+	document["skins"] = append(document["skins"].([]any), map[string]any{"joints": []any{rootIndex, handIndex}})
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != "Attack" {
+			continue
+		}
+		channels := animation["channels"].([]any)
+		sampler := channels[0].(map[string]any)["sampler"]
+		animation["channels"] = []any{map[string]any{
+			"sampler": sampler,
+			"target":  map[string]any{"node": handIndex, "path": "translation"},
+		}}
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
+func addNonDefaultSceneSkinAndAttackTrack(t *testing.T, payload string) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	nodes := document["nodes"].([]any)
+	sceneRoot, meshNode, spine, hand := float64(len(nodes)), float64(len(nodes)+1), float64(len(nodes)+2), float64(len(nodes)+3)
+	document["nodes"] = append(nodes,
+		map[string]any{"children": []any{meshNode, spine}},
+		map[string]any{"mesh": float64(0), "skin": float64(1)},
+		map[string]any{"name": "non-default-spine", "children": []any{hand}},
+		map[string]any{"name": "non-default-hand"},
+	)
+	scenes := document["scenes"].([]any)
+	document["scenes"] = append(scenes, map[string]any{"nodes": []any{sceneRoot}})
+	document["skins"] = append(document["skins"].([]any), map[string]any{"joints": []any{spine, hand}})
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != "Attack" {
+			continue
+		}
+		channels := animation["channels"].([]any)
+		sampler := channels[0].(map[string]any)["sampler"]
+		animation["channels"] = append(channels, map[string]any{
+			"sampler": sampler,
+			"target":  map[string]any{"node": hand, "path": "translation"},
+		})
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
+func moveReferencedSkinJointsOutsideScene(t *testing.T, payload string) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	nodes := document["nodes"].([]any)
+	spine, hand := float64(len(nodes)), float64(len(nodes)+1)
+	document["nodes"] = append(nodes,
+		map[string]any{"name": "off-scene-spine", "children": []any{hand}},
+		map[string]any{"name": "off-scene-hand"},
+	)
+	skin := document["skins"].([]any)[0].(map[string]any)
+	skin["joints"] = []any{spine, hand}
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != "Attack" {
+			continue
+		}
+		channels := animation["channels"].([]any)
+		channel := channels[0].(map[string]any)
+		channel["target"].(map[string]any)["node"] = hand
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
 func TestAnimationEventMarkersHaveFormat31AISchema(t *testing.T) {
 	root := extendBehaviorSchemaForProject(patchSchema(), gameProjectAnimationEventsVersion)
 	componentEdits := root["properties"].(schema)["componentEdits"].(schema)
@@ -197,6 +444,32 @@ func TestAnimationEventMarkersHaveFormat31AISchema(t *testing.T) {
 	parts := collider["properties"].(schema)["parts"].(schema)
 	if parts["maxItems"] != 7 || parts["items"].(schema)["properties"].(schema)["shape"] == nil {
 		t.Fatalf("collider parts schema changed while adding animation marker schema: %#v", parts)
+	}
+}
+
+func TestUpperBodyAnimationLayerAISchemaIsFormat32Optional(t *testing.T) {
+	containsUpperBodyRoot := func(projectVersion int) bool {
+		root := extendBehaviorSchemaForProject(patchSchema(), projectVersion)
+		componentEdits := root["properties"].(schema)["componentEdits"].(schema)
+		components := componentEdits["items"].(schema)["properties"].(schema)["components"].(schema)
+		for _, variant := range components["items"].(schema)["anyOf"].([]schema) {
+			properties, ok := variant["properties"].(schema)
+			if !ok {
+				continue
+			}
+			if reflect.DeepEqual(properties["type"].(schema)["enum"], []any{"animation"}) {
+				if _, exists := properties["upperBodyRoot"]; exists {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	if containsUpperBodyRoot(gameProjectAnimationEventsVersion) {
+		t.Fatal("format-31 AI schema exposed a format-32 upper-body field")
+	}
+	if !containsUpperBodyRoot(gameProjectUpperBodyLayersVersion) {
+		t.Fatal("format-32 AI schema omitted the optional upperBodyRoot field")
 	}
 }
 

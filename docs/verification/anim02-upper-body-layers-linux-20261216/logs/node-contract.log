@@ -1,0 +1,13 @@
+✔ format 30 animation controllers require three distinct named clips and a controlled skeletal actor (9.438598ms)
+✔ format 31 attack markers are ordered, bounded and no-payload signal declarations (1.905402ms)
+✔ format 32 upper-body layers require an optional named glTF root bone (0.952225ms)
+✔ custom component IDs reserve the same built-ins as the Go and native editors (2.212865ms)
+✔ new built-in IDs remain available to custom types in legacy project formats (2.649254ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 323.81041

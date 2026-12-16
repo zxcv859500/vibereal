@@ -1,0 +1,2 @@
+$ TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/studio
+exit_code: 0

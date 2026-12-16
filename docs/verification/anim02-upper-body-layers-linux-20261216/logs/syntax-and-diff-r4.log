@@ -1,0 +1,14 @@
+$ node --check tests/browser-skeletal-assets.cjs
+exit_code: 0
+
+$ node --check web/scene/format.js
+exit_code: 0
+
+$ node --check web/scene/skeletal_assets.js
+exit_code: 0
+
+$ gofmt -d internal/studio/assets.go internal/studio/gltf_animation.go internal/studio/gltf_animation_test.go
+exit_code: 0
+
+$ git diff --check 2d56b8d239e0e4de82461e03f04a1e746d52c7e9
+exit_code: 0

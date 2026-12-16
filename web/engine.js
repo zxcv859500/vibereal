@@ -347,6 +347,27 @@
       }
       return task;
     }
+    function nodeInSubtree(node,rootNode){
+      for(let current=node;current;current=current.parent)if(current===rootNode)return true;
+      return false;
+    }
+    function clipWithNodeMask(gltf,clip,rootNode,includeSubtree,nameSuffix){
+      const tracks=clip.tracks.filter(track=>{
+        let binding;try{binding=T.PropertyBinding.parseTrackName(track.name);}catch{return false;}
+        const target=T.PropertyBinding.findNode(gltf.scene,binding.nodeName);
+        return !!target&&nodeInSubtree(target,rootNode)===includeSubtree;
+      });
+      if(!tracks.length)throw new Error('애니메이션 클립에 지정한 본 영역의 트랙이 없습니다: '+clip.name);
+      return new T.AnimationClip(clip.name+'::'+nameSuffix,clip.duration,tracks.map(track=>track.clone()),clip.blendMode);
+    }
+    function cloneCorrespondingNode(sourceRoot,cloneRoot,target){
+      let result=null;
+      const visit=(source,clone)=>{
+        if(source===target)result=clone;
+        for(let index=0;index<source.children.length;index++)if(clone.children[index])visit(source.children[index],clone.children[index]);
+      };
+      visit(sourceRoot,cloneRoot);return result;
+    }
     async function installSkeletalGLTF(root,sourceAsset,generationToken,object) {
       try {
         const gltf=await loadSkeletalGLTF(sourceAsset);
@@ -372,8 +393,27 @@
             if(state==='attack')action.clampWhenFinished=true;
             actions[state]=action;
           }
+          let lowerActions=null,upperBodyAction=null;
+          if(config.upperBodyRoot){
+            const nodeDefs=gltf.parser?.json?.nodes||[],rootIndices=[];
+            nodeDefs.forEach((node,index)=>{if(node?.name===config.upperBodyRoot)rootIndices.push(index);});
+            if(rootIndices.length!==1)throw new Error('상체 루트 본 이름이 glTF에서 고유하지 않습니다: '+config.upperBodyRoot);
+            let sourceUpperRoot=null;
+            gltf.scene.traverse(node=>{if(gltf.parser.associations?.get(node)?.nodes===rootIndices[0])sourceUpperRoot=node;});
+            const upperRoot=sourceUpperRoot&&cloneCorrespondingNode(gltf.scene,model,sourceUpperRoot);
+            if(!sourceUpperRoot?.isBone||!upperRoot?.isBone)throw new Error('상체 루트 본을 스켈레톤에서 찾을 수 없습니다: '+config.upperBodyRoot);
+            lowerActions={};
+            for(const state of ['idle','move']){
+              const sourceClip=gltf.animations.find(candidate=>candidate.name===names[state]);
+              const masked=clipWithNodeMask(gltf,sourceClip,sourceUpperRoot,false,'lowerBody');
+              const action=mixer.clipAction(masked);action.setLoop(T.LoopRepeat,Infinity);lowerActions[state]=action;
+            }
+            const sourceAttack=gltf.animations.find(candidate=>candidate.name===config.attackClip);
+            const maskedAttack=clipWithNodeMask(gltf,sourceAttack,sourceUpperRoot,true,'upperBody');
+            upperBodyAction=mixer.clipAction(maskedAttack);upperBodyAction.setLoop(T.LoopOnce,1);upperBodyAction.clampWhenFinished=true;
+          }
           actions.idle.reset().setEffectiveWeight(1).play();
-          animationMixers.set(root.uuid,{id:root.userData.objectId,mixer,actions,state:'idle',attackSequence:0,fadeSeconds:config.fadeSeconds});
+          animationMixers.set(root.uuid,{id:root.userData.objectId,mixer,actions,lowerActions,upperBodyAction,baseAction:actions.idle,state:'idle',attackSequence:0,upperBodyActive:false,fadeSeconds:config.fadeSeconds});
         }else{
           const clipName=sourceAsset.animationClip||sourceAsset.animationClips?.[0]?.name;
           const clip=gltf.animations.find(candidate=>candidate.name===clipName)||gltf.animations[0];
@@ -1053,6 +1093,31 @@
         const state=states.get(controller.id);
         if(!state||!['idle','move','attack'].includes(state.state))continue;
         const repeatedAttack=state.state==='attack'&&state.attackSequence!==controller.attackSequence;
+        if(controller.upperBodyAction){
+          const locomotion=state.locomotionState==='move'?'move':'idle';
+          const next=(state.state==='attack'?controller.lowerActions:controller.actions)[locomotion];
+          const previous=controller.baseAction;
+          if(next!==previous){
+            const previousTime=previous?.time||0;
+            next.reset();next.time=previousTime%next.getClip().duration;next.setEffectiveWeight(1).play();
+            if(previous&&controller.fadeSeconds>0)previous.crossFadeTo(next,controller.fadeSeconds,false);
+            else{previous?.stop();next.setEffectiveWeight(1);}
+            controller.baseAction=next;
+          }
+          if(repeatedAttack){
+            const attack=controller.upperBodyAction;
+            attack.reset().setEffectiveWeight(1).play();
+            if(controller.fadeSeconds>0)attack.fadeIn(controller.fadeSeconds);
+          }
+          if(state.state!=='attack'&&controller.upperBodyActive){
+            if(controller.fadeSeconds>0)controller.upperBodyAction.fadeOut(controller.fadeSeconds);
+            else controller.upperBodyAction.stop();
+          }
+          controller.upperBodyActive=state.state==='attack';
+          controller.attackSequence=state.attackSequence;
+          controller.state=state.state;
+          continue;
+        }
         const next=controller.actions[state.state],previous=controller.actions[controller.state];
         if(state.state===controller.state&&!repeatedAttack)continue;
         controller.attackSequence=state.attackSequence;
@@ -1248,6 +1313,13 @@
         projectFunctionAuthoring.projectVersion=31;
         projectFunctionAuthoring.componentTypes=componentTypes;
         options.projectVersion=31;
+      }
+      if(next.objects?.some(object=>object.components?.animation?.upperBodyRoot)&&(!authoring||authoring.projectVersion<32)){
+        const componentTypes=Array.isArray(authoring?.componentTypes)?authoring.componentTypes:[];
+        authoring={...(authoring||{}),projectVersion:32,componentTypes};
+        projectFunctionAuthoring.projectVersion=32;
+        projectFunctionAuthoring.componentTypes=componentTypes;
+        options.projectVersion=32;
       }
       if(next.objects?.some(object=>object.components?.light)&&(!authoring||authoring.projectVersion<28)){
         authoring={...(authoring||{}),projectVersion:28,componentTypes:authoring?.componentTypes||[]};

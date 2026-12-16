@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /실제 스키닝 메시/. Input:
+
+'사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.'
+
+    at main (/workspace/vibereal/tests/browser-skeletal-assets.cjs:267:12) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.',
+  expected: /실제 스키닝 메시/,
+  operator: 'match',
+  diff: 'simple'
+}

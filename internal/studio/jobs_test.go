@@ -25,20 +25,20 @@ func TestBoundedJobProcess(t *testing.T) {
 	_, _ = io.Copy(io.Discard, os.Stdin)
 	if mode == "progress" || mode == "bad-progress" || mode == "incomplete-error" {
 		if mode == "incomplete-error" {
-			_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"parse","completed":0,"total":1}`+"\n")
-			_, _ = io.WriteString(os.Stdout, `{"version":13,"type":"jobResult","id":"job_progress","error":"OBJ fixture failure"}`)
+			_, _ = io.WriteString(os.Stderr, `{"version":14,"type":"jobProgress","id":"job_progress","stage":"parse","completed":0,"total":1}`+"\n")
+			_, _ = io.WriteString(os.Stdout, `{"version":14,"type":"jobResult","id":"job_progress","error":"OBJ fixture failure"}`)
 			os.Exit(0)
 		}
-		_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"parse","completed":0,"total":1}`+"\n")
+		_, _ = io.WriteString(os.Stderr, `{"version":14,"type":"jobProgress","id":"job_progress","stage":"parse","completed":0,"total":1}`+"\n")
 		completed := 1
 		if mode == "bad-progress" {
 			completed = 0
 		}
-		_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"parse","completed":`+strconv.Itoa(completed)+`,"total":1}`+"\n")
+		_, _ = io.WriteString(os.Stderr, `{"version":14,"type":"jobProgress","id":"job_progress","stage":"parse","completed":`+strconv.Itoa(completed)+`,"total":1}`+"\n")
 		if mode == "progress" {
 			for _, stage := range []string{"normalize", "mesh"} {
-				_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"`+stage+`","completed":0,"total":1}`+"\n")
-				_, _ = io.WriteString(os.Stderr, `{"version":13,"type":"jobProgress","id":"job_progress","stage":"`+stage+`","completed":1,"total":1}`+"\n")
+				_, _ = io.WriteString(os.Stderr, `{"version":14,"type":"jobProgress","id":"job_progress","stage":"`+stage+`","completed":0,"total":1}`+"\n")
+				_, _ = io.WriteString(os.Stderr, `{"version":14,"type":"jobProgress","id":"job_progress","stage":"`+stage+`","completed":1,"total":1}`+"\n")
 			}
 		}
 		_, _ = io.WriteString(os.Stdout, "result")

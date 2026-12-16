@@ -82,11 +82,12 @@ type LightComponent struct {
 // Input-driven locomotion is authoritative in the simulation snapshot; the
 // renderer only crossfades between the authored clips.
 type AnimationComponent struct {
-	IdleClip    string                 `json:"idleClip"`
-	MoveClip    string                 `json:"moveClip"`
-	AttackClip  string                 `json:"attackClip"`
-	FadeSeconds float64                `json:"fadeSeconds"`
-	Events      []AnimationEventMarker `json:"events,omitempty"`
+	IdleClip      string                 `json:"idleClip"`
+	MoveClip      string                 `json:"moveClip"`
+	AttackClip    string                 `json:"attackClip"`
+	FadeSeconds   float64                `json:"fadeSeconds"`
+	Events        []AnimationEventMarker `json:"events,omitempty"`
+	UpperBodyRoot string                 `json:"upperBodyRoot,omitempty"`
 }
 
 // AnimationEventMarker emits one no-payload gameplay signal when the attack
@@ -102,7 +103,7 @@ func (v *AnimationEventMarker) UnmarshalJSON(data []byte) error {
 }
 
 func (v *AnimationComponent) UnmarshalJSON(data []byte) error {
-	if err := rejectNullFields(data, "events"); err != nil {
+	if err := rejectNullFields(data, "events", "upperBodyRoot"); err != nil {
 		return err
 	}
 	type wire AnimationComponent
@@ -529,6 +530,14 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 		}
 		if len(a.Events) > 0 && version < gameProjectAnimationEventsVersion {
 			return errors.New("공격 애니메이션 이벤트에는 프로젝트 형식 31이 필요합니다.")
+		}
+		if a.UpperBodyRoot != "" {
+			if version < gameProjectUpperBodyLayersVersion {
+				return errors.New("상체 공격 레이어에는 프로젝트 형식 32가 필요합니다.")
+			}
+			if strings.TrimSpace(a.UpperBodyRoot) != a.UpperBodyRoot || !validName(a.UpperBodyRoot) {
+				return errors.New("상체 루트 본 이름을 확인하세요.")
+			}
 		}
 		previousTime := -1.0
 		for _, event := range a.Events {

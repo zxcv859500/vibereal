@@ -1,0 +1,18 @@
+Observed: 2026-12-16T11:21:47Z
+Repository/PR: zxcv859500/vibereal#316
+Head: b7f26f3f63b2b42762a89ed3950e3b3465e170e1
+Workflow run #524: https://github.com/zxcv859500/vibereal/actions/runs/49781177865
+Run ID: 49781177865
+Final state: completed / failure
+Combined commit status contexts: 0
+
+Jobs:
+- Check whether this push changes native QA inputs: success; documentation-only guard and exact commit comparison.
+- Build current native package and verify Mac CPU paths: failure in package-release while cross-compiling Windows desktop from macOS 15 arm64.
+- Native exports/signatures/Mac CPU acceptance: skipped after package failure.
+- Linux full regression against the same native package: skipped.
+- Actual Windows x64 host/savegame checks: skipped.
+
+Artifact 16992966458 (https://github.com/zxcv859500/vibereal/actions/runs/49781177865/artifacts/16992966458) contains package-release.stdout.log, package-release.stderr.log, and package/logs/15-helpers-windows.log. The compile stopped at native/desktop/windows/viewport.cpp:1035-1036 because shadowMatrix and shadowParams are undeclared. The same file is unchanged from PR base 2d56b8d and is not in PR #316's changed-file list. This identifies an unrelated existing Windows cross-compile blocker; it does not validate the upper-body feature or Mac native acceptance.
+
+Actions were not manually started, rerun, or cancelled. Quota-free Cloud Linux results remain separate from GitHub status checks.

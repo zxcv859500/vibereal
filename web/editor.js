@@ -120,6 +120,7 @@
     if (project.assets?.some(asset => asset?.skeletalGltf)) project.version = Math.max(project.version || 1, 29);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation))) project.version = Math.max(project.version || 1, 30);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.events?.length))) project.version = Math.max(project.version || 1, 31);
+    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.upperBodyRoot))) project.version = Math.max(project.version || 1, 32);
     if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
       project.version = Math.max(project.version || 1, 26);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))
@@ -389,9 +390,10 @@
     const hasSkeletalAssets=next.assets?.some(asset=>asset?.skeletalGltf);
     const hasAnimations=next.objects?.some(object=>object.components?.animation);
     const hasAnimationEvents=next.objects?.some(object=>object.components?.animation?.events?.length);
+    const hasUpperBodyAnimation=next.objects?.some(object=>object.components?.animation?.upperBodyRoot);
     let validationProject=sourceProject;
-    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30||hasAnimationEvents&&sourceProject.version<31))
-      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasAnimationEvents?31:hasAnimations?30:hasSkeletalAssets?29:28)};
+    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30||hasAnimationEvents&&sourceProject.version<31||hasUpperBodyAnimation&&sourceProject.version<32))
+      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasUpperBodyAnimation?32:hasAnimationEvents?31:hasAnimations?30:hasSkeletalAssets?29:28)};
     else if(!sourceProject&&hasLights)validationProject=projectForAuthoredLights(next);
     const checked = window.VibeEngine.validate(next,validationProject?.projectFunctions || [],projectAuthoring(validationProject));
     const document = validationProject ? projectSnapshot(checked, validationProject) : checked;
@@ -425,6 +427,8 @@
         browserProject.version = Math.max(browserProject.version || 1, 30);
       if (checked.objects.some(object=>object.components?.animation?.events?.length))
         browserProject.version = Math.max(browserProject.version || 1, 31);
+      if (checked.objects.some(object=>object.components?.animation?.upperBodyRoot))
+        browserProject.version = Math.max(browserProject.version || 1, 32);
     }
     scene = checked;
     selectedIds = [...new Set((Array.isArray(selectionSet) ? selectionSet : [selectionSet]).filter(id => scene.objects.some(item => item.id === id)))];
@@ -1876,7 +1880,7 @@
   }
   function componentDefinition(id) { return componentCatalog.find(component => component.id === id); }
   function componentDefaults(definition) {
-    return Object.fromEntries(definition.fields.map(field => [field.key, copy(field.default)]));
+    return Object.fromEntries(definition.fields.filter(field=>field.optional!==true).map(field => [field.key, copy(field.default)]));
   }
   function rememberComponentField(owner, descriptor, controls) {
     componentRawFields[owner] ||= {};
@@ -1963,7 +1967,7 @@
       } else if (descriptor.type === "string") {
         const input=el("input");input.type="text";input.maxLength=descriptor.maxLength||80;
         input.value=componentRawFields[componentType]?.[descriptor.key]??value[descriptor.key]??descriptor.default;
-        input.required=true;input.dataset.componentKey=descriptor.key;
+        input.required=descriptor.optional!==true;input.dataset.componentKey=descriptor.key;
         if(componentType==="animation"&&componentTarget){
           const object=scene.objects.find(entry=>entry.id===componentTarget.id),asset=scene.assets?.find(entry=>entry.id===object?.assetId);
           if(asset?.animationClips?.length){
@@ -2054,6 +2058,7 @@
             if (typeof raw !== "string" || !/^#[a-fA-F0-9]{6}$/.test(raw)) throw new Error(descriptor.label + "은 #RRGGBB 색상이어야 합니다.");
             value = raw.toLowerCase();
           } else if (descriptor.type === "string") {
+            if(descriptor.optional===true&&typeof raw==="string"&&!raw.trim()){delete edited[descriptor.key];continue;}
             if(typeof raw!=="string"||!raw.trim()||[...raw.trim()].length>(descriptor.maxLength||80))throw new Error(descriptor.label+" 값을 확인하세요.");
             value=raw.trim();
           }
