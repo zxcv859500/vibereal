@@ -16,15 +16,15 @@
     "native/desktop/shared/viewport_guides.hpp": "bd4155273c5a56ef64ec92f11fc9a8d4f3125d5ecafbd094d2236d4aaecd3548",
     "native/desktop/windows/viewport.cpp": "24a54ad6d536134b6c8840849008051f21ee81d0aed3c8b491ceba2fc5c51443",
     "tests/native_hemisphere_environment.cpp": "9ea07bd2f08b8b21101daf52210576a789dd7e972b854ea1ac7f7e0576f390e6",
-    "tests/native_runtime_pbr_source.py": "ff8cc52a93a7f368ddae4b49eae1f3b0a75de6cba03f5329be08b072d31bed6e",
+    "tests/native_runtime_pbr_source.py": "13cb62a89887dab494b73fc758d4d1b7394dad9173301f737b3bcddf017ad9be",
     "web/native-help.ko.txt": "27d93a3a68c3e38dea19bd6822387c462ff85eca168d0d8e216039d38d9617e5",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "0ef0491311adb868eee73cf76d91ff134992b2cb014c054a1303f8a6558776b5",
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
-    "docs/CLOUD-HANDOFF.ko.md": "2c2432b2f921c2e9ac86d00b21ba232ed57cf7cdb20b56e718b35cdc1e7fdb9f",
-    "docs/ROADMAP.ko.md": "def3077f5b8d87344b5c0abce4680b1222b6910e9d996d1958a3fca2a4991da9",
-    "docs/REMAINING-WORK.ko.md": "bc5a24db1352cf9c6dbc9b99118e6e0c9974be9af83fc9b05a398bb91b64916e"
+    "docs/CLOUD-HANDOFF.ko.md": "5407b8be3f742502a7720403fe1e6aa9ea3ad2621a6aaf510b4c56c9127a7f07",
+    "docs/ROADMAP.ko.md": "13538e680f5922dbc67b3208007aa27df3d9d6367f99c80e86a7c6dff19de0fd",
+    "docs/REMAINING-WORK.ko.md": "c32226c07e3d74b8bdf04f7095973033abcdfc32fb5acb865c21d597df672280"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "ec83b3c456c77fbfd941032cee006c132ed17c1cb01117189f1e28836e31cb7b"
+      "sha256": "4784c448796f80cab2b7625b9fd54f88cd35bbe61c44536e88108801b85243f3"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -199,16 +199,20 @@
       "reviewed_head": "073c539af4458ca787d4f82782594e583e729e16",
       "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755895180",
       "finding": "P2: the R5 evidence-resolution entry retained stale resolution_status text saying its fix was still pending, despite having a resolution commit and comment.",
-      "resolution_commit": null,
-      "resolution_comment": null,
-      "resolution_status": "Correct the R5 summary field and request code/evidence re-review."
+      "resolution_commit": "cc672836a0e45aa3edef9e6d45c06027d1ee8b3b",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755956617",
+      "resolution_status": "Resolved; the R5 evidence-resolution status now states completion and links the resolution comment.",
+      "reverification": "PBR source guards 7/7, Python syntax, git diff --check, all 13 source hashes, all 8 referenced log hashes, no orphan logs."
     },
     {
       "round": 6,
       "review": "independent plan/evidence re-review",
       "reviewed_head": "073c539af4458ca787d4f82782594e583e729e16",
       "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755918419",
-      "result": "No actionable findings; latest progress entries, R5 resolution links, 13 source hashes, 8 log hashes, no-orphan condition, tests, scope and platform limits were verified."
+      "result": "No actionable findings; latest progress entries, R5 resolution links, 13 source hashes, 8 log hashes, no-orphan condition, tests, scope and platform limits were verified.",
+      "resolution_commit": "cc672836a0e45aa3edef9e6d45c06027d1ee8b3b",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755958297",
+      "resolution": "Posted separate review-resolution comment recording the parallel Code R6 ledger correction."
     }
   ],
   "pre_merge_snapshot": null,
@@ -235,5 +239,5 @@
     "formal_reviews": 0,
     "inline_threads": 0
   },
-  "latest_review_resolution_commit": "dddd525e1c81daffa0e731f507403011e90fdfab"
+  "latest_review_resolution_commit": "cc672836a0e45aa3edef9e6d45c06027d1ee8b3b"
 }

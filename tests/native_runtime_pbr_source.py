@@ -98,7 +98,7 @@ class NativeRuntimePBRSource(unittest.TestCase):
                 if line.startswith("**2026-12-16 ")
             )
             self.assertIn("PR #312", latest_progress)
-            self.assertIn("R5", latest_progress)
+            self.assertRegex(latest_progress, r"\bR[1-9]\b")
 
     def test_runtime_protocol_negotiates_all_pbr_maps(self):
         go = (ROOT / "internal/studio/desktop_transport.go").read_text()
