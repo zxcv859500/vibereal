@@ -54,6 +54,16 @@ func prefabCoreProject(t *testing.T) GameProject {
 	}
 	return p
 }
+
+func TestPrefabValidationAcceptsCurrentNavigationProjectVersion(t *testing.T) {
+	project := prefabCoreProject(t)
+	project.Version = gameProjectNavigationVersion
+	project.ComponentTypes = []ComponentTypeDefinition{}
+	if err := project.validate(); err != nil {
+		t.Fatalf("current project format with prefab data was rejected: %v", err)
+	}
+}
+
 func prefabCoreObject(t *testing.T, s Scene, id string) Object {
 	t.Helper()
 	for _, o := range s.Objects {

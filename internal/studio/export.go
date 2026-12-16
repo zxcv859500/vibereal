@@ -67,14 +67,15 @@ func stageHTMLJSONValueToFile(ctx context.Context, pattern string, value *any) (
 	return file, path, nil
 }
 
-// Browser Studio HTML export reservations use a 16x estimate calibrated from
-// the measured maximum-structure fixture. The 512 MiB aggregate is per Studio
-// server instance and is not a hard process RSS limit.
+// Browser Studio HTML export reservations use a 32x estimate calibrated from
+// the full dynamic actor, savegame checkpoint, and authored UI fixture. The
+// 1 GiB aggregate is per Studio server instance and is not a hard process RSS
+// limit.
 const (
 	maxHTMLExportBytes                        = 256 << 20
-	htmlExportMemoryBytesPerInputByte         = 16
+	htmlExportMemoryBytesPerInputByte         = 32
 	minHTMLExportMemoryReservationBytes       = 8 << 20
-	maxAggregateHTMLExportMemoryBytes   int64 = 512 << 20
+	maxAggregateHTMLExportMemoryBytes   int64 = 1 << 30
 )
 
 var (
