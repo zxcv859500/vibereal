@@ -382,6 +382,17 @@ func projectHasAnimationEvents(project GameProject) bool {
 	return false
 }
 
+func projectHasUpperBodyAnimationLayers(project GameProject) bool {
+	for _, level := range project.Levels {
+		for _, object := range level.Scene.Objects {
+			if object.Components != nil && object.Components.Animation != nil && object.Components.Animation.UpperBodyRoot != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func projectHasUnsupportedNativeShadowLights(project GameProject) bool {
 	for _, level := range project.Levels {
 		for _, object := range level.Scene.Objects {

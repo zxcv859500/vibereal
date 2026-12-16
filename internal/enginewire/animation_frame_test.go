@@ -20,6 +20,8 @@ func TestAnimationStateFramesAreStrictAndBounded(t *testing.T) {
 		map[string]any{"id": "hero", "state": "idle", "attackSequence": 0},
 		map[string]any{"id": "hero", "state": "move", "attackSequence": 0},
 		map[string]any{"id": "hero", "state": "attack", "attackSequence": 3},
+		map[string]any{"id": "hero", "state": "attack", "locomotionState": "move", "attackSequence": 3},
+		map[string]any{"id": "hero", "state": "attack", "locomotionState": "idle", "attackSequence": 3},
 	}
 	for _, entry := range valid {
 		if err := ValidateFrame(animationTestFrame([]any{entry}), ids); err != nil {
@@ -27,10 +29,12 @@ func TestAnimationStateFramesAreStrictAndBounded(t *testing.T) {
 		}
 	}
 	for name, entries := range map[string]any{
-		"unknown actor":              []any{map[string]any{"id": "other", "state": "idle", "attackSequence": 0}},
-		"unknown state":              []any{map[string]any{"id": "hero", "state": "run", "attackSequence": 0}},
-		"negative attack sequence":   []any{map[string]any{"id": "hero", "state": "attack", "attackSequence": -1}},
-		"fractional attack sequence": []any{map[string]any{"id": "hero", "state": "attack", "attackSequence": 1.5}},
+		"unknown actor":                []any{map[string]any{"id": "other", "state": "idle", "attackSequence": 0}},
+		"unknown state":                []any{map[string]any{"id": "hero", "state": "run", "attackSequence": 0}},
+		"negative attack sequence":     []any{map[string]any{"id": "hero", "state": "attack", "attackSequence": -1}},
+		"fractional attack sequence":   []any{map[string]any{"id": "hero", "state": "attack", "attackSequence": 1.5}},
+		"unknown locomotion state":     []any{map[string]any{"id": "hero", "state": "attack", "locomotionState": "run", "attackSequence": 1}},
+		"inconsistent idle locomotion": []any{map[string]any{"id": "hero", "state": "idle", "locomotionState": "move", "attackSequence": 0}},
 		"duplicate actor": []any{
 			map[string]any{"id": "hero", "state": "idle", "attackSequence": 0},
 			map[string]any{"id": "hero", "state": "move", "attackSequence": 0},

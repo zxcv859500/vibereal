@@ -17,12 +17,12 @@ function binary(){
 }
 function document(uri='character.bin'){
   return {
-    asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{children:[1,2]},{mesh:0,skin:0},{name:'joint'}],
-    meshes:[{primitives:[{attributes:{POSITION:0,JOINTS_0:1,WEIGHTS_0:2},indices:3}]}],skins:[{joints:[2],inverseBindMatrices:4}],
+    asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{children:[1,2]},{mesh:0,skin:0},{name:'hips',children:[3]},{name:'joint',children:[4]},{name:'hand'}],
+    meshes:[{primitives:[{attributes:{POSITION:0,JOINTS_0:1,WEIGHTS_0:2},indices:3}]}],skins:[{joints:[2,3,4]}],
     animations:[
-      {name:'Walk',samplers:[{input:5,output:6}],channels:[{sampler:0,target:{node:2,path:'translation'}}]},
-      {name:'Attack',samplers:[{input:5,output:7}],channels:[{sampler:0,target:{node:2,path:'translation'}}]},
-      {name:'Idle',samplers:[{input:5,output:6}],channels:[{sampler:0,target:{node:2,path:'translation'}}]}
+      {name:'Walk',samplers:[{input:5,output:6}],channels:[2,3,4].map(node=>({sampler:0,target:{node,path:'translation'}}))},
+      {name:'Attack',samplers:[{input:5,output:7}],channels:[2,3,4].map(node=>({sampler:0,target:{node,path:'translation'}}))},
+      {name:'Idle',samplers:[{input:5,output:6}],channels:[2,3,4].map(node=>({sampler:0,target:{node,path:'translation'}}))}
     ],buffers:[{uri,byteLength:224}],
     bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:12},{buffer:0,byteOffset:48,byteLength:48},{buffer:0,byteOffset:96,byteLength:6},{buffer:0,byteOffset:104,byteLength:64},{buffer:0,byteOffset:168,byteLength:8},{buffer:0,byteOffset:176,byteLength:24},{buffer:0,byteOffset:200,byteLength:24}],
     accessors:[
@@ -39,11 +39,11 @@ function document(uri='character.bin'){
 }
 function patchAnimationProbe(){
   if(window.__skeletalProbeInstalled||!window.THREE?.AnimationMixer)return;
-  window.__skeletalProbeInstalled=true;window.__skeletalBoneSamples=[];window.__skeletalActiveClips=[];window.__skeletalActionWeights=[];
+  window.__skeletalProbeInstalled=true;window.__skeletalBoneSamples=[];window.__skeletalHipSamples=[];window.__skeletalHandSamples=[];window.__skeletalActiveClips=[];window.__skeletalActionWeights=[];
   const update=THREE.AnimationMixer.prototype.update;
   THREE.AnimationMixer.prototype.update=function(delta){
-    const result=update.call(this,delta),root=this.getRoot(),running=this._actions.filter(action=>action.isRunning()),weighted=this._actions.filter(action=>action.enabled&&action.getEffectiveWeight()>.001);window.__skeletalActiveClips.push(...running.map(action=>action._clip.name));window.__skeletalActionWeights.push(Object.fromEntries(weighted.map(action=>[action._clip.name,action.getEffectiveWeight()])));root.updateMatrixWorld(true);
-    root.traverse(node=>{if(node.isBone&&node.name==='joint')window.__skeletalBoneSamples.push(node.position.y);});
+    const result=update.call(this,delta),root=this.getRoot(),scheduled=this._actions.filter(action=>action.isScheduled()),weighted=scheduled.filter(action=>action.enabled&&action.getEffectiveWeight()>.001);window.__skeletalActiveClips.push(...scheduled.map(action=>action._clip.name));window.__skeletalActionWeights.push(Object.fromEntries(weighted.map(action=>[action._clip.name,action.getEffectiveWeight()])));root.updateMatrixWorld(true);
+    root.traverse(node=>{if(!node.isBone)return;if(node.name==='joint')window.__skeletalBoneSamples.push(node.position.y);if(node.name==='hips')window.__skeletalHipSamples.push(node.position.y);if(node.name==='hand')window.__skeletalHandSamples.push(node.position.y);});
     return result;
   };
 }
@@ -66,9 +66,11 @@ async function main(){
   if(executablePath)config.executablePath=executablePath;
   const browser=await chromium.launch(config);
   try{
-    const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true}),errors=[],exportTraffic=[];
+    const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true}),errors=[],exportTraffic=[],projectTraffic=[],runtimeInputs=[],runtimeTraffic=[];
     page.on('request',request=>{if(new URL(request.url()).pathname==='/api/export'){const body=request.postDataJSON();exportTraffic.push({method:request.method(),jobID:request.headers()['x-vibe-job-id'],version:body?.version,assetVersion:body?.game?.version,assetCount:body?.assets?.length??body?.game?.assets?.length,skeletalAssets:(body?.assets||body?.game?.assets||[]).filter(asset=>asset.skeletalGltf).length});}});
-    page.on('response',async response=>{if(new URL(response.url()).pathname==='/api/export'){const event={status:response.status(),contentType:response.headers()['content-type']};if(response.status()>=400)try{event.error=(await response.text()).slice(0,1000)}catch{}exportTraffic.push(event);}});
+    page.on('request',request=>{if(new URL(request.url()).pathname==='/api/project'&&request.method()==='PUT'){try{const game=request.postDataJSON()?.game,hero=game?.levels?.[0]?.scene?.objects?.find(object=>object.components?.animation);projectTraffic.push({version:game?.version,upperBodyRoot:hero?.components?.animation?.upperBodyRoot});}catch{projectTraffic.push({parseError:true});}}});
+    page.on('request',request=>{const pathname=new URL(request.url()).pathname;if(!pathname.startsWith('/api/runtime/'))return;if(pathname==='/api/runtime/start'){try{const body=request.postDataJSON(),actor=body.scene?.objects?.find(object=>object.components?.animation);runtimeTraffic.push({method:request.method(),path:pathname,authoringProjectVersion:body.authoringProjectVersion,animation:actor?.components?.animation});}catch{runtimeTraffic.push({path:pathname,parseError:true});}}else if(pathname==='/api/runtime/input'){try{runtimeInputs.push(request.postDataJSON())}catch{runtimeInputs.push({parseError:true})}}else runtimeTraffic.push({method:request.method(),path:pathname});});
+    page.on('response',async response=>{const pathname=new URL(response.url()).pathname;if(pathname==='/api/project'&&response.request().method()==='PUT')projectTraffic.push({status:response.status()});if(pathname.startsWith('/api/runtime/')&&!pathname.endsWith('/events')){const event={path:pathname,status:response.status()};if(response.status()>=400)try{event.error=(await response.json()).error}catch{}runtimeTraffic.push(event)}if(pathname==='/api/export'){const event={status:response.status(),contentType:response.headers()['content-type']};if(response.status()>=400)try{event.error=(await response.text()).slice(0,1000)}catch{}exportTraffic.push(event);}});
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:20000});
@@ -203,12 +205,14 @@ async function main(){
     assert.deepEqual(configuredActor.components.animation,{idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2,events:[{time:.25,signal:'attack-hit'}]});
 
     await page.evaluate(()=>{window.__skeletalActionWeights.length=0;window.__skeletalActiveClips.length=0;});
+    await page.evaluate(()=>{window.__playButtonProbe={clicks:0,status:[],packets:[],streamErrors:[]};const NativeEventSource=window.EventSource;window.EventSource=class extends NativeEventSource{constructor(...args){super(...args);this.addEventListener('message',event=>{window.__playButtonProbe.packets.push(event.data);if(window.__playButtonProbe.packets.length>24)window.__playButtonProbe.packets.shift()});this.addEventListener('error',()=>{window.__playButtonProbe.streamErrors.push(this.readyState);if(window.__playButtonProbe.streamErrors.length>8)window.__playButtonProbe.streamErrors.shift()});}};document.querySelector('#play').addEventListener('click',()=>window.__playButtonProbe.clicks++,{once:true});new MutationObserver(()=>{window.__playButtonProbe.status.push({mode:document.querySelector('#mode-indicator').textContent,toast:document.querySelector('#toast-message').textContent});if(window.__playButtonProbe.status.length>12)window.__playButtonProbe.status.shift()}).observe(document.querySelector('#mode-indicator'),{subtree:true,childList:true,characterData:true});});
     await page.locator('#play').click();
-    try{await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),null,{timeout:15000});}catch(error){console.error('play mode diagnostics',await page.locator('#toast-message').textContent(),await page.locator('#mode-indicator').textContent(),await page.locator('#save-state').textContent());throw error;}
-    await waitForAnimationWeight(page,'Idle');
+    try{await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),null,{timeout:15000});}catch(error){console.error('play mode diagnostics',await page.evaluate(()=>({probe:window.__playButtonProbe,button:document.querySelector('#play').outerHTML,disabled:document.querySelector('#play').disabled,toast:document.querySelector('#toast-message').textContent,mode:document.querySelector('#mode-indicator').textContent,save:document.querySelector('#save-state').textContent,stage:document.querySelector('#stage').innerHTML.slice(0,500),dialogs:Array.from(document.querySelectorAll('dialog')).map(dialog=>({id:dialog.id,open:dialog.open})),pageState:document.readyState})),errors, 'runtime traffic='+JSON.stringify(runtimeTraffic));throw error;}
+    try{await waitForAnimationWeight(page,'Idle');}catch(error){throw new Error(error.message+'; layered idle diagnostics='+JSON.stringify(await page.evaluate(()=>({weights:window.__skeletalActionWeights.slice(-30),clips:window.__skeletalActiveClips.slice(-30),hips:window.__skeletalHipSamples.slice(-12),spine:window.__skeletalBoneSamples.slice(-12),hands:window.__skeletalHandSamples.slice(-12)}))));}
     await clearAnimationWeights(page);
+    await page.evaluate(()=>{window.__skeletalKeyEvents=[];window.addEventListener('keydown',event=>window.__skeletalKeyEvents.push({code:event.code,target:event.target?.tagName,defaultPrevented:event.defaultPrevented}),true)});
     await page.keyboard.down('w');
-    const studioMoveBlend=await waitForAnimationBlend(page,'Idle','Walk');
+    let studioMoveBlend;try{studioMoveBlend=await waitForAnimationBlend(page,'Idle','Walk');}catch(error){throw new Error(error.message+'; ui='+JSON.stringify(await page.evaluate(()=>({mode:document.querySelector('#mode-indicator').textContent,toast:document.querySelector('#toast-message').textContent,history:window.__toastHistory?.slice(-12),keyEvents:window.__skeletalKeyEvents,probe:window.__playButtonProbe})))+'; runtime traffic='+JSON.stringify(runtimeTraffic.slice(-20))+'; runtime inputs='+JSON.stringify(runtimeInputs.slice(-12))+'; active clips='+JSON.stringify(await page.evaluate(()=>window.__skeletalActiveClips.slice(-12))));}
     const studioMoveDominant=await waitForAnimationWeight(page,'Walk',studioMoveBlend);
     await clearAnimationWeights(page);
     await page.keyboard.up('w');
@@ -218,9 +222,51 @@ async function main(){
     await page.keyboard.press('e');
     const studioAttackBlend=await waitForAnimationBlend(page,'Idle','Attack');
     const studioAttackDominant=await waitForAnimationWeight(page,'Attack',studioAttackBlend);
-    const studioReturnBlend=await waitForAnimationBlend(page,'Attack','Idle',studioAttackDominant+1);
+    let studioReturnBlend;try{studioReturnBlend=await waitForAnimationBlend(page,'Attack','Idle',studioAttackDominant+1);}catch(error){throw new Error(error.message+'; return-state diagnostics='+JSON.stringify(await page.evaluate(()=>({weights:window.__skeletalActionWeights.slice(-30),clips:window.__skeletalActiveClips.slice(-30),packets:(window.__playButtonProbe?.packets||[]).slice(-8).map(raw=>{try{const packet=JSON.parse(raw);return{type:packet.type,frame:packet.frame?.animations,status:packet.frame?.status}}catch{return raw}})})))+'; runtime inputs='+JSON.stringify(runtimeInputs.slice(-12)));}
     await waitForAnimationWeight(page,'Idle',studioReturnBlend);
     assert.ok([studioMoveBlend,studioMoveDominant,studioIdleBlend,studioAttackBlend,studioAttackDominant,studioReturnBlend].every(index=>Number.isInteger(index)&&index>0),'Browser Studio observes ordered locomotion, attack, and return crossfade samples');
+    await page.locator('#play').click();
+    await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('편집 모드'),null,{timeout:15000});
+
+    await page.locator('.object-row[data-id="'+converted.heroID+'"]').click();
+    await page.getByRole('button',{name:'컴포넌트 설정'}).click();
+    await page.locator('#component-current').selectOption('animation');
+    await page.locator('[data-component-key="upperBodyRoot"]').fill('joint');
+    const layerSave=page.waitForResponse(response=>{
+      const request=response.request();
+      if(new URL(response.url()).pathname!=="/api/project"||request.method()!=="PUT")return false;
+      try{
+        const game=request.postDataJSON()?.game,hero=game?.levels?.[0]?.scene?.objects?.find(object=>object.id===converted.heroID);
+        return game?.version===32&&hero?.components?.animation?.upperBodyRoot==="joint";
+      }catch{return false;}
+    },{timeout:20000});
+    await page.locator('#component-form button[type="submit"]').click();
+    let layerSaveResponse;
+    try{layerSaveResponse=await layerSave;}catch(error){
+      console.error('upper-body save diagnostics',await page.evaluate(async()=>({root:document.querySelector('[data-component-key="upperBodyRoot"]')?.value,componentError:document.querySelector('#component-error')?.textContent,save:document.querySelector('#save-state')?.textContent,project:(await(await fetch('/api/project',{cache:'no-store'})).json()).game?.levels?.[0]?.scene?.objects?.map(object=>({id:object.id,animation:object.components?.animation}))})),projectTraffic.slice(-6));
+      throw error;
+    }
+    assert.equal(layerSaveResponse.status(),200,'the upper-body root is persisted in the project');
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨')&&document.querySelector('#save-state').dataset.error==='false',null,{timeout:20000});
+    const layeredProject=await page.evaluate(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game);
+    assert.equal(layeredProject.version,32,'authoring an upper-body root promotes the project to format 32');
+    assert.equal(layeredProject.levels[0].scene.objects.find(object=>object.id===converted.heroID).components.animation.upperBodyRoot,'joint');
+
+    await page.evaluate(()=>{window.__skeletalActionWeights.length=0;window.__skeletalActiveClips.length=0;window.__skeletalHipSamples.length=0;window.__skeletalBoneSamples.length=0;window.__skeletalHandSamples.length=0;});
+    await page.locator('#play').click();
+    await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),null,{timeout:15000});
+    try{await waitForAnimationWeight(page,'Idle');}catch(error){throw new Error(error.message+'; layered idle diagnostics='+JSON.stringify(await page.evaluate(()=>({weights:window.__skeletalActionWeights.slice(-30),clips:window.__skeletalActiveClips.slice(-30),hips:window.__skeletalHipSamples.slice(-12),spine:window.__skeletalBoneSamples.slice(-12),hands:window.__skeletalHandSamples.slice(-12)}))));}
+    await page.keyboard.down('w');
+    await waitForAnimationWeight(page,'Walk');
+    await page.evaluate(()=>{window.__skeletalActionWeights.length=0;window.__skeletalHipSamples.length=0;window.__skeletalBoneSamples.length=0;window.__skeletalHandSamples.length=0;});
+    await page.keyboard.press('e');
+    try{await page.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights['Walk::lowerBody']>.5&&weights['Attack::upperBody']>.5),null,{timeout:10000});}catch(error){throw new Error(error.message+'; upper-body diagnostics='+JSON.stringify(await page.evaluate(()=>({weights:window.__skeletalActionWeights.slice(-40),clips:window.__skeletalActiveClips.slice(-40),hips:window.__skeletalHipSamples.slice(-20),spine:window.__skeletalBoneSamples.slice(-20),hands:window.__skeletalHandSamples.slice(-20),mode:document.querySelector('#mode-indicator').textContent,toast:document.querySelector('#toast-message').textContent}))));}
+    const studioLayerSamples=await page.evaluate(()=>({weights:window.__skeletalActionWeights.slice(),hips:window.__skeletalHipSamples.slice(),spine:window.__skeletalBoneSamples.slice(),hands:window.__skeletalHandSamples.slice()}));
+    assert.ok(studioLayerSamples.weights.some(weights=>weights['Walk::lowerBody']>.5&&weights['Attack::upperBody']>.5),'Browser Studio keeps lower-body locomotion and the upper-body attack active together');
+    assert.ok(studioLayerSamples.weights.every(weights=>(weights.Attack||0)<.01),'the full-body attack action is not also playing');
+    assert.ok(studioLayerSamples.hips.length>2&&Math.max(...studioLayerSamples.hips)<=1.05,'lower-body hips follow the masked Walk clip, not the full-body Attack clip');
+    assert.ok(Math.max(...studioLayerSamples.spine)-Math.min(...studioLayerSamples.spine)>.5&&Math.max(...studioLayerSamples.hands)-Math.min(...studioLayerSamples.hands)>.5,'the selected spine root and its hand descendant receive the filtered Attack tracks');
+    await page.keyboard.up('w');
     await page.locator('#play').click();
     await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('편집 모드'),null,{timeout:15000});
 
@@ -235,7 +281,7 @@ async function main(){
     assert(match,'standalone HTML contains the serialized game');
     assert.ok(html.includes('var VibeGLTF='),'standalone HTML bundles the GLTF animation runtime');
     const runtime=JSON.parse(match[1]);
-    assert.equal(runtime.authoringProjectVersion,31);
+    assert.equal(runtime.authoringProjectVersion,32);
     const exported=runtime.assets.find(asset=>asset.id===imported.asset.id);
     assert.equal(exported.animationClip,'Attack');
     assert.equal(exported.skeletalGltf,imported.asset.skeletalGltf);
@@ -261,16 +307,20 @@ async function main(){
       const exportIdleBlend=await waitForAnimationBlend(gamePage,'Walk','Idle');
       await waitForAnimationWeight(gamePage,'Idle',exportIdleBlend);
       await clearAnimationWeights(gamePage);
+      await gamePage.keyboard.down('w');
+      await waitForAnimationWeight(gamePage,'Walk');
+      await clearAnimationWeights(gamePage);
       await gamePage.keyboard.press('e');
-      const exportAttackBlend=await waitForAnimationBlend(gamePage,'Idle','Attack');
-      const exportAttackDominant=await waitForAnimationWeight(gamePage,'Attack',exportAttackBlend);
-      const exportReturnBlend=await waitForAnimationBlend(gamePage,'Attack','Idle',exportAttackDominant+1);
-      await waitForAnimationWeight(gamePage,'Idle',exportReturnBlend);
-      assert.ok([exportMoveBlend,exportMoveDominant,exportIdleBlend,exportAttackBlend,exportAttackDominant,exportReturnBlend].every(index=>Number.isInteger(index)&&index>0),'exported HTML observes ordered locomotion, attack, and return crossfade samples');
+      await gamePage.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights['Walk::lowerBody']>.5&&weights['Attack::upperBody']>.5),null,{timeout:10000});
+      const exportedLayerSamples=await gamePage.evaluate(()=>({weights:window.__skeletalActionWeights.slice(),hips:window.__skeletalHipSamples.slice(),spine:window.__skeletalBoneSamples.slice(),hands:window.__skeletalHandSamples.slice()}));
+      assert.ok(exportedLayerSamples.weights.some(weights=>weights['Walk::lowerBody']>.5&&weights['Attack::upperBody']>.5),'standalone HTML layers upper-body attack over lower-body movement');
+      assert.ok(exportedLayerSamples.weights.every(weights=>(weights.Attack||0)<.01),'standalone HTML does not run the full-body Attack action alongside its layer');
+      assert.ok(exportedLayerSamples.hips.length>2&&Math.max(...exportedLayerSamples.hips)<=1.05,'standalone HTML keeps the lower hips on the Walk tracks');
+      assert.ok(Math.max(...exportedLayerSamples.spine)-Math.min(...exportedLayerSamples.spine)>.5&&Math.max(...exportedLayerSamples.hands)-Math.min(...exportedLayerSamples.hands)>.5,'standalone HTML applies filtered attack tracks to the spine subtree');
       assert.ok(Math.max(...exportedPlayback.samples)-Math.min(...exportedPlayback.samples)>.5,'the standalone HTML animates the skeletal mesh');
       assert.deepEqual(errors,[],'Browser Studio and exported standalone HTML start without client errors');
     }finally{await gamePage.close();await new Promise(resolve=>server.close(resolve));}
-    console.log('PASS: glTF import, v29 reopen, format-31 attack event authoring, overlapping Idle/Walk and Idle/Attack crossfades, and standalone HTML export.');
+     console.log('PASS: glTF import, format-31 attack events, format-32 upper-body authoring, locomotion/attack layering in Browser Studio and standalone HTML.');
   }finally{await browser.close();}
 }
 

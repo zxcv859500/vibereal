@@ -1064,7 +1064,7 @@
       const runtimeVisit=lifecycle?{registry:registry.snapshot(),placements:lifecycle.placements(authored),camera,collected:collectedCount}:null;
       const remaining=modePreset.countdown?Math.ceil(timer):null;
       const pendingAudioEvents=pure?[]:audioEvents.splice(0);
-      const animation=actor?.components?.animation?{id:actor.id,state:animationAttackUntil>visitTime?'attack':animationMoving?'move':'idle',attackSequence:animationAttackSequence}:null;
+      const animation=actor?.components?.animation?{id:actor.id,state:animationAttackUntil>visitTime?'attack':animationMoving?'move':'idle',locomotionState:animationMoving?'move':'idle',attackSequence:animationAttackSequence}:null;
       return {
         playTime:Math.round(visitTime*1e9)/1e9,
         status:{mode, collected:lifecycle?collectedCount:hidden.size, goal:scene.goal, remaining, message},

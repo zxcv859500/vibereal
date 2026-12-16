@@ -31,6 +31,12 @@ func animationControllerTestAsset(t *testing.T) Asset {
 			t.Fatal(err)
 		}
 		animation["name"] = name
+		if name == "Attack" {
+			channels := animation["channels"].([]any)
+			channel := channels[0].(map[string]any)
+			target := channel["target"].(map[string]any)
+			target["node"] = float64(3)
+		}
 		animations = append(animations, animation)
 	}
 	document["animations"] = animations
@@ -156,6 +162,71 @@ func TestAnimationEventMarkersPromoteRoundTripAndValidate(t *testing.T) {
 	}
 }
 
+func TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks(t *testing.T) {
+	project := animationControllerTestProject(t)
+	project.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "joint"
+	project.promoteVersion()
+	if project.Version != gameProjectUpperBodyLayersVersion {
+		t.Fatalf("upper-body layer did not promote project to format 32: %d", project.Version)
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid upper-body animation layer rejected:", err)
+	}
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("serialize upper-body layer:", err)
+	}
+	reopened, err := parseProject(raw)
+	if err != nil {
+		t.Fatal("reopen format-32 upper-body layer:", err)
+	}
+	if reopened.Version != gameProjectUpperBodyLayersVersion || reopened.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot != "joint" {
+		t.Fatalf("upper-body layer did not survive project round trip: version=%d animation=%+v", reopened.Version, reopened.Levels[0].Scene.Objects[0].Components.Animation)
+	}
+
+	oldFormat := reopened.editable()
+	oldFormat.Version = gameProjectAnimationEventsVersion
+	if err := oldFormat.validate(); err == nil || !strings.Contains(err.Error(), "형식 32") {
+		t.Fatalf("format 31 project accepted an upper-body layer: %v", err)
+	}
+	unknownRoot := reopened.editable()
+	unknownRoot.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "missing"
+	if err := unknownRoot.validate(); err == nil || !strings.Contains(err.Error(), "찾을 수 없습니다") {
+		t.Fatalf("unknown upper-body root accepted: %v", err)
+	}
+	noAttackTrack := reopened.editable()
+	noAttackTrack.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, noAttackTrack.Assets[0].SkeletalGLTF, "Attack", 2)
+	if err := noAttackTrack.validate(); err == nil || !strings.Contains(err.Error(), "공격 클립") {
+		t.Fatalf("attack clip without an upper-body track accepted: %v", err)
+	}
+	noLocomotionTrack := reopened.editable()
+	noLocomotionTrack.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, noLocomotionTrack.Assets[0].SkeletalGLTF, "Walk", 3)
+	if err := noLocomotionTrack.validate(); err == nil || !strings.Contains(err.Error(), "대기·이동 클립") {
+		t.Fatalf("locomotion clip without a lower-body track accepted: %v", err)
+	}
+}
+
+func rewriteSkeletalClipTarget(t *testing.T, payload, name string, node int) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != name {
+			continue
+		}
+		channel := animation["channels"].([]any)[0].(map[string]any)
+		channel["target"].(map[string]any)["node"] = float64(node)
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
 func TestAnimationEventMarkersHaveFormat31AISchema(t *testing.T) {
 	root := extendBehaviorSchemaForProject(patchSchema(), gameProjectAnimationEventsVersion)
 	componentEdits := root["properties"].(schema)["componentEdits"].(schema)
@@ -197,6 +268,32 @@ func TestAnimationEventMarkersHaveFormat31AISchema(t *testing.T) {
 	parts := collider["properties"].(schema)["parts"].(schema)
 	if parts["maxItems"] != 7 || parts["items"].(schema)["properties"].(schema)["shape"] == nil {
 		t.Fatalf("collider parts schema changed while adding animation marker schema: %#v", parts)
+	}
+}
+
+func TestUpperBodyAnimationLayerAISchemaIsFormat32Optional(t *testing.T) {
+	containsUpperBodyRoot := func(projectVersion int) bool {
+		root := extendBehaviorSchemaForProject(patchSchema(), projectVersion)
+		componentEdits := root["properties"].(schema)["componentEdits"].(schema)
+		components := componentEdits["items"].(schema)["properties"].(schema)["components"].(schema)
+		for _, variant := range components["items"].(schema)["anyOf"].([]schema) {
+			properties, ok := variant["properties"].(schema)
+			if !ok {
+				continue
+			}
+			if reflect.DeepEqual(properties["type"].(schema)["enum"], []any{"animation"}) {
+				if _, exists := properties["upperBodyRoot"]; exists {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	if containsUpperBodyRoot(gameProjectAnimationEventsVersion) {
+		t.Fatal("format-31 AI schema exposed a format-32 upper-body field")
+	}
+	if !containsUpperBodyRoot(gameProjectUpperBodyLayersVersion) {
+		t.Fatal("format-32 AI schema omitted the optional upperBodyRoot field")
 	}
 }
 

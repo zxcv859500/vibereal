@@ -44,13 +44,14 @@ func skeletalFixtureDocument(uri string) []byte {
 		"nodes": []any{
 			map[string]any{"children": []int{1, 2}},
 			map[string]any{"mesh": 0, "skin": 0},
+			map[string]any{"name": "hips", "children": []int{3}},
 			map[string]any{"name": "joint"},
 		},
 		"meshes": []any{map[string]any{"primitives": []any{map[string]any{
 			"attributes": map[string]int{"POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2},
 			"indices":    3,
 		}}}},
-		"skins":      []any{map[string]any{"joints": []int{2}, "inverseBindMatrices": 4}},
+		"skins":      []any{map[string]any{"joints": []int{2, 3}}},
 		"animations": []any{map[string]any{"name": "Walk", "samplers": []any{map[string]any{"input": 5, "output": 6}}, "channels": []any{map[string]any{"sampler": 0, "target": map[string]any{"node": 2, "path": "translation"}}}}},
 		"buffers":    []any{map[string]any{"uri": uri, "byteLength": 200}},
 		"bufferViews": []any{

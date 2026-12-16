@@ -113,10 +113,10 @@ func TestHandshakeInputAndJobContracts(t *testing.T) {
 		t.Fatal("valid progress", err)
 	}
 	for _, bad := range [][]byte{
-		[]byte(`{"version":13,"type":"jobProgress","id":"two","stage":"parse","completed":0,"total":4}`),
-		[]byte(`{"version":13,"type":"jobProgress","id":"one","stage":"unknown","completed":0,"total":4}`),
-		[]byte(`{"version":13,"type":"jobProgress","id":"one","stage":"parse","completed":5,"total":4}`),
-		[]byte(`{"version":13,"type":"jobProgress","id":"one","stage":"parse","completed":0,"total":4,"private":"secret"}`),
+		[]byte(`{"version":14,"type":"jobProgress","id":"two","stage":"parse","completed":0,"total":4}`),
+		[]byte(`{"version":14,"type":"jobProgress","id":"one","stage":"unknown","completed":0,"total":4}`),
+		[]byte(`{"version":14,"type":"jobProgress","id":"one","stage":"parse","completed":5,"total":4}`),
+		[]byte(`{"version":14,"type":"jobProgress","id":"one","stage":"parse","completed":0,"total":4,"private":"secret"}`),
 	} {
 		if _, err := ParseJobProgress(bad, "one"); err == nil {
 			t.Fatalf("accepted invalid progress: %s", bad)
@@ -222,6 +222,30 @@ func TestStartAndFrameValidation(t *testing.T) {
 		if ValidateFrame([]byte(bad), ids) == nil {
 			t.Fatal("invalid rule trace accepted", badTrace)
 		}
+	}
+}
+
+func TestStartAcceptsCurrentAnimationAuthoringVersions(t *testing.T) {
+	for _, version := range []int{30, 31, MaxAuthoringProjectVersion} {
+		start := Start{Version: Version, Type: "start", AuthoringProjectVersion: version,
+			Scene:     json.RawMessage(`{"objects":[{"id":"hero","body":{}}]}`),
+			Colliders: []Collider{{ID: "hero", Half: []float64{1, 1, 1}, Offset: []float64{0, 0, 0}}}}
+		raw, err := json.Marshal(start)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ValidateStart(raw); err != nil {
+			t.Fatalf("format %d rejected by engine wire: %v", version, err)
+		}
+	}
+	start := Start{Version: Version, Type: "start", AuthoringProjectVersion: MaxAuthoringProjectVersion + 1,
+		Scene: json.RawMessage(`{"objects":[{"id":"hero","body":{}}]}`), Colliders: []Collider{}}
+	raw, err := json.Marshal(start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ValidateStart(raw); err == nil {
+		t.Fatalf("format %d above the current authoring ceiling was accepted", start.AuthoringProjectVersion)
 	}
 }
 

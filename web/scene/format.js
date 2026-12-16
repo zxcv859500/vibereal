@@ -318,6 +318,24 @@
     library.set(item.id,{model,uses:0,asset});
     return asset;
   }
+  function validateUpperBodyAnimationLayer(asset,animation){
+    let gltf;
+    try{gltf=JSON.parse(asset.skeletalGltf);}catch{throw new Error('상체 레이어의 스켈레탈 glTF를 읽을 수 없습니다.');}
+    const nodes=gltf.nodes||[],jointNodes=new Set((gltf.skins||[]).flatMap(skin=>skin?.joints||[]));
+    const matches=[];
+    nodes.forEach((node,index)=>{if(node?.name===animation.upperBodyRoot)matches.push(index);});
+    if(matches.length!==1||!jointNodes.has(matches[0]))throw new Error('상체 루트 본 이름은 glTF 스켈레탈 joint 하나와 정확히 일치해야 합니다.');
+    const upper=new Set(),pending=[matches[0]];
+    while(pending.length){const index=pending.pop();if(upper.has(index))continue;upper.add(index);for(const child of nodes[index]?.children||[])pending.push(child);}
+    const clips=new Map((gltf.animations||[]).map(clip=>[clip?.name,clip]));
+    for(const name of [animation.idleClip,animation.moveClip,animation.attackClip]){
+      const clip=clips.get(name);if(!clip)throw new Error('상체 레이어의 클립을 glTF에서 찾을 수 없습니다: '+name);
+      let hasUpper=false,hasLower=false;
+      for(const channel of clip.channels||[]){const index=channel?.target?.node;if(!Number.isInteger(index))continue;if(upper.has(index))hasUpper=true;else hasLower=true;}
+      if(name===animation.attackClip&&!hasUpper)throw new Error('공격 클립에 상체 루트 본 하위의 트랙이 없습니다.');
+      if((name===animation.idleClip||name===animation.moveClip)&&!hasLower)throw new Error('대기·이동 클립에는 상체 루트 본 바깥의 트랙이 필요합니다.');
+    }
+  }
   const maxPBRTextureLinkDiagnostics=16;
   function validateEarlyPBRAssetLinks(items) {
     const diagnostics=[];
@@ -494,6 +512,7 @@
     if(assets.some(asset=>asset.skeletalGltf)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<29))throw new Error('스켈레탈 메시와 애니메이션 클립에는 프로젝트 형식 29가 필요합니다.');
     if(value.objects.some(object=>object.components?.animation)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<30))throw new Error('애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.');
     if(value.objects.some(object=>object.components?.animation?.events?.length)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<31))throw new Error('공격 애니메이션 이벤트에는 프로젝트 형식 31이 필요합니다.');
+    if(value.objects.some(object=>object.components?.animation?.upperBodyRoot)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<32))throw new Error('상체 공격 레이어에는 프로젝트 형식 32가 필요합니다.');
     let totalVertices=0,totalIndices=0;
     const objects = value.objects.map(item => {
       const obj=objectValue(item,library,false,objectAuthoring);
@@ -508,6 +527,7 @@
       if(!animation)continue;
       const asset=library.get(object.assetId)?.asset;
       if(!asset?.skeletalGltf)throw new Error('애니메이션 상태 컨트롤러에는 스켈레탈 glTF 에셋이 필요합니다.');
+      if(animation.upperBodyRoot)validateUpperBodyAnimationLayer(asset,animation);
       for(const name of [animation.idleClip,animation.moveClip,animation.attackClip])
         if(!asset.animationClips.some(clip=>clip.name===name))throw new Error('애니메이션 상태 컨트롤러가 에셋에 없는 클립을 참조합니다: '+name);
       const attack=asset.animationClips.find(clip=>clip.name===animation.attackClip);

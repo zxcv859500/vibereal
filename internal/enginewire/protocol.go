@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	Version                    = 13
-	ProjectVersion             = 13
-	MaxAuthoringProjectVersion = 30
+	Version        = 14 // Animation frames can now carry an independent locomotion state during attacks.
+	ProjectVersion = 13
+	// Keep this aligned with internal/studio's current game project format.
+	MaxAuthoringProjectVersion = 32
 	SceneVersion               = 13
 	RuntimeUIVersion           = 1
 	MeshVersion                = 3

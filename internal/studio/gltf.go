@@ -39,6 +39,7 @@ type gltfScene struct {
 	Nodes []int `json:"nodes"`
 }
 type gltfNode struct {
+	Name        string    `json:"name,omitempty"`
 	Mesh        *int      `json:"mesh"`
 	Skin        *int      `json:"skin"`
 	Children    []int     `json:"children"`

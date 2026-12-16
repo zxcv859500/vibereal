@@ -142,6 +142,8 @@ func behaviorFieldSchema(field fields) schema {
 		}
 	} else {
 		switch field["type"] {
+		case "string":
+			result = schema{"type": "string"}
 		case "number":
 			result = schema{"type": "number"}
 		case "boolean":
@@ -188,6 +190,10 @@ func behaviorFieldSchema(field fields) schema {
 	}
 	if v, ok := field["maxLength"]; ok && field["jsonArray"] != true {
 		result["maxLength"] = v
+	}
+	if field["key"] == "upperBodyRoot" {
+		result["minLength"] = 1
+		result["pattern"] = `\S`
 	}
 	return result
 }
@@ -636,7 +642,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 	} else {
 		componentDefinitions = append(componentDefinitions, authoredLightComponentCatalog())
 	}
-	if projectVersion < gameProjectAnimationEventsVersion {
+	if projectVersion < gameProjectAnimationEventsVersion || projectVersion < gameProjectUpperBodyLayersVersion {
 		for i, definition := range componentDefinitions {
 			if definition["id"] != "animation" {
 				continue
@@ -648,7 +654,9 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 			animationFields := definition["fields"].([]fields)
 			filteredFields := make([]fields, 0, len(animationFields))
 			for _, field := range animationFields {
-				if field["key"] != "events" {
+				if field["key"] == "events" && projectVersion >= gameProjectAnimationEventsVersion || field["key"] == "upperBodyRoot" && projectVersion >= gameProjectUpperBodyLayersVersion {
+					filteredFields = append(filteredFields, field)
+				} else if field["key"] != "events" && field["key"] != "upperBodyRoot" {
 					filteredFields = append(filteredFields, field)
 				}
 			}

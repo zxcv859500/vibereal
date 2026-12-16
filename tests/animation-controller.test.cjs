@@ -40,6 +40,18 @@ test('format 31 attack markers are ordered, bounded and no-payload signal declar
     'format 30 controllers remain unchanged when no markers are authored');
 });
 
+test('format 32 upper-body layers require an optional named glTF root bone',()=>{
+  const layered={...controller,upperBodyRoot:'Spine'};
+  const authored={controller:actor.components.controller,animation:layered};
+  const checked=VibeComponents.components(authored,actor,{projectVersion:32,prefabs:[],componentTypes:[]});
+  assert.deepEqual(checked.animation,layered);
+  assert.throws(()=>VibeComponents.components(authored,actor,{projectVersion:31,prefabs:[],componentTypes:[]}),/프로젝트 형식 32/);
+  for(const upperBodyRoot of ['', ' '.repeat(1), 'x'.repeat(81), null])
+    assert.throws(()=>VibeComponents.components({controller:actor.components.controller,animation:{...controller,upperBodyRoot}},actor,{projectVersion:32,prefabs:[],componentTypes:[]}));
+  assert.deepEqual(VibeComponents.components({controller:actor.components.controller,animation:controller},actor,{projectVersion:31,prefabs:[],componentTypes:[]}).animation,controller,
+    'existing format-31 controllers remain unchanged when no layer is authored');
+});
+
 test('custom component IDs reserve the same built-ins as the Go and native editors',()=>{
   for(const id of ['render','collider','trigger','controller','gameplay','light','animation','custom']){
     assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType(id)]}),/예약되지 않아야 합니다/,id);
@@ -50,7 +62,7 @@ test('new built-in IDs remain available to custom types in legacy project format
   assert.equal(VibeComponents.authoringCatalog({projectVersion:29,prefabs:[],componentTypes:[componentType('light')]}).componentTypes.size,1);
   assert.equal(VibeComponents.authoringCatalog({projectVersion:29,prefabs:[],componentTypes:[componentType('animation')]}).componentTypes.size,1);
   assert.equal(VibeComponents.authoringCatalog({projectVersion:31,prefabs:[],componentTypes:[]}).projectVersion,31);
-  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:32,prefabs:[],componentTypes:[]}),/작성 프로젝트 버전/);
+  assert.equal(VibeComponents.authoringCatalog({projectVersion:32,prefabs:[],componentTypes:[]}).projectVersion,32);
   assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType('light')]}),/예약되지 않아야 합니다/);
   assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType('animation')]}),/예약되지 않아야 합니다/);
 });
