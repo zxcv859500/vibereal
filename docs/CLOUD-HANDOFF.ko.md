@@ -1,5 +1,8 @@
 # Cloud 개발 재개 확인 및 남은 실패
 
+**2026-12-16 14:04Z · ANIM-02 PR #317 resolution snapshot:** Code R1’s nonuniform-scale P2 is fixed in `3c184a560ee894224f48b832b7b15db89e0d4599` and separately resolved in [PR comment #7773337704](https://github.com/zxcv859500/vibereal/pull/317#issuecomment-7773337704). The latest read at 14:04:38Z: PR open·mergeable, head `58259ac64055d076317b0619ed42291ad5f50d45`, run #533 queued, contexts 0, Conversation comments 6, formal reviews/inline threads 0. Node 44/44, Browser Studio/standalone E2E, syntax, diff and manifests pass on Cloud Linux; these are not GitHub status checks. This timestamped snapshot precedes the evidence sync that advances the head. Code R2 and Plan/Evidence R3 exact-head reviews follow; Actions were neither started nor awaited.
+
+
 **2026-12-16 13:55Z · ANIM-02 PR #317 Code R1:** 정확한 read에서 PR open·mergeable, remote head `9687486140b7a3592a32cfce540e2068f5637ee7`, run #532 pending, combined status contexts 0, top-level comments 5, formal reviews/inline threads 0. 독립 Code review는 비균일 actor scale로 인한 root-motion displacement P2를 댓글 [#7773075354](https://github.com/zxcv859500/vibereal/pull/317#issuecomment-7773075354)에 남겼다. 수정 commit `3c184a560ee894224f48b832b7b15db89e0d4599`는 local root-curve delta를 actor world basis로 변환하고 `scale3: [2, 1, 0.5]` 회귀를 추가했다. Cloud Linux Node 44/44, Browser Studio/standalone E2E, JavaScript syntax와 diff 검사 통과. 새 원로그·입력 hash는 [ANIM-02 summary](verification/anim02-root-motion-physics-linux-20261216/summary.json)에 있다. 이것은 로컬 결과이며 GitHub check가 아니다. 현재 summary/docs를 코드와 함께 동기화해 푸시한 후 정확한 새 head에서 Code/Evidence 재리뷰를 이어간다. run #532는 기다리지 않았고 Actions를 시작·재실행하지 않았다. 실제 Mac/Windows native GUI·GPU/device·signing/provider 인수는 계속 열려 있다.
 
 

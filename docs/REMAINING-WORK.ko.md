@@ -1,5 +1,8 @@
 # Vibereal Studio 남은 구현과 검증
 
+**2026-12-16 14:04Z · PR #317 Code R1 resolution:** commit `3c184a560ee894224f48b832b7b15db89e0d4599` transforms extracted root-motion vectors by the effective actor world basis and adds nonuniform-scale regression coverage. Resolution is recorded as a separate PR Conversation comment [#7773337704](https://github.com/zxcv859500/vibereal/pull/317#issuecomment-7773337704). At 14:04:38Z PR #317 was open·mergeable at head `58259ac64055d076317b0619ed42291ad5f50d45`, run #533 queued, combined status contexts 0, comments 6, formal reviews/inline threads 0. This is the read-only snapshot before the evidence-ledger sync commit. Code R2 and Plan/Evidence R3 exact-head reviews follow that sync. Actions were not started or awaited; local Cloud Linux tests are not GitHub checks.
+
+
 **2026-12-16 13:55Z · PR #317 Code R1 지적 수정:** 원격 PR은 snapshot에서 open·mergeable, head `9687486140b7a3592a32cfce540e2068f5637ee7`, run #532 pending, combined status contexts 0, Conversation comments 5, formal reviews/inline threads 0이었다. Code R1은 `scale3: [2, 1, 0.5]` 비균일 액터에서 local-Z 루트 곡선을 최대 축 `2`로 곱해 물리 이동이 시각 곡선보다 4배 커질 수 있는 P2를 찾았다 ([발견 댓글 #7773075354](https://github.com/zxcv859500/vibereal/pull/317#issuecomment-7773075354)). commit `3c184a560ee894224f48b832b7b15db89e0d4599`에서 곡선 이동을 액터의 실제 world basis로 변환하고 `scale3` 회귀를 추가했다. Node 44/44, Browser Studio/standalone E2E, 변경 JS syntax와 diff check가 다시 통과했다. 결과와 새 로그·소스 해시는 [검증 요약](verification/anim02-root-motion-physics-linux-20261216/summary.json)에 기록한다. 이건 quota-free Cloud Linux 결과이지 GitHub check가 아니다. 이번 문서 동기화와 코드를 함께 푸시한 뒤 최신 head에서 별도 해결 댓글과 Code/Plan-Evidence 재리뷰를 받아야 한다. Actions를 시작·재실행·대기하지 않았다. macOS/Windows native·GUI, GPU/device, signing/provider acceptance는 대상 환경 소유자 확인 전까지 열린다.
 
 

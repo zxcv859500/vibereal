@@ -6,7 +6,7 @@
   "baseCommit": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
   "implementationCommit": "4bf42e0266831ef519d2fc4a79931d890a58c149",
   "featureBranch": "feat/anim-02-root-motion-physics",
-  "recordedAt": "2026-12-16T13:59:35Z",
+  "recordedAt": "2026-12-16T14:04:41Z",
   "scope": [
     "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
     "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
@@ -62,7 +62,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions workflow was started, rerun, or waited on. Local results are not GitHub status checks.",
-  "reviewState": "Code R1 P2 was fixed in local commit 3c184a560ee894224f48b832b7b15db89e0d4599; the 44-test Node set and Browser Studio/standalone E2E pass. Evidence sync will be pushed with the fix, then Code and Plan/Evidence exact-head re-reviews are required before merge.",
+  "reviewState": "Code R1 P2 is resolved in commit 3c184a560ee894224f48b832b7b15db89e0d4599 and PR resolution comment #7773337704. The latest read at head 58259ac64055d076317b0619ed42291ad5f50d45 shows run #533 queued, 0 combined status contexts, and 6 Conversation comments; this evidence sync will advance the PR head. Code R2 and Plan/Evidence R3 exact-head reviews are required after the sync push.",
   "platformLimitations": [
     {
       "platform": "macOS",
@@ -89,12 +89,12 @@
       "action": "Run release signing and provider-backed acceptance with authorized credentials; retain the release evidence."
     }
   ],
-  "updatedAt": "2026-12-16T13:59:35Z",
+  "updatedAt": "2026-12-16T14:04:41Z",
   "pullRequest": {
     "number": 317,
     "url": "https://github.com/zxcv859500/vibereal/pull/317",
     "createdHeadSha": "48d729f877acfd2880bd9e1073e634f5be53beab",
-    "headShaAtLastSnapshot": "9687486140b7a3592a32cfce540e2068f5637ee7",
+    "headShaAtLastSnapshot": "58259ac64055d076317b0619ed42291ad5f50d45",
     "state": "open",
     "mergeable": true,
     "observations": [
@@ -141,6 +141,30 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only live metadata, run, status, and review snapshot before pushing the nonuniform-scale fix. Actions were not awaited; this documentation sync advances the PR head."
+      },
+      {
+        "observedAt": "2026-12-16T14:04:38Z",
+        "historicalBeforeEvidenceLedgerSync": true,
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "headSha": "58259ac64055d076317b0619ed42291ad5f50d45",
+        "workflowRun": {
+          "number": 533,
+          "status": "queued"
+        },
+        "combinedStatusContexts": 0,
+        "conversationComments": 6,
+        "conversationCommentIds": [
+          7772853600,
+          7772860003,
+          7772925859,
+          7772976604,
+          7773075354,
+          7773337704
+        ],
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only refresh after Code R1 resolution comment #7773337704 and before this evidence-ledger sync commit. Actions were not started or awaited; the documentation sync advances the PR head."
       }
     ]
   },
@@ -164,10 +188,11 @@
     {
       "reviewer": "Code R1",
       "reviewedHead": "9687486140b7a3592a32cfce540e2068f5637ee7",
-      "status": "Fix committed locally; 44/44 Node and Browser Studio/standalone E2E pass. Push and separate resolution comment are pending; final exact-head Code/Evidence re-reviews required.",
+      "status": "Resolved in implementation commit 3c184a560ee894224f48b832b7b15db89e0d4599 and top-level PR comment #7773337704. Exact-head Code/Evidence re-reviews are pending after this evidence sync.",
       "result": "Actionable P2: root-motion displacement used maximum actor scale for both planar axes, so nonuniform scale could make physics move four times farther than the visual curve.",
       "findingCommentId": 7773075354,
-      "resolutionCommit": "3c184a560ee894224f48b832b7b15db89e0d4599"
+      "resolutionCommit": "3c184a560ee894224f48b832b7b15db89e0d4599",
+      "resolutionCommentId": 7773337704
     }
   ],
   "verificationLimitations": [
