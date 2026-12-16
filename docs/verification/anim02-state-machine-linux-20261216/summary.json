@@ -15,7 +15,7 @@
     "number": 314,
     "url": "https://github.com/zxcv859500/vibereal/pull/314",
     "state": "open",
-    "review_status": "R1–R3 findings resolved. Code R4 at 5a03e66 and Code R5 at b727819 found no additional issues. Plan/evidence R4 found tests/authored-lights.test.cjs missing from the syntax log; commit c184f5d records node --check for every one of the 11 changed JS/CJS files and both diff checks. The automatic run #506 completed success only for the documentation-change guard and exact-commit comparison; Mac native, Windows product, and Linux full-regression jobs were skipped. R4 resolution and exact-head R6 code/evidence comments are pending."
+    "review_status": "R1–R3 findings are resolved. R4 evidence finding (changed JS/CJS syntax log omitted authored-lights.test.cjs) was fixed at c184f5d and its resolution comment was posted. Code R5 was clean at b727819 and Code R6 was clean at d60d51c. Evidence review found the summary snapshot pointed to f1bce73 while the inspected PR head was d60d51c; this progress-only commit refreshes the recorded snapshot before exact-head R7 review."
   },
   "scope": [
     "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
@@ -143,7 +143,8 @@
       "findings": [
         "Plan/evidence P2: changed tests/authored-lights.test.cjs was omitted from the per-file node --check evidence log."
       ],
-      "resolution_status": "Evidence fix committed and pushed as c184f5d0bb66b97082659b86eaae01b5525aa109: all 11 changed JS/CJS files now have individual node --check entries and the log includes both diff checks. Separate resolution comment and exact-head R6 evidence re-review remain pending."
+      "resolution_status": "Resolved at c184f5d0bb66b97082659b86eaae01b5525aa109: all 11 changed JS/CJS files have individual node --check entries and both diff checks are recorded. Plan/evidence resolution comment posted; the final exact-head review continues.",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762416615"
     },
     {
       "round": "R5",
@@ -154,17 +155,28 @@
         "Code review: no actionable findings; the evidence completeness issue from R4 is not yet independently resolved."
       ],
       "resolution_status": "Code clean at b727819. The evidence change is being committed and pushed for R4 resolution and R6 exact-head reviews."
+    },
+    {
+      "round": "R6",
+      "reviewed_head": "d60d51c7057aabae5cffad6b60f16fd80ddc2aee",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7762398157",
+      "plan_evidence_review_status": "The evidence audit found latest_review_snapshot still pointed to f1bce73 while PR metadata was d60d51c; this progress-only commit refreshes the snapshot to d60/#508.",
+      "findings": [
+        "Code re-review: no runtime, manual, or test changes since R5 and no code findings.",
+        "Evidence: refresh the verification summary snapshot to the inspected d60d51c head and run #508 before the final review."
+      ],
+      "resolution_status": "Snapshot refresh is included in this commit; exact-head R7 code/evidence review remains pending."
     }
   ],
   "latest_review_snapshot": {
-    "observed_at_utc": "2026-12-16T07:09:50Z",
+    "observed_at_utc": "2026-12-16T07:11:53Z",
     "pr_state": "open",
     "mergeable": true,
-    "head_sha": "f1bce73f30c082554ba7ab2f3365483d709485b9",
+    "head_sha": "d60d51c7057aabae5cffad6b60f16fd80ddc2aee",
     "base_sha": "4763bbdba226d281391b9267a7aee2c832314122",
     "github_workflow_run": {
-      "run_number": 507,
-      "run_id": 49741098644,
+      "run_number": 508,
+      "run_id": 49741300613,
       "status": "completed",
       "conclusion": "success",
       "jobs": [
@@ -181,11 +193,11 @@
           "conclusion": "skipped"
         },
         {
-          "name": "Linux full regression against the same native package",
+          "name": "Actual Windows x64 host and savegame checks",
           "conclusion": "skipped"
         },
         {
-          "name": "Actual Windows x64 host and savegame checks",
+          "name": "Linux full regression against the same native package",
           "conclusion": "skipped"
         }
       ]
@@ -193,8 +205,9 @@
     "combined_status_contexts": 0,
     "formal_review_submissions": 0,
     "inline_review_threads": 0,
-    "review_status": "Code R5 clean at b727819. Evidence R4 syntax omission is fixed at c184f5d; its resolution comment and exact-head R6 reviews are pending.",
-    "next": "Commit this refreshed run snapshot and request the exact-head R6 code/evidence comments; do not trigger or wait for Actions."
+    "review_status": "Code R6 is clean at d60d51c. Evidence R4 syntax finding is resolved at c184f5d; this progress-only commit refreshes the snapshot to d60/#508 after the R6 evidence audit found the prior f1/#507 snapshot stale.",
+    "snapshot_relation": "This snapshot records the most recent fully inspected PR head before this progress-only snapshot-refresh commit; it does not self-reference the commit that records it.",
+    "next": "Request separate R4 resolution and exact-head R7 code/evidence comments at the new pushed head; do not trigger or wait for Actions."
   },
   "superseded_logs": [
     {
