@@ -96,7 +96,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
-  "reviewState": "PR #318 is open. The latest recorded exact-head metadata snapshot is historical at 8332941242d7d6447789ab633d8b0ae8a5de922d: run #540 was in progress, with zero combined-status contexts, four conversation comments, no submitted reviews, and no inline threads. Plan/Evidence R1's timestamp issue was resolved in 8e54a0a; Code R1's two P2 findings were fixed in debb96b with targeted post-fix verification. This evidence sync advances the branch; exact-head code and plan/evidence re-reviews are pending after push. No workflow was awaited or modified.",
+  "reviewState": "PR #318 is open. The latest recorded exact-head snapshot before this correction is historical at 1208bb187164fade2e31976d91fb8803b2303194: run #541 was queued, with zero combined-status contexts, seven conversation comments, no submitted reviews, and no inline threads. Code R1's two findings were fixed in debb96b and Code R2 was clean at 1208bb1. Plan/Evidence R3 found one stale pending-resolution status; this summary correction records comment #7779701640 and its clean R2 review counterpart. This evidence-only update advances the branch; refresh and request exact-head code and plan/evidence re-reviews after push. No workflow was awaited or modified.",
   "platformLimitations": [
     {
       "platform": "macOS native editor",
@@ -117,13 +117,13 @@
       "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
     }
   ],
-  "updatedAt": "2026-12-16T17:27:31Z",
+  "updatedAt": "2026-12-16T17:32:53Z",
   "pullRequest": {
     "number": 318,
     "url": "https://github.com/zxcv859500/vibereal/pull/318",
     "state": "open",
     "baseSha": "f0e5e95270523ff957cc7d82b525cb558f8b83d8",
-    "headSha": "8332941242d7d6447789ab633d8b0ae8a5de922d",
+    "headSha": "1208bb187164fade2e31976d91fb8803b2303194",
     "mergeable": true,
     "observations": [
       {
@@ -175,6 +175,23 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only exact-head snapshot before committing Code R1 fixes and updated evidence. Run #540 was not awaited or modified; refresh after the next push."
+      },
+      {
+        "historicalBeforePlanEvidenceR3Resolution": true,
+        "headSha": "1208bb187164fade2e31976d91fb8803b2303194",
+        "workflowRuns": [
+          {
+            "number": 541,
+            "id": 49859428306,
+            "status": "queued"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 7,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head read before this evidence-only correction. The run was not awaited or modified; refresh after this push."
       }
     ]
   },
@@ -201,7 +218,15 @@
       "reviewCommentId": 7779451518,
       "result": "Actionable P2: multi-level standalone HTML rejected project format 34; navigation ignored requested destination Y.",
       "resolutionCommit": "debb96b4d447b2873291f4646728aa9c48e457ed",
-      "resolution": "Added format-34 standalone authoring support and regression coverage, and require the resolved body-center Y to match a supported goal within 0.35m. Updated user/AI guidance. Node 155/155, focused Go, vet, syntax/format and diff checks passed; full Node has the same six base failures. Resolution comment and exact-head code re-review remain pending after push."
+      "resolutionCommentId": 7779701640,
+      "resolution": "Added format-34 standalone authoring support and regression coverage, and require the resolved body-center Y to match a supported goal within 0.35m. Updated user/AI guidance. Node 155/155, focused Go, vet, syntax/format and diff checks passed; full Node has the same six base failures. Code R2 at 1208bb1 was clean (comment #7779750295); subsequent evidence-only changes require fresh plan/evidence review."
+    },
+    {
+      "reviewer": "Plan/Evidence R3",
+      "reviewedHead": "1208bb187164fade2e31976d91fb8803b2303194",
+      "reviewCommentId": 7779790803,
+      "result": "Actionable P2: Code R1 ledger said its resolution comment was pending, although comment #7779701640 was already posted, and omitted that comment ID.",
+      "resolution": "This summary correction records comment #7779701640 and the clean Code R2 result #7779750295. JSON and both SHA-256 manifests will be revalidated; Plan/Evidence R4 is pending on the head produced by this correction."
     }
   ]
 }
