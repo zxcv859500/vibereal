@@ -99,8 +99,9 @@
         "failed": 6
       },
       "exactBase": {
-        "tests": 840,
-        "passed": 834,
+        "commit": "5c4641e1197a59e44837a30110bcaf80a8866a61",
+        "tests": 844,
+        "passed": 838,
         "failed": 6
       },
       "onlyCurrentFailures": [],
@@ -114,7 +115,7 @@
         "native player keeps OPAQUE base-color and supports normal and packed metal-rough maps"
       ],
       "currentLog": "logs/node-full-latest.log",
-      "baseLog": "../npc01-controller-navigation-linux-20261216/logs/node-main-baseline.log"
+      "baseLog": "logs/node-exact-base.log"
     },
     "fullStudioGo": {
       "currentFailureCount": 51,
@@ -167,8 +168,8 @@
   ],
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
-  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. Run #545 was auto-queued on initial head d226b63; the 0d6b829 refresh returned no run/status; latest read on 6491ae7 found auto-pending run #547 and zero combined-status contexts. These reads were not waited on. Local Linux results are not GitHub checks.",
-  "reviewState": "Code R1 and Plan/Evidence R1 findings are fixed. Their separate resolution comments #7782684822 and #7782687879 are posted. Independent Code and Plan/Evidence R2 re-reviews are pending the next evidence-synchronized head.",
+  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. Run #545 was auto-queued on initial head d226b63; the 0d6b829 refresh returned no run/status; exact-head read on 43c4203 found auto-pending run #548 and zero combined-status contexts. These runs were not waited on. Local Linux results are not GitHub checks.",
+  "reviewState": "Code R1 and Plan/Evidence R1 findings are resolved. Plan/Evidence R2 found and corrected an incorrect Node baseline reference; its resolution comment and a refreshed independent evidence review are pending. Code R2 review is pending on the next evidence-synchronized head.",
   "platformLimitations": [
     {
       "platform": "macOS native editor/build",
@@ -252,6 +253,24 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only PR metadata/run/status/comment/review/thread refresh. The workflow was automatically pending and was not waited on or modified."
+      },
+      {
+        "at": "2026-12-16T19:17:41Z",
+        "headSha": "43c4203bd5f4bbdada22d10cbe99a810678dbd50",
+        "workflowRuns": [
+          {
+            "number": 548,
+            "id": 49882541821,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 4,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head PR/run/status/comments/reviews/threads refresh. The run was automatically pending and was not awaited or modified."
       }
     ],
     "reviewComments": [
@@ -274,10 +293,15 @@
         "id": 7782687879,
         "reviewer": "Plan/Evidence R1 resolution",
         "reviewedHead": "d226b63d653dd04cfb93a021faced794d7390adc"
+      },
+      {
+        "id": 7782826261,
+        "reviewer": "Plan/Evidence R2",
+        "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50"
       }
     ]
   },
-  "updatedAt": "2026-12-16T19:17:14Z",
+  "updatedAt": "2026-12-16T19:17:41Z",
   "reviewRounds": [
     {
       "reviewer": "Plan/Evidence R1",
@@ -302,6 +326,13 @@
       "resolutionCommit": "87abc1a7a08732a05a894e0da91a97aab987b8d0",
       "resolution": "Stopped the stale route and set blocked when replanning finds no path; added valid-route-to-unreachable-goal coverage. Focused simulation/NPC 17/17 and broader Node 128/128 pass. Code R2 is pending.",
       "resolutionCommentId": 7782684822
+    },
+    {
+      "reviewer": "Plan/Evidence R2",
+      "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50",
+      "reviewCommentId": 7782826261,
+      "result": "Actionable baseline mismatch: the full Node baseline pointed to f0e5e95 (840/834), not PR base 5c4641e. Exact-base npm test now gives 844/838; the branch gives 849/843 with exactly the same six failures. Reviewer also noted the PR snapshot ledger should include head 43c/run #548.",
+      "resolution": "Updated Node baseline log, comparison, and latest snapshot in this summary. Resolution comment and Evidence R3 are pending."
     }
   ]
 }
