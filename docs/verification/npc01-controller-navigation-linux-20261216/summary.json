@@ -81,7 +81,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
-  "reviewState": "Feature branch is locally committed and quota-free evidence is recorded. PR creation and independent code/plan-evidence reviews are the next steps.",
+  "reviewState": "PR #318 is open at head 52139fe304f76fb75c56118a88ba214f50b7f2e3. The initial exact-head read found one queued workflow, zero combined-status contexts, no conversation comments, no submitted reviews, and no inline threads. The queued run was not awaited; independent code and plan/evidence reviews are next.",
   "platformLimitations": [
     {
       "platform": "macOS native editor",
@@ -102,7 +102,32 @@
       "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
     }
   ],
-  "updatedAt": "2026-12-16T17:06:02Z",
-  "pullRequest": null,
+  "updatedAt": "2026-12-16T17:11:00Z",
+  "pullRequest": {
+    "number": 318,
+    "url": "https://github.com/zxcv859500/vibereal/pull/318",
+    "state": "open",
+    "baseSha": "f0e5e95270523ff957cc7d82b525cb558f8b83d8",
+    "headSha": "52139fe304f76fb75c56118a88ba214f50b7f2e3",
+    "mergeable": true,
+    "observations": [
+      {
+        "observedAt": "2026-12-16T17:11:00Z",
+        "workflowRuns": [
+          {
+            "number": 536,
+            "id": 49855258916,
+            "status": "queued"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 0,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only initial PR snapshot. The automatically queued run was not waited on or modified; local Linux verification is separate from GitHub checks."
+      }
+    ]
+  },
   "reviewRounds": []
 }
