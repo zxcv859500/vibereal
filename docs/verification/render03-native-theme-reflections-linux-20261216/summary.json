@@ -22,9 +22,9 @@
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
-    "docs/CLOUD-HANDOFF.ko.md": "da1d927793622b6b2bc0592791e342200caa4841cfa476ebb5d69568929411c3",
-    "docs/ROADMAP.ko.md": "0364a96567f8134c4b07eb09d7f6881e3fd1256fd95eb6b5ade0a05f17cf6b3c",
-    "docs/REMAINING-WORK.ko.md": "54e7955cec3919a6cb1e2a61129d0b719ff7302c6a43865c130cfa913dc49499"
+    "docs/CLOUD-HANDOFF.ko.md": "a63a5d6d6e741951b030c2e72c6c5921a1cb663eb91892303e42cc740d40630f",
+    "docs/ROADMAP.ko.md": "27ff3d4e755ca2f9c2b6ea69419096ee9abba3e30b3982061dd0f18de9be3cf4",
+    "docs/REMAINING-WORK.ko.md": "d217b88517b4a9f0cfd0a47c789aa803c62c47ca62594fc1918ff92908dea499"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "a42fda04e991dba320a50128306f62c7964aa532354e5f2fc83223e8f9aff126"
+      "sha256": "d0e0085ddf95446911817d30fe7f13e707652a1db88457062aa2dce5bc0a8ae6"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -220,9 +220,11 @@
       "reviewed_head": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
       "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755999670",
       "finding": "P2: the source guard accepted any R1–R9 label rather than requiring the highest review round in the verification ledger, so it could pass with stale progress.",
-      "resolution_commit": null,
-      "resolution_comment": null,
-      "resolution_status": "Update the guard to derive the latest round from summary.json and require each latest progress entry to name that round."
+      "resolution_commit": "5340c0ff2a5602bb2ca99ae0a837b733567876e8",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756061646",
+      "resolution_status": "Resolved and pushed; separate code resolution comment posted.",
+      "resolution": "Updated the source guard to require the maximum review round in summary.json and each latest progress entry to name that exact round.",
+      "reverification": "PBR source guards 7/7, Python syntax, git diff --check, 13 source hashes, 8 referenced log hashes; all passed with no orphan logs."
     },
     {
       "round": 7,
@@ -230,9 +232,11 @@
       "reviewed_head": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
       "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756017624",
       "finding": "P2: latest_review_snapshot still described the R5 head de97f30/run #487 while latest_review_head had advanced to R6 and the PR was at R7.",
-      "resolution_commit": null,
-      "resolution_comment": null,
-      "resolution_status": "Preserve the previous observation as history and refresh latest_review_snapshot to the exact reviewed R7 head and run/status read."
+      "resolution_commit": "5340c0ff2a5602bb2ca99ae0a837b733567876e8",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756059876",
+      "resolution_status": "Resolved and pushed; separate plan/evidence resolution comment posted.",
+      "resolution": "Preserved the previous snapshot in review_snapshot_history and refreshed latest_review_snapshot to the exact R7 head/run/status observation.",
+      "reverification": "All 13 source hashes and 8 log hashes match, no unreferenced logs; PBR source guards 7/7, syntax and diff checks pass."
     }
   ],
   "pre_merge_snapshot": null,
@@ -259,7 +263,7 @@
     "formal_reviews": 0,
     "inline_threads": 0
   },
-  "latest_review_resolution_commit": "cc672836a0e45aa3edef9e6d45c06027d1ee8b3b",
+  "latest_review_resolution_commit": "5340c0ff2a5602bb2ca99ae0a837b733567876e8",
   "review_snapshot_history": [
     {
       "captured_at": "2026-12-16T01:23:07Z",
