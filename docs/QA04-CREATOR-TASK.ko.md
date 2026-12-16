@@ -6,9 +6,9 @@
 
 > **프로젝트 수정 과업**
 >
-> Browser Studio에서 `Generic-Collect.vibereal.json`을 여세요. `crystal_b` 객체의 위치를 **X=4, Y=0, Z=2**로 바꾸고 프로젝트를 저장하세요. 저장한 프로젝트를 닫았다가 다시 열어 위치가 유지되는지 확인하세요. 다른 객체와 레벨, 에셋, 프로젝트 설정은 바꾸지 마세요.
+> Browser Studio에서 `examples/Generic-Collect-QA04.vibereal` 휴대용 프로젝트를 여세요. `crystal_b` 객체의 위치를 **X=4, Y=0, Z=2**로 바꾸고 프로젝트를 저장하세요. 내려받은 `.vibereal` 파일을 다시 열어 위치가 유지되는지 확인하세요. 다른 객체와 레벨, 에셋, 프로젝트 설정은 바꾸지 마세요.
 
-평가자는 Browser Studio에서 기준 프로젝트를 연 뒤 카드만 보여 주고 시간을 잰다. 기준 프로젝트 SHA-256은 `bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203`이며, 레벨은 `main`이다. 오브젝트 목록에서 `crystal_b`를 고르고 속성의 위치 X/Y/Z 입력으로 목표 좌표를 설정한다. 완료 후 `.vibereal.json`으로 내보내 자동 채점한다.
+평가자는 Browser Studio의 프로젝트 메뉴 → 프로젝트 열기에서 기준 휴대용 프로젝트를 연 뒤 카드만 보여 주고 시간을 잰다. 이 QA-04 파일은 `Generic-Collect` 예제를 Browser Studio에서 프로젝트로 편집·저장할 수 있도록 프로젝트 형식 24로 준비한 고정 사본이다. 기준 `.vibereal` 파일 SHA-256은 `51af0e22e194b0b49f1c813798556be78533b30c1c729d43cebf8da4765be223`이며, 활성 레벨은 `main`이다. 오브젝트 목록에서 `crystal_b`를 고르고 속성의 위치 X/Y/Z 입력으로 목표 좌표를 설정한다. 저장 버튼으로 내려받은 `.vibereal` 파일을 재열기와 자동 채점에 사용한다.
 
 ## 시작·종료와 허용 도움
 
@@ -21,7 +21,7 @@
 자동 검사:
 
 ```sh
-npm run qa04:verify-creator-output -- --project build/participant-result.vibereal.json
+npm run qa04:verify-creator-output -- --project build/participant-result.vibereal
 ```
 
 성공은 아래 조건을 모두 만족하고 저장 파일 재열기에서 형식·검증 오류가 없는 경우다.

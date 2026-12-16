@@ -7,8 +7,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const {
+  canonicalizeBrowserSavedProject,
   compareReports,
   runBenchmark,
+  readProjectDocument,
   summarizeSessions,
   verifyCreatorOutput
 } = require('../tools/qa04-benchmark.cjs');
@@ -106,8 +108,9 @@ test('QA-04 creator sessions summarize success, editing, time and errors by scen
 test('QA-04 creator-task checker limits edits to the target position and hashes config and instructions separately', () => {
   const tempDir = fs.mkdtempSync(path.join(root, 'build/qa04-creator-task-'));
   try {
-    const starterText = fs.readFileSync(path.join(root, 'examples/Generic-Collect.vibereal.json'), 'utf8');
-    const project = JSON.parse(starterText);
+    const task = JSON.parse(fs.readFileSync(path.join(root, 'benchmarks/qa04/creator-task-v1.json'), 'utf8'));
+    const {value:starterProject} = readProjectDocument(path.join(root, task.starterProject), 'QA-04 Browser Studio starter');
+    const project = canonicalizeBrowserSavedProject(starterProject, 'main');
     project.levels[0].scene.objects.find(item => item.id === 'crystal_b').z = 2;
     const submittedPath = path.join(tempDir, 'submitted.vibereal.json');
     fs.writeFileSync(submittedPath, JSON.stringify(project));
@@ -122,13 +125,13 @@ test('QA-04 creator-task checker limits edits to the target position and hashes 
     assert.equal(rejected.passed, false);
     assert.match(rejected.errors[0], /기준과 다릅니다/);
 
-    const changedProjectMetadata = JSON.parse(starterText);
+    const changedProjectMetadata = canonicalizeBrowserSavedProject(starterProject, 'main');
     changedProjectMetadata.levels[0].scene.objects.find(item => item.id === 'crystal_b').z = 2;
     changedProjectMetadata.name = 'changed project metadata';
     fs.writeFileSync(submittedPath, JSON.stringify(changedProjectMetadata));
     assert.equal(verifyCreatorOutput(submittedPath).passed, false);
 
-    const changedOtherLevel = JSON.parse(starterText);
+    const changedOtherLevel = canonicalizeBrowserSavedProject(starterProject, 'main');
     changedOtherLevel.levels[0].scene.objects.find(item => item.id === 'crystal_b').z = 2;
     changedOtherLevel.levels.push({ id: 'other', scene: structuredClone(changedOtherLevel.levels[0].scene) });
     fs.writeFileSync(submittedPath, JSON.stringify(changedOtherLevel));
@@ -138,6 +141,13 @@ test('QA-04 creator-task checker limits edits to the target position and hashes 
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
+});
+
+test('QA-04 creator-task checker reads the portable starter archive and rejects its unedited position', () => {
+  const task = JSON.parse(fs.readFileSync(path.join(root, 'benchmarks/qa04/creator-task-v1.json'), 'utf8'));
+  const result = verifyCreatorOutput(path.join(root, task.starterProject));
+  assert.equal(result.passed, false);
+  assert.ok(result.errors.some(error => /crystal_b\.z/.test(error)));
 });
 
 test('QA-04 session CLI records the fixed task locally and summarizes help-free success', async () => {

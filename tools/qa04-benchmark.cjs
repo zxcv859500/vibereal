@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const { inflateRawSync } = require('node:zlib');
 const { execFileSync } = require('node:child_process');
 const { performance } = require('node:perf_hooks');
 const { createInterface } = require('node:readline/promises');
@@ -15,6 +16,14 @@ const DEFAULT_PROJECT = path.join(REPO_ROOT, 'examples/Generic-Collect.vibereal.
 const CREATOR_TASK = path.join(REPO_ROOT, 'benchmarks/qa04/creator-task-v1.json');
 const MAX_RUNS = 500;
 const MIN_COMPARABLE_RUNS = 20;
+const MAX_PROJECT_ARCHIVE_BYTES = 34 * 1024 * 1024;
+const MAX_PROJECT_ENTRY_BYTES = 32 * 1024 * 1024;
+
+const CRC32_TABLE = Uint32Array.from({length:256}, (_, value) => {
+  let crc = value;
+  for (let bit = 0; bit < 8; bit++) crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
+  return crc >>> 0;
+});
 
 function sha256(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
@@ -45,6 +54,193 @@ function readJson(filePath, label) {
   } catch (error) {
     throw new Error(`${label} JSON이 올바르지 않습니다 (${filePath}): ${error.message}`);
   }
+}
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function parseProjectZip(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 22 || bytes.length > MAX_PROJECT_ARCHIVE_BYTES) throw new Error('휴대용 프로젝트 압축 크기를 확인하세요.');
+  let endOffset = -1;
+  for (let offset = bytes.length - 22; offset >= Math.max(0, bytes.length - 22 - 0xffff); offset--) {
+    if (bytes.readUInt32LE(offset) !== 0x06054b50) continue;
+    if (offset + 22 + bytes.readUInt16LE(offset + 20) === bytes.length) { endOffset = offset; break; }
+  }
+  if (endOffset < 0) throw new Error('휴대용 프로젝트 압축 파일의 끝 레코드가 없습니다.');
+  const disk = bytes.readUInt16LE(endOffset + 4);
+  const directoryDisk = bytes.readUInt16LE(endOffset + 6);
+  const diskEntries = bytes.readUInt16LE(endOffset + 8);
+  const entryCount = bytes.readUInt16LE(endOffset + 10);
+  const directorySize = bytes.readUInt32LE(endOffset + 12);
+  const directoryOffset = bytes.readUInt32LE(endOffset + 16);
+  if (disk !== 0 || directoryDisk !== 0 || diskEntries !== entryCount || entryCount < 1 || entryCount > 4096 ||
+      directoryOffset === 0xffffffff || directorySize === 0xffffffff || directoryOffset + directorySize !== endOffset) {
+    throw new Error('휴대용 프로젝트 압축 목차를 확인하세요.');
+  }
+  const files = new Map();
+  let cursor = directoryOffset, totalBytes = 0;
+  const decoder = new TextDecoder('utf-8', {fatal:true});
+  for (let index = 0; index < entryCount; index++) {
+    if (cursor + 46 > endOffset || bytes.readUInt32LE(cursor) !== 0x02014b50) throw new Error('휴대용 프로젝트 압축 목차가 손상되었습니다.');
+    const flags = bytes.readUInt16LE(cursor + 8);
+    const method = bytes.readUInt16LE(cursor + 10);
+    const expectedCrc = bytes.readUInt32LE(cursor + 16);
+    const compressedSize = bytes.readUInt32LE(cursor + 20);
+    const uncompressedSize = bytes.readUInt32LE(cursor + 24);
+    const nameLength = bytes.readUInt16LE(cursor + 28);
+    const extraLength = bytes.readUInt16LE(cursor + 30);
+    const commentLength = bytes.readUInt16LE(cursor + 32);
+    const diskStart = bytes.readUInt16LE(cursor + 34);
+    const localOffset = bytes.readUInt32LE(cursor + 42);
+    const recordEnd = cursor + 46 + nameLength + extraLength + commentLength;
+    if (recordEnd > endOffset || diskStart !== 0 || localOffset === 0xffffffff ||
+        (flags & 1) !== 0 || (method !== 0 && method !== 8) ||
+        compressedSize === 0xffffffff || uncompressedSize === 0xffffffff ||
+        uncompressedSize > MAX_PROJECT_ENTRY_BYTES || totalBytes + uncompressedSize > MAX_PROJECT_ARCHIVE_BYTES) {
+      throw new Error('휴대용 프로젝트 압축 파일 항목을 지원하지 않거나 크기가 너무 큽니다.');
+    }
+    let name;
+    try { name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength)); }
+    catch { throw new Error('휴대용 프로젝트 파일 이름이 UTF-8이 아닙니다.'); }
+    if (!name || name.endsWith('/') || name.includes('\\') || name.startsWith('/') || name.includes('\0') ||
+        path.posix.normalize(name) !== name || name.split('/').some(part => !part || part === '.' || part === '..') || files.has(name)) {
+      throw new Error('휴대용 프로젝트에 잘못되거나 중복된 경로가 있습니다.');
+    }
+    if (localOffset + 30 > directoryOffset || bytes.readUInt32LE(localOffset) !== 0x04034b50) throw new Error(`휴대용 프로젝트 ${name}의 로컬 헤더가 손상되었습니다.`);
+    const localFlags = bytes.readUInt16LE(localOffset + 6);
+    const localMethod = bytes.readUInt16LE(localOffset + 8);
+    const localNameLength = bytes.readUInt16LE(localOffset + 26);
+    const localExtraLength = bytes.readUInt16LE(localOffset + 28);
+    const localNameEnd = localOffset + 30 + localNameLength;
+    const dataOffset = localNameEnd + localExtraLength;
+    const dataEnd = dataOffset + compressedSize;
+    let localName;
+    try { localName = decoder.decode(bytes.subarray(localOffset + 30, localNameEnd)); }
+    catch { throw new Error(`휴대용 프로젝트 ${name}의 로컬 파일 이름이 올바르지 않습니다.`); }
+    if (localFlags !== flags || localMethod !== method || localName !== name || dataEnd > directoryOffset) throw new Error(`휴대용 프로젝트 ${name}의 데이터 위치가 올바르지 않습니다.`);
+    let content;
+    try {
+      const compressed = bytes.subarray(dataOffset, dataEnd);
+      content = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, {maxOutputLength:MAX_PROJECT_ENTRY_BYTES + 1});
+    } catch {
+      throw new Error(`휴대용 프로젝트 ${name}의 압축 데이터를 읽지 못했습니다.`);
+    }
+    if (content.length !== uncompressedSize || crc32(content) !== expectedCrc) throw new Error(`휴대용 프로젝트 ${name}의 크기 또는 CRC가 맞지 않습니다.`);
+    totalBytes += content.length;
+    files.set(name, content);
+    cursor = recordEnd;
+  }
+  if (cursor !== endOffset) throw new Error('휴대용 프로젝트 압축 목차의 길이가 맞지 않습니다.');
+  return files;
+}
+
+function parseArchiveJson(files, name, label) {
+  const bytes = files.get(name);
+  if (!bytes) throw new Error(`휴대용 프로젝트에 ${name} 파일이 없습니다.`);
+  try { return JSON.parse(bytes.toString('utf8')); }
+  catch (error) { throw new Error(`휴대용 프로젝트 ${name} JSON이 올바르지 않습니다: ${error.message}`); }
+}
+
+function readArchiveEntries(files, entries, folder, extension) {
+  if (!Array.isArray(entries)) throw new Error(`휴대용 프로젝트 ${folder} 색인이 올바르지 않습니다.`);
+  const ids = new Set(), paths = new Set(), values = [];
+  for (const entry of entries) {
+    const expectedPath = entry && typeof entry.id === 'string' ? `${folder}/${entry.id}${extension}` : '';
+    const validPath = typeof entry?.path === 'string' && !entry.path.includes('\\') && path.posix.normalize(entry.path) === entry.path &&
+      entry.path.startsWith(`${folder}/`) && path.posix.basename(entry.path) === `${entry.id}${extension}` &&
+      (folder !== 'levels' || entry.path === expectedPath) && entry.path.split('/').length <= 6;
+    if (!entry || typeof entry.id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(entry.id) || ids.has(entry.id) || !validPath ||
+        !Number.isSafeInteger(entry.bytes) || entry.bytes < 1 || typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256) || paths.has(entry.path)) {
+      throw new Error(`휴대용 프로젝트 ${folder} 색인을 확인하세요.`);
+    }
+    const content = files.get(entry.path);
+    if (!content || content.length !== entry.bytes || sha256(content) !== entry.sha256) throw new Error(`휴대용 프로젝트 ${entry.path}의 크기 또는 해시가 맞지 않습니다.`);
+    ids.add(entry.id); paths.add(entry.path);
+    if (folder === 'sources') {
+      let source;
+      try { source = new TextDecoder('utf-8', {fatal:true}).decode(content); }
+      catch { throw new Error(`휴대용 프로젝트 ${entry.path} 원본이 UTF-8이 아닙니다.`); }
+      if (source.includes('\0')) throw new Error(`휴대용 프로젝트 ${entry.path} 원본에 잘못된 문자가 있습니다.`);
+      values.push({id:entry.id, value:source});
+    } else values.push({id:entry.id, value:parseArchiveJson(files, entry.path, folder)});
+  }
+  return {values, paths};
+}
+
+function decodeProjectArchive(bytes) {
+  const files = parseProjectZip(bytes);
+  const manifest = parseArchiveJson(files, 'manifest.json', 'manifest');
+  const allowedManifestKeys = new Set(['formatVersion','project','identity','release','levels','assets','sources']);
+  if (!manifest || manifest.formatVersion !== 1 || !manifest.project || Array.isArray(manifest.project) ||
+      Object.hasOwn(manifest.project, 'levels') || Object.hasOwn(manifest.project, 'assets') || Object.hasOwn(manifest.project, 'assetSources') ||
+      Object.keys(manifest).some(key => !allowedManifestKeys.has(key)) ||
+      !Array.isArray(manifest.levels) || manifest.levels.length === 0 || !Array.isArray(manifest.assets) ||
+      (manifest.sources !== undefined && !Array.isArray(manifest.sources))) {
+    throw new Error('휴대용 프로젝트 manifest.json 속성을 확인하세요.');
+  }
+  const levels = readArchiveEntries(files, manifest.levels, 'levels', '.json');
+  const assets = readArchiveEntries(files, manifest.assets, 'assets', '.json');
+  const sources = readArchiveEntries(files, manifest.sources || [], 'sources', '.obj');
+  const expected = new Set(['manifest.json', ...levels.paths, ...assets.paths, ...sources.paths]);
+  if (expected.size !== files.size || [...files.keys()].some(name => !expected.has(name))) throw new Error('휴대용 프로젝트에 설명되지 않은 파일이 있습니다.');
+  const project = {...manifest.project, levels:levels.values.map(entry => entry.value), assets:assets.values.map(entry => entry.value)};
+  if (manifest.identity !== undefined) project.identity = manifest.identity;
+  if (manifest.release !== undefined) project.release = manifest.release;
+  if (sources.values.length) project.assetSources = Object.fromEntries(sources.values.map(entry => [entry.id, entry.value]));
+  return project;
+}
+
+function readProjectDocument(filePath, label) {
+  let bytes;
+  try { bytes = fs.readFileSync(filePath); }
+  catch (error) { throw new Error(`${label}를 읽을 수 없습니다 (${filePath}): ${error.message}`); }
+  if (bytes.length > MAX_PROJECT_ARCHIVE_BYTES) throw new Error(`${label} 파일이 허용 크기보다 큽니다.`);
+  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b) return {value:decodeProjectArchive(bytes), bytes};
+  try { return {value:JSON.parse(bytes.toString('utf8')), bytes}; }
+  catch (error) { throw new Error(`${label} JSON 또는 .vibereal 압축 파일이 올바르지 않습니다 (${filePath}): ${error.message}`); }
+}
+
+let browserValidatorReady = false;
+function loadBrowserValidator() {
+  if (browserValidatorReady) return;
+  globalThis.window = globalThis;
+  globalThis.CANNON = require('../web/vendor/cannon.min.js');
+  require('../web/scene/transforms.js');
+  require('../web/scene/components.js');
+  require('../web/runtime/behavior.js');
+  require('../web/physics.js');
+  require('../web/scene/format.js');
+  require('../web/runtime/simulation.js');
+  if (!globalThis.VibeEngine?.validate) throw new Error('Browser Studio 장면 검사기를 불러오지 못했습니다.');
+  browserValidatorReady = true;
+}
+
+function canonicalizeBrowserSavedProject(project, levelId) {
+  loadBrowserValidator();
+  const expected = structuredClone(project);
+  const level = expected.levels?.find(item => item?.id === levelId);
+  if (!level?.scene || !Array.isArray(level.scene.objects)) throw new Error(`레벨 ${levelId}의 장면이 없습니다.`);
+  const scene = structuredClone(level.scene);
+  if (Array.isArray(expected.assets) && expected.assets.length) scene.assets = structuredClone(expected.assets);
+  const authoring = {projectVersion:expected.version};
+  if (expected.componentTypes) authoring.componentTypes = expected.componentTypes;
+  const checked = globalThis.VibeEngine.validate(scene, expected.projectFunctions || [], authoring);
+  if (Array.isArray(checked.assets)) expected.assets = structuredClone(checked.assets);
+  const savedScene = structuredClone(checked);
+  delete savedScene.assets;
+  level.scene = savedScene;
+  if (expected.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined))) expected.version = Math.max(expected.version || 1, 25);
+  if (expected.assets?.some(asset => asset?.skeletalGltf)) expected.version = Math.max(expected.version || 1, 29);
+  if (expected.levels.some(item => item.scene.objects?.some(object => object.components?.animation))) expected.version = Math.max(expected.version || 1, 30);
+  if (expected.levels.some(item => item.scene.objects?.some(object => object.components?.animation?.events?.length))) expected.version = Math.max(expected.version || 1, 31);
+  if (expected.levels.some(item => item.scene.objects?.some(object => object.components?.animation?.upperBodyRoot))) expected.version = Math.max(expected.version || 1, 32);
+  if (expected.levels.some(item => item.scene.objects?.some(object => object.components?.animation?.rootMotionNode))) expected.version = Math.max(expected.version || 1, 33);
+  if (expected.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined))) expected.version = Math.max(expected.version || 1, 26);
+  if (expected.levels.some(item => item.scene.objects?.some(object => object.components?.light))) expected.version = Math.max(expected.version || 1, 28);
+  return expected;
 }
 
 let creatorTaskCache = null;
@@ -467,12 +663,13 @@ async function captureSession(outputPath) {
 }
 
 function verifyCreatorOutput(projectPath) {
-  if (!projectPath) throw new Error('verify-creator-output에는 --project 결과.vibereal.json 경로가 필요합니다.');
+  if (!projectPath) throw new Error('verify-creator-output에는 --project 결과.vibereal 경로가 필요합니다.');
   const { value: task, bytes: taskBytes } = readJson(CREATOR_TASK, '제작 과업');
   const taskInstructionsBytes = fs.readFileSync(path.join(REPO_ROOT, 'docs/QA04-CREATOR-TASK.ko.md'));
-  const { value: starter, bytes: starterBytes } = readJson(path.resolve(REPO_ROOT, task.starterProject), '기준 프로젝트');
+  const { value: rawStarter, bytes: starterBytes } = readProjectDocument(path.resolve(REPO_ROOT, task.starterProject), '기준 프로젝트');
   if (sha256(starterBytes) !== task.starterProjectSha256) throw new Error('QA-04 제작 과업의 기준 프로젝트 해시가 달라졌습니다. 작업 카드와 기준을 함께 갱신하세요.');
-  const { value: submitted, bytes: submittedBytes } = readJson(path.resolve(projectPath), '제출 프로젝트');
+  const starter = canonicalizeBrowserSavedProject(rawStarter, task.levelId);
+  const { value: submitted, bytes: submittedBytes } = readProjectDocument(path.resolve(projectPath), '제출 프로젝트');
   const baselineLevel = starter.levels?.find(level => level.id === task.levelId);
   const submittedLevel = submitted.levels?.find(level => level.id === task.levelId);
   if (!baselineLevel?.scene?.objects || !submittedLevel?.scene?.objects) throw new Error(`레벨 ${task.levelId}의 객체 목록이 없습니다.`);
@@ -524,7 +721,7 @@ function usage() {
   return [
     'QA-04 로컬 벤치마크 및 제작 과업 평가',
     '  npm run qa04:benchmark -- [--project FILE] [--profile FILE] [--runs N] [--warmups N] [--output FILE] [--compare BASELINE.json]',
-    '  npm run qa04:verify-creator-output -- --project submitted.vibereal.json',
+    '  npm run qa04:verify-creator-output -- --project submitted.vibereal',
     '  npm run qa04:capture-session -- --output sessions.jsonl',
     '  npm run qa04:summarize-sessions -- --input sessions.jsonl [--output summary.json]'
   ].join('\n');
@@ -574,4 +771,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { compareReports, loadProject, runBenchmark, summarizeSessions, validateProfile, validateSession, verifyCreatorOutput };
+module.exports = { canonicalizeBrowserSavedProject, compareReports, loadProject, readProjectDocument, runBenchmark, summarizeSessions, validateProfile, validateSession, verifyCreatorOutput };

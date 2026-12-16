@@ -25,6 +25,7 @@
     "qa04:verify-creator-output": "node tools/qa04-benchmark.cjs verify-creator-output",
     "qa04:capture-session": "node tools/qa04-benchmark.cjs capture-session",
     "qa04:summarize-sessions": "node tools/qa04-benchmark.cjs summarize-sessions",
+    "test:browser:qa04-creator-task": "node tests/browser-qa04-creator-task.cjs",
     "browser:install": "playwright install chromium"
   },
   "devDependencies": {

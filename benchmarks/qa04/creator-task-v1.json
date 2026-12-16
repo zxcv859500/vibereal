@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "qa04-place-crystal-z-v1",
   "title": "수정 B 위치를 지정하고 저장 후 다시 열기",
-  "starterProject": "examples/Generic-Collect.vibereal.json",
-  "starterProjectSha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
+  "starterProject": "examples/Generic-Collect-QA04.vibereal",
+  "starterProjectSha256": "51af0e22e194b0b49f1c813798556be78533b30c1c729d43cebf8da4765be223",
   "levelId": "main",
   "target": {
     "objectId": "crystal_b",

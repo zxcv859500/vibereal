@@ -33,9 +33,9 @@ npm run qa04:summarize-sessions -- --input build/qa04-sessions.jsonl --output bu
 참가자 과업과 채점 기준은 [QA-04 제작 과업 카드](QA04-CREATOR-TASK.ko.md)에 고정했다. 과업 제출 파일의 객체 위치·ID는 자동 채점할 수 있다.
 
 ```sh
-npm run qa04:verify-creator-output -- --project build/participant-result.vibereal.json
+npm run qa04:verify-creator-output -- --project build/participant-result.vibereal
 ```
 
 완료 응답은 자동 채점 통과와 저장 후 재열기를 모두 확인한 뒤 입력한다. 도움 사용 여부는 별도로 집계해 목표 성공률과 도움 없이 완수한 비율을 구분한다.
 
-현재 Cloud Linux 기준 측정은 기계적 실행과 회귀 예산을 확인한다. 과업 채점은 제출본의 목표 위치 외 전체 프로젝트 데이터가 기준과 같은지 확인한다. 실제 제작자 성공률·수동 수정 횟수·완성 시간은 참가자가 있는 Mac·Windows 사용성 시험을 마친 뒤에만 보고할 수 있다. 제품 담당자는 대표 장치에서 동일 과업을 실행하고 세션을 기록해 QA-04의 외부 인수 자료로 보관해야 한다.
+현재 Cloud Linux 기준 측정은 기계적 실행과 회귀 예산을 확인한다. 과업 참가자는 Browser Studio가 여는 휴대용 `.vibereal` 프로젝트를 사용한다. 검증기는 Browser Studio가 저장하는 동일한 압축 프로젝트 형식을 읽고, 장면을 편집기와 같은 방식으로 정규화한 뒤 목표 위치 외 전체 프로젝트 데이터가 기준과 같은지 확인한다. 실제 제작자 성공률·수동 수정 횟수·완성 시간은 참가자가 있는 Mac·Windows 사용성 시험을 마친 뒤에만 보고할 수 있다. 제품 담당자는 대표 장치에서 동일 과업을 실행하고 세션을 기록해 QA-04의 외부 인수 자료로 보관해야 한다.
