@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "goal": "NPC-01: bounded navigation actions for controllers and dynamic collider actors",
+  "repository": "zxcv859500/vibereal",
+  "platform": "Cloud Linux x86_64",
+  "baseCommit": "f0e5e95270523ff957cc7d82b525cb558f8b83d8",
+  "implementationCommit": "22dba9ebce0b4f64ee4b58793c5d6e8f3a053b02",
+  "featureBranch": "feat/npc-01-controller-navigation",
+  "recordedAt": "2026-12-16T17:06:02Z",
+  "scope": [
+    "Add behavior format 18 navigate action and project format 34 authoring/runtime support for controllers and dynamic collider actors; keep shared project functions and Game UI buttons out of unsupported execution contexts.",
+    "Plan bounded, deterministic grid A* paths around static colliders with a 4096-cell expansion and search-box budget; validate destination floor and step height before starting movement.",
+    "Move via fixed-step collision-resolved physics, restore authored friction on arrival/stop/cancel, retain the dynamic actor rotation lock for the body lifetime, and report moving/arrived/blocked/stopped/cancelled in componentTrace.",
+    "Synchronize spawned NPC poses on respawn, cancel paths on lifecycle/player input, and preserve active route drive state in a checkpoint so the route can be replanned after restore.",
+    "Promote Go, Browser, macOS and Windows behavior authoring validation; document user-facing limits and examples in docs/NPC-01.ko.md."
+  ],
+  "verificationEnvironment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "/workspace/vibereal; Cloud checkout only; no user Mac files or SDKs were used.",
+    "temporaryStorage": "/dev/shm for Go cache/temp data and test temp files",
+    "environmentLog": "logs/environment.log"
+  },
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-test-tmp node --test tests/physics.test.cjs tests/behavior.test.cjs tests/simulation.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "passed 129/129; navigation pathing, static wall avoidance, blocked routes, friction restore, respawn synchronization/cancellation, checkpoint route restoration, and completion status",
+      "rawLog": "logs/node-focused.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/studio -run 'TestNavigationActionAcceptsDynamicNPCAndFormat34|TestBehaviorSchemaIncludesRecursiveNavigationAction18' -count=1",
+      "result": "passed",
+      "rawLog": "logs/go-studio-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/enginewire -run '^TestComponentTraceFrameContract$' -count=1",
+      "result": "passed; navigation trace accepts only known route states",
+      "rawLog": "logs/go-enginewire-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/studio",
+      "result": "passed with no diagnostics",
+      "rawLog": "logs/go-vet-studio.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp node tests/browser-dynamic-actors.cjs",
+      "result": "passed in Chromium; Go-exported standalone HTML spawned, deactivated, reactivated, checkpointed, restored, destroyed and respawned dynamic actors",
+      "rawLog": "logs/browser-dynamic-actors.log"
+    },
+    {
+      "command": "python3 tests/native_state_machine_version.py",
+      "result": "passed; Windows CPU promotion through behavior 18 and macOS source wiring",
+      "rawLog": "logs/native-state-machine-version.log"
+    },
+    {
+      "command": "python3 tests/native_state_machine_validation.py",
+      "result": "passed; Windows production graph validation and macOS validator source wiring",
+      "rawLog": "logs/native-state-machine-validation.log"
+    },
+    {
+      "command": "for f in web/physics.js web/runtime/simulation.js web/runtime/behavior.js web/editor.js web/scene/components.js web/scene/format.js; do node --check \"$f\" || exit; done; git diff --check",
+      "result": "passed; JavaScript syntax and source diff whitespace",
+      "rawLog": "logs/syntax-diff.log"
+    },
+    {
+      "command": "npm test",
+      "result": "failed 6/844. The same six tests failed on base f0e5e95 (6/840); NPC-01 added four passing tests. Failing names and both run outputs are recorded in the raw logs. Current run duration was about 23.5s.",
+      "rawLog": "logs/node-full.log",
+      "baselineLog": "logs/node-main-baseline.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./...",
+      "result": "failed in enginechild, enginehost and studio. Full output is retained; enginechild/host fixtures reject their old start-message version, and studio includes stale format/catalog fixtures and provider/configuration tests. Selected representative failures were rerun on base f0e5e95 and reproduced there; this does not claim every full-suite failure was independently compared. The internal/studio package took 183.974s.",
+      "rawLog": "logs/go-full.log",
+      "baselineLog": "logs/go-main-baseline-targeted.log",
+      "baselineEngineHostLog": "logs/go-main-baseline-enginehost-targeted.log"
+    }
+  ],
+  "sourceManifest": "source.sha256",
+  "logManifest": "logs.sha256",
+  "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
+  "reviewState": "Feature branch is locally committed and quota-free evidence is recorded. PR creation and independent code/plan-evidence reviews are the next steps.",
+  "platformLimitations": [
+    {
+      "platform": "macOS native editor",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run native macOS authoring/validation and GUI acceptance on a supported Mac; attach exact build and execution evidence."
+    },
+    {
+      "platform": "Windows native editor",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run native Windows authoring/validation and GUI acceptance on a supported Windows host; attach exact build and execution evidence."
+    },
+    {
+      "platform": "GPU and physical device",
+      "status": "open",
+      "owner": "repository maintainer/device owner",
+      "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
+    }
+  ],
+  "updatedAt": "2026-12-16T17:06:02Z",
+  "pullRequest": null,
+  "reviewRounds": []
+}
