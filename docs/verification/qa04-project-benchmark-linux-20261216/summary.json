@@ -4,13 +4,14 @@
   "repository": "zxcv859500/vibereal",
   "platform": "Cloud Linux x86_64",
   "baseCommit": "62d253ea078372703099fad7f236dd20d0a2d445",
-  "implementationCommit": "be7314fc0d11cca91700a1dc7855b66504d4f6cb",
+  "implementationCommit": "7eb37edc2f001625772f704abcf21a4da0adaaa3",
   "featureBranch": "feat/qa04-project-benchmark",
-  "recordedAt": "2026-12-16T20:04:34Z",
+  "recordedAt": "2026-12-16T20:23:54Z",
   "scope": [
-    "Add a local Node CLI that deterministically replays the checked-in Generic-Collect project route, after warmup, and reports simulation initialization, route time, simulated frames, sampled process RSS, completion and errors.",
-    "Compare p95 timing and sampled RSS only when the CPU/OS/Node hardware signature, project SHA-256 and route-profile SHA-256 match; reject cross-device or changed-input comparisons.",
-    "Capture evaluator-entered anonymized creator-task completion, elapsed time, manual edits and errors as local JSONL, with grouped summary output and no network upload."
+    "Add a local Node CLI that deterministically replays the checked-in Generic-Collect project route, after warmup, and reports simulation initialization, route time, simulated frames, sampled process RSS, completion and errors without project names, filenames, object IDs or source data.",
+    "Require at least 20 CLI runs for p95, and compare timing/RSS only when CPU/OS/Node hardware signature, project SHA-256 and route-profile SHA-256 match; reject cross-device or changed-input comparisons.",
+    "Fix a participant Browser Studio task card, precise success/edit/error timing rules and automatic saved-file rubric for the crystal_b placement task.",
+    "Capture evaluator-entered anonymized creator-task completion, help use, elapsed time, manual edits and errors as local JSONL; summarize total and help-free success without network upload."
   ],
   "verificationEnvironment": {
     "os": "Linux x86_64",
@@ -28,17 +29,22 @@
     },
     {
       "command": "node --test tests/qa04-benchmark.test.cjs",
-      "result": "passed 3/3: deterministic route completion, same-device baseline comparison and anonymized session aggregation",
+      "result": "passed 6/6: deterministic route completion, minimum p95 sample guard, same-device baseline comparison, anonymized session capture/aggregation and exact creator-task rubric",
       "rawLog": "logs/node-test.log"
     },
     {
+      "command": "node tools/qa04-benchmark.cjs verify-creator-output --project build/qa04-participant-result.vibereal.json",
+      "result": "passed the crystal_b placement rubric, unchanged object data and starter-project hash",
+      "rawReport": "logs/creator-verification.json"
+    },
+    {
       "command": "npm run qa04:benchmark -- --runs 20 --warmups 3 --output baseline.json",
-      "result": "passed 20/20 routes; task success rate 1.0, 0 failed runs, 0 errors. Median/p95 route 32.217/56.825 ms, median/p95 scripted frame throughput 4004.418/4445.069 frames per second, p95 sampled process RSS 71.057 MiB.",
+      "result": "passed 20/20 routes; task success rate 1.0, 0 failed runs, 0 errors. Median/p95 route 33.806/52.753 ms, median/p95 scripted frame throughput 3816.48/4429.565 frames per second, p95 sampled process RSS 71.211 MiB.",
       "rawReport": "baseline.json"
     },
     {
       "command": "npm run qa04:benchmark -- --runs 20 --warmups 3 --compare baseline.json --output comparison.json",
-      "result": "passed 20/20 routes. p95 simulation initialization 3.102 ms against 4.156 ms budget; route 52.952 ms against 73.031 ms; sampled process RSS 75.661 MiB against 101.268 MiB.",
+      "result": "passed 20/20 routes. p95 simulation initialization 1.505 ms against 6.862 ms budget; route 55.265 ms against 84.13 ms; sampled process RSS 68.947 MiB against 101.453 MiB.",
       "rawReport": "comparison.json"
     },
     {
@@ -48,12 +54,12 @@
     }
   ],
   "baselineIdentity": {
-    "sourceRevision": "be7314fc0d11cca91700a1dc7855b66504d4f6cb",
+    "sourceRevision": "7eb37edc2f001625772f704abcf21a4da0adaaa3",
     "sourceTreeClean": true,
     "project": "examples/Generic-Collect.vibereal.json",
     "projectSha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
     "profile": "benchmarks/qa04/collect-exit-v1.json",
-    "profileSha256": "0ffb0abfea6b5aecf9f2b2917f4e554cbc7debbd5c3c30b7c74134427efe300c",
+    "profileSha256": "7e325c97b5d3d000c38fa05ad4cf7992c4627525001e2cf6a3dba6f0001f88f1",
     "hardwareSignature": "35a6fbcb481478881334adba354bc703f0c606b90f60be5caf203f4611e01523"
   },
   "githubAutomation": {
@@ -63,8 +69,8 @@
   "limitations": [
     "This route is scripted and headless. Its repeat completion rate is not human creator success rate and route throughput is not real-time rendered FPS.",
     "RSS is the Node benchmark process maximum sampled every 12 simulation frames; it excludes separately hosted editor, GPU memory and short unsampled peaks.",
-    "No human participant sessions were collected in Cloud. Representative Mac and Windows creator-task success, manual edits and completion time remain open for the product maintainer to run with participants on those platforms."
+    "No human participant sessions were collected in Cloud. The task card and exact file rubric only prepare a repeatable study; representative Mac and Windows Browser Studio success, manual edits and completion time remain open for the product maintainer to collect with participants. This does not accept native editor builds."
   ],
   "sourceManifest": "source.sha256",
-  "reviewStatus": "PR independent code and plan/evidence reviews pending"
+  "reviewStatus": "R1 code and plan/evidence findings fixed on this source; independent R2 review pending"
 }

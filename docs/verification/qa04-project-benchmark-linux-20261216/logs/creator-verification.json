@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "qa04-place-crystal-z-v1",
+  "taskCardSha256": "6cd686535d2676a750a208529f76ae60a65cb0a8b6be6ac8ddfc118ea91a8dbc",
+  "starterProjectSha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
+  "submittedProjectSha256": "d053e764cb881873042b9162a831883a45a2a17a76c5fdc46058360cb7b29606",
+  "passed": true,
+  "errors": []
+}

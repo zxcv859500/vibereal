@@ -1,11 +1,14 @@
-✔ QA-04 fixed collect-and-exit route completes the checked-in project (161.798351ms)
-✔ QA-04 comparison applies only to an identical project, profile and machine (88.811884ms)
-✔ QA-04 creator sessions summarize success, editing, time and errors by scenario and device (1.998396ms)
-ℹ tests 3
+✔ QA-04 fixed collect-and-exit route completes the checked-in project (178.23225ms)
+✔ QA-04 refuses p95 baseline comparison with fewer than twenty measured runs (93.981825ms)
+✔ QA-04 comparison applies only to an identical project, profile and machine (74.051612ms)
+✔ QA-04 creator sessions summarize success, editing, time and errors by scenario and device (1.867089ms)
+✔ QA-04 creator-task checker validates the exact placement and rejects unrelated object changes (2.065497ms)
+✔ QA-04 session CLI records the fixed task locally and summarizes help-free success (126.987779ms)
+ℹ tests 6
 ℹ suites 0
-ℹ pass 3
+ℹ pass 6
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 362.317698
+ℹ duration_ms 572.741492
