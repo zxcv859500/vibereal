@@ -5,6 +5,7 @@ checks cover source routing, vertex/material contracts, and theme reflection
 formulas only; they do not claim shader compilation, GPU output, or device acceptance.
 """
 from pathlib import Path
+import json
 import unittest
 
 
@@ -88,6 +89,10 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("PR #312 is the active procedural theme-reflection feature", remaining_row)
         self.assertIn("image/HDRI environment maps are deferred follow-up work", remaining_row)
         self.assertNotIn("Native environment maps/reflections", remaining_row)
+        review_summary = json.loads(
+            (ROOT / "docs/verification/render03-native-theme-reflections-linux-20261216/summary.json").read_text()
+        )
+        latest_review_round = max(item["round"] for item in review_summary["review_rounds"])
         for progress_path in (
             ROOT / "docs/CLOUD-HANDOFF.ko.md",
             ROOT / "docs/ROADMAP.ko.md",
@@ -98,7 +103,7 @@ class NativeRuntimePBRSource(unittest.TestCase):
                 if line.startswith("**2026-12-16 ")
             )
             self.assertIn("PR #312", latest_progress)
-            self.assertRegex(latest_progress, r"\bR[1-9]\b")
+            self.assertIn(f"R{latest_review_round}", latest_progress)
 
     def test_runtime_protocol_negotiates_all_pbr_maps(self):
         go = (ROOT / "internal/studio/desktop_transport.go").read_text()
