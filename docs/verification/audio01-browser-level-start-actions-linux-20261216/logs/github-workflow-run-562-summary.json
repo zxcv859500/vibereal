@@ -1,0 +1,54 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "event": "pull_request",
+  "run_number": 562,
+  "run_id": 49930407665,
+  "head_sha": "04d5f5cd267d9e057b81ddbe31097b60e99d9d02",
+  "status": "completed",
+  "conclusion": "success",
+  "observed_at_utc": "2026-12-16T23:22:34Z",
+  "url": "https://github.com/zxcv859500/vibereal/actions/runs/49930407665",
+  "jobs": [
+    {
+      "id": 153892385947,
+      "name": "Check whether this push changes native QA inputs",
+      "status": "completed",
+      "conclusion": "success",
+      "executed_steps": [
+        "Set up job",
+        "actions/checkout",
+        "Verify documentation-only change guard",
+        "Compare exact pushed commits",
+        "Complete job"
+      ],
+      "details": {
+        "change_guard_tests": "7/7 passed",
+        "run_native": false,
+        "reason": "verified documentation-only synchronize",
+        "before_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d",
+        "head_sha": "04d5f5cd267d9e057b81ddbe31097b60e99d9d02"
+      }
+    },
+    {
+      "id": 153892550121,
+      "name": "Linux full regression against the same native package",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 153892550358,
+      "name": "Actual Windows x64 host and savegame checks",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 153892550572,
+      "name": "Build current native package and verify Mac CPU paths",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "combined_status_contexts": [],
+  "actions_manually_started_or_rerun": false,
+  "interpretation": "GitHub workflow success covers the documentation change guard and exact pushed-commit comparison only. Product QA jobs were skipped; this is not product CI."
+}

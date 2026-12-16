@@ -55,6 +55,20 @@ test('shared scene validation accepts bounded WAV data when the optional browser
   assert.equal(validated.assets[0].audioWav,scene().assets[0].audioWav);
 });
 
+test('project WAV start actions preserve explicit effects and music buses',()=>{
+  const authoring={projectVersion:23,componentTypes:[]};
+  const value=scene();
+  value.version=12;
+  value.logic={version:17,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'audio_start',name:'레벨 시작 음악',event:{type:'start'},conditions:[],actions:[{type:'playAudio',audioAssetId:'audio_chime',loop:true,bus:'music'}],once:false}]};
+  const validated=VibeEngine.validate(value,[],authoring);
+  assert.equal(validated.logic.rules[0].actions[0].bus,'music');
+  const invalid=scene();
+  invalid.version=12;
+  invalid.logic=JSON.parse(JSON.stringify(value.logic));
+  invalid.logic.rules[0].actions[0].bus='ambience';
+  assert.throws(()=>VibeEngine.validate(invalid,[],authoring),/오디오 버스/);
+});
+
 test('large project WAV does not consume the scene transport budget and library quotas stay bounded',()=>{
   const large=VibeAudioAssets.toBase64(wav({frames:2_400_000,sampleRate:48000}));
   assert.ok(large.length>3*1024*1024);

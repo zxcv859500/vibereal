@@ -1,0 +1,43 @@
+{
+  "observed_at_utc": "2026-12-16T23:19Z",
+  "pr": {
+    "number": 323,
+    "url": "https://github.com/zxcv859500/vibereal/pull/323",
+    "state": "open",
+    "draft": false,
+    "mergeable": true,
+    "base": "main",
+    "base_sha": "5a567f3e181bdcd5dc5d66709cbfb896378a7baa",
+    "head_branch": "feat/audio01-browser-level-start-actions-20261216",
+    "head_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d"
+  },
+  "pull_request_workflow_runs": [
+    {
+      "run_number": 561,
+      "id": 49929474194,
+      "name": "Cloud native QA",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/49929474194"
+    }
+  ],
+  "combined_status_contexts": [],
+  "conversation_comments": [
+    {
+      "id": 7788948754,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7788948754",
+      "created_at": "2026-12-16T23:16:54Z",
+      "review_round": "Plan/Evidence R1"
+    },
+    {
+      "id": 7788957630,
+      "url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7788957630",
+      "created_at": "2026-12-16T23:17:18Z",
+      "review_round": "Code R1"
+    }
+  ],
+  "formal_review_submissions": [],
+  "inline_review_threads": [],
+  "actions_manually_started_or_rerun": false,
+  "local_results_are_github_checks": false
+}

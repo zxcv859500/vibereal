@@ -164,6 +164,7 @@ test('multi-level HTML keeps WAV assets referenced by rules, local functions, an
   let startedScene=null;
   const components={
     projectFunctions:()=>[],
+    objectHasRole:()=>false,
     walkActions(logic,visit){
       function block(actions=[]){for(const action of actions){visit(action);if(action.type==='if'){block(action.then);block(action.else);}if(action.type==='forEach')block(action.actions);}}
       for(const rule of logic?.rules||[])block(rule.actions);

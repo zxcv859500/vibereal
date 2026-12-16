@@ -180,10 +180,21 @@
 <dialog id="audio-assets-dialog" class="dialog audio-assets-dialog" aria-labelledby="audio-assets-title">
   <div class="dialog-heading"><h2 id="audio-assets-title"><i data-icon="music"></i>WAV 오디오 에셋</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
   <div class="dialog-content">
-    <p class="field-note">PCM WAV를 프로젝트에 포함하고 미리 들을 수 있습니다. 파일은 8 MiB·120초, 프로젝트는 32개·base64 16 MiB까지 지원합니다. AI 콘솔에 “열쇠를 얻으면 종소리 WAV를 재생해 줘”처럼 요청해 행동에 연결하세요. 내보낸 HTML에는 행동이 참조하는 WAV만 포함됩니다.</p>
+    <p class="field-note">PCM WAV를 프로젝트에 포함하고 미리 들을 수 있습니다. 파일은 8 MiB·120초, 프로젝트는 32개·base64 16 MiB까지 지원합니다. 레벨 시작 시 재생할 WAV와 반복·믹서 버스를 아래에서 정하고, 내보낸 HTML에는 행동이 참조하는 WAV만 포함됩니다.</p>
     <button type="button" id="audio-assets-help" class="inline-action" aria-haspopup="dialog" aria-controls="help-dialog">WAV 형식·제한·복구 도움말</button>
     <div id="audio-assets-list" class="audio-assets-list" role="list" aria-label="프로젝트 WAV 에셋"></div>
     <button type="button" id="audio-asset-import" class="button neutral">WAV 가져오기</button>
+    <section class="audio-start-actions" aria-labelledby="audio-start-actions-title">
+      <h3 id="audio-start-actions-title">현재 레벨 시작 오디오</h3>
+      <p class="field-note">레벨이 시작할 때 선택한 WAV를 재생합니다. 음악은 music 버스와 반복 재생을 함께 설정할 수 있습니다. 추가·삭제는 실행 취소와 자동 저장에 연결됩니다.</p>
+      <label class="field" for="audio-action-asset"><span>재생할 WAV</span><select id="audio-action-asset" aria-label="레벨 시작 시 재생할 WAV"></select></label>
+      <div class="audio-start-options">
+        <label class="field" for="audio-action-bus"><span>플레이어 믹서 버스</span><select id="audio-action-bus"><option value="effects">효과음</option><option value="music">음악</option></select></label>
+        <label class="audio-start-loop" for="audio-action-loop"><input id="audio-action-loop" type="checkbox" checked><span>반복 재생</span></label>
+      </div>
+      <button type="button" id="audio-action-add" class="button neutral">레벨 시작 행동 추가</button>
+      <div id="audio-actions-list" class="audio-actions-list" role="list" aria-label="현재 레벨 시작 오디오 행동"></div>
+    </section>
     <audio id="audio-asset-preview" controls preload="none" aria-label="선택한 WAV 미리 듣기" hidden></audio>
     <p id="audio-assets-error" class="error-note" role="alert" hidden></p>
   </div>
