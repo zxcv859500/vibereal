@@ -2384,7 +2384,7 @@
       if (/\.(gltf|glb)$/i.test(file.name)) {
         if(!browserProject)throw new Error("스켈레탈 메시를 저장하려면 .vibereal 프로젝트를 먼저 여세요.");
         objImportStatusNotice("스켈레탈 glTF와 연결 리소스를 확인하고 있습니다…",cancelImport);
-        const imported=await window.VibeSkeletalAssets.importFiles(files);
+        const imported=await window.VibeSkeletalAssets.importFiles(files,controller.signal);
         if(controller.signal.aborted)throw new DOMException("The operation was aborted.","AbortError");
         if(revision!==target.revision||selectedId!==target.id||mode!=="edit")throw new Error("장면이 바뀌었습니다. 오브젝트를 선택하고 다시 가져오세요.");
         const next=copy(scene),object=next.objects.find(entry=>entry.id===target.id);

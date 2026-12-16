@@ -78,3 +78,42 @@ test('Browser skeletal asset import rejects malformed GLB and external paths',as
   const bad=glb(document(),binary());bad[8]=0;
   await assert.rejects(()=>VibeSkeletalAssets.importFiles([file('bad.glb',bad)]),/GLB 헤더/);
 });
+
+test('Browser skeletal asset import cancels an in-flight sibling resource read',async()=>{
+  let cancelled=false,blocked;
+  const readBlocked=new Promise(resolve=>{blocked=resolve;});
+  const source=file('animated.gltf',Buffer.from(JSON.stringify(document())));
+  const sibling={name:'animated.bin',size:200,type:'application/octet-stream',stream(){
+    let first=true;
+    return new ReadableStream({
+      pull(controller){if(first){first=false;controller.enqueue(binary().subarray(0,8));}else{blocked();return new Promise(()=>{});}},
+      cancel(){cancelled=true;}
+    });
+  }};
+  const controller=new AbortController();
+  const importing=VibeSkeletalAssets.importFiles([source,sibling],controller.signal);
+  await readBlocked;
+  controller.abort();
+  await assert.rejects(importing,error=>error.name==='AbortError');
+  assert.equal(cancelled,true,'cancel aborts the file stream reader');
+});
+
+test('Browser skeletal asset import stops awaiting GLTFLoader parsing when cancelled',async()=>{
+  const data=binary(),sourceDoc=document('data:application/octet-stream;base64,'+Buffer.from(data).toString('base64'));
+  const source=file('animated.gltf',Buffer.from(JSON.stringify(sourceDoc)));
+  const previous=globalThis.VibeGLTF;
+  let completeParse,disposed=false;
+  globalThis.VibeGLTF={GLTFLoader:class{parse(_payload,_path,onLoad){completeParse=()=>onLoad({scene:{traverse(callback){callback({geometry:{dispose(){disposed=true;}}});}},animations:[{}]});}}};
+  try{
+    const controller=new AbortController(),importing=VibeSkeletalAssets.importFiles([source],controller.signal);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(typeof completeParse,'function','GLTFLoader parsing has started');
+    controller.abort();
+    await assert.rejects(importing,error=>error.name==='AbortError');
+    completeParse();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(disposed,true,'late parser output is disposed after cancellation');
+  }finally{
+    globalThis.VibeGLTF=previous;
+  }
+});

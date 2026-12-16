@@ -4,6 +4,19 @@
   const MAX_SOURCE_BYTES=12*1024*1024,MAX_PAYLOAD_BYTES=16*1024*1024,MAX_ASSET_BYTES=12*1024*1024;
   const GLB_JSON=0x4e4f534a,GLB_BIN=0x004e4942;
   function fail(message){throw new Error(message);}
+  function abortError(){const error=new Error('모델 가져오기가 취소되었습니다.');error.name='AbortError';return error;}
+  function checkAbort(signal){if(signal?.aborted)throw abortError();}
+  function awaitAbortable(operation,signal){
+    checkAbort(signal);
+    if(!signal)return Promise.resolve(operation);
+    return new Promise((resolve,reject)=>{
+      const cleanup=()=>signal.removeEventListener('abort',onAbort);
+      const onAbort=()=>{cleanup();reject(abortError());};
+      signal.addEventListener('abort',onAbort,{once:true});
+      Promise.resolve(operation).then(value=>{cleanup();resolve(value);},error=>{cleanup();reject(error);});
+      if(signal.aborted)onAbort();
+    });
+  }
   function base64(bytes){
     let binary='';
     for(let offset=0;offset<bytes.length;offset+=32768)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+32768,bytes.length)));
@@ -48,8 +61,36 @@
     if(candidates.length!==1)fail('glTF 리소스 ‘'+relative+'’ 파일을 함께 선택하세요.');
     return candidates[0];
   }
-  async function fileBytes(file){
-    const bytes=new Uint8Array(await file.arrayBuffer());
+  async function fileBytes(file,signal){
+    checkAbort(signal);
+    let bytes;
+    if(typeof file.stream==='function'){
+      const reader=file.stream().getReader(),chunks=[];let length=0,reachedEnd=false;
+      const cancel=()=>{reader.cancel().catch(()=>{});};
+      signal?.addEventListener('abort',cancel,{once:true});
+      try{
+        while(true){
+          checkAbort(signal);
+          const {value,done}=await reader.read();
+          checkAbort(signal);
+          if(done){reachedEnd=true;break;}
+          const chunk=value instanceof Uint8Array?value:new Uint8Array(value);
+          length+=chunk.length;
+          if(length>MAX_SOURCE_BYTES)fail('glTF buffer·image 파일은 각각 12 MiB까지 가져올 수 있습니다.');
+          chunks.push(chunk);
+        }
+      }finally{
+        signal?.removeEventListener('abort',cancel);
+        if(!reachedEnd)await reader.cancel().catch(()=>{});
+        reader.releaseLock();
+      }
+      bytes=new Uint8Array(length);let offset=0;
+      for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+    }else{
+      const data=await awaitAbortable(Promise.resolve().then(()=>file.arrayBuffer()),signal);
+      bytes=new Uint8Array(data);
+    }
+    checkAbort(signal);
     if(!bytes.length||bytes.length>MAX_SOURCE_BYTES)fail('glTF buffer·image 파일은 각각 12 MiB까지 가져올 수 있습니다.');
     return bytes;
   }
@@ -62,6 +103,20 @@
   }
   function assertImageMime(bytes,mime){
     if(mime==='image/png'&&!(bytes.length>=8&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71)||mime==='image/jpeg'&&!(bytes.length>=3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255))fail('glTF 이미지 MIME과 파일 내용이 일치하지 않습니다.');
+  }
+  function disposeUnclaimedGLTF(parsed){
+    const geometries=new Set(),materials=new Set(),textures=new Set();
+    parsed?.scene?.traverse?.(node=>{
+      if(node.geometry)geometries.add(node.geometry);
+      const list=Array.isArray(node.material)?node.material:node.material?[node.material]:[];
+      for(const material of list){
+        materials.add(material);
+        for(const value of Object.values(material))if(value?.isTexture)textures.add(value);
+      }
+    });
+    for(const texture of textures)texture.dispose();
+    for(const material of materials)material.dispose();
+    for(const geometry of geometries)geometry.dispose();
   }
   function normalizeAnimations(document){
     if(!Array.isArray(document.animations)||document.animations.length<1||document.animations.length>32||!Array.isArray(document.skins)||!document.skins.length)fail('스켈레탈 glTF에는 skin과 animation이 모두 필요합니다.');
@@ -129,13 +184,15 @@
     for(let index=0;index<vertices.length;index+=3)for(let axis=0;axis<3;axis++)vertices[index+axis]-=center[axis];
     return {model:{name:[...String(name)].slice(0,80).join(''),vertices,indices,...(allNormals?{normals}:{}),...(allUVs?{texcoords}:{})},center};
   }
-  async function importFiles(selectedFiles){
+  async function importFiles(selectedFiles,signal){
+    checkAbort(signal);
     const files=Array.from(selectedFiles||[]),source=files.find(file=>/\.(gltf|glb)$/i.test(file.name||''));
     if(!source)fail('glTF 또는 GLB 파일을 선택하세요.');
     const totalBytes=files.reduce((sum,file)=>sum+(file.size||0),0);
     if(totalBytes>MAX_SOURCE_BYTES)fail('선택한 glTF와 연결 리소스 전체는 12 MiB까지 가져올 수 있습니다.');
     const sourcePath=relativeFilePath(source),extension=source.name.toLowerCase().split('.').at(-1);
-    const sourceBytes=await fileBytes(source);
+    const sourceBytes=await fileBytes(source,signal);
+    checkAbort(signal);
     let document,binary=null;
     try{if(extension==='glb'){({document,binary}=parseGLB(sourceBytes));}else document=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(sourceBytes));}catch(error){if(error instanceof Error)throw error;fail('glTF JSON을 읽을 수 없습니다.');}
     if(document?.asset?.version!=='2.0'||!Array.isArray(document.buffers)||!Array.isArray(document.bufferViews)||!Array.isArray(document.accessors)||!Array.isArray(document.nodes)||!Array.isArray(document.meshes))fail('glTF 2.0 구조를 확인하세요.');
@@ -145,7 +202,8 @@
       const buffer=document.buffers[index];let data;
       if(typeof buffer.uri==='string'&&buffer.uri.startsWith('data:'))data=decodeSourceDataURI(buffer.uri,['application/octet-stream','application/gltf-buffer']).bytes;
       else if(!buffer.uri&&index===0&&binary)data=binary;
-      else {const resource=referencedFile(files,sourcePath,buffer.uri),bytes=await fileBytes(resource);data=bytes;}
+      else {const resource=referencedFile(files,sourcePath,buffer.uri),bytes=await fileBytes(resource,signal);data=bytes;}
+      checkAbort(signal);
       if(!Number.isInteger(buffer.byteLength)||buffer.byteLength<1||data.length<buffer.byteLength||data.length-buffer.byteLength>3)fail('glTF buffer byteLength가 실제 파일과 다릅니다.');
       data=data.subarray(0,buffer.byteLength);totalResourceBytes+=data.length;
       if(totalResourceBytes>MAX_SOURCE_BYTES)fail('glTF 연결 buffer 전체는 12 MiB까지 가져올 수 있습니다.');
@@ -159,7 +217,7 @@
       if(typeof image.uri==='string'&&image.uri.startsWith('data:')){
         const decoded=decodeSourceDataURI(image.uri,['image/png','image/jpeg']);bytes=decoded.bytes;mime=decoded.mime;
       }else{
-        const resource=referencedFile(files,sourcePath,image.uri);bytes=await fileBytes(resource);mime=imageMime(bytes,resource);image.uri='data:'+mime+';base64,'+base64(bytes);totalResourceBytes+=bytes.length;
+        const resource=referencedFile(files,sourcePath,image.uri);bytes=await fileBytes(resource,signal);checkAbort(signal);mime=imageMime(bytes,resource);image.uri='data:'+mime+';base64,'+base64(bytes);totalResourceBytes+=bytes.length;
         if(totalResourceBytes>MAX_SOURCE_BYTES)fail('glTF 연결 리소스 전체는 12 MiB까지 가져올 수 있습니다.');
       }
       assertImageMime(bytes,mime);image.mimeType=mime;
@@ -168,7 +226,11 @@
     if(new TextEncoder().encode(payload).length>MAX_PAYLOAD_BYTES)fail('스켈레탈 glTF와 포함 리소스는 UTF-8 JSON 16 MiB까지 저장할 수 있습니다.');
     const loader=globalThis.VibeGLTF?.GLTFLoader;
     if(!loader)fail('glTF animation loader를 불러올 수 없습니다.');
-    const parsed=await new Promise((resolve,reject)=>new loader().parse(payload,'',resolve,reject));
+    checkAbort(signal);
+    const parsePromise=new Promise((resolve,reject)=>new loader().parse(payload,'',resolve,reject));
+    parsePromise.then(parsed=>{if(signal?.aborted)disposeUnclaimedGLTF(parsed);},()=>{});
+    const parsed=await awaitAbortable(parsePromise,signal);
+    checkAbort(signal);
     let hasSkinnedMesh=false;parsed.scene?.traverse(node=>{hasSkinnedMesh||=!!node.isSkinnedMesh;});
     if(!parsed.scene||!hasSkinnedMesh||!parsed.animations?.length)fail('glTF scene에 실제 skin이 연결된 메시와 animation이 필요합니다.');
     const {model,center}=extractBindPoseModel(parsed.scene,source.name);

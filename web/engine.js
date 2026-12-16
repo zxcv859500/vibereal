@@ -1194,10 +1194,13 @@
     function setScene(next) {
       finishTransformDrag(false);
       finishShapeDrag(false);
-      if(next.assets?.some(asset=>asset?.skeletalGltf)&&(!authoring||authoring.projectVersion<29)){
-        authoring={...(authoring||{}),projectVersion:29};
-        projectFunctionAuthoring.projectVersion=29;
-        options.projectVersion=29;
+      if(next.assets?.some(asset=>asset?.skeletalGltf)){
+        const projectVersion=Math.max(authoring?.projectVersion||options.projectVersion||10,29);
+        const componentTypes=Array.isArray(authoring?.componentTypes)?authoring.componentTypes:[];
+        authoring={...(authoring||{}),projectVersion,componentTypes};
+        projectFunctionAuthoring.projectVersion=projectVersion;
+        projectFunctionAuthoring.componentTypes=componentTypes;
+        options.projectVersion=projectVersion;
       }
       if(next.objects?.some(object=>object.components?.light)&&(!authoring||authoring.projectVersion<28)){
         authoring={...(authoring||{}),projectVersion:28,componentTypes:authoring?.componentTypes||[]};
