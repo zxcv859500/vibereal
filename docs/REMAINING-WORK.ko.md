@@ -819,7 +819,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh dra
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | ANIM-01 | P1 | Linux Browser Studio 구현·검증 완료 · PR #313 병합 · R4 코드/증거 재리뷰 무발견 · Mac/Windows·GPU/기기 수용 대기 | glTF 2.0/GLB 2.0 스켈레탈 메시·클립을 프로젝트에 저장하고 Browser Studio 미리보기와 독립 HTML에서 재생한다. macOS/Windows 패키지, GPU·실기기 및 native editor/player 수용은 각 플랫폼에서 확인한다. [Linux 근거](verification/anim01-skeletal-animation-linux-20261216/summary.json) |
-| ANIM-02 | P1 | 상태 컨트롤러/crossfade PR #314 및 이벤트 마커 PR #315 병합 완료 · 상체 공격 레이어(format 32) `feat/anim-02-upper-body-layers` 구현·Cloud Linux 검증 완료, 기능 PR/독립 리뷰 준비 중 | root-motion과 물리 이동·충돌 동기화. macOS/Windows native, GPU·기기 acceptance는 해당 플랫폼 검증을 기다린다. 상체 레이어의 구현·검증 명령, 원로그, 소스/로그 해시는 [근거](verification/anim02-upper-body-layers-linux-20261216/summary.json). 이 slice에서 전체 Studio 회귀는 실행하지 않았고 로컬 결과를 GitHub check로 주장하지 않는다. [상태 머신](verification/anim02-state-machine-linux-20261216/summary.json) · [이벤트 마커](verification/anim02-attack-event-signals-linux-20261216/summary.json) |
+| ANIM-02 | P1 | 상태 컨트롤러/crossfade PR #314 및 이벤트 마커 PR #315 병합 완료 · 상체 공격 레이어 PR #316 open (head `92918f770ff5974f5c31c9fc405eae1b7cd435bd`), 독립 코드·근거 리뷰 시작 예정; run #516 queued | root-motion과 물리 이동·충돌 동기화. macOS/Windows native, GPU·기기 acceptance는 해당 플랫폼 검증을 기다린다. 상체 레이어의 구현·검증 명령, 원로그, 소스/로그 해시는 [근거](verification/anim02-upper-body-layers-linux-20261216/summary.json). 이 slice에서 전체 Studio 회귀는 실행하지 않았고 로컬 결과를 GitHub check로 주장하지 않는다. [상태 머신](verification/anim02-state-machine-linux-20261216/summary.json) · [이벤트 마커](verification/anim02-attack-event-signals-linux-20261216/summary.json) |
 | ANIM-03 | P2 | 대기 | 리타게팅·IK·리깅 보조와 발/손 접촉 조정. |
 | ANIM-04 | P2 | 대기 | 컷신 타임라인·카메라·음향·애니메이션 연출과 건너뛰기/재시작/레벨 전환. |
 
