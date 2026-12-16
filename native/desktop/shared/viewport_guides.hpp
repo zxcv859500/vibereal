@@ -37,6 +37,28 @@ inline Vec hemisphereColor(const HemisphereEnvironment &environment, float norma
         result[channel] = environment.ground[channel] * (1.f - skyWeight) + environment.sky[channel] * skyWeight;
     return result;
 }
+// CPU reference for deterministic tests; GPU viewport shaders mirror these reflection weights.
+inline Vec hemisphereReflectionColor(const HemisphereEnvironment &environment, float reflectedY, float roughness) {
+    const Vec sharp = hemisphereColor(environment, reflectedY);
+    const Vec average = hemisphereColor(environment, 0.f);
+    const float blur = std::clamp(roughness * roughness, 0.f, 1.f);
+    Vec result{};
+    for (int channel = 0; channel < 3; ++channel)
+        result[channel] = sharp[channel] * (1.f - blur) + average[channel] * blur;
+    return result;
+}
+inline Vec hemisphereSpecular(const HemisphereEnvironment &environment, float reflectedY, float roughness,
+                              const Vec &f0, float normalViewCosine) {
+    const float nDotV = std::clamp(normalViewCosine, 0.f, 1.f);
+    const float fresnelWeight = std::pow(1.f - nDotV, 5.f);
+    const auto radiance = hemisphereReflectionColor(environment, reflectedY, roughness);
+    Vec result{};
+    for (int channel = 0; channel < 3; ++channel) {
+        const float fresnel = f0[channel] + (1.f - f0[channel]) * fresnelWeight;
+        result[channel] = radiance[channel] * fresnel * .28f;
+    }
+    return result;
+}
 
 inline Vec horizonColor(std::string_view theme) {
     if (theme == "dusk")

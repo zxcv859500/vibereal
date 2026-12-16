@@ -30,4 +30,17 @@ int main() {
     assert(!close(hemisphereColor(dusk, 1.f)[0], hemisphereColor(frost, 1.f)[0]));
     assert(close(hemisphereColor(grove, 4.f)[1], grove.sky[1]));
     assert(close(hemisphereColor(grove, -4.f)[1], grove.ground[1]));
+
+    const auto sharpReflection = hemisphereReflectionColor(grove, 1.f, 0.f);
+    const auto blurredReflection = hemisphereReflectionColor(grove, 1.f, 1.f);
+    const Vec f0 = {.5f, .25f, .1f};
+    const auto normalView = hemisphereSpecular(grove, 1.f, 0.f, f0, 1.f);
+    const auto grazingView = hemisphereSpecular(grove, 1.f, 0.f, f0, 0.f);
+    const auto averagedEnvironment = hemisphereColor(grove, 0.f);
+    for (int channel = 0; channel < 3; ++channel) {
+        assert(close(sharpReflection[channel], grove.sky[channel]));
+        assert(close(blurredReflection[channel], averagedEnvironment[channel]));
+        assert(close(normalView[channel], sharpReflection[channel] * f0[channel] * .28f));
+        assert(grazingView[channel] > normalView[channel]);
+    }
 }

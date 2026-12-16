@@ -1,0 +1,303 @@
+{
+  "feature": "RENDER-03 native theme environment specular reflections",
+  "base_ref": "main",
+  "base_sha": "ca49545462d52a773d27a6cbc3ac78a25e9c5635",
+  "tested_product_commit": "040a8bdad3519754158d587393c220f8f50fa48c",
+  "verification_environment": "Cloud Linux x86_64, Python 3.12.14, GCC 14.2.0",
+  "implementation_scope": [
+    "Native macOS Metal and OpenGL PBR shaders render procedural theme-hemisphere reflections in both the editor viewport and packaged player.",
+    "Native Windows Direct3D 11 PBR shader uses the same reflection direction, theme colors, roughness blur, and view-angle Fresnel weighting in the viewport and packaged player.",
+    "Roughness interpolates the reflected hemisphere sample toward average sky/ground color; no environment image, HDRI, reflection probe, or serialized project field is added.",
+    "Windows OpenGL 1.1 fixed-function rendering remains an averaged diffuse environment-light approximation with no per-pixel environment reflection.",
+    "Korean native help and project asset contract document the shared viewport/player path and image-based-lighting limitation."
+  ],
+  "source_manifest": {
+    "native/desktop/macos/Viewport.mm": "b45013b588ad9067f42d0558a0a4db42b7d16a295f2238877848a4f2f69a4f4b",
+    "native/desktop/shared/viewport_guides.hpp": "bd4155273c5a56ef64ec92f11fc9a8d4f3125d5ecafbd094d2236d4aaecd3548",
+    "native/desktop/windows/viewport.cpp": "24a54ad6d536134b6c8840849008051f21ee81d0aed3c8b491ceba2fc5c51443",
+    "tests/native_hemisphere_environment.cpp": "9ea07bd2f08b8b21101daf52210576a789dd7e972b854ea1ac7f7e0576f390e6",
+    "tests/native_runtime_pbr_source.py": "dde6e8a6b83261194881ccef978ad5212c5c7c52f006cdc579c69ff4d77e98b1",
+    "web/native-help.ko.txt": "27d93a3a68c3e38dea19bd6822387c462ff85eca168d0d8e216039d38d9617e5",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "0ef0491311adb868eee73cf76d91ff134992b2cb014c054a1303f8a6558776b5",
+    "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
+    "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
+    "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
+    "docs/CLOUD-HANDOFF.ko.md": "a63a5d6d6e741951b030c2e72c6c5921a1cb663eb91892303e42cc740d40630f",
+    "docs/ROADMAP.ko.md": "27ff3d4e755ca2f9c2b6ea69419096ee9abba3e30b3982061dd0f18de9be3cf4",
+    "docs/REMAINING-WORK.ko.md": "d217b88517b4a9f0cfd0a47c789aa803c62c47ca62594fc1918ff92908dea499"
+  },
+  "tests": [
+    {
+      "command": "python3 tests/native_runtime_pbr_source.py",
+      "result": "passed",
+      "count": "7 tests",
+      "log": "logs/pbr-source.log",
+      "sha256": "d0e0085ddf95446911817d30fe7f13e707652a1db88457062aa2dce5bc0a8ae6"
+    },
+    {
+      "command": "python3 tests/native_runtime_lights_source.py",
+      "result": "passed",
+      "count": "3 tests",
+      "log": "logs/runtime-lights.log",
+      "sha256": "5279d1fc9a1ced44f9c96da1414ef59e4676f963fbad52e7a1a2903538819b0d"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_source.py",
+      "result": "passed",
+      "count": "5 tests",
+      "log": "logs/directional-shadow-source.log",
+      "sha256": "3507612a5e67de7f909c5daf665e72ae48703638023e5a20bbbf698936a10064"
+    },
+    {
+      "command": "python3 tests/native_directional_shadow_cpu.py",
+      "result": "passed",
+      "count": "1 test; shared native CPU catalog reported 71 checks PASS",
+      "log": "logs/directional-shadow-cpu.log",
+      "sha256": "ce445f7b2cb4dd708ea7199fdbd040e9652b92694934f17552999079e81c5250",
+      "note": "The existing shared C++ catalog emits compiler warnings; the test passed."
+    },
+    {
+      "command": "g++ -std=c++17 -Wall -Wextra -Werror tests/native_hemisphere_environment.cpp -o /tmp/vibereal-native-hemisphere-reflections && /tmp/vibereal-native-hemisphere-reflections",
+      "result": "passed",
+      "count": "sRGB theme conversion, hemisphere interpolation, reflection sharp/rough endpoints, normal/grazing Fresnel assertions",
+      "logs": [
+        {
+          "path": "logs/hemisphere-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "logs/hemisphere-run.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "command": "python3 -m py_compile tests/native_runtime_pbr_source.py",
+      "result": "passed",
+      "count": "syntax check",
+      "log": "logs/python-syntax.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "count": "no whitespace errors",
+      "log": "logs/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "limitations": [
+    "Cloud has no xcrun/Metal compiler, glslangValidator, glslc, dxc, or clang; no native Metal/GLSL/HLSL shader compile was run.",
+    "No macOS or Windows SDK, supported GPU, or native app target is present; editor and packaged-player GPU pixels, visual quality, device recovery, package, and signing acceptance remain unverified.",
+    "The CPU helper and source guards establish the intended formulas and editor/player theme-data flow only; they do not substitute for native shader compilation or GPU output.",
+    "The feature provides procedural theme-colored hemisphere reflections, not user-authored or image-based environment maps."
+  ],
+  "review_rounds": [
+    {
+      "round": 1,
+      "review": "independent code review",
+      "reviewed_head": "5f4346c22bf69c82e88ed8ee75867be0f9555afa",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755117143",
+      "finding": "P2: Shared PBR renderers also apply environment reflections in the macOS and Windows packaged players; the original PR scope/docs incorrectly excluded them.",
+      "resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755211783",
+      "resolution": "Expanded the intended behavior and PR/user docs to include packaged players; added source guards for macOS GamePlayer → VRViewport/runtime catalog theme and Windows player → Viewport runtime catalog theme flow.",
+      "reverification": "PBR source guards 7/7, authored-light guards 3/3, directional-shadow source guards 5/5, C++ hemisphere/reflection assertions, syntax, and diff checks passed."
+    },
+    {
+      "round": 1,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "5f4346c22bf69c82e88ed8ee75867be0f9555afa",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755136097",
+      "findings": [
+        "P2: the packaged-player path was omitted from the declared scope.",
+        "P3: logs/hemisphere-cpp.log was an unreferenced duplicate artifact."
+      ],
+      "resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755213260",
+      "resolution": "Updated scope/docs and runtime-route source assertions; removed the unreferenced duplicate log. The summary now names all 10 source files and all 8 raw logs."
+    },
+    {
+      "round": 2,
+      "review": "independent code re-review",
+      "reviewed_head": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755235755",
+      "result": "No actionable findings; packaged-player theme flow and Windows GL1.1 fallback are documented accurately."
+    },
+    {
+      "round": 2,
+      "review": "independent plan/evidence re-review",
+      "reviewed_head": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755232598",
+      "result": "No actionable findings; all source/log hashes match, no unreferenced logs remain, and limitations are accurate."
+    },
+    {
+      "round": 3,
+      "review": "independent code review",
+      "reviewed_head": "b935a708c2162b820b95461d21a50677bb49ad55",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755354188",
+      "finding": "P2: older RENDER-03 overview/table still called native theme reflections the next unstarted P1 feature.",
+      "resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755459950",
+      "resolution": "Updated the overview and RENDER-03 roadmap row to mark #312 active, restored the row title, deferred user-authored image/HDRI maps, and added a source guard for roadmap sequencing.",
+      "reverification": "Native PBR source guards 7/7, Python syntax and git diff --check passed."
+    },
+    {
+      "round": 3,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "b935a708c2162b820b95461d21a50677bb49ad55",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755384103",
+      "finding": "P2: live RENDER-03 rows still described native specular environment maps/reflections as the next unstarted slice after PR #311.",
+      "resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755458239",
+      "resolution": "The progress documents now identify PR #312 as active and defer user-authored image/HDRI maps as later work outside this P1 criterion."
+    },
+    {
+      "round": 4,
+      "review": "independent code review",
+      "reviewed_head": "2e27d144fd8e38e175d6190d7e3075ca00ff61c3",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755510465",
+      "finding": "P2: an older sentence in the RENDER-03 row still said native environment maps/reflections were a separate follow-up after PR #311, contradicting active PR #312.",
+      "resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755676618",
+      "resolution": "Reworded the stale sentence to defer user-authored image/HDRI environment maps outside this P1 slice and added a source assertion rejecting the contradictory phrase.",
+      "reverification": "PBR source guards 7/7, Python syntax check, and git diff --check passed."
+    },
+    {
+      "round": 4,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "2e27d144fd8e38e175d6190d7e3075ca00ff61c3",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755510247",
+      "result": "No actionable findings in the evidence review.",
+      "resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755674460",
+      "resolution": "Recorded the parallel code-review fix and reverification as a separate top-level Conversation comment."
+    },
+    {
+      "round": 5,
+      "review": "independent code review",
+      "reviewed_head": "de97f30c3acab90515ad2e1a916d14354d1250e0",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755753897",
+      "result": "No actionable findings; renderer paths, formulas, platform boundaries, tests, and limitations were reviewed."
+    },
+    {
+      "round": 5,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "de97f30c3acab90515ad2e1a916d14354d1250e0",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755766828",
+      "finding": "P2: Cloud handoff and roadmap still said R4 was requested, and REMAINING-WORK said refreshed hashes were pending after they had already been refreshed.",
+      "resolution_commit": "dddd525e1c81daffa0e731f507403011e90fdfab",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755849642",
+      "resolution_status": "Resolved in commit dddd525e1c81daffa0e731f507403011e90fdfab; the progress entries and source guard are updated. See resolution comment https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755849642.",
+      "resolution": "Synchronized the latest Cloud handoff, roadmap, and remaining-work entries with the R5 review state, added source guards for the current progress entries, and refreshed the source/log manifest.",
+      "reverification": "PBR source guards 7/7, Python syntax, git diff --check, 13 source hashes, 8 referenced log hashes; all passed and no logs are unreferenced.",
+      "code_review_resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755851318"
+    },
+    {
+      "round": 6,
+      "review": "independent code re-review",
+      "reviewed_head": "073c539af4458ca787d4f82782594e583e729e16",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755895180",
+      "finding": "P2: the R5 evidence-resolution entry retained stale resolution_status text saying its fix was still pending, despite having a resolution commit and comment.",
+      "resolution_commit": "cc672836a0e45aa3edef9e6d45c06027d1ee8b3b",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755956617",
+      "resolution_status": "Resolved; the R5 evidence-resolution status now states completion and links the resolution comment.",
+      "reverification": "PBR source guards 7/7, Python syntax, git diff --check, all 13 source hashes, all 8 referenced log hashes, no orphan logs."
+    },
+    {
+      "round": 6,
+      "review": "independent plan/evidence re-review",
+      "reviewed_head": "073c539af4458ca787d4f82782594e583e729e16",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755918419",
+      "result": "No actionable findings; latest progress entries, R5 resolution links, 13 source hashes, 8 log hashes, no-orphan condition, tests, scope and platform limits were verified.",
+      "resolution_commit": "cc672836a0e45aa3edef9e6d45c06027d1ee8b3b",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755958297",
+      "resolution": "Posted separate review-resolution comment recording the parallel Code R6 ledger correction."
+    },
+    {
+      "round": 7,
+      "review": "independent code re-review",
+      "reviewed_head": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755999670",
+      "finding": "P2: the source guard accepted any R1–R9 label rather than requiring the highest review round in the verification ledger, so it could pass with stale progress.",
+      "resolution_commit": "5340c0ff2a5602bb2ca99ae0a837b733567876e8",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756061646",
+      "resolution_status": "Resolved and pushed; separate code resolution comment posted.",
+      "resolution": "Updated the source guard to require the maximum review round in summary.json and each latest progress entry to name that exact round.",
+      "reverification": "PBR source guards 7/7, Python syntax, git diff --check, 13 source hashes, 8 referenced log hashes; all passed with no orphan logs."
+    },
+    {
+      "round": 7,
+      "review": "independent plan/evidence re-review",
+      "reviewed_head": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756017624",
+      "finding": "P2: latest_review_snapshot still described the R5 head de97f30/run #487 while latest_review_head had advanced to R6 and the PR was at R7.",
+      "resolution_commit": "5340c0ff2a5602bb2ca99ae0a837b733567876e8",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7756059876",
+      "resolution_status": "Resolved and pushed; separate plan/evidence resolution comment posted.",
+      "resolution": "Preserved the previous snapshot in review_snapshot_history and refreshed latest_review_snapshot to the exact R7 head/run/status observation.",
+      "reverification": "All 13 source hashes and 8 log hashes match, no unreferenced logs; PBR source guards 7/7, syntax and diff checks pass."
+    }
+  ],
+  "pre_merge_snapshot": null,
+  "merge": null,
+  "github_actions": "The automatic pull_request run #481 was observed in_progress for initial head 5f4346c with zero combined-status contexts. No Actions run was manually started/rerun or awaited; local verification is not a GitHub status check.",
+  "scope_resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
+  "latest_review_head": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
+  "roadmap_resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
+  "latest_roadmap_resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
+  "latest_review_snapshot": {
+    "captured_at": "2026-12-16T01:39:10Z",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_sha": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
+    "workflow_run": {
+      "id": 49694241864,
+      "run_number": 491,
+      "event": "pull_request",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "conversation_comments": 24,
+    "formal_reviews": 0,
+    "inline_threads": 0
+  },
+  "latest_review_resolution_commit": "5340c0ff2a5602bb2ca99ae0a837b733567876e8",
+  "review_snapshot_history": [
+    {
+      "captured_at": "2026-12-16T01:23:07Z",
+      "pr_state": "open",
+      "mergeable": true,
+      "head_sha": "de97f30c3acab90515ad2e1a916d14354d1250e0",
+      "workflow_run": {
+        "id": 49692262372,
+        "run_number": 487,
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 16,
+      "formal_reviews": 0,
+      "inline_threads": 0
+    },
+    {
+      "captured_at": "2026-12-16T01:39:10Z",
+      "pr_state": "open",
+      "mergeable": true,
+      "head_sha": "ebf47c2d82718dab6c5356d8d3217ec28a76e178",
+      "workflow_run": {
+        "id": 49694241864,
+        "run_number": 491,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "conversation_comments": 24,
+      "formal_reviews": 0,
+      "inline_threads": 0
+    }
+  ]
+}
