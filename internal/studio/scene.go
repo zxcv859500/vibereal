@@ -220,16 +220,32 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 				if a.SkeletalGLTF == "" {
 					return fmt.Errorf("애니메이션 상태 컨트롤러의 에셋은 스켈레탈 glTF여야 합니다 (%s).", o.Name)
 				}
+				attackDuration := 0.0
 				for _, name := range []string{animation.IdleClip, animation.MoveClip, animation.AttackClip} {
 					found := false
 					for _, clip := range a.AnimationClips {
 						if clip.Name == name {
 							found = true
+							if name == animation.AttackClip {
+								attackDuration = clip.Duration
+							}
 							break
 						}
 					}
 					if !found {
 						return fmt.Errorf("애니메이션 상태 컨트롤러가 에셋에 없는 클립을 참조합니다 (%s: %s).", o.Name, name)
+					}
+				}
+				for _, marker := range animation.Events {
+					if marker.Time > attackDuration+1e-12 {
+						return fmt.Errorf("공격 애니메이션 이벤트 시간은 공격 클립 길이를 넘을 수 없습니다 (%s: %s).", o.Name, marker.Signal)
+					}
+					if s.Logic != nil {
+						for _, signal := range s.Logic.Signals {
+							if signal.Name == marker.Signal {
+								return fmt.Errorf("공격 애니메이션 이벤트는 payload 없는 신호를 사용하므로 선언된 typed signal과 이름이 겹칠 수 없습니다 (%s: %s).", o.Name, marker.Signal)
+							}
+						}
 					}
 				}
 			}

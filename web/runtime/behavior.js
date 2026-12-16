@@ -109,6 +109,11 @@
       }
       queue.push({...event,serial:++eventSequence});
     }
+    function emitSignal(name){
+      const at=address(name,null,'signal');
+      if(signalType(at)!=='none')throw new Error('애니메이션 이벤트 마커는 payload 없는 신호만 보낼 수 있습니다: '+name);
+      enqueue({type:'signal',name:at.name,address:at});
+    }
     function address(key,frame,kind='variable'){
       if(typeof key!=='string'||kind==='variable'&&key.startsWith('local:'))throw new Error('입력에는 지속 슬롯이 필요합니다.');
       const context=frameContext(frame),item=context===null?null:instanceFor(context);
@@ -1475,7 +1480,7 @@
       debugBreakpoints.clear();for(const path of config.breakpoints)debugBreakpoints.add(path);
       debuggerPaused=config.paused;debuggerReason=debuggerPaused?'manual':'running';debuggerLocation=null;
     }
-    return {captureCheckpoint,tick,prePhysicsTick,dispatch,bindUIActions,executionOrigins,ruleTrace,functionTrace,debuggerTrace,debuggerPaused:()=>debuggerPaused,debugCommand,configureDebugger,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
+    return {captureCheckpoint,tick,prePhysicsTick,dispatch,emitSignal,bindUIActions,executionOrigins,ruleTrace,functionTrace,debuggerTrace,debuggerPaused:()=>debuggerPaused,debugCommand,configureDebugger,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
   }
   function prepareCheckpoint(options){
     if(!options||typeof options!=='object'||!globalThis.VibeCheckpointCodec||!options.lifecycle)throw new Error('행동 체크포인트: 후보 준비 입력이 필요합니다.');

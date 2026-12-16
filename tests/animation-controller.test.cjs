@@ -23,6 +23,23 @@ test('format 30 animation controllers require three distinct named clips and a c
   assert.throws(()=>VibeComponents.components({controller:actor.components.controller,animation:controller},{...actor,assetId:''},{projectVersion:30,prefabs:[],componentTypes:[]}),/스켈레탈 에셋/);
 });
 
+test('format 31 attack markers are ordered, bounded and no-payload signal declarations',()=>{
+  const markers=[{time:.25,signal:'attack-windup'},{time:.75,signal:'attack-hit'}];
+  const authored={controller:actor.components.controller,animation:{...controller,events:markers}};
+  const checked=VibeComponents.components(authored,actor,{projectVersion:31,prefabs:[],componentTypes:[]});
+  assert.deepEqual(checked.animation.events,markers);
+  assert.throws(()=>VibeComponents.components(authored,actor,{projectVersion:30,prefabs:[],componentTypes:[]}),/프로젝트 형식 31/);
+  for(const events of [
+    Array.from({length:17},(_,index)=>({time:index*.01,signal:'hit'})),
+    [{time:.5,signal:'late'},{time:.2,signal:'early'}],
+    [{time:-.01,signal:'hit'}],
+    [{time:.2,signal:''}],
+    [{time:.2,signal:'hit',payload:1}],
+  ])assert.throws(()=>VibeComponents.components({controller:actor.components.controller,animation:{...controller,events}},actor,{projectVersion:31,prefabs:[],componentTypes:[]}));
+  assert.deepEqual(VibeComponents.components({controller:actor.components.controller,animation:controller},actor,{projectVersion:30,prefabs:[],componentTypes:[]}).animation,controller,
+    'format 30 controllers remain unchanged when no markers are authored');
+});
+
 test('custom component IDs reserve the same built-ins as the Go and native editors',()=>{
   for(const id of ['render','collider','trigger','controller','gameplay','light','animation','custom']){
     assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType(id)]}),/예약되지 않아야 합니다/,id);
@@ -32,6 +49,8 @@ test('custom component IDs reserve the same built-ins as the Go and native edito
 test('new built-in IDs remain available to custom types in legacy project formats',()=>{
   assert.equal(VibeComponents.authoringCatalog({projectVersion:29,prefabs:[],componentTypes:[componentType('light')]}).componentTypes.size,1);
   assert.equal(VibeComponents.authoringCatalog({projectVersion:29,prefabs:[],componentTypes:[componentType('animation')]}).componentTypes.size,1);
+  assert.equal(VibeComponents.authoringCatalog({projectVersion:31,prefabs:[],componentTypes:[]}).projectVersion,31);
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:32,prefabs:[],componentTypes:[]}),/작성 프로젝트 버전/);
   assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType('light')]}),/예약되지 않아야 합니다/);
   assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType('animation')]}),/예약되지 않아야 합니다/);
 });

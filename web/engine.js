@@ -1242,6 +1242,13 @@
         projectFunctionAuthoring.componentTypes=componentTypes;
         options.projectVersion=30;
       }
+      if(next.objects?.some(object=>object.components?.animation?.events?.length)&&(!authoring||authoring.projectVersion<31)){
+        const componentTypes=Array.isArray(authoring?.componentTypes)?authoring.componentTypes:[];
+        authoring={...(authoring||{}),projectVersion:31,componentTypes};
+        projectFunctionAuthoring.projectVersion=31;
+        projectFunctionAuthoring.componentTypes=componentTypes;
+        options.projectVersion=31;
+      }
       if(next.objects?.some(object=>object.components?.light)&&(!authoring||authoring.projectVersion<28)){
         authoring={...(authoring||{}),projectVersion:28,componentTypes:authoring?.componentTypes||[]};
         projectFunctionAuthoring.projectVersion=28;

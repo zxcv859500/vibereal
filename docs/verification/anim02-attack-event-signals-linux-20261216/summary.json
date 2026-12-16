@@ -1,0 +1,278 @@
+{
+  "feature": "ANIM-02 attack animation event markers",
+  "platform": "Cloud Linux",
+  "baseCommit": "08d97fe020ee9928113f5f7bafbf3efb51c3a0cd",
+  "implementationCommit": "85d1c77cbc92c128df9fad42824903e3f9c8f9aa",
+  "recordedAt": "2026-12-16T08:39:00Z",
+  "behavior": {
+    "projectFormat": 31,
+    "componentField": "animation.events",
+    "markerContract": "At most 16 ascending markers; each has a finite time in seconds within the attack clip duration and a no-payload signal name. Typed signal name collisions are rejected.",
+    "runtime": "Dispatch markers when fixed simulation time crosses them into the existing logic signal FIFO. Retrigger and respawn reset/cancel pending markers.",
+    "scope": "Browser Studio authoring and the shared browser/standalone HTML simulation runtime. Animation layers and root-motion/physics synchronization remain separate roadmap work."
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run 'Test(Animation(Controller|EventMarkers)|SessionAndProject)$' -count=1",
+      "result": "passed",
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --test tests/animation-controller.test.cjs tests/authored-lights.test.cjs tests/behavior.test.cjs",
+      "result": "passed: 55/55",
+      "log": "logs/node-targeted.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp VIBEREAL_INSTANCE=<Cloud app instance.json> node tests/browser-skeletal-assets.cjs",
+      "result": "passed: glTF import, legacy format-29 reopen, format-31 marker authoring/save, crossfades and standalone HTML export",
+      "log": "logs/browser-glTF.log"
+    },
+    {
+      "command": "node --check for every changed JavaScript/CommonJS file; gofmt check for changed Go files; git diff --check",
+      "result": "passed"
+    },
+    {
+      "command": "go test ./internal/studio -count=1",
+      "result": "failed after 224.661 seconds; TestSessionAndProject was corrected afterward. A targeted TestAuthoringLifecycleStateCatalogAndUsage rerun confirms one baseline test defect (test expects catalog expression version 5, unchanged source reports 6); other observed full-suite failures remain unclassified. Raw original full-suite output was not retained.",
+      "log": "full-go-suite-observation.json"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run TestAnimation(EventMarkers|Controller) -count=1",
+      "result": "passed; includes TestAnimationEventMarkersHaveFormat31AISchema",
+      "log": "logs/go-ai-schema-fix.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/animation-controller.test.cjs",
+      "result": "passed: 53/53 after the AI schema correction",
+      "log": "logs/node-ai-schema-fix.log"
+    },
+    {
+      "command": "Go vet, per-file JavaScript syntax, gofmt, and base-to-head diff whitespace checks",
+      "result": "all exit codes 0; exact commands and exit codes recorded",
+      "log": "logs/command-exit-record.json"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run ^TestAuthoringLifecycleStateCatalogAndUsage$ -count=1",
+      "result": "failed: unchanged baseline test expects expression catalog version 5 while unchanged main code returns 6; see compact diagnostic and source hashes",
+      "log": "logs/authoring-lifecycle-baseline-followup.log"
+    }
+  ],
+  "workflow": {
+    "actionsManuallyStarted": false,
+    "localResultsAreGitHubChecks": false
+  },
+  "limitations": [
+    "macOS and Windows native builds, GUI/package/device acceptance were not run.",
+    "GPU output and signing/provider credentials were not available for this Linux verification.",
+    "The full internal/studio regression remains non-green. One observed failure is a confirmed baseline test defect (stale expected expression catalog version); other failures remain unclassified. Raw original full-suite output was not retained."
+  ],
+  "sourceHashes": [
+    {
+      "path": "internal/studio/animation_controller_test.go",
+      "sha256": "175c58c649eae3e6aa46ac93cede2c09e1913709a88d204af612347eb839f887"
+    },
+    {
+      "path": "internal/studio/assets.go",
+      "sha256": "2ef1dc6b229e8cad5274330ce9f90a3d712d6b67041cadb13f6b68b4de216f8d"
+    },
+    {
+      "path": "internal/studio/behavior.go",
+      "sha256": "5e4b705951a0e088902b54c654daccebd2cd65550a2c8a46d8e21e2a5b388974"
+    },
+    {
+      "path": "internal/studio/behavior_ai.go",
+      "sha256": "39a24f563b92458d59d11dc41be013da07722606ae83cb7fd3ec1eb5450d3c7e"
+    },
+    {
+      "path": "internal/studio/behavior_catalog.go",
+      "sha256": "c823cce15e054bebac75bfb6005d64bf4f0c146af650fa559fad8e00e992303f"
+    },
+    {
+      "path": "internal/studio/export.go",
+      "sha256": "ea7e147374854ad17540ffcb4e44127b15d079cb728a57232630a1b67f1218dd"
+    },
+    {
+      "path": "internal/studio/game_ui.go",
+      "sha256": "ae48fcc02e0ef9e92e3f397a61d97ca1427b6b68a4703c9ec07d6e2a10359a08"
+    },
+    {
+      "path": "internal/studio/levels.go",
+      "sha256": "1d28cc14fce6f5a111166e0ad89f6ec61c6d0bba070db374a1454e99136f36a2"
+    },
+    {
+      "path": "internal/studio/prefab_resolve.go",
+      "sha256": "ea9f12fea9bf972704c5c0b69e09433987157ef788cd9a08991adf6ff7e63c2e"
+    },
+    {
+      "path": "internal/studio/project_functions.go",
+      "sha256": "84eb025ce09852eb1e0d8ac6476beda8963854d95bdd937e052d922c893dd2a1"
+    },
+    {
+      "path": "internal/studio/scene.go",
+      "sha256": "a0832f90a44c2c2630807bf7d843e213d1425cd5d44d1ebbd220a7c563b211d0"
+    },
+    {
+      "path": "internal/studio/studio_test.go",
+      "sha256": "0bf8d112974046805061461631d0de7e5b6f462c2b949cb11413bc64f3efe860"
+    },
+    {
+      "path": "internal/studio/transforms.go",
+      "sha256": "b9e542cba044c1810c34970dc68cd277c4d274c4dad4949c94b85f9367e4ab4c"
+    },
+    {
+      "path": "tests/animation-controller.test.cjs",
+      "sha256": "bafb31ad58481373563055cdbc04b496ab92da2e9ea0bfdc8730981b7568a8f7"
+    },
+    {
+      "path": "tests/authored-lights.test.cjs",
+      "sha256": "acf6e05a31ad163f98122adc0f75784f4de039dd955adb2669cad1df8cc06e83"
+    },
+    {
+      "path": "tests/behavior.test.cjs",
+      "sha256": "bdac88367a07015067f1c8c98bc6ec3b24dc93c6e6a96a9affbf08db653e9d1e"
+    },
+    {
+      "path": "tests/browser-skeletal-assets.cjs",
+      "sha256": "1c63370cb1c936ec5f0942ea2fb9ca30fdd66ef525d3c145572173661ddc8e63"
+    },
+    {
+      "path": "web/editor.js",
+      "sha256": "5206acb9020c025c60e246dbbbc19050aa6e18daad422d786f2152cc9dcfa109"
+    },
+    {
+      "path": "web/engine.js",
+      "sha256": "29814d5311b32c3accadbdf67f63d45c800cf0a22e92f7458fae2f851ec87fb9"
+    },
+    {
+      "path": "web/manual.html",
+      "sha256": "cf7e381fa5aa7e4a9ff245962952dc0963674f0424a64f70b55ec97eac28a17c"
+    },
+    {
+      "path": "web/runtime/behavior.js",
+      "sha256": "34f53d662f53d4b74dadc643d9252866f9ef304b37a084d17feb4a20d46319cd"
+    },
+    {
+      "path": "web/runtime/levels.js",
+      "sha256": "52948e5829ab12b610686e160376dc5dffe28d07238dd7f4c96d6ee266468e17"
+    },
+    {
+      "path": "web/runtime/simulation.js",
+      "sha256": "050d5bbce943c072731fee9a5ef97643a5d8de1d5d935165d11bd5e80b48ff29"
+    },
+    {
+      "path": "web/scene/components.js",
+      "sha256": "4225171f4bbc36e81203a18efbc11827c0453d12a808d2f882b92363ceeff925"
+    },
+    {
+      "path": "web/scene/format.js",
+      "sha256": "55bbcba19803a4676c9a3faa75de44e05066f7b81b3ac80996af216314131a7e"
+    }
+  ],
+  "logHashes": [
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/go-focused.log",
+      "sha256": "a61a2eff5af239e336266c11a20ccc8f67e7e8ec23ffd5b0a401b8f21ba8a1f1"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/go-vet.log",
+      "sha256": "088a72028c29df611eeea2a687ababdd4419abb5e61c59a2471adc7c862260e1"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/node-targeted.log",
+      "sha256": "3f0ca5d840056e522c953f1eaa0d383d1ae9d4e071fd12405cb82aa3d405478c"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/browser-glTF.log",
+      "sha256": "05f3029a181bd57a74aed9476016b6e244fb94f037d34a7f9a04caaccfed306f"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/full-go-suite-observation.json",
+      "sha256": "545a0c601417e758e047f9b3778ade92d550e3423fa470f70d989bb203ac5ef4"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/command-exit-record.json",
+      "sha256": "abf58085d8177c0029da8ff26812833f11790273de26750ecc2ba9aa12538b9f"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/go-ai-schema-fix.log",
+      "sha256": "c0c75e2fb8fc541df3f4db7aa893587382a2d6797cd20179bf56026ca3f79c6e"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/node-ai-schema-fix.log",
+      "sha256": "3c16db82f15b0c2432d83e3906cff002fa0fe98c65294cfe4c94f1b6bfe91e85"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/authoring-lifecycle-baseline-followup.log",
+      "sha256": "33d40ec30dafbf37355eb8be40e9de226c897d4c65000f5a1164972db6d2be31"
+    }
+  ],
+  "reviewRounds": [
+    {
+      "round": 1,
+      "head": "740d238e3ddb29b3df6229c52826c1f495d6809e",
+      "code": {
+        "finding": "P2: format-31 AI animation.events used the collider parts schema, preventing valid marker authoring",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7763796479",
+        "resolution": "Fix commit 1e31e2a adds marker-specific format-31 schema and a Go regression test; R1 resolution is recorded in a separate Conversation comment. Code R2 pending.",
+        "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764032892"
+      },
+      "evidence": {
+        "findings": [
+          "PR wording overclaimed that remaining full-suite failures were unrelated",
+          "verification claims lacked command/exit-code evidence"
+        ],
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7763729445",
+        "resolution": "The unclassified failure status and missing raw output are stated explicitly in the evidence and a separate Conversation correction; command/exit logs and updated hashes are committed. Evidence R2 pending.",
+        "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764035094"
+      }
+    },
+    {
+      "round": 2,
+      "head": "4e8ab4052ef7c9a606fec98e3b8a49dc432cad8e",
+      "code": {
+        "result": "no actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764125812"
+      },
+      "evidence": {
+        "result": "no actionable findings at review time; a later focused baseline test adds evidence and requires re-review",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764174782"
+      }
+    },
+    {
+      "round": 3,
+      "head": "9e219a6ecd9a4534de34ca9ffdb0c3f73ed7bd44",
+      "code": {
+        "result": "no actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764282960",
+        "resolution": "No code findings; source is unchanged."
+      },
+      "evidence": {
+        "result": "one P2: handoff snapshot stale; documentation sync is in progress",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764355175",
+        "resolution": "Handoff snapshot updated to head 9e219a6/run #514; exact-head R4 evidence re-review pending."
+      }
+    }
+  ],
+  "latestPRSnapshot": {
+    "observedAt": "2026-12-16T08:39:00Z",
+    "prNumber": 315,
+    "state": "open",
+    "head": "9e219a6ecd9a4534de34ca9ffdb0c3f73ed7bd44",
+    "snapshotKind": "read before handoff synchronization commit",
+    "run": {
+      "number": 514,
+      "id": 49754712340,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "conversationComments": 9,
+    "formalReviews": 0,
+    "inlineReviewThreads": 0
+  }
+}

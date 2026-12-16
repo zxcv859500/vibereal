@@ -493,6 +493,7 @@
     const assets = checkedAssets(value.assets || [],library);
     if(assets.some(asset=>asset.skeletalGltf)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<29))throw new Error('스켈레탈 메시와 애니메이션 클립에는 프로젝트 형식 29가 필요합니다.');
     if(value.objects.some(object=>object.components?.animation)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<30))throw new Error('애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.');
+    if(value.objects.some(object=>object.components?.animation?.events?.length)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<31))throw new Error('공격 애니메이션 이벤트에는 프로젝트 형식 31이 필요합니다.');
     let totalVertices=0,totalIndices=0;
     const objects = value.objects.map(item => {
       const obj=objectValue(item,library,false,objectAuthoring);
@@ -509,6 +510,12 @@
       if(!asset?.skeletalGltf)throw new Error('애니메이션 상태 컨트롤러에는 스켈레탈 glTF 에셋이 필요합니다.');
       for(const name of [animation.idleClip,animation.moveClip,animation.attackClip])
         if(!asset.animationClips.some(clip=>clip.name===name))throw new Error('애니메이션 상태 컨트롤러가 에셋에 없는 클립을 참조합니다: '+name);
+      const attack=asset.animationClips.find(clip=>clip.name===animation.attackClip);
+      const typedSignals=new Set((value.logic?.signals||[]).map(signal=>signal.name));
+      for(const marker of animation.events||[]){
+        if(marker.time>attack.duration+1e-12)throw new Error('공격 이벤트 시간은 공격 클립 길이를 넘을 수 없습니다: '+marker.signal);
+        if(typedSignals.has(marker.signal))throw new Error('공격 애니메이션 이벤트는 payload 없는 신호를 사용하므로 선언된 typed signal 이름과 겹칠 수 없습니다: '+marker.signal);
+      }
     }
     const authoredLights=objects.filter(object=>object.components?.light);
     if(authoredLights.length>8)throw new Error('한 레벨에는 광원을 8개까지 추가할 수 있습니다.');

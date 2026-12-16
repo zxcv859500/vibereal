@@ -122,16 +122,24 @@ func maxAIComponentsForProject(projectVersion int) int {
 func behaviorFieldSchema(field fields) schema {
 	var result schema
 	if field["jsonArray"] == true {
-		vector := func(min, max float64) schema {
-			return schema{"type": "array", "items": schema{"type": "number", "minimum": min, "maximum": max}, "minItems": 3, "maxItems": 3}
+		if field["key"] == "events" {
+			marker := requiredObject(schema{
+				"time":   schema{"type": "number", "minimum": 0, "maximum": 600},
+				"signal": schema{"type": "string", "minLength": 1, "maxLength": 80, "pattern": `\S`},
+			}, "time", "signal")
+			result = schema{"type": "array", "items": marker, "maxItems": maxAnimationEventMarkers}
+		} else {
+			vector := func(min, max float64) schema {
+				return schema{"type": "array", "items": schema{"type": "number", "minimum": min, "maximum": max}, "minItems": 3, "maxItems": 3}
+			}
+			part := requiredObject(schema{
+				"shape":    schema{"type": "string", "enum": []string{"box", "sphere", "capsule"}},
+				"size":     vector(.05, 20),
+				"offset":   vector(-20, 20),
+				"rotation": vector(-360, 360),
+			}, "shape", "size", "offset", "rotation")
+			result = schema{"type": "array", "items": part, "maxItems": 7}
 		}
-		part := requiredObject(schema{
-			"shape":    schema{"type": "string", "enum": []string{"box", "sphere", "capsule"}},
-			"size":     vector(.05, 20),
-			"offset":   vector(-20, 20),
-			"rotation": vector(-360, 360),
-		}, "shape", "size", "offset", "rotation")
-		result = schema{"type": "array", "items": part, "maxItems": 7}
 	} else {
 		switch field["type"] {
 		case "number":
@@ -627,6 +635,26 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 		componentDefinitions = filtered
 	} else {
 		componentDefinitions = append(componentDefinitions, authoredLightComponentCatalog())
+	}
+	if projectVersion < gameProjectAnimationEventsVersion {
+		for i, definition := range componentDefinitions {
+			if definition["id"] != "animation" {
+				continue
+			}
+			filteredDefinition := fields{}
+			for key, value := range definition {
+				filteredDefinition[key] = value
+			}
+			animationFields := definition["fields"].([]fields)
+			filteredFields := make([]fields, 0, len(animationFields))
+			for _, field := range animationFields {
+				if field["key"] != "events" {
+					filteredFields = append(filteredFields, field)
+				}
+			}
+			filteredDefinition["fields"] = filteredFields
+			componentDefinitions[i] = filteredDefinition
+		}
 	}
 	props["componentEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "components": schema{"type": "array", "items": behaviorVariants(componentDefinitions), "maxItems": maxAIComponentsForProject(projectVersion)}}, "id", "components")}
 	props["transformEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "rotation": vector, "scale3": vector, "parentId": str}, "id", "rotation", "scale3", "parentId")}

@@ -58,6 +58,43 @@ test('FIFO events and rule order are deterministic and once is consumed before r
   assert.deepEqual(trace,['first','second','changed','signal']);assert.deepEqual(runtime.snapshot().once,['signal']);
 });
 
+test('animation markers enqueue no-payload signal events for existing gameplay rules',()=>{
+  const s=scene([controller()],[],[
+    rule('start',{type:'start'},[{type:'message',text:'ready'}]),
+    rule('attackHit',{type:'signal',name:'attack-hit'},[{type:'message',text:'hit'}])
+  ]);
+  const messages=[],runtime=VibeBehavior.create(valid(s),action=>messages.push(action.text));
+  runtime.tick(0);
+  runtime.emitSignal('attack-hit');
+  runtime.tick(1/60);
+  assert.deepEqual(messages,['ready','hit']);
+
+  const typed=structuredClone(s);
+  typed.logic.version=2;typed.logic.signals=[{name:'damage',type:'number'}];
+  const typedRuntime=VibeBehavior.create(valid(typed),()=>{});
+  assert.throws(()=>typedRuntime.emitSignal('damage'),/payload 없는 신호/);
+});
+
+test('attack markers dispatch on crossed simulation time and retrigger cancels pending markers',()=>{
+  const s=scene([controller()],[variable('windupCount'),variable('hitCount')],[
+    rule('attackWindup',{type:'signal',name:'attack-windup'},[{type:'add',variable:'level:windupCount',value:1}]),
+    rule('attackHit',{type:'signal',name:'attack-hit'},[{type:'add',variable:'level:hitCount',value:1}])
+  ]);
+  s.objects[0].assetId='hero';
+  s.objects[0].components.animation={idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2,events:[{time:.25,signal:'attack-windup'},{time:.45,signal:'attack-hit'}]};
+  s.assets=[{id:'hero',animationClips:[{name:'Walk',duration:1},{name:'Attack',duration:.75},{name:'Idle',duration:1}]}];
+  const runtime=VibeSimulation.create(s);
+  runtime.input({keys:['KeyE'],jump:0,interact:1});step(runtime,.3);
+  assert.equal(runtime.snapshot().logic.variables['level:windupCount'],1,'the first crossed attack marker emits once');
+  assert.equal(runtime.snapshot().logic.variables['level:hitCount'],0,'the later marker is still pending');
+  runtime.input({keys:['KeyE'],jump:0,interact:2});step(runtime,.3);
+  assert.equal(runtime.snapshot().logic.variables['level:windupCount'],2,'retrigger resets the marker cursor for the new attack');
+  assert.equal(runtime.snapshot().logic.variables['level:hitCount'],0,'retrigger cancels the previous pending hit marker');
+  step(runtime,.2);
+  assert.equal(runtime.snapshot().logic.variables['level:hitCount'],1,'the pending hit marker fires for the retriggered attack');
+  runtime.dispose();
+});
+
 test('recent rule diagnostics explain failed conditions without entering restorable state',()=>{
   const s=scene([controller()],[variable('keyCount')],[
     rule('openDoor',{type:'change',variable:'level:keyCount'},[

@@ -497,7 +497,7 @@ func TestSessionAndProject(t *testing.T) {
 			t.Fatal("browser component descriptor is incomplete", component)
 		}
 	}
-	if !reflect.DeepEqual(ids, []string{"render", "collider", "trigger", "controller"}) {
+	if !reflect.DeepEqual(ids, []string{"render", "collider", "trigger", "controller", "animation", "light"}) {
 		t.Fatal("browser catalog must expose supported built-ins only", ids)
 	}
 	savedProfile := exchange("PUT", "/api/settings", SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "route-profile"}, true, "")
@@ -796,7 +796,7 @@ func TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests(t *testing.T) {
 	active.Scene.Logic.Variables = append(active.Scene.Logic.Variables, LogicVariable{
 		ID: "questLog", Name: "퀘스트 일지", Scope: "game", Type: "array",
 		TypeSchema: &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "string"}}},
-		Initial: json.RawMessage(`["열쇠를 찾으세요"]`),
+		Initial:    json.RawMessage(`["열쇠를 찾으세요"]`),
 	})
 	want.syncGameDefinitions(active.Scene.Logic)
 	body, err := json.Marshal(map[string]any{"game": want, "baseRevision": before.Revision})

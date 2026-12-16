@@ -85,12 +85,25 @@
         out.light={kind:c.kind,color:c.color.toLowerCase(),intensity:number(c.intensity,0,50,'광원 밝기'),distance:number(c.distance,0,100,'광원 거리'),angle:number(c.angle,.01,1.55,'스폿 반각'),penumbra:number(c.penumbra,0,1,'스폿 가장자리'),decay:number(c.decay,0,2,'거리 감쇠'),castShadow:c.castShadow,shadowResolution:c.shadowResolution};
       } else if(kind==='animation') {
         if((authoring.projectVersion||0)<30)throw new Error('애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.');
-        keys(c,'idleClip moveClip attackClip fadeSeconds');
+        keys(c,'idleClip moveClip attackClip fadeSeconds events','idleClip moveClip attackClip fadeSeconds');
         if(!o.assetId||!(objectHasRole({...o,components:value},'controller')||value.controller))throw new Error('애니메이션 상태에는 스켈레탈 에셋과 플레이어 조작 컴포넌트가 필요합니다.');
         const clip=name=>text(name,80,'애니메이션 클립 이름').trim();
         const idleClip=clip(c.idleClip),moveClip=clip(c.moveClip),attackClip=clip(c.attackClip);
         if(idleClip===moveClip||attackClip===idleClip||attackClip===moveClip)throw new Error('대기·이동·공격에는 서로 다른 애니메이션 클립을 지정하세요.');
-        out.animation={idleClip,moveClip,attackClip,fadeSeconds:number(c.fadeSeconds,0,2,'클립 전환 시간')};
+        let events;
+        if(Object.hasOwn(c,'events')){
+          if(!Array.isArray(c.events)||c.events.length>16)throw new Error('공격 애니메이션 이벤트 마커는 16개까지입니다.');
+          let previousTime=-1;
+          events=c.events.map(marker=>{
+            keys(marker,'time signal');
+            const time=number(marker.time,0,600,'공격 이벤트 시간'),signal=text(marker.signal,80,'공격 이벤트 신호');
+            if(time<previousTime)throw new Error('공격 애니메이션 이벤트는 시간순으로 입력하세요.');
+            previousTime=time;
+            return {time,signal};
+          });
+          if(events.length&&(authoring.projectVersion||0)<31)throw new Error('공격 애니메이션 이벤트에는 프로젝트 형식 31이 필요합니다.');
+        }
+        out.animation={idleClip,moveClip,attackClip,fadeSeconds:number(c.fadeSeconds,0,2,'클립 전환 시간'),...(events?.length?{events}:{})};
       } else if(kind==='custom') {
         if((authoring.projectVersion||0)<17||!(authoring.componentTypes instanceof Map))throw new Error('사용자 컴포넌트에는 프로젝트 형식 17과 선언이 필요합니다.');
         strictJSON(c);
@@ -483,7 +496,7 @@
   function authoringCatalog(options={},defaultProjectVersion=10) {
     strictJSON(options);keys(options,'projectVersion prefabs componentTypes','','작성 문맥');
     const projectVersion=Object.hasOwn(options,'projectVersion')?options.projectVersion:defaultProjectVersion;
-    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=30))throw new Error('작성 프로젝트 버전을 확인하세요.');
+    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=31))throw new Error('작성 프로젝트 버전을 확인하세요.');
     const componentTypesPresent=Object.hasOwn(options,'componentTypes');
     if(projectVersion>=17&&(!componentTypesPresent||!Array.isArray(options.componentTypes))||projectVersion<17&&componentTypesPresent)throw new Error('사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.');
     const componentTypeValues=componentTypesPresent?options.componentTypes:[];
