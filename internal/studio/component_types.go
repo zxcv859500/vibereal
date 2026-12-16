@@ -33,6 +33,10 @@ func (v *ComponentTypeDefinition) UnmarshalJSON(raw []byte) error {
 }
 
 func validateComponentTypeDefinitions(definitions []ComponentTypeDefinition) error {
+	return validateComponentTypeDefinitionsForVersion(definitions, gameProjectFormatVersion)
+}
+
+func validateComponentTypeDefinitionsForVersion(definitions []ComponentTypeDefinition, projectVersion int) error {
 	if len(definitions) > maxComponentTypeDefinitions {
 		return fmt.Errorf("사용자 컴포넌트 타입은 프로젝트당 %d개까지입니다.", maxComponentTypeDefinitions)
 	}
@@ -41,7 +45,14 @@ func validateComponentTypeDefinitions(definitions []ComponentTypeDefinition) err
 		return fmt.Errorf("사용자 컴포넌트 타입 정의는 %d MiB까지입니다.", maxComponentTypeRegistryBytes>>20)
 	}
 	seen := make(map[string]bool, len(definitions))
-	reserved := map[string]bool{"render": true, "collider": true, "trigger": true, "controller": true, "gameplay": true, "light": true, "animation": true, "custom": true}
+	reserved := map[string]bool{"render": true, "collider": true, "trigger": true, "controller": true, "gameplay": true, "custom": true}
+	// Formats through 29 could contain either name as a user type on the
+	// native/Go authoring paths. Format 30 is the first boundary that can
+	// reserve both names consistently across every authoring surface.
+	if projectVersion >= gameProjectAnimationControllerVersion {
+		reserved["light"] = true
+		reserved["animation"] = true
+	}
 	for _, definition := range definitions {
 		if !idPattern.MatchString(definition.ID) || !validName(definition.Name) || seen[definition.ID] || reserved[strings.ToLower(definition.ID)] {
 			return errors.New("사용자 컴포넌트 타입의 ID 또는 이름이 잘못되었거나 중복·예약되었습니다.")

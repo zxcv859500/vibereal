@@ -2,6 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 global.window=globalThis;
+require('../web/scene/value_types.js');
 require('../web/scene/components.js');
 
 const controller={idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2};
@@ -24,8 +25,15 @@ test('format 30 animation controllers require three distinct named clips and a c
 
 test('custom component IDs reserve the same built-ins as the Go and native editors',()=>{
   for(const id of ['render','collider','trigger','controller','gameplay','light','animation','custom']){
-    assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[{
-      id,name:'검증 타입',typeSchema:{version:1,root:{kind:'record',fields:[]}},initial:{}
-    }]}),/예약되지 않아야 합니다/,id);
+    assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType(id)]}),/예약되지 않아야 합니다/,id);
   }
 });
+
+test('new built-in IDs remain available to custom types in legacy project formats',()=>{
+  assert.equal(VibeComponents.authoringCatalog({projectVersion:29,prefabs:[],componentTypes:[componentType('light')]}).componentTypes.size,1);
+  assert.equal(VibeComponents.authoringCatalog({projectVersion:29,prefabs:[],componentTypes:[componentType('animation')]}).componentTypes.size,1);
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType('light')]}),/예약되지 않아야 합니다/);
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[componentType('animation')]}),/예약되지 않아야 합니다/);
+});
+
+function componentType(id){return{id,name:'검증 타입',typeSchema:{version:1,root:{kind:'record',fields:[{name:'value',type:{kind:'string'}}]}},initial:{value:''}};}

@@ -48,7 +48,7 @@
 }
 - (void)showComponentTypes:(id)sender {
     if(_playing || _window.attachedSheet || !_projectRevision.length)return;
-    VRComponentTypesEditor *editor=[[VRComponentTypesEditor alloc] initWithDefinitions:_componentTypes ?: @[]];
+    VRComponentTypesEditor *editor=[[VRComponentTypesEditor alloc] initWithDefinitions:_componentTypes ?: @[] projectFormat:_projectFormat];
     [self beginBehaviorEditor:editor mode:@"componentTypes" target:nil];
 }
 - (void)editComponents:(id)sender {

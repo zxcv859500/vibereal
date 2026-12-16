@@ -19,7 +19,7 @@ test('Mac editor exposes field rows and keeps an advanced path for nested descri
   assert.match(editorSource, /component-field-initial/);
   assert.match(editorSource, /editAdvancedJSON:/);
   assert.match(editorSource, /VRComponentFieldType\(kind\)/);
-  assert.match(editorSource, /NSInteger _selectedIndex;/);
+  assert.match(editorSource, /NSInteger _selectedIndex,_projectFormat;/);
   assert.match(editorSource, /item\.representedObject=@\(i\)/);
   assert.match(editorSource, /_definitions\[_selectedIndex\]=definition;/);
   assert.match(editorSource, /initialData\.length>\(256<<10\)/);
@@ -44,6 +44,9 @@ test('native component type editors reserve the same built-in IDs as browser and
     assert.ok(windowsSource.includes(`"${id}"`), `Windows editor must reserve ${id}`);
     assert.ok(editorSource.includes(`@"${id}"`), `Mac editor must reserve ${id}`);
   }
+  assert.match(windowsSource, /projectFormat>=30\)\{reserved\.insert\("light"\);reserved\.insert\("animation"\);\}/);
+  assert.match(editorSource, /_projectFormat>=30\)\{\[reserved addObject:@"light"\];\[reserved addObject:@"animation"\];\}/);
+  assert.match(editorSource, /initWithDefinitions:\(NSArray \*\)definitions projectFormat:\(NSInteger\)projectFormat/);
 });
 
 test('manual gives the platform-specific menu path and initial value budget', () => {

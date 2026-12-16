@@ -462,7 +462,7 @@ func (p *GameProject) validate() error {
 	if err := validateProjectAssetSources(p.Version, p.Assets, p.AssetSources); err != nil {
 		return err
 	}
-	if err := validateComponentTypeDefinitions(p.ComponentTypes); err != nil {
+	if err := validateComponentTypeDefinitionsForVersion(p.ComponentTypes, p.Version); err != nil {
 		return err
 	}
 	if p.Version < 11 && (p.Prefabs != nil || p.PrefabInstances != nil || p.PrefabRuleOrders != nil) {

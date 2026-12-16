@@ -16,7 +16,7 @@ CORE-02의 일반 엔티티는 `render`·`collider`·`trigger`·`controller` 내
 
 - 프로젝트 본문 형식 1–13은 기존 계약을 유지하고, 형식 17에서 `componentTypes: []`를 필수로 둔다. 파일 봉투 형식 14(출시 설정), 15(게임 식별 정보), 16(패키지 런타임)는 프로젝트 본문 버전으로 사용할 수 없다. 14–16 본문 버전과 중첩 봉투를 거부하는 Go 회귀가 있다.
 - 타입 선언은 `{id,name,typeSchema,initial}`이다. `typeSchema`의 최상위는 기존 descriptor v1의 `record`여야 하며 `initial`은 전체 descriptor 값이어야 한다.
-- 내장 키와 충돌하지 않는 타입 ID를 선언한다. 일반 엔티티의 값은 `components.custom[typeID]` 아래에 둔다. 예: `components.custom.health = {current:100, maximum:100}`.
+- 해당 프로젝트 형식에서 내장으로 예약된 키와 충돌하지 않는 타입 ID를 선언한다. `light`와 `animation`은 형식 30부터 예약된다. 형식 17–29 프로젝트는 두 ID를 가진 기존 사용자 타입을 읽고 저장할 수 있다. 형식 30 기능을 쓰기 전에 충돌하는 사용자 타입 ID를 바꾸고 인스턴스를 함께 이전해야 한다. 일반 엔티티의 값은 `components.custom[typeID]` 아래에 둔다. 예: `components.custom.health = {current:100, maximum:100}`.
 - 선언은 프로젝트 전체에서 공유된다. 기존 엔티티·프리팹 인스턴스가 사용하는 타입을 삭제하거나 호환되지 않게 바꾸면 저장을 거부한다. 프로젝트 저장·내보내기·런타임 봉투와 콘텐츠 지문에 선언 및 값을 포함한다.
 - 사용자 정의 값은 행동 수식에서 직접 읽거나 수정할 수 없다. 이 단계는 편집 가능한 데이터 계약이며 행동 런타임 확장은 별도 형식 변경으로 다룬다.
 

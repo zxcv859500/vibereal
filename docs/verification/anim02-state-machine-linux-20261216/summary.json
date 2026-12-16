@@ -15,7 +15,7 @@
     "number": 314,
     "url": "https://github.com/zxcv859500/vibereal/pull/314",
     "state": "open",
-    "review_status": "R1 findings fixed and quota-free Linux checks pass; independent exact-head R2 reviews pending."
+    "review_status": "R1 evidence gaps and R2 legacy component-ID compatibility findings fixed; current Cloud Linux checks pass and exact-head R3 reviews are pending."
   },
   "scope": [
     "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
@@ -35,7 +35,7 @@
     "go": "go1.26.11 linux/amd64",
     "node": "v24.22.3",
     "chromium": "156.0.8078.79",
-    "workspace": "Cloud Linux; no local Mac files, SDKs, or GitHub Actions were used"
+    "workspace": "Cloud Linux; no local Mac files or SDKs were used. GitHub Actions were not manually triggered or counted as product verification."
   },
   "checks": [
     {
@@ -56,20 +56,20 @@
     {
       "command": "node --test tests/animation-controller.test.cjs tests/native-component-types-editor.test.cjs tests/authored-lights.test.cjs tests/skeletal-assets.test.cjs",
       "result": "passed",
-      "passed": 16,
+      "passed": 17,
       "failed": 0,
-      "raw_log": "logs/review-round-2-node-targeted.log"
+      "raw_log": "logs/review-round-2-compat-v2-node.log"
     },
     {
       "command": "VIBEREAL_INSTANCE=<fresh Browser Studio instance.json> CHROMIUM_BIN=/usr/bin/chromium node tests/browser-skeletal-assets.cjs",
       "result": "passed",
-      "observed": "Browser Studio and exported standalone HTML both prove Idle↔Walk and Idle↔Attack overlapping action weights, Attack becoming dominant, and Attack→Idle return after the attack clip. Probe includes enabled paused actions so clamped Attack weights remain observable during the return blend.",
-      "raw_log": "logs/review-round-2-browser-skeletal-assets.log"
+      "observed": "Browser Studio and exported standalone HTML both prove Idle↔Walk and Idle↔Attack overlapping action weights, Attack becoming dominant, and Attack→Idle return. Enabled paused actions remain visible to the probe during the return blend.",
+      "raw_log": "logs/review-round-2-compat-v2-browser.log"
     },
     {
-      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run 'TestUserComponentTypesRejectBuiltInIDsAcrossRuntimeAndAuthoring|TestAnimationController|TestSkeletalGLTF' -count=1",
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run 'Test(UserComponentTypes|BuiltInComponentIDs|Format29ProjectRoundTripsLegacyBuiltInNameCustomComponentIDs|AnimationController|SkeletalGLTF)' -count=1",
       "result": "passed",
-      "raw_log": "logs/review-round-2-go-studio.log"
+      "raw_log": "logs/review-round-2-compat-v2-go.log"
     },
     {
       "commands": [
@@ -80,7 +80,7 @@
         "git diff --check"
       ],
       "result": "passed",
-      "raw_log": "logs/review-round-2-syntax-and-diff.log"
+      "raw_log": "logs/review-round-2-compat-v2-syntax.log"
     }
   ],
   "broader_suite": {
@@ -91,7 +91,8 @@
     "macOS and Windows native editor/player packages",
     "GPU-specific behavior and physical-device acceptance",
     "Native GUI and signing/provider acceptance",
-    "Authored event markers, animation layers, and root-motion/physics synchronization"
+    "Authored event markers, animation layers, and root-motion/physics synchronization",
+    "Format-30 project upgrades with legacy custom type IDs light or animation require renaming those IDs and their instances first; format-29 read/save compatibility is covered."
   ],
   "source_hash_manifest": "source.sha256",
   "review_rounds": [
@@ -104,15 +105,21 @@
         "Code: align reserved custom component IDs across Go, Browser, Windows, and macOS validators for light, animation, and gameplay.",
         "Evidence: assert actual crossfade overlap and exported Attack-to-Idle return; document the actual per-file node --check invocations."
       ],
-      "resolution": "Fixed in the pending R2 head; Linux Go/Node/Chromium checks recorded in review-round-2 logs."
+      "resolution": "Go, Browser, macOS, and Windows now enforce the same built-in IDs. The R2 follow-up made light/animation reservations format-aware and preserved format-17–29 projects."
+    },
+    {
+      "round": "R2",
+      "reviewed_head": "4970397d53bed0bc245c71e97be4ff92be6d7770",
+      "findings": [
+        "Code: global reservation of animation rejected format-17–29 custom component IDs on project open; native/Go-origin format-28–29 light IDs also needed grandfathering.",
+        "Evidence: three initial R1 logs were unreferenced after the R2 replacement run; they are now marked superseded."
+      ],
+      "resolution": "Format 17–29 retains existing light/animation custom IDs; format 30 reserves both across Go, Browser, macOS, and Windows. Go round-trip tests cover legacy format-29 projects; replaced logs are marked superseded. Exact-head R3 reviews pending."
     }
   ],
   "latest_review_snapshot": {
-    "status": "pending refresh for the final pushed R2 review head",
-    "tested_source_commit": "529f7d2fa7b7adb713a277fb1a188a66c6c8f479",
-    "previous_reviewed_head": "06274251874fe161fb8b75ec9f515f142bb8edba"
+    "status": "pending fresh PR metadata and review comments after pushing the compatibility fix"
   },
-  "verified_source_commit": "529f7d2fa7b7adb713a277fb1a188a66c6c8f479",
   "superseded_logs": [
     {
       "path": "logs/browser-skeletal-assets.log",
@@ -128,6 +135,37 @@
       "path": "logs/syntax-and-diff.log",
       "superseded_by": "logs/review-round-2-syntax-and-diff.log",
       "note": "R1 baseline is retained as history; R2 records each actual node --check command and git diff --check."
+    },
+    {
+      "path": "logs/review-round-2-go-studio.log",
+      "superseded_by": "logs/review-round-2-compat-v2-go.log",
+      "note": "R2 first pass did not test legacy-ID format boundaries; current Go log covers boundary and format-29 project round-trip cases."
+    },
+    {
+      "path": "logs/review-round-2-node-targeted.log",
+      "superseded_by": "logs/review-round-2-compat-v2-node.log",
+      "note": "R2 first pass was 16 tests; current log reruns the expanded 17-test selection with format-aware legacy ID coverage."
+    },
+    {
+      "path": "logs/review-round-2-browser-skeletal-assets.log",
+      "superseded_by": "logs/review-round-2-compat-v2-browser.log",
+      "note": "R2 first pass preceded format-aware authoring validation; current browser log uses the final validator code."
+    },
+    {
+      "path": "logs/review-round-2-syntax-and-diff.log",
+      "superseded_by": "logs/review-round-2-compat-v2-syntax.log",
+      "note": "R2 first pass preceded final compatibility changes; current syntax/diff log covers the final source edits."
+    },
+    {
+      "path": "logs/review-round-2-legacy-compat-go.log",
+      "superseded_by": "logs/review-round-2-compat-v2-go.log",
+      "note": "Initial compatibility pass preserved animation and light only before their individual version thresholds; the current log verifies the final shared format-30 boundary."
+    },
+    {
+      "path": "logs/review-round-2-legacy-compat-node.log",
+      "superseded_by": "logs/review-round-2-compat-v2-node.log",
+      "note": "Initial compatibility pass used the earlier light threshold; the current log verifies the final format-30 boundary."
     }
-  ]
+  ],
+  "source_hash_manifest_count": 44
 }

@@ -58,11 +58,11 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
     NSTextField *_typeID,*_typeName,*_fieldNote;
     NSButton *_authoringHelpButton;
     NSStackView *_fieldsStack;
-    NSInteger _selectedIndex;
+    NSInteger _selectedIndex,_projectFormat;
 }
-- (instancetype)initWithDefinitions:(NSArray *)definitions {
+- (instancetype)initWithDefinitions:(NSArray *)definitions projectFormat:(NSInteger)projectFormat {
     if((self=[super initWithTitle:@"사용자 컴포넌트 정의" size:NSMakeSize(900,680)])) {
-        _definitions=[VRBehaviorCopy(definitions ?: @[]) mutableCopy];_fieldRows=[NSMutableArray array];
+        _definitions=[VRBehaviorCopy(definitions ?: @[]) mutableCopy];_fieldRows=[NSMutableArray array];_projectFormat=projectFormat;
         [self.body addArrangedSubview:[NSTextField wrappingLabelWithString:@"record 필드를 이름·종류·초기값으로 작성합니다. scalar와 scalar 배열·맵을 지원합니다. 기존 중첩 schema는 고급 JSON 편집에서 보존·수정할 수 있습니다. 저장 시 모든 프로젝트 사용처를 호스트가 검사합니다."]];
         NSStackView *typeRow=VRStack(NSUserInterfaceLayoutOrientationHorizontal,8);
         _typePopup=[NSPopUpButton new];_typePopup.target=self;_typePopup.action=@selector(selectType:);[_typePopup.widthAnchor constraintGreaterThanOrEqualToConstant:360].active=YES;
@@ -206,7 +206,8 @@ static BOOL VRComponentSimpleDefinition(NSDictionary *definition) {
 - (NSDictionary *)draftWithError:(NSString **)error {
     if(error)*error=nil;[self syncSelected:error];if(error&&*error)return nil;
     if(_definitions.count>32){if(error)*error=@"사용자 컴포넌트 타입은 프로젝트당 32개까지입니다.";return nil;}
-    NSMutableSet *ids=[NSMutableSet set],*reserved=[NSMutableSet setWithArray:@[@"render",@"collider",@"trigger",@"controller",@"gameplay",@"light",@"animation",@"custom"]];
+    NSMutableSet *ids=[NSMutableSet set],*reserved=[NSMutableSet setWithArray:@[@"render",@"collider",@"trigger",@"controller",@"gameplay",@"custom"]];
+    if(_projectFormat>=30){[reserved addObject:@"light"];[reserved addObject:@"animation"];}
     for(NSDictionary *definition in _definitions){NSString *identifier=definition[@"id"] ?: @"",*name=definition[@"name"] ?: @"";NSRegularExpression *regex=[NSRegularExpression regularExpressionWithPattern:@"^[A-Za-z0-9_-]{1,64}$" options:0 error:nil];
         if(![regex numberOfMatchesInString:identifier options:0 range:NSMakeRange(0,identifier.length)]||[ids containsObject:identifier]||[reserved containsObject:identifier.lowercaseString]){if(error)*error=@"타입 ID는 예약어가 아닌 고유한 영문·숫자·밑줄·하이픈 조합이어야 합니다.";return nil;}
         [ids addObject:identifier];if(![name isKindOfClass:NSString.class]||!name.length||name.length>80){if(error)*error=@"타입 표시 이름은 1~80자여야 합니다.";return nil;}}
