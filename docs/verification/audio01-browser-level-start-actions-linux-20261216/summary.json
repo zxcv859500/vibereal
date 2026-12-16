@@ -2,7 +2,7 @@
   "feature": "AUDIO-01 Browser Studio level-start WAV authoring",
   "base_sha": "5a567f3e181bdcd5dc5d66709cbfb896378a7baa",
   "branch": "feat/audio01-browser-level-start-actions-20261216",
-  "reviewed_head_sha": null,
+  "reviewed_head_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d",
   "environment": {
     "os": "Linux x86_64",
     "go": "go1.26.11 linux/amd64",
@@ -76,10 +76,26 @@
     "Remove the action and WAV, then verify asset undo/redo."
   ],
   "github": {
-    "pr_number": null,
-    "pr_state": "not created yet",
-    "head_workflow_runs": null,
-    "combined_status_contexts": null,
+    "pr_number": 323,
+    "pr_url": "https://github.com/zxcv859500/vibereal/pull/323",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_branch": "feat/audio01-browser-level-start-actions-20261216",
+    "head_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d",
+    "base_sha": "5a567f3e181bdcd5dc5d66709cbfb896378a7baa",
+    "head_workflow_runs": [
+      {
+        "run_number": 561,
+        "id": 49929474194,
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "conversation_comments": 2,
+    "formal_review_submissions": 0,
+    "inline_review_threads": 0,
+    "snapshot_at_utc": "2026-12-16T23:19Z",
     "local_results_are_github_checks": false,
     "actions_manually_started_or_rerun": false
   },
@@ -95,12 +111,13 @@
     "test_data": "/dev/shm/vibereal-audio-start-actions-20261216"
   },
   "verification_notes": [
-    "The multi-level HTML regression harness now supplies its missing objectHasRole test stub; final standalone and combined suites pass (7/7 and 12/12)."
+    "The multi-level HTML regression harness now supplies its missing objectHasRole test stub; final standalone and combined suites pass (7/7 and 12/12).",
+    "PR #323 exact-head snapshot and independent review round comments are preserved in logs/github-pr-snapshot-r1.json and review_rounds."
   ],
   "source_sha256": {
     "docs/ASSET-02-AUDIO-WAV.ko.md": "7ad96b324651dd1c372fc968a7ccd9e2d2cb76bf4983c3905d6ad0b2391907f5",
-    "docs/REMAINING-WORK.ko.md": "02daf370424f3c14564be6132fcd565a48a89a4533984d57a38bb36d932b93b7",
-    "docs/ROADMAP.ko.md": "bc68700782c38aa4cc8eba85bfdea3ee6fccb8ab592dbe0b396f297558505342",
+    "docs/REMAINING-WORK.ko.md": "96f597641b99d8425e348d039ae1b51258965601ddd96a48a39d4a50b8f4ae14",
+    "docs/ROADMAP.ko.md": "cfa02b1ccf3bd2e4e325e304020f5b719feb3743476c7cc9bfe34dbb6f12f556",
     "tests/audio-assets.test.cjs": "9647ad6ace2afb8d488bbdab2906586395ca432c5f5a7061034023a0657da9be",
     "tests/browser-audio-assets.cjs": "799df6a57739629d0fac8bf9803b44f2d0c5916d587b01b7802aab0fb36a161d",
     "tests/html-audio.test.cjs": "394407ab388b8fdbb88405c83a849a2bf6f8c8276b4a830d195150c8f107ed47",
@@ -112,6 +129,7 @@
   "log_sha256": {
     "logs/audio-regression-tests.log": "f134ff2c8adfd8cc3ac515edc8602dbfb7a29d3af4f9db93cb2707f001b581f3",
     "logs/browser-audio-assets.log": "b1ae708296144b6134250a7e4a752553611d2adcde212f05cfc3597c653e6621",
+    "logs/github-pr-snapshot-r1.json": "9420abe7a8ac8d666002264282fe5a38d096910cb47b2efeb2318a706d03dd2f",
     "logs/go-audio-targeted-race.log": "c671eb73cd426b9a49c2bbd2959762722f47ba787dc8955c8943d87e69b69142",
     "logs/go-audio-targeted.log": "aa9e75bb537609ca96e7d08bb850e29badebf8295cf3fcac07eb77fd68f5176c",
     "logs/go-vet.log": "5785534cfdf83144ddbb14fc2d631cf3addfe51a138fdbddde1fe271b435504c",
@@ -119,5 +137,23 @@
     "logs/node-audio-tests.log": "78773b8b18e99c9644f09de28cd119afc5a892f3c0a1e46f65a5f380f382d275",
     "logs/static-checks.log": "853a4888a8b530f5d1b54ec500dd6b69eaa22c98f2e370bb41c65fecebdc532b"
   },
-  "merge_closeout_sha256": "92c47fd82602146e7e7f6c39ffd9ae1e377c8e0865b0d8e34a04ab0ffd4b71e7"
+  "merge_closeout_sha256": "92c47fd82602146e7e7f6c39ffd9ae1e377c8e0865b0d8e34a04ab0ffd4b71e7",
+  "review_state": "Code R1 clean; Plan/Evidence R1 freshness finding corrected in the next commit; evidence re-review pending.",
+  "review_rounds": [
+    {
+      "kind": "independent code review",
+      "round": "R1",
+      "head_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d",
+      "result": "no actionable findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7788957630"
+    },
+    {
+      "kind": "independent plan/evidence review",
+      "round": "R1",
+      "head_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d",
+      "result": "one actionable finding: stale pre-PR status in evidence summary, roadmap, remaining-work entry",
+      "correction_status": "fixed in the next PR commit; evidence re-review pending",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7788948754"
+    }
+  ]
 }
