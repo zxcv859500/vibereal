@@ -17,7 +17,7 @@ test('format 28 light authoring validates strict directional, point and spot con
   }
   assert.doesNotThrow(()=>VibeComponents.authoringCatalog(authoring));
   assert.throws(()=>VibeEngine.validate(scene([object('lamp')]),[],{...authoring,projectVersion:27}),/프로젝트 형식 28/);
-  assert.throws(()=>VibeComponents.authoringCatalog({...authoring,projectVersion:31}),/작성 프로젝트 버전/);
+  assert.doesNotThrow(()=>VibeComponents.authoringCatalog({...authoring,projectVersion:31}));
   for(const invalid of [
     light({kind:'ambient'}),light({color:'fff'}),light({intensity:51}),light({distance:101}),
     light({angle:1.56}),light({penumbra:-.01}),light({decay:2.1}),light({castShadow:1}),light({shadowResolution:300}),

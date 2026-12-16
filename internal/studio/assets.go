@@ -371,6 +371,17 @@ func projectHasAnimationComponents(project GameProject) bool {
 	return false
 }
 
+func projectHasAnimationEvents(project GameProject) bool {
+	for _, level := range project.Levels {
+		for _, object := range level.Scene.Objects {
+			if object.Components != nil && object.Components.Animation != nil && len(object.Components.Animation.Events) > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func projectHasUnsupportedNativeShadowLights(project GameProject) bool {
 	for _, level := range project.Levels {
 		for _, object := range level.Scene.Objects {

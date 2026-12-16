@@ -28,7 +28,9 @@ const (
 	gameProjectAuthoredLightsVersion      = 28
 	gameProjectSkeletalAnimationVersion   = 29
 	gameProjectAnimationControllerVersion = 30
-	gameProjectFormatVersion              = gameProjectAnimationControllerVersion
+	gameProjectAnimationEventsVersion     = 31
+	gameProjectFormatVersion              = gameProjectAnimationEventsVersion
+	maxAnimationEventMarkers              = 16
 	gameUIVersion                         = 1
 	gameUIActionsVersion                  = 2
 	gameUIStringListVersion               = 3
@@ -63,7 +65,8 @@ func validGameUIVersion(version int) bool {
 // base-color texture alpha modes and the MASK cutoff; format 28 adds authored
 // directional, point, and spot light components; format 29 adds embedded
 // glTF skeletal mesh data and named animation clips; format 30 adds
-// state-driven idle/move/attack clip transitions.
+// state-driven idle/move/attack clip transitions; format 31 adds authored
+// attack-clip signal markers.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }

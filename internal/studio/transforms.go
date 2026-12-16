@@ -149,6 +149,9 @@ func (p *GameProject) promoteVersion() {
 	if projectHasAnimationComponents(*p) {
 		p.Version = max(p.Version, gameProjectAnimationControllerVersion)
 	}
+	if projectHasAnimationEvents(*p) {
+		p.Version = max(p.Version, gameProjectAnimationEventsVersion)
+	}
 	if projectHasAssetBundleFolders(*p) {
 		p.Version = max(p.Version, gameProjectAssetBundleFoldersVersion)
 	}

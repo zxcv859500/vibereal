@@ -628,6 +628,26 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 	} else {
 		componentDefinitions = append(componentDefinitions, authoredLightComponentCatalog())
 	}
+	if projectVersion < gameProjectAnimationEventsVersion {
+		for i, definition := range componentDefinitions {
+			if definition["id"] != "animation" {
+				continue
+			}
+			filteredDefinition := fields{}
+			for key, value := range definition {
+				filteredDefinition[key] = value
+			}
+			animationFields := definition["fields"].([]fields)
+			filteredFields := make([]fields, 0, len(animationFields))
+			for _, field := range animationFields {
+				if field["key"] != "events" {
+					filteredFields = append(filteredFields, field)
+				}
+			}
+			filteredDefinition["fields"] = filteredFields
+			componentDefinitions[i] = filteredDefinition
+		}
+	}
 	props["componentEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "components": schema{"type": "array", "items": behaviorVariants(componentDefinitions), "maxItems": maxAIComponentsForProject(projectVersion)}}, "id", "components")}
 	props["transformEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "rotation": vector, "scale3": vector, "parentId": str}, "id", "rotation", "scale3", "parentId")}
 	base["required"] = append(base["required"].([]string), "logic", "componentEdits", "transformEdits", "projectFunctions")

@@ -3,6 +3,7 @@ package studioapp
 import (
 	"encoding/json"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -84,7 +85,7 @@ func TestAnimationControllerPromotesRoundTripsAndValidatesClipReferences(t *test
 		t.Fatal("reopen format-30 animation controller project:", err)
 	}
 	controller := reopened.Levels[0].Scene.Objects[0].Components.Animation
-	if reopened.Version != gameProjectAnimationControllerVersion || controller == nil || *controller != *project.Levels[0].Scene.Objects[0].Components.Animation {
+	if reopened.Version != gameProjectAnimationControllerVersion || controller == nil || !reflect.DeepEqual(controller, project.Levels[0].Scene.Objects[0].Components.Animation) {
 		t.Fatalf("animation controller did not survive project round trip: version=%d controller=%+v", reopened.Version, controller)
 	}
 
@@ -101,6 +102,57 @@ func TestAnimationControllerPromotesRoundTripsAndValidatesClipReferences(t *test
 	}
 	if reopened.Levels[0].Scene.Objects[0].Components.Animation.AttackClip != "Attack" {
 		t.Fatal("editable project clone shared its animation controller with the source")
+	}
+}
+
+func TestAnimationEventMarkersPromoteRoundTripAndValidate(t *testing.T) {
+	project := animationControllerTestProject(t)
+	project.Levels[0].Scene.Objects[0].Components.Animation.Events = []AnimationEventMarker{
+		{Time: .25, Signal: "attack-windup"},
+		{Time: .75, Signal: "attack-hit"},
+	}
+	project.promoteVersion()
+	if project.Version != gameProjectAnimationEventsVersion {
+		t.Fatalf("attack markers did not promote the project to format 31: %d", project.Version)
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid attack event markers rejected:", err)
+	}
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("serialize attack event markers:", err)
+	}
+	reopened, err := parseProject(raw)
+	if err != nil {
+		t.Fatal("reopen attack event markers:", err)
+	}
+	markers := reopened.Levels[0].Scene.Objects[0].Components.Animation.Events
+	if reopened.Version != gameProjectAnimationEventsVersion || !reflect.DeepEqual(markers, project.Levels[0].Scene.Objects[0].Components.Animation.Events) {
+		t.Fatalf("attack event markers did not survive round trip: format=%d markers=%+v", reopened.Version, markers)
+	}
+
+	oldFormat := reopened.editable()
+	oldFormat.Version = gameProjectAnimationControllerVersion
+	if err := oldFormat.validate(); err == nil || !strings.Contains(err.Error(), "형식 31") {
+		t.Fatalf("format 30 accepted authored attack markers: %v", err)
+	}
+
+	tooLate := reopened.editable()
+	tooLate.Levels[0].Scene.Objects[0].Components.Animation.Events[1].Time = 1.01
+	if err := tooLate.validate(); err == nil || !strings.Contains(err.Error(), "클립 길이") {
+		t.Fatalf("marker beyond the attack clip duration accepted: %v", err)
+	}
+
+	outOfOrder := reopened.editable()
+	outOfOrder.Levels[0].Scene.Objects[0].Components.Animation.Events[1].Time = .2
+	if err := outOfOrder.validate(); err == nil || !strings.Contains(err.Error(), "시간순") {
+		t.Fatalf("out-of-order attack markers accepted: %v", err)
+	}
+
+	typedSignal := reopened.editable()
+	typedSignal.Levels[0].Scene.Logic = &GameplayLogic{Version: 2, Signals: []LogicSignal{{Name: "attack-windup", Type: "number"}}}
+	if err := typedSignal.validate(); err == nil || !strings.Contains(err.Error(), "payload 없는 신호") {
+		t.Fatalf("marker colliding with a typed signal accepted: %v", err)
 	}
 }
 

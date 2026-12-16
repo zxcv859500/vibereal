@@ -187,7 +187,7 @@
       modePreset.objective === 'surviveTimer' ? '시간이 끝날 때까지 가시 덤불을 피하세요.' :
       scene.goal === 0 ? '관문으로 이동하세요.' : '수정을 모아 관문에 도착하세요.';
     let keys = new Set(), lastJump = 0,lastInteract=0, jumpPending = false, paused = false, interactions=0,debuggerInputSequence=0;
-    let animationMoving=false,animationAttackSequence=0,animationAttackUntil=0;
+    let animationMoving=false,animationAttackSequence=0,animationAttackUntil=0,animationAttackStart=-1,animationAttackEventIndex=0;
     let airSpeed = 0, grounded = arrival.y === 0;
     let world, playerBody;
     let height = 0.6 * (actor?.scale||1),rigid = [],bodyInfo=new Map();
@@ -759,7 +759,7 @@
         const component=actor?.components?.animation;
         if(!component||mode!=='play'||count<=0)return;
         const asset=scene.assets?.find(item=>item.id===actor.assetId),clip=asset?.animationClips?.find(item=>item.name===component.attackClip);
-        animationAttackSequence+=count;animationAttackUntil=visitTime+(clip?.duration||.6);
+        animationAttackSequence+=count;animationAttackStart=visitTime;animationAttackEventIndex=0;animationAttackUntil=visitTime+(clip?.duration||.6);
       };
       if(Number.isSafeInteger(state.interact)&&state.interact>=0){if(state.interact>lastInteract){const count=state.interact-lastInteract;if(!inputBlocked&&actor){interactions+=count;triggerAnimationAttack(count);}lastInteract=state.interact;}}
       else if(!inputBlocked&&actor&&nextKeys.has('KeyE')&&!keys.has('KeyE')){interactions++;triggerAnimationAttack(1);}
@@ -838,11 +838,21 @@
       const spawn=H.position(bases.get(actor.id));
       [pos[0], pos[1], pos[2]] = spawn;
       airSpeed = 0; grounded = spawn[1] === 0; stepTime = 0; gateHint = false; jumpPending = false;
-      animationAttackUntil=0;animationMoving=false;
+      animationAttackUntil=0;animationMoving=false;animationAttackStart=-1;animationAttackEventIndex=0;
       if (world) world.reset(playerBody, {x:spawn[0]+playerOffset[0], y:spawn[1]+playerOffset[1], z:spawn[2]+playerOffset[2]});
     }
 
     function interact(dt){try{return interactStep(dt);}finally{invalidateMatrices();}}
+    function dispatchAnimationEvents(){
+      const markers=actor?.components?.animation?.events;
+      if(!Array.isArray(markers)||animationAttackStart<0||mode!=='play'||portal)return;
+      const elapsed=visitTime-animationAttackStart;
+      while(animationAttackEventIndex<markers.length&&markers[animationAttackEventIndex].time<=elapsed+1e-12){
+        behavior?.emitSignal(markers[animationAttackEventIndex].signal);
+        animationAttackEventIndex++;
+      }
+      if(visitTime+1e-12>=animationAttackUntil){animationAttackStart=-1;animationAttackEventIndex=0;}
+    }
     function interactStep(dt) {
       const current=syncObjects();
       if(modePreset.objective==='logic'||!actor){playTime+=dt;return;}
@@ -983,6 +993,7 @@
       }
       invalidateMatrices();
       interact(dt);
+      dispatchAnimationEvents();
       behaviorTick(dt);
       syncAttached();
     }

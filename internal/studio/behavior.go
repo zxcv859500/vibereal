@@ -82,13 +82,29 @@ type LightComponent struct {
 // Input-driven locomotion is authoritative in the simulation snapshot; the
 // renderer only crossfades between the authored clips.
 type AnimationComponent struct {
-	IdleClip    string  `json:"idleClip"`
-	MoveClip    string  `json:"moveClip"`
-	AttackClip  string  `json:"attackClip"`
-	FadeSeconds float64 `json:"fadeSeconds"`
+	IdleClip    string                 `json:"idleClip"`
+	MoveClip    string                 `json:"moveClip"`
+	AttackClip  string                 `json:"attackClip"`
+	FadeSeconds float64                `json:"fadeSeconds"`
+	Events      []AnimationEventMarker `json:"events,omitempty"`
+}
+
+// AnimationEventMarker emits one no-payload gameplay signal when the attack
+// clip crosses the authored time in seconds.
+type AnimationEventMarker struct {
+	Time   float64 `json:"time"`
+	Signal string  `json:"signal"`
+}
+
+func (v *AnimationEventMarker) UnmarshalJSON(data []byte) error {
+	type wire AnimationEventMarker
+	return decodeRequired(data, (*wire)(v), "time", "signal")
 }
 
 func (v *AnimationComponent) UnmarshalJSON(data []byte) error {
+	if err := rejectNullFields(data, "events"); err != nil {
+		return err
+	}
 	type wire AnimationComponent
 	return decodeRequired(data, (*wire)(v), "idleClip", "moveClip", "attackClip", "fadeSeconds")
 }
@@ -507,6 +523,19 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 		}
 		if !validName(a.IdleClip) || !validName(a.MoveClip) || !validName(a.AttackClip) || a.IdleClip == a.MoveClip || a.AttackClip == a.IdleClip || a.AttackClip == a.MoveClip || !within(a.FadeSeconds, 0, 2) {
 			return errors.New("애니메이션 Idle·이동·공격 클립과 전환 시간을 확인하세요.")
+		}
+		if len(a.Events) > maxAnimationEventMarkers {
+			return fmt.Errorf("공격 애니메이션 이벤트 마커는 %d개까지입니다.", maxAnimationEventMarkers)
+		}
+		if len(a.Events) > 0 && version < gameProjectAnimationEventsVersion {
+			return errors.New("공격 애니메이션 이벤트에는 프로젝트 형식 31이 필요합니다.")
+		}
+		previousTime := -1.0
+		for _, event := range a.Events {
+			if !within(event.Time, 0, 600) || event.Time < previousTime || !validName(event.Signal) {
+				return errors.New("공격 애니메이션 이벤트는 시간순 0~600초 마커와 신호 이름이 필요합니다.")
+			}
+			previousTime = event.Time
 		}
 		if o.AssetID == "" {
 			return errors.New("애니메이션 상태 컨트롤러에는 스켈레탈 에셋이 필요합니다.")

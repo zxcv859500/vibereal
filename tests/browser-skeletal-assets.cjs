@@ -59,7 +59,6 @@ async function waitForAnimationBlend(page,first,second,after=1){
   }
   catch(error){const weights=await page.evaluate(()=>window.__skeletalActionWeights.slice(-20));throw new Error(error.message+'; expected blend '+first+'/'+second+'; recent weights='+JSON.stringify(weights));}
 }
-
 async function main(){
   const {url}=JSON.parse(await fs.readFile(instanceFile,'utf8'));
   const config={headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']};
@@ -165,6 +164,7 @@ async function main(){
       if(!hero||!imported?.assetId)throw new Error('the starter player and imported skeletal asset must be available');
       const assetID=imported.assetId;
       hero.type='entity';delete hero.body;hero.components={render:{shape:'player'},controller:{speed:4,jump:7.35}};hero.assetId=assetID;
+      scene.logic={version:2,variables:[{id:'markerCount',name:'마커 횟수',scope:'level',type:'number',initial:0}],signals:[],rules:[{id:'attack-hit-rule',name:'공격 적중',event:{type:'signal',name:'attack-hit'},conditions:[],actions:[{type:'add',variable:'level:markerCount',value:1}],once:false}]};
       delete imported.assetId;delete imported.model;game.version=29;
       const response=await fetch('/api/project/bundle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(game)}),bytes=new Uint8Array(await response.arrayBuffer());
       if(!response.ok)throw new Error('could not bundle skeletal player project: '+new TextDecoder().decode(bytes));
@@ -180,16 +180,18 @@ async function main(){
     assert.equal(await page.locator('[data-component-key="idleClip"]').inputValue(),'Idle','the authoring form selects the named idle clip');
     assert.equal(await page.locator('[data-component-key="moveClip"]').inputValue(),'Walk','the authoring form selects the named locomotion clip');
     assert.equal(await page.locator('[data-component-key="attackClip"]').inputValue(),'Attack','the authoring form selects the named attack clip');
+    await page.locator('[data-component-key="events"]').fill('[{"time":0.25,"signal":"attack-hit"}]');
     const animationSave=page.waitForResponse(response=>{
       const request=response.request();
       if(new URL(response.url()).pathname!=="/api/project"||request.method()!=="PUT")return false;
       try{
         const game=request.postDataJSON()?.game,hero=game?.levels?.[0]?.scene?.objects?.find(object=>object.id===converted.heroID);
-        return game?.version===30&&hero?.components?.animation?.attackClip==="Attack";
+        return game?.version===31&&hero?.components?.animation?.attackClip==="Attack"&&hero?.components?.animation?.events?.[0]?.signal==="attack-hit";
       }catch{return false;}
     },{timeout:20000});
     await page.locator('#component-form button[type="submit"]').click();
-    const animationSaveResponse=await animationSave;
+    let animationSaveResponse;
+    try{animationSaveResponse=await animationSave;}catch(error){console.error('animation editor diagnostics',await page.locator('#component-error').textContent(),await page.locator('#save-state').textContent(),await page.locator('[data-component-key="events"]').inputValue());throw error;}
     assert.equal(animationSaveResponse.status(),200,'the state controller is persisted through the project save endpoint');
     await page.waitForFunction(()=>{
       const state=document.querySelector('#save-state');
@@ -197,12 +199,12 @@ async function main(){
     },null,{timeout:20000});
     const configured=await page.evaluate(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game);
     const configuredActor=configured.levels[0].scene.objects.find(object=>object.id===converted.heroID);
-    assert.equal(configured.version,30,'saving a state controller promotes the project to format 30');
-    assert.deepEqual(configuredActor.components.animation,{idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2});
+    assert.equal(configured.version,31,'saving an attack event marker promotes the project to format 31');
+    assert.deepEqual(configuredActor.components.animation,{idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2,events:[{time:.25,signal:'attack-hit'}]});
 
     await page.evaluate(()=>{window.__skeletalActionWeights.length=0;window.__skeletalActiveClips.length=0;});
     await page.locator('#play').click();
-    await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),null,{timeout:15000});
+    try{await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),null,{timeout:15000});}catch(error){console.error('play mode diagnostics',await page.locator('#toast-message').textContent(),await page.locator('#mode-indicator').textContent(),await page.locator('#save-state').textContent());throw error;}
     await waitForAnimationWeight(page,'Idle');
     await clearAnimationWeights(page);
     await page.keyboard.down('w');
@@ -233,7 +235,7 @@ async function main(){
     assert(match,'standalone HTML contains the serialized game');
     assert.ok(html.includes('var VibeGLTF='),'standalone HTML bundles the GLTF animation runtime');
     const runtime=JSON.parse(match[1]);
-    assert.equal(runtime.authoringProjectVersion,30);
+    assert.equal(runtime.authoringProjectVersion,31);
     const exported=runtime.assets.find(asset=>asset.id===imported.asset.id);
     assert.equal(exported.animationClip,'Attack');
     assert.equal(exported.skeletalGltf,imported.asset.skeletalGltf);
@@ -268,7 +270,7 @@ async function main(){
       assert.ok(Math.max(...exportedPlayback.samples)-Math.min(...exportedPlayback.samples)>.5,'the standalone HTML animates the skeletal mesh');
       assert.deepEqual(errors,[],'Browser Studio and exported standalone HTML start without client errors');
     }finally{await gamePage.close();await new Promise(resolve=>server.close(resolve));}
-    console.log('PASS: glTF import, v29 reopen, format-30 state controller authoring, overlapping Idle/Walk and Idle/Attack crossfades, and Attack-to-Idle return in Browser Studio and standalone HTML.');
+    console.log('PASS: glTF import, v29 reopen, format-31 attack event authoring, overlapping Idle/Walk and Idle/Attack crossfades, and standalone HTML export.');
   }finally{await browser.close();}
 }
 

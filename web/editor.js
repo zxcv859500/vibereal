@@ -119,6 +119,7 @@
       project.version = Math.max(project.version || 1, 25);
     if (project.assets?.some(asset => asset?.skeletalGltf)) project.version = Math.max(project.version || 1, 29);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation))) project.version = Math.max(project.version || 1, 30);
+    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.events?.length))) project.version = Math.max(project.version || 1, 31);
     if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
       project.version = Math.max(project.version || 1, 26);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))
@@ -387,9 +388,10 @@
     const hasLights=next.objects?.some(object=>object.components?.light);
     const hasSkeletalAssets=next.assets?.some(asset=>asset?.skeletalGltf);
     const hasAnimations=next.objects?.some(object=>object.components?.animation);
+    const hasAnimationEvents=next.objects?.some(object=>object.components?.animation?.events?.length);
     let validationProject=sourceProject;
-    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30))
-      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasAnimations?30:hasSkeletalAssets?29:28)};
+    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29||hasAnimations&&sourceProject.version<30||hasAnimationEvents&&sourceProject.version<31))
+      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasAnimationEvents?31:hasAnimations?30:hasSkeletalAssets?29:28)};
     else if(!sourceProject&&hasLights)validationProject=projectForAuthoredLights(next);
     const checked = window.VibeEngine.validate(next,validationProject?.projectFunctions || [],projectAuthoring(validationProject));
     const document = validationProject ? projectSnapshot(checked, validationProject) : checked;
@@ -421,6 +423,8 @@
         browserProject.version = Math.max(browserProject.version || 1, 28);
       if (checked.objects.some(object=>object.components?.animation))
         browserProject.version = Math.max(browserProject.version || 1, 30);
+      if (checked.objects.some(object=>object.components?.animation?.events?.length))
+        browserProject.version = Math.max(browserProject.version || 1, 31);
     }
     scene = checked;
     selectedIds = [...new Set((Array.isArray(selectionSet) ? selectionSet : [selectionSet]).filter(id => scene.objects.some(item => item.id === id)))];
