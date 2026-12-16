@@ -3,7 +3,7 @@
   "platform": "Cloud Linux",
   "baseCommit": "08d97fe020ee9928113f5f7bafbf3efb51c3a0cd",
   "implementationCommit": "85d1c77cbc92c128df9fad42824903e3f9c8f9aa",
-  "recordedAt": "2026-12-16T08:25:49Z",
+  "recordedAt": "2026-12-16T08:34:11Z",
   "behavior": {
     "projectFormat": 31,
     "componentField": "animation.events",
@@ -38,7 +38,7 @@
     },
     {
       "command": "go test ./internal/studio -count=1",
-      "result": "failed after 224.661 seconds; TestSessionAndProject was corrected afterward and its focused test passes. Remaining failures are unclassified (base behavior unknown); raw failing test output was not retained. See full-go-suite-observation.json.",
+      "result": "failed after 224.661 seconds; TestSessionAndProject was corrected afterward. A targeted TestAuthoringLifecycleStateCatalogAndUsage rerun confirms one baseline test defect (test expects catalog expression version 5, unchanged source reports 6); other observed full-suite failures remain unclassified. Raw original full-suite output was not retained.",
       "log": "full-go-suite-observation.json"
     },
     {
@@ -55,6 +55,11 @@
       "command": "Go vet, per-file JavaScript syntax, gofmt, and base-to-head diff whitespace checks",
       "result": "all exit codes 0; exact commands and exit codes recorded",
       "log": "logs/command-exit-record.json"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run ^TestAuthoringLifecycleStateCatalogAndUsage$ -count=1",
+      "result": "failed: unchanged baseline test expects expression catalog version 5 while unchanged main code returns 6; see compact diagnostic and source hashes",
+      "log": "logs/authoring-lifecycle-baseline-followup.log"
     }
   ],
   "workflow": {
@@ -64,7 +69,7 @@
   "limitations": [
     "macOS and Windows native builds, GUI/package/device acceptance were not run.",
     "GPU output and signing/provider credentials were not available for this Linux verification.",
-    "The full internal/studio regression remains non-green. Remaining observed failures are unclassified and are not proven baseline failures; raw failing test output was not retained."
+    "The full internal/studio regression remains non-green. One observed failure is a confirmed baseline test defect (stale expected expression catalog version); other failures remain unclassified. Raw original full-suite output was not retained."
   ],
   "sourceHashes": [
     {
@@ -187,7 +192,7 @@
     },
     {
       "path": "docs/verification/anim02-attack-event-signals-linux-20261216/full-go-suite-observation.json",
-      "sha256": "73453014386edbb0ea4447e3e26e3728d961daab197cb2e3e492c17464b5b6cd"
+      "sha256": "545a0c601417e758e047f9b3778ade92d550e3423fa470f70d989bb203ac5ef4"
     },
     {
       "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/command-exit-record.json",
@@ -200,6 +205,10 @@
     {
       "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/node-ai-schema-fix.log",
       "sha256": "3c16db82f15b0c2432d83e3906cff002fa0fe98c65294cfe4c94f1b6bfe91e85"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/authoring-lifecycle-baseline-followup.log",
+      "sha256": "33d40ec30dafbf37355eb8be40e9de226c897d4c65000f5a1164972db6d2be31"
     }
   ],
   "reviewRounds": [
@@ -220,6 +229,18 @@
         "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7763729445",
         "resolution": "The unclassified failure status and missing raw output are stated explicitly in the evidence and a separate Conversation correction; command/exit logs and updated hashes are committed. Evidence R2 pending.",
         "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764035094"
+      }
+    },
+    {
+      "round": 2,
+      "head": "4e8ab4052ef7c9a606fec98e3b8a49dc432cad8e",
+      "code": {
+        "result": "no actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764125812"
+      },
+      "evidence": {
+        "result": "no actionable findings at review time; a later focused baseline test adds evidence and requires re-review",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7764174782"
       }
     }
   ],

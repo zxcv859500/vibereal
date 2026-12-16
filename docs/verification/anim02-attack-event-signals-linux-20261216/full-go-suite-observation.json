@@ -12,7 +12,14 @@
     "TestTimelineSchemasAndMockProviderUpgrade/openai",
     "TestTimelineSchemasAndMockProviderUpgrade/ollama"
   ],
-  "followUp": "The TestSessionAndProject expectation was updated to match the browser catalog already exposed by this branch (animation and light); the focused test passed afterward. The remaining observed failures are unclassified; the run does not establish whether they fail on the base branch. Raw failing test output was not retained.",
-  "recordedAt": "2026-12-16T08:03:01Z",
-  "scope": "Full internal/studio Go package regression; this failed run is not evidence of full-suite success."
+  "followUp": "TestSessionAndProject was corrected after the full run and its focused test passes. A targeted rerun of TestAuthoringLifecycleStateCatalogAndUsage still fails because its unchanged assertion expects expression catalog version 5 while unchanged internal/studio/expressions.go reports version 6; both files are byte-identical to main, confirming that individual failure is a baseline test defect. The other remaining full-suite failures are unclassified. Raw output from the original full package run was not retained.",
+  "recordedAt": "2026-12-16T08:34:11Z",
+  "scope": "Full internal/studio Go package regression; this failed run is not evidence of full-suite success.",
+  "targetedFollowUps": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run ^TestAuthoringLifecycleStateCatalogAndUsage$ -count=1",
+      "exitCode": 1,
+      "diagnostic": "The test expects ComponentCatalog.Expressions.Version == 5; observed value 6. The test and expressions.go are unchanged from main. See logs/authoring-lifecycle-baseline-followup.log."
+    }
+  ]
 }

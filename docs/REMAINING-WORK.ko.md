@@ -819,7 +819,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh dra
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | ANIM-01 | P1 | Linux Browser Studio 구현·검증 완료 · PR #313 병합 · R4 코드/증거 재리뷰 무발견 · Mac/Windows·GPU/기기 수용 대기 | glTF 2.0/GLB 2.0 스켈레탈 메시·클립을 프로젝트에 저장하고 Browser Studio 미리보기와 독립 HTML에서 재생한다. macOS/Windows 패키지, GPU·실기기 및 native editor/player 수용은 각 플랫폼에서 확인한다. [Linux 근거](verification/anim01-skeletal-animation-linux-20261216/summary.json) |
-| ANIM-02 | P1 | 상태 컨트롤러/crossfade PR #314 병합 완료 · 이벤트 마커 PR #315 R1 code/evidence 지적 수정 및 exact-head R2 재리뷰 진행 | 상체 레이어 블렌딩, 루트 모션과 물리 이동/충돌 동기화. 공격 이벤트 마커는 payload 없는 logic 신호와 연결한다. 전체 `internal/studio` 회귀는 224.661초 뒤 실패했고 나머지 실패는 baseline 여부가 입증되지 않아 미분류로 기록한다. 실제 macOS/Windows/GPU/기기 수용은 열린 상태. [상태 머신 Linux 근거](verification/anim02-state-machine-linux-20261216/summary.json) · [이벤트 마커 Linux 근거](verification/anim02-attack-event-signals-linux-20261216/summary.json) |
+| ANIM-02 | P1 | 상태 컨트롤러/crossfade PR #314 병합 완료 · 이벤트 마커 PR #315 R1 code/evidence 지적 수정 및 exact-head R2 재리뷰 진행 | 상체 레이어 블렌딩, 루트 모션과 물리 이동/충돌 동기화. 공격 이벤트 마커는 payload 없는 logic 신호와 연결한다. 전체 `internal/studio` 회귀는 224.661초 뒤 실패했고 `TestAuthoringLifecycleStateCatalogAndUsage`의 baseline 테스트 단언은 version 5를 기대하지만 변경되지 않은 main 구현은 6을 반환해 실패한다. 그 외 전체 회귀 실패는 미분류다. 실제 macOS/Windows/GPU/기기 수용은 열린 상태. [상태 머신 Linux 근거](verification/anim02-state-machine-linux-20261216/summary.json) · [이벤트 마커 Linux 근거](verification/anim02-attack-event-signals-linux-20261216/summary.json) |
 | ANIM-03 | P2 | 대기 | 리타게팅·IK·리깅 보조와 발/손 접촉 조정. |
 | ANIM-04 | P2 | 대기 | 컷신 타임라인·카메라·음향·애니메이션 연출과 건너뛰기/재시작/레벨 전환. |
 
