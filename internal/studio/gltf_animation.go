@@ -398,14 +398,39 @@ func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent)
 	if err != nil {
 		return err
 	}
-	jointNodes := make(map[int]bool)
-	for _, raw := range document.Skins {
+	usedJointNodes := make(map[int]bool)
+	for _, node := range document.Nodes {
+		if node.Skin == nil {
+			continue
+		}
 		var skin gltfSkinMetadata
-		if err := json.Unmarshal(raw, &skin); err != nil {
+		if err := json.Unmarshal(document.Skins[*node.Skin], &skin); err != nil {
 			return errors.New("스켈레탈 skin을 읽을 수 없습니다.")
 		}
 		for _, node := range skin.Joints {
-			jointNodes[node] = true
+			usedJointNodes[node] = true
+		}
+	}
+	animationNodes := make(map[int]bool, len(usedJointNodes))
+	for joint := range usedJointNodes {
+		animationNodes[joint] = true
+	}
+	parents := make(map[int]int, len(document.Nodes))
+	for parent, node := range document.Nodes {
+		for _, child := range node.Children {
+			parents[child] = parent
+		}
+	}
+	for joint := range usedJointNodes {
+		seen := map[int]bool{joint: true}
+		for current := joint; ; {
+			parent, exists := parents[current]
+			if !exists || seen[parent] {
+				break
+			}
+			seen[parent] = true
+			animationNodes[parent] = true
+			current = parent
 		}
 	}
 	rootIndex := -1
@@ -413,8 +438,8 @@ func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent)
 		if node.Name != animation.UpperBodyRoot {
 			continue
 		}
-		if rootIndex >= 0 || !jointNodes[index] {
-			return fmt.Errorf("상체 루트 본 이름은 스켈레탈 joint 하나와 정확히 일치해야 합니다 (%s).", animation.UpperBodyRoot)
+		if rootIndex >= 0 || !usedJointNodes[index] {
+			return fmt.Errorf("상체 루트 본 이름은 실제 스키닝 메시가 사용하는 joint 하나와 정확히 일치해야 합니다 (%s).", animation.UpperBodyRoot)
 		}
 		rootIndex = index
 	}
@@ -449,6 +474,9 @@ func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent)
 		upper, lower := false, false
 		for _, channel := range clip.Channels {
 			if channel.Target.Node == nil {
+				continue
+			}
+			if !animationNodes[*channel.Target.Node] {
 				continue
 			}
 			if upperBodyNodes[*channel.Target.Node] {

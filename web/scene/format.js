@@ -321,17 +321,29 @@
   function validateUpperBodyAnimationLayer(asset,animation){
     let gltf;
     try{gltf=JSON.parse(asset.skeletalGltf);}catch{throw new Error('상체 레이어의 스켈레탈 glTF를 읽을 수 없습니다.');}
-    const nodes=gltf.nodes||[],jointNodes=new Set((gltf.skins||[]).flatMap(skin=>skin?.joints||[]));
+    const nodes=gltf.nodes||[],skins=gltf.skins||[],jointNodes=new Set();
+    for(const node of nodes){
+      if(!Number.isInteger(node?.skin)||!Number.isInteger(node?.mesh))continue;
+      for(const index of skins[node.skin]?.joints||[])if(Number.isInteger(index))jointNodes.add(index);
+    }
+    const animationNodes=new Set(jointNodes),parents=new Map();
+    nodes.forEach((node,index)=>{for(const child of node?.children||[])if(Number.isInteger(child))parents.set(child,index);});
+    for(const joint of jointNodes){
+      const seen=new Set([joint]);
+      for(let parent=parents.get(joint);Number.isInteger(parent)&&!seen.has(parent);parent=parents.get(parent)){
+        seen.add(parent);animationNodes.add(parent);
+      }
+    }
     const matches=[];
     nodes.forEach((node,index)=>{if(node?.name===animation.upperBodyRoot)matches.push(index);});
-    if(matches.length!==1||!jointNodes.has(matches[0]))throw new Error('상체 루트 본 이름은 glTF 스켈레탈 joint 하나와 정확히 일치해야 합니다.');
+    if(matches.length!==1||!jointNodes.has(matches[0]))throw new Error('상체 루트 본 이름은 실제 스키닝 메시가 사용하는 glTF joint 하나와 정확히 일치해야 합니다.');
     const upper=new Set(),pending=[matches[0]];
     while(pending.length){const index=pending.pop();if(upper.has(index))continue;upper.add(index);for(const child of nodes[index]?.children||[])pending.push(child);}
     const clips=new Map((gltf.animations||[]).map(clip=>[clip?.name,clip]));
     for(const name of [animation.idleClip,animation.moveClip,animation.attackClip]){
       const clip=clips.get(name);if(!clip)throw new Error('상체 레이어의 클립을 glTF에서 찾을 수 없습니다: '+name);
       let hasUpper=false,hasLower=false;
-      for(const channel of clip.channels||[]){const index=channel?.target?.node;if(!Number.isInteger(index))continue;if(upper.has(index))hasUpper=true;else hasLower=true;}
+      for(const channel of clip.channels||[]){const index=channel?.target?.node;if(!Number.isInteger(index)||!animationNodes.has(index))continue;if(upper.has(index))hasUpper=true;else hasLower=true;}
       if(name===animation.attackClip&&!hasUpper)throw new Error('공격 클립에 상체 루트 본 하위의 트랙이 없습니다.');
       if((name===animation.idleClip||name===animation.moveClip)&&!hasLower)throw new Error('대기·이동 클립에는 상체 루트 본 바깥의 트랙이 필요합니다.');
     }

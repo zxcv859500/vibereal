@@ -251,6 +251,47 @@ async function main(){
     const layeredProject=await page.evaluate(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game);
     assert.equal(layeredProject.version,32,'authoring an upper-body root promotes the project to format 32');
     assert.equal(layeredProject.levels[0].scene.objects.find(object=>object.id===converted.heroID).components.animation.upperBodyRoot,'joint');
+    const unusedSkinValidation=await page.evaluate(({project,heroID})=>{
+      const scene=structuredClone(project.levels[0].scene);scene.assets=structuredClone(project.assets);
+      const asset=scene.assets.find(value=>value.skeletalGltf),gltf=JSON.parse(asset.skeletalGltf),rootIndex=gltf.nodes.length,handIndex=rootIndex+1;
+      gltf.nodes[0].children.push(rootIndex);
+      gltf.nodes.push({name:'unused-spine',children:[handIndex]},{name:'unused-hand'});
+      gltf.skins.push({joints:[rootIndex,handIndex]});
+      const attack=gltf.animations.find(clip=>clip.name==='Attack'),channel=structuredClone(attack.channels[0]);
+      channel.target.node=handIndex;attack.channels.push(channel);asset.skeletalGltf=JSON.stringify(gltf);
+      const hero=scene.objects.find(object=>object.id===heroID);hero.components.animation.upperBodyRoot='unused-spine';
+      try{window.VibeEngine.validate(scene,project.projectFunctions||[],{projectVersion:32,componentTypes:project.componentTypes||[]});return{accepted:true,error:''};}
+      catch(error){return{accepted:false,error:error.message};}
+    },{project:layeredProject,heroID:converted.heroID});
+    assert.equal(unusedSkinValidation.accepted,false,'the Browser Studio rejects upper-body roots and Attack tracks from skins unused by every mesh');
+    assert.match(unusedSkinValidation.error,/실제 스키닝 메시/);
+    const unusedAttackTrackValidation=await page.evaluate(({project,heroID})=>{
+      const scene=structuredClone(project.levels[0].scene);scene.assets=structuredClone(project.assets);
+      const asset=scene.assets.find(value=>value.skeletalGltf),gltf=JSON.parse(asset.skeletalGltf),parentIndex=gltf.nodes.findIndex(node=>node.name==='joint'),rootIndex=gltf.nodes.length,handIndex=rootIndex+1;
+      gltf.nodes[parentIndex].children.push(rootIndex);
+      gltf.nodes.push({name:'unused-spine',children:[handIndex]},{name:'unused-hand'});
+      gltf.skins.push({joints:[rootIndex,handIndex]});
+      const attack=gltf.animations.find(clip=>clip.name==='Attack'),channel=structuredClone(attack.channels[0]);
+      channel.target.node=handIndex;attack.channels=[channel];asset.skeletalGltf=JSON.stringify(gltf);
+      const hero=scene.objects.find(object=>object.id===heroID);hero.components.animation.upperBodyRoot='joint';
+      try{window.VibeEngine.validate(scene,project.projectFunctions||[],{projectVersion:32,componentTypes:project.componentTypes||[]});return{accepted:true,error:''};}
+      catch(error){return{accepted:false,error:error.message};}
+    },{project:layeredProject,heroID:converted.heroID});
+    assert.equal(unusedAttackTrackValidation.accepted,false,'the Browser Studio rejects Attack tracks from an unused skin even below a used root');
+    assert.match(unusedAttackTrackValidation.error,/공격 클립/);
+    const ancestorLocomotionValidation=await page.evaluate(({project,heroID})=>{
+      const scene=structuredClone(project.levels[0].scene);scene.assets=structuredClone(project.assets);
+      const asset=scene.assets.find(value=>value.skeletalGltf),gltf=JSON.parse(asset.skeletalGltf);
+      for(const name of ['Idle','Walk']){
+        const clip=gltf.animations.find(value=>value.name===name),channel=structuredClone(clip.channels[0]);
+        channel.target.node=0;clip.channels=[channel];
+      }
+      asset.skeletalGltf=JSON.stringify(gltf);
+      const hero=scene.objects.find(object=>object.id===heroID);hero.components.animation.upperBodyRoot='joint';
+      try{window.VibeEngine.validate(scene,project.projectFunctions||[],{projectVersion:32,componentTypes:project.componentTypes||[]});return{accepted:true,error:''};}
+      catch(error){return{accepted:false,error:error.message};}
+    },{project:layeredProject,heroID:converted.heroID});
+    assert.equal(ancestorLocomotionValidation.accepted,true,'the Browser Studio accepts locomotion tracks on an ancestor transform that affects the active skinned mesh');
 
     await page.evaluate(()=>{window.__skeletalActionWeights.length=0;window.__skeletalActiveClips.length=0;window.__skeletalHipSamples.length=0;window.__skeletalBoneSamples.length=0;window.__skeletalHandSamples.length=0;});
     await page.locator('#play').click();

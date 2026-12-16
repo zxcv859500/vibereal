@@ -18,7 +18,8 @@
     "go": "go1.26.11 linux/amd64",
     "node": "v24.22.3",
     "chromium": "156.0.8078.79",
-    "workspace": "Cloud Linux; temporary app data and Go build cache stayed under /dev/shm. No Mac files or SDKs were used."
+    "workspace": "Cloud Linux; temporary app data and Go build cache stayed under /dev/shm. No Mac files or SDKs were used.",
+    "rawLog": "logs/environment.log"
   },
   "checks": [
     {
@@ -33,7 +34,7 @@
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/enginewire ./internal/studio",
-      "result": "passed; exit 0",
+      "result": "passed in the initial implementation verification; no diagnostics (empty raw output)",
       "rawLog": "logs/go-vet.log"
     },
     {
@@ -42,14 +43,24 @@
       "rawLog": "logs/node-contract.log"
     },
     {
-      "command": "VIBEREAL_INSTANCE=<fresh Cloud app instance.json> TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs",
-      "result": "passed: glTF import, format-31 markers, format-32 root authoring/save, Go runtime start, concurrent Walk::lowerBody and Attack::upperBody weights with hips/spine/hand track checks, and standalone HTML playback/export",
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-anim02-unused-skin-test/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs",
+      "result": "passed: glTF import, format-31 markers, format-32 authoring/save, Go runtime, lower/upper track layering, standalone HTML, rejection of unused-skin roots/tracks, and acceptance of locomotion tracks on an ancestor transform of the active skeleton",
       "rawLog": "logs/browser-skeletal-assets.log"
     },
     {
-      "command": "node --check each changed JavaScript/CommonJS file; git diff --check",
-      "result": "passed; 8 syntax checks and whitespace validation",
+      "command": "node --check each of the 8 changed JavaScript/CommonJS files listed in logs/syntax-and-diff.log; git diff --check 2d56b8d239e0e4de82461e03f04a1e746d52c7e9",
+      "result": "passed after R1 fixes: all 8 individual syntax checks and diff check; per-command exit codes are in the raw log",
       "rawLog": "logs/syntax-and-diff.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run '^TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks$' -count=1",
+      "result": "passed: rejects a root from a skin unused by any skinned mesh, rejects Attack tracks from an unused skin beneath a used root, and preserves valid locomotion ancestor-transform tracks",
+      "rawLog": "logs/go-upper-body-unused-skin.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/studio",
+      "result": "passed after R1 code fixes; exit 0",
+      "rawLog": "logs/go-vet-studio-r1-fix.log"
     }
   ],
   "broaderSuite": {
@@ -88,7 +99,96 @@
     "combinedStatusContexts": 0,
     "formalReviews": 0,
     "inlineReviewThreads": 0,
-    "note": "Snapshot is the initial PR head; subsequent PR evidence/documentation commits advance the head."
+    "note": "Snapshot is the initial PR head; subsequent PR evidence/documentation commits advance the head.",
+    "snapshots": [
+      {
+        "observedAtDate": "2026-12-16",
+        "headSha": "92918f770ff5974f5c31c9fc405eae1b7cd435bd",
+        "workflowRuns": [
+          {
+            "id": 49768788118,
+            "runNumber": 516,
+            "status": "queued",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "formalReviews": 0,
+        "inlineReviewThreads": 0,
+        "note": "Initial PR snapshot; run #516 was queued when read. This is not the current PR head."
+      },
+      {
+        "observedAtDate": "2026-12-16",
+        "headSha": "df3e12af293a003668e5470b3b260d396fa26c01",
+        "workflowRuns": [
+          {
+            "id": 49770641109,
+            "runNumber": 522,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "formalReviews": 0,
+        "inlineReviewThreads": 0,
+        "note": "Documentation-change guard only; no product regression job ran. Local Linux verification remains separate and is not a GitHub status check."
+      }
+    ]
   },
-  "reviewRounds": []
+  "reviewRounds": [
+    {
+      "review": "Independent evidence/plan review R1",
+      "reviewedHeadSha": "df3e12af293a003668e5470b3b260d396fa26c01",
+      "result": "actionable evidence findings; files and hashes repaired locally; re-review pending publication",
+      "conversationCommentId": 7766985849,
+      "findings": [
+        "P2: syntax log did not list the eight per-file commands or exit codes",
+        "P2: no current head/run #522 snapshot",
+        "P3: logs/environment.log was in the hash manifest but unreferenced in the summary"
+      ]
+    },
+    {
+      "review": "Independent code review R1",
+      "reviewedHeadSha": "df3e12af293a003668e5470b3b260d396fa26c01",
+      "result": "actionable P2; Go/Browser validator and regression fixes pass locally; re-review pending publication",
+      "conversationCommentId": 7767044679,
+      "findings": [
+        "A root and Attack tracks from a skin unused by any skinned mesh passed Go and Browser upper-body validation, so the visible mesh could remain unchanged during attacks."
+      ]
+    }
+  ],
+  "verificationAdjustments": [
+    {
+      "artifact": "logs/browser-skeletal-unused-skin-attempt1.log",
+      "result": "The first Browser regression attempt failed because its test harness omitted project.componentTypes when calling VibeEngine.validate; the test now supplies the saved project authoring context and the corrected scenario passes."
+    }
+  ],
+  "codeReviewFix": {
+    "finding": "A joint root or Attack channel from a skin unused by any skinned mesh could pass upper-body validation.",
+    "resolution": "Go and Browser validation now derive relevant joints from skins referenced by skinned mesh nodes, allow ancestor transform tracks that affect active joints, and exclude unused-skin channels from upper/lower track evidence.",
+    "regressions": [
+      "Go: rejects an unused skin root",
+      "Go: rejects Attack-only tracks from an unused skin beneath an active root",
+      "Go: accepts Idle/Walk ancestor transform tracks that affect the active skeleton",
+      "Browser Studio: exercises the same three cases"
+    ]
+  }
 }

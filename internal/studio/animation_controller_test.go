@@ -204,6 +204,24 @@ func TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks(t *
 	if err := noLocomotionTrack.validate(); err == nil || !strings.Contains(err.Error(), "대기·이동 클립") {
 		t.Fatalf("locomotion clip without a lower-body track accepted: %v", err)
 	}
+	unusedSkin := reopened.editable()
+	unusedSkin.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "unused-spine"
+	unusedSkin.Assets[0].SkeletalGLTF = addUnreferencedSkinAndAttackTrack(t, unusedSkin.Assets[0].SkeletalGLTF)
+	if err := unusedSkin.validate(); err == nil || !strings.Contains(err.Error(), "메시가 사용하는") {
+		t.Fatalf("upper-body root from a skin unused by any mesh accepted: %v", err)
+	}
+	unusedAttackTrack := reopened.editable()
+	unusedAttackTrack.Assets[0].SkeletalGLTF = addUnreferencedSkinChildAttackTrack(t, unusedAttackTrack.Assets[0].SkeletalGLTF, "joint")
+	if err := unusedAttackTrack.validate(); err == nil || !strings.Contains(err.Error(), "공격 클립") {
+		t.Fatalf("upper-body attack tracks from a skin unused by any mesh accepted: %v", err)
+	}
+	ancestorLocomotion := reopened.editable()
+	ancestorLocomotion.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "joint"
+	ancestorLocomotion.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, ancestorLocomotion.Assets[0].SkeletalGLTF, "Idle", 0)
+	ancestorLocomotion.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, ancestorLocomotion.Assets[0].SkeletalGLTF, "Walk", 0)
+	if err := ancestorLocomotion.validate(); err != nil {
+		t.Fatalf("valid locomotion tracks on the skinned mesh's ancestor node were rejected: %v", err)
+	}
 }
 
 func rewriteSkeletalClipTarget(t *testing.T, payload, name string, node int) string {
@@ -219,6 +237,86 @@ func rewriteSkeletalClipTarget(t *testing.T, payload, name string, node int) str
 		}
 		channel := animation["channels"].([]any)[0].(map[string]any)
 		channel["target"].(map[string]any)["node"] = float64(node)
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
+func addUnreferencedSkinAndAttackTrack(t *testing.T, payload string) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	nodes := document["nodes"].([]any)
+	root := nodes[0].(map[string]any)
+	children, _ := root["children"].([]any)
+	root["children"] = append(children, float64(len(nodes)))
+	rootIndex, handIndex := float64(len(nodes)), float64(len(nodes)+1)
+	document["nodes"] = append(nodes,
+		map[string]any{"name": "unused-spine", "children": []any{handIndex}},
+		map[string]any{"name": "unused-hand"},
+	)
+	document["skins"] = append(document["skins"].([]any), map[string]any{"joints": []any{rootIndex, handIndex}})
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != "Attack" {
+			continue
+		}
+		channels := animation["channels"].([]any)
+		sampler := channels[0].(map[string]any)["sampler"]
+		animation["channels"] = append(channels, map[string]any{
+			"sampler": sampler,
+			"target":  map[string]any{"node": handIndex, "path": "translation"},
+		})
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
+func addUnreferencedSkinChildAttackTrack(t *testing.T, payload, parentName string) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	nodes := document["nodes"].([]any)
+	parentIndex := -1
+	for index, value := range nodes {
+		if value.(map[string]any)["name"] == parentName {
+			parentIndex = index
+			break
+		}
+	}
+	if parentIndex < 0 {
+		t.Fatalf("skeletal fixture omitted parent node %q", parentName)
+	}
+	rootIndex, handIndex := float64(len(nodes)), float64(len(nodes)+1)
+	parent := nodes[parentIndex].(map[string]any)
+	children, _ := parent["children"].([]any)
+	parent["children"] = append(children, rootIndex)
+	document["nodes"] = append(nodes,
+		map[string]any{"name": "unused-spine", "children": []any{handIndex}},
+		map[string]any{"name": "unused-hand"},
+	)
+	document["skins"] = append(document["skins"].([]any), map[string]any{"joints": []any{rootIndex, handIndex}})
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != "Attack" {
+			continue
+		}
+		channels := animation["channels"].([]any)
+		sampler := channels[0].(map[string]any)["sampler"]
+		animation["channels"] = []any{map[string]any{
+			"sampler": sampler,
+			"target":  map[string]any{"node": handIndex, "path": "translation"},
+		}}
 	}
 	raw, err := json.Marshal(document)
 	if err != nil {

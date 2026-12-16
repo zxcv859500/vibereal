@@ -1,1 +1,28 @@
-PASS: changed JavaScript syntax and working-tree diff checks
+Node syntax and Git whitespace verification; every command ran from the repository root.
+
+$ node --check tests/animation-controller.test.cjs
+exit_code: 0
+
+$ node --check tests/browser-skeletal-assets.cjs
+exit_code: 0
+
+$ node --check web/editor.js
+exit_code: 0
+
+$ node --check web/engine.js
+exit_code: 0
+
+$ node --check web/runtime/levels.js
+exit_code: 0
+
+$ node --check web/runtime/simulation.js
+exit_code: 0
+
+$ node --check web/scene/components.js
+exit_code: 0
+
+$ node --check web/scene/format.js
+exit_code: 0
+
+$ git diff --check 2d56b8d239e0e4de82461e03f04a1e746d52c7e9
+exit_code: 0
