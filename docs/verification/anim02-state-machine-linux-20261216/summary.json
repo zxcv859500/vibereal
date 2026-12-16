@@ -10,7 +10,6 @@
     "note": "This already-existing local documentation commit records the preceding ANIM-01 merge and updates roadmap/handoff state. It is included in the feature branch because it had not yet been pushed to origin/main when this feature began."
   },
   "pull_request_base_commit": "4763bbdba226d281391b9267a7aee2c832314122",
-  "verified_feature_head": "pending-review-round-2-commit",
   "feature_branch": "feat/anim-02-animation-state-machine",
   "pull_request": {
     "number": 314,
@@ -109,7 +108,9 @@
     }
   ],
   "latest_review_snapshot": {
-    "status": "pending exact-head refresh after pushing the R1 fixes",
+    "status": "pending refresh for the final pushed R2 review head",
+    "tested_source_commit": "529f7d2fa7b7adb713a277fb1a188a66c6c8f479",
     "previous_reviewed_head": "06274251874fe161fb8b75ec9f515f142bb8edba"
-  }
+  },
+  "verified_source_commit": "529f7d2fa7b7adb713a277fb1a188a66c6c8f479"
 }
