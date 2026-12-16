@@ -81,7 +81,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
-  "reviewState": "PR #318 is open. Its latest recorded metadata snapshot is historical at head c4e59da9e75a659ff88e9d6286d085efb25f055b: run #537 was pending, with zero combined-status contexts, comments, submitted reviews, and inline threads. Plan/Evidence R1 at head 5bd98a4 found an inaccurate timestamp; this evidence update removes uncaptured query times and records the finding. Refresh PR metadata after this push before review or merge. No run was awaited.",
+  "reviewState": "PR #318 is open. Its latest recorded metadata snapshot is historical at head c4e59da9e75a659ff88e9d6286d085efb25f055b: run #537 was pending, with zero combined-status contexts, comments, submitted reviews, and inline threads. Plan/Evidence R1 at head 5bd98a4 found an inaccurate timestamp; fix 8e54a0a removed uncaptured query times, and JSON/manifests/diff were revalidated. Code and Plan/Evidence re-reviews are requested; this evidence sync advances the head, so reviewers must refresh to its resulting SHA. No run was awaited.",
   "platformLimitations": [
     {
       "platform": "macOS native editor",
@@ -102,7 +102,7 @@
       "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
     }
   ],
-  "updatedAt": "2026-12-16T17:15:49Z",
+  "updatedAt": "2026-12-16T17:17:26Z",
   "pullRequest": {
     "number": 318,
     "url": "https://github.com/zxcv859500/vibereal/pull/318",
@@ -152,7 +152,9 @@
       "reviewedHead": "5bd98a4ac265ada4e72e9eddcbfeba9decc27c10",
       "reviewCommentId": 7779334939,
       "result": "Actionable P2: the second PR observation reused 17:11:00Z even though its refresh occurred after PR updated_at 17:11:27Z.",
-      "resolution": "Remove the uncaptured exact observation timestamp and state the verified ordering relative to the PR updated_at. Revalidation and exact-head re-review are pending."
+      "resolutionCommit": "8e54a0a6b0f57bf501a611b020fad7efa835910d",
+      "resolutionCommentId": 7779370605,
+      "resolution": "Removed the uncaptured exact observation timestamps and stated the verified ordering relative to PR updated_at. JSON, both SHA-256 manifests, and diff checks passed. Plan/Evidence R2 and code re-review are pending at the head produced by this evidence sync."
     }
   ]
 }
