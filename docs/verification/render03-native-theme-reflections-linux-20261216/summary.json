@@ -22,9 +22,9 @@
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
-    "docs/CLOUD-HANDOFF.ko.md": "d047c67e9b15b67a0f20559121074109cda42c8f817e643a6a522f1965e33d3d",
-    "docs/ROADMAP.ko.md": "2cfe062192a53e7e9f09a27c041c5071b9e81009b196fb9d98b5feacb890e6e9",
-    "docs/REMAINING-WORK.ko.md": "4dc3595b120f2af012d811b605e54da41f3cd928a65db4aaba5c0a740df1877e"
+    "docs/CLOUD-HANDOFF.ko.md": "7d2cbfe51750e63554271af94f844e88f841b40e03d052ac2204676cbfdcad0e",
+    "docs/ROADMAP.ko.md": "bad6a241efc0f39afd0d3e254eb91cddac5c825cd3e66ec13472cb23273f7c58",
+    "docs/REMAINING-WORK.ko.md": "bfa8c7fc8d00a084456dff505a2e05ba98630b11ec225df1fa2bdd42ac41a297"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "896778449a9e01573f59972127df4bdc6c456d1bb3c50ee583288f3cbbbe92b3"
+      "sha256": "c8904f75939074499eaa0d8a5add9f1fd5007a4e4e5e75cc9b1ce324d8f4b69c"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -186,9 +186,12 @@
       "reviewed_head": "de97f30c3acab90515ad2e1a916d14354d1250e0",
       "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755766828",
       "finding": "P2: Cloud handoff and roadmap still said R4 was requested, and REMAINING-WORK said refreshed hashes were pending after they had already been refreshed.",
-      "resolution_commit": null,
-      "resolution_comment": null,
-      "resolution_status": "The current progress entries are being updated to the R5 results; request evidence re-review after the fix is committed and pushed."
+      "resolution_commit": "dddd525e1c81daffa0e731f507403011e90fdfab",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755849642",
+      "resolution_status": "The current progress entries are being updated to the R5 results; request evidence re-review after the fix is committed and pushed.",
+      "resolution": "Synchronized the latest Cloud handoff, roadmap, and remaining-work entries with the R5 review state, added source guards for the current progress entries, and refreshed the source/log manifest.",
+      "reverification": "PBR source guards 7/7, Python syntax, git diff --check, 13 source hashes, 8 referenced log hashes; all passed and no logs are unreferenced.",
+      "code_review_resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755851318"
     }
   ],
   "pre_merge_snapshot": null,
@@ -214,5 +217,6 @@
     "conversation_comments": 16,
     "formal_reviews": 0,
     "inline_threads": 0
-  }
+  },
+  "latest_review_resolution_commit": "dddd525e1c81daffa0e731f507403011e90fdfab"
 }
