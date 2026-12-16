@@ -7,8 +7,15 @@
   "pull_request": {
     "number": 313,
     "url": "https://github.com/zxcv859500/vibereal/pull/313",
-    "last_head_documented_in_review_ledger": "e1ba496d159bc2b0898b73a29378d9fde328f42d",
-    "review_history_scope": "This embedded ledger records rounds through R3; later exact-head review results are separate PR Conversation comments. It is not a live PR status field."
+    "last_head_documented_in_review_ledger": "782653d26d13ff9382c1496848c41164617318e2",
+    "review_history_scope": "This embedded ledger records R1–R4; each round has its own PR Conversation comment link.",
+    "reviewed_head": "782653d26d13ff9382c1496848c41164617318e2",
+    "state": "closed",
+    "merged": true,
+    "merge_method": "squash",
+    "merge_commit_sha": "4763bbdba226d281391b9267a7aee2c832314122",
+    "merged_at": "2026-12-16T04:23:12Z",
+    "current_review_state": "Merged after clean exact-head R4 code and evidence reviews; R1–R3 actionable findings were resolved and re-reviewed."
   },
   "verification_environment": {
     "os": "Linux x86_64",
@@ -115,6 +122,21 @@
         "fix": "Record per-head read-only workflow observations without a latest claim, link the R2 resolution, and state that later exact-head review results are separate PR comments."
       },
       "status": "R3 evidence ledger correction committed; exact-head re-review pending"
+    },
+    {
+      "round": 4,
+      "head": "782653d26d13ff9382c1496848c41164617318e2",
+      "code_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7759082167",
+        "finding": null,
+        "result": "No new findings; source changes remained intact."
+      },
+      "evidence_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7759128243",
+        "finding": null,
+        "result": "R3 ledger finding resolved; workflow observations, source/log hashes, shell command, and failure comparison verified."
+      },
+      "status": "clean exact-head R4; merged at 4763bbdba226d281391b9267a7aee2c832314122"
     }
   ],
   "github": {
@@ -143,12 +165,38 @@
         "combined_status_contexts": []
       }
     ],
-    "workflow_observation_note": "Read-only, per-head snapshots; the list records observations made during this feature review and is not a live or exhaustive status feed. Each new PR commit may create a later run."
+    "workflow_observation_note": "Read-only, per-head snapshots; the list records observations made during this feature review and is not a live or exhaustive status feed. Each new PR commit may create a later run.",
+    "merge_head_workflow_observation": {
+      "run_id": 49717279683,
+      "run_number": 497,
+      "head": "782653d26d13ff9382c1496848c41164617318e2",
+      "status": "completed",
+      "conclusion": "success",
+      "combined_status_contexts": [],
+      "executed_jobs": [
+        {
+          "name": "Check whether this push changes native QA inputs",
+          "conclusion": "success",
+          "run_native": false,
+          "reason": "verified documentation-only synchronize"
+        }
+      ],
+      "skipped_jobs": [
+        "Build current native package and verify Mac CPU paths",
+        "Actual Windows x64 host and savegame checks",
+        "Linux full regression against the same native package"
+      ],
+      "manual_actions_start_or_rerun": false,
+      "note": "This run was a documentation-only guard, not the Linux product test suite or a GitHub CI check for the local Linux results."
+    }
   },
   "not_verified": [
     "macOS and Windows native editor/player packages",
     "GPU-specific behavior, physical devices, and native GUI acceptance",
     "Provider-backed external acceptance and signing credentials"
   ],
-  "source_hash_manifest": "source.sha256"
+  "source_hash_manifest": "source.sha256",
+  "reviewed_pr_head_source_hash_manifest": "reviewed-pr-head-source.sha256",
+  "source_hash_manifest_note": "source.sha256 tracks the post-merge Cloud handoff and roadmap state in this branch; reviewed-pr-head-source.sha256 preserves the exact reviewed PR head manifest.",
+  "merge_closeout": "merge-closeout.json"
 }

@@ -1,8 +1,7 @@
-# SHA-256 manifest for the full ANIM-01 source diff and staged review fixes.
-# Evidence files are excluded; their hashes are listed in failure-comparison.json.
-
-8c9e7db49f44b65ded7f67ac3b1ad44531c81c0fa443bb63dd12ccdde72f02ac  docs/REMAINING-WORK.ko.md
-c0a74f456052761671302a4279aa69b0d7a36fbbdca9ebc3301629a16a85bfed  docs/ROADMAP.ko.md
+# SHA-256 manifest for the current ANIM-01 code and progress documentation.
+# reviewed-pr-head-source.sha256 preserves the exact pre-merge reviewed tree.
+f3c7919df361ddfaccef325d3918aa92b49166edc81a949ff2ae3fe1af2f3d13  docs/REMAINING-WORK.ko.md
+67fa72501410f8d268c3f8a82e0b45ff7f026b7bf12e93c17deb8820a309fe02  docs/ROADMAP.ko.md
 26a8c52fe7ca935bbb90a42cf6eabd638b31158cc1ed878ab60fd7b2c3748346  internal/studio/assets.go
 f8b9a98c3c093837edc85ff8624b06aa6848e7dde3774f15345b4bf40af3e6e6  internal/studio/export.go
 6c998515af0358e518aa870658ae099bbc5b45eef9f6a9755adaae024f90f392  internal/studio/game_release_project.go
