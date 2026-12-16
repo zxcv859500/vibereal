@@ -1,0 +1,174 @@
+{
+  "format": 1,
+  "goal": "NPC-02: guard patrol, sensing, chase, attack, return, and state diagnostics",
+  "repository": "zxcv859500/vibereal",
+  "platform": "Cloud Linux x86_64",
+  "baseCommit": "5c4641e1197a59e44837a30110bcaf80a8866a61",
+  "implementationCommit": "7d7b69c6a7301648f338c00f5db5d724be69b393",
+  "featureBranch": "feat/npc-02-guard-behavior",
+  "recordedAt": "2026-12-16T18:58:08Z",
+  "scope": [
+    "Add behavior format 18 actor property navigation.status and expose idle, moving, arrived, blocked, stopped, and cancelled route states to guard logic.",
+    "Reuse an active route for a stable chase target, throttle replanning for changed targets, and permit the same destination to restart after an arrived actor is displaced.",
+    "Preserve authored state-machine and transition names in version 3 runtime rule traces; render names in macOS and Windows native runtime diagnostics while retaining old trace compatibility.",
+    "Extend the behavior AI request with guard state, raycast sensing, bounded attack/leash, stand-off chase, home return and route status guidance.",
+    "Add a deterministic patrol/sense/chase/attack/blocked-line-of-sight/return/patrol-resume scenario and authoring/version regression coverage."
+  ],
+  "verificationEnvironment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "/workspace/vibereal; Cloud checkout; no user Mac-local files or SDKs were used.",
+    "environmentLog": "logs/environment.log"
+  },
+  "checks": [
+    {
+      "command": "node --test tests/npc-guard.test.cjs tests/behavior.test.cjs tests/composite-behavior.test.cjs tests/simulation.test.cjs tests/property-queries.test.cjs tests/runtime_behavior_format.test.cjs tests/runtime_programs_format.test.cjs",
+      "result": "passed 127/127 after final source changes, including the guard flow, named transition traces, format gates, route reuse and replan regression.",
+      "rawLog": "logs/node-focused-final.log"
+    },
+    {
+      "command": "go test ./internal/enginewire -count=1",
+      "result": "passed; accepts version 3 named rule traces with bounded Unicode labels and idle component navigation status.",
+      "rawLog": "logs/go-enginewire-final.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go test ./internal/studio -run '^(TestBehaviorAIInstructionsDescribeGuardStateAndNavigationDiagnostics|TestPropertiesCatalogMatchesRuntimeAndTypedReads|TestLogicStateMachineRulesPreserveHierarchyAndPriority|TestAuthoringLifecycleStateCatalogAndUsage)$' -count=1",
+      "result": "passed all four selected authoring, property, state-machine and AI guidance tests.",
+      "rawLog": "logs/go-studio-focused-final.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go vet ./internal/enginewire ./internal/studio",
+      "result": "passed with no diagnostics.",
+      "rawLog": "logs/go-vet-final.log"
+    },
+    {
+      "command": "go test ./internal/studio -count=1",
+      "result": "full package is not clean: 51 failures. Every current failure name is present in the prior NPC-01 main full-suite Studio section (52 failures); no new failure names. TestAuthoringLifecycleStateCatalogAndUsage, which failed in the prior run, now passes. The four focused NPC-02 Studio tests pass separately.",
+      "rawLog": "logs/go-studio-full-latest.log",
+      "baselineLog": "../npc01-controller-navigation-linux-20261216/logs/go-full.log"
+    },
+    {
+      "command": "npm test",
+      "result": "842/848 passed, six failed; failure names exactly match the prior NPC-01 full Node run (6 baseline failures), with no new failing test name.",
+      "rawLog": "logs/node-full-final.log",
+      "baselineLog": "../npc01-controller-navigation-linux-20261216/logs/node-full-r1-fix.log",
+      "baselineFailures": [
+        "authoring catalog accepts stored project formats 17 through 27 and rejects the next format",
+        "multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines",
+        "manual gives the platform-specific menu path and initial value budget",
+        "desktop HTTP and standalone worker transports send separate scene/library contexts",
+        "browser project menu persists quest data with revision protection and keeps a repairable draft on rejection",
+        "native player keeps OPAQUE base-color and supports normal and packed metal-rough maps"
+      ]
+    },
+    {
+      "command": "python3 tests/native_state_machine_version.py",
+      "result": "passed; Windows CPU validator promotion through behavior 18 and macOS source wiring.",
+      "rawLog": "logs/native-state-machine-version-final.log"
+    },
+    {
+      "command": "python3 tests/native_state_machine_validation.py",
+      "result": "passed; Windows production graph validation and macOS validator source wiring.",
+      "rawLog": "logs/native-state-machine-validation-final.log"
+    },
+    {
+      "command": "python3 tests/rule_trace_viewer_native.py",
+      "result": "passed; native Mac/Windows rule trace viewer source checks, including legacy traces without a name.",
+      "rawLog": "logs/native-rule-trace-viewer-final.log"
+    },
+    {
+      "command": "python3 tests/native_debugger_source.py",
+      "result": "passed; native diagnostic source wiring.",
+      "rawLog": "logs/native-debugger-source-final.log"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_properties_windows.py",
+      "result": "passed; Windows property harness syntax only, not a Windows execution.",
+      "rawLog": "logs/native-properties-windows-python-syntax.log"
+    },
+    {
+      "command": "node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && gofmt -d ... && git diff --check",
+      "result": "passed; JavaScript syntax, Go formatting and patch whitespace.",
+      "rawLog": "logs/syntax-format-diff-final.log"
+    }
+  ],
+  "baselineComparisons": {
+    "fullNode": {
+      "current": {
+        "tests": 848,
+        "passed": 842,
+        "failed": 6
+      },
+      "baseline": "NPC-01 full run; same six failure names",
+      "sameFailingNames": [
+        "authoring catalog accepts stored project formats 17 through 27 and rejects the next format",
+        "multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines",
+        "manual gives the platform-specific menu path and initial value budget",
+        "desktop HTTP and standalone worker transports send separate scene/library contexts",
+        "browser project menu persists quest data with revision protection and keeps a repairable draft on rejection",
+        "native player keeps OPAQUE base-color and supports normal and packed metal-rough maps"
+      ],
+      "onlyNewFailures": []
+    },
+    "fullStudioGo": {
+      "currentFailures": 51,
+      "priorMainFullRunStudioFailures": 52,
+      "onlyNewFailureNames": [],
+      "priorFailureNowPassing": [
+        "TestAuthoringLifecycleStateCatalogAndUsage"
+      ]
+    }
+  },
+  "historicalAttempts": [
+    {
+      "log": "logs/go-studio-focused-first-attempt.log",
+      "note": "Initial targeted attempt before the enginewire v3 trace and idle navigation contract fixes; superseded by go-studio-focused-final.log."
+    },
+    {
+      "log": "logs/go-studio-full-before-ipc-fix.log",
+      "note": "Full Studio run before accepting rule trace v3 names and idle route state at IPC; superseded by go-studio-full-latest.log."
+    },
+    {
+      "log": "logs/go-studio-full-initial-before-catalog-fix.log",
+      "note": "Earlier full run before an unrelated catalog test expectation correction; retained for history."
+    },
+    {
+      "log": "logs/native-properties-windows-source-before-fix.log",
+      "note": "Earlier Python harness indentation failure was fixed; final harness py_compile passes. Windows native execution remains untested here."
+    }
+  ],
+  "sourceManifest": "source.sha256",
+  "logManifest": "logs.sha256",
+  "actions": "No GitHub Actions were started, rerun, or awaited during local verification. These Linux results are not GitHub status checks.",
+  "reviewState": "PR creation and independent Code plus Plan/Evidence reviews are pending.",
+  "platformLimitations": [
+    {
+      "platform": "macOS native editor/build",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Build and run the native authoring/diagnostics UI on a supported Mac; attach exact build and execution evidence."
+    },
+    {
+      "platform": "Windows native editor/build",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Build and run the native authoring/diagnostics UI on a supported Windows host; attach exact build and execution evidence."
+    },
+    {
+      "platform": "GPU and physical device",
+      "status": "open",
+      "owner": "repository maintainer/device owner",
+      "action": "Verify rendered NPC path movement, collision and runtime diagnostics on representative physical GPU/device configurations."
+    },
+    {
+      "platform": "live AI provider",
+      "status": "open",
+      "owner": "provider/credential owner",
+      "action": "Run the guard prompt through an authorized structured-output provider and confirm accepted generated logic in Studio."
+    }
+  ],
+  "pullRequest": null,
+  "updatedAt": "2026-12-16T18:58:08Z"
+}

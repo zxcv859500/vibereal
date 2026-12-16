@@ -1,0 +1,46 @@
+[
+  {
+    "name": "node-focused",
+    "command": "node --test tests/npc-guard.test.cjs tests/behavior.test.cjs tests/composite-behavior.test.cjs tests/simulation.test.cjs tests/property-queries.test.cjs tests/runtime_behavior_format.test.cjs tests/runtime_programs_format.test.cjs",
+    "exitCode": 0,
+    "log": "logs/node-focused-final.log",
+    "tests": 127,
+    "passed": 127,
+    "failed": 0
+  },
+  {
+    "name": "enginewire",
+    "command": "go test ./internal/enginewire -count=1",
+    "exitCode": 0,
+    "log": "logs/go-enginewire-final.log"
+  },
+  {
+    "name": "studio-focused",
+    "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go test ./internal/studio -run '^(TestBehaviorAIInstructionsDescribeGuardStateAndNavigationDiagnostics|TestPropertiesCatalogMatchesRuntimeAndTypedReads|TestLogicStateMachineRulesPreserveHierarchyAndPriority|TestAuthoringLifecycleStateCatalogAndUsage)$' -count=1",
+    "exitCode": 0,
+    "log": "logs/go-studio-focused-final.log"
+  },
+  {
+    "name": "vet",
+    "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go vet ./internal/enginewire ./internal/studio",
+    "exitCode": 0,
+    "log": "logs/go-vet-final.log"
+  },
+  {
+    "name": "native-source-and-version",
+    "command": "python3 tests/native_state_machine_version.py && python3 tests/native_state_machine_validation.py && python3 tests/rule_trace_viewer_native.py && python3 tests/native_debugger_source.py",
+    "exitCode": 0,
+    "logs": [
+      "logs/native-state-machine-version-final.log",
+      "logs/native-state-machine-validation-final.log",
+      "logs/native-rule-trace-viewer-final.log",
+      "logs/native-debugger-source-final.log"
+    ]
+  },
+  {
+    "name": "syntax-format-diff",
+    "command": "node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && gofmt -d ... && git diff --check",
+    "exitCode": 0,
+    "log": "logs/syntax-format-diff-final.log"
+  }
+]
