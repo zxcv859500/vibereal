@@ -2,7 +2,7 @@
   "feature": "AUDIO-01 Browser Studio level-start WAV authoring",
   "base_sha": "5a567f3e181bdcd5dc5d66709cbfb896378a7baa",
   "branch": "feat/audio01-browser-level-start-actions-20261216",
-  "reviewed_head_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d",
+  "reviewed_head_sha": "04d5f5cd267d9e057b81ddbe31097b60e99d9d02",
   "environment": {
     "os": "Linux x86_64",
     "go": "go1.26.11 linux/amd64",
@@ -81,21 +81,24 @@
     "pr_state": "open",
     "mergeable": true,
     "head_branch": "feat/audio01-browser-level-start-actions-20261216",
-    "head_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d",
+    "head_sha": "04d5f5cd267d9e057b81ddbe31097b60e99d9d02",
     "base_sha": "5a567f3e181bdcd5dc5d66709cbfb896378a7baa",
     "head_workflow_runs": [
       {
-        "run_number": 561,
-        "id": 49929474194,
-        "status": "in_progress",
-        "conclusion": null
+        "run_number": 562,
+        "id": 49930407665,
+        "status": "completed",
+        "conclusion": "success",
+        "executed_product_jobs": false,
+        "details_log": "logs/github-workflow-run-562-summary.json"
       }
     ],
     "combined_status_contexts": 0,
-    "conversation_comments": 2,
+    "conversation_comments_at_snapshot": 3,
     "formal_review_submissions": 0,
     "inline_review_threads": 0,
-    "snapshot_at_utc": "2026-12-16T23:19Z",
+    "snapshot_at_utc": "2026-12-16T23:22:34Z",
+    "snapshot_log": "logs/github-pr-snapshot-r2.json",
     "local_results_are_github_checks": false,
     "actions_manually_started_or_rerun": false
   },
@@ -112,12 +115,12 @@
   },
   "verification_notes": [
     "The multi-level HTML regression harness now supplies its missing objectHasRole test stub; final standalone and combined suites pass (7/7 and 12/12).",
-    "PR #323 exact-head snapshot and independent review round comments are preserved in logs/github-pr-snapshot-r1.json and review_rounds."
+    "R1 exact-head snapshot is historical in logs/github-pr-snapshot-r1.json; R2 exact-head snapshot and terminal docs-only run are in logs/github-pr-snapshot-r2.json and logs/github-workflow-run-562-summary.json."
   ],
   "source_sha256": {
     "docs/ASSET-02-AUDIO-WAV.ko.md": "7ad96b324651dd1c372fc968a7ccd9e2d2cb76bf4983c3905d6ad0b2391907f5",
-    "docs/REMAINING-WORK.ko.md": "96f597641b99d8425e348d039ae1b51258965601ddd96a48a39d4a50b8f4ae14",
-    "docs/ROADMAP.ko.md": "cfa02b1ccf3bd2e4e325e304020f5b719feb3743476c7cc9bfe34dbb6f12f556",
+    "docs/REMAINING-WORK.ko.md": "54647658ad071e2418f0f793a5dc7edaebecf66e86ef0281b937242b2746e7d6",
+    "docs/ROADMAP.ko.md": "7836b08b26371110491ab34e397c58b31c079039a374b6e0a4149f9248629d5b",
     "tests/audio-assets.test.cjs": "9647ad6ace2afb8d488bbdab2906586395ca432c5f5a7061034023a0657da9be",
     "tests/browser-audio-assets.cjs": "799df6a57739629d0fac8bf9803b44f2d0c5916d587b01b7802aab0fb36a161d",
     "tests/html-audio.test.cjs": "394407ab388b8fdbb88405c83a849a2bf6f8c8276b4a830d195150c8f107ed47",
@@ -130,6 +133,8 @@
     "logs/audio-regression-tests.log": "f134ff2c8adfd8cc3ac515edc8602dbfb7a29d3af4f9db93cb2707f001b581f3",
     "logs/browser-audio-assets.log": "b1ae708296144b6134250a7e4a752553611d2adcde212f05cfc3597c653e6621",
     "logs/github-pr-snapshot-r1.json": "9420abe7a8ac8d666002264282fe5a38d096910cb47b2efeb2318a706d03dd2f",
+    "logs/github-pr-snapshot-r2.json": "0991ca2b9a28489f4e811438a95df64e62a671eff2033b94e1ee9c7c907139ef",
+    "logs/github-workflow-run-562-summary.json": "93f850a387e9196fefdf7d630abfb586f6e0e6cc3c37be3fa0831bd381867e90",
     "logs/go-audio-targeted-race.log": "c671eb73cd426b9a49c2bbd2959762722f47ba787dc8955c8943d87e69b69142",
     "logs/go-audio-targeted.log": "aa9e75bb537609ca96e7d08bb850e29badebf8295cf3fcac07eb77fd68f5176c",
     "logs/go-vet.log": "5785534cfdf83144ddbb14fc2d631cf3addfe51a138fdbddde1fe271b435504c",
@@ -138,7 +143,7 @@
     "logs/static-checks.log": "853a4888a8b530f5d1b54ec500dd6b69eaa22c98f2e370bb41c65fecebdc532b"
   },
   "merge_closeout_sha256": "92c47fd82602146e7e7f6c39ffd9ae1e377c8e0865b0d8e34a04ab0ffd4b71e7",
-  "review_state": "Code R1 clean; Plan/Evidence R1 freshness finding corrected in the next commit; evidence re-review pending.",
+  "review_state": "Code R1/R2 clean; Plan/Evidence R1 stale pre-PR finding corrected; Plan/Evidence R2 identified stale current-head fields and exact-head run #562 status; correction is in this commit and evidence R3 is pending.",
   "review_rounds": [
     {
       "kind": "independent code review",
@@ -151,9 +156,25 @@
       "kind": "independent plan/evidence review",
       "round": "R1",
       "head_sha": "3ad4461084974d36aedb693e084f9fa75c7f835d",
-      "result": "one actionable finding: stale pre-PR status in evidence summary, roadmap, remaining-work entry",
-      "correction_status": "fixed in the next PR commit; evidence re-review pending",
-      "comment_url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7788948754"
+      "result": "one actionable finding: stale pre-PR status in verification summary and progress docs",
+      "correction": "PR snapshot and stage corrected at head 04d5f5c",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7788948754",
+      "resolution_comment_url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7789032932"
+    },
+    {
+      "kind": "independent code review",
+      "round": "R2",
+      "head_sha": "04d5f5cd267d9e057b81ddbe31097b60e99d9d02",
+      "result": "no product code changed since R1; no actionable findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7789067777"
+    },
+    {
+      "kind": "independent plan/evidence review",
+      "round": "R2",
+      "head_sha": "04d5f5cd267d9e057b81ddbe31097b60e99d9d02",
+      "result": "one actionable finding: main summary and progress docs still present the first PR head/run as current",
+      "correction_status": "corrected in this commit; evidence R3 pending",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/323#issuecomment-7789094565"
     }
   ]
 }
