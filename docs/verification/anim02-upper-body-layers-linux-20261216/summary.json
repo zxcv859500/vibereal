@@ -70,7 +70,25 @@
     "logs": "logs.sha256"
   },
   "pullRequest": {
-    "state": "verification snapshot prepared; feature PR not opened yet"
+    "number": 316,
+    "url": "https://github.com/zxcv859500/vibereal/pull/316",
+    "state": "open",
+    "observedAt": "2026-12-16T09:54:00Z",
+    "headSha": "92918f770ff5974f5c31c9fc405eae1b7cd435bd",
+    "base": "main",
+    "baseSha": "2d56b8d239e0e4de82461e03f04a1e746d52c7e9",
+    "workflowRuns": [
+      {
+        "id": 49768788118,
+        "runNumber": 516,
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
+    "combinedStatusContexts": 0,
+    "formalReviews": 0,
+    "inlineReviewThreads": 0,
+    "note": "Snapshot is the initial PR head; subsequent PR evidence/documentation commits advance the head."
   },
   "reviewRounds": []
 }
