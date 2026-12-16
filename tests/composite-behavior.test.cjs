@@ -320,17 +320,25 @@ test('version eight sort returns deterministic typed scalar arrays without mutat
 test('version eight append and removeAt create same-descriptor array results',()=>{
   const arrayType={version:1,root:{kind:'array',items:{kind:'string'}}};
   const nestedType={version:1,root:{kind:'array',items:{kind:'array',items:{kind:'number'}}}};
+  const rowType={version:1,root:{kind:'array',items:{kind:'number'}}};
   const variable=name=>({kind:'variable',variable:name}),operation=(op,...args)=>({kind:'operation',op,args});
   const logic={version:8,signals:[],functions:[],variables:[
     {id:'items',name:'아이템',scope:'level',type:'array',typeSchema:arrayType,initial:['key','map']},
     {id:'nested',name:'중첩',scope:'level',type:'array',typeSchema:nestedType,initial:[[1]]},
+    {id:'row',name:'행',scope:'level',type:'array',typeSchema:rowType,initial:[2]},
+    {id:'copiedRows',name:'복사한 행',scope:'level',type:'array',typeSchema:nestedType,initial:[]},
+    {id:'wrongRow',name:'다른 행',scope:'level',type:'array',typeSchema:arrayType,initial:['wrong']},
     {id:'count',name:'개수',scope:'level',type:'number',initial:0},
-    {id:'last',name:'마지막',scope:'level',type:'string',initial:''}
+    {id:'last',name:'마지막',scope:'level',type:'number',initial:0}
   ],rules:[{id:'start',name:'시작',event:{type:'start'},conditions:[],once:false,actions:[
     {type:'set',variable:'level:items',value:operation('append',variable('level:items'),'new')},
+    {type:'set',variable:'level:nested',value:operation('append',variable('level:nested'),operation('get',variable('level:nested'),0))},
+    {type:'set',variable:'level:copiedRows',value:operation('append',variable('level:copiedRows'),variable('level:row'))},
+    {type:'set',variable:'level:row',value:operation('append',variable('level:row'),99)},
+    {type:'set',variable:'level:nested',value:operation('removeAt',variable('level:nested'),0)},
     {type:'set',variable:'level:items',value:operation('removeAt',variable('level:items'),0)},
     {type:'set',variable:'level:count',value:operation('length',variable('level:items'))},
-    {type:'set',variable:'level:last',value:operation('get',variable('level:items'),1)}
+    {type:'set',variable:'level:last',value:operation('get',variable('level:row'),1)}
   ]}]};
   const authored=VibeComponents.logic(logic,[],[],{projectVersion:13,prefabs:[]});
   const compiled=VibeComponents.runtimeLogic({...authored,version:7},[]).logic;
@@ -339,17 +347,25 @@ test('version eight append and removeAt create same-descriptor array results',()
   const variables=behavior.snapshot().variables;
   assert.deepEqual(variables['level:items'],['map','new']);
   assert.equal(variables['level:count'],2);
-  assert.equal(variables['level:last'],'new');
+  assert.equal(variables['level:last'],99);
+  assert.deepEqual(variables['level:nested'],[[1]]);
+  assert.deepEqual(variables['level:row'],[2,99]);
+  assert.deepEqual(variables['level:copiedRows'],[[2]],'appended composite values are deep-copied before their source is changed');
 
   const badAppend=structuredClone(logic);
   badAppend.rules[0].actions[0].value=operation('append',variable('level:items'),1);
   assert.throws(()=>VibeComponents.logic(badAppend,[],[],{projectVersion:13,prefabs:[]}));
   const nestedAppend=structuredClone(logic);
-  nestedAppend.rules[0].actions[0].value=operation('append',variable('level:nested'),1);
-  assert.throws(()=>VibeComponents.logic(nestedAppend,[],[],{projectVersion:13,prefabs:[]}));
+  nestedAppend.rules[0].actions[0].variable='level:nested';
+  nestedAppend.rules[0].actions[0].value=operation('append',variable('level:nested'),operation('get',variable('level:nested'),0));
+  assert.doesNotThrow(()=>VibeComponents.logic(nestedAppend,[],[],{projectVersion:13,prefabs:[]}));
+  const mismatchedAppend=structuredClone(logic);
+  mismatchedAppend.rules[0].actions[0].variable='level:nested';
+  mismatchedAppend.rules[0].actions[0].value=operation('append',variable('level:nested'),variable('level:wrongRow'));
+  assert.throws(()=>VibeComponents.logic(mismatchedAppend,[],[],{projectVersion:13,prefabs:[]}),/descriptor/);
 
   const badIndex=structuredClone(logic);
-  badIndex.rules[0].actions[1].value=operation('removeAt',variable('level:items'),1.5);
+  badIndex.rules[0].actions[5].value=operation('removeAt',variable('level:items'),1.5);
   const validBadIndex=VibeComponents.logic(badIndex,[],[],{projectVersion:13,prefabs:[]});
   const indexRuntime=VibeBehavior.create({objects:[],logic:VibeComponents.runtimeLogic({...validBadIndex,version:7},[]).logic},()=>{},[],()=>{}, {},null);
   assert.throws(()=>indexRuntime.tick(0),/인덱스/);
@@ -358,14 +374,20 @@ test('version eight append and removeAt create same-descriptor array results',()
 test('version eight put and delete create same-descriptor maps atomically',()=>{
   const mapType={version:1,root:{kind:'map',values:{kind:'number'}}};
   const nestedType={version:1,root:{kind:'map',values:{kind:'array',items:{kind:'number'}}}};
+  const rowType={version:1,root:{kind:'array',items:{kind:'number'}}};
+  const wrongRowType={version:1,root:{kind:'array',items:{kind:'string'}}};
   const variable=name=>({kind:'variable',variable:name}),operation=(op,...args)=>({kind:'operation',op,args});
   const logic={version:8,signals:[],functions:[],variables:[
     {id:'scores',name:'점수',scope:'level',type:'map',typeSchema:mapType,initial:{one:1,two:2}},
     {id:'nested',name:'중첩',scope:'level',type:'map',typeSchema:nestedType,initial:{items:[]}},
+    {id:'row',name:'행',scope:'level',type:'array',typeSchema:rowType,initial:[5]},
+    {id:'wrongRow',name:'다른 행',scope:'level',type:'array',typeSchema:wrongRowType,initial:['wrong']},
     {id:'count',name:'개수',scope:'level',type:'number',initial:0},
     {id:'score',name:'점수 값',scope:'level',type:'number',initial:0}
   ],rules:[{id:'start',name:'시작',event:{type:'start'},conditions:[],once:false,actions:[
     {type:'set',variable:'level:scores',value:operation('put',variable('level:scores'),'three',3)},
+    {type:'set',variable:'level:nested',value:operation('put',variable('level:nested'),'copy',variable('level:row'))},
+    {type:'set',variable:'level:row',value:operation('append',variable('level:row'),9)},
     {type:'set',variable:'level:scores',value:operation('delete',variable('level:scores'),'one')},
     {type:'set',variable:'level:count',value:operation('length',variable('level:scores'))},
     {type:'set',variable:'level:score',value:operation('get',variable('level:scores'),'three')}
@@ -376,6 +398,8 @@ test('version eight put and delete create same-descriptor maps atomically',()=>{
   behavior.tick(0);
   const variables=behavior.snapshot().variables;
   assert.deepEqual(variables['level:scores'],{two:2,three:3});
+  assert.deepEqual(variables['level:nested'],{items:[],copy:[5]},'put clones its composite value before a later source mutation');
+  assert.deepEqual(variables['level:row'],[5,9]);
   assert.equal(variables['level:count'],2);
   assert.equal(variables['level:score'],3);
 
@@ -383,11 +407,14 @@ test('version eight put and delete create same-descriptor maps atomically',()=>{
   badValue.rules[0].actions[0].value=operation('put',variable('level:scores'),'three','3');
   assert.throws(()=>VibeComponents.logic(badValue,[],[],{projectVersion:13,prefabs:[]}));
   const nestedPut=structuredClone(logic);
-  nestedPut.rules[0].actions[0].value=operation('put',variable('level:nested'),'items',1);
-  assert.throws(()=>VibeComponents.logic(nestedPut,[],[],{projectVersion:13,prefabs:[]}));
+  nestedPut.rules[0].actions[1].value=operation('put',variable('level:nested'),'items',variable('level:row'));
+  assert.doesNotThrow(()=>VibeComponents.logic(nestedPut,[],[],{projectVersion:13,prefabs:[]}));
+  const mismatchedPut=structuredClone(logic);
+  mismatchedPut.rules[0].actions[1].value=operation('put',variable('level:nested'),'items',variable('level:wrongRow'));
+  assert.throws(()=>VibeComponents.logic(mismatchedPut,[],[],{projectVersion:13,prefabs:[]}),/descriptor/);
 
   const missingDelete=structuredClone(logic);
-  missingDelete.rules[0].actions[1].value=operation('delete',variable('level:scores'),'missing');
+  missingDelete.rules[0].actions[3].value=operation('delete',variable('level:scores'),'missing');
   const validMissing=VibeComponents.logic(missingDelete,[],[],{projectVersion:13,prefabs:[]});
   const missingRuntime=VibeBehavior.create({objects:[],logic:VibeComponents.runtimeLogic({...validMissing,version:7},[]).logic},()=>{},[],()=>{}, {},null);
   assert.throws(()=>missingRuntime.tick(0),/키가 없/);

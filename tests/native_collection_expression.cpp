@@ -15,12 +15,14 @@ int main(){try {
         {{"id","contains"},{"inputs",Json::array({"array","scalar"})},{"result","boolean"}},
         {{"id","hasKey"},{"inputs",Json::array({"map","string"})},{"result","boolean"}},
         {{"id","sort"},{"inputs",Json::array({"array"})},{"result","array"}},
-        {{"id","append"},{"inputs",Json::array({"array","scalar"})},{"result","array"}},
+        {{"id","append"},{"inputs",Json::array({"array","typedValue"})},{"result","array"}},
         {{"id","removeAt"},{"inputs",Json::array({"array","number"})},{"result","array"}},
-        {{"id","put"},{"inputs",Json::array({"map","string","scalar"})},{"result","map"}},
+        {{"id","put"},{"inputs",Json::array({"map","string","typedValue"})},{"result","map"}},
         {{"id","delete"},{"inputs",Json::array({"map","string"})},{"result","map"}}
     });
     Context context;
+    check(compatible("record","typedValue")&&compatible("scalar","typedValue")&&
+          !compatible("void","typedValue"),"typedValue editor filter rejected valid typed operands");
     context.catalog={{"expressions",{{"maxDepth",8},{"maxNodes",64},{"operators",operators},
         {"properties",Json::array()},{"safeProperties",Json::array()},{"eventFields",Json::array()}}}};
     context.variables=Json::array({
@@ -86,9 +88,14 @@ int main(){try {
     check(typeOf(getRow,context)=="map"&&validate(getRow,"map",context).empty(),"nested map lookup was rejected");
     check(collectionDescriptorMatches(getRow,context.variables[5],context),"nested get did not synthesize the exact map descriptor");
     check(!collectionDescriptorMatches(getRow,context.variables[2],context),"nested get was assignable to a mismatched map descriptor");
-    check(typeOf(operation("append",Json::array({variable("level:rows"),getRow})),context).empty(),"unsupported nested array append was accepted");
-    check(typeOf(operation("removeAt",Json::array({variable("level:rows"),Json(0)})),context).empty(),"unsupported nested array removeAt was accepted");
-    check(typeOf(operation("put",Json::array({variable("level:groups"),Json("weapons"),variable("level:items")})),context).empty(),"unsupported nested map put was accepted");
+    auto appendNested=operation("append",Json::array({variable("level:rows"),getRow}));
+    auto removeNested=operation("removeAt",Json::array({variable("level:rows"),Json(0)}));
+    auto putNested=operation("put",Json::array({variable("level:groups"),Json("weapons"),variable("level:items")}));
+    check(typeOf(appendNested,context)=="array"&&collectionDescriptorMatches(appendNested,context.variables[4],context),"descriptor-matched composite array append was rejected");
+    check(typeOf(removeNested,context)=="array"&&collectionDescriptorMatches(removeNested,context.variables[4],context),"composite array removeAt was rejected");
+    check(typeOf(putNested,context)=="map"&&collectionDescriptorMatches(putNested,context.variables[6],context),"descriptor-matched composite map put was rejected");
+    check(typeOf(operation("append",Json::array({variable("level:rows"),variable("level:rowNumbers")})),context).empty(),"array append accepted a composite value with a different full descriptor");
+    check(typeOf(operation("put",Json::array({variable("level:groups"),Json("weapons"),variable("level:matrixRow")})),context).empty(),"map put accepted a composite value with a different full descriptor");
 
     auto containsString=operation("contains",Json::array({variable("level:items"),Json("sword")}));
     check(typeOf(containsString,context)=="boolean"&&validate(containsString,"boolean",context).empty(),"string array contains was rejected");

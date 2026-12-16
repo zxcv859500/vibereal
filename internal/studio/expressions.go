@@ -458,8 +458,8 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 					return expressionType{}, errors.New("array 수정에는 descriptor가 있는 array 변수가 필요합니다.")
 				}
 				element := collection.TypeSchema.Root.Items
-				if element == nil || !scalarLogicType(element.Kind) && element.Kind != "actor" {
-					return expressionType{}, errors.New("array 수정은 기본 타입 또는 actor 원소만 지원합니다.")
+				if element == nil {
+					return expressionType{}, errors.New("array 원소 descriptor를 확인하세요.")
 				}
 				value, err := walk(node.Args[1], depth+1)
 				if err != nil {
@@ -471,6 +471,12 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 				}
 				if value.Kind != expected {
 					return expressionType{}, fmt.Errorf("array %s의 값은 %s 타입이어야 합니다.", node.Op, expected)
+				}
+				if node.Op == "append" && logicCompositeType(element.Kind) && !reflect.DeepEqual(value.TypeSchema, &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: *element}) {
+					return expressionType{}, errors.New("append 값의 typeSchema가 array 원소 descriptor와 다릅니다.")
+				}
+				if node.Op == "append" && !logicCompositeType(element.Kind) && !scalarLogicType(element.Kind) && element.Kind != "actor" {
+					return expressionType{}, errors.New("append에는 기본 타입·actor 또는 복합 descriptor 원소가 필요합니다.")
 				}
 				return expressionType{Kind: "array", TypeSchema: collection.TypeSchema}, nil
 			}
@@ -493,8 +499,8 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 					return expressionType{}, errors.New("map 수정에는 descriptor가 있는 map 변수가 필요합니다.")
 				}
 				valueType := collection.TypeSchema.Root.Values
-				if valueType == nil || !scalarLogicType(valueType.Kind) && valueType.Kind != "actor" {
-					return expressionType{}, errors.New("map 수정은 기본 타입 또는 actor 값만 지원합니다.")
+				if valueType == nil {
+					return expressionType{}, errors.New("map 값 descriptor를 확인하세요.")
 				}
 				key, err := walk(node.Args[1], depth+1)
 				if err != nil {
@@ -510,6 +516,12 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 					}
 					if value.Kind != valueType.Kind {
 						return expressionType{}, fmt.Errorf("map 값에는 %s 타입이 필요합니다.", valueType.Kind)
+					}
+					if logicCompositeType(valueType.Kind) && !reflect.DeepEqual(value.TypeSchema, &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: *valueType}) {
+						return expressionType{}, errors.New("put 값의 typeSchema가 map 값 descriptor와 다릅니다.")
+					}
+					if !logicCompositeType(valueType.Kind) && !scalarLogicType(valueType.Kind) && valueType.Kind != "actor" {
+						return expressionType{}, errors.New("put에는 기본 타입·actor 또는 복합 descriptor 값이 필요합니다.")
 					}
 				}
 				return expressionType{Kind: "map", TypeSchema: collection.TypeSchema}, nil
@@ -624,9 +636,9 @@ func expressionCatalog() fields {
 		fields{"id": "contains", "label": "배열에 값 포함", "inputs": []string{"array", "scalar"}, "result": "boolean"},
 		fields{"id": "hasKey", "label": "맵에 키 포함", "inputs": []string{"map", "string"}, "result": "boolean"},
 		fields{"id": "sort", "label": "배열 정렬", "inputs": []string{"array"}, "result": "array"},
-		fields{"id": "append", "label": "배열에 값 추가", "inputs": []string{"array", "scalar"}, "result": "array"},
+		fields{"id": "append", "label": "배열에 값 추가", "inputs": []string{"array", "typedValue"}, "result": "array"},
 		fields{"id": "removeAt", "label": "배열 인덱스 제거", "inputs": []string{"array", "number"}, "result": "array"},
-		fields{"id": "put", "label": "맵 값 설정", "inputs": []string{"map", "string", "scalar"}, "result": "map"},
+		fields{"id": "put", "label": "맵 값 설정", "inputs": []string{"map", "string", "typedValue"}, "result": "map"},
 		fields{"id": "delete", "label": "맵 키 제거", "inputs": []string{"map", "string"}, "result": "map"},
 	)
 	event := func(id, label, typ string, events ...string) fields {

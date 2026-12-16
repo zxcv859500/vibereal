@@ -117,6 +117,10 @@
     const result=visit(root,value);validate(result,schema);return result;
   }
 
+  function clone(value,schema){
+    return remapActors(value,schema,reference=>({...reference}));
+  }
+
   function equals(left,right,schema){
     const root=descriptor(schema);
     validate(left,schema);validate(right,schema);
@@ -171,6 +175,15 @@
           return root.kind===variable.type?{type:variable.type,schema:variable.typeSchema}:null;
         }catch{return null;}
       }
+      if(node.kind==='operation'&&names.length===3&&names.includes('kind')&&names.includes('op')&&names.includes('args')&&
+        ['sort','append','removeAt','put','delete'].includes(node.op)&&Array.isArray(node.args)&&node.args.length>0){
+        const collection=walk(node.args[0],depth+1);
+        if(!collection?.schema)return null;
+        try{
+          const root=descriptor(collection.schema);
+          return ['array','map'].includes(root.kind)?{type:root.kind,schema:collection.schema}:null;
+        }catch{return null;}
+      }
       if(node.kind!=='operation'||names.length!==3||!names.includes('kind')||!names.includes('op')||!names.includes('args')||node.op!=='get'||!Array.isArray(node.args)||node.args.length!==2)return null;
       const collection=walk(node.args[0],depth+1),key=walk(node.args[1],depth);
       if(!collection?.schema||!['array','map'].includes(collection.type))return null;
@@ -186,7 +199,7 @@
     return result?.schema??null;
   }
 
-  const api=Object.freeze({descriptor,validate,validateInitial,remapActors,equals,sameType,compositeExpressionSchema,limits:Object.freeze({maxDepth:MAX_DEPTH,maxNodes:MAX_NODES,maxFields:MAX_FIELDS,maxElements:MAX_ELEMENTS,maxKeyLength:MAX_KEY_LENGTH,maxValueBytes:MAX_VALUE_BYTES})});
+  const api=Object.freeze({descriptor,validate,validateInitial,remapActors,clone,equals,sameType,compositeExpressionSchema,limits:Object.freeze({maxDepth:MAX_DEPTH,maxNodes:MAX_NODES,maxFields:MAX_FIELDS,maxElements:MAX_ELEMENTS,maxKeyLength:MAX_KEY_LENGTH,maxValueBytes:MAX_VALUE_BYTES})});
   globalThis.VibeValueTypes=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();

@@ -1,0 +1,61 @@
+{
+  "feature": "CORE-04 composite array/map mutations",
+  "recordedAtUTC": "2026-12-16T21:51:30+00:00",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feat/core04-composite-collection-mutations",
+  "baseCommit": "ca6e6404cc9f40ae313d4a64d18aade36877d843",
+  "platform": "Cloud Linux; quota-free local verification only",
+  "verification": [
+    {
+      "command": "node --test tests/composite-behavior.test.cjs tests/value-types.test.cjs",
+      "result": "pass: 21/21",
+      "log": "logs/node-focused.log"
+    },
+    {
+      "command": "env TMPDIR=/workspace/vibereal/build/core04-tmp go test ./internal/studio -run 'TestExpressionOperatorsAreAvailableToNativeEditors|TestVersionEight(Array|Map)MutationExpressionsPreserveTheirDescriptor|TestVersionEightComputedCollectionCompositionActualCompiledGoja' -count=1",
+      "result": "pass",
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "env TMPDIR=/workspace/vibereal/build/core04-tmp python3 tests/native_collection_action_model.py",
+      "result": "pass: 23 action model + 68 expression/descriptor + 28 source-wiring checks",
+      "log": "logs/native-focused.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "platformLimits": [
+    "No Xcode/AppKit/macOS GUI build or interaction",
+    "No Windows SDK/Win32 GUI build or interaction",
+    "No GPU/device acceptance"
+  ],
+  "ci": "No GitHub Actions run or status was started; these are local results, not GitHub checks.",
+  "sourceSha256": {
+    "internal/studio/expressions.go": "244f764ad9390472b084d8d9e026c62280c05af26cebaf010e48bcf9c7a9de6d",
+    "internal/studio/functions_ai.go": "f451639e99d933a65410fe7684b13ef47f279b2e4d70aae6186694660c2844cf",
+    "internal/studio/behavior_test.go": "0b64845302c0f3b6a3f5988dc0cd2b2270718478791171c649d0c0687b469036",
+    "internal/studio/logic_types_test.go": "2f147b463971feba2ac6bc181609d832a93091f03c816587b1cc39e3cc09b073",
+    "internal/studio/computed_collection_goja_test.go": "a474c53c8b36e021f0d69689513a3fd89eba54485ebd92b665309fabe7ad2eab",
+    "web/runtime/behavior.js": "68d7a7dafb3b4490189869c099aece858fc41978cda323eb445df988e16c32d8",
+    "web/scene/components.js": "670b897261124ccc32681123c77f79df9e6c86ab023e7598dcc60492c156c87d",
+    "web/scene/value_types.js": "2e21435be4f4665cf882b58869e5e92a3cb5a5883e1e5bbb31bfa106e70f8378",
+    "native/desktop/macos/ExpressionEditor.m": "406608bcedcb3f0afb916337243d76f6d067d895a47eeafca01236207a17879a",
+    "native/desktop/windows/behavior_value_core.inc": "971e46e12b430940672e63591f78b7450dab9446a7e7708f9b7f7b9998712e6f",
+    "native/desktop/windows/behavior_values.cpp": "af2be0edabbb3c1661365ffec747aeb7aa0ac607d388da35c86f9e8f88eed74c",
+    "tests/native_collection_expression.cpp": "6ea66adf3f00f926698c5107d6985c9f600fdf4de782eed7bd686c20feb34bc5",
+    "tests/native_collection_action_model.py": "bb780752374e8ba23271db1ed7f2e11df723a9a8abac0b8828ce034ee9b1c718",
+    "tests/composite-behavior.test.cjs": "84053e8d50d737be5a142792b208d3a4c74dc5f1ed9365ee08c04b6861b16d2f",
+    "tests/value-types.test.cjs": "0a1dfbeb1b001566aaa955afe7c5ca94331698f00352022d7d1a44056d116ab2",
+    "docs/REMAINING-WORK.ko.md": "b3d2433b5f9ea493652d55054586c8c0bc24ef0f7bbc897d22991df925d3f5a9",
+    "docs/ROADMAP.ko.md": "2e5cc184db4bfb07bf411ba064bc48bc8e078ed4cc803d0a0e244b3761a83ef6"
+  },
+  "logSha256": {
+    "verification/core04-composite-collection-mutations-linux-20261216/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/core04-composite-collection-mutations-linux-20261216/logs/go-focused.log": "f1bb91e74024e7bc9d4c7f31ed8e55a1afc8f9f40d00504057c65ce66dc3df6a",
+    "verification/core04-composite-collection-mutations-linux-20261216/logs/native-focused.log": "6fc2ae235cf5ad98193c4c7cc5c1e266ccec28bcbd1442f0590596b5697dd871",
+    "verification/core04-composite-collection-mutations-linux-20261216/logs/node-focused.log": "d4e9616dcc02ff2fa742bd7359da8370f471ab297f65d68d44f9d72f6a4ea141"
+  }
+}

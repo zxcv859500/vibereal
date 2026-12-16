@@ -223,6 +223,13 @@ class Editor {
                                 if(element) {
                                     const auto elementType=element->value("kind",std::string());
                                     if(collectionaction::scalarKind(elementType))operand=initial(elementType);
+                                    else if(elementType=="actor")operand=Json();
+                                    else if(elementType=="array"||elementType=="map"||elementType=="record") {
+                                        const Json expected{{"version",1},{"root",*element}};
+                                        for(const auto &candidate:context.variables)if(candidate.value("type",std::string())==elementType&&candidate.value("typeSchema",Json())==expected) {
+                                            operand={{"kind","variable"},{"variable",collectionaction::variableReference(candidate)}};break;
+                                        }
+                                    }
                                 }
                             }
                             args.push_back(std::move(operand));

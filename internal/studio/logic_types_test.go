@@ -413,6 +413,7 @@ func TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor(t *testing.
 		"level:items":  {ID: "items", Name: "아이템", Scope: "level", Type: "array", TypeSchema: &array},
 		"level:lookup": {ID: "lookup", Name: "조회", Scope: "level", Type: "map", TypeSchema: &mapType},
 		"level:nested": {ID: "nested", Name: "중첩", Scope: "level", Type: "array", TypeSchema: &nested},
+		"level:row":    {ID: "row", Name: "행", Scope: "level", Type: "array", TypeSchema: &LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "number"}}}},
 		"level:label":  {ID: "label", Name: "표시", Scope: "level", Type: "string"},
 	}
 	ctx := expressionContext{Version: 8, Variables: variables}
@@ -428,6 +429,18 @@ func TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor(t *testing.
 			t.Fatalf("valid array mutation did not preserve descriptor: %v", err)
 		}
 	}
+	for _, raw := range []string{
+		`{"kind":"operation","op":"append","args":[{"kind":"variable","variable":"level:nested"},{"kind":"operation","op":"get","args":[{"kind":"variable","variable":"level:nested"},0]}]}`,
+		`{"kind":"operation","op":"removeAt","args":[{"kind":"variable","variable":"level:nested"},0]}`,
+	} {
+		got, err := ctx.infer(json.RawMessage(raw))
+		if err != nil || got.Kind != "array" || !reflect.DeepEqual(got.TypeSchema, &nested) {
+			t.Fatalf("composite array mutation inferred %#v, %v", got, err)
+		}
+		if err := ctx.check(json.RawMessage(raw), variables["level:nested"], false); err != nil {
+			t.Fatalf("valid composite array mutation did not preserve descriptor: %v", err)
+		}
+	}
 	for _, tc := range []struct {
 		name    string
 		version int
@@ -435,7 +448,7 @@ func TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor(t *testing.
 	}{
 		{"old-version", 7, `{"kind":"operation","op":"append","args":[{"kind":"variable","variable":"level:items"},"new"]}`},
 		{"map", 8, `{"kind":"operation","op":"append","args":[{"kind":"variable","variable":"level:lookup"},"new"]}`},
-		{"nested-element", 8, `{"kind":"operation","op":"append","args":[{"kind":"variable","variable":"level:nested"},1]}`},
+		{"nested-element-wrong-descriptor", 8, `{"kind":"operation","op":"append","args":[{"kind":"variable","variable":"level:nested"},{"kind":"variable","variable":"level:items"}]}`},
 		{"wrong-append-type", 8, `{"kind":"operation","op":"append","args":[{"kind":"variable","variable":"level:items"},1]}`},
 		{"wrong-remove-index", 8, `{"kind":"operation","op":"removeAt","args":[{"kind":"variable","variable":"level:items"},"zero"]}`},
 		{"computed-collection", 8, `{"kind":"operation","op":"append","args":[{"kind":"variable","variable":"level:items"},"new"]}`},
@@ -463,6 +476,10 @@ func TestVersionEightMapMutationExpressionsPreserveTheirDescriptor(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
+	textArray, err := ParseLogicTypeDescriptor([]byte(`{"version":1,"root":{"kind":"array","items":{"kind":"string"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
 	nested, err := ParseLogicTypeDescriptor([]byte(`{"version":1,"root":{"kind":"map","values":{"kind":"array","items":{"kind":"number"}}}}`))
 	if err != nil {
 		t.Fatal(err)
@@ -471,6 +488,8 @@ func TestVersionEightMapMutationExpressionsPreserveTheirDescriptor(t *testing.T)
 		"level:scores":   {ID: "scores", Name: "점수", Scope: "level", Type: "map", TypeSchema: &mapType},
 		"level:items":    {ID: "items", Name: "아이템", Scope: "level", Type: "array", TypeSchema: &array},
 		"level:nested":   {ID: "nested", Name: "중첩", Scope: "level", Type: "map", TypeSchema: &nested},
+		"level:row":      {ID: "row", Name: "행", Scope: "level", Type: "array", TypeSchema: &LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "number"}}}},
+		"level:labels":   {ID: "labels", Name: "표시들", Scope: "level", Type: "array", TypeSchema: &textArray},
 		"level:quantity": {ID: "quantity", Name: "수량", Scope: "level", Type: "number"},
 	}
 	ctx := expressionContext{Version: 8, Variables: variables}
@@ -486,6 +505,17 @@ func TestVersionEightMapMutationExpressionsPreserveTheirDescriptor(t *testing.T)
 			t.Fatalf("valid map mutation did not preserve descriptor: %v", err)
 		}
 	}
+	for _, raw := range []string{
+		`{"kind":"operation","op":"put","args":[{"kind":"variable","variable":"level:nested"},"coins",{"kind":"variable","variable":"level:row"}]}`,
+	} {
+		got, err := ctx.infer(json.RawMessage(raw))
+		if err != nil || got.Kind != "map" || !reflect.DeepEqual(got.TypeSchema, &nested) {
+			t.Fatalf("composite map mutation inferred %#v, %v", got, err)
+		}
+		if err := ctx.check(json.RawMessage(raw), variables["level:nested"], false); err != nil {
+			t.Fatalf("valid composite map mutation did not preserve descriptor: %v", err)
+		}
+	}
 	for _, tc := range []struct {
 		name    string
 		version int
@@ -493,7 +523,7 @@ func TestVersionEightMapMutationExpressionsPreserveTheirDescriptor(t *testing.T)
 	}{
 		{"old-version", 7, `{"kind":"operation","op":"put","args":[{"kind":"variable","variable":"level:scores"},"coins",3]}`},
 		{"array", 8, `{"kind":"operation","op":"put","args":[{"kind":"variable","variable":"level:items"},"coins",3]}`},
-		{"nested-value", 8, `{"kind":"operation","op":"put","args":[{"kind":"variable","variable":"level:nested"},"coins",3]}`},
+		{"nested-value-wrong-descriptor", 8, `{"kind":"operation","op":"put","args":[{"kind":"variable","variable":"level:nested"},"coins",{"kind":"variable","variable":"level:labels"}]}`},
 		{"wrong-key-type", 8, `{"kind":"operation","op":"delete","args":[{"kind":"variable","variable":"level:scores"},1]}`},
 		{"wrong-value-type", 8, `{"kind":"operation","op":"put","args":[{"kind":"variable","variable":"level:scores"},"coins","three"]}`},
 		{"wrong-arity", 8, `{"kind":"operation","op":"put","args":[{"kind":"variable","variable":"level:scores"},"coins"]}`},
