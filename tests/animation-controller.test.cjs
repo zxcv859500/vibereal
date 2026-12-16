@@ -21,3 +21,11 @@ test('format 30 animation controllers require three distinct named clips and a c
   assert.throws(()=>VibeComponents.components({animation:controller},{...actor,components:{}},{projectVersion:30,prefabs:[],componentTypes:[]}),/플레이어 조작/);
   assert.throws(()=>VibeComponents.components({controller:actor.components.controller,animation:controller},{...actor,assetId:''},{projectVersion:30,prefabs:[],componentTypes:[]}),/스켈레탈 에셋/);
 });
+
+test('custom component IDs reserve the same built-ins as the Go and native editors',()=>{
+  for(const id of ['render','collider','trigger','controller','gameplay','light','animation','custom']){
+    assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:30,prefabs:[],componentTypes:[{
+      id,name:'검증 타입',typeSchema:{version:1,root:{kind:'record',fields:[]}},initial:{}
+    }]}),/예약되지 않아야 합니다/,id);
+  }
+});

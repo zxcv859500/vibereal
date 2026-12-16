@@ -843,7 +843,7 @@ class ComponentTypesEditor : public Modal {
         if(env.state.value("playing",false))throw std::runtime_error("플레이를 중지한 뒤 적용하세요. 입력한 초안은 보존했습니다.");
         if(revision.empty())throw std::runtime_error("프로젝트 수정 번호를 받지 못했습니다. 창을 다시 여세요.");
         if(definitions.size()>32)throw std::runtime_error("사용자 컴포넌트 타입은 프로젝트당 32개까지입니다.");
-        static const std::set<std::string> reserved{"render","collider","trigger","controller","gameplay","custom"};
+        static const std::set<std::string> reserved{"render","collider","trigger","controller","gameplay","light","animation","custom"};
         std::set<std::string> ids;for(const auto &definition:definitions){const auto id=definition.value("id","");const auto name=definition.value("name","");const auto characters=std::count_if(name.begin(),name.end(),[](unsigned char byte){return(byte&0xc0)!=0x80;});auto lower=id;std::transform(lower.begin(),lower.end(),lower.begin(),[](unsigned char c){return char(std::tolower(c));});
             if(!validID(id)||name.empty()||characters>80||!ids.insert(id).second||reserved.find(lower)!=reserved.end())throw std::runtime_error("타입 ID·표시 이름의 형식과 중복을 확인하세요.");}
         expected=definitions;const auto raw=expected.dump();if(raw.size()>(1u<<20))throw std::runtime_error("사용자 컴포넌트 정의는 UTF-8 1 MiB까지입니다.");

@@ -42,10 +42,22 @@ function patchAnimationProbe(){
   window.__skeletalProbeInstalled=true;window.__skeletalBoneSamples=[];window.__skeletalActiveClips=[];window.__skeletalActionWeights=[];
   const update=THREE.AnimationMixer.prototype.update;
   THREE.AnimationMixer.prototype.update=function(delta){
-    const result=update.call(this,delta),root=this.getRoot(),running=this._actions.filter(action=>action.isRunning());window.__skeletalActiveClips.push(...running.map(action=>action._clip.name));window.__skeletalActionWeights.push(Object.fromEntries(running.map(action=>[action._clip.name,action.getEffectiveWeight()])));root.updateMatrixWorld(true);
+    const result=update.call(this,delta),root=this.getRoot(),running=this._actions.filter(action=>action.isRunning()),weighted=this._actions.filter(action=>action.enabled&&action.getEffectiveWeight()>.001);window.__skeletalActiveClips.push(...running.map(action=>action._clip.name));window.__skeletalActionWeights.push(Object.fromEntries(weighted.map(action=>[action._clip.name,action.getEffectiveWeight()])));root.updateMatrixWorld(true);
     root.traverse(node=>{if(node.isBone&&node.name==='joint')window.__skeletalBoneSamples.push(node.position.y);});
     return result;
   };
+}
+async function clearAnimationWeights(page){await page.evaluate(()=>{window.__skeletalActionWeights.length=0;});}
+async function waitForAnimationWeight(page,clip,after=1){
+  const result=await page.waitForFunction(([name,start])=>{const index=window.__skeletalActionWeights.findIndex((weights,i)=>i>=start-1&&weights[name]>.8);return index<0?false:index+1;},[clip,after],{timeout:10000});
+  return result.jsonValue();
+}
+async function waitForAnimationBlend(page,first,second,after=1){
+  try{
+    const result=await page.waitForFunction(([a,b,start])=>{const index=window.__skeletalActionWeights.findIndex((weights,i)=>i>=start-1&&weights[a]>.1&&weights[b]>.1);return index<0?false:index+1;},[first,second,after],{timeout:10000});
+    return result.jsonValue();
+  }
+  catch(error){const weights=await page.evaluate(()=>window.__skeletalActionWeights.slice(-20));throw new Error(error.message+'; expected blend '+first+'/'+second+'; recent weights='+JSON.stringify(weights));}
 }
 
 async function main(){
@@ -191,13 +203,22 @@ async function main(){
     await page.evaluate(()=>{window.__skeletalActionWeights.length=0;window.__skeletalActiveClips.length=0;});
     await page.locator('#play').click();
     await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),null,{timeout:15000});
-    await page.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights.Idle>.8),null,{timeout:15000});
+    await waitForAnimationWeight(page,'Idle');
+    await clearAnimationWeights(page);
     await page.keyboard.down('w');
-    await page.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights.Walk>.8),null,{timeout:10000});
+    const studioMoveBlend=await waitForAnimationBlend(page,'Idle','Walk');
+    const studioMoveDominant=await waitForAnimationWeight(page,'Walk',studioMoveBlend);
+    await clearAnimationWeights(page);
     await page.keyboard.up('w');
+    const studioIdleBlend=await waitForAnimationBlend(page,'Walk','Idle');
+    await waitForAnimationWeight(page,'Idle',studioIdleBlend);
+    await clearAnimationWeights(page);
     await page.keyboard.press('e');
-    await page.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights.Attack>.8),null,{timeout:10000});
-    await page.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights.Idle>.8),null,{timeout:10000});
+    const studioAttackBlend=await waitForAnimationBlend(page,'Idle','Attack');
+    const studioAttackDominant=await waitForAnimationWeight(page,'Attack',studioAttackBlend);
+    const studioReturnBlend=await waitForAnimationBlend(page,'Attack','Idle',studioAttackDominant+1);
+    await waitForAnimationWeight(page,'Idle',studioReturnBlend);
+    assert.ok([studioMoveBlend,studioMoveDominant,studioIdleBlend,studioAttackBlend,studioAttackDominant,studioReturnBlend].every(index=>Number.isInteger(index)&&index>0),'Browser Studio observes ordered locomotion, attack, and return crossfade samples');
     await page.locator('#play').click();
     await page.waitForFunction(()=>document.querySelector('#mode-indicator').textContent.includes('편집 모드'),null,{timeout:15000});
 
@@ -229,15 +250,25 @@ async function main(){
       await gamePage.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights.Idle>.8),null,{timeout:10000});
       const exportedPlayback=await gamePage.evaluate(()=>({clips:window.__skeletalActiveClips.slice(),samples:window.__skeletalBoneSamples.slice()}));
       assert.ok(exportedPlayback.clips.includes('Idle'),'the standalone HTML starts the controller idle clip');
+      await clearAnimationWeights(gamePage);
       await gamePage.keyboard.down('w');
-      await gamePage.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights.Walk>.8),null,{timeout:10000});
+      const exportMoveBlend=await waitForAnimationBlend(gamePage,'Idle','Walk');
+      const exportMoveDominant=await waitForAnimationWeight(gamePage,'Walk',exportMoveBlend);
+      await clearAnimationWeights(gamePage);
       await gamePage.keyboard.up('w');
+      const exportIdleBlend=await waitForAnimationBlend(gamePage,'Walk','Idle');
+      await waitForAnimationWeight(gamePage,'Idle',exportIdleBlend);
+      await clearAnimationWeights(gamePage);
       await gamePage.keyboard.press('e');
-      await gamePage.waitForFunction(()=>window.__skeletalActionWeights.some(weights=>weights.Attack>.8),null,{timeout:10000});
+      const exportAttackBlend=await waitForAnimationBlend(gamePage,'Idle','Attack');
+      const exportAttackDominant=await waitForAnimationWeight(gamePage,'Attack',exportAttackBlend);
+      const exportReturnBlend=await waitForAnimationBlend(gamePage,'Attack','Idle',exportAttackDominant+1);
+      await waitForAnimationWeight(gamePage,'Idle',exportReturnBlend);
+      assert.ok([exportMoveBlend,exportMoveDominant,exportIdleBlend,exportAttackBlend,exportAttackDominant,exportReturnBlend].every(index=>Number.isInteger(index)&&index>0),'exported HTML observes ordered locomotion, attack, and return crossfade samples');
       assert.ok(Math.max(...exportedPlayback.samples)-Math.min(...exportedPlayback.samples)>.5,'the standalone HTML animates the skeletal mesh');
       assert.deepEqual(errors,[],'Browser Studio and exported standalone HTML start without client errors');
     }finally{await gamePage.close();await new Promise(resolve=>server.close(resolve));}
-    console.log('PASS: glTF import, v29 reopen, format-30 state controller authoring, Idle/Walk/Attack runtime crossfades in Browser Studio and standalone HTML.');
+    console.log('PASS: glTF import, v29 reopen, format-30 state controller authoring, overlapping Idle/Walk and Idle/Attack crossfades, and Attack-to-Idle return in Browser Studio and standalone HTML.');
   }finally{await browser.close();}
 }
 

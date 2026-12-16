@@ -10,13 +10,13 @@
     "note": "This already-existing local documentation commit records the preceding ANIM-01 merge and updates roadmap/handoff state. It is included in the feature branch because it had not yet been pushed to origin/main when this feature began."
   },
   "pull_request_base_commit": "4763bbdba226d281391b9267a7aee2c832314122",
-  "verified_feature_head": "09c5180df19164ac5cc4a91fe1f757d2eb9a5b8a",
+  "verified_feature_head": "pending-review-round-2-commit",
   "feature_branch": "feat/anim-02-animation-state-machine",
   "pull_request": {
     "number": 314,
     "url": "https://github.com/zxcv859500/vibereal/pull/314",
     "state": "open",
-    "review_status": "Independent code and evidence reviews pending at the verified feature head."
+    "review_status": "R1 findings fixed and quota-free Linux checks pass; independent exact-head R2 reviews pending."
   },
   "scope": [
     "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
@@ -55,22 +55,33 @@
       "raw_log": "logs/go-studio-animation.log"
     },
     {
-      "command": "node --test tests/animation-controller.test.cjs tests/authored-lights.test.cjs tests/skeletal-assets.test.cjs",
+      "command": "node --test tests/animation-controller.test.cjs tests/native-component-types-editor.test.cjs tests/authored-lights.test.cjs tests/skeletal-assets.test.cjs",
       "result": "passed",
-      "passed": 8,
+      "passed": 16,
       "failed": 0,
-      "raw_log": "logs/targeted-node.log"
+      "raw_log": "logs/review-round-2-node-targeted.log"
     },
     {
       "command": "VIBEREAL_INSTANCE=<fresh Browser Studio instance.json> CHROMIUM_BIN=/usr/bin/chromium node tests/browser-skeletal-assets.cjs",
       "result": "passed",
-      "observed": "Browser Studio imports the skeletal asset, saves and reopens project format 30 with the controller, then runs Idle/Walk/Attack crossfades. Exported standalone HTML runs the same controller states.",
-      "raw_log": "logs/browser-skeletal-assets.log"
+      "observed": "Browser Studio and exported standalone HTML both prove Idle↔Walk and Idle↔Attack overlapping action weights, Attack becoming dominant, and Attack→Idle return after the attack clip. Probe includes enabled paused actions so clamped Attack weights remain observable during the return blend.",
+      "raw_log": "logs/review-round-2-browser-skeletal-assets.log"
     },
     {
-      "command": "node --check web/editor.js web/engine.js web/runtime/client.js web/runtime/levels.js web/runtime/simulation.js web/scene/components.js web/scene/format.js tests/authored-lights.test.cjs tests/browser-skeletal-assets.cjs tests/animation-controller.test.cjs; git diff --check",
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run 'TestUserComponentTypesRejectBuiltInIDsAcrossRuntimeAndAuthoring|TestAnimationController|TestSkeletalGLTF' -count=1",
       "result": "passed",
-      "raw_log": "logs/syntax-and-diff.log"
+      "raw_log": "logs/review-round-2-go-studio.log"
+    },
+    {
+      "commands": [
+        "node --check web/scene/components.js",
+        "node --check tests/animation-controller.test.cjs",
+        "node --check tests/browser-skeletal-assets.cjs",
+        "node --check tests/native-component-types-editor.test.cjs",
+        "git diff --check"
+      ],
+      "result": "passed",
+      "raw_log": "logs/review-round-2-syntax-and-diff.log"
     }
   ],
   "broader_suite": {
@@ -83,5 +94,22 @@
     "Native GUI and signing/provider acceptance",
     "Authored event markers, animation layers, and root-motion/physics synchronization"
   ],
-  "source_hash_manifest": "source.sha256"
+  "source_hash_manifest": "source.sha256",
+  "review_rounds": [
+    {
+      "round": "R1",
+      "reviewed_head": "06274251874fe161fb8b75ec9f515f142bb8edba",
+      "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7761249691",
+      "evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/314#issuecomment-7761247522",
+      "findings": [
+        "Code: align reserved custom component IDs across Go, Browser, Windows, and macOS validators for light, animation, and gameplay.",
+        "Evidence: assert actual crossfade overlap and exported Attack-to-Idle return; document the actual per-file node --check invocations."
+      ],
+      "resolution": "Fixed in the pending R2 head; Linux Go/Node/Chromium checks recorded in review-round-2 logs."
+    }
+  ],
+  "latest_review_snapshot": {
+    "status": "pending exact-head refresh after pushing the R1 fixes",
+    "previous_reviewed_head": "06274251874fe161fb8b75ec9f515f142bb8edba"
+  }
 }

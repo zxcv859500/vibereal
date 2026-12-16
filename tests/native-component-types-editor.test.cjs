@@ -39,6 +39,13 @@ test('Windows editor builds strict record fields and keeps revision-bound host c
   assert.match(windowsSource, /!field\.at\(\"name\"\)\.is_string\(\)/);
 });
 
+test('native component type editors reserve the same built-in IDs as browser and Go validators', () => {
+  for (const id of ['render','collider','trigger','controller','gameplay','light','animation','custom']) {
+    assert.ok(windowsSource.includes(`"${id}"`), `Windows editor must reserve ${id}`);
+    assert.ok(editorSource.includes(`@"${id}"`), `Mac editor must reserve ${id}`);
+  }
+});
+
 test('manual gives the platform-specific menu path and initial value budget', () => {
   assert.match(manualSource, /macOS의 프로젝트 메뉴 → 사용자 컴포넌트 정의, Windows의 편집 메뉴 → 사용자 컴포넌트 정의/);
   assert.match(manualSource, /초기 record JSON은 256 KiB까지/);

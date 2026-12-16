@@ -54,6 +54,18 @@ func TestUserComponentTypesPersistInProjectAndPrefabInstances(t *testing.T) {
 	}
 }
 
+func TestUserComponentTypesRejectBuiltInIDsAcrossRuntimeAndAuthoring(t *testing.T) {
+	for _, id := range []string{"render", "collider", "trigger", "controller", "gameplay", "light", "animation", "custom"} {
+		t.Run(id, func(t *testing.T) {
+			definition := componentTypeFixture()
+			definition.ID = id
+			if err := validateComponentTypeDefinitions([]ComponentTypeDefinition{definition}); err == nil {
+				t.Fatalf("reserved built-in component ID %q was accepted", id)
+			}
+		})
+	}
+}
+
 func TestUserComponentTypesPersistThroughProjectEnvelopes(t *testing.T) {
 	project := componentTypesProjectFixture()
 	project.Identity = saveIdentityFixture(t)

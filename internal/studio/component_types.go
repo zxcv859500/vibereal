@@ -41,7 +41,7 @@ func validateComponentTypeDefinitions(definitions []ComponentTypeDefinition) err
 		return fmt.Errorf("사용자 컴포넌트 타입 정의는 %d MiB까지입니다.", maxComponentTypeRegistryBytes>>20)
 	}
 	seen := make(map[string]bool, len(definitions))
-	reserved := map[string]bool{"render": true, "collider": true, "trigger": true, "controller": true, "gameplay": true, "custom": true}
+	reserved := map[string]bool{"render": true, "collider": true, "trigger": true, "controller": true, "gameplay": true, "light": true, "animation": true, "custom": true}
 	for _, definition := range definitions {
 		if !idPattern.MatchString(definition.ID) || !validName(definition.Name) || seen[definition.ID] || reserved[strings.ToLower(definition.ID)] {
 			return errors.New("사용자 컴포넌트 타입의 ID 또는 이름이 잘못되었거나 중복·예약되었습니다.")

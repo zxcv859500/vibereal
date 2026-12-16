@@ -488,7 +488,7 @@
     if(projectVersion>=17&&(!componentTypesPresent||!Array.isArray(options.componentTypes))||projectVersion<17&&componentTypesPresent)throw new Error('사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.');
     const componentTypeValues=componentTypesPresent?options.componentTypes:[];
     if(!Array.isArray(componentTypeValues)||componentTypeValues.length>32||jsonBytes(componentTypeValues)>1024*1024)throw new Error('사용자 컴포넌트 정의는 32개·1 MiB까지입니다.');
-    const componentTypes=new Map(),reserved=new Set(['render','collider','trigger','controller','light','animation','custom']);
+    const componentTypes=new Map(),reserved=new Set(['render','collider','trigger','controller','gameplay','light','animation','custom']);
     for(const definition of componentTypeValues){
       keys(definition,'id name typeSchema initial','id name typeSchema initial','사용자 컴포넌트 타입');
       if(!id(definition.id)||componentTypes.has(definition.id)||reserved.has(definition.id.toLowerCase()))throw new Error('사용자 컴포넌트 타입 ID는 고유하고 예약되지 않아야 합니다.');
