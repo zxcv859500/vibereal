@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 full concurrent HTML export RSS admission",
-  "capturedAt": "2026-12-16T22:35:23Z",
+  "capturedAt": "2026-12-16T22:38:02Z",
   "repository": "zxcv859500/vibereal",
   "branch": "feat/run02-full-html-export-rss-20261216",
   "baseCommit": "09ffda60e0f049437e5e93264a94eff9eebd237b",
-  "stage": "PR #322 is open. Code R1 found no actionable findings; Plan/Evidence R1 found a stale PR-stage note, which is being corrected in a docs-only follow-up and will be re-reviewed.",
+  "stage": "PR #322 was open and mergeable at the timestamped 22:36:02Z snapshot. Code R1 found no actionable findings. Plan/Evidence R1 was corrected in docs-only commit 32a396d; R2 found that the status section still presented the earlier 74c6dfec snapshot as latest. This docs-only follow-up adds the exact 32a396d snapshot and records the finding; evidence re-review follows the push.",
   "hashManifest": "checksums.sha256",
   "pullRequest": {
     "number": 322,
@@ -30,6 +30,24 @@
     "inlineReviewThreads": 0,
     "actionsManuallyStartedOrRerun": false
   },
+  "headObservations": [
+    {
+      "snapshotAt": "2026-12-16T22:36:02Z",
+      "headSha": "32a396d2a7a3d516885b61b74ab9a474f2537f79",
+      "state": "open",
+      "mergeable": true,
+      "workflowRuns": [],
+      "combinedStatusContexts": 0,
+      "conversationComments": [
+        "https://github.com/zxcv859500/vibereal/pull/322#issuecomment-7787973357",
+        "https://github.com/zxcv859500/vibereal/pull/322#issuecomment-7787990139"
+      ],
+      "formalReviews": 0,
+      "inlineReviewThreads": 0,
+      "actionsManuallyStartedOrRerun": false,
+      "note": "This read occurred after docs-only commit 32a396d was pushed. The pull_request run lookup for this exact head returned no runs; initial-head run #558 is recorded separately above."
+    }
+  ],
   "reviewRounds": [
     {
       "round": 1,
@@ -41,7 +59,16 @@
       "planEvidence": {
         "finding": "P2: latest PR-stage note incorrectly said the PR had not yet been opened.",
         "comment": "https://github.com/zxcv859500/vibereal/pull/322#issuecomment-7787990139",
-        "resolution": "Refresh the summary and progress note with PR #322 and the exact-head run/status snapshot, then re-review."
+        "resolution": "Fixed in docs-only commit 32a396d by recording PR #322, the initial-head snapshot, and exact-head snapshot 32a396d2a7a3d516885b61b74ab9a474f2537f79; evidence re-review requested."
+      }
+    },
+    {
+      "round": 2,
+      "reviewedHead": "32a396d2a7a3d516885b61b74ab9a474f2537f79",
+      "planEvidence": {
+        "finding": "P2: the progress note and stage still presented the earlier 74c6dfec/run #558 snapshot as latest; the exact-head 32a396d read was missing.",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/322#issuecomment-7788062521",
+        "resolution": "This docs-only follow-up refreshes the progress note with the 22:36:02Z snapshot for head 32a396d2 and preserves earlier run #558 as timestamped history; evidence re-review follows the push."
       }
     }
   ],

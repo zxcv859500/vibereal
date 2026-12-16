@@ -1,5 +1,5 @@
-33f42e8da6827a8c6b31cb9316cbafccdc6b8509fc836384bb8f423ac32c2b0a  docs/REMAINING-WORK.ko.md
-6cad14bf03684a57ef23c44d4943d5a9c2ca94d5ad475ca5f8704327b0aee98e  docs/ROADMAP.ko.md
+cc3756d2adda6b1da6574173e424fed9ff6fae46ddcde2a81c72766cfd6c82af  docs/REMAINING-WORK.ko.md
+3b6eb14b5b3dd974f24fc39a2513f1b5beaf80de3aaee55d1be68253df3bad2a  docs/ROADMAP.ko.md
 b0fc1385e7f346ce1353e3fe62f1fdaef32d6145c8623f36e2f984d8e894ace2  docs/verification/run02-full-export-peak-rss-linux-20261216/logs/diff-check.log
 7a28c9d2dccb7979502f0101152cdfd3d42ea5587a8e5cd8df40f89b035ed6be  docs/verification/run02-full-export-peak-rss-linux-20261216/logs/full-export-rss-after-fixture-fix.log
 bb306e767a7e0315b0d396a5640688cc9f3ac0478cd8062fec33c6d53a102b50  docs/verification/run02-full-export-peak-rss-linux-20261216/logs/full-export-rss-budget32x-1gib.log
@@ -12,7 +12,7 @@ a52db478f467142850223058967c207cd0bbe0087035e58ad2465619540e3b70  docs/verificat
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/verification/run02-full-export-peak-rss-linux-20261216/logs/go-vet.log
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/verification/run02-full-export-peak-rss-linux-20261216/logs/gofmt.diff
 ef9167b21c85aea954412cc177380e80667a29d7669dcb4140f65a56f0e4cbaa  docs/verification/run02-full-export-peak-rss-linux-20261216/logs/prefab-format34-regression.log
-221d364967b2cd1541b2c5b2e355b039398fddddf007b9bfa86a9191442a2a66  docs/verification/run02-full-export-peak-rss-linux-20261216/summary.json
+de5b4af9baf28abc392a512ad91c2dc6888ea41d76ced7e3f62da52ec65acd16  docs/verification/run02-full-export-peak-rss-linux-20261216/summary.json
 86d0d551ffad4cfb485c529fdf8b0abcf8dd4e1b1929011406d823509be539e3  internal/studio/export.go
 a663a5703bd314c40e00d8c2b8c14835029405737e97678eb17482cf91e5534d  internal/studio/export_jobs_test.go
 eaa07d6d80c5f4bdbb03954f9ac7334f153b29e5ba02ca08e58056d2d8f5d76a  internal/studio/levels.go
