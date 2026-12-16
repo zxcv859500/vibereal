@@ -69,6 +69,12 @@
     const firstPersonCamera=options.playerCameraSettings===true?new T.PerspectiveCamera(68,1,0.1,900):null;
     let camera=editorCamera;
     const ambient=new T.HemisphereLight(0xffffff,0xb0a893,1.86);
+    function applyThemeLighting(theme) {
+      const palette=palettes[theme]||palettes.grove;
+      ambient.color.set(palette.ambient);
+      ambient.groundColor.set(palette.haze);
+    }
+    applyThemeLighting(scene.theme);
     const sun=new T.DirectionalLight(0xfff0cc,2.5);
     sun.castShadow=true;
     sun.shadow.mapSize.set(2048,2048);
@@ -1150,6 +1156,7 @@
       stop(false);
       const largeChange=scene.theme!==confirmed.theme || scene.name!==confirmed.name;
       scene=confirmed;
+      applyThemeLighting(scene.theme);
       if(largeChange) resetView();
       build(); updateCamera(0,true); tell();
     }
