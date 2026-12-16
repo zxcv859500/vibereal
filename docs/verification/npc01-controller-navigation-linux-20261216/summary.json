@@ -96,7 +96,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
-  "reviewState": "PR #318 is open. The latest recorded exact-head snapshot before this correction is historical at 1208bb187164fade2e31976d91fb8803b2303194: run #541 was queued, with zero combined-status contexts, seven conversation comments, no submitted reviews, and no inline threads. Code R1's two findings were fixed in debb96b and Code R2 was clean at 1208bb1. Plan/Evidence R3 found one stale pending-resolution status; this summary correction records comment #7779701640 and its clean R2 review counterpart. This evidence-only update advances the branch; refresh and request exact-head code and plan/evidence re-reviews after push. No workflow was awaited or modified.",
+  "reviewState": "PR #318 is open. Historical exact-head snapshot at 1208bb187164fade2e31976d91fb8803b2303194 had run #541 queued, zero combined-status contexts, seven conversation comments, no submitted reviews, and no inline threads. At head 9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d, Code R3 was clean; Plan/Evidence R3 was resolved and documented in comment #7779897810. Plan/Evidence R4 found stale validation wording (comment #7779918423); this evidence-only correction records the completed checks and closes that ledger gap. The latest observed Actions run was #542 pending; it was not awaited or modified. Local validation is separate from GitHub checks.",
   "platformLimitations": [
     {
       "platform": "macOS native editor",
@@ -117,7 +117,7 @@
       "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
     }
   ],
-  "updatedAt": "2026-12-16T17:32:53Z",
+  "updatedAt": "2026-12-16T17:36:01Z",
   "pullRequest": {
     "number": 318,
     "url": "https://github.com/zxcv859500/vibereal/pull/318",
@@ -226,7 +226,15 @@
       "reviewedHead": "1208bb187164fade2e31976d91fb8803b2303194",
       "reviewCommentId": 7779790803,
       "result": "Actionable P2: Code R1 ledger said its resolution comment was pending, although comment #7779701640 was already posted, and omitted that comment ID.",
-      "resolution": "This summary correction records comment #7779701640 and the clean Code R2 result #7779750295. JSON and both SHA-256 manifests will be revalidated; Plan/Evidence R4 is pending on the head produced by this correction."
+      "resolutionCommit": "9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d",
+      "resolutionCommentId": 7779897810,
+      "resolution": "This summary correction records comment #7779701640 and the clean Code R2 result #7779750295. JSON parses and both complete SHA-256 manifests validate at this head. Plan/Evidence R4 confirmed those checks and raised a separate stale-wording finding, recorded in its own review round below."
+    },
+    {
+      "reviewer": "Plan/Evidence R4",
+      "reviewedHead": "9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d",
+      "reviewCommentId": 7779918423,
+      "result": "Actionable P2: the Plan/Evidence R3 ledger text still said validation would happen later and omitted the resolution commit, despite validated JSON and manifests."
     }
   ]
 }
