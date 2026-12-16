@@ -107,8 +107,18 @@ test('HTML format13 runtime keeps authored component support in complete-level v
     assert.equal(currentOptions.authoring.projectVersion,33,'format-33 animation fields remain available in standalone validation');
   }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
 
+  const navigation={...data,authoringProjectVersion:34};
+  let navigationOptions;
+  window.VibeEngine.mount=(container,scene,options)=>{navigationOptions=options;return originalMount(container,scene,options);};
+  try{
+    h=mount(navigation);
+    assert.equal(h.errors.length,0);
+    assert.equal(navigationOptions.authoring.projectVersion,34,'format-34 navigation fields remain available in standalone validation');
+  }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
+
   const unsupported={...data,authoringProjectVersion:18};
   assert.throws(()=>window.VibeLevels.mount({},unsupported),/HTML 작성 프로젝트 버전/);
+  assert.throws(()=>window.VibeLevels.mount({}, {...data,authoringProjectVersion:35}),/HTML 작성 프로젝트 버전/);
   const {levels,...singleLevel}=data;
   assert.throws(()=>window.VibeLevels.mount({},singleLevel),/HTML 작성 프로젝트 버전/);
 });

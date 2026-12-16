@@ -990,6 +990,7 @@
         const exact=this.raycast(body,[0,-1,0],8);
         if(!exact||exact.normal[1]<.5||Math.abs(exact.point[1]-goal.floorY)>.35)return null;
         const exactCenter=[destination[0],exact.point[1]+halfHeight,destination[2]];
+        if(Math.abs(exactCenter[1]-destination[1])>.35)return null;
         body.position.set(...exactCenter);body.aabbNeedsUpdate=true;
         for(const other of s.owned){
           if(other===body||other===exact.body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;

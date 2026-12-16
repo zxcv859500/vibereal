@@ -184,6 +184,7 @@ test('format 34 navigate action follows a collision-checked route and reports a 
   sim.dispose();
 
   assert.throws(()=>VibeSimulation.create({...level,logic:logic([2,0,0])},[],[],undefined),/경로를 찾을 수 없습니다/);
+  assert.throws(()=>VibeSimulation.create({...level,logic:logic([4,8,0])},[],[],undefined),/경로를 찾을 수 없습니다/,'a destination with unsupported world height cannot arrive at the floor instead');
 });
 
 test('project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons',()=>{
