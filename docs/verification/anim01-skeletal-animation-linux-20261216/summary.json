@@ -7,8 +7,8 @@
   "pull_request": {
     "number": 313,
     "url": "https://github.com/zxcv859500/vibereal/pull/313",
-    "reviewed_head": "8992dde432b36ef8ccd7344760965502e904803b",
-    "current_review_state": "R1 findings fixed in the follow-up commit; exact-head re-review pending"
+    "reviewed_head": "e10aa2592aee580c9aac0f21098d0b2cdf7f48e2",
+    "current_review_state": "R2 code review found no new issue; R2 evidence P2 command-record quoting is fixed in the follow-up. Exact-head re-review is pending."
   },
   "verification_environment": {
     "os": "Linux x86_64",
@@ -65,7 +65,7 @@
     "feature_commit": "8992dde432b36ef8ccd7344760965502e904803b",
     "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -count=1",
     "result": "failed after 168.712 seconds",
-      "raw_log": "logs/internal-studio.log.gz",
+    "raw_log": "logs/internal-studio.log.gz",
     "comparison": "failure-comparison.json",
     "interpretation": "All 14 named failing test groups, including their subtest names, reproduced in the focused comparison against the exact base commit. This package suite is not green; no full-suite success is claimed. The focused comparison is not presented as a full baseline-suite run."
   },
@@ -84,6 +84,21 @@
         "fix": "Preserve full and focused-baseline logs, exact commit IDs, per-failure comparison, and a source/hash manifest."
       },
       "status": "fixes implemented; exact-head re-review is required after the follow-up push"
+    },
+    {
+      "round": 2,
+      "head": "e10aa2592aee580c9aac0f21098d0b2cdf7f48e2",
+      "code_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758853257",
+        "finding": null,
+        "result": "No new actionable findings; R1 cancellation and format-29 componentTypes fixes verified."
+      },
+      "evidence_review": {
+        "comment": "https://github.com/zxcv859500/vibereal/pull/313#issuecomment-7758968702",
+        "finding": "P2: baseline -run regular expression in failure-comparison.json.commands.baseline_subset was not shell-quoted.",
+        "fix": "Quoted the test-name regular expression; bash -n and dash -n both accept the recorded command."
+      },
+      "status": "evidence command fix committed after R2; exact-head re-review pending"
     }
   ],
   "github": {
@@ -95,7 +110,14 @@
       "combined_status_contexts": []
     },
     "manual_actions_start_or_rerun": false,
-    "local_result_published_as_github_check": false
+    "local_result_published_as_github_check": false,
+    "latest_automatic_pr_workflow": {
+      "run_id": 49715454047,
+      "run_number": 495,
+      "head": "e10aa2592aee580c9aac0f21098d0b2cdf7f48e2",
+      "observed_status": "queued",
+      "combined_status_contexts": []
+    }
   },
   "not_verified": [
     "macOS and Windows native editor/player packages",
