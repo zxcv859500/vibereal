@@ -1,6 +1,6 @@
 {
   "feature": "RENDER-03 browser theme-aware environment lighting",
-  "status": "PR #310 open at the last recorded snapshot; Code R4 clean; Evidence R4 requests separate recording of the later #476 in-progress and terminal observations",
+  "status": "PR #310 open at the last recorded snapshot; Code R4 clean; Evidence R4 resolved with separate #476 observations and raw log",
   "branch": "feature/render03-environment-lighting-20261216",
   "base_branch": "main",
   "tested_source_commit": "d4fc45011c6ba158dd0224aeb68b87ba5bb62266",
@@ -8,8 +8,8 @@
     "number": 310,
     "url": "https://github.com/zxcv859500/vibereal/pull/310",
     "state": "open",
-    "last_recorded_head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
-    "last_recorded_at": "2026-12-15T23:54:18Z"
+    "last_recorded_head_sha": "de013ef0b2bd0f6f847c20e8747aea41c05b71f4",
+    "last_recorded_at": "2026-12-15T23:57:41Z"
   },
   "review_rounds": [
     {
@@ -65,7 +65,8 @@
       "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
       "comment_id": 7753850873,
       "findings": ["P2: preserve the later 23:52:54Z in-progress observation for run #476 and the later terminal result as separate snapshots; do not overwrite the 23:51:56Z no-run observation"],
-      "resolution_state": "The separate in-progress and terminal observations are recorded below with the run log; a resolution comment will provide the post-push head snapshot."
+      "resolution_comment_id": 7753946197,
+      "resolution_state": "Fixed in commit de013ef: the initial no-run, later in-progress, and final terminal observations are recorded separately below with the raw job log; post-push head snapshot is in comment #7753946197."
     }
   ],
   "workflow_observations": [
@@ -125,6 +126,13 @@
       "raw_log": "logs/workflow-run-476-docs-guard.log",
       "raw_log_sha256": "adf6b1507c1a9fe1bcbe717b1a2384ec03cea1d6e9f0b070da6638937378a087",
       "note": "Terminal result and job logs were inspected. The docs guard is not product verification. Actions were not manually started or rerun."
+    },
+    {
+      "observed_at": "2026-12-15T23:57:41Z",
+      "head_sha": "de013ef0b2bd0f6f847c20e8747aea41c05b71f4",
+      "pull_request_run": {"number": 477, "id": 49678822201, "status": "in_progress", "conclusion": null},
+      "combined_status_contexts": 0,
+      "note": "Exact-head observation; this is historical after the next docs push. Actions were not started, rerun, or awaited."
     }
   ],
   "scope": {
