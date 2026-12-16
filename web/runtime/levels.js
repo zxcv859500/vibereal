@@ -12,7 +12,7 @@
     }
     let authoringProjectVersion=project.version;
     if(Object.hasOwn(project,'authoringProjectVersion')){
-      if(!multiple||project.version!==13||![17,28].includes(project.authoringProjectVersion))throw new Error('HTML 작성 프로젝트 버전을 확인하세요.');
+      if(!multiple||project.version!==13||![17,28,29].includes(project.authoringProjectVersion))throw new Error('HTML 작성 프로젝트 버전을 확인하세요.');
       authoringProjectVersion=project.authoringProjectVersion;
     }
     const authoring=multiple?{

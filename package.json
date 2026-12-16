@@ -20,6 +20,7 @@
     "test:browser:runtime-jobs": "node tests/browser-runtime-job-progress.cjs",
     "test:obj-progress:live": "node tests/obj-progress-live-smoke.cjs",
     "test:browser:dynamic-actors": "node tests/browser-dynamic-actors.cjs",
+    "test:browser:skeletal-assets": "node tests/browser-skeletal-assets.cjs",
     "browser:install": "playwright install chromium"
   },
   "devDependencies": {

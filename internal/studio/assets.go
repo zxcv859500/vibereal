@@ -18,21 +18,32 @@ import (
 )
 
 type Asset struct {
-	ID                    string   `json:"id"`
-	Name                  string   `json:"name"`
-	Kind                  string   `json:"kind,omitempty"`
-	Model                 Mesh     `json:"model,omitempty"`
-	PNG                   string   `json:"png,omitempty"`
-	AudioWAV              string   `json:"audioWav,omitempty"`
-	BaseColorImageID      string   `json:"baseColorImageId,omitempty"`
-	NormalImageID         string   `json:"normalImageId,omitempty"`
-	MetalRoughnessImageID string   `json:"metalRoughnessImageId,omitempty"`
-	UVOrigin              string   `json:"uvOrigin,omitempty"`
-	BundleFolder          string   `json:"bundleFolder,omitempty"`
-	Roughness             *float64 `json:"roughness,omitempty"`
-	Metalness             *float64 `json:"metalness,omitempty"`
-	AlphaMode             string   `json:"alphaMode,omitempty"`
-	AlphaCutoff           *float64 `json:"alphaCutoff,omitempty"`
+	ID                    string          `json:"id"`
+	Name                  string          `json:"name"`
+	Kind                  string          `json:"kind,omitempty"`
+	Model                 Mesh            `json:"model,omitempty"`
+	SkeletalGLTF          string          `json:"skeletalGltf,omitempty"`
+	SkeletalCenter        []float64       `json:"skeletalCenter,omitempty"`
+	AnimationClips        []AnimationClip `json:"animationClips,omitempty"`
+	AnimationClip         string          `json:"animationClip,omitempty"`
+	PNG                   string          `json:"png,omitempty"`
+	AudioWAV              string          `json:"audioWav,omitempty"`
+	BaseColorImageID      string          `json:"baseColorImageId,omitempty"`
+	NormalImageID         string          `json:"normalImageId,omitempty"`
+	MetalRoughnessImageID string          `json:"metalRoughnessImageId,omitempty"`
+	UVOrigin              string          `json:"uvOrigin,omitempty"`
+	BundleFolder          string          `json:"bundleFolder,omitempty"`
+	Roughness             *float64        `json:"roughness,omitempty"`
+	Metalness             *float64        `json:"metalness,omitempty"`
+	AlphaMode             string          `json:"alphaMode,omitempty"`
+	AlphaCutoff           *float64        `json:"alphaCutoff,omitempty"`
+}
+
+// AnimationClip describes the named clip metadata preserved alongside a
+// self-contained glTF animation payload. Keyframe tracks remain in the glTF.
+type AnimationClip struct {
+	Name     string  `json:"name"`
+	Duration float64 `json:"duration"`
 }
 
 const (
@@ -50,26 +61,34 @@ func (a Asset) assetKind() string {
 
 func (a Asset) MarshalJSON() ([]byte, error) {
 	type wire struct {
-		ID                    string   `json:"id"`
-		Name                  string   `json:"name"`
-		Kind                  string   `json:"kind,omitempty"`
-		Model                 *Mesh    `json:"model,omitempty"`
-		PNG                   string   `json:"png,omitempty"`
-		AudioWAV              string   `json:"audioWav,omitempty"`
-		BaseColorImageID      string   `json:"baseColorImageId,omitempty"`
-		NormalImageID         string   `json:"normalImageId,omitempty"`
-		MetalRoughnessImageID string   `json:"metalRoughnessImageId,omitempty"`
-		UVOrigin              string   `json:"uvOrigin,omitempty"`
-		BundleFolder          string   `json:"bundleFolder,omitempty"`
-		Roughness             *float64 `json:"roughness,omitempty"`
-		Metalness             *float64 `json:"metalness,omitempty"`
-		AlphaMode             string   `json:"alphaMode,omitempty"`
-		AlphaCutoff           *float64 `json:"alphaCutoff,omitempty"`
+		ID                    string          `json:"id"`
+		Name                  string          `json:"name"`
+		Kind                  string          `json:"kind,omitempty"`
+		Model                 *Mesh           `json:"model,omitempty"`
+		SkeletalGLTF          string          `json:"skeletalGltf,omitempty"`
+		SkeletalCenter        []float64       `json:"skeletalCenter,omitempty"`
+		AnimationClips        []AnimationClip `json:"animationClips,omitempty"`
+		AnimationClip         string          `json:"animationClip,omitempty"`
+		PNG                   string          `json:"png,omitempty"`
+		AudioWAV              string          `json:"audioWav,omitempty"`
+		BaseColorImageID      string          `json:"baseColorImageId,omitempty"`
+		NormalImageID         string          `json:"normalImageId,omitempty"`
+		MetalRoughnessImageID string          `json:"metalRoughnessImageId,omitempty"`
+		UVOrigin              string          `json:"uvOrigin,omitempty"`
+		BundleFolder          string          `json:"bundleFolder,omitempty"`
+		Roughness             *float64        `json:"roughness,omitempty"`
+		Metalness             *float64        `json:"metalness,omitempty"`
+		AlphaMode             string          `json:"alphaMode,omitempty"`
+		AlphaCutoff           *float64        `json:"alphaCutoff,omitempty"`
 	}
 	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind, BundleFolder: a.BundleFolder}
 	switch a.assetKind() {
 	case "mesh":
 		result.Model = &a.Model
+		result.SkeletalGLTF = a.SkeletalGLTF
+		result.SkeletalCenter = a.SkeletalCenter
+		result.AnimationClips = a.AnimationClips
+		result.AnimationClip = a.AnimationClip
 		result.BaseColorImageID = a.BaseColorImageID
 		result.NormalImageID = a.NormalImageID
 		result.MetalRoughnessImageID = a.MetalRoughnessImageID
@@ -79,12 +98,12 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		result.AlphaMode = a.AlphaMode
 		result.AlphaCutoff = a.AlphaCutoff
 	case "image":
-		if a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil {
+		if a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil || a.SkeletalGLTF != "" || len(a.SkeletalCenter) != 0 || len(a.AnimationClips) != 0 || a.AnimationClip != "" {
 			return nil, errors.New("PNG 이미지 에셋에는 재질 참조를 저장할 수 없습니다.")
 		}
 		result.PNG = a.PNG
 	case "audio":
-		if a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil {
+		if a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil || a.SkeletalGLTF != "" || len(a.SkeletalCenter) != 0 || len(a.AnimationClips) != 0 || a.AnimationClip != "" {
 			return nil, errors.New("WAV 오디오 에셋에는 재질 속성을 저장할 수 없습니다.")
 		}
 		result.AudioWAV = a.AudioWAV
@@ -113,6 +132,9 @@ func (a Asset) validateStructure() error {
 	case "mesh":
 		if a.PNG != "" || a.AudioWAV != "" {
 			return errors.New("메시 에셋에는 이미지·오디오 파일을 저장할 수 없습니다.")
+		}
+		if err := validateSkeletalAsset(a); err != nil {
+			return err
 		}
 		if a.UVOrigin != "" && (a.UVOrigin != "top-left" && a.UVOrigin != "bottom-left" || len(a.Model.Texcoords) == 0) {
 			return errors.New("메시 UV 원점은 UV가 있는 top-left 또는 bottom-left 에셋이어야 합니다.")
@@ -143,12 +165,12 @@ func (a Asset) validateStructure() error {
 		}
 		return a.Model.validate()
 	case "image":
-		if a.Kind != "image" || a.AudioWAV != "" || a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "image" || a.AudioWAV != "" || a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil || a.SkeletalGLTF != "" || len(a.SkeletalCenter) != 0 || len(a.AnimationClips) != 0 || a.AnimationClip != "" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("PNG 이미지 에셋의 형식을 확인하세요.")
 		}
 		return nil
 	case "audio":
-		if a.Kind != "audio" || a.AudioWAV == "" || len(a.AudioWAV) > base64.StdEncoding.EncodedLen(maxProjectAssetWAVFileBytes) || a.PNG != "" || a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "audio" || a.AudioWAV == "" || len(a.AudioWAV) > base64.StdEncoding.EncodedLen(maxProjectAssetWAVFileBytes) || a.PNG != "" || a.BaseColorImageID != "" || a.NormalImageID != "" || a.MetalRoughnessImageID != "" || a.UVOrigin != "" || a.Roughness != nil || a.Metalness != nil || a.AlphaMode != "" || a.AlphaCutoff != nil || a.SkeletalGLTF != "" || len(a.SkeletalCenter) != 0 || len(a.AnimationClips) != 0 || a.AnimationClip != "" || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("WAV 오디오 에셋의 형식을 확인하세요.")
 		}
 		wav, err := base64.StdEncoding.Strict().DecodeString(a.AudioWAV)
@@ -329,6 +351,15 @@ func projectHasAuthoredLights(project GameProject) bool {
 	return false
 }
 
+func projectHasSkeletalAssets(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.SkeletalGLTF != "" {
+			return true
+		}
+	}
+	return false
+}
+
 func projectHasUnsupportedNativeShadowLights(project GameProject) bool {
 	for _, level := range project.Levels {
 		for _, object := range level.Scene.Objects {
@@ -419,6 +450,10 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		Name                  string          `json:"name"`
 		Kind                  string          `json:"kind,omitempty"`
 		Model                 json.RawMessage `json:"model,omitempty"`
+		SkeletalGLTF          string          `json:"skeletalGltf,omitempty"`
+		SkeletalCenter        []float64       `json:"skeletalCenter,omitempty"`
+		AnimationClips        []AnimationClip `json:"animationClips,omitempty"`
+		AnimationClip         string          `json:"animationClip,omitempty"`
 		PNG                   string          `json:"png,omitempty"`
 		AudioWAV              string          `json:"audioWav,omitempty"`
 		BaseColorImageID      string          `json:"baseColorImageId,omitempty"`
@@ -434,7 +469,7 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, SkeletalGLTF: wire.SkeletalGLTF, SkeletalCenter: wire.SkeletalCenter, AnimationClips: wire.AnimationClips, AnimationClip: wire.AnimationClip, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
 	_, audioPresent := fields["audioWav"]
@@ -446,7 +481,7 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	_, metalnessPresent := fields["metalness"]
 	_, alphaModePresent := fields["alphaMode"]
 	_, alphaCutoffPresent := fields["alphaCutoff"]
-	if err := rejectNullFields(data, "roughness", "metalness", "alphaCutoff"); err != nil {
+	if err := rejectNullFields(data, "roughness", "metalness", "alphaCutoff", "skeletalGltf", "skeletalCenter", "animationClips", "animationClip"); err != nil {
 		return err
 	}
 	if rawFolder, present := fields["bundleFolder"]; present && bytes.Equal(bytes.TrimSpace(rawFolder), []byte("null")) {
@@ -469,12 +504,15 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		if err := json.Unmarshal(wire.Model, &next.Model); err != nil {
 			return err
 		}
+		if len(next.AnimationClips) == 0 && (fields["animationClips"] != nil || next.AnimationClip != "" || next.SkeletalGLTF != "" || len(next.SkeletalCenter) != 0) {
+			return errors.New("스켈레탈 에셋의 glTF payload·클립·중심 자료가 함께 필요합니다.")
+		}
 	case "image":
-		if wire.Kind != "image" || !pngPresent || audioPresent || modelPresent || imageIDPresent || normalImageIDPresent || metalRoughnessImageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || alphaModePresent || alphaCutoffPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
+		if wire.Kind != "image" || !pngPresent || audioPresent || modelPresent || fields["skeletalGltf"] != nil || fields["skeletalCenter"] != nil || fields["animationClips"] != nil || fields["animationClip"] != nil || imageIDPresent || normalImageIDPresent || metalRoughnessImageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || alphaModePresent || alphaCutoffPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
 			return errors.New("PNG 이미지 에셋에는 png 문자열만 저장해야 합니다.")
 		}
 	case "audio":
-		if wire.Kind != "audio" || !audioPresent || pngPresent || modelPresent || imageIDPresent || normalImageIDPresent || metalRoughnessImageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || alphaModePresent || alphaCutoffPresent || bytes.Equal(bytes.TrimSpace(fields["audioWav"]), []byte("null")) {
+		if wire.Kind != "audio" || !audioPresent || pngPresent || modelPresent || fields["skeletalGltf"] != nil || fields["skeletalCenter"] != nil || fields["animationClips"] != nil || fields["animationClip"] != nil || imageIDPresent || normalImageIDPresent || metalRoughnessImageIDPresent || uvOriginPresent || roughnessPresent || metalnessPresent || alphaModePresent || alphaCutoffPresent || bytes.Equal(bytes.TrimSpace(fields["audioWav"]), []byte("null")) {
 			return errors.New("WAV 오디오 에셋에는 audioWav 문자열만 저장해야 합니다.")
 		}
 	default:
@@ -525,6 +563,10 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 	var audioWAV string
 	var sourceText string
 	var uvOrigin string
+	var skeletalGLTF string
+	var skeletalCenter []float64
+	var animationClips []AnimationClip
+	var animationClip string
 	switch strings.ToLower(filepath.Ext(op.Path)) {
 	case ".png":
 		if op.Type == "obj" {
@@ -571,10 +613,15 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 		if replacing != nil && replacing.assetKind() != "mesh" {
 			return nil, "", nil, errors.New("이 종류의 에셋은 원래 파일 형식으로 다시 가져오세요.")
 		}
+		var center [3]float64
 		var err error
-		mesh, err = importGLTFAsset(ctx, op.Path, string(name))
+		mesh, skeletalGLTF, center, animationClips, err = importAnimatedGLTFAsset(ctx, op.Path, string(name))
 		if err != nil {
 			return nil, "", nil, err
+		}
+		if skeletalGLTF != "" {
+			skeletalCenter = []float64{center[0], center[1], center[2]}
+			animationClip = animationClips[0].Name
 		}
 	default:
 		return nil, "", nil, errors.New("PNG 이미지, PCM WAV 오디오 또는 OBJ·glTF·GLB 모델을 선택하세요.")
@@ -593,6 +640,10 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 		} else {
 			scene.addAsset(mesh)
 			scene.Assets[len(scene.Assets)-1].UVOrigin = uvOrigin
+			scene.Assets[len(scene.Assets)-1].SkeletalGLTF = skeletalGLTF
+			scene.Assets[len(scene.Assets)-1].SkeletalCenter = skeletalCenter
+			scene.Assets[len(scene.Assets)-1].AnimationClips = animationClips
+			scene.Assets[len(scene.Assets)-1].AnimationClip = animationClip
 		}
 		asset := scene.Assets[len(scene.Assets)-1]
 		if sourceText != "" {
@@ -613,8 +664,21 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 			if replacing.assetKind() != "mesh" {
 				return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
 			}
+			previousClip := replacing.AnimationClip
 			replacing.Model = mesh
 			replacing.UVOrigin = uvOrigin
+			replacing.SkeletalGLTF = skeletalGLTF
+			replacing.SkeletalCenter = skeletalCenter
+			replacing.AnimationClips = animationClips
+			replacing.AnimationClip = animationClip
+			if len(animationClips) != 0 && previousClip != "" {
+				for _, clip := range animationClips {
+					if clip.Name == previousClip {
+						replacing.AnimationClip = previousClip
+						break
+					}
+				}
+			}
 		}
 		if sourceText != "" {
 			sourceUpdate = &assetSourceUpdate{AssetID: replacing.ID, Text: sourceText}

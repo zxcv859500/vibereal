@@ -143,6 +143,9 @@ func (p *GameProject) promoteVersion() {
 	if projectHasAuthoredLights(*p) {
 		p.Version = max(p.Version, gameProjectAuthoredLightsVersion)
 	}
+	if projectHasSkeletalAssets(*p) {
+		p.Version = max(p.Version, gameProjectSkeletalAnimationVersion)
+	}
 	if projectHasAssetBundleFolders(*p) {
 		p.Version = max(p.Version, gameProjectAssetBundleFoldersVersion)
 	}

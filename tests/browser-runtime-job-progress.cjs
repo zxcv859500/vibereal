@@ -202,7 +202,7 @@ async function run() {
       document.querySelector('#obj-import-cancel').click();
       return document.querySelector('#obj-import-status-message').textContent;
     });
-    assert.equal(cancelMessage,'OBJ 가져오기를 취소하는 중…');
+    assert.equal(cancelMessage,'모델 가져오기를 취소하는 중…');
     await waitForJobAbort(requestIDs[1]);
     await page.locator('#obj-import-status').waitFor({state:'hidden'});
     await page.waitForTimeout(500);

@@ -1,0 +1,62 @@
+{
+  "goal": "ANIM-01 skeletal glTF/GLB clips in Browser Studio and standalone HTML",
+  "date_utc": "2026-12-16",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "5f8e0b1",
+  "branch": "feat/anim-01-skeletal-clips",
+  "verification_environment": {
+    "os": "Linux x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "Cloud Linux; no local Mac files, SDKs, or GitHub Actions were used"
+  },
+  "feature_scenario": [
+    "Import a glTF 2.0 skeletal character and its sibling binary resource in Browser Studio.",
+    "Persist the self-contained model and animation metadata in project format 29.",
+    "Select and play Walk and Attack in the editor preview before and after reopening the project.",
+    "Export standalone HTML and verify that the selected Attack clip is loaded and advances on its skeleton."
+  ],
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run '^(TestSkeletalGLTF|TestGLTF|TestProjectBundleSeparatesAndRestoresPortableProjectData|TestBrowserPortableProjectBundleEndpoints|TestSkeletalGLTFProjectExportsStandaloneAnimationRuntime)$' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/skeletal-assets.test.cjs tests/authored-lights.test.cjs tests/authoring_lifecycle_format.test.cjs",
+      "result": "passed",
+      "passed": 23,
+      "failed": 0
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-anim01-data/instance.json node tests/browser-skeletal-assets.cjs",
+      "result": "passed",
+      "observed": "Sibling .bin import, project v29 save/reopen, Walk/Attack preview, and standalone Attack animation playback."
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-anim01-data/instance.json VIBEREAL_CHROME=/usr/bin/chromium node tests/browser-runtime-job-progress.cjs",
+      "result": "passed",
+      "observed": "Export cancellation discards partial output; OBJ cancellation remains available; queued/running job status is reported."
+    },
+    {
+      "command": "node --check web/scene/skeletal_assets.js; node --check web/editor.js; node --check web/engine.js; node --check web/scene/format.js; node --check tests/browser-skeletal-assets.cjs; node --check web/runtime/levels.js; git diff --check",
+      "result": "passed"
+    }
+  ],
+  "broader_suite": {
+    "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -count=1",
+    "result": "failed after 191.438 seconds",
+    "note": "The package suite is not clean in this environment. Representative failures include prefab WAV/gameplay schema, authoring catalog, gameplay recipe fixture, AI scope, Windows bundled resource, OBJ editor, and savegame checkpoint tests. A focused baseline comparison at base commit 5f8e0b1 reproduced these existing failures: TestPrefabWAVActionsRetainRuntimeAsset, TestAuthoringLifecycleStateCatalogAndUsage, TestGenericGameplayRecipeExamplesRoundTrip, TestProjectFunctionsProviderThemeOnlyPreservesLibrary, TestSessionAndProject, and Windows subtests of TestPrefabExportsCompileAuthoringWithoutChangingSource. No full-suite green result is claimed."
+  },
+  "not_verified": [
+    "macOS and Windows native editor/player packages",
+    "GPU-specific behavior, physical devices, and native GUI acceptance",
+    "Provider-backed external acceptance and signing credentials"
+  ],
+  "github": {
+    "actions_started_or_rerun": false,
+    "status_check_published": false,
+    "pull_request": null
+  }
+}

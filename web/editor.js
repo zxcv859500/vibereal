@@ -117,6 +117,7 @@
     storeProjectScene(project, sceneValue);
     if (project.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))
       project.version = Math.max(project.version || 1, 25);
+    if (project.assets?.some(asset => asset?.skeletalGltf)) project.version = Math.max(project.version || 1, 29);
     if (project.assets?.some(asset => asset && (asset.normalImageId !== undefined || asset.metalRoughnessImageId !== undefined)))
       project.version = Math.max(project.version || 1, 26);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))
@@ -383,7 +384,11 @@
     // custom scenes when edited so deleting their controller can be saved.
     if (next.rules?.mode === "custom" && (next.version || 1) < 12) next.version = 12;
     const hasLights=next.objects?.some(object=>object.components?.light);
-    const validationProject=hasLights?(sourceProject?(sourceProject.version<28?{...sourceProject,version:28}:sourceProject):projectForAuthoredLights(next)):sourceProject;
+    const hasSkeletalAssets=next.assets?.some(asset=>asset?.skeletalGltf);
+    let validationProject=sourceProject;
+    if(sourceProject&&(hasLights&&sourceProject.version<28||hasSkeletalAssets&&sourceProject.version<29))
+      validationProject={...sourceProject,version:Math.max(sourceProject.version||1,hasSkeletalAssets?29:28)};
+    else if(!sourceProject&&hasLights)validationProject=projectForAuthoredLights(next);
     const checked = window.VibeEngine.validate(next,validationProject?.projectFunctions || [],projectAuthoring(validationProject));
     const document = validationProject ? projectSnapshot(checked, validationProject) : checked;
     const limit = validationProject ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
@@ -408,6 +413,8 @@
         browserProject.version = Math.max(browserProject.version || 1, 26);
       if (browserProject.assets?.some(asset => asset && (asset.alphaMode !== undefined || asset.alphaCutoff !== undefined)))
         browserProject.version = Math.max(browserProject.version || 1, 27);
+      if (browserProject.assets?.some(asset => asset?.skeletalGltf))
+        browserProject.version = Math.max(browserProject.version || 1, 29);
       if (checked.objects.some(object=>object.components?.light))
         browserProject.version = Math.max(browserProject.version || 1, 28);
     }
@@ -1298,6 +1305,14 @@
               const defaultValue = key === "roughness" ? 0.96 : 0;
               if (value === defaultValue) delete asset[key]; else asset[key] = value;
             });
+            if (materialAsset.animationClips?.length) {
+              const clipChoices=Object.fromEntries(materialAsset.animationClips.map(clip=>[clip.name,clip.name+" · "+clip.duration.toFixed(2)+"초"]));
+              fields.push(field("애니메이션 미리보기", "animationClip", materialAsset.animationClip || materialAsset.animationClips[0].name, {
+                choices:clipChoices, onValue:value=>editMaterial("animationClip",value)
+              }));
+              const animationNote=el("small","선택한 클립은 Browser Studio 미리보기와 독립 HTML 게임에서 같은 원본 시간으로 반복 재생됩니다.","field-note");
+              animationNote.classList.add("span-two");fields.push(animationNote);
+            }
             const roughness = field("표면 거칠기", "roughness", materialAsset.roughness ?? 0.96, {
               type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("roughness",value)
             });
@@ -2344,9 +2359,10 @@
     }, id);
     $("add-dialog").close();
   }
-  async function importModel(file) {
+  async function importModel(selectedFiles) {
     const target = modelTarget;
     modelTarget = null;
+    const files=Array.from(selectedFiles||[]),file=files.find(entry=>/\.obj$/i.test(entry.name))||files.find(entry=>/\.(gltf|glb)$/i.test(entry.name));
     if (!file || !target) return;
     objImportController?.abort();
     const controller = new AbortController();
@@ -2357,7 +2373,7 @@
       if (objImportController === controller) {
         objImportCancel = null;
         $("obj-import-cancel").hidden = true;
-        $("obj-import-status-message").textContent = "OBJ 가져오기를 취소하는 중…";
+        $("obj-import-status-message").textContent = "모델 가져오기를 취소하는 중…";
       }
     };
     const updateStatus = status => {
@@ -2365,7 +2381,26 @@
       objImportStatusNotice(engineJobStatusText(status,"OBJ 메시를 변환하고 있습니다…"),cancelImport);
     };
     try {
-      if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 OBJ 파일을 선택하세요.");
+      if (/\.(gltf|glb)$/i.test(file.name)) {
+        if(!browserProject)throw new Error("스켈레탈 메시를 저장하려면 .vibereal 프로젝트를 먼저 여세요.");
+        objImportStatusNotice("스켈레탈 glTF와 연결 리소스를 확인하고 있습니다…",cancelImport);
+        const imported=await window.VibeSkeletalAssets.importFiles(files);
+        if(controller.signal.aborted)throw new DOMException("The operation was aborted.","AbortError");
+        if(revision!==target.revision||selectedId!==target.id||mode!=="edit")throw new Error("장면이 바뀌었습니다. 오브젝트를 선택하고 다시 가져오세요.");
+        const next=copy(scene),object=next.objects.find(entry=>entry.id===target.id);
+        if(!object)throw new Error("스켈레탈 메시를 적용할 오브젝트를 찾을 수 없습니다.");
+        const assets=Array.isArray(next.assets)?next.assets:[],id="skeletal_"+(crypto.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36));
+        if(assets.some(asset=>asset.id===id))throw new Error("새 에셋 ID가 이미 사용 중입니다. 다시 가져오세요.");
+        const name=[...file.name.trim()].slice(0,80).join("")||"스켈레탈 메시";
+        assets.push({id,name,kind:"mesh",model:imported.model,uvOrigin:imported.model.texcoords?"top-left":undefined,
+          skeletalGltf:imported.payload,skeletalCenter:imported.center,animationClips:imported.clips,animationClip:imported.clips[0].name});
+        next.assets=assets;object.assetId=id;delete object.model;
+        if(object.type==="entity")object.components={...(object.components||{}),render:{shape:"model"}};
+        apply(next,target.id);
+        notice("스켈레탈 메시와 애니메이션 클립을 가져왔습니다.");
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) throw new Error("OBJ 파일은 2MB까지 가져올 수 있습니다.");
       const name = [...file.name.trim()].slice(0,80).join("") || "가져온 모델";
       objImportStatusNotice("OBJ 파일을 준비하고 있습니다…",cancelImport);
       const text = await file.text();
@@ -2384,7 +2419,7 @@
       notice("모델 외형을 교체했습니다.");
     } catch (error) {
       if (objImportController !== controller) return;
-      notice(error.name === "AbortError" ? "OBJ 가져오기를 취소했습니다." : "모델을 가져올 수 없습니다. " + error.message);
+      notice(error.name === "AbortError" ? "모델 가져오기를 취소했습니다." : "모델을 가져올 수 없습니다. " + error.message);
     } finally {
       if (objImportController === controller) {
         objImportController = null;
@@ -2651,7 +2686,7 @@
     });
     $("expand").addEventListener("click",expandView);
     $("hierarchy-toggle").addEventListener("click",() => $("hierarchy").classList.toggle("revealed"));
-    $("model-file").addEventListener("change",() => importModel($("model-file").files[0]));
+    $("model-file").addEventListener("change",() => importModel($("model-file").files));
     $("project-file").addEventListener("change",() => openProject($("project-file").files[0]));
     $("add-object").addEventListener("click",() => $("add-dialog").showModal());
     for (const [type,label] of Object.entries(types).filter(([type]) => type !== "player")) {

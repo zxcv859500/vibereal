@@ -26,6 +26,7 @@ type gltfDocument struct {
 	Scenes             []gltfScene       `json:"scenes"`
 	Nodes              []gltfNode        `json:"nodes"`
 	Meshes             []gltfMesh        `json:"meshes"`
+	Images             []json.RawMessage `json:"images"`
 	Animations         []json.RawMessage `json:"animations"`
 	Skins              []json.RawMessage `json:"skins"`
 	Buffers            []gltfBuffer      `json:"buffers"`
@@ -66,13 +67,15 @@ type gltfView struct {
 	ByteStride int `json:"byteStride"`
 }
 type gltfAccessor struct {
-	BufferView    *int   `json:"bufferView"`
-	ByteOffset    int    `json:"byteOffset"`
-	ComponentType int    `json:"componentType"`
-	Normalized    bool   `json:"normalized"`
-	Count         int    `json:"count"`
-	Type          string `json:"type"`
-	Sparse        any    `json:"sparse"`
+	BufferView    *int      `json:"bufferView"`
+	ByteOffset    int       `json:"byteOffset"`
+	ComponentType int       `json:"componentType"`
+	Normalized    bool      `json:"normalized"`
+	Count         int       `json:"count"`
+	Type          string    `json:"type"`
+	Sparse        any       `json:"sparse"`
+	Min           []float64 `json:"min,omitempty"`
+	Max           []float64 `json:"max,omitempty"`
 }
 
 type gltfMatrix [16]float64
@@ -92,6 +95,10 @@ type gltfImporter struct {
 }
 
 func importGLTFAsset(ctx context.Context, sourcePath, name string) (Mesh, error) {
+	return importGLTFAssetWithOptions(ctx, sourcePath, name, false, nil)
+}
+
+func importGLTFAssetWithOptions(ctx context.Context, sourcePath, name string, allowSkeletal bool, center *[3]float64) (Mesh, error) {
 	ext := strings.ToLower(filepath.Ext(sourcePath))
 	raw, err := readSizedFile(sourcePath, maxGLTFBufferBytes)
 	if err != nil {
@@ -128,11 +135,14 @@ func importGLTFAsset(ctx context.Context, sourcePath, name string) (Mesh, error)
 	if len(doc.ExtensionsRequired) != 0 {
 		return Mesh{}, fmt.Errorf("필수 glTF 확장 %q은 아직 지원하지 않습니다.", doc.ExtensionsRequired[0])
 	}
-	if len(doc.Animations) != 0 || len(doc.Skins) != 0 {
+	if !allowSkeletal && (len(doc.Animations) != 0 || len(doc.Skins) != 0) {
 		return Mesh{}, errors.New("스켈레톤과 애니메이션이 있는 glTF는 정적 메시로 가져올 수 없습니다.")
 	}
-	for _, node := range doc.Nodes {
-		if node.Skin != nil {
+	if !allowSkeletal {
+		for _, node := range doc.Nodes {
+			if node.Skin == nil {
+				continue
+			}
 			return Mesh{}, errors.New("스켈레톤이 연결된 glTF node는 아직 지원하지 않습니다.")
 		}
 	}
@@ -184,6 +194,9 @@ func importGLTFAsset(ctx context.Context, sourcePath, name string) (Mesh, error)
 			return Mesh{}, errors.New("glTF 모델은 중심 기준 각 축의 크기가 8 m 이하여야 합니다.")
 		}
 		origin := (minimum[axis] + maximum[axis]) / 2
+		if center != nil {
+			center[axis] = origin
+		}
 		for i := axis; i < len(loader.vertices); i += 3 {
 			loader.vertices[i] -= origin
 		}
@@ -284,10 +297,14 @@ func loadGLTFBuffers(sourcePath string, declarations []gltfBuffer, glbBinary []b
 
 func decodeGLTFDataURI(uri string) ([]byte, error) {
 	comma := strings.IndexByte(uri, ',')
-	if comma < 0 || !strings.HasSuffix(strings.ToLower(uri[:comma]), ";base64") {
+	if comma < 0 || len(uri) < 5 || !strings.EqualFold(uri[:5], "data:") {
 		return nil, errors.New("glTF data URI는 base64 형식이어야 합니다.")
 	}
-	data, err := base64.StdEncoding.DecodeString(uri[comma+1:])
+	header := strings.Split(strings.ToLower(uri[5:comma]), ";")
+	if len(header) != 2 || header[1] != "base64" || header[0] != "application/octet-stream" && header[0] != "application/gltf-buffer" {
+		return nil, errors.New("glTF 버퍼 data URI는 application/octet-stream 또는 application/gltf-buffer base64여야 합니다.")
+	}
+	data, err := base64.StdEncoding.Strict().DecodeString(uri[comma+1:])
 	if err != nil || len(data) > maxGLTFBufferBytes {
 		return nil, errors.New("glTF data URI의 base64 버퍼가 올바르지 않습니다.")
 	}
