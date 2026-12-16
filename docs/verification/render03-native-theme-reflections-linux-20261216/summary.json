@@ -16,15 +16,15 @@
     "native/desktop/shared/viewport_guides.hpp": "bd4155273c5a56ef64ec92f11fc9a8d4f3125d5ecafbd094d2236d4aaecd3548",
     "native/desktop/windows/viewport.cpp": "24a54ad6d536134b6c8840849008051f21ee81d0aed3c8b491ceba2fc5c51443",
     "tests/native_hemisphere_environment.cpp": "9ea07bd2f08b8b21101daf52210576a789dd7e972b854ea1ac7f7e0576f390e6",
-    "tests/native_runtime_pbr_source.py": "72f59a3652023dd1718b28bd1ce28478147d10d0f626027d5f5f1ef194253908",
+    "tests/native_runtime_pbr_source.py": "3bc6805f5b7a8bc8d6360dcdb422f666375c21067f023ab79928d9b010301490",
     "web/native-help.ko.txt": "27d93a3a68c3e38dea19bd6822387c462ff85eca168d0d8e216039d38d9617e5",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "0ef0491311adb868eee73cf76d91ff134992b2cb014c054a1303f8a6558776b5",
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
     "docs/CLOUD-HANDOFF.ko.md": "d238291aa13a36ad606001e18e0be08686c92a916b3de37b6d0eb0f979d992a9",
-    "docs/ROADMAP.ko.md": "bde16d44b58806219b80a7564970d4fcf52443e03dfa2e88f18891525a63be59",
-    "docs/REMAINING-WORK.ko.md": "f2fe0da6948ac82d09cfcce351bbd9c45f651b9007b2400b4e69e84374f1cd5b"
+    "docs/ROADMAP.ko.md": "f0cf639fee7ead36e5e9d04229f1cb4bd66260bb992a5d0ac4f4043ee579cb94",
+    "docs/REMAINING-WORK.ko.md": "b38175b9ecbca22449101d93f40930ab6a4a5d99ccaca932065119562e793a44"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "eb8c88bdf6d7bffd457b38469078be30b7e97db745e82c5f24162939bad78be2"
+      "sha256": "59556b5f857b8d4802f69e174582a57e7e47b1139565260c8c81d0d8175f3fb3"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
