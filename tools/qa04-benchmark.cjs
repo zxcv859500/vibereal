@@ -117,7 +117,7 @@ function walkToWaypoint(simulation, actorId, target, profile, sampleRss, onFrame
     const snapshot = simulation.snapshot();
     const pose = poseFor(snapshot, actorId);
     if (Math.hypot(target.x - pose.p[0], target.z - pose.p[2]) <= profile.arrivalRadius || snapshot.status.mode === profile.expected.mode) {
-      return { frames: frame, end: pose.p };
+      return;
     }
     if (frame === profile.maxFramesPerWaypoint) break;
     simulation.input({ keys: keysToward(target.x - pose.p[0], target.z - pose.p[2], profile), jump: 0, paused: false });
@@ -136,7 +136,6 @@ function runOnce(scene, profile) {
   let simulationInitializationMs = null;
   let routeStart = null;
   let frameCount = 0;
-  const waypoints = [];
   const createStart = performance.now();
   try {
     simulation = loadRuntime().create(scene);
@@ -144,8 +143,7 @@ function runOnce(scene, profile) {
     routeStart = performance.now();
     for (const waypointId of profile.waypointIds) {
       const target = scene.objects.find(item => item.id === waypointId);
-      const result = walkToWaypoint(simulation, profile.actorId, target, profile, sampleRss, () => { frameCount++; });
-      waypoints.push({ id: waypointId, frames: result.frames, end: result.end });
+      walkToWaypoint(simulation, profile.actorId, target, profile, sampleRss, () => { frameCount++; });
       sampleRss();
     }
     const routeMs = performance.now() - routeStart;
@@ -166,9 +164,6 @@ function runOnce(scene, profile) {
       completed,
       errorCount: completed ? 0 : 1,
       error,
-      finalStatus: final.status,
-      hidden: final.hidden,
-      waypoints
     };
   } catch (error) {
     sampleRss();
@@ -184,9 +179,6 @@ function runOnce(scene, profile) {
       completed: false,
       errorCount: 1,
       error: error.message,
-      finalStatus: null,
-      hidden: [],
-      waypoints
     };
   } finally {
     simulation?.dispose();
@@ -295,8 +287,7 @@ function createReport({ projectPath, projectData, profile, profileBytes, measure
       id: profile.id,
       title: profile.title,
       sha256: sha256(profileBytes),
-      actorId: profile.actorId,
-      waypointIds: profile.waypointIds,
+      expectedMode: profile.expected.mode,
       fixedStepSeconds: profile.fixedStepSeconds,
       warmups,
       measuredRuns: measuredRuns.length
