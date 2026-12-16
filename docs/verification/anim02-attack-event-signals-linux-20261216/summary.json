@@ -3,7 +3,7 @@
   "platform": "Cloud Linux",
   "baseCommit": "08d97fe020ee9928113f5f7bafbf3efb51c3a0cd",
   "implementationCommit": "85d1c77cbc92c128df9fad42824903e3f9c8f9aa",
-  "recordedAt": "2026-12-16T08:03:01Z",
+  "recordedAt": "2026-12-16T08:23:45Z",
   "behavior": {
     "projectFormat": 31,
     "componentField": "animation.events",
@@ -38,8 +38,23 @@
     },
     {
       "command": "go test ./internal/studio -count=1",
-      "result": "failed after 224.661 seconds; see full-go-suite-observation.json. One stale TestSessionAndProject expectation was corrected afterward and its focused test now passes. Other failures remain recorded without treating them as passing.",
+      "result": "failed after 224.661 seconds; TestSessionAndProject was corrected afterward and its focused test passes. Remaining failures are unclassified (base behavior unknown); raw failing test output was not retained. See full-go-suite-observation.json.",
       "log": "full-go-suite-observation.json"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run TestAnimation(EventMarkers|Controller) -count=1",
+      "result": "passed; includes TestAnimationEventMarkersHaveFormat31AISchema",
+      "log": "logs/go-ai-schema-fix.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/animation-controller.test.cjs",
+      "result": "passed: 53/53 after the AI schema correction",
+      "log": "logs/node-ai-schema-fix.log"
+    },
+    {
+      "command": "Go vet, per-file JavaScript syntax, gofmt, and base-to-head diff whitespace checks",
+      "result": "all exit codes 0; exact commands and exit codes recorded",
+      "log": "logs/command-exit-record.json"
     }
   ],
   "workflow": {
@@ -49,12 +64,12 @@
   "limitations": [
     "macOS and Windows native builds, GUI/package/device acceptance were not run.",
     "GPU output and signing/provider credentials were not available for this Linux verification.",
-    "The full internal/studio regression remains non-green; its observed failing test names are listed in full-go-suite-observation.json."
+    "The full internal/studio regression remains non-green. Remaining observed failures are unclassified and are not proven baseline failures; raw failing test output was not retained."
   ],
   "sourceHashes": [
     {
       "path": "internal/studio/animation_controller_test.go",
-      "sha256": "39e98f5cfe50913a67c9ce94c19363b65db33e63c5bb560c777624f55553de22"
+      "sha256": "175c58c649eae3e6aa46ac93cede2c09e1913709a88d204af612347eb839f887"
     },
     {
       "path": "internal/studio/assets.go",
@@ -66,7 +81,7 @@
     },
     {
       "path": "internal/studio/behavior_ai.go",
-      "sha256": "02cb25c8c0a26e357268656c343dbc63c87bd13e337d6de18a992cd1ec4ce0e3"
+      "sha256": "39a24f563b92458d59d11dc41be013da07722606ae83cb7fd3ec1eb5450d3c7e"
     },
     {
       "path": "internal/studio/behavior_catalog.go",
@@ -160,7 +175,7 @@
     },
     {
       "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/go-vet.log",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "sha256": "088a72028c29df611eeea2a687ababdd4419abb5e61c59a2471adc7c862260e1"
     },
     {
       "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/node-targeted.log",
@@ -172,7 +187,54 @@
     },
     {
       "path": "docs/verification/anim02-attack-event-signals-linux-20261216/full-go-suite-observation.json",
-      "sha256": "b5b7d69b1d189f45999ce0ffea89be076b80ac7584cd50d143a4ae304c478a00"
+      "sha256": "73453014386edbb0ea4447e3e26e3728d961daab197cb2e3e492c17464b5b6cd"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/command-exit-record.json",
+      "sha256": "abf58085d8177c0029da8ff26812833f11790273de26750ecc2ba9aa12538b9f"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/go-ai-schema-fix.log",
+      "sha256": "c0c75e2fb8fc541df3f4db7aa893587382a2d6797cd20179bf56026ca3f79c6e"
+    },
+    {
+      "path": "docs/verification/anim02-attack-event-signals-linux-20261216/logs/node-ai-schema-fix.log",
+      "sha256": "3c16db82f15b0c2432d83e3906cff002fa0fe98c65294cfe4c94f1b6bfe91e85"
     }
-  ]
+  ],
+  "reviewRounds": [
+    {
+      "round": 1,
+      "head": "740d238e3ddb29b3df6229c52826c1f495d6809e",
+      "code": {
+        "finding": "P2: format-31 AI animation.events used the collider parts schema, preventing valid marker authoring",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7763796479",
+        "resolution": "Fix commit 1e31e2a adds marker-specific format-31 schema and a Go schema regression test; exact-head re-review pending."
+      },
+      "evidence": {
+        "findings": [
+          "PR wording overclaimed that remaining full-suite failures were unrelated",
+          "verification claims lacked command/exit-code evidence"
+        ],
+        "comment": "https://github.com/zxcv859500/vibereal/pull/315#issuecomment-7763729445",
+        "resolution": "The suite failures are explicitly unclassified (base behavior unknown); raw full-suite output was not retained. A command/exit record plus vet and focused-test logs are committed. A separate Conversation correction is still pending; exact-head re-review pending."
+      }
+    }
+  ],
+  "latestPRSnapshot": {
+    "observedAt": "2026-12-16T08:22:54Z",
+    "prNumber": 315,
+    "state": "open",
+    "head": "1e31e2a2d896069f9b329043216931d0c363c177",
+    "run": {
+      "number": 511,
+      "id": 49752687621,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "conversationComments": 2,
+    "formalReviews": 0,
+    "inlineReviewThreads": 0
+  }
 }

@@ -1,6 +1,6 @@
 {
-  "head": "740d238e3ddb29b3df6229c52826c1f495d6809e",
-  "reviewState": "local changes not yet committed",
+  "head": "1e31e2a2d896069f9b329043216931d0c363c177",
+  "reviewState": "Source fix committed at the recorded head; docs summary refresh is pending. Go/Node/vet/syntax/gofmt commands were run against the identical source tree before commit.",
   "checks": [
     {
       "name": "focused Go animation tests",
@@ -169,7 +169,7 @@
       "output": ""
     },
     {
-      "name": "diff whitespace check",
+      "name": "committed base-to-head diff check",
       "command": [
         "git",
         "diff",
@@ -178,7 +178,18 @@
       ],
       "exitCode": 0,
       "output": ""
+    },
+    {
+      "name": "working tree diff check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "output": ""
     }
   ],
-  "passed": true
+  "passed": true,
+  "base": "08d97fe020ee9928113f5f7bafbf3efb51c3a0cd"
 }
