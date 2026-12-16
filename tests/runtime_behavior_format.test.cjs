@@ -26,7 +26,7 @@ test('renderless general entities keep an empty, valid component object',()=>{
   assert.deepEqual(object.components,{});
 });
 
-test('compiled version7 is explicit while all public versions and the 58-property catalogue remain unchanged',()=>{
+test('compiled version7 is explicit while all public versions and the 59-property catalogue remain unchanged',()=>{
   for(let version=1;version<=6;version++){
     const source={version,variables:[],rules:[],...(version>=2?{signals:[]}:{}),...(version>=3?{functions:[]}:{})};
     assert.deepEqual(VibeComponents.logic(source,objects),source);
@@ -34,7 +34,7 @@ test('compiled version7 is explicit while all public versions and the 58-propert
   }
   assert.deepEqual(VibeComponents.logic(logic(),objects),logic());
   assert.throws(()=>VibeComponents.logic(logic(),objects,[],new Map()),/JSON/);
-  assert.equal(VibeComponents.properties.length,58);assert.equal(VibeComponents.propertyByID.has('actor.exists'),false);
+  assert.equal(VibeComponents.properties.length,59);assert.equal(VibeComponents.propertyByID.has('actor.exists'),false);
   const publicActor=logic([variable('held')]);publicActor.version=6;
   assert.throws(()=>VibeComponents.logic(publicActor,objects));
   assert.throws(()=>VibeComponents.projectFunctions([fn('new',[],[{type:'return',value:null}],'actor')],11));

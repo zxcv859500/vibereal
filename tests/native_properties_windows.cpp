@@ -18,7 +18,7 @@ void validate(const Json &catalog){
  auto treeActor=Json{{"id","tree"},{"type","tree"},{"name","나무"}};
  auto plain=Json{{"id","plain"},{"type","entity"},{"name","빈 액터"},{"components",Json::object()}};
  values::Context c{catalog,Json::array({{{"id","out"},{"name","결과"},{"scope","level"},{"type","number"},{"initial",0}}}),Json::array(),{{"type","interact"},{"source","all"}}};c.objects=Json::array({all,treeActor,plain});
- qa::check(catalog.at("version")==18&&catalog.at("expressions").at("version")==6&&catalog.at("expressions").at("properties").size()==58,"catalog18/expressions6/58 mismatch");
+    qa::check(catalog.at("version")==18&&catalog.at("expressions").at("version")==6&&catalog.at("expressions").at("properties").size()==59,"catalog18/expressions6/59 mismatch");
  for(const auto &p:catalog.at("expressions").at("properties")){auto v=property(p.at("id"),actor("all"));qa::check(values::validate(v,p.at("type"),c).empty(),"known property rejected");qa::check(!values::validate(v,p.at("type")=="number"?"boolean":"number",c).empty(),"property result type ignored");v["target"]={{"kind","event"},{"field","actor"}};qa::check(values::validate(v,p.at("type"),c).empty(),"event actor property rejected");}
  qa::check(values::validate(property("physics.mass",actor("tree")),"number",c).empty(),"implicit legacy body rejected");
  qa::check(!values::validate(property("collider.mass",actor("tree")),"number",c).empty(),"legacy body mistaken for explicit collider");
@@ -41,7 +41,7 @@ void validate(const Json &catalog){
  for(Json action:{Json{{"type","call"},{"scope","project"},{"function","f"},{"arguments",Json::array({{{"parameter","n"},{"value",value}}})}},Json{{"type","if"},{"condition",property("visible",actor("all"))},{"then",Json::array()},{"else",Json::array()}},Json{{"type","return"},{"value",value}},Json{{"type","set"},{"variable","level:out"},{"value",operation("add",Json::array({1,value}))}},Json{{"type","move"},{"target","all"},{"value",Json::array({0,value,0})}},Json{{"type","visible"},{"target","all"},{"enabled",property("visible",actor("all"))}},Json{{"type","message"},{"text",property("actor.name",actor("all"))}},Json{{"type","emit"},{"name","s"},{"payload",value}}}){auto l=logic;l["rules"]=Json::array({rule});l["rules"][0]["actions"]=Json::array({action});qa::check(values::minimumVersion(l)==5,"property slot failed logic5 promotion");}
  auto l=logic;l["rules"]=Json::array({rule});l["rules"][0]["conditions"]=Json::array({{{"variable","level:out"},{"op","eq"},{"value",value}}});qa::check(values::minimumVersion(l)==5,"condition property failed promotion");c.function=false;qa::check(values::validateRule(l["rules"][0],c).empty(),"condition lost object context");
  l=logic;l["functions"]=Json::array({f});qa::check(values::minimumVersion(l)==5,"requires-only local definition failed promotion");c.projectFunctions=Json::array({f});qa::check(values::minimumVersion(logic)==1,"shared-only feature promoted current logic");logic["version"]=5;qa::check(values::minimumVersion(logic)==5,"logic5 downgraded");
- std::puts("PASS Windows 58 typed properties, exact AST, targets/capabilities/transitive requirements, budget boundaries and all-slot minimum versions");
+    std::puts("PASS Windows 59 typed properties, exact AST, targets/capabilities/transitive requirements, budget boundaries and all-slot minimum versions");
 }
 }
 int wmain(int argc,wchar_t **argv){using namespace qa;using namespace propqa;try{

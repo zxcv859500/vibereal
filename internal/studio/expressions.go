@@ -268,6 +268,9 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 				return expressionType{}, errors.New("일반 속성에는 살아 있는 액터 대상이 필요합니다.")
 			}
 			property := actorProperties[index]
+			if minimum := actorPropertyMinimumVersions[node.Property]; minimum > c.Version {
+				return expressionType{}, fmt.Errorf("속성 %s에는 행동 형식 %d가 필요합니다.", node.Property, minimum)
+			}
 			if property.Requires != "" && !target.Capabilities[property.Requires] && !target.UnknownCapabilities {
 				return expressionType{}, fmt.Errorf("속성 %s의 대상에는 %s 기능 또는 해당 인자 조건이 필요합니다.", node.Property, property.Requires)
 			}

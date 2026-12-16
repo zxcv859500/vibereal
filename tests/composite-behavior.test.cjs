@@ -64,9 +64,12 @@ test('version nine hierarchical state machines lower entry exit actions and prio
   assert.equal(authored.rules.length,0);assert.equal(authored.stateMachines.length,1);
   const lowered=VibeComponents.lowerStateMachines(authored);
   assert.equal(lowered.rules.length,5);assert.match(lowered.rules[1].id,/^fsm_/);
+  assert.equal(lowered.rules[1].name,'Door · Open door','transition trace retains its authored human-readable reason');
   const behavior=VibeBehavior.create({objects:[],logic:authored},()=>{},[],()=>{}, {},null);
   behavior.tick(0);
   const values=behavior.snapshot().variables;
+  const transitionTrace=behavior.ruleTrace().entries.find(entry=>entry.ruleId===lowered.rules[1].id);
+  assert.equal(transitionTrace.name,'Door · Open door');assert.equal(transitionTrace.result,'condition-pass');
   assert.equal(values['level:state'],'open');
   assert.equal(values['level:rootEntered'],true);assert.equal(values['level:closedEntered'],true);
   assert.equal(values['level:closedExited'],true);assert.equal(values['level:openEntered'],true);

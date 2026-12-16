@@ -246,7 +246,7 @@ def run(binary, legacy=None):
             studio.send('ready'); initial = studio.expect('state'); studio.expect('mesh')
             catalog = initial['componentCatalog']
             assert catalog['version'] == 6 and catalog['expressions']['version'] == 4
-            assert len(catalog['expressions']['properties']) == 58
+            assert len(catalog['expressions']['properties']) == 59
             assert catalog['limits']['retainedTasks'] == catalog['limits']['tweens'] == 128
             assert catalog['limits']['waitMaxSeconds'] == 600 and catalog['limits']['operationsPerTick'] == 2048
             current = open_project(studio, source, project['name']); authored = save(studio, base / 'authored.json')

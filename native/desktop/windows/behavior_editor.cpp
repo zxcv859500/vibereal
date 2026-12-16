@@ -981,13 +981,17 @@ void refreshRuntime() {
             const auto reason=mismatch.value("reason",std::string{});
             const auto label=labels.find(reason);
             const std::wstring labelText=label==labels.end()?L"이벤트 필터":label->second;
-            s+=L"\r\n"+eventName+L" · 규칙 "+wide(entry.value("ruleId",std::string("?")));
+            s+=L"\r\n"+eventName+L" · 규칙 ";
+            if(entry.contains("name"))s+=wide(entry.value("name",std::string{}))+L" · ";
+            s+=wide(entry.value("ruleId",std::string("?")));
             if(entry.contains("owner"))s+=L" · 액터 "+wide(entry.value("owner",std::string{}));
             s+=L" — 이벤트 필터 불일치\r\n  "+labelText+L": "+wide(mismatch.value("actual",std::string("?")))+L" ≠ "+wide(mismatch.value("expected",std::string("?")))+L"\r\n";
             continue;
         }
         const bool passed=entry.value("result",std::string{})=="condition-pass";
-        s+=L"\r\n"+eventName+L" · 규칙 "+wide(entry.value("ruleId",std::string("?")));
+        s+=L"\r\n"+eventName+L" · 규칙 ";
+        if(entry.contains("name"))s+=wide(entry.value("name",std::string{}))+L" · ";
+        s+=wide(entry.value("ruleId",std::string("?")));
         if(entry.contains("owner"))s+=L" · 액터 "+wide(entry.value("owner",std::string{}));
         s+=passed?L" — 조건 충족\r\n":L" — 조건 불일치\r\n";
         for(const auto &condition:entry.value("conditions",Json::array())) {

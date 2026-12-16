@@ -203,7 +203,7 @@
       }
       if(machine.states.reduce((n,state)=>n+(state.onEnter?.length||0)+(state.onExit?.length||0),0)>4096)throw new Error('상태 진입·종료 행동 총량이 너무 큽니다.');
       const initialActions=statePath(states,machine.initial).flatMap(id=>states.get(id).onEnter||[]);
-      if(initialActions.length)generated.push({id:ruleID(machine.id,'initial',machine.initial),name:machine.name,event:{type:'start'},conditions:[condition(machine.variable,machine.initial)],actions:initialActions,once:true});
+      if(initialActions.length)generated.push({id:ruleID(machine.id,'initial',machine.initial),name:machine.name+' · '+states.get(machine.initial).name,event:{type:'start'},conditions:[condition(machine.variable,machine.initial)],actions:initialActions,once:true});
       transitions.sort((a,b)=>b.transition.priority-a.transition.priority||a.index-b.index);
       for(const {transition} of transitions)for(const leaf of leaves){
         if(!statePath(states,leaf).includes(transition.from))continue;
@@ -214,7 +214,7 @@
         for(let i=fromPath.length-1;i>=common;i--)actions.push(...(states.get(fromPath[i]).onExit||[]));
         actions.push(...transition.actions,{type:'set',variable:machine.variable,value:{kind:'literal',value:transition.to}});
         for(let i=common;i<toPath.length;i++)actions.push(...(states.get(toPath[i]).onEnter||[]));
-        generated.push({id:ruleID(machine.id,transition.id,leaf),name:machine.name,event:transition.event,conditions:[condition(machine.variable,leaf),...transition.conditions],actions,once:false});
+        generated.push({id:ruleID(machine.id,transition.id,leaf),name:machine.name+' · '+transition.name,event:transition.event,conditions:[condition(machine.variable,leaf),...transition.conditions],actions,once:false});
       }
       if(generated.length>128)throw new Error('상태 머신 전개 후 규칙은 128개까지입니다.');
     }
@@ -261,7 +261,7 @@
   const easings=['linear','easeIn','easeOut','easeInOut'];
   const canTween=o=>inputCapabilities.has(o)?inputCapabilities.get(o).has('tween'):!!(o&&actorProfile(o.type)?.tween&&!o.components?.controller&&(!o.body||o.body.kind==='static')&&(!o.components?.collider||['static','kinematic'].includes(o.components.collider.kind)));
   const properties=[];
-  function property(id,type='number',requires=''){properties.push(Object.freeze({id,type,requires}));}
+  function property(id,type='number',requires='',minimumVersion=0){properties.push(Object.freeze({id,type,requires,minimumVersion}));}
   for(const space of ['local','world'])for(const field of ['position','rotation','scale'])for(const axis of ['x','y','z'])property('transform.'+space+'.'+field+'.'+axis);
   for(const field of ['name','type'])property('actor.'+field,'string');
   property('visible','boolean');
@@ -269,6 +269,7 @@
   for(const field of ['velocity','angularVelocity'])for(const axis of ['x','y','z'])property('physics.'+field+'.'+axis,'number','body');
   for(const field of ['speed','mass','friction','bounce'])property('physics.'+field,'number','body');
   property('collision.enabled','boolean','body');
+  property('navigation.status','string','body',18);
   for(const field of ['speed','jump'])property('controller.'+field,'number','controller');
   for(const name of ['collider','trigger']){
     property(name+'.shape','string',name);
@@ -389,6 +390,7 @@
         const safe=version>=7&&['actor.exists','actor.active'].includes(node.property);
         const info=safe?{type:'boolean',requires:''}:propertyByID.get(node.property);
         if(!info)throw new Error('지원하지 않는 액터 속성입니다: '+node.property);
+        if(info.minimumVersion>version)throw new Error('속성 '+node.property+'에는 행동 형식 '+info.minimumVersion+'이 필요합니다.');
         if(visit(node.target,depth+1)!=='actor')throw new Error('속성 대상에는 actor 참조가 필요합니다.');
         const known=version>=7?runtimeActor(node.target,{actors,event}):null;
         const available=version>=7?(known?capabilities(known):!runtime&&node.target?.kind==='parameter'?parameterCapabilities(parameters.get(node.target.parameter)):null):targetCapabilities(node.target,{actors,parameters,event});

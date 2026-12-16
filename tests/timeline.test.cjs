@@ -39,7 +39,7 @@ test('timeline grammar requires its new formats while shared-only calls preserve
   const library=[fn('work',[],[wait(.1)])];assert.throws(()=>VibeComponents.projectFunctions(library,9),/10/);
   const caller=scene([], [rule('r',[call('work',{},undefined,'project')])]);caller.version=8;caller.logic.version=4;
   assert.equal(valid(caller,library).version,8);assert.equal(valid(caller,library).logic.version,4);
-  assert.equal(VibeComponents.properties.length,58);assert.ok(!VibeComponents.propertyByID.has('has.tween'));
+  assert.equal(VibeComponents.properties.length,59);assert.ok(!VibeComponents.propertyByID.has('has.tween'));
   assert.equal(VibeComponents.actorRequirements.length,6);
   for(const version of [1,2,3,4,5]){const v=scene([],[]);v.version=9;v.logic.version=version;if(version<3)delete v.logic.functions;if(version<2)delete v.logic.signals;assert.equal(valid(v).logic.version,version);}
 });

@@ -33,8 +33,9 @@ function capturedSimulation(s,f=[]){
   try{return {runtime:simulate(s,f),bodies,get world(){return world;}};}finally{VibePhysics.World=Original;}
 }
 
-test('the 58 fixed properties read typed current values, explicit settings and actual body state',()=>{
-  const defs=VibeComponents.properties;
+test('the fixed properties read typed current values, explicit settings and actual body state',()=>{
+  assert.equal(VibeComponents.properties.length,59);
+  const defs=VibeComponents.properties.filter(p=>p.id!=='navigation.status');
   assert.equal(defs.length,58);assert.equal(new Set(defs.map(p=>p.id)).size,58);
   const vars=defs.map((p,i)=>variable('p'+i,p.type)),rules=[];
   for(let i=0;i<defs.length;i+=20)rules.push(rule('read'+i,defs.slice(i,i+20).map((p,j)=>set('p'+(i+j),property(p.id,actor('hero'))))));
@@ -53,6 +54,16 @@ test('the 58 fixed properties read typed current values, explicit settings and a
   assert.equal(result['controller.speed'],4);assert.equal(result['controller.jump'],7.35);assert.equal(JSON.stringify(s),before);
   const staticScene=scene([variable('actual'),variable('setting')],[rule('read',[set('actual',property('physics.mass')),set('setting',property('collider.mass'))])]);
   assert.deepEqual({...values(simulate(staticScene))},{'level:actual':0,'level:setting':3});
+});
+
+test('navigation.status is a typed format-18 property and reads idle before routing',()=>{
+  const actor={id:'guard',type:'entity',name:'guard',x:0,y:0,z:0,scale:1,components:{collider:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[.5,1,.5],offset:[0,.5,0]}}};
+  const logic={version:18,variables:[{id:'route',name:'route',scope:'level',type:'string',initial:'pending'}],signals:[],functions:[],stateMachines:[],rules:[{id:'read',name:'read',event:{type:'start'},conditions:[],actions:[{type:'set',variable:'level:route',value:{kind:'property',property:'navigation.status',target:{kind:'actor',actor:'guard'}}}],once:true}]};
+  const level={version:12,name:'status',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[actor],logic};
+  assert.throws(()=>VibeComponents.logic({...logic,version:17},[actor],[],{projectVersion:34,componentTypes:[]}),/형식 18/);
+  assert.doesNotThrow(()=>VibeComponents.logic(logic,[actor],[],{projectVersion:34,componentTypes:[]}));
+  const sim=VibeSimulation.create(level);assert.equal(sim.snapshot().logic.variables['level:route'],'idle');
+  assert.equal(sim.snapshot().componentTrace.entries.find(entry=>entry.id==='guard').navigation,'idle');sim.dispose();
 });
 
 test('property syntax, required components and typed capability forwarding are checked even in unused code',()=>{

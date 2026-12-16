@@ -876,6 +876,15 @@ func TestBehaviorSchemaIncludesRecursiveNavigationAction18(t *testing.T) {
 	}
 }
 
+func TestBehaviorAIInstructionsDescribeGuardStateAndNavigationDiagnostics(t *testing.T) {
+	_, instructions, _ := editFormatForProject("openai", "순찰하고 플레이어를 추적하는 경비병을 만들어 줘", gameProjectNavigationVersion)
+	for _, expected := range []string{"navigation.status", "idle/moving/arrived/blocked/stopped/cancelled", "raycast", "0.05m", "patrolA/patrolB/chase/attack/return", "home waypoint", "전환 조건"} {
+		if !strings.Contains(instructions, expected) {
+			t.Fatalf("AI guard instructions omit %q", expected)
+		}
+	}
+}
+
 func TestBehaviorAIVersionFourteenIncludesUpdateAndApplyForce(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "매 틱 동적 상자에 힘을 적용해 줘", 13)
 	defs := format["$defs"].(schema)

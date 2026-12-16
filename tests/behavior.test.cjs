@@ -107,9 +107,9 @@ test('recent rule diagnostics explain failed conditions without entering restora
   const messages=[],runtime=VibeBehavior.create(valid(s),action=>messages.push(action.text));runtime.tick(0);
   runtime.dispatch([{type:'set',variable:'level:keyCount',value:1}]);
   let trace=runtime.ruleTrace();
-  assert.equal(trace.version,2);assert.equal(trace.entries.length,1);
+  assert.equal(trace.version,3);assert.equal(trace.entries.length,1);
   assert.deepEqual(trace.entries[0],{
-    ruleId:'openDoor',event:{type:'change',variable:'level:keyCount'},result:'condition-fail',
+    ruleId:'openDoor',name:'openDoor',event:{type:'change',variable:'level:keyCount'},result:'condition-fail',
     conditions:[{variable:'level:keyCount',op:'gte',actual:'1',expected:'2',passed:false}],truncated:false,shortCircuited:true
   });
   assert.deepEqual(messages,[]);
@@ -149,9 +149,9 @@ test('event diagnostics explain source, variable and signal-name filter mismatch
   const runtime=VibeBehavior.create(valid(s),()=>{});
   runtime.tick(0,{triggers:new Set(['near'])});
   const trace=runtime.ruleTrace(),byRule=new Map(trace.entries.map(entry=>[entry.ruleId,entry]));
-  assert.equal(trace.version,2);
+  assert.equal(trace.version,3);
   assert.deepEqual(byRule.get('sourceFilter'),{
-    ruleId:'sourceFilter',event:{type:'enter'},result:'event-mismatch',conditions:[],truncated:false,shortCircuited:false,
+    ruleId:'sourceFilter',name:'sourceFilter',event:{type:'enter'},result:'event-mismatch',conditions:[],truncated:false,shortCircuited:false,
     mismatch:{reason:'source',actual:'near',expected:'expected'}
   });
   assert.deepEqual(byRule.get('variableFilter').mismatch,{reason:'variable',actual:'level:doorOpen',expected:'level:keyCount'});
@@ -225,7 +225,7 @@ test('component runtime diagnostics distinguish visible state, physics bodies an
   assert.equal(byID.get('group_zero').body.collisionEnabled,false,'zero collision group excludes every pair');
   assert.equal(byID.get('hero').controller.grounded,true);
   assert.equal(byID.get('hero').controller.facingDegrees,0);
-  assert.deepEqual(byID.get('ghost'),{id:'ghost',active:true,renderPresent:false,visible:false,body:null,controller:null,navigation:null});
+  assert.deepEqual(byID.get('ghost'),{id:'ghost',active:true,renderPresent:false,visible:false,body:null,controller:null,navigation:'idle'});
   assert.equal(Object.hasOwn(frame.logic,'componentTrace'),false);
   assert.equal(Object.hasOwn(runtime.preview(),'componentTrace'),false);
   if(frame.visit)assert.equal(Object.hasOwn(frame.visit,'componentTrace'),false);

@@ -148,6 +148,27 @@ func TestStartAndFrameValidation(t *testing.T) {
 	if err := ValidateFrame([]byte(withMismatch), ids); err != nil {
 		t.Fatal("versioned event filter mismatch rejected", err)
 	}
+	namedTrace := `{"version":3,"entries":[{"ruleId":"openDoor","name":"경비병 · 시야를 잃어 복귀","event":{"type":"update"},"result":"condition-fail","conditions":[],"truncated":false,"shortCircuited":false}]}`
+	withName := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + namedTrace + `}`
+	if err := ValidateFrame([]byte(withName), ids); err != nil {
+		t.Fatal("version 3 named rule trace rejected", err)
+	}
+	longRuleName := strings.Repeat("😀", maxTraceRuleNameCodePoints)
+	longRuleTrace := `{"version":3,"entries":[{"ruleId":"openDoor","name":"` + longRuleName + `","event":{"type":"update"},"result":"condition-pass","conditions":[],"truncated":false,"shortCircuited":false}]}`
+	longRuleFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + longRuleTrace + `}`
+	if err := ValidateFrame([]byte(longRuleFrame), ids); err != nil {
+		t.Fatal("maximum lowered Unicode rule name rejected", err)
+	}
+	for _, badNameTrace := range []string{
+		`{"version":3,"entries":[{"ruleId":"openDoor","event":{"type":"update"},"result":"condition-pass","conditions":[],"truncated":false,"shortCircuited":false}]}`,
+		strings.Replace(longRuleTrace, longRuleName, longRuleName+"😀", 1),
+		strings.Replace(namedTrace, `"name":"경비병 · 시야를 잃어 복귀"`, `"name":"line\nbreak"`, 1),
+	} {
+		badNameFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + badNameTrace + `}`
+		if ValidateFrame([]byte(badNameFrame), ids) == nil {
+			t.Fatal("invalid version 3 rule name accepted", badNameTrace)
+		}
+	}
 	longKey := "entity:" + strings.Repeat("a", 64) + ":" + strings.Repeat("b", 64)
 	longPreview := "entity:" + strings.Repeat("c", 64) + ":" + longKey
 	longMismatchTrace := `{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"change","variable":"level:keyCount"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"variable","actual":"` + longPreview + `","expected":"level:keyCount"}}]}`
@@ -386,6 +407,11 @@ func TestComponentTraceFrameContract(t *testing.T) {
 	withTrace := strings.TrimSuffix(frame, `}`) + `,"componentTrace":` + trace + `}`
 	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
 		t.Fatal("valid transient component trace rejected", err)
+	}
+	idleTrace := strings.Replace(trace, `"navigation":"moving"`, `"navigation":"idle"`, 1)
+	idleFrame := strings.TrimSuffix(frame, `}`) + `,"componentTrace":` + idleTrace + `}`
+	if err := ValidateFrame([]byte(idleFrame), ids); err != nil {
+		t.Fatal("idle component navigation state rejected", err)
 	}
 	bodyless := strings.Replace(trace, `"body":{"kind":"dynamic","attached":true,"collisionGroup":1,"collisionMask":-1,"collisionEnabled":true,"linearVelocity":[3,0,0],"angularVelocityDegrees":[0,90,-180]}`, `"body":null`, 1)
 	controllerless := strings.Replace(bodyless, `"controller":{"grounded":true,"facingDegrees":359.5}`, `"controller":null`, 1)

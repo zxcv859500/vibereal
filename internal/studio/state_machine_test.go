@@ -64,6 +64,9 @@ func TestLogicStateMachineRulesPreserveHierarchyAndPriority(t *testing.T) {
 	if rules[1].ID != stateMachineRuleID("door", "open", "closed") {
 		t.Fatalf("highest priority transition was not emitted first: %s", rules[1].ID)
 	}
+	if rules[0].Name != "Door · Closed" || rules[1].Name != "Door · Open door" {
+		t.Fatalf("compiled rules must retain the authored state/transition names for debugging: %q / %q", rules[0].Name, rules[1].Name)
+	}
 	want := []string{"set", "set", "set", "set"}
 	got := make([]string, len(rules[1].Actions))
 	for i, action := range rules[1].Actions {
