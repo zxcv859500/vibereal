@@ -81,7 +81,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
-  "reviewState": "PR #318 is open. The latest recorded read is historical at head c4e59da9e75a659ff88e9d6286d085efb25f055b: run #537 was pending, with zero combined-status contexts, comments, submitted reviews, and inline threads. This evidence-sync commit advances the head; refresh PR metadata before final review and merge. No run was awaited.",
+  "reviewState": "PR #318 is open. Its latest recorded metadata snapshot is historical at head c4e59da9e75a659ff88e9d6286d085efb25f055b: run #537 was pending, with zero combined-status contexts, comments, submitted reviews, and inline threads. Plan/Evidence R1 at head 5bd98a4 found an inaccurate timestamp; this evidence update removes uncaptured query times and records the finding. Refresh PR metadata after this push before review or merge. No run was awaited.",
   "platformLimitations": [
     {
       "platform": "macOS native editor",
@@ -102,7 +102,7 @@
       "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
     }
   ],
-  "updatedAt": "2026-12-16T17:12:09Z",
+  "updatedAt": "2026-12-16T17:15:49Z",
   "pullRequest": {
     "number": 318,
     "url": "https://github.com/zxcv859500/vibereal/pull/318",
@@ -112,7 +112,6 @@
     "mergeable": true,
     "observations": [
       {
-        "observedAt": "2026-12-16T17:11:00Z",
         "workflowRuns": [
           {
             "number": 536,
@@ -125,10 +124,9 @@
         "submittedReviews": 0,
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
-        "note": "Read-only initial PR snapshot. The automatically queued run was not waited on or modified; local Linux verification is separate from GitHub checks."
+        "note": "Read-only initial PR snapshot; its exact query timestamp was not retained. The automatically queued run was not waited on or modified; local Linux verification is separate from GitHub checks."
       },
       {
-        "observedAt": "2026-12-16T17:11:00Z",
         "historicalBeforeEvidenceSyncCommit": true,
         "headSha": "c4e59da9e75a659ff88e9d6286d085efb25f055b",
         "workflowRuns": [
@@ -143,9 +141,18 @@
         "submittedReviews": 0,
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
-        "note": "Read-only exact-head refresh before this documentation-only evidence update. The pending run was neither started nor waited on; refresh again before review comments or merge."
+        "snapshotTiming": "Read-only exact-head refresh after PR metadata updated at 2026-12-16T17:11:27Z and before this documentation-only evidence update; the exact query timestamp was not retained.",
+        "note": "The pending run was neither started nor waited on; refresh again before review comments or merge."
       }
     ]
   },
-  "reviewRounds": []
+  "reviewRounds": [
+    {
+      "reviewer": "Plan/Evidence R1",
+      "reviewedHead": "5bd98a4ac265ada4e72e9eddcbfeba9decc27c10",
+      "reviewCommentId": 7779334939,
+      "result": "Actionable P2: the second PR observation reused 17:11:00Z even though its refresh occurred after PR updated_at 17:11:27Z.",
+      "resolution": "Remove the uncaptured exact observation timestamp and state the verified ordering relative to the PR updated_at. Revalidation and exact-head re-review are pending."
+    }
+  ]
 }
