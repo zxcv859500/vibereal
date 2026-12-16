@@ -1,0 +1,98 @@
+{
+  "format": 1,
+  "goal": "NPC-01: bounded navigation actions for controllers and dynamic collider actors",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 318,
+  "url": "https://github.com/zxcv859500/vibereal/pull/318",
+  "state": "merged",
+  "mergeMethod": "squash",
+  "mergedAt": "2026-12-16T17:41:21Z",
+  "baseSha": "f0e5e95270523ff957cc7d82b525cb558f8b83d8",
+  "reviewedHeadSha": "0e2328fb8829816b1e2a4a51ce8dc0453b175ccc",
+  "mergeCommitSha": "b666dd13c8b30ceacea0214e3b835fb6e01ddcf9",
+  "branch": "feat/npc-01-controller-navigation",
+  "localBranchDeleted": true,
+  "remoteBranchDeleted": true,
+  "mainSyncedToMergeCommit": true,
+  "postMergeDocumentation": {
+    "updated": [
+      "docs/REMAINING-WORK.ko.md",
+      "docs/ROADMAP.ko.md"
+    ],
+    "nextDependencyOrderedFeature": "NPC-02: patrol, sensing, chase, attack, return, and state debugging",
+    "sourceHashManifestRefreshed": true,
+    "sourceHashesVerified": 53,
+    "logHashesVerified": 23,
+    "productSourceChangedAfterReviewedHead": false
+  },
+  "reviews": [
+    {
+      "review": "Plan/Evidence R3",
+      "findingCommentId": 7779790803,
+      "resolutionCommit": "9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d",
+      "resolutionCommentId": 7779897810,
+      "status": "resolved"
+    },
+    {
+      "review": "Plan/Evidence R4",
+      "findingCommentId": 7779918423,
+      "resolutionCommit": "75ce38452fcd1cac9bbe3a6417e2543963ee26ee",
+      "resolutionCommentId": 7779966173,
+      "status": "resolved"
+    },
+    {
+      "review": "Code R4",
+      "reviewedHead": "0e2328fb8829816b1e2a4a51ce8dc0453b175ccc",
+      "commentId": 7779995949,
+      "result": "no actionable findings"
+    },
+    {
+      "review": "Plan/Evidence R5",
+      "reviewedHead": "0e2328fb8829816b1e2a4a51ce8dc0453b175ccc",
+      "commentId": 7780056649,
+      "result": "no actionable findings"
+    }
+  ],
+  "quotaFreeCloudLinuxVerification": {
+    "focusedNode": "155/155 passed after review fixes",
+    "fullNode": "838/844 passed; same six failing test names reproduced on base f0e5e95 (6/840); no new full-suite failures attributable to this feature",
+    "focusedGo": "Navigation/format-34 Studio tests passed; go vet ./internal/studio passed",
+    "browser": "Chromium exported-HTML dynamic actor lifecycle/checkpoint test passed",
+    "nativeSource": "Windows CPU behavior promotion through format 18 and macOS/Windows validator source-wiring checks passed; these are not native GUI builds",
+    "fullGo": "go test ./... was not clean; representative baseline failures reproduced on the base, and the full suite was not rerun after final Browser/runtime-only fixes",
+    "evidence": "summary.json, raw logs, and source.sha256/logs.sha256 in this directory"
+  },
+  "githubActions": {
+    "finalReviewedHeadRun": {
+      "number": 544,
+      "id": 49861637368,
+      "statusAtPreMergeRead": "pending",
+      "conclusion": null
+    },
+    "combinedStatusContextsAtPreMergeRead": 0,
+    "conversationCommentsAtPreMergeRead": 12,
+    "submittedReviewsAtPreMergeRead": 0,
+    "inlineThreadsAtPreMergeRead": 0,
+    "actionsStartedOrRerun": false,
+    "awaited": false,
+    "interpretation": "GitHub Actions remained pending when the reviewed head was merged. Local Linux results are not GitHub status checks."
+  },
+  "platformBlockers": [
+    {
+      "platform": "macOS native GUI/build",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run native authoring/validation and GUI acceptance on a supported Mac; retain exact build and execution evidence."
+    },
+    {
+      "platform": "Windows native GUI/build",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run native authoring/validation and GUI acceptance on a supported Windows host; retain exact build and execution evidence."
+    },
+    {
+      "platform": "GPU/device",
+      "owner": "repository maintainer/device owner",
+      "action": "Verify rendered NPC route movement, obstacle collision, and route status on representative physical GPU/device configurations."
+    }
+  ],
+  "actionsNotClaimed": "No GitHub check was created from local results. Run #544 was not awaited or modified."
+}

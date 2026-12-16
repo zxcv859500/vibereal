@@ -96,7 +96,8 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
-  "reviewState": "PR #318 is open. Historical exact-head snapshot at 1208bb187164fade2e31976d91fb8803b2303194 had run #541 queued, zero combined-status contexts, seven conversation comments, no submitted reviews, and no inline threads. At head 9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d, Code R3 was clean; Plan/Evidence R3 was resolved and documented in comment #7779897810. Plan/Evidence R4 finding comment #7779918423 was resolved by evidence-only commit 75ce38452fcd1cac9bbe3a6417e2543963ee26ee and resolution comment #7779966173. Actions run #542 was pending at the historical 9a2bd2e snapshot; it was not awaited or modified. Local validation is separate from GitHub checks.",
+  "reviewState": "PR #318 was squash-merged at reviewed head 0e2328fb8829816b1e2a4a51ce8dc0453b175ccc as b666dd13c8b30ceacea0214e3b835fb6e01ddcf9 at 2026-12-16T17:41:21Z. Final Code R4 and Plan/Evidence R5 reviews were clean (comments #7779995949 and #7780056649); no unresolved inline threads remained. The final pre-merge read found run #544 pending, zero combined-status contexts, 12 conversation comments, zero submitted reviews, and zero inline threads. No Actions run was started, rerun, or awaited. Local validation is separate from GitHub checks.",
+  "postMergeCloseout": "REMAINING-WORK.ko.md and ROADMAP.ko.md now record the merge and next NPC-02 dependency. source.sha256 was recalculated after those tracked docs changed; all 53 entries and all 23 log entries pass. No product source changed after the reviewed PR head.",
   "platformLimitations": [
     {
       "platform": "macOS native editor",
@@ -117,13 +118,17 @@
       "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
     }
   ],
-  "updatedAt": "2026-12-16T17:37:54Z",
+  "updatedAt": "2026-12-16T17:46:06Z",
   "pullRequest": {
     "number": 318,
     "url": "https://github.com/zxcv859500/vibereal/pull/318",
-    "state": "open",
+    "state": "merged",
+    "merged": true,
+    "mergeMethod": "squash",
+    "mergedAt": "2026-12-16T17:41:21Z",
+    "mergeCommitSha": "b666dd13c8b30ceacea0214e3b835fb6e01ddcf9",
     "baseSha": "f0e5e95270523ff957cc7d82b525cb558f8b83d8",
-    "headSha": "1208bb187164fade2e31976d91fb8803b2303194",
+    "headSha": "0e2328fb8829816b1e2a4a51ce8dc0453b175ccc",
     "mergeable": true,
     "observations": [
       {
@@ -192,6 +197,24 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only exact-head read before this evidence-only correction. The run was not awaited or modified; refresh after this push."
+      },
+      {
+        "historicalBeforeMerge": true,
+        "headSha": "0e2328fb8829816b1e2a4a51ce8dc0453b175ccc",
+        "workflowRuns": [
+          {
+            "number": 544,
+            "id": 49861637368,
+            "status": "pending"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 12,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "snapshotTiming": "Read-only metadata, run, status, comment, review and thread refresh immediately before merge; exact query timestamp was not retained.",
+        "note": "PR was open and mergeable at this reviewed head. Run #544 was not awaited or modified; local Linux verification is not a GitHub status check."
       }
     ]
   },
@@ -238,6 +261,18 @@
       "resolutionCommit": "75ce38452fcd1cac9bbe3a6417e2543963ee26ee",
       "resolutionCommentId": 7779966173,
       "resolution": "Replaced pending validation wording with completed results and recorded this review round. JSON parsing, complete source/log manifest checks, and diff check passed."
+    },
+    {
+      "reviewer": "Code R4",
+      "reviewedHead": "0e2328fb8829816b1e2a4a51ce8dc0453b175ccc",
+      "reviewCommentId": 7779995949,
+      "result": "No actionable findings; only the evidence summary changed since clean Code R3, and both code fixes and regressions remain in the PR diff."
+    },
+    {
+      "reviewer": "Plan/Evidence R5",
+      "reviewedHead": "0e2328fb8829816b1e2a4a51ce8dc0453b175ccc",
+      "reviewCommentId": 7780056649,
+      "result": "No actionable findings; R3/R4 findings cite their exact resolution commits/comments, historical snapshots are labeled, JSON and both full SHA-256 manifests verify, and diff check is clean."
     }
   ]
 }
