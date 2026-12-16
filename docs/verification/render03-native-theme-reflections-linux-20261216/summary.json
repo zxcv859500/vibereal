@@ -16,15 +16,15 @@
     "native/desktop/shared/viewport_guides.hpp": "bd4155273c5a56ef64ec92f11fc9a8d4f3125d5ecafbd094d2236d4aaecd3548",
     "native/desktop/windows/viewport.cpp": "24a54ad6d536134b6c8840849008051f21ee81d0aed3c8b491ceba2fc5c51443",
     "tests/native_hemisphere_environment.cpp": "9ea07bd2f08b8b21101daf52210576a789dd7e972b854ea1ac7f7e0576f390e6",
-    "tests/native_runtime_pbr_source.py": "c2823a6c15485fbae90a2ce7c4f4408dd2c4c7c500c2765005e11d95bfb341bb",
+    "tests/native_runtime_pbr_source.py": "ff8cc52a93a7f368ddae4b49eae1f3b0a75de6cba03f5329be08b072d31bed6e",
     "web/native-help.ko.txt": "27d93a3a68c3e38dea19bd6822387c462ff85eca168d0d8e216039d38d9617e5",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "0ef0491311adb868eee73cf76d91ff134992b2cb014c054a1303f8a6558776b5",
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
-    "docs/CLOUD-HANDOFF.ko.md": "25b6f3ee3667ed27c47e43d23b929b52b03e3d8c586edc682e37821cd16dd56d",
-    "docs/ROADMAP.ko.md": "b2f87659784ce142b823df52de623e91c5f019a447ef038ad1855f54f23d38f4",
-    "docs/REMAINING-WORK.ko.md": "eff863aebe02c8e8dd375c8d1e243441a422c88ec987763892549e6697af1546"
+    "docs/CLOUD-HANDOFF.ko.md": "d047c67e9b15b67a0f20559121074109cda42c8f817e643a6a522f1965e33d3d",
+    "docs/ROADMAP.ko.md": "2cfe062192a53e7e9f09a27c041c5071b9e81009b196fb9d98b5feacb890e6e9",
+    "docs/REMAINING-WORK.ko.md": "4dc3595b120f2af012d811b605e54da41f3cd928a65db4aaba5c0a740df1877e"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "a079ba332ae3109b87ed9b5d9177d90a398afe9be889d1598580fb40cdc832de"
+      "sha256": "896778449a9e01573f59972127df4bdc6c456d1bb3c50ee583288f3cbbbe92b3"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -172,13 +172,47 @@
       "resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
       "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755674460",
       "resolution": "Recorded the parallel code-review fix and reverification as a separate top-level Conversation comment."
+    },
+    {
+      "round": 5,
+      "review": "independent code review",
+      "reviewed_head": "de97f30c3acab90515ad2e1a916d14354d1250e0",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755753897",
+      "result": "No actionable findings; renderer paths, formulas, platform boundaries, tests, and limitations were reviewed."
+    },
+    {
+      "round": 5,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "de97f30c3acab90515ad2e1a916d14354d1250e0",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755766828",
+      "finding": "P2: Cloud handoff and roadmap still said R4 was requested, and REMAINING-WORK said refreshed hashes were pending after they had already been refreshed.",
+      "resolution_commit": null,
+      "resolution_comment": null,
+      "resolution_status": "The current progress entries are being updated to the R5 results; request evidence re-review after the fix is committed and pushed."
     }
   ],
   "pre_merge_snapshot": null,
   "merge": null,
   "github_actions": "The automatic pull_request run #481 was observed in_progress for initial head 5f4346c with zero combined-status contexts. No Actions run was manually started/rerun or awaited; local verification is not a GitHub status check.",
   "scope_resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
-  "latest_review_head": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
+  "latest_review_head": "de97f30c3acab90515ad2e1a916d14354d1250e0",
   "roadmap_resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
-  "latest_roadmap_resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727"
+  "latest_roadmap_resolution_commit": "d1f1f4a1f31df2f74e751194b24fc628a40c4727",
+  "latest_review_snapshot": {
+    "captured_at": "2026-12-16T01:23:07Z",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_sha": "de97f30c3acab90515ad2e1a916d14354d1250e0",
+    "workflow_run": {
+      "id": 49692262372,
+      "run_number": 487,
+      "event": "pull_request",
+      "status": "pending",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "conversation_comments": 16,
+    "formal_reviews": 0,
+    "inline_threads": 0
+  }
 }

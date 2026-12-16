@@ -88,6 +88,17 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("PR #312 is the active procedural theme-reflection feature", remaining_row)
         self.assertIn("image/HDRI environment maps are deferred follow-up work", remaining_row)
         self.assertNotIn("Native environment maps/reflections", remaining_row)
+        for progress_path in (
+            ROOT / "docs/CLOUD-HANDOFF.ko.md",
+            ROOT / "docs/ROADMAP.ko.md",
+            ROOT / "docs/REMAINING-WORK.ko.md",
+        ):
+            latest_progress = next(
+                line for line in progress_path.read_text().splitlines()
+                if line.startswith("**2026-12-16 ")
+            )
+            self.assertIn("PR #312", latest_progress)
+            self.assertIn("R5", latest_progress)
 
     def test_runtime_protocol_negotiates_all_pbr_maps(self):
         go = (ROOT / "internal/studio/desktop_transport.go").read_text()
