@@ -1,0 +1,25 @@
+✔ NPC guard patrol senses by raycast, chases, attacks, returns out of sight, and names its transition trace (1060.812363ms)
+✔ format-33 root motion drives fixed-step physics from the planar glTF curve and caps controller speed (38.628254ms)
+✔ headless collect snapshots contain complete state and leave the editable scene intact (20.88242ms)
+✔ race clock consumes elapsed time, ignores paused time and survives resend of jump count (1.884879ms)
+✔ survival sends the chasing hazard pose and terminates on contact or timeout (0.884973ms)
+✔ format 12 custom scenes can start without a controller or gate (5.25234ms)
+✔ format 34 navigate action follows a collision-checked route and reports a blocked destination (245.422837ms)
+✔ format 34 reports blocked after a chase replan fails and stops the stale route (87.632069ms)
+✔ format 34 update-follow navigation reuses a nearby route goal instead of searching each fixed tick (109.653623ms)
+✔ format 34 retries the same route after an arrived actor is displaced (169.584345ms)
+✔ project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons (2.332352ms)
+✔ effect audio inherits the triggering actor as its spatial source (2.529649ms)
+✔ audio event overflow rejects new playback while a full queue still preserves stop-all (43.27947ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=false (7.263368ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=true (32.511703ms)
+✔ a linked gate travels before reaching the collection goal and can use the destination player start (5.272561ms)
+✔ Cannon snapshots use imported scaled collider bounds and recover the original mesh origin (113.312088ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1182.943467

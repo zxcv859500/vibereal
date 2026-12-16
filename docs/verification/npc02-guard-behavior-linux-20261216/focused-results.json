@@ -1,11 +1,20 @@
 [
   {
-    "name": "node-focused",
+    "name": "node-focused-latest",
     "command": "node --test tests/npc-guard.test.cjs tests/behavior.test.cjs tests/composite-behavior.test.cjs tests/simulation.test.cjs tests/property-queries.test.cjs tests/runtime_behavior_format.test.cjs tests/runtime_programs_format.test.cjs",
     "exitCode": 0,
-    "log": "logs/node-focused-final.log",
-    "tests": 127,
-    "passed": 127,
+    "log": "logs/node-focused-latest.log",
+    "tests": 128,
+    "passed": 128,
+    "failed": 0
+  },
+  {
+    "name": "node-simulation-blocked-replan",
+    "command": "node --test tests/simulation.test.cjs tests/npc-guard.test.cjs",
+    "exitCode": 0,
+    "log": "logs/node-blocked-replan-fix.log",
+    "tests": 17,
+    "passed": 17,
     "failed": 0
   },
   {
@@ -16,13 +25,13 @@
   },
   {
     "name": "studio-focused",
-    "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go test ./internal/studio -run '^(TestBehaviorAIInstructionsDescribeGuardStateAndNavigationDiagnostics|TestPropertiesCatalogMatchesRuntimeAndTypedReads|TestLogicStateMachineRulesPreserveHierarchyAndPriority|TestAuthoringLifecycleStateCatalogAndUsage)$' -count=1",
+    "command": "go test ./internal/studio -run selected NPC-02 authoring/property/state-machine/AI tests -count=1",
     "exitCode": 0,
     "log": "logs/go-studio-focused-final.log"
   },
   {
-    "name": "vet",
-    "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp go vet ./internal/enginewire ./internal/studio",
+    "name": "go-vet",
+    "command": "go vet ./internal/enginewire ./internal/studio",
     "exitCode": 0,
     "log": "logs/go-vet-final.log"
   },
@@ -39,7 +48,7 @@
   },
   {
     "name": "syntax-format-diff",
-    "command": "node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && gofmt -d ... && git diff --check",
+    "command": "node --check; gofmt -d; git diff --check",
     "exitCode": 0,
     "log": "logs/syntax-format-diff-final.log"
   }
