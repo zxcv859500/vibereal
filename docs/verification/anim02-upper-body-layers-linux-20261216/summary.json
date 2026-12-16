@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "goal": "ANIM-02 slice: upper-body attack layers",
+  "repository": "zxcv859500/vibereal",
+  "platform": "Cloud Linux x86_64",
+  "baseCommit": "2d56b8d239e0e4de82461e03f04a1e746d52c7e9",
+  "implementationCommit": "24370156b72cd06fae945e6dd5db726b1821f1a5",
+  "featureBranch": "feat/anim-02-upper-body-layers",
+  "recordedAt": "2026-12-16T09:47:59Z",
+  "scope": [
+    "Add optional format-32 animation.upperBodyRoot, resolved to one unique named glTF skin joint.",
+    "During attacks, keep Idle/Walk tracks outside the selected bone subtree active while filtering Attack tracks to the subtree; crossfade back to full-body locomotion afterward.",
+    "Promote format-32 in Browser Studio saves and standalone export, validate the selected joint and required glTF tracks in Go and Browser Studio, and expose the optional root field in the authoring form and manual.",
+    "Carry locomotionState beside the attack state so the runtime renderer can continue the correct lower-body locomotion during an attack; update the strict engine wire schema and version to 14."
+  ],
+  "verificationEnvironment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "Cloud Linux; temporary app data and Go build cache stayed under /dev/shm. No Mac files or SDKs were used."
+  },
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/enginewire -count=1",
+      "result": "passed",
+      "rawLog": "logs/go-enginewire.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run 'TestAnimationControllerPromotes|TestAnimationEventMarkers|TestUpperBodyAnimation|TestSkeletalGLTFImportEmbeds|TestJobProgressPipeValidatesAndStreamsEvents|TestJobProgressDoesNotHideOBJParserErrors' -count=1",
+      "result": "passed",
+      "rawLog": "logs/go-studio-focused.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go vet ./internal/enginewire ./internal/studio",
+      "result": "passed; exit 0",
+      "rawLog": "logs/go-vet.log"
+    },
+    {
+      "command": "node --test tests/animation-controller.test.cjs",
+      "result": "passed: 5/5",
+      "rawLog": "logs/node-contract.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=<fresh Cloud app instance.json> TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs",
+      "result": "passed: glTF import, format-31 markers, format-32 root authoring/save, Go runtime start, concurrent Walk::lowerBody and Attack::upperBody weights with hips/spine/hand track checks, and standalone HTML playback/export",
+      "rawLog": "logs/browser-skeletal-assets.log"
+    },
+    {
+      "command": "node --check each changed JavaScript/CommonJS file; git diff --check",
+      "result": "passed; 8 syntax checks and whitespace validation",
+      "rawLog": "logs/syntax-and-diff.log"
+    }
+  ],
+  "broaderSuite": {
+    "result": "not run",
+    "interpretation": "Only the targeted Go suites, enginewire package, vet, Node contract, and Browser Studio/standalone browser scenario are claimed for this slice."
+  },
+  "workflow": {
+    "actionsManuallyStarted": false,
+    "localResultsAreGitHubChecks": false
+  },
+  "notVerified": [
+    "macOS and Windows native editor/player builds and GUI acceptance",
+    "Physical GPU output, device performance, and platform-specific animation behavior",
+    "Signing or provider credentials"
+  ],
+  "hashManifests": {
+    "source": "source.sha256",
+    "logs": "logs.sha256"
+  },
+  "pullRequest": {
+    "state": "verification snapshot prepared; feature PR not opened yet"
+  },
+  "reviewRounds": []
+}
