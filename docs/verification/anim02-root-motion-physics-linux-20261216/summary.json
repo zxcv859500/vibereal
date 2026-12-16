@@ -6,7 +6,7 @@
   "baseCommit": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
   "implementationCommit": "4bf42e0266831ef519d2fc4a79931d890a58c149",
   "featureBranch": "feat/anim-02-root-motion-physics",
-  "recordedAt": "2026-12-16T13:42:23Z",
+  "recordedAt": "2026-12-16T13:50:06Z",
   "scope": [
     "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
     "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
@@ -62,7 +62,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions workflow was started, rerun, or waited on. Local results are not GitHub status checks.",
-  "reviewState": "PR #317 is open; independent Code and Plan/Evidence review has not yet completed.",
+  "reviewState": "Evidence R1 coverage finding resolved. Evidence R2 found stale snapshot/ledger and is being resolved; Code R1 is in progress. Do not merge until clean exact-head re-reviews.",
   "platformLimitations": [
     {
       "platform": "macOS",
@@ -89,34 +89,61 @@
       "action": "Run release signing and provider-backed acceptance with authorized credentials; retain the release evidence."
     }
   ],
-  "updatedAt": "2026-12-16T13:42:23Z",
+  "updatedAt": "2026-12-16T13:50:06Z",
   "pullRequest": {
     "number": 317,
     "url": "https://github.com/zxcv859500/vibereal/pull/317",
-    "state": "open at the 13:49Z observation; refreshed after documentation sync before independent reviews.",
-    "reviewState": "independent Code and Plan/Evidence reviews pending",
     "createdHeadSha": "48d729f877acfd2880bd9e1073e634f5be53beab",
+    "headShaAtLastSnapshot": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
+    "state": "open",
     "mergeable": true,
-    "headShaAtLastSnapshot": "9d7563f1c67857ab0dee29bfdbf78ffbc13ee2b2",
     "observations": [
       {
-        "observedAt": "2026-12-16T13:42:23Z",
+        "observedAt": "2026-12-16T13:50:06Z",
+        "historicalBeforeThisEvidenceSyncCommit": true,
         "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
-        "headSha": "9d7563f1c67857ab0dee29bfdbf78ffbc13ee2b2",
+        "headSha": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
         "workflowRun": {
-          "number": 529,
-          "status": "pending"
+          "number": 531,
+          "status": "queued"
         },
         "combinedStatusContexts": 0,
-        "conversationComments": 0,
+        "conversationComments": 3,
+        "conversationCommentIds": [
+          7772853600,
+          7772860003,
+          7772925859
+        ],
         "submittedReviews": 0,
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
-        "note": "Historical observation before this documentation-only synchronization commit; refresh PR metadata before reviews and merge. No waiting or rerun."
+        "note": "One read only; Actions was not awaited. This documentation commit will advance the PR head; refresh metadata before the next exact-head review and merge."
       }
     ]
   },
-  "reviewRounds": [],
+  "reviewRounds": [
+    {
+      "reviewer": "Plan/Evidence R1",
+      "reviewedHead": "9d7563f1c67857ab0dee29bfdbf78ffbc13ee2b2",
+      "result": "Actionable P2: Attack-state runtime observation was absent and all-state extraction contract was not explicit in user documentation.",
+      "findingCommentId": 7772853600,
+      "resolutionCommit": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
+      "resolutionCommentId": 7772860003,
+      "status": "Resolved; later review confirmed the scope clarification is adequate."
+    },
+    {
+      "reviewer": "Plan/Evidence R2",
+      "reviewedHead": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
+      "result": "Actionable P2: PR snapshot timestamps/head were stale and the review ledger was empty despite R1 comments.",
+      "findingCommentId": 7772925859,
+      "status": "Resolution in progress: synchronizing snapshot, timestamps, review ledger, handoff, and remaining-work entry."
+    },
+    {
+      "reviewer": "Code R1",
+      "reviewedHead": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
+      "status": "Independent review in progress; exact-head final re-review will follow this evidence synchronization commit."
+    }
+  ],
   "verificationLimitations": [
     "The Browser Studio/standalone E2E directly checks root-track stripping for idle and movement playback. An exploratory standalone Attack transition assertion timed out and is recorded in logs/browser-development-attempts.log; this run does not claim a separately observed Attack transition. The shared clip-filter helper is used when constructing Idle, Move, and Attack actions, and the user-facing contract now states this explicitly."
   ]
