@@ -96,7 +96,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
-  "reviewState": "PR #318 is open. Historical exact-head snapshot at 1208bb187164fade2e31976d91fb8803b2303194 had run #541 queued, zero combined-status contexts, seven conversation comments, no submitted reviews, and no inline threads. At head 9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d, Code R3 was clean; Plan/Evidence R3 was resolved and documented in comment #7779897810. Plan/Evidence R4 found stale validation wording (comment #7779918423); this evidence-only correction records the completed checks and closes that ledger gap. The latest observed Actions run was #542 pending; it was not awaited or modified. Local validation is separate from GitHub checks.",
+  "reviewState": "PR #318 is open. Historical exact-head snapshot at 1208bb187164fade2e31976d91fb8803b2303194 had run #541 queued, zero combined-status contexts, seven conversation comments, no submitted reviews, and no inline threads. At head 9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d, Code R3 was clean; Plan/Evidence R3 was resolved and documented in comment #7779897810. Plan/Evidence R4 finding comment #7779918423 was resolved by evidence-only commit 75ce38452fcd1cac9bbe3a6417e2543963ee26ee and resolution comment #7779966173. Actions run #542 was pending at the historical 9a2bd2e snapshot; it was not awaited or modified. Local validation is separate from GitHub checks.",
   "platformLimitations": [
     {
       "platform": "macOS native editor",
@@ -117,7 +117,7 @@
       "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
     }
   ],
-  "updatedAt": "2026-12-16T17:36:01Z",
+  "updatedAt": "2026-12-16T17:37:54Z",
   "pullRequest": {
     "number": 318,
     "url": "https://github.com/zxcv859500/vibereal/pull/318",
@@ -234,7 +234,10 @@
       "reviewer": "Plan/Evidence R4",
       "reviewedHead": "9a2bd2e6bbe7b1bd1fca35cecb0ae5f33ddd5b1d",
       "reviewCommentId": 7779918423,
-      "result": "Actionable P2: the Plan/Evidence R3 ledger text still said validation would happen later and omitted the resolution commit, despite validated JSON and manifests."
+      "result": "Actionable P2: the Plan/Evidence R3 ledger text still said validation would happen later and omitted the resolution commit, despite validated JSON and manifests.",
+      "resolutionCommit": "75ce38452fcd1cac9bbe3a6417e2543963ee26ee",
+      "resolutionCommentId": 7779966173,
+      "resolution": "Replaced pending validation wording with completed results and recorded this review round. JSON parsing, complete source/log manifest checks, and diff check passed."
     }
   ]
 }
