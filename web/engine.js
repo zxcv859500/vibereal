@@ -9,9 +9,9 @@
     const {validate,bounds}=window.VibeEngine;
     const {palettes,makeArt,asset,terrain,background}=window.VibeArt;
     let authoring=options.authoring|| (Number.isInteger(options.projectVersion)?{projectVersion:options.projectVersion}:undefined);
-    const projectFunctionAuthoring={...(authoring||{})};
+    let projectFunctionAuthoring={...(authoring||{})};
     if((options.projectVersion??10)<17)delete projectFunctionAuthoring.componentTypes;
-    const projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions,options.projectVersion??10,projectFunctionAuthoring);
+    let projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions,options.projectVersion??10,projectFunctionAuthoring);
     let scene=validate(input,projectFunctions,authoring);
     const fixedMovementCodes=new Set(['KeyW','KeyA','KeyS','KeyD']);
     const movementKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
@@ -1314,9 +1314,19 @@
       } catch (error) { failed(error); }
     }
 
-    function setScene(next) {
+    function setScene(next, nextAuthoring, nextProjectFunctions) {
       finishTransformDrag(false);
       finishShapeDrag(false);
+      if (nextAuthoring !== undefined) {
+        authoring = nextAuthoring && Object.keys(nextAuthoring).length ? nextAuthoring : {projectVersion:next.version >= 12 ? 12 : 10};
+        options.projectVersion = authoring.projectVersion ?? (next.version >= 12 ? 12 : 10);
+        projectFunctionAuthoring = {...authoring};
+        if (options.projectVersion < 17) delete projectFunctionAuthoring.componentTypes;
+      }
+      if (nextProjectFunctions !== undefined) {
+        const projectVersion = authoring?.projectVersion ?? options.projectVersion ?? (next.version >= 12 ? 12 : 10);
+        projectFunctions = globalThis.VibeComponents.projectFunctions(nextProjectFunctions, projectVersion, projectFunctionAuthoring);
+      }
       if(next.assets?.some(asset=>asset?.skeletalGltf)){
         const projectVersion=Math.max(authoring?.projectVersion||options.projectVersion||10,29);
         const componentTypes=Array.isArray(authoring?.componentTypes)?authoring.componentTypes:[];

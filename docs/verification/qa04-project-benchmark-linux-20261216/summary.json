@@ -1,0 +1,97 @@
+{
+  "format": 1,
+  "goal": "QA-04: reproducible project performance baseline and creator-task measurement",
+  "repository": "zxcv859500/vibereal",
+  "platform": "Cloud Linux x86_64",
+  "baseCommit": "62d253ea078372703099fad7f236dd20d0a2d445",
+  "implementationCommit": "da3c8bb8801223be1e5d737e1898749b11c5205a",
+  "featureBranch": "feat/qa04-project-benchmark",
+  "recordedAt": "2026-12-16T21:09:55Z",
+  "scope": [
+    "Replay the checked-in Generic-Collect route after warmup and report simulation initialization, route time, simulated frames, sampled process RSS, completion and errors without project names, filenames, object IDs or source data.",
+    "Require at least 20 measured runs for p95, and compare timing/RSS only when CPU/OS/Node hardware signature, project SHA-256 and route-profile SHA-256 match; reject cross-device or changed-input comparisons.",
+    "Provide a fixed Browser Studio task using an editable portable .vibereal project, verify normal saved archives after reopening, and compare the complete project while allowing only the target object's X/Y/Z coordinates to change.",
+    "Capture evaluator-entered anonymized creator-task completion, help use, elapsed time, manual edits and errors as local JSONL; summarize total and help-free success without network upload."
+  ],
+  "verificationEnvironment": {
+    "os": "Linux x86_64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpus": 5,
+    "memoryGiB": 17.6,
+    "node": "v24.22.3",
+    "workspace": "Cloud checkout; no user Mac-local files or SDKs were used."
+  },
+  "checks": [
+    {
+      "command": "node --check tools/qa04-benchmark.cjs",
+      "result": "passed",
+      "rawLog": null
+    },
+    {
+      "command": "node --check tests/browser-qa04-creator-task.cjs",
+      "result": "passed",
+      "rawLog": null
+    },
+    {
+      "command": "node --test tests/qa04-benchmark.test.cjs",
+      "result": "passed 7/7; fixed-route replay, 20-run p95 requirement, input identity comparison, session boundary, full-project edit isolation, archive reading and local session capture",
+      "rawLog": "logs/node-test.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-qa04-browser-app-r4/instance.json CHROMIUM_BIN=/usr/bin/chromium VIBEREAL_QA_OUTPUT=build/qa04-browser-evidence npm run test:browser:qa04-creator-task",
+      "result": "passed: open the portable starter in Browser Studio, edit crystal_b Z, save a .vibereal archive, reopen it, and pass the full-project checker with no page errors",
+      "rawLog": "logs/browser-creator-roundtrip.log",
+      "rawReport": "logs/browser-roundtrip.json"
+    },
+    {
+      "command": "node tools/qa04-benchmark.cjs verify-creator-output --project build/qa04-browser-evidence/participant-result-246358.vibereal",
+      "result": "passed; starter archive, task configuration, instructions and submitted archive hashes were recorded",
+      "rawReport": "logs/creator-verification.json"
+    },
+    {
+      "command": "npm run qa04:benchmark -- --runs 20 --warmups 3 --output baseline.json",
+      "result": "passed 20/20 routes with taskSuccessRate 1, 0 failed runs and 0 errors. Baseline route median/p95 31.345/40.389 ms; frame throughput median/p95 4115.627/4725.963 simulated frames per second; sampled process RSS p95 72.905 MiB.",
+      "rawReport": "baseline.json"
+    },
+    {
+      "command": "npm run qa04:benchmark -- --runs 20 --warmups 3 --compare baseline.json --output comparison.json",
+      "result": "passed 20/20 routes. p95 initialization 1.052 ms against 7.160 ms budget; route 43.118 ms against 65.584 ms; sampled process RSS 72.919 MiB against 103.486 MiB.",
+      "rawReport": "comparison.json"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed for the implementation commit and refreshed evidence before evidence commit",
+      "rawLog": null
+    }
+  ],
+  "creatorTaskIdentity": {
+    "starterProject": "examples/Generic-Collect-QA04.vibereal",
+    "starterProjectSha256": "51af0e22e194b0b49f1c813798556be78533b30c1c729d43cebf8da4765be223",
+    "taskConfigSha256": "15ebd63d8128707ff470cb634d668af09317436de93859fb204a23236fff9b0f",
+    "taskInstructionsSha256": "e359e8540bc9044e670a8b6246dc12a3fb821fa6dd895fed39ff51fc06162303",
+    "browserSavedSubmissionSha256": "07591ebcb51a85f3d85f4f524c1e19504c78ac6ff1d71dfd450c69119769c0cc",
+    "browserSavedProjectReopened": true,
+    "automaticCheckerPassed": true
+  },
+  "baselineIdentity": {
+    "sourceRevision": "da3c8bb8801223be1e5d737e1898749b11c5205a",
+    "sourceTreeClean": true,
+    "project": "examples/Generic-Collect.vibereal.json",
+    "projectSha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
+    "profile": "benchmarks/qa04/collect-exit-v1.json",
+    "profileSha256": "7e325c97b5d3d000c38fa05ad4cf7992c4627525001e2cf6a3dba6f0001f88f1",
+    "hardwareSignature": "35a6fbcb481478881334adba354bc703f0c606b90f60be5caf203f4611e01523"
+  },
+  "githubAutomation": {
+    "manualActionsRun": false,
+    "localResultsClaimedAsGithubChecks": false,
+    "workflowRunDetailsRecordedIn": "PR Conversation review-round comment for the exact reviewed head"
+  },
+  "limitations": [
+    "The route is scripted and headless. Its repeat completion rate is not human creator success rate, and route throughput is not real-time rendered FPS.",
+    "RSS is the Node benchmark process maximum sampled every 12 simulation frames; it excludes the separately hosted editor, GPU memory and short unsampled peaks.",
+    "No human participant sessions were collected in Cloud. Representative Mac and Windows Browser Studio success, manual edits and completion time remain open for the product maintainer to collect with participants. Native desktop, GPU, device, signing and provider acceptance remain unverified."
+  ],
+  "sourceManifest": "source.sha256",
+  "reviewStatus": "R3 code and evidence findings fixed on da3c8bb; R4 independent code and evidence reviews pending on the final evidence head"
+}

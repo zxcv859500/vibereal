@@ -103,6 +103,11 @@
     if (project.componentTypes) authoring.componentTypes = project.componentTypes;
     return authoring;
   }
+  function setEngineScene(sceneValue) {
+    const authoring = projectAuthoring(browserProject);
+    if (!Number.isInteger(authoring.projectVersion)) authoring.projectVersion = sceneValue?.version >= 12 ? 12 : 10;
+    engine?.setScene(sceneValue, authoring, browserProject?.projectFunctions || []);
+  }
   function storeProjectScene(project, sceneValue, levelId = project?.activeLevelId) {
     const level = projectLevel(project, levelId);
     if (!level) throw new Error("저장할 레벨을 찾을 수 없습니다.");
@@ -438,7 +443,7 @@
     selectedId = scene.objects.some((item) => item.id === selection) ? selection : selectedIds.at(-1) || null;
     if (selectedId) selectedIds = [...selectedIds.filter(id => id !== selectedId), selectedId];
     revision++;
-    engine?.setScene(scene);
+    setEngineScene(scene);
     engine?.select(selectedIds);
     render();
     updatePromptState();
@@ -1431,7 +1436,7 @@
     redoStack.length = 0;
     conversation = [];
     revision++;
-    engine?.setScene(scene);
+    setEngineScene(scene);
     engine?.select(selectedIds);
     welcome();
     render();
@@ -1462,7 +1467,7 @@
     redoStack.length = 0;
     conversation = [];
     revision++;
-    engine?.setScene(scene);
+    setEngineScene(scene);
     engine?.select(selectedIds);
     engine?.setView("reset");
     $("object-search").value = "";

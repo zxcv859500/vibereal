@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "qa04-generic-collect-exit-v1",
+  "title": "수정 3개를 모아 관문으로 이동",
+  "levelId": "main",
+  "actorId": "hero",
+  "waypointIds": ["crystal_a", "crystal_b", "crystal_c", "finish"],
+  "fixedStepSeconds": 0.016666666666666666,
+  "cameraYawRadians": 0.34,
+  "arrivalRadius": 0.15,
+  "inputThreshold": 0.07,
+  "maxFramesPerWaypoint": 500,
+  "expected": {
+    "mode": "won",
+    "hidden": ["crystal_a", "crystal_b", "crystal_c"]
+  },
+  "comparisonBudget": {
+    "latencyRegressionRatio": 1.5,
+    "latencyToleranceMs": 5,
+    "memoryRegressionRatio": 1.2,
+    "memoryToleranceMiB": 16
+  }
+}

@@ -1,0 +1,15 @@
+✔ QA-04 fixed collect-and-exit route completes the checked-in project (203.561342ms)
+✔ QA-04 refuses p95 baseline comparison with fewer than twenty measured runs (104.809606ms)
+✔ QA-04 comparison applies only to an identical project, profile and machine (78.795464ms)
+✔ QA-04 creator sessions summarize success, editing, time and errors by scenario and device (1.503323ms)
+✔ QA-04 creator-task checker limits edits to the target position and hashes config and instructions separately (19.047084ms)
+✔ QA-04 creator-task checker reads the portable starter archive and rejects its unedited position (1.789804ms)
+✔ QA-04 session CLI records the fixed task locally and summarizes help-free success (175.829413ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 695.443384
