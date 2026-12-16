@@ -345,7 +345,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, errors.New("메시 기본색 이미지 알파 모드에는 프로젝트 형식 27의 프로젝트 파일이 필요합니다.")
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion, gameProjectSkeletalAnimationVersion, gameProjectAnimationControllerVersion, gameProjectAnimationEventsVersion, gameProjectUpperBodyLayersVersion, gameProjectRootMotionVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion, gameProjectSkeletalAnimationVersion, gameProjectAnimationControllerVersion, gameProjectAnimationEventsVersion, gameProjectUpperBodyLayersVersion, gameProjectRootMotionVersion, gameProjectNavigationVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}

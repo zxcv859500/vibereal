@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "feature": "RUN-02 full concurrent HTML export RSS admission",
+  "capturedAt": "2026-12-16T22:28:22Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feat/run02-full-html-export-rss-20261216",
+  "baseCommit": "09ffda60e0f049437e5e93264a94eff9eebd237b",
+  "stage": "Cloud Linux quota-free verification complete; feature PR has not yet been opened.",
+  "hashManifest": "checksums.sha256",
+  "scope": {
+    "userFlow": "Two maximum-structure dynamic actor projects with save-enabled identity and a large localized Game UI are exported concurrently by Browser Studio /api/export.",
+    "compatibility": "Accept current project format 34 in parseProject and prefab validation so the current-format source fixture can be validated, serialized, and reopened.",
+    "admission": "Raise the per-input HTML export reservation estimate from 16x to 32x request bytes (8 MiB minimum) and the per-Studio aggregate admission budget from 512 MiB to 1 GiB. A 32 MiB input reserves 1 GiB and is admitted alone; another such export is rejected before the body is read.",
+    "limits": "Reservation is an admission estimate for one Studio server instance, not an OS-enforced process RSS limit or a guarantee for every project shape."
+  },
+  "fixture": {
+    "levels": 256,
+    "objectsPerLevel": 256,
+    "dynamicSpawnRulePerLevel": true,
+    "saveEnabledIdentity": true,
+    "uiScreens": 16,
+    "translatedTextNodesPerScreen": 8,
+    "translationLocalesPerNode": 8,
+    "translationRunesPerLocale": 1024,
+    "referencedImage": "512x512 RGBA, deterministic pseudo-random pixels",
+    "pngBytes": 787545,
+    "projectInputBytes": 12592021
+  },
+  "measurement": {
+    "method": "Each sample runs in an isolated Linux child process. Two file-backed HTTP requests start together; the test measures child VmHWM delta from its baseline and observes the maximum overlapping per-server reservation. Temporary HTML outputs are checked for cleanup.",
+    "command": "GOCACHE=/dev/shm/run02-recheck-20261216 TMPDIR=/dev/shm VIBEREAL_RUN02_FULL_MEASURE=1 go test ./internal/studio -run '^(TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestRUN02MeasureConcurrentFullHTMLExportPeakRSS)$' -count=3 -v",
+    "result": "PASS. All three isolated samples returned HTTP 200 for both requests, both 402944672-byte reservations overlapped, and no output temp files remained.",
+    "peakDeltaFromBaselineHWMBytes": [
+      656629760,
+      591261696,
+      599269376
+    ],
+    "perExportReservationBytes": 402944672,
+    "maximumConcurrentReservationBytes": 805889344,
+    "aggregateBudgetBytes": 1073741824,
+    "headroomAtLargestSampleBytes": 149259584,
+    "elapsedSeconds": 223.826,
+    "log": "logs/full-export-rss-budget32x-1gib.log"
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/run02-recheck-20261216 TMPDIR=/dev/shm go test ./internal/studio -run '^(TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestPrefabValidationAcceptsCurrentNavigationProjectVersion|TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestExportGameRemovesStagedUIWhenRuntimeTemplateIsCanceled|TestExportRouteKeepsConcurrentExportInTrackedQueue|TestStageHTMLJSONValueFileWriterStreamsAndConsumesSource)$' -count=1 -v",
+      "result": "PASS. Eight focused format, admission, export, cancellation, and temp-file lifecycle test groups.",
+      "log": "logs/go-export-focused.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/run02-recheck-20261216 TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody|TestExportRouteKeepsConcurrentExportInTrackedQueue|TestStageHTMLJSONValueFileWriterStreamsAndConsumesSource|TestExportGameReleasesProjectBeforeOpeningRuntimeResource|TestExportGameRemovesStagedUIWhenRuntimeTemplateIsCanceled|TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestPrefabValidationAcceptsCurrentNavigationProjectVersion)$' -count=1 -v",
+      "result": "PASS. Seven focused test groups passed with the Go race detector.",
+      "log": "logs/go-export-race-focused.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/run02-recheck-20261216 TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS. No diagnostics.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "gofmt -w internal/studio/export.go internal/studio/export_jobs_test.go internal/studio/levels.go internal/studio/prefab_resolve.go internal/studio/prefab_resolve_test.go && git diff --check",
+      "result": "PASS. Files are formatted and the diff has no whitespace errors.",
+      "log": null
+    }
+  ],
+  "exploratoryFailures": [
+    {
+      "result": "Initial fixture attempt could not create Go temporary files because overlay storage was full; subsequent attempts used /dev/shm for Go cache and temporary files.",
+      "log": "logs/full-export-rss.log"
+    },
+    {
+      "result": "Current format 34 was rejected by prefab validation and parseProject; the version checks were fixed and regression-tested.",
+      "logs": [
+        "logs/full-export-rss-retry.log",
+        "logs/full-export-rss-after-fixture-fix.log"
+      ]
+    },
+    {
+      "result": "Before changing the admission estimate, full export RSS deltas were 553136128–656629760 bytes for a 402944672-byte pair reservation; those runs failed the measurement assertion and are retained.",
+      "logs": [
+        "logs/full-export-rss-initial-32m-test.log",
+        "logs/full-export-rss-controlled-recheck.log"
+      ]
+    }
+  ],
+  "limitations": [
+    "The measurement covers Browser Studio /api/export on Cloud Linux for one fixed maximum-structure dynamic actor plus localized UI fixture. It is not a universal RSS bound and the 1 GiB estimate does not cap other process memory.",
+    "Native desktop export process memory, macOS/Windows builds and GUI, GPU/device, package/signing, and external provider acceptance remain unverified and require the supported platforms and credentials."
+  ]
+}

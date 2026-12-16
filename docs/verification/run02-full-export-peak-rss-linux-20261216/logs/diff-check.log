@@ -1,0 +1,3 @@
+git diff --check: PASS (exit code 0; no output)
+jq empty docs/verification/run02-full-export-peak-rss-linux-20261216/summary.json: PASS
+gofmt -d on changed Go files: PASS (empty diff)

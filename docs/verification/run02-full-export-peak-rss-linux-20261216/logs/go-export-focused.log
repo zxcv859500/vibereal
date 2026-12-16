@@ -1,0 +1,34 @@
+=== RUN   TestExportRouteKeepsConcurrentExportInTrackedQueue
+--- PASS: TestExportRouteKeepsConcurrentExportInTrackedQueue (0.03s)
+=== RUN   TestExportGameReleasesProjectBeforeOpeningRuntimeResource
+=== RUN   TestExportGameReleasesProjectBeforeOpeningRuntimeResource/legacy_single_scene
+=== RUN   TestExportGameReleasesProjectBeforeOpeningRuntimeResource/compiled_project_and_game_ui
+--- PASS: TestExportGameReleasesProjectBeforeOpeningRuntimeResource (0.04s)
+    --- PASS: TestExportGameReleasesProjectBeforeOpeningRuntimeResource/legacy_single_scene (0.01s)
+    --- PASS: TestExportGameReleasesProjectBeforeOpeningRuntimeResource/compiled_project_and_game_ui (0.03s)
+=== RUN   TestExportGameRemovesStagedUIWhenRuntimeTemplateIsCanceled
+--- PASS: TestExportGameRemovesStagedUIWhenRuntimeTemplateIsCanceled (0.01s)
+=== RUN   TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody
+--- PASS: TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody (0.00s)
+=== RUN   TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree
+--- PASS: TestExportRouteKeepsLargeProjectBodyLimitWhenSlotIsFree (0.33s)
+=== RUN   TestStageHTMLJSONValueFileWriterStreamsAndConsumesSource
+--- PASS: TestStageHTMLJSONValueFileWriterStreamsAndConsumesSource (0.00s)
+=== RUN   TestPrefabValidationAcceptsCurrentNavigationProjectVersion
+--- PASS: TestPrefabValidationAcceptsCurrentNavigationProjectVersion (0.01s)
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_0
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_14
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_15
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_16
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_35
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_100
+--- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_0 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_14 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_15 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_16 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_35 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_100 (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.438s

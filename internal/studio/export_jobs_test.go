@@ -780,8 +780,8 @@ func TestExportRouteRejectsProjectsThatCannotFitInQueuedNormalBudgetBeforeReadin
 func TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody(t *testing.T) {
 	app := &studio{jobSlots: make(chan struct{}, 1)}
 	largeExportReservation := htmlExportMemoryReservationBytes(maxGameFileBytes)
-	if largeExportReservation != 512<<20 {
-		t.Fatalf("maximum-project HTML export reservation = %d, want 512 MiB", largeExportReservation)
+	if largeExportReservation != 1<<30 {
+		t.Fatalf("maximum-project HTML export reservation = %d, want 1 GiB", largeExportReservation)
 	}
 	if 2*largeExportReservation <= maxAggregateHTMLExportMemoryBytes {
 		t.Fatal("two maximum-project exports should exceed the aggregate HTML export budget")

@@ -1,0 +1,32 @@
+=== RUN   TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody
+--- PASS: TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody (0.00s)
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:238: large authored UI image: 512x512 RGBA, 787545 PNG bytes
+    export_memory_linux_test.go:255: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:336: fixture=maximum-structure-dynamic-ui input_bytes=12592021 baseline_rss=15724544 baseline_hwm=15728640 peak_hwm=672358400 peak_delta_from_baseline_hwm=656629760 max_concurrent_reservation=805889344 aggregate_reservation=805889344
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (65.25s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (73.76s)
+=== RUN   TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody
+--- PASS: TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody (0.00s)
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:238: large authored UI image: 512x512 RGBA, 787545 PNG bytes
+    export_memory_linux_test.go:255: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:336: fixture=maximum-structure-dynamic-ui input_bytes=12592021 baseline_rss=15831040 baseline_hwm=15835136 peak_hwm=607096832 peak_delta_from_baseline_hwm=591261696 max_concurrent_reservation=805889344 aggregate_reservation=805889344
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (66.86s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (75.49s)
+=== RUN   TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody
+--- PASS: TestExportRouteRejectsAggregateMemoryReservationBeforeReadingBody (0.00s)
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:238: large authored UI image: 512x512 RGBA, 787545 PNG bytes
+    export_memory_linux_test.go:255: isolated full-export worker:
+        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
+            export_memory_linux_test.go:336: fixture=maximum-structure-dynamic-ui input_bytes=12592021 baseline_rss=15941632 baseline_hwm=15945728 peak_hwm=615215104 peak_delta_from_baseline_hwm=599269376 max_concurrent_reservation=805889344 aggregate_reservation=805889344
+        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (65.55s)
+        PASS
+--- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (74.58s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	223.826s

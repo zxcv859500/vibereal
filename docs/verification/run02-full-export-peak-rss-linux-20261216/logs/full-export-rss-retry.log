@@ -1,0 +1,6 @@
+=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
+    export_memory_linux_test.go:238: maximum-level/object fixture did not validate: 프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.
+--- FAIL: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (0.04s)
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	0.054s
+FAIL
