@@ -343,7 +343,7 @@
     for(const index of activeSceneNodes){
       const node=nodes[index];
       if(!Number.isInteger(node?.skin)||!Number.isInteger(node?.mesh))continue;
-      for(const index of skins[node.skin]?.joints||[])if(Number.isInteger(index))jointNodes.add(index);
+      for(const joint of skins[node.skin]?.joints||[])if(Number.isInteger(joint)&&activeSceneNodes.has(joint))jointNodes.add(joint);
     }
     const animationNodes=new Set(jointNodes),parents=new Map();
     nodes.forEach((node,index)=>{for(const child of node?.children||[])if(Number.isInteger(child))parents.set(child,index);});

@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -148,6 +149,46 @@ func TestSkeletalGLTFImportEmbedsSourceAndPromotesProject(t *testing.T) {
 				t.Fatalf("skeletal project did not survive portable round-trip: err=%v asset=%+v", err, loaded.Assets)
 			}
 		})
+	}
+}
+
+func TestSkeletalGLTFWithoutScenesNormalizesHierarchyRootsForPlayback(t *testing.T) {
+	path := writeSkeletalFixture(t, ".gltf")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal("read skeletal fixture:", err)
+	}
+	var source map[string]any
+	if err := json.Unmarshal(raw, &source); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	delete(source, "scene")
+	delete(source, "scenes")
+	source["extras"] = map[string]any{"preserved": true}
+	raw, err = json.Marshal(source)
+	if err != nil {
+		t.Fatal("encode scene-less skeletal fixture:", err)
+	}
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal("write scene-less skeletal fixture:", err)
+	}
+	_, payload, _, _, err := importAnimatedGLTFAsset(context.Background(), path, "scene-less.gltf")
+	if err != nil {
+		t.Fatal("import scene-less skeletal source:", err)
+	}
+	var portable map[string]any
+	if err := json.Unmarshal([]byte(payload), &portable); err != nil {
+		t.Fatal("decode portable skeletal source:", err)
+	}
+	if portable["scene"] != float64(0) {
+		t.Fatalf("scene-less skeletal source did not receive default scene index 0: %v", portable["scene"])
+	}
+	scenes, ok := portable["scenes"].([]any)
+	if !ok || len(scenes) != 1 || !reflect.DeepEqual(scenes[0].(map[string]any)["nodes"], []any{float64(0)}) {
+		t.Fatalf("hierarchy roots were not preserved in a default playback scene: %v", portable["scenes"])
+	}
+	if portable["extras"].(map[string]any)["preserved"] != true {
+		t.Fatalf("default scene normalization dropped unknown glTF root fields: %v", portable["extras"])
 	}
 }
 

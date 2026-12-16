@@ -143,6 +143,22 @@
     });
     return clips;
   }
+  function normalizeDefaultScene(document){
+    if(document.scenes!==undefined&&!Array.isArray(document.scenes))fail('glTF scene 목록을 확인하세요.');
+    if(document.scenes?.length){
+      if(document.scene!==undefined&&(!Number.isInteger(document.scene)||document.scene<0||document.scene>=document.scenes.length))fail('glTF 기본 scene 인덱스를 확인하세요.');
+      return;
+    }
+    if(document.scene!==undefined)fail('glTF scene 인덱스에 연결된 scene이 없습니다.');
+    const childNodes=new Set();
+    for(const node of document.nodes)for(const child of node?.children||[]){
+      if(!Number.isInteger(child)||child<0||child>=document.nodes.length)fail('glTF 자식 node 인덱스를 확인하세요.');
+      childNodes.add(child);
+    }
+    const roots=document.nodes.map((_,index)=>index).filter(index=>!childNodes.has(index));
+    if(!roots.length)fail('glTF node 계층에 순환이 있거나 scene root가 없습니다.');
+    document.scenes=[{nodes:roots}];document.scene=0;
+  }
   function extractBindPoseModel(scene,name){
     const T=globalThis.THREE;
     scene.updateMatrixWorld(true);
@@ -196,6 +212,7 @@
     let document,binary=null;
     try{if(extension==='glb'){({document,binary}=parseGLB(sourceBytes));}else document=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(sourceBytes));}catch(error){if(error instanceof Error)throw error;fail('glTF JSON을 읽을 수 없습니다.');}
     if(document?.asset?.version!=='2.0'||!Array.isArray(document.buffers)||!Array.isArray(document.bufferViews)||!Array.isArray(document.accessors)||!Array.isArray(document.nodes)||!Array.isArray(document.meshes))fail('glTF 2.0 구조를 확인하세요.');
+    normalizeDefaultScene(document);
     if(document.buffers.length<1||document.buffers.length>16||Array.isArray(document.extensionsRequired)&&document.extensionsRequired.length)fail('스켈레탈 glTF 버퍼 수 또는 필수 확장을 지원하지 않습니다.');
     let totalResourceBytes=0;
     for(let index=0;index<document.buffers.length;index++){

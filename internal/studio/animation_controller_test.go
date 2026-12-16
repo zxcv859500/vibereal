@@ -221,6 +221,12 @@ func TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks(t *
 	if err := nonDefaultSceneSkin.validate(); err == nil || !strings.Contains(err.Error(), "메시가 사용하는") {
 		t.Fatalf("upper-body root from a skin used only outside the default scene accepted: %v", err)
 	}
+	offSceneJoints := reopened.editable()
+	offSceneJoints.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "off-scene-spine"
+	offSceneJoints.Assets[0].SkeletalGLTF = moveReferencedSkinJointsOutsideScene(t, offSceneJoints.Assets[0].SkeletalGLTF)
+	if err := offSceneJoints.validate(); err == nil || !strings.Contains(err.Error(), "메시가 사용하는") {
+		t.Fatalf("upper-body root from a referenced skin but outside the selected scene accepted: %v", err)
+	}
 	ancestorLocomotion := reopened.editable()
 	ancestorLocomotion.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "joint"
 	ancestorLocomotion.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, ancestorLocomotion.Assets[0].SkeletalGLTF, "Idle", 0)
@@ -359,6 +365,36 @@ func addNonDefaultSceneSkinAndAttackTrack(t *testing.T, payload string) string {
 			"sampler": sampler,
 			"target":  map[string]any{"node": hand, "path": "translation"},
 		})
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode skeletal fixture:", err)
+	}
+	return string(raw)
+}
+
+func moveReferencedSkinJointsOutsideScene(t *testing.T, payload string) string {
+	t.Helper()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(payload), &document); err != nil {
+		t.Fatal("decode skeletal fixture:", err)
+	}
+	nodes := document["nodes"].([]any)
+	spine, hand := float64(len(nodes)), float64(len(nodes)+1)
+	document["nodes"] = append(nodes,
+		map[string]any{"name": "off-scene-spine", "children": []any{hand}},
+		map[string]any{"name": "off-scene-hand"},
+	)
+	skin := document["skins"].([]any)[0].(map[string]any)
+	skin["joints"] = []any{spine, hand}
+	for _, value := range document["animations"].([]any) {
+		animation := value.(map[string]any)
+		if animation["name"] != "Attack" {
+			continue
+		}
+		channels := animation["channels"].([]any)
+		channel := channels[0].(map[string]any)
+		channel["target"].(map[string]any)["node"] = hand
 	}
 	raw, err := json.Marshal(document)
 	if err != nil {

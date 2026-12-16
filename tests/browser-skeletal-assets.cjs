@@ -15,9 +15,9 @@ function binary(){
   put(104,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);put(168,[0,1]);put(176,[0,0,0,0,1,0]);put(200,[0,0,0,0,2,0]);
   return bytes;
 }
-function document(uri='character.bin'){
+function document(uri='character.bin',includeScene=true){
   return {
-    asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{children:[1,2]},{mesh:0,skin:0},{name:'hips',children:[3]},{name:'joint',children:[4]},{name:'hand'}],
+    asset:{version:'2.0'},...(includeScene?{scene:0,scenes:[{nodes:[0]}]}:{}),nodes:[{children:[1,2]},{mesh:0,skin:0},{name:'hips',children:[3]},{name:'joint',children:[4]},{name:'hand'}],
     meshes:[{primitives:[{attributes:{POSITION:0,JOINTS_0:1,WEIGHTS_0:2},indices:3}]}],skins:[{joints:[2,3,4]}],
     animations:[
       {name:'Walk',samplers:[{input:5,output:6}],channels:[2,3,4].map(node=>({sampler:0,target:{node,path:'translation'}}))},
@@ -103,7 +103,7 @@ async function main(){
       document.querySelector('#model-file').addEventListener('change',event=>{window.__selectedModelFiles=Array.from(event.target.files,file=>file.name)});
     });
     await page.locator('#model-file').setInputFiles([
-      {name:'character.gltf',mimeType:'model/gltf+json',buffer:Buffer.from(JSON.stringify(document()))},
+      {name:'character.gltf',mimeType:'model/gltf+json',buffer:Buffer.from(JSON.stringify(document('character.bin',false)))},
       {name:'character.bin',mimeType:'application/octet-stream',buffer:binary()}
     ]);
     try{await page.waitForFunction(()=>document.querySelector('#toast-message').textContent.includes('스켈레탈 메시와 애니메이션 클립을 가져왔습니다.'),null,{timeout:15000});}catch(error){
@@ -133,6 +133,8 @@ async function main(){
     assert.equal(imported.asset.animationClip,'Walk');
     assert.deepEqual(imported.asset.animationClips.map(clip=>clip.name),['Walk','Attack','Idle']);
     assert.ok(imported.asset.skeletalGltf.includes('data:application/octet-stream;base64,'),'the project stores the binary resource inline');
+    assert.equal(JSON.parse(imported.asset.skeletalGltf).scene,0,'a scene-less GLTF source is normalized to a renderable default scene');
+    assert.deepEqual(JSON.parse(imported.asset.skeletalGltf).scenes[0].nodes,[0],'scene-less GLTF roots are preserved in the stored playback scene');
     await page.waitForFunction(()=>window.__skeletalBoneSamples?.length>8,null,{timeout:20000});
     let samples=await page.evaluate(()=>window.__skeletalBoneSamples.slice());
     assert.ok(Math.max(...samples)-Math.min(...samples)>.15,'Browser Studio preview animates the selected Walk clip');
@@ -277,6 +279,17 @@ async function main(){
     },{project:layeredProject,heroID:converted.heroID});
     assert.equal(nonDefaultSceneSkinValidation.accepted,false,'the Browser Studio rejects a root used only by a skinned mesh outside the active glTF scene');
     assert.match(nonDefaultSceneSkinValidation.error,/실제 스키닝 메시/);
+    const offSceneJointValidation=await page.evaluate(({project,heroID})=>{
+      const scene=structuredClone(project.levels[0].scene);scene.assets=structuredClone(project.assets);
+      const asset=scene.assets.find(value=>value.skeletalGltf),gltf=JSON.parse(asset.skeletalGltf),spine=gltf.nodes.length,hand=spine+1;
+      gltf.nodes.push({name:'off-scene-spine',children:[hand]},{name:'off-scene-hand'});gltf.skins[0].joints=[spine,hand];
+      const attack=gltf.animations.find(clip=>clip.name==='Attack'),channel=structuredClone(attack.channels[0]);channel.target.node=hand;attack.channels=[channel];asset.skeletalGltf=JSON.stringify(gltf);
+      const hero=scene.objects.find(object=>object.id===heroID);hero.components.animation.upperBodyRoot='off-scene-spine';
+      try{window.VibeEngine.validate(scene,project.projectFunctions||[],{projectVersion:32,componentTypes:project.componentTypes||[]});return{accepted:true,error:''};}
+      catch(error){return{accepted:false,error:error.message};}
+    },{project:layeredProject,heroID:converted.heroID});
+    assert.equal(offSceneJointValidation.accepted,false,'the Browser Studio rejects skin joints outside the selected glTF scene even when an active mesh references that skin');
+    assert.match(offSceneJointValidation.error,/실제 스키닝 메시/);
     const unusedAttackTrackValidation=await page.evaluate(({project,heroID})=>{
       const scene=structuredClone(project.levels[0].scene);scene.assets=structuredClone(project.assets);
       const asset=scene.assets.find(value=>value.skeletalGltf),gltf=JSON.parse(asset.skeletalGltf),parentIndex=gltf.nodes.findIndex(node=>node.name==='joint'),rootIndex=gltf.nodes.length,handIndex=rootIndex+1;

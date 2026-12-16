@@ -249,6 +249,17 @@ func makeSelfContainedGLTF(sourcePath string, documentBytes, glbBinary []byte, d
 	if err := json.Unmarshal(documentBytes, &root); err != nil {
 		return nil, err
 	}
+	if len(document.Scenes) == 0 {
+		roots, err := gltfRoots(document)
+		if err != nil {
+			return nil, err
+		}
+		root["scene"] = json.RawMessage("0")
+		root["scenes"], err = json.Marshal([]gltfScene{{Nodes: roots}})
+		if err != nil {
+			return nil, err
+		}
+	}
 	if len(document.Buffers) == 0 {
 		return nil, errors.New("스켈레탈 glTF에는 하나 이상의 버퍼가 필요합니다.")
 	}
@@ -437,7 +448,9 @@ func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent)
 			return errors.New("스켈레탈 skin을 읽을 수 없습니다.")
 		}
 		for _, node := range skin.Joints {
-			usedJointNodes[node] = true
+			if activeSceneNodes[node] {
+				usedJointNodes[node] = true
+			}
 		}
 	}
 	animationNodes := make(map[int]bool, len(usedJointNodes))
