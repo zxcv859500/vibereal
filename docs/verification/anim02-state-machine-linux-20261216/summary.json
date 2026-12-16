@@ -15,7 +15,7 @@
     "number": 314,
     "url": "https://github.com/zxcv859500/vibereal/pull/314",
     "state": "open",
-    "review_status": "R1–R3 findings resolved. Code R4 at 5a03e66 and Code R5 at b727819 found no additional issues. Plan/evidence R4 found the changed tests/authored-lights.test.cjs missing from the per-file syntax log; the local log now includes all 11 changed JS/CJS files and both diff checks. Commit/push and separate R4 resolution plus exact-head R6 code/evidence reviews are pending."
+    "review_status": "R1–R3 findings resolved. Code R4 at 5a03e66 and Code R5 at b727819 found no additional issues. Plan/evidence R4 found tests/authored-lights.test.cjs missing from the syntax log; commit c184f5d records node --check for every one of the 11 changed JS/CJS files and both diff checks. The automatic run #506 completed success only for the documentation-change guard and exact-commit comparison; Mac native, Windows product, and Linux full-regression jobs were skipped. R4 resolution and exact-head R6 code/evidence comments are pending."
   },
   "scope": [
     "Add a format-30 animation component for controlled skeletal entities with named idle, move, and attack clips and configurable crossfade duration.",
@@ -143,7 +143,7 @@
       "findings": [
         "Plan/evidence P2: changed tests/authored-lights.test.cjs was omitted from the per-file node --check evidence log."
       ],
-      "resolution_status": "Local evidence refresh now records node --check for every changed JS/CJS file (11 files) and both diff checks; resolution comment and independent re-review remain pending."
+      "resolution_status": "Evidence fix committed and pushed as c184f5d0bb66b97082659b86eaae01b5525aa109: all 11 changed JS/CJS files now have individual node --check entries and the log includes both diff checks. Separate resolution comment and exact-head R6 evidence re-review remain pending."
     },
     {
       "round": "R5",
@@ -157,32 +157,35 @@
     }
   ],
   "latest_review_snapshot": {
-    "observed_at_utc": "2026-12-16T07:00:34Z",
+    "observed_at_utc": "2026-12-16T07:08:10Z",
     "pr_state": "open",
     "mergeable": true,
-    "head_sha": "b72781980d42f7111770407813c44de585c2935c",
+    "head_sha": "c184f5d0bb66b97082659b86eaae01b5525aa109",
     "base_sha": "4763bbdba226d281391b9267a7aee2c832314122",
     "github_workflow_run": {
-      "run_number": 505,
-      "run_id": 49739250851,
+      "run_number": 506,
+      "run_id": 49740717973,
       "status": "completed",
       "conclusion": "success",
       "jobs": [
         {
           "name": "Check whether this push changes native QA inputs",
           "conclusion": "success",
-          "detail": "documentation-only change guard and exact pushed-commit comparison"
+          "steps": [
+            "Verify documentation-only change guard",
+            "Compare exact pushed commits"
+          ]
         },
         {
           "name": "Build current native package and verify Mac CPU paths",
           "conclusion": "skipped"
         },
         {
-          "name": "Actual Windows x64 host and savegame checks",
+          "name": "Linux full regression against the same native package",
           "conclusion": "skipped"
         },
         {
-          "name": "Linux full regression against the same native package",
+          "name": "Actual Windows x64 host and savegame checks",
           "conclusion": "skipped"
         }
       ]
@@ -190,9 +193,8 @@
     "combined_status_contexts": 0,
     "formal_review_submissions": 0,
     "inline_review_threads": 0,
-    "code_review": "R5 clean at this head",
-    "plan_evidence_review": "R4 syntax-log finding; local evidence refresh is not pushed yet",
-    "next": "Commit and push the expanded syntax evidence, then obtain separate R4 resolution and R6 exact-head code/evidence comments."
+    "review_status": "Code R5 clean at prior head b727819. Evidence R4 finding is fixed at c184f5d; resolution comment and exact-head R6 reviews are pending.",
+    "next": "Update the handoff/ledger with this completed run snapshot and obtain separate R4 resolution and exact-head R6 code/evidence Conversation comments."
   },
   "superseded_logs": [
     {
