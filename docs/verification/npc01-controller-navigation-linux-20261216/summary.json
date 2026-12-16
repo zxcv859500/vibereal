@@ -30,6 +30,11 @@
       "rawLog": "logs/node-focused.log"
     },
     {
+      "command": "TMPDIR=/dev/shm/vibereal-test-tmp node --test tests/physics.test.cjs tests/behavior.test.cjs tests/simulation.test.cjs tests/simulation_lifecycle.test.cjs tests/levels.test.cjs",
+      "result": "passed 155/155 after Code R1; verifies format-34 standalone level authoring and rejects unsupported destination Y instead of reporting arrival at a different height",
+      "rawLog": "logs/node-focused-r1-fix.log"
+    },
+    {
       "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/studio -run 'TestNavigationActionAcceptsDynamicNPCAndFormat34|TestBehaviorSchemaIncludesRecursiveNavigationAction18' -count=1",
       "result": "passed",
       "rawLog": "logs/go-studio-targeted.log"
@@ -43,6 +48,16 @@
       "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/studio",
       "result": "passed with no diagnostics",
       "rawLog": "logs/go-vet-studio.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/studio -run 'TestNavigationActionAcceptsDynamicNPCAndFormat34|TestBehaviorSchemaIncludesRecursiveNavigationAction18' -count=1",
+      "result": "passed after Code R1; authoring contract remains valid",
+      "rawLog": "logs/go-studio-r1-fix-final.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/studio",
+      "result": "passed after Code R1 with no diagnostics",
+      "rawLog": "logs/go-vet-r1-fix-final.log"
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-test-tmp node tests/browser-dynamic-actors.cjs",
@@ -60,19 +75,19 @@
       "rawLog": "logs/native-state-machine-validation.log"
     },
     {
-      "command": "for f in web/physics.js web/runtime/simulation.js web/runtime/behavior.js web/editor.js web/scene/components.js web/scene/format.js; do node --check \"$f\" || exit; done; git diff --check",
-      "result": "passed; JavaScript syntax and source diff whitespace",
-      "rawLog": "logs/syntax-diff.log"
+      "command": "for f in web/physics.js web/runtime/simulation.js web/runtime/behavior.js web/runtime/levels.js web/editor.js web/scene/components.js web/scene/format.js; do node --check \"$f\" || exit; done; gofmt -d internal/studio/ai.go; git diff --check",
+      "result": "passed after Code R1; JavaScript syntax, Go formatting and source diff whitespace",
+      "rawLog": "logs/syntax-r1-fix-final.log"
     },
     {
       "command": "npm test",
-      "result": "failed 6/844. The same six tests failed on base f0e5e95 (6/840); NPC-01 added four passing tests. Failing names and both run outputs are recorded in the raw logs. Current run duration was about 23.5s.",
-      "rawLog": "logs/node-full.log",
+      "result": "failed 6/844 after Code R1. The same six tests fail on base f0e5e95 (6/840); NPC-01 adds four passing tests and introduces no new full-suite failure. Failing names and both run outputs are recorded in raw logs. Post-fix run duration was 29.668s.",
+      "rawLog": "logs/node-full-r1-fix.log",
       "baselineLog": "logs/node-main-baseline.log"
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./...",
-      "result": "failed in enginechild, enginehost and studio. Full output is retained; enginechild/host fixtures reject their old start-message version, and studio includes stale format/catalog fixtures and provider/configuration tests. Selected representative failures were rerun on base f0e5e95 and reproduced there; this does not claim every full-suite failure was independently compared. The internal/studio package took 183.974s.",
+      "result": "Failed in enginechild, enginehost and studio before Code R1. Full output is retained; enginechild/host fixtures reject their old start-message version, and studio includes stale format/catalog fixtures and provider/configuration tests. Selected representative failures were rerun on base f0e5e95 and reproduced there; this does not claim every full-suite failure was independently compared. The internal/studio package took 183.974s. Code R1 changed the Browser runtime plus authoring guidance; focused Go tests and vet passed afterward, but the full Go suite was not repeated.",
       "rawLog": "logs/go-full.log",
       "baselineLog": "logs/go-main-baseline-targeted.log",
       "baselineEngineHostLog": "logs/go-main-baseline-enginehost-targeted.log"
@@ -81,7 +96,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions run was manually started, rerun, or awaited. Local results are not GitHub checks.",
-  "reviewState": "PR #318 is open. Its latest recorded metadata snapshot is historical at head c4e59da9e75a659ff88e9d6286d085efb25f055b: run #537 was pending, with zero combined-status contexts, comments, submitted reviews, and inline threads. Plan/Evidence R1 at head 5bd98a4 found an inaccurate timestamp; fix 8e54a0a removed uncaptured query times, and JSON/manifests/diff were revalidated. Code and Plan/Evidence re-reviews are requested; this evidence sync advances the head, so reviewers must refresh to its resulting SHA. No run was awaited.",
+  "reviewState": "PR #318 is open. The latest recorded exact-head metadata snapshot is historical at 8332941242d7d6447789ab633d8b0ae8a5de922d: run #540 was in progress, with zero combined-status contexts, four conversation comments, no submitted reviews, and no inline threads. Plan/Evidence R1's timestamp issue was resolved in 8e54a0a; Code R1's two P2 findings were fixed in debb96b with targeted post-fix verification. This evidence sync advances the branch; exact-head code and plan/evidence re-reviews are pending after push. No workflow was awaited or modified.",
   "platformLimitations": [
     {
       "platform": "macOS native editor",
@@ -102,13 +117,13 @@
       "action": "Verify rendered NPC path movement, collision and route status on representative physical GPU/device configurations."
     }
   ],
-  "updatedAt": "2026-12-16T17:17:26Z",
+  "updatedAt": "2026-12-16T17:27:31Z",
   "pullRequest": {
     "number": 318,
     "url": "https://github.com/zxcv859500/vibereal/pull/318",
     "state": "open",
     "baseSha": "f0e5e95270523ff957cc7d82b525cb558f8b83d8",
-    "headSha": "c4e59da9e75a659ff88e9d6286d085efb25f055b",
+    "headSha": "8332941242d7d6447789ab633d8b0ae8a5de922d",
     "mergeable": true,
     "observations": [
       {
@@ -143,6 +158,23 @@
         "actionsStartedOrRerun": false,
         "snapshotTiming": "Read-only exact-head refresh after PR metadata updated at 2026-12-16T17:11:27Z and before this documentation-only evidence update; the exact query timestamp was not retained.",
         "note": "The pending run was neither started nor waited on; refresh again before review comments or merge."
+      },
+      {
+        "historicalBeforeCodeAndEvidenceFixes": true,
+        "headSha": "8332941242d7d6447789ab633d8b0ae8a5de922d",
+        "workflowRuns": [
+          {
+            "number": 540,
+            "id": 49857233485,
+            "status": "in_progress"
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 4,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head snapshot before committing Code R1 fixes and updated evidence. Run #540 was not awaited or modified; refresh after the next push."
       }
     ]
   },
@@ -154,7 +186,22 @@
       "result": "Actionable P2: the second PR observation reused 17:11:00Z even though its refresh occurred after PR updated_at 17:11:27Z.",
       "resolutionCommit": "8e54a0a6b0f57bf501a611b020fad7efa835910d",
       "resolutionCommentId": 7779370605,
-      "resolution": "Removed the uncaptured exact observation timestamps and stated the verified ordering relative to PR updated_at. JSON, both SHA-256 manifests, and diff checks passed. Plan/Evidence R2 and code re-review are pending at the head produced by this evidence sync."
+      "resolution": "Removed the uncaptured exact observation timestamps and stated the verified ordering relative to PR updated_at. JSON, both SHA-256 manifests, and diff checks passed. Plan/Evidence R2 later confirmed clean at head 8332941."
+    },
+    {
+      "reviewer": "Plan/Evidence R2",
+      "reviewedHead": "8332941242d7d6447789ab633d8b0ae8a5de922d",
+      "reviewCommentId": 7779586561,
+      "result": "No actionable findings; confirmed the R1 timestamp fix, evidence claims, platform limits, and source/log SHA-256 manifests.",
+      "status": "Clean at 8332941; code R1 fixes followed, so a fresh evidence review is pending on the next head."
+    },
+    {
+      "reviewer": "Code R1",
+      "reviewedHead": "8332941242d7d6447789ab633d8b0ae8a5de922d",
+      "reviewCommentId": 7779451518,
+      "result": "Actionable P2: multi-level standalone HTML rejected project format 34; navigation ignored requested destination Y.",
+      "resolutionCommit": "debb96b4d447b2873291f4646728aa9c48e457ed",
+      "resolution": "Added format-34 standalone authoring support and regression coverage, and require the resolved body-center Y to match a supported goal within 0.35m. Updated user/AI guidance. Node 155/155, focused Go, vet, syntax/format and diff checks passed; full Node has the same six base failures. Resolution comment and exact-head code re-review remain pending after push."
     }
   ]
 }
