@@ -1,6 +1,6 @@
 {
   "feature": "CORE-04 composite array/map mutations",
-  "recordedAtUTC": "2026-12-16T21:51:30+00:00",
+  "recordedAtUTC": "2026-12-16T21:56:05+00:00",
   "repository": "zxcv859500/vibereal",
   "branch": "feat/core04-composite-collection-mutations",
   "baseCommit": "ca6e6404cc9f40ae313d4a64d18aade36877d843",
@@ -49,13 +49,32 @@
     "tests/native_collection_action_model.py": "bb780752374e8ba23271db1ed7f2e11df723a9a8abac0b8828ce034ee9b1c718",
     "tests/composite-behavior.test.cjs": "84053e8d50d737be5a142792b208d3a4c74dc5f1ed9365ee08c04b6861b16d2f",
     "tests/value-types.test.cjs": "0a1dfbeb1b001566aaa955afe7c5ca94331698f00352022d7d1a44056d116ab2",
-    "docs/REMAINING-WORK.ko.md": "b3d2433b5f9ea493652d55054586c8c0bc24ef0f7bbc897d22991df925d3f5a9",
-    "docs/ROADMAP.ko.md": "2e5cc184db4bfb07bf411ba064bc48bc8e078ed4cc803d0a0e244b3761a83ef6"
+    "docs/REMAINING-WORK.ko.md": "b04ea41ef743048c4087680bfb53f80fb7b0f01bc739f631efafbb8faa81595c",
+    "docs/ROADMAP.ko.md": "ed99ed5bdbe417f8501554ca675f5cab1a81896ee3944f1e9266283f397c36d9"
   },
   "logSha256": {
     "verification/core04-composite-collection-mutations-linux-20261216/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/core04-composite-collection-mutations-linux-20261216/logs/go-focused.log": "f1bb91e74024e7bc9d4c7f31ed8e55a1afc8f9f40d00504057c65ce66dc3df6a",
     "verification/core04-composite-collection-mutations-linux-20261216/logs/native-focused.log": "6fc2ae235cf5ad98193c4c7cc5c1e266ccec28bcbd1442f0590596b5697dd871",
     "verification/core04-composite-collection-mutations-linux-20261216/logs/node-focused.log": "d4e9616dcc02ff2fa742bd7359da8370f471ab297f65d68d44f9d72f6a4ea141"
-  }
+  },
+  "pullRequest": {
+    "number": 321,
+    "url": "https://github.com/zxcv859500/vibereal/pull/321",
+    "initialHead": "b8c949cd7c3bf1bba2144623203289eaf1837994"
+  },
+  "reviewHistory": [
+    {
+      "round": 1,
+      "head": "b8c949cd7c3bf1bba2144623203289eaf1837994",
+      "code": "no actionable findings",
+      "planEvidenceFindings": [
+        "P1: describe removeAt as index-based; only append and put require a matching composite value descriptor",
+        "P2: explicitly mark macOS/Windows GUI and GPU acceptance as unverified",
+        "P2: link this verification summary from the CORE-04 roadmap entry"
+      ],
+      "conversationComment": "https://github.com/zxcv859500/vibereal/pull/321#issuecomment-7787024037",
+      "resolution": "documentation and summary updated for re-review"
+    }
+  ]
 }
