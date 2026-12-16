@@ -157,14 +157,14 @@
     }
   ],
   "latest_review_snapshot": {
-    "observed_at_utc": "2026-12-16T07:08:10Z",
+    "observed_at_utc": "2026-12-16T07:09:50Z",
     "pr_state": "open",
     "mergeable": true,
-    "head_sha": "c184f5d0bb66b97082659b86eaae01b5525aa109",
+    "head_sha": "f1bce73f30c082554ba7ab2f3365483d709485b9",
     "base_sha": "4763bbdba226d281391b9267a7aee2c832314122",
     "github_workflow_run": {
-      "run_number": 506,
-      "run_id": 49740717973,
+      "run_number": 507,
+      "run_id": 49741098644,
       "status": "completed",
       "conclusion": "success",
       "jobs": [
@@ -193,8 +193,8 @@
     "combined_status_contexts": 0,
     "formal_review_submissions": 0,
     "inline_review_threads": 0,
-    "review_status": "Code R5 clean at prior head b727819. Evidence R4 finding is fixed at c184f5d; resolution comment and exact-head R6 reviews are pending.",
-    "next": "Update the handoff/ledger with this completed run snapshot and obtain separate R4 resolution and exact-head R6 code/evidence Conversation comments."
+    "review_status": "Code R5 clean at b727819. Evidence R4 syntax omission is fixed at c184f5d; its resolution comment and exact-head R6 reviews are pending.",
+    "next": "Commit this refreshed run snapshot and request the exact-head R6 code/evidence comments; do not trigger or wait for Actions."
   },
   "superseded_logs": [
     {
