@@ -1,15 +1,18 @@
 {
   "feature": "RENDER-03 browser theme-aware environment lighting",
-  "status": "PR #310 open at the last recorded snapshot; Code R4 clean; Evidence R4 resolved with separate #476 observations and raw log",
+  "status": "PR #310 merged at the Code R5 / Plan-Evidence R5 reviewed head; native environment maps/reflections and platform acceptance remain open",
   "branch": "feature/render03-environment-lighting-20261216",
   "base_branch": "main",
   "tested_source_commit": "d4fc45011c6ba158dd0224aeb68b87ba5bb62266",
   "pull_request": {
     "number": 310,
     "url": "https://github.com/zxcv859500/vibereal/pull/310",
-    "state": "open",
-    "last_recorded_head_sha": "de013ef0b2bd0f6f847c20e8747aea41c05b71f4",
-    "last_recorded_at": "2026-12-15T23:57:41Z"
+    "state": "merged",
+    "last_recorded_head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+    "last_recorded_at": "2026-12-16T00:04:50Z",
+    "head_sha_at_merge": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+    "merge_commit_sha": "28f659bde84de76136b576a0cd0681fa7a438687",
+    "merged_at": "2026-12-16T00:05:02Z"
   },
   "review_rounds": [
     {
@@ -22,7 +25,9 @@
       "round": "Plan/Evidence R1",
       "head_sha": "adfd8269034e5f34f8094e05a3811d1d45528466",
       "comment_id": 7753571818,
-      "findings": ["P2: update the summary and project documents with PR #310's current open state and link, then request a fresh evidence review"],
+      "findings": [
+        "P2: update the summary and project documents with PR #310's current open state and link, then request a fresh evidence review"
+      ],
       "resolution_comment_id": 7753629655,
       "resolution_state": "PR link/open state and historical snapshot were added in b433ca1; the resolution comment and snapshot are also recorded in this ledger"
     },
@@ -36,7 +41,9 @@
       "round": "Plan/Evidence R2",
       "head_sha": "b433ca1945ca52c6d8dcf73cb6c8d34426db48fa",
       "comment_id": 7753654567,
-      "findings": ["P2: add the Evidence R1 resolution and exact post-push b433ca snapshot to the summary and progress documents"],
+      "findings": [
+        "P2: add the Evidence R1 resolution and exact post-push b433ca snapshot to the summary and progress documents"
+      ],
       "resolution_comment_id": 7753710157,
       "resolution_state": "Fixed in the current documentation: the Evidence R1 resolution is linked and the 23:42:21Z exact b433ca snapshot is preserved below"
     },
@@ -50,7 +57,9 @@
       "round": "Plan/Evidence R3",
       "head_sha": "febc03bb23b98bb622708a289f0a12b0cccac0f6",
       "comment_id": 7753741440,
-      "findings": ["P2: link Evidence R2 resolution #7753710157 and add the exact febc03b current snapshot to the summary/docs"],
+      "findings": [
+        "P2: link Evidence R2 resolution #7753710157 and add the exact febc03b current snapshot to the summary/docs"
+      ],
       "resolution_comment_id": 7753792154,
       "resolution_state": "Fixed in commit 9ee9e9b: link Evidence R2 resolution #7753710157 and record the exact febc03b snapshot below; the separate post-push snapshot is comment #7753792154."
     },
@@ -64,16 +73,35 @@
       "round": "Plan/Evidence R4",
       "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
       "comment_id": 7753850873,
-      "findings": ["P2: preserve the later 23:52:54Z in-progress observation for run #476 and the later terminal result as separate snapshots; do not overwrite the 23:51:56Z no-run observation"],
+      "findings": [
+        "P2: preserve the later 23:52:54Z in-progress observation for run #476 and the later terminal result as separate snapshots; do not overwrite the 23:51:56Z no-run observation"
+      ],
       "resolution_comment_id": 7753946197,
       "resolution_state": "Fixed in commit de013ef: the initial no-run, later in-progress, and final terminal observations are recorded separately below with the raw job log; post-push head snapshot is in comment #7753946197."
+    },
+    {
+      "round": "Code R5",
+      "head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+      "comment_id": 7754007020,
+      "findings": []
+    },
+    {
+      "round": "Plan/Evidence R5",
+      "head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+      "comment_id": 7754058847,
+      "findings": []
     }
   ],
   "workflow_observations": [
     {
       "observed_at": "2026-12-15T23:40:39Z",
       "head_sha": "adfd8269034e5f34f8094e05a3811d1d45528466",
-      "pull_request_run": {"number": 472, "id": 49675571903, "status": "queued", "conclusion": null},
+      "pull_request_run": {
+        "number": 472,
+        "id": 49675571903,
+        "status": "queued",
+        "conclusion": null
+      },
       "combined_status_contexts": 0,
       "note": "GitHub Actions was not started, rerun, or awaited. Local Linux verification is separate from GitHub checks."
     },
@@ -87,14 +115,24 @@
     {
       "observed_at": "2026-12-15T23:45:44Z",
       "head_sha": "febc03bb23b98bb622708a289f0a12b0cccac0f6",
-      "pull_request_run": {"number": 474, "id": 49676921167, "status": "pending", "conclusion": null},
+      "pull_request_run": {
+        "number": 474,
+        "id": 49676921167,
+        "status": "pending",
+        "conclusion": null
+      },
       "combined_status_contexts": 0,
       "note": "Exact-head observation only; Actions were not started, rerun, or awaited. Local Linux verification remains separate from GitHub checks."
     },
     {
       "observed_at": "2026-12-15T23:50:21Z",
       "head_sha": "9ee9e9ba58bd9a70c94500f3d333d2ecefec6682",
-      "pull_request_run": {"number": 475, "id": 49677668839, "status": "pending", "conclusion": null},
+      "pull_request_run": {
+        "number": 475,
+        "id": 49677668839,
+        "status": "pending",
+        "conclusion": null
+      },
       "combined_status_contexts": 0,
       "note": "Exact-head observation only; this is historical after the next docs push. Actions were not started, rerun, or awaited. Local Linux verification remains separate from GitHub checks."
     },
@@ -108,14 +146,24 @@
     {
       "observed_at": "2026-12-15T23:52:54Z",
       "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
-      "pull_request_run": {"number": 476, "id": 49677925650, "status": "in_progress", "conclusion": null},
+      "pull_request_run": {
+        "number": 476,
+        "id": 49677925650,
+        "status": "in_progress",
+        "conclusion": null
+      },
       "combined_status_contexts": 0,
       "note": "Separate later exact-SHA observation reported by Evidence R4; it does not replace the earlier empty lookup."
     },
     {
       "observed_at": "2026-12-15T23:54:18Z",
       "head_sha": "387f97441801b3be0b188a2f66b94b12d20027eb",
-      "pull_request_run": {"number": 476, "id": 49677925650, "status": "completed", "conclusion": "success"},
+      "pull_request_run": {
+        "number": 476,
+        "id": 49677925650,
+        "status": "completed",
+        "conclusion": "success"
+      },
       "combined_status_contexts": 0,
       "jobs": {
         "documentation_change_guard": "success: 7 tests; run_native=false",
@@ -130,17 +178,51 @@
     {
       "observed_at": "2026-12-15T23:57:41Z",
       "head_sha": "de013ef0b2bd0f6f847c20e8747aea41c05b71f4",
-      "pull_request_run": {"number": 477, "id": 49678822201, "status": "in_progress", "conclusion": null},
+      "pull_request_run": {
+        "number": 477,
+        "id": 49678822201,
+        "status": "in_progress",
+        "conclusion": null
+      },
       "combined_status_contexts": 0,
       "note": "Exact-head observation; this is historical after the next docs push. Actions were not started, rerun, or awaited."
+    },
+    {
+      "observed_at": "2026-12-16T00:02:38Z",
+      "head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+      "pull_request_run": {
+        "number": 478,
+        "id": 49679247988,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      "combined_status_contexts": 0,
+      "jobs": {
+        "documentation_change_guard": "success: 7 tests; run_native=false",
+        "macos_native_package": "skipped",
+        "linux_full_regression": "skipped",
+        "windows_x64_product_checks": "skipped"
+      },
+      "raw_log": "logs/workflow-run-478-docs-guard.log",
+      "raw_log_sha256": "62f962808f2325fa0a8e788aff92550553b6a7fec354ee0f66c044fdf794ac6d",
+      "note": "The workflow succeeded only on the docs guard. It is not native product verification; Actions were not manually started or rerun."
     }
   ],
   "scope": {
     "behavior": "Browser Studio and standalone HTML share the engine. Their HemisphereLight sky color now uses the active palette ambient color, and ground color uses its haze color. Initial scene setup and setScene theme changes both update the light.",
     "themes": {
-      "grove": {"sky": "#dcebe2", "ground": "#d2dfcf"},
-      "dusk": {"sky": "#f5d8d4", "ground": "#dfbeb0"},
-      "frost": {"sky": "#e2eeff", "ground": "#d3e3e8"}
+      "grove": {
+        "sky": "#dcebe2",
+        "ground": "#d2dfcf"
+      },
+      "dusk": {
+        "sky": "#f5d8d4",
+        "ground": "#dfbeb0"
+      },
+      "frost": {
+        "sky": "#e2eeff",
+        "ground": "#d3e3e8"
+      }
     },
     "project_format_change": false,
     "native_environment_maps_or_reflections": false
@@ -165,5 +247,40 @@
     "native_environment_lighting_and_reflections": "subsequent RENDER-03 work"
   },
   "github_actions_started_or_rerun": false,
-  "local_results_are_github_checks": false
+  "local_results_are_github_checks": false,
+  "final_pre_merge_snapshot": {
+    "observed_at": "2026-12-16T00:04:50Z",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+    "run_478": "completed success; docs guard 7 tests only; Mac package/Linux full regression/Windows product jobs skipped",
+    "combined_status_contexts": 0,
+    "formal_review_submissions": 0,
+    "inline_review_threads": 0,
+    "code_review_comment_id": 7754007020,
+    "plan_evidence_review_comment_id": 7754058847,
+    "final_snapshot_comment_id": 7754084793
+  },
+  "final_disposition": {
+    "state": "merged",
+    "merge_method": "squash",
+    "reviewed_head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+    "merge_commit_sha": "28f659bde84de76136b576a0cd0681fa7a438687",
+    "merged_at": "2026-12-16T00:05:02Z",
+    "final_reviews": {
+      "code": 7754007020,
+      "plan_evidence": 7754058847
+    },
+    "final_run": {
+      "number": 478,
+      "conclusion": "success (documentation-change guard only; product jobs skipped)"
+    }
+  },
+  "branch_cleanup": {
+    "local_branch_deleted": true,
+    "remote_branch_deleted": true,
+    "local_main_contains_merge_commit": "28f659bde84de76136b576a0cd0681fa7a438687",
+    "origin_main_contains_merge_commit": "28f659bde84de76136b576a0cd0681fa7a438687",
+    "cleanup_done_before_next_feature": true
+  }
 }

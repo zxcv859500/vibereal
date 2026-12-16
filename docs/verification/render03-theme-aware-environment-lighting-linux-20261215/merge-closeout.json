@@ -1,0 +1,87 @@
+{
+  "feature": "RENDER-03 browser theme-aware environment lighting",
+  "pull_request": 310,
+  "pull_request_url": "https://github.com/zxcv859500/vibereal/pull/310",
+  "state": "merged",
+  "merge_method": "squash",
+  "reviewed_head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+  "merge_commit_sha": "28f659bde84de76136b576a0cd0681fa7a438687",
+  "merged_at": "2026-12-16T00:05:02Z",
+  "reviews": [
+    {
+      "kind": "code",
+      "round": "R5",
+      "head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+      "comment_id": 7754007020,
+      "findings": []
+    },
+    {
+      "kind": "plan/evidence",
+      "round": "R5",
+      "head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+      "comment_id": 7754058847,
+      "findings": []
+    }
+  ],
+  "quota_free_cloud_linux_verification": {
+    "tested_source_commit": "d4fc45011c6ba158dd0224aeb68b87ba5bb62266",
+    "engine_test_command": "node --test tests/engine.test.cjs",
+    "engine_tests_passed": 40,
+    "engine_tests_failed": 0,
+    "theme_lighting_regression": "grove startup plus dusk/frost scene changes; actual Three.js hemisphere sky/ground color state asserted",
+    "javascript_syntax": "node --check passed for web/engine.js and tests/engine.test.cjs",
+    "git_diff_check": "passed",
+    "raw_engine_log": "logs/engine-test.log",
+    "raw_engine_log_sha256": "1536e8e359a651c4b7b5d29251e6b252c6b8a96ab649566de7f1b19240cdcccb"
+  },
+  "final_pre_merge_snapshot": {
+    "observed_at": "2026-12-16T00:04:50Z",
+    "pr_state": "open",
+    "mergeable": true,
+    "head_sha": "5b26db2a0784570f15f18c9e73311fcd2432f039",
+    "workflow_run": {
+      "number": 478,
+      "id": 49679247988,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    "workflow_jobs": {
+      "documentation_change_guard": "success: 7 tests; run_native=false",
+      "macos_native_package": "skipped",
+      "linux_full_regression": "skipped",
+      "windows_x64_product_checks": "skipped"
+    },
+    "combined_status_contexts": 0,
+    "formal_review_submissions": 0,
+    "inline_review_threads": 0,
+    "conversation_snapshot_comment_id": 7754084793
+  },
+  "workflow_log": {
+    "path": "logs/workflow-run-478-docs-guard.log",
+    "sha256": "62f962808f2325fa0a8e788aff92550553b6a7fec354ee0f66c044fdf794ac6d"
+  },
+  "external_acceptance": {
+    "browser_pixel_or_physical_gpu_quality": {
+      "status": "open",
+      "owner": "repository maintainer",
+      "action": "Inspect theme lighting on supported browser/GPU combinations; Cloud unit tests assert scene light values, not pixel quality or physical GPU output."
+    },
+    "macos_windows_sdk_gpu_device_package_signing": {
+      "status": "open",
+      "owner": "repository maintainer",
+      "action": "Build and exercise Metal/OpenGL and D3D11 paths on supported SDKs, GPUs/devices, packages, and signing environments. Cloud Linux did not verify these."
+    },
+    "native_environment_maps_and_reflections": {
+      "status": "not implemented; next RENDER-03 P1 work",
+      "owner": "development goal",
+      "action": "Continue with a separately reviewed feature slice; this PR only applies existing scene theme ambient/haze palette colors to the browser hemisphere light."
+    }
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_contains_merge_commit": "28f659bde84de76136b576a0cd0681fa7a438687",
+    "origin_main_contains_merge_commit": "28f659bde84de76136b576a0cd0681fa7a438687",
+    "worktree_clean_after_closeout_commit": true
+  }
+}
