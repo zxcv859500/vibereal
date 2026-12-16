@@ -6,7 +6,7 @@
   "baseCommit": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
   "implementationCommit": "4bf42e0266831ef519d2fc4a79931d890a58c149",
   "featureBranch": "feat/anim-02-root-motion-physics",
-  "recordedAt": "2026-12-16T13:50:06Z",
+  "recordedAt": "2026-12-16T13:59:35Z",
   "scope": [
     "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
     "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
@@ -21,9 +21,9 @@
     "chromium": "156.0.8078.79",
     "workspace": "Cloud Linux checkout at /workspace/vibereal; no user Mac files or SDKs were used.",
     "temporaryStorage": "/dev/shm for Go build/temp data, Browser app data, and Chromium temp files.",
-    "browserServerCommand": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go run . --serve --data-dir /dev/shm/vibereal-root-motion-app-v4 --port 0",
-    "browserServerInstance": "/dev/shm/vibereal-root-motion-app-v4/instance.json",
-    "browserServerLog": "logs/browser-server.log",
+    "browserServerCommand": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 go run . --serve --data-dir /dev/shm/vibereal-root-motion-app-v5 --port 0",
+    "browserServerInstance": "/dev/shm/vibereal-root-motion-app-v5/instance.json",
+    "browserServerLog": "logs/browser-server-r1.log",
     "rawEnvironment": "logs/environment.log"
   },
   "checks": [
@@ -44,25 +44,25 @@
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node --test tests/simulation.test.cjs tests/animation-controller.test.cjs tests/levels.test.cjs",
-      "result": "passed: 44/44",
-      "rawLog": "logs/node-focused.log"
+      "result": "passed: 44/44, including the nonuniform actor-scale root-motion regression",
+      "rawLog": "logs/node-focused-r1.log"
     },
     {
-      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-root-motion-app-v4/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node tests/browser-skeletal-assets.cjs",
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-root-motion-app-v5/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node tests/browser-skeletal-assets.cjs",
       "result": "passed: Browser Studio and standalone HTML import, authoring, validation, idle/move root-motion playback, idle/move root-track extraction, and export preservation; Attack-state transition is not claimed by this run.",
-      "rawLog": "logs/browser-skeletal-assets.log"
+      "rawLog": "logs/browser-skeletal-assets-r1.log"
     },
     {
-      "command": "node --check on each changed JavaScript/CommonJS file; gofmt -d on each changed Go file; git diff --check on implementation commit and working tree",
-      "result": "passed; per-file and command exit codes recorded",
-      "rawLog": "logs/syntax-format-diff.log"
+      "command": "node --check web/runtime/simulation.js; node --check tests/simulation.test.cjs; git diff --check",
+      "result": "passed; both changed JavaScript files and working diff",
+      "rawLog": "logs/syntax-format-diff-r1.log"
     }
   ],
   "exploratoryAttempts": "logs/browser-development-attempts.log records the fixture expectation correction, the standalone format-33 allowlist bug and fix, the legacy skeletal sample wait, and the scoped standalone root-motion assertions.",
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions workflow was started, rerun, or waited on. Local results are not GitHub status checks.",
-  "reviewState": "Evidence R1 coverage finding resolved. Evidence R2 found stale snapshot/ledger and is being resolved; Code R1 is in progress. Do not merge until clean exact-head re-reviews.",
+  "reviewState": "Code R1 P2 was fixed in local commit 3c184a560ee894224f48b832b7b15db89e0d4599; the 44-test Node set and Browser Studio/standalone E2E pass. Evidence sync will be pushed with the fix, then Code and Plan/Evidence exact-head re-reviews are required before merge.",
   "platformLimitations": [
     {
       "platform": "macOS",
@@ -89,12 +89,12 @@
       "action": "Run release signing and provider-backed acceptance with authorized credentials; retain the release evidence."
     }
   ],
-  "updatedAt": "2026-12-16T13:50:06Z",
+  "updatedAt": "2026-12-16T13:59:35Z",
   "pullRequest": {
     "number": 317,
     "url": "https://github.com/zxcv859500/vibereal/pull/317",
     "createdHeadSha": "48d729f877acfd2880bd9e1073e634f5be53beab",
-    "headShaAtLastSnapshot": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
+    "headShaAtLastSnapshot": "9687486140b7a3592a32cfce540e2068f5637ee7",
     "state": "open",
     "mergeable": true,
     "observations": [
@@ -118,6 +118,29 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "One read only; Actions was not awaited. This documentation commit will advance the PR head; refresh metadata before the next exact-head review and merge."
+      },
+      {
+        "observedAt": "2026-12-16T13:55:11Z",
+        "historicalBeforeFixAndEvidencePush": true,
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "headSha": "9687486140b7a3592a32cfce540e2068f5637ee7",
+        "workflowRun": {
+          "number": 532,
+          "status": "pending"
+        },
+        "combinedStatusContexts": 0,
+        "conversationComments": 5,
+        "conversationCommentIds": [
+          7772853600,
+          7772860003,
+          7772925859,
+          7772976604,
+          7773075354
+        ],
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only live metadata, run, status, and review snapshot before pushing the nonuniform-scale fix. Actions were not awaited; this documentation sync advances the PR head."
       }
     ]
   },
@@ -136,15 +159,43 @@
       "reviewedHead": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
       "result": "Actionable P2: PR snapshot timestamps/head were stale and the review ledger was empty despite R1 comments.",
       "findingCommentId": 7772925859,
-      "status": "Resolution in progress: synchronizing snapshot, timestamps, review ledger, handoff, and remaining-work entry."
+      "status": "Resolved in commit 9687486140b7a3592a32cfce540e2068f5637ee7; resolution comment #7772976604 records the exact historical snapshot and ledger synchronization."
     },
     {
       "reviewer": "Code R1",
-      "reviewedHead": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
-      "status": "Independent review in progress; exact-head final re-review will follow this evidence synchronization commit."
+      "reviewedHead": "9687486140b7a3592a32cfce540e2068f5637ee7",
+      "status": "Fix committed locally; 44/44 Node and Browser Studio/standalone E2E pass. Push and separate resolution comment are pending; final exact-head Code/Evidence re-reviews required.",
+      "result": "Actionable P2: root-motion displacement used maximum actor scale for both planar axes, so nonuniform scale could make physics move four times farther than the visual curve.",
+      "findingCommentId": 7773075354,
+      "resolutionCommit": "3c184a560ee894224f48b832b7b15db89e0d4599"
     }
   ],
   "verificationLimitations": [
     "The Browser Studio/standalone E2E directly checks root-track stripping for idle and movement playback. An exploratory standalone Attack transition assertion timed out and is recorded in logs/browser-development-attempts.log; this run does not claim a separately observed Attack transition. The shared clip-filter helper is used when constructing Idle, Move, and Attack actions, and the user-facing contract now states this explicitly."
-  ]
+  ],
+  "codeReviewFix": {
+    "findingCommentId": 7773075354,
+    "reviewedHead": "9687486140b7a3592a32cfce540e2068f5637ee7",
+    "resolutionCommit": "3c184a560ee894224f48b832b7b15db89e0d4599",
+    "change": "Transform the local planar root-motion vector through the actor effective world basis before applying the controller speed cap.",
+    "regression": "Actor scale3 [2, 1, 0.5] with a local-Z MoveClip moves 0.5 world units per authored unit instead of using the maximum 2.0 scale.",
+    "verification": [
+      {
+        "command": "TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node --test tests/simulation.test.cjs tests/animation-controller.test.cjs tests/levels.test.cjs",
+        "result": "passed 44/44",
+        "log": "logs/node-focused-r1.log"
+      },
+      {
+        "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-root-motion-app-v5/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node tests/browser-skeletal-assets.cjs",
+        "result": "passed Browser Studio and standalone HTML E2E",
+        "log": "logs/browser-skeletal-assets-r1.log"
+      },
+      {
+        "command": "node --check web/runtime/simulation.js; node --check tests/simulation.test.cjs; git diff --check",
+        "result": "passed",
+        "log": "logs/syntax-format-diff-r1.log"
+      }
+    ],
+    "status": "fixed and quota-free verified on Cloud Linux; separate PR resolution comment and exact-head independent re-review still pending"
+  }
 }
