@@ -11,7 +11,7 @@
     "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
     "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
     "Sample self-contained LINEAR, STEP, and CUBICSPLINE GLTF translation curves on fixed physics ticks; orient and scale displacement with the actor, cap it at controller speed, and resolve it through the existing collision/step-up path.",
-    "Strip the selected root translation from Browser Studio skeletal clips and synchronize movement clip time to the physics clock, preventing visual double movement.",
+    "Strip the selected root translation from every Browser Studio and standalone animation-state clip (Idle/Move/Attack); only MoveClip supplies physics displacement. Synchronize the rendered movement clip time to the physics clock, preventing independent skeletal root movement.",
     "Allow format-33 authored projects in standalone HTML and document authoring constraints."
   ],
   "verificationEnvironment": {
@@ -49,7 +49,7 @@
     },
     {
       "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-root-motion-app-v4/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node tests/browser-skeletal-assets.cjs",
-      "result": "passed: Browser Studio and standalone HTML import, authoring, validation, root-motion playback, root track extraction, and export preservation",
+      "result": "passed: Browser Studio and standalone HTML import, authoring, validation, idle/move root-motion playback, idle/move root-track extraction, and export preservation; Attack-state transition is not claimed by this run.",
       "rawLog": "logs/browser-skeletal-assets.log"
     },
     {
@@ -116,5 +116,8 @@
       }
     ]
   },
-  "reviewRounds": []
+  "reviewRounds": [],
+  "verificationLimitations": [
+    "The Browser Studio/standalone E2E directly checks root-track stripping for idle and movement playback. An exploratory standalone Attack transition assertion timed out and is recorded in logs/browser-development-attempts.log; this run does not claim a separately observed Attack transition. The shared clip-filter helper is used when constructing Idle, Move, and Attack actions, and the user-facing contract now states this explicitly."
+  ]
 }
