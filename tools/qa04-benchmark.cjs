@@ -12,7 +12,9 @@ const { stdin, stdout } = require('node:process');
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PROFILE = path.join(REPO_ROOT, 'benchmarks/qa04/collect-exit-v1.json');
 const DEFAULT_PROJECT = path.join(REPO_ROOT, 'examples/Generic-Collect.vibereal.json');
+const CREATOR_TASK = path.join(REPO_ROOT, 'benchmarks/qa04/creator-task-v1.json');
 const MAX_RUNS = 500;
+const MIN_COMPARABLE_RUNS = 20;
 
 function sha256(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
@@ -136,10 +138,12 @@ function runOnce(scene, profile) {
   let simulationInitializationMs = null;
   let routeStart = null;
   let frameCount = 0;
+  let stage = 'simulation_initialization';
   const createStart = performance.now();
   try {
     simulation = loadRuntime().create(scene);
     simulationInitializationMs = performance.now() - createStart;
+    stage = 'scripted_route';
     routeStart = performance.now();
     for (const waypointId of profile.waypointIds) {
       const target = scene.objects.find(item => item.id === waypointId);
@@ -147,10 +151,10 @@ function runOnce(scene, profile) {
       sampleRss();
     }
     const routeMs = performance.now() - routeStart;
+    stage = 'completion_check';
     const final = simulation.snapshot();
     const missingHidden = profile.expected.hidden.filter(id => !final.hidden.includes(id));
     const completed = final.status.mode === profile.expected.mode && missingHidden.length === 0;
-    const error = completed ? null : `기대 상태 ${profile.expected.mode}, 실제 ${final.status.mode}; 회수하지 못한 객체: ${missingHidden.join(', ') || '없음'}`;
     sampleRss();
     return {
       simulationInitializationMs: round(simulationInitializationMs),
@@ -163,7 +167,7 @@ function runOnce(scene, profile) {
       rssStartMiB: round(rssStart / 1024 / 1024),
       completed,
       errorCount: completed ? 0 : 1,
-      error,
+      errorCode: completed ? null : 'expected_state_not_reached',
     };
   } catch (error) {
     sampleRss();
@@ -178,7 +182,7 @@ function runOnce(scene, profile) {
       rssStartMiB: round(rssStart / 1024 / 1024),
       completed: false,
       errorCount: 1,
-      error: error.message,
+      errorCode: `${stage}_failed`,
     };
   } finally {
     simulation?.dispose();
@@ -270,24 +274,18 @@ function compareReports(report, baseline, profile) {
   return { baselineRevision: baseline.source.revision, policy: { latencyRegressionRatio: ratio, latencyToleranceMs, memoryRegressionRatio: memoryRatio, memoryToleranceMiB }, limits, checks, passed: Object.values(checks).every(check => check.passed) };
 }
 
-function createReport({ projectPath, projectData, profile, profileBytes, measuredRuns, warmups }) {
+function createReport({ projectData, profile, profileBytes, measuredRuns, warmups }) {
   const completed = measuredRuns.filter(run => run.completed).length;
   const report = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     source: sourceRevision(),
     project: {
-      name: projectData.project.name || path.basename(projectPath),
-      file: path.basename(projectPath),
       sha256: sha256(projectData.bytes),
-      levelId: profile.levelId,
       objectCount: projectData.level.scene.objects.length
     },
     profile: {
-      id: profile.id,
-      title: profile.title,
       sha256: sha256(profileBytes),
-      expectedMode: profile.expected.mode,
       fixedStepSeconds: profile.fixedStepSeconds,
       warmups,
       measuredRuns: measuredRuns.length
@@ -310,8 +308,9 @@ function createReport({ projectPath, projectData, profile, profileBytes, measure
   return report;
 }
 
-function runBenchmark({ projectPath = DEFAULT_PROJECT, profilePath = DEFAULT_PROFILE, runs = 5, warmups = 1, baselinePath = null }) {
+function runBenchmark({ projectPath = DEFAULT_PROJECT, profilePath = DEFAULT_PROFILE, runs = MIN_COMPARABLE_RUNS, warmups = 3, baselinePath = null }) {
   if (!Number.isInteger(runs) || runs < 1 || runs > MAX_RUNS) throw new Error(`--runs는 1-${MAX_RUNS} 사이의 정수여야 합니다.`);
+  if (baselinePath && runs < MIN_COMPARABLE_RUNS) throw new Error(`p95 기준 비교에는 최소 ${MIN_COMPARABLE_RUNS}회 측정이 필요합니다.`);
   if (!Number.isInteger(warmups) || warmups < 0 || warmups > MAX_RUNS) throw new Error(`--warmups는 0-${MAX_RUNS} 사이의 정수여야 합니다.`);
   projectPath = path.resolve(projectPath);
   profilePath = path.resolve(profilePath);
@@ -321,11 +320,11 @@ function runBenchmark({ projectPath = DEFAULT_PROJECT, profilePath = DEFAULT_PRO
   loadRuntime();
   for (let index = 0; index < warmups; index++) {
     const result = runOnce(projectData.level.scene, profile);
-    if (!result.completed) throw new Error(`워밍업 ${index + 1}회차 실패: ${result.error}`);
+    if (!result.completed) throw new Error(`워밍업 ${index + 1}회차 실패 (${result.errorCode}).`);
   }
   const measuredRuns = [];
   for (let index = 0; index < runs; index++) measuredRuns.push(runOnce(projectData.level.scene, profile));
-  const report = createReport({ projectPath, projectData, profile, profileBytes, measuredRuns, warmups });
+  const report = createReport({ projectData, profile, profileBytes, measuredRuns, warmups });
   if (baselinePath) {
     const { value: baseline } = readJson(path.resolve(baselinePath), '기준 보고서');
     report.comparison = compareReports(report, baseline, profile);
@@ -344,6 +343,7 @@ function validateSession(session, lineNumber = null) {
   if (typeof session.deviceLabel !== 'string' || !session.deviceLabel.trim() || session.deviceLabel.length > 80 || /[\r\n\u0000-\u001f]/.test(session.deviceLabel)) throw new Error(`${prefix}: deviceLabel은 1-80자의 일반 라벨이어야 합니다.`);
   if (session.buildId !== undefined && (typeof session.buildId !== 'string' || session.buildId.length > 80 || /[\r\n\u0000-\u001f]/.test(session.buildId))) throw new Error(`${prefix}: buildId는 80자 이내의 문자열이어야 합니다.`);
   if (typeof session.completed !== 'boolean') throw new Error(`${prefix}: completed는 true/false여야 합니다.`);
+  if (typeof session.helpUsed !== 'boolean') throw new Error(`${prefix}: helpUsed는 true/false여야 합니다.`);
   for (const field of ['elapsedSeconds', 'manualEdits', 'errorCount']) {
     if (!Number.isFinite(session[field]) || session[field] < 0) throw new Error(`${prefix}: ${field}는 0 이상의 숫자여야 합니다.`);
   }
@@ -379,6 +379,8 @@ function summarizeSessions(sessions) {
         sampleSize: group.length,
         completedCount: completed,
         successRate: round(completed / group.length, 4),
+        helpFreeCompletedCount: group.filter(session => session.completed && !session.helpUsed).length,
+        helpFreeSuccessRate: round(group.filter(session => session.completed && !session.helpUsed).length / group.length, 4),
         medianElapsedSeconds: median(group.map(session => session.elapsedSeconds)),
         medianCompletionSeconds: median(group.filter(session => session.completed).map(session => session.elapsedSeconds)),
         medianManualEdits: median(group.map(session => session.manualEdits)),
@@ -425,17 +427,21 @@ async function captureSession(outputPath) {
   if (!outputPath) throw new Error('capture-session에는 --output 기록.jsonl 경로가 필요합니다.');
   const rl = createInterface({ input: stdin, output: stdout });
   const ask = async (label, fallback = '') => (await rl.question(`${label}${fallback ? ` (${fallback})` : ''}: `)).trim() || fallback;
+  const askYesNo = async (label) => {
+    const answer = await ask(label, 'no');
+    if (!/^(y(es)?|n(o)?)$/i.test(answer)) throw new Error('y 또는 n으로 입력하세요.');
+    return /^y(es)?$/i.test(answer);
+  };
   try {
-    const completionAnswer = await ask('도움 없이 과업을 완수했습니까? [y/N]', 'no');
-    if (!/^(y(es)?|n(o)?)$/i.test(completionAnswer)) throw new Error('완수 여부는 y 또는 n으로 입력하세요.');
     const session = {
       schemaVersion: 1,
       recordedAt: new Date().toISOString(),
-      scenarioId: await ask('시나리오 ID', 'qa04-generic-collect-exit-v1'),
+      scenarioId: await ask('제작 과업 ID', 'qa04-place-crystal-z-v1'),
       participantCode: await ask('참가자 가명 코드 (이름 금지)'),
       deviceLabel: await ask('기기·OS 라벨 (기기 일련번호 금지)'),
       buildId: await ask('빌드 또는 커밋 ID', 'unspecified'),
-      completed: /^y(es)?$/i.test(completionAnswer),
+      completed: await askYesNo('채점 기준과 저장 후 재열기를 통과했습니까? [y/N]'),
+      helpUsed: await askYesNo('외부 사람의 도움이나 JSON 직접 편집을 사용했습니까? [y/N]'),
       elapsedSeconds: Number(await ask('과업 시간 (초)')),
       manualEdits: Number(await ask('완수 전 수동 수정 횟수')),
       errorCount: Number(await ask('오류·막힘 횟수'))
@@ -450,10 +456,64 @@ async function captureSession(outputPath) {
   }
 }
 
+function verifyCreatorOutput(projectPath) {
+  if (!projectPath) throw new Error('verify-creator-output에는 --project 결과.vibereal.json 경로가 필요합니다.');
+  const { value: task, bytes: taskBytes } = readJson(CREATOR_TASK, '제작 과업');
+  const { value: starter, bytes: starterBytes } = readJson(path.resolve(REPO_ROOT, task.starterProject), '기준 프로젝트');
+  if (sha256(starterBytes) !== task.starterProjectSha256) throw new Error('QA-04 제작 과업의 기준 프로젝트 해시가 달라졌습니다. 작업 카드와 기준을 함께 갱신하세요.');
+  const { value: submitted, bytes: submittedBytes } = readJson(path.resolve(projectPath), '제출 프로젝트');
+  const baselineLevel = starter.levels?.find(level => level.id === task.levelId);
+  const submittedLevel = submitted.levels?.find(level => level.id === task.levelId);
+  if (!baselineLevel?.scene?.objects || !submittedLevel?.scene?.objects) throw new Error(`레벨 ${task.levelId}의 객체 목록이 없습니다.`);
+  const beforeList = baselineLevel.scene.objects;
+  const afterList = submittedLevel.scene.objects;
+  const before = new Map(beforeList.map(object => [object.id, object]));
+  const after = new Map(afterList.map(object => [object.id, object]));
+  const errors = [];
+  if (before.size !== beforeList.length || after.size !== afterList.length) errors.push('중복 객체 ID가 있습니다.');
+  const beforeIds = [...before.keys()].sort();
+  const afterIds = [...after.keys()].sort();
+  if (JSON.stringify(beforeIds) !== JSON.stringify(afterIds)) errors.push('객체 ID 목록이 기준 프로젝트와 다릅니다.');
+  const target = after.get(task.target.objectId);
+  if (!target) errors.push(`대상 객체 ${task.target.objectId}가 없습니다.`);
+  if (target) {
+    for (const axis of ['x', 'y', 'z']) {
+      if (!Number.isFinite(target[axis]) || Math.abs(target[axis] - task.target.position[axis]) > task.tolerance) {
+        errors.push(`${task.target.objectId}.${axis}는 ${task.target.position[axis]}이어야 합니다.`);
+      }
+    }
+    const expectedTarget = structuredClone(before.get(task.target.objectId));
+    for (const axis of ['x', 'y', 'z']) expectedTarget[axis] = target[axis];
+    if (stableJson(expectedTarget) !== stableJson(target)) errors.push(`${task.target.objectId}의 위치 외 속성이 기준 프로젝트와 다릅니다.`);
+  }
+  for (const [id, original] of before) {
+    if (id === task.target.objectId) continue;
+    const current = after.get(id);
+    if (!current) continue;
+    if (stableJson(original) !== stableJson(current)) errors.push(`${id} 객체가 기준 프로젝트와 다릅니다.`);
+  }
+  return {
+    schemaVersion: 1,
+    scenarioId: task.id,
+    taskCardSha256: sha256(taskBytes),
+    starterProjectSha256: sha256(starterBytes),
+    submittedProjectSha256: sha256(submittedBytes),
+    passed: errors.length === 0,
+    errors
+  };
+}
+
+function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(',')}}`;
+  return JSON.stringify(value);
+}
+
 function usage() {
   return [
     'QA-04 로컬 벤치마크 및 제작 과업 평가',
     '  npm run qa04:benchmark -- [--project FILE] [--profile FILE] [--runs N] [--warmups N] [--output FILE] [--compare BASELINE.json]',
+    '  npm run qa04:verify-creator-output -- --project submitted.vibereal.json',
     '  npm run qa04:capture-session -- --output sessions.jsonl',
     '  npm run qa04:summarize-sessions -- --input sessions.jsonl [--output summary.json]'
   ].join('\n');
@@ -467,15 +527,23 @@ async function main(argv = process.argv.slice(2)) {
   }
   const options = parseArgs(args);
   if (command === 'benchmark') {
+    const runs = options.runs === undefined ? MIN_COMPARABLE_RUNS : Number(options.runs);
+    if (!Number.isInteger(runs) || runs < MIN_COMPARABLE_RUNS || runs > MAX_RUNS) throw new Error(`p95 기준을 위해 --runs는 최소 ${MIN_COMPARABLE_RUNS}, 최대 ${MAX_RUNS}여야 합니다.`);
     const report = runBenchmark({
       projectPath: options.project || DEFAULT_PROJECT,
       profilePath: options.profile || DEFAULT_PROFILE,
-      runs: options.runs === undefined ? 5 : Number(options.runs),
-      warmups: options.warmups === undefined ? 1 : Number(options.warmups),
+      runs,
+      warmups: options.warmups === undefined ? 3 : Number(options.warmups),
       baselinePath: options.compare || null
     });
     writeOutput(report, options.output);
     if (report.statistics.taskSuccessRate !== 1 || report.comparison?.passed === false) process.exitCode = 1;
+    return;
+  }
+  if (command === 'verify-creator-output') {
+    const report = verifyCreatorOutput(options.project);
+    writeOutput(report, options.output);
+    if (!report.passed) process.exitCode = 1;
     return;
   }
   if (command === 'capture-session') return captureSession(options.output);
@@ -495,4 +563,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { compareReports, loadProject, runBenchmark, summarizeSessions, validateProfile, validateSession };
+module.exports = { compareReports, loadProject, runBenchmark, summarizeSessions, validateProfile, validateSession, verifyCreatorOutput };

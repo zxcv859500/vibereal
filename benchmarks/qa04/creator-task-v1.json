@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "qa04-place-crystal-z-v1",
+  "title": "수정 B 위치를 지정하고 저장 후 다시 열기",
+  "starterProject": "examples/Generic-Collect.vibereal.json",
+  "starterProjectSha256": "bdcd625495bfb693023a67025e9392b7e74c55b39a376a66229eeaea44e53203",
+  "levelId": "main",
+  "target": {
+    "objectId": "crystal_b",
+    "position": { "x": 4, "y": 0, "z": 2 }
+  },
+  "tolerance": 0.000001,
+  "timeLimitSeconds": 600,
+  "editCountingRule": "The first required Z placement is the task action. Count each later committed position change to crystal_b as one manual correction; do not count typing before a value is committed.",
+  "errorCountingRule": "Count each distinct save/validation failure or failed reopen once. A wrong value corrected before saving is a manual correction, not an error.",
+  "assistanceRule": "Built-in labels and tooltips are allowed. External human help and direct project JSON edits are not. Record helpUsed=true if either is used."
+}

@@ -22,6 +22,7 @@
     "test:browser:dynamic-actors": "node tests/browser-dynamic-actors.cjs",
     "test:browser:skeletal-assets": "node tests/browser-skeletal-assets.cjs",
     "qa04:benchmark": "node tools/qa04-benchmark.cjs benchmark",
+    "qa04:verify-creator-output": "node tools/qa04-benchmark.cjs verify-creator-output",
     "qa04:capture-session": "node tools/qa04-benchmark.cjs capture-session",
     "qa04:summarize-sessions": "node tools/qa04-benchmark.cjs summarize-sessions",
     "browser:install": "playwright install chromium"

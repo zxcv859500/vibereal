@@ -4,25 +4,74 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
 const {
   compareReports,
   runBenchmark,
-  summarizeSessions
+  summarizeSessions,
+  verifyCreatorOutput
 } = require('../tools/qa04-benchmark.cjs');
 
 const root = path.resolve(__dirname, '..');
 const profilePath = path.join(root, 'benchmarks/qa04/collect-exit-v1.json');
 const profile = JSON.parse(fs.readFileSync(profilePath, 'utf8'));
 
+function runInteractiveCapture(outputPath) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(root, 'tools/qa04-benchmark.cjs'), 'capture-session', '--output', outputPath], { cwd: root });
+    const prompts = [
+      '제작 과업 ID', '참가자 가명 코드', '기기·OS 라벨', '빌드 또는 커밋 ID',
+      '채점 기준과 저장 후 재열기를 통과했습니까?', '외부 사람의 도움이나 JSON 직접 편집을 사용했습니까?',
+      '과업 시간 (초)', '완수 전 수동 수정 횟수', '오류·막힘 횟수'
+    ];
+    const answers = ['', 'P01', 'Linux Chromium', 'qa04-test-build', 'y', 'n', '87', '2', '1'];
+    let output = '';
+    let error = '';
+    let cursor = 0;
+    let nextPrompt = 0;
+    const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', text => {
+      output += text;
+      while (nextPrompt < prompts.length) {
+        const promptAt = output.indexOf(prompts[nextPrompt], cursor);
+        if (promptAt < 0) break;
+        const promptEnd = output.indexOf(': ', promptAt);
+        if (promptEnd < 0) break;
+        cursor = promptEnd + 2;
+        child.stdin.write(`${answers[nextPrompt]}\n`);
+        nextPrompt++;
+      }
+    });
+    child.stderr.on('data', text => { error += text; });
+    child.on('error', cause => { clearTimeout(timer); reject(cause); });
+    child.on('close', (status, signal) => {
+      clearTimeout(timer);
+      resolve({ status, signal, output, error, answered: nextPrompt });
+    });
+  });
+}
+
 test('QA-04 fixed collect-and-exit route completes the checked-in project', () => {
   const report = runBenchmark({ runs: 1, warmups: 0 });
-  assert.equal(report.profile.id, 'qa04-generic-collect-exit-v1');
+  assert.match(report.profile.sha256, /^[a-f0-9]{64}$/);
   assert.equal(report.statistics.taskSuccessRate, 1);
   assert.equal(report.statistics.completedRuns, 1);
   assert.equal(report.statistics.errorCount, 0);
   assert.equal(report.runs[0].completed, true);
+  assert.equal(report.project.name, undefined, 'private project titles are not copied into reports');
+  assert.equal(report.project.file, undefined, 'project filenames are not copied into reports');
+  assert.equal(report.profile.title, undefined, 'profile labels are not copied into reports');
   assert.ok(report.runs[0].routeMs >= 0);
   assert.ok(report.runs[0].sampledPeakRssMiB > 0);
+});
+
+test('QA-04 refuses p95 baseline comparison with fewer than twenty measured runs', () => {
+  assert.throws(() => runBenchmark({ runs: 5, warmups: 0, baselinePath: 'not-read.json' }), /최소 20회/);
+  const cli = spawnSync(process.execPath, [path.join(root, 'tools/qa04-benchmark.cjs'), 'benchmark', '--runs', '19'], { cwd: root, encoding: 'utf8' });
+  assert.equal(cli.status, 1);
+  assert.match(cli.stderr, /최소 20/);
 });
 
 test('QA-04 comparison applies only to an identical project, profile and machine', () => {
@@ -34,16 +83,58 @@ test('QA-04 comparison applies only to an identical project, profile and machine
 
 test('QA-04 creator sessions summarize success, editing, time and errors by scenario and device', () => {
   const records = [
-    { schemaVersion: 1, scenarioId: 'collect-exit', participantCode: 'P01', deviceLabel: 'Linux test', buildId: 'abc', completed: true, elapsedSeconds: 120, manualEdits: 1, errorCount: 0 },
-    { schemaVersion: 1, scenarioId: 'collect-exit', participantCode: 'P02', deviceLabel: 'Linux test', buildId: 'abc', completed: false, elapsedSeconds: 180, manualEdits: 3, errorCount: 2 },
-    { schemaVersion: 1, scenarioId: 'collect-exit', participantCode: 'P03', deviceLabel: 'Mac test', buildId: 'abc', completed: true, elapsedSeconds: 90, manualEdits: 0, errorCount: 1 }
+    { schemaVersion: 1, scenarioId: 'collect-exit', participantCode: 'P01', deviceLabel: 'Linux test', buildId: 'abc', completed: true, helpUsed: false, elapsedSeconds: 120, manualEdits: 1, errorCount: 0 },
+    { schemaVersion: 1, scenarioId: 'collect-exit', participantCode: 'P02', deviceLabel: 'Linux test', buildId: 'abc', completed: false, helpUsed: false, elapsedSeconds: 180, manualEdits: 3, errorCount: 2 },
+    { schemaVersion: 1, scenarioId: 'collect-exit', participantCode: 'P03', deviceLabel: 'Mac test', buildId: 'abc', completed: true, helpUsed: true, elapsedSeconds: 90, manualEdits: 0, errorCount: 1 }
   ];
   const summary = summarizeSessions(records);
   assert.equal(summary.sessionCount, 3);
   assert.equal(summary.groups.length, 2);
   assert.deepEqual(summary.groups[0], {
     scenarioId: 'collect-exit', deviceLabel: 'Linux test', buildId: 'abc', sampleSize: 2,
-    completedCount: 1, successRate: 0.5, medianElapsedSeconds: 150, medianCompletionSeconds: 120, medianManualEdits: 2, medianErrorCount: 1
+    completedCount: 1, successRate: 0.5, helpFreeCompletedCount: 1, helpFreeSuccessRate: 0.5,
+    medianElapsedSeconds: 150, medianCompletionSeconds: 120, medianManualEdits: 2, medianErrorCount: 1
   });
   assert.throws(() => summarizeSessions([{ ...records[0], participantCode: 'someone@example.com' }]), /가명 participantCode/);
+});
+
+test('QA-04 creator-task checker validates the exact placement and rejects unrelated object changes', () => {
+  const tempDir = fs.mkdtempSync(path.join(root, 'build/qa04-creator-task-'));
+  try {
+    const project = JSON.parse(fs.readFileSync(path.join(root, 'examples/Generic-Collect.vibereal.json'), 'utf8'));
+    project.levels[0].scene.objects.find(item => item.id === 'crystal_b').z = 2;
+    const submittedPath = path.join(tempDir, 'submitted.vibereal.json');
+    fs.writeFileSync(submittedPath, JSON.stringify(project));
+    assert.equal(verifyCreatorOutput(submittedPath).passed, true);
+
+    project.levels[0].scene.objects.find(item => item.id === 'crystal_a').z = 1;
+    fs.writeFileSync(submittedPath, JSON.stringify(project));
+    const rejected = verifyCreatorOutput(submittedPath);
+    assert.equal(rejected.passed, false);
+    assert.match(rejected.errors[0], /crystal_a 객체/);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('QA-04 session CLI records the fixed task locally and summarizes help-free success', async () => {
+  const tempDir = fs.mkdtempSync(path.join(root, 'build/qa04-session-cli-'));
+  try {
+    const sessionPath = path.join(tempDir, 'sessions.jsonl');
+    const capture = await runInteractiveCapture(sessionPath);
+    assert.equal(capture.status, 0, capture.error);
+    assert.equal(capture.answered, 9, capture.output);
+    const session = JSON.parse(fs.readFileSync(sessionPath, 'utf8').trim());
+    assert.equal(session.scenarioId, 'qa04-place-crystal-z-v1');
+    assert.equal(session.completed, true);
+    assert.equal(session.helpUsed, false);
+
+    const summarize = spawnSync(process.execPath, [path.join(root, 'tools/qa04-benchmark.cjs'), 'summarize-sessions', '--input', sessionPath], { cwd: root, encoding: 'utf8' });
+    assert.equal(summarize.status, 0, summarize.stderr);
+    const summary = JSON.parse(summarize.stdout);
+    assert.equal(summary.groups[0].helpFreeSuccessRate, 1);
+    assert.equal(summary.groups[0].medianCompletionSeconds, 87);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });
