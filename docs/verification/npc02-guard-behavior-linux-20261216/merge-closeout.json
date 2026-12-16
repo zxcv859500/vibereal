@@ -1,0 +1,113 @@
+{
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 319,
+  "title": "NPC-02: add guard behavior and route diagnostics",
+  "baseSha": "5c4641e1197a59e44837a30110bcaf80a8866a61",
+  "reviewedHeadSha": "7248d465b5f40f63ce31425e77114e72b980529f",
+  "mergeMethod": "squash",
+  "mergeCommitSha": "5b84c389b299b55cbcf2d34e7ef8a09ef5da3dba",
+  "mergedAt": "2026-12-16T19:28:17Z",
+  "review": {
+    "code": {
+      "round": "R2",
+      "commentId": 7782986445,
+      "result": "No additional actionable findings; independent focused test run 17/17 passed."
+    },
+    "planEvidence": {
+      "round": "R4",
+      "commentId": 7783032044,
+      "result": "No additional actionable findings; confirmed R3 snapshot resolution and exact-base evidence."
+    },
+    "findingsResolved": [
+      7782376104,
+      7782531300,
+      7782826261,
+      7782967864
+    ],
+    "resolutionComments": [
+      7782684822,
+      7782687879,
+      7782899411,
+      7782974965
+    ],
+    "formalReviewCount": 0,
+    "unresolvedInlineThreadCount": 0
+  },
+  "verification": {
+    "environment": "Cloud Linux",
+    "focusedNode": {
+      "passed": 128,
+      "total": 128
+    },
+    "blockedReplanAndNpc": {
+      "passed": 17,
+      "total": 17
+    },
+    "fullNode": {
+      "passed": 843,
+      "total": 849,
+      "exactBasePassed": 838,
+      "exactBaseTotal": 844,
+      "newFailureNames": []
+    },
+    "studioGo": {
+      "branchFailureNames": 51,
+      "exactBaseFailureNames": 52,
+      "newFailureNames": [],
+      "baseFailurePassingOnBranch": [
+        "TestAuthoringLifecycleStateCatalogAndUsage"
+      ]
+    },
+    "enginewireFocused": "passed",
+    "studioFocused": "passed",
+    "goVet": "passed",
+    "nativeCpuAndSourceChecks": "passed",
+    "syntaxFormatDiff": "passed",
+    "summary": "summary.json",
+    "sourceManifest": "source.sha256",
+    "logManifest": "logs.sha256"
+  },
+  "githubAutomation": {
+    "lastObservedRun": {
+      "number": 550,
+      "id": 49883817898,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "manualRunOrRerun": false,
+    "waitedOn": false,
+    "localResultsClaimedAsGithubChecks": false
+  },
+  "platformLimitations": [
+    {
+      "platform": "macOS native editor/build",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Build and run the native authoring/diagnostics UI on a supported Mac and attach exact evidence."
+    },
+    {
+      "platform": "Windows native editor/build",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Build and run the native authoring/diagnostics UI on a supported Windows host and attach exact evidence."
+    },
+    {
+      "platform": "GPU and physical device",
+      "status": "open",
+      "owner": "repository maintainer/device owner",
+      "action": "Verify NPC path movement, collision, and runtime diagnostics on representative physical GPU/device configurations."
+    },
+    {
+      "platform": "live AI provider",
+      "status": "open",
+      "owner": "provider/credential owner",
+      "action": "Run the guard prompt through an authorized structured-output provider and confirm accepted generated logic in Studio."
+    }
+  ],
+  "featureBranchCleanup": {
+    "branch": "feat/npc-02-guard-behavior",
+    "local": "deleted",
+    "remote": "deleted"
+  }
+}

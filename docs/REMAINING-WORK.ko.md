@@ -863,7 +863,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL source 연결과 indexed-mesh dra
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | NPC-01 | P1 | Linux 구현·검증·PR 병합 완료 · 플랫폼 수용 대기 | 행동 형식 18·프로젝트 형식 34 `navigate`로 controller와 동적 collider 액터가 bounded grid A* 경로를 따라 고정 장애물을 피하고 목적지에 도달한다. 이동·막힘·취소 상태, NPC 리스폰 동기화, in-flight 경로 checkpoint 복원과 기존 collider 마찰 복원을 검증했다. [사용 안내](NPC-01.ko.md) · [Linux 근거·로그](verification/npc01-controller-navigation-linux-20261216/summary.json). macOS/Windows native GUI/GPU/device acceptance는 실제 환경에서 확인할 때까지 열린다. |
-| NPC-02 | P1 | Linux 구현·표적 검증 완료 · PR #319 독립 리뷰 pending · 플랫폼 수용 대기 | 순찰·감지·추적·공격·복귀 행동을 만들고 이름 있는 상태 전환과 현재 경로 상태를 실행 중 확인한다. [PR #319](https://github.com/zxcv859500/vibereal/pull/319) · [사용 안내](NPC-02.ko.md) · [Linux 검증 근거](verification/npc02-guard-behavior-linux-20261216/summary.json). macOS/Windows GUI/build와 GPU/device acceptance는 지원 환경에서 별도 확인한다. |
+| NPC-02 | P1 | Linux 구현·독립 리뷰·PR 병합 완료 · 플랫폼 수용 대기 | 순찰·감지·추적·공격·복귀 행동과 이름 있는 상태 전환·경로 상태 진단을 구현했다. PR #319의 reviewed head `7248d465b5f40f63ce31425e77114e72b980529f`를 2026-12-16 19:28:17Z에 squash merge `5b84c389b299b55cbcf2d34e7ef8a09ef5da3dba`로 병합했다. Code R2와 Plan/Evidence R4 무발견 및 수정 이력은 [PR 코멘트](https://github.com/zxcv859500/vibereal/pull/319#issuecomment-7782986445) · [근거 요약](verification/npc02-guard-behavior-linux-20261216/summary.json) · [병합 마감 기록](verification/npc02-guard-behavior-linux-20261216/merge-closeout.json)에 있다. macOS/Windows GUI·빌드, GPU/device, 실제 AI 제공자 검증은 지원 플랫폼·기기·자격 증명이 준비될 때까지 열어 둔다. |
 | NPC-03 | P2 | 대기 | 군중·문/장애물 변경에 따른 경로 갱신·행동 재사용·규모별 성능 검사. |
 
 ## 10. 게임 시스템과 장르

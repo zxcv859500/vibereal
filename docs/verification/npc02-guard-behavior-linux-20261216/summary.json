@@ -168,8 +168,8 @@
   ],
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
-  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. Run #545 was auto-queued on initial head d226b63; the 0d6b829 refresh returned no run/status; exact-head reads found auto-pending #548 on 43c4203 and #549 on dd209de, each with zero combined-status contexts. These runs were not waited on. Local Linux results are not GitHub checks.",
-  "reviewState": "Code R1, Plan/Evidence R1, and Plan/Evidence R2 findings are resolved in code/evidence and separate PR comments. Code R2 and Plan/Evidence R3 re-reviews are pending the next synchronized head.",
+  "actions": "No GitHub Actions run was manually started, rerun, cancelled, or awaited. Read-only snapshots observed auto-queued/pending runs #545, #547, #548, #549, and #550 at their respective heads; run #550 was pending immediately before merge with zero combined-status contexts. None were waited on or modified. Local Linux results are not GitHub checks.",
+  "reviewState": "Clean at reviewed head 7248d465b5f40f63ce31425e77114e72b980529f: Code R2 and Plan/Evidence R4 found no actionable issues. Code R1 and Plan/Evidence R1/R2/R3 findings were resolved and separately recorded in PR Conversation comments. PR #319 was squash-merged at 2026-12-16T19:28:17Z as 5b84c389b299b55cbcf2d34e7ef8a09ef5da3dba.",
   "platformLimitations": [
     {
       "platform": "macOS native editor/build",
@@ -199,8 +199,8 @@
   "pullRequest": {
     "number": 319,
     "url": "https://github.com/zxcv859500/vibereal/pull/319",
-    "state": "open",
-    "merged": false,
+    "state": "closed",
+    "merged": true,
     "baseSha": "5c4641e1197a59e44837a30110bcaf80a8866a61",
     "initialHeadSha": "d226b63d653dd04cfb93a021faced794d7390adc",
     "createdAt": "2026-12-16T19:00:24Z",
@@ -289,6 +289,24 @@
         "inlineThreads": 0,
         "actionsStartedOrRerun": false,
         "note": "Read-only exact-head PR/run/status/comments/reviews/threads refresh. Workflow run was automatically pending and was not waited on or modified."
+      },
+      {
+        "at": "immediately-before-merge",
+        "headSha": "7248d465b5f40f63ce31425e77114e72b980529f",
+        "workflowRuns": [
+          {
+            "number": 550,
+            "id": 49883817898,
+            "status": "pending",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 10,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head metadata/run/status/comments/reviews/threads refresh after review comment 7783032044 and immediately before squash merge at 2026-12-16T19:28:17Z. Run #550 was pending and was not waited on or modified."
       }
     ],
     "reviewComments": [
@@ -326,10 +344,36 @@
         "id": 7782899411,
         "reviewer": "Plan/Evidence R2 resolution",
         "reviewedHead": "43c4203bd5f4bbdada22d10cbe99a810678dbd50"
+      },
+      {
+        "id": 7782967864,
+        "reviewer": "Plan/Evidence R3",
+        "reviewedHead": "7248d465b5f40f63ce31425e77114e72b980529f"
+      },
+      {
+        "id": 7782974965,
+        "reviewer": "Plan/Evidence R3 resolution",
+        "reviewedHead": "7248d465b5f40f63ce31425e77114e72b980529f"
+      },
+      {
+        "id": 7782986445,
+        "reviewer": "Code R2",
+        "reviewedHead": "7248d465b5f40f63ce31425e77114e72b980529f"
+      },
+      {
+        "id": 7783032044,
+        "reviewer": "Plan/Evidence R4",
+        "reviewedHead": "7248d465b5f40f63ce31425e77114e72b980529f"
       }
-    ]
+    ],
+    "headSha": "7248d465b5f40f63ce31425e77114e72b980529f",
+    "mergeCommitSha": "5b84c389b299b55cbcf2d34e7ef8a09ef5da3dba",
+    "mergedAt": "2026-12-16T19:28:17Z",
+    "mergeMethod": "squash",
+    "reviewedHeadSha": "7248d465b5f40f63ce31425e77114e72b980529f",
+    "closeout": "merge-closeout.json"
   },
-  "updatedAt": "2026-12-16T19:22:46Z",
+  "updatedAt": "2026-12-16T19:28:17Z",
   "reviewRounds": [
     {
       "reviewer": "Plan/Evidence R1",
@@ -362,6 +406,62 @@
       "result": "Actionable baseline mismatch: the full Node baseline pointed to f0e5e95 (840/834), not PR base 5c4641e. Exact-base npm test now gives 844/838; the branch gives 849/843 with exactly the same six failures. Reviewer also noted the PR snapshot ledger should include head 43c/run #548.",
       "resolution": "Ran npm test on exact PR base 5c4641e: 844 tests, 838 pass, six fail. PR branch: 849 tests, 843 pass, same six failure names. Updated base log, comparison, PR body, latest snapshot, and SHA manifests. Evidence R3 is pending.",
       "resolutionCommentId": 7782899411
+    },
+    {
+      "reviewer": "Plan/Evidence R3",
+      "reviewedHead": "7248d465b5f40f63ce31425e77114e72b980529f",
+      "reviewCommentId": 7782967864,
+      "result": "P3: refresh the latest PR/run/status snapshot in the merge closeout; current run #550 was pending, contexts 0, with no formal reviews or inline threads.",
+      "resolution": "Recorded the exact-head snapshot in separate resolution comment 7782974965 and this merge closeout. Evidence R4 confirmed the finding resolved with no additional actionable findings.",
+      "resolutionCommentId": 7782974965,
+      "rereviewCommentId": 7783032044
+    },
+    {
+      "reviewer": "Code R2",
+      "reviewedHead": "7248d465b5f40f63ce31425e77114e72b980529f",
+      "reviewCommentId": 7782986445,
+      "result": "No additional actionable findings; confirmed the failed-replan fix and independently ran the focused simulation/NPC tests: 17/17 passed."
+    },
+    {
+      "reviewer": "Plan/Evidence R4",
+      "reviewedHead": "7248d465b5f40f63ce31425e77114e72b980529f",
+      "reviewCommentId": 7783032044,
+      "result": "No additional actionable findings; confirmed R3 freshness resolution and exact-base comparisons/manifests."
     }
-  ]
+  ],
+  "merge": {
+    "method": "squash",
+    "reviewedHeadSha": "7248d465b5f40f63ce31425e77114e72b980529f",
+    "mergeCommitSha": "5b84c389b299b55cbcf2d34e7ef8a09ef5da3dba",
+    "mergedAt": "2026-12-16T19:28:17Z",
+    "prNumber": 319,
+    "cleanReviewComments": [
+      7782986445,
+      7783032044
+    ],
+    "findingAndResolutionComments": [
+      7782376104,
+      7782531300,
+      7782684822,
+      7782687879,
+      7782826261,
+      7782899411,
+      7782967864,
+      7782974965
+    ],
+    "finalSnapshot": {
+      "runNumber": 550,
+      "runId": 49883817898,
+      "runStatus": "pending",
+      "combinedStatusContexts": 0,
+      "conversationComments": 10,
+      "submittedReviews": 0,
+      "inlineThreads": 0
+    },
+    "localResultsAreGitHubChecks": false,
+    "completedBranchCleanup": {
+      "localAndRemoteFeatureBranch": "feat/npc-02-guard-behavior",
+      "status": "deleted"
+    }
+  }
 }
