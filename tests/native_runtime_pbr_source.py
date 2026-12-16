@@ -12,6 +12,28 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class NativeRuntimePBRSource(unittest.TestCase):
+    def test_native_hemisphere_uses_browser_theme_colors_on_supported_paths(self):
+        browser = (ROOT / "web/render/art.js").read_text()
+        shared = (ROOT / "native/desktop/shared/viewport_guides.hpp").read_text()
+        mac = (ROOT / "native/desktop/macos/Viewport.mm").read_text()
+        windows = (ROOT / "native/desktop/windows/viewport.cpp").read_text()
+        for color in ("#dcebe2", "#d2dfcf", "#f5d8d4", "#dfbeb0", "#e2eeff", "#d3e3e8"):
+            self.assertIn(color, browser)
+        for value in ("0xdcebe2", "0xd2dfcf", "0xf5d8d4", "0xdfbeb0", "0xe2eeff", "0xd3e3e8"):
+            self.assertIn(value, shared)
+        self.assertIn("environmentSky[axis]=environment.sky[axis]", mac)
+        self.assertIn("glUniform3fv(_environmentGroundUniform", mac)
+        self.assertIn("environmentSky={environment.sky[0]", windows)
+        self.assertIn("hemisphereColor(environment,0.f)", windows)
+        self.assertIn("environment*0.22", mac)
+        self.assertIn("environment*.22", windows)
+        self.assertIn("environmentFresnel=f0+(1.0-f0)*pow(1.0-nv,5.0)", mac)
+        self.assertIn("environmentFresnel=f0+(1-f0)*pow(1-nv,5)", mac)
+        self.assertIn("environmentFresnel=f0+(1-f0)*pow(1-nv,5)", windows)
+        self.assertIn("(1.0-environmentFresnel)*environment", mac)
+        self.assertIn("(1-environmentFresnel)*environment", mac)
+        self.assertIn("(1-environmentFresnel)*environment", windows)
+
     def test_runtime_protocol_negotiates_all_pbr_maps(self):
         go = (ROOT / "internal/studio/desktop_transport.go").read_text()
         runtime = (ROOT / "internal/studio/desktop_runtime.go").read_text()
@@ -113,7 +135,7 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("setFragmentTexture:_whiteBaseColorTexture atIndex:1", guide)
         self.assertIn("setFragmentTexture:_whiteBaseColorTexture atIndex:2", guide)
         self.assertIn("setFragmentSamplerState:_materialSampler atIndex:0", guide)
-        self.assertIn('static_assert(sizeof(Uniform)==880', renderer)
+        self.assertIn('static_assert(sizeof(Uniform)==912', renderer)
         self.assertIn('authoredPBRDirect(base,N,v.world,viewDirection,r,m,u,shadowMap,shadowSampler)', renderer)
         self.assertIn('authoredPBRDirect(base,N,worldPosition,V,r,m)', renderer)
         self.assertIn('u.pbr>0.5?authoredPBRDirect', renderer)
@@ -127,6 +149,12 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("std::array<float,4> lightDirection", renderer)
         self.assertIn("std::array<float,3> lightDirection", renderer)
         self.assertIn("lightDirection.data()", renderer)
+        self.assertIn("environmentSky[4],environmentGround[4]", renderer)
+        self.assertIn("hemisphereEnvironment([self theme])", renderer)
+        self.assertIn("float4 environmentSky;float4 environmentGround;", renderer)
+        self.assertIn("environmentGround.rgb,u.environmentSky.rgb", renderer)
+        self.assertIn("environmentGround,environmentSky", renderer)
+        self.assertIn("glUniform3fv(_environmentSkyUniform", renderer)
         self.assertIn("bytes.length % (stride * sizeof(float))", transport)
 
     def test_windows_player_uploads_and_shades_pbr_vertices(self):
@@ -159,6 +187,11 @@ class NativeRuntimePBRSource(unittest.TestCase):
         self.assertIn("glLoadMatrixf(view.data())", renderer)
         self.assertIn("glMultMatrixf(world.data())", renderer)
         self.assertIn("glLightfv(GL_LIGHT0,GL_POSITION,lightDirection.data())", renderer)
+        self.assertIn("hemisphereEnvironment(s->theme)", renderer)
+        self.assertIn("hemisphereColor(environment,0.f)", renderer)
+        self.assertIn("float4 environmentSky;float4 environmentGround;float4 authoredLights[32]", renderer)
+        self.assertIn("constants.environmentSky={environment.sky[0]", renderer)
+        self.assertIn("environmentGround.rgb", renderer)
         self.assertIn("glEnable(GL_NORMALIZE)", renderer)
         self.assertIn("glGetFloatv(GL_LIGHT_MODEL_AMBIENT,previousGlobalAmbient)", renderer)
         self.assertIn("glLightModelfv(GL_LIGHT_MODEL_AMBIENT,noGlobalAmbient)", renderer)
