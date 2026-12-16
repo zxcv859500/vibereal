@@ -1,12 +1,50 @@
 {
   "schemaVersion": 1,
   "feature": "RUN-02 full concurrent HTML export RSS admission",
-  "capturedAt": "2026-12-16T22:28:22Z",
+  "capturedAt": "2026-12-16T22:35:23Z",
   "repository": "zxcv859500/vibereal",
   "branch": "feat/run02-full-html-export-rss-20261216",
   "baseCommit": "09ffda60e0f049437e5e93264a94eff9eebd237b",
-  "stage": "Cloud Linux quota-free verification complete; feature PR has not yet been opened.",
+  "stage": "PR #322 is open. Code R1 found no actionable findings; Plan/Evidence R1 found a stale PR-stage note, which is being corrected in a docs-only follow-up and will be re-reviewed.",
   "hashManifest": "checksums.sha256",
+  "pullRequest": {
+    "number": 322,
+    "url": "https://github.com/zxcv859500/vibereal/pull/322",
+    "createdAt": "2026-12-16T22:31:43Z",
+    "snapshotAt": "2026-12-16T22:34:23Z",
+    "state": "open",
+    "mergeable": true,
+    "baseSha": "09ffda60e0f049437e5e93264a94eff9eebd237b",
+    "headSha": "74c6dfec22125c7c1c4a441c544285f29b0ec029",
+    "workflowRuns": [
+      {
+        "runNumber": 558,
+        "id": 49921648357,
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "combinedStatusContexts": 0,
+    "conversationCommentsAtSnapshot": 1,
+    "formalReviews": 0,
+    "inlineReviewThreads": 0,
+    "actionsManuallyStartedOrRerun": false
+  },
+  "reviewRounds": [
+    {
+      "round": 1,
+      "reviewedHead": "74c6dfec22125c7c1c4a441c544285f29b0ec029",
+      "code": {
+        "result": "No actionable findings.",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/322#issuecomment-7787973357"
+      },
+      "planEvidence": {
+        "finding": "P2: latest PR-stage note incorrectly said the PR had not yet been opened.",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/322#issuecomment-7787990139",
+        "resolution": "Refresh the summary and progress note with PR #322 and the exact-head run/status snapshot, then re-review."
+      }
+    }
+  ],
   "scope": {
     "userFlow": "Two maximum-structure dynamic actor projects with save-enabled identity and a large localized Game UI are exported concurrently by Browser Studio /api/export.",
     "compatibility": "Accept current project format 34 in parseProject and prefab validation so the current-format source fixture can be validated, serialized, and reopened.",
