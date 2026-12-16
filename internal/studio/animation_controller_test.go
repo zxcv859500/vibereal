@@ -1,7 +1,10 @@
 package studioapp
 
 import (
+	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
+	"math"
 	"os"
 	"reflect"
 	"strings"
@@ -53,6 +56,43 @@ func animationControllerTestAsset(t *testing.T) Asset {
 	}
 	return Asset{ID: "hero-skeletal", Name: "animated hero", Kind: "mesh", Model: mesh, SkeletalGLTF: payload,
 		SkeletalCenter: []float64{center[0], center[1], center[2]}, AnimationClips: clips, AnimationClip: "Walk"}
+}
+
+func animationControllerRootMotionAsset(t *testing.T) Asset {
+	t.Helper()
+	asset := animationControllerTestAsset(t)
+	var document map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(asset.SkeletalGLTF), &document); err != nil {
+		t.Fatal("decode skeletal test GLTF:", err)
+	}
+	var buffers []map[string]any
+	if err := json.Unmarshal(document["buffers"], &buffers); err != nil || len(buffers) != 1 {
+		t.Fatal("decode embedded skeletal test buffer:", err)
+	}
+	uri, _ := buffers[0]["uri"].(string)
+	_, encoded, ok := strings.Cut(uri, ",")
+	if !ok {
+		t.Fatal("skeletal test buffer has no data URI")
+	}
+	data, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil || len(data) < 200 {
+		t.Fatal("decode skeletal test buffer bytes:", err)
+	}
+	// The fixture's Walk output accessor starts at byte 176. Keep Y fixed and
+	// author one meter of local -Z root motion over its one-second clip.
+	binary.LittleEndian.PutUint32(data[192:], math.Float32bits(0))
+	binary.LittleEndian.PutUint32(data[196:], math.Float32bits(-1))
+	buffers[0]["uri"] = "data:application/octet-stream;base64," + base64.StdEncoding.EncodeToString(data)
+	document["buffers"], err = json.Marshal(buffers)
+	if err != nil {
+		t.Fatal("encode root-motion buffer:", err)
+	}
+	payload, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode root-motion GLTF:", err)
+	}
+	asset.SkeletalGLTF = string(payload)
+	return asset
 }
 
 func animationControllerTestProject(t *testing.T) GameProject {
@@ -233,6 +273,84 @@ func TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks(t *
 	ancestorLocomotion.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, ancestorLocomotion.Assets[0].SkeletalGLTF, "Walk", 0)
 	if err := ancestorLocomotion.validate(); err != nil {
 		t.Fatalf("valid locomotion tracks on the skinned mesh's ancestor node were rejected: %v", err)
+	}
+}
+
+func TestRootMotionPromotesRoundTripsAndRequiresPlanarActiveSkinTrack(t *testing.T) {
+	project := animationControllerTestProject(t)
+	project.Assets[0] = animationControllerRootMotionAsset(t)
+	project.Levels[0].Scene.Objects[0].Components.Animation.RootMotionNode = "hips"
+	project.promoteVersion()
+	if project.Version != gameProjectRootMotionVersion {
+		t.Fatalf("root motion did not promote project to format 33: %d", project.Version)
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid planar root motion rejected:", err)
+	}
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("serialize root motion:", err)
+	}
+	reopened, err := parseProject(raw)
+	if err != nil {
+		t.Fatal("reopen format-33 root motion:", err)
+	}
+	if reopened.Version != gameProjectRootMotionVersion || reopened.Levels[0].Scene.Objects[0].Components.Animation.RootMotionNode != "hips" {
+		t.Fatalf("root motion did not survive project round trip: version=%d animation=%+v", reopened.Version, reopened.Levels[0].Scene.Objects[0].Components.Animation)
+	}
+	rootMotionOnlyLower := reopened.editable()
+	rootMotionOnlyLower.Levels[0].Scene.Objects[0].Components.Animation.UpperBodyRoot = "joint"
+	if err := rootMotionOnlyLower.validate(); err == nil || !strings.Contains(err.Error(), "상체 루트 본 바깥의 트랙") {
+		t.Fatalf("upper-body layers accepted an extracted root-motion track as their only lower-body animation: %v", err)
+	}
+
+	oldFormat := reopened.editable()
+	oldFormat.Version = gameProjectUpperBodyLayersVersion
+	if err := oldFormat.validate(); err == nil || !strings.Contains(err.Error(), "형식 33") {
+		t.Fatalf("format 32 project accepted root motion: %v", err)
+	}
+	unknownRoot := reopened.editable()
+	unknownRoot.Levels[0].Scene.Objects[0].Components.Animation.RootMotionNode = "missing"
+	if err := unknownRoot.validate(); err == nil || !strings.Contains(err.Error(), "찾을 수 없습니다") {
+		t.Fatalf("unknown root motion node accepted: %v", err)
+	}
+	missingTrack := reopened.editable()
+	missingTrack.Assets[0].SkeletalGLTF = rewriteSkeletalClipTarget(t, missingTrack.Assets[0].SkeletalGLTF, "Walk", 3)
+	if err := missingTrack.validate(); err == nil || !strings.Contains(err.Error(), "translation 트랙") {
+		t.Fatalf("move clip without root translation accepted: %v", err)
+	}
+	vertical := animationControllerTestProject(t)
+	vertical.Levels[0].Scene.Objects[0].Components.Animation.RootMotionNode = "hips"
+	vertical.promoteVersion()
+	if err := vertical.validate(); err == nil || !strings.Contains(err.Error(), "수평 translation") {
+		t.Fatalf("vertical root track accepted as physics root motion: %v", err)
+	}
+	rotatedParent := reopened.editable()
+	var document map[string]any
+	if err := json.Unmarshal([]byte(rotatedParent.Assets[0].SkeletalGLTF), &document); err != nil {
+		t.Fatal("decode root-motion GLTF:", err)
+	}
+	document["nodes"].([]any)[0].(map[string]any)["rotation"] = []float64{0, .70710678, 0, .70710678}
+	encoded, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode rotated-parent GLTF:", err)
+	}
+	rotatedParent.Assets[0].SkeletalGLTF = string(encoded)
+	if err := rotatedParent.validate(); err == nil || !strings.Contains(err.Error(), "회전·크기") {
+		t.Fatalf("rotated root-motion ancestor accepted: %v", err)
+	}
+	rotatedRoot := reopened.editable()
+	if err := json.Unmarshal([]byte(rotatedRoot.Assets[0].SkeletalGLTF), &document); err != nil {
+		t.Fatal("decode root-motion GLTF:", err)
+	}
+	document["nodes"].([]any)[2].(map[string]any)["rotation"] = []float64{0, .70710678, 0, .70710678}
+	encoded, err = json.Marshal(document)
+	if err != nil {
+		t.Fatal("encode rotated root GLTF:", err)
+	}
+	rotatedRoot.Assets[0].SkeletalGLTF = string(encoded)
+	if err := rotatedRoot.validate(); err == nil || !strings.Contains(err.Error(), "루트 모션 본은 회전·크기") {
+		t.Fatalf("rotated root-motion joint accepted: %v", err)
 	}
 }
 
@@ -470,6 +588,29 @@ func TestUpperBodyAnimationLayerAISchemaIsFormat32Optional(t *testing.T) {
 	}
 	if !containsUpperBodyRoot(gameProjectUpperBodyLayersVersion) {
 		t.Fatal("format-32 AI schema omitted the optional upperBodyRoot field")
+	}
+}
+
+func TestRootMotionAISchemaIsFormat33Optional(t *testing.T) {
+	containsRootMotionNode := func(projectVersion int) bool {
+		root := extendBehaviorSchemaForProject(patchSchema(), projectVersion)
+		componentEdits := root["properties"].(schema)["componentEdits"].(schema)
+		components := componentEdits["items"].(schema)["properties"].(schema)["components"].(schema)
+		for _, variant := range components["items"].(schema)["anyOf"].([]schema) {
+			properties, ok := variant["properties"].(schema)
+			if ok && reflect.DeepEqual(properties["type"].(schema)["enum"], []any{"animation"}) {
+				if _, exists := properties["rootMotionNode"]; exists {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	if containsRootMotionNode(gameProjectUpperBodyLayersVersion) {
+		t.Fatal("format-32 AI schema exposed the format-33 rootMotionNode field")
+	}
+	if !containsRootMotionNode(gameProjectRootMotionVersion) {
+		t.Fatal("format-33 AI schema omitted the optional rootMotionNode field")
 	}
 }
 

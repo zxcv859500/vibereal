@@ -16,10 +16,10 @@ import (
 )
 
 const (
-	Version        = 14 // Animation frames can now carry an independent locomotion state during attacks.
+	Version        = 15 // Animation frames carry the fixed-step root-motion clip time.
 	ProjectVersion = 13
 	// Keep this aligned with internal/studio's current game project format.
-	MaxAuthoringProjectVersion = 32
+	MaxAuthoringProjectVersion = 33
 	SceneVersion               = 13
 	RuntimeUIVersion           = 1
 	MeshVersion                = 3

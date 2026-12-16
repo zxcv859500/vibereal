@@ -125,6 +125,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasUpperBodyAnimationLayers(next) && next.Version < gameProjectUpperBodyLayersVersion {
 		return errors.New("상체 공격 레이어에는 프로젝트 형식 32가 필요합니다.")
 	}
+	if projectHasRootMotion(next) && next.Version < gameProjectRootMotionVersion {
+		return errors.New("루트 모션에는 프로젝트 형식 33이 필요합니다.")
+	}
 	if next.DefaultCameraMode != "" && next.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")
 	}
@@ -339,7 +342,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, errors.New("메시 기본색 이미지 알파 모드에는 프로젝트 형식 27의 프로젝트 파일이 필요합니다.")
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion, gameProjectSkeletalAnimationVersion, gameProjectAnimationControllerVersion, gameProjectAnimationEventsVersion, gameProjectUpperBodyLayersVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion, gameProjectSkeletalAnimationVersion, gameProjectAnimationControllerVersion, gameProjectAnimationEventsVersion, gameProjectUpperBodyLayersVersion, gameProjectRootMotionVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -455,6 +458,9 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasUpperBodyAnimationLayers(*p) && p.Version < gameProjectUpperBodyLayersVersion {
 		return errors.New("상체 공격 레이어에는 프로젝트 형식 32가 필요합니다.")
+	}
+	if projectHasRootMotion(*p) && p.Version < gameProjectRootMotionVersion {
+		return errors.New("루트 모션에는 프로젝트 형식 33이 필요합니다.")
 	}
 	if p.DefaultCameraMode != "" && p.Version < gameProjectCameraModeVersion {
 		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")

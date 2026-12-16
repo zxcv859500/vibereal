@@ -360,6 +360,14 @@
       if(!tracks.length)throw new Error('애니메이션 클립에 지정한 본 영역의 트랙이 없습니다: '+clip.name);
       return new T.AnimationClip(clip.name+'::'+nameSuffix,clip.duration,tracks.map(track=>track.clone()),clip.blendMode);
     }
+    function clipWithoutRootTranslation(gltf,clip,rootNode){
+      const tracks=clip.tracks.filter(track=>{
+        let binding;try{binding=T.PropertyBinding.parseTrackName(track.name);}catch{return true;}
+        const target=T.PropertyBinding.findNode(gltf.scene,binding.nodeName);
+        return target!==rootNode||binding.propertyName!=='position';
+      });
+      return new T.AnimationClip(clip.name+'::rootMotionExtracted',clip.duration,tracks.map(track=>track.clone()),clip.blendMode);
+    }
     function cloneCorrespondingNode(sourceRoot,cloneRoot,target){
       let result=null;
       const visit=(source,clone)=>{
@@ -384,10 +392,20 @@
         root.add(model);
         const mixer=new T.AnimationMixer(model),config=object?.components?.animation;
         if(config){
+          let rootMotionRoot=null,rootMotionSource=null;
+          if(config.rootMotionNode){
+            const nodeDefs=gltf.parser?.json?.nodes||[],rootIndices=[];nodeDefs.forEach((node,index)=>{if(node?.name===config.rootMotionNode)rootIndices.push(index);});
+            if(rootIndices.length!==1)throw new Error('루트 모션 본 이름이 glTF에서 고유하지 않습니다: '+config.rootMotionNode);
+            gltf.scene.traverse(node=>{if(gltf.parser.associations?.get(node)?.nodes===rootIndices[0])rootMotionSource=node;});
+            rootMotionRoot=rootMotionSource&&cloneCorrespondingNode(gltf.scene,model,rootMotionSource);
+            if(!rootMotionRoot?.isBone)throw new Error('루트 모션 본을 스켈레톤에서 찾을 수 없습니다: '+config.rootMotionNode);
+          }
+          const playbackClip=clip=>rootMotionSource?clipWithoutRootTranslation(gltf,clip,rootMotionSource):clip;
           const names={idle:config.idleClip,move:config.moveClip,attack:config.attackClip},actions={};
           for(const [state,name] of Object.entries(names)){
-            const clip=gltf.animations.find(candidate=>candidate.name===name);
-            if(!clip)throw new Error('애니메이션 상태 클립을 에셋에서 찾을 수 없습니다: '+name);
+            const sourceClip=gltf.animations.find(candidate=>candidate.name===name);
+            if(!sourceClip)throw new Error('애니메이션 상태 클립을 에셋에서 찾을 수 없습니다: '+name);
+            const clip=playbackClip(sourceClip);
             const action=mixer.clipAction(clip);
             action.setLoop(state==='attack'?T.LoopOnce:T.LoopRepeat,state==='attack'?1:Infinity);
             if(state==='attack')action.clampWhenFinished=true;
@@ -404,16 +422,16 @@
             if(!sourceUpperRoot?.isBone||!upperRoot?.isBone)throw new Error('상체 루트 본을 스켈레톤에서 찾을 수 없습니다: '+config.upperBodyRoot);
             lowerActions={};
             for(const state of ['idle','move']){
-              const sourceClip=gltf.animations.find(candidate=>candidate.name===names[state]);
+              const sourceClip=playbackClip(gltf.animations.find(candidate=>candidate.name===names[state]));
               const masked=clipWithNodeMask(gltf,sourceClip,sourceUpperRoot,false,'lowerBody');
               const action=mixer.clipAction(masked);action.setLoop(T.LoopRepeat,Infinity);lowerActions[state]=action;
             }
-            const sourceAttack=gltf.animations.find(candidate=>candidate.name===config.attackClip);
+            const sourceAttack=playbackClip(gltf.animations.find(candidate=>candidate.name===config.attackClip));
             const maskedAttack=clipWithNodeMask(gltf,sourceAttack,sourceUpperRoot,true,'upperBody');
             upperBodyAction=mixer.clipAction(maskedAttack);upperBodyAction.setLoop(T.LoopOnce,1);upperBodyAction.clampWhenFinished=true;
           }
           actions.idle.reset().setEffectiveWeight(1).play();
-          animationMixers.set(root.uuid,{id:root.userData.objectId,mixer,actions,lowerActions,upperBodyAction,baseAction:actions.idle,state:'idle',attackSequence:0,upperBodyActive:false,fadeSeconds:config.fadeSeconds});
+          animationMixers.set(root.uuid,{id:root.userData.objectId,mixer,actions,lowerActions,upperBodyAction,baseAction:actions.idle,state:'idle',attackSequence:0,upperBodyActive:false,fadeSeconds:config.fadeSeconds,rootMotion:!!rootMotionRoot});
         }else{
           const clipName=sourceAsset.animationClip||sourceAsset.animationClips?.[0]?.name;
           const clip=gltf.animations.find(candidate=>candidate.name===clipName)||gltf.animations[0];
@@ -1088,6 +1106,11 @@
 
     function updateSkeletalAnimationStates(animations){
       const states=new Map((animations||[]).map(entry=>[entry.id,entry]));
+      const syncRootMotionTime=(controller,action,state)=>{
+        if(!controller.rootMotion||!action||state.locomotionState!=='move'||!Number.isFinite(state.rootMotionTime))return;
+        const duration=action.getClip().duration;if(!Number.isFinite(duration)||duration<=0)return;
+        action.paused=true;action.time=((state.rootMotionTime%duration)+duration)%duration;action.enabled=true;action.play();
+      };
       for(const controller of animationMixers.values()){
         if(!controller.actions)continue;
         const state=states.get(controller.id);
@@ -1104,6 +1127,7 @@
             else{previous?.stop();next.setEffectiveWeight(1);}
             controller.baseAction=next;
           }
+          syncRootMotionTime(controller,next,state);
           if(repeatedAttack){
             const attack=controller.upperBodyAction;
             attack.reset().setEffectiveWeight(1).play();
@@ -1119,12 +1143,13 @@
           continue;
         }
         const next=controller.actions[state.state],previous=controller.actions[controller.state];
-        if(state.state===controller.state&&!repeatedAttack)continue;
+        if(state.state===controller.state&&!repeatedAttack){if(state.state==='move')syncRootMotionTime(controller,controller.actions.move,state);continue;}
         controller.attackSequence=state.attackSequence;
         if(next===previous){if(repeatedAttack)next.reset().setEffectiveWeight(1).play();controller.state=state.state;continue;}
         next.reset().setEffectiveWeight(1).play();
         if(previous&&controller.fadeSeconds>0)previous.crossFadeTo(next,controller.fadeSeconds,false);
         else{previous?.stop();next.setEffectiveWeight(1);}
+        if(state.state==='move')syncRootMotionTime(controller,next,state);
         controller.state=state.state;
       }
     }
@@ -1320,6 +1345,13 @@
         projectFunctionAuthoring.projectVersion=32;
         projectFunctionAuthoring.componentTypes=componentTypes;
         options.projectVersion=32;
+      }
+      if(next.objects?.some(object=>object.components?.animation?.rootMotionNode)&&(!authoring||authoring.projectVersion<33)){
+        const componentTypes=Array.isArray(authoring?.componentTypes)?authoring.componentTypes:[];
+        authoring={...(authoring||{}),projectVersion:33,componentTypes};
+        projectFunctionAuthoring.projectVersion=33;
+        projectFunctionAuthoring.componentTypes=componentTypes;
+        options.projectVersion=33;
       }
       if(next.objects?.some(object=>object.components?.light)&&(!authoring||authoring.projectVersion<28)){
         authoring={...(authoring||{}),projectVersion:28,componentTypes:authoring?.componentTypes||[]};

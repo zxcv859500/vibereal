@@ -253,6 +253,11 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 						return fmt.Errorf("상체 공격 레이어를 확인하세요 (%s): %w", o.Name, err)
 					}
 				}
+				if animation.RootMotionNode != "" {
+					if err := validateRootMotionAnimation(*a, animation); err != nil {
+						return fmt.Errorf("루트 모션 설정을 확인하세요 (%s): %w", o.Name, err)
+					}
+				}
 			}
 		} else if o.Model != nil {
 			if err := o.Model.validate(); err != nil {

@@ -642,7 +642,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 	} else {
 		componentDefinitions = append(componentDefinitions, authoredLightComponentCatalog())
 	}
-	if projectVersion < gameProjectAnimationEventsVersion || projectVersion < gameProjectUpperBodyLayersVersion {
+	if projectVersion < gameProjectAnimationEventsVersion || projectVersion < gameProjectUpperBodyLayersVersion || projectVersion < gameProjectRootMotionVersion {
 		for i, definition := range componentDefinitions {
 			if definition["id"] != "animation" {
 				continue
@@ -654,9 +654,9 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 			animationFields := definition["fields"].([]fields)
 			filteredFields := make([]fields, 0, len(animationFields))
 			for _, field := range animationFields {
-				if field["key"] == "events" && projectVersion >= gameProjectAnimationEventsVersion || field["key"] == "upperBodyRoot" && projectVersion >= gameProjectUpperBodyLayersVersion {
+				if field["key"] == "events" && projectVersion >= gameProjectAnimationEventsVersion || field["key"] == "upperBodyRoot" && projectVersion >= gameProjectUpperBodyLayersVersion || field["key"] == "rootMotionNode" && projectVersion >= gameProjectRootMotionVersion {
 					filteredFields = append(filteredFields, field)
-				} else if field["key"] != "events" && field["key"] != "upperBodyRoot" {
+				} else if field["key"] != "events" && field["key"] != "upperBodyRoot" && field["key"] != "rootMotionNode" {
 					filteredFields = append(filteredFields, field)
 				}
 			}

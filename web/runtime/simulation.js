@@ -775,8 +775,70 @@
       if (inputBlocked) {jumpPending = false;interactions=0;}
     }
 
+    const rootMotionCurves=new Map();
+    function rootMotionCurve(object){
+      const component=object?.components?.animation,nodeName=component?.rootMotionNode;
+      if(!nodeName)return null;
+      const asset=scene.assets?.find(item=>item.id===object.assetId);
+      if(!asset?.skeletalGltf)throw new Error('루트 모션 스켈레탈 에셋을 찾을 수 없습니다.');
+      const key=[asset.id,nodeName,component.moveClip].join('\0');if(rootMotionCurves.has(key))return rootMotionCurves.get(key);
+      const document=JSON.parse(asset.skeletalGltf),nodes=document.nodes||[],matches=[];
+      nodes.forEach((node,index)=>{if(node?.name===nodeName)matches.push(index);});
+      if(matches.length!==1)throw new Error('루트 모션 본 이름이 고유하지 않습니다: '+nodeName);
+      const clip=(document.animations||[]).find(value=>value?.name===component.moveClip),channel=clip?.channels?.find(value=>value?.target?.node===matches[0]&&value.target.path==='translation');
+      if(!clip||!channel||clip.channels.filter(value=>value?.target?.node===matches[0]&&value.target.path==='translation').length!==1)throw new Error('이동 클립의 루트 모션 translation 트랙을 찾을 수 없습니다.');
+      const sampler=clip.samplers?.[channel.sampler],input=document.accessors?.[sampler?.input],output=document.accessors?.[sampler?.output],interpolation=sampler?.interpolation||'LINEAR';
+      if(!input||input.type!=='SCALAR'||input.componentType!==5126||input.sparse||!output||output.type!=='VEC3'||output.componentType!==5126||output.sparse||!['LINEAR','STEP','CUBICSPLINE'].includes(interpolation)||output.count!==input.count*(interpolation==='CUBICSPLINE'?3:1))throw new Error('루트 모션 accessor를 확인하세요.');
+      const decodedBuffers=new Map();
+      function bufferBytes(index){
+        if(decodedBuffers.has(index))return decodedBuffers.get(index);
+        if(!Number.isSafeInteger(index)||index<0||index>=(document.buffers||[]).length)throw new Error('루트 모션 buffer 인덱스가 올바르지 않습니다.');
+        const spec=document.buffers[index],uri=spec?.uri,comma=typeof uri==='string'?uri.indexOf(','):-1;
+        if(!Number.isSafeInteger(spec?.byteLength)||spec.byteLength<0)throw new Error('루트 모션 buffer byteLength가 올바르지 않습니다.');
+        if(comma<0||!/^data:[^,]*;base64$/i.test(uri.slice(0,comma)))throw new Error('루트 모션 버퍼는 포함된 base64 data URI여야 합니다.');
+        const encoded=uri.slice(comma+1),alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',padding=encoded.endsWith('==')?2:encoded.endsWith('=')?1:0;
+        if(encoded.length%4||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))throw new Error('루트 모션 버퍼 base64 형식이 올바르지 않습니다.');
+        const bytes=new Uint8Array(encoded.length/4*3-padding);let out=0,acc=0,bits=0;
+        for(const char of encoded){if(char==='=')break;const value=alphabet.indexOf(char);if(value<0)throw new Error('루트 모션 버퍼 base64 형식이 올바르지 않습니다.');acc=(acc<<6)|value;bits+=6;if(bits>=8){bits-=8;bytes[out++]=(acc>>bits)&255;}}
+        if(bytes.length<spec.byteLength)throw new Error('루트 모션 buffer byteLength가 실제 데이터보다 큽니다.');decodedBuffers.set(index,bytes);return bytes;
+      }
+      function accessor(index,components){
+        const value=Number.isSafeInteger(index)&&index>=0?document.accessors?.[index]:null,viewIndex=value?.bufferView,view=Number.isSafeInteger(viewIndex)&&viewIndex>=0?document.bufferViews?.[viewIndex]:null,buffer=view&&bufferBytes(view.buffer),element=components*4;
+        const viewOffset=view?.byteOffset??0,viewLength=view?.byteLength,accessorOffset=value?.byteOffset??0,stride=view?.byteStride??element;
+        const count=value?.count,endInView=accessorOffset+(count-1)*stride+element,start=viewOffset+accessorOffset,end=start+(count-1)*stride+element;
+        if(!value||!view||value.componentType!==5126||value.normalized||value.sparse||!Number.isSafeInteger(count)||count<1||
+          !Number.isSafeInteger(viewOffset)||viewOffset<0||!Number.isSafeInteger(viewLength)||viewLength<0||!Number.isSafeInteger(accessorOffset)||accessorOffset<0||
+          !Number.isSafeInteger(stride)||stride<element||stride>252||stride%4!==0||!Number.isSafeInteger(endInView)||endInView>viewLength||
+          !Number.isSafeInteger(end)||start<0||end>buffer.length)throw new Error('루트 모션 accessor 범위가 올바르지 않습니다.');
+        const data=new DataView(buffer.buffer,buffer.byteOffset,buffer.byteLength);
+        return {count:value.count,read(sample,component){return data.getFloat32(start+sample*stride+component*4,true);}};
+      }
+      const times=accessor(sampler.input,1),values=accessor(sampler.output,3),keyTimes=Array.from({length:times.count},(_,index)=>times.read(index,0));
+      if(keyTimes.some((time,index)=>!Number.isFinite(time)||time<0||index>0&&time<=keyTimes[index-1]))throw new Error('루트 모션 시간 key는 엄격히 증가해야 합니다.');
+      const vectorAt=key=>{const index=interpolation==='CUBICSPLINE'?key*3+1:key;return [values.read(index,0),values.read(index,1),values.read(index,2)];};
+      const sample=time=>{
+        if(time<=keyTimes[0])return vectorAt(0);
+        if(time>=keyTimes[keyTimes.length-1])return vectorAt(keyTimes.length-1);
+        let low=0,high=keyTimes.length-1;while(high-low>1){const mid=(low+high)>>1;if(keyTimes[mid]<=time)low=mid;else high=mid;}
+        if(interpolation==='STEP')return vectorAt(low);
+        const span=keyTimes[high]-keyTimes[low],u=(time-keyTimes[low])/span,p0=vectorAt(low),p1=vectorAt(high);
+        if(interpolation==='LINEAR')return p0.map((value,index)=>value+(p1[index]-value)*u);
+        const outgoing=[0,1,2].map(index=>values.read(low*3+2,index)),incoming=[0,1,2].map(index=>values.read(high*3,index)),u2=u*u,u3=u2*u;
+        return p0.map((value,index)=>(2*u3-3*u2+1)*value+(u3-2*u2+u)*span*outgoing[index]+(-2*u3+3*u2)*p1[index]+(u3-u2)*span*incoming[index]);
+      };
+      const duration=asset.animationClips?.find(value=>value.name===component.moveClip)?.duration;
+      if(!Number.isFinite(duration)||duration<=0)throw new Error('루트 모션 이동 클립 길이가 올바르지 않습니다.');
+      const start=sample(0),end=sample(duration),cycle=end.map((value,index)=>value-start[index]);
+      const at=time=>{const cycles=Math.floor(time/duration),position=sample(time-cycles*duration);return position.map((value,index)=>value+cycles*cycle[index]);};
+      const result={at};
+      if(rootMotionCurves.size>=4)rootMotionCurves.delete(rootMotionCurves.keys().next().value);
+      rootMotionCurves.set(key,result);return result;
+    }
+    let movementDisplacement=[0,0];
+
     function movement(dt) {
       invalidateMatrices();
+      movementDisplacement=[0,0];
       if(!actor){animationMoving=false;return [0,0];}
       const pressed = (a, b) => Number(keys.has(a) || keys.has(b));
       const right = pressed('KeyD','ArrowRight') - pressed('KeyA','ArrowLeft');
@@ -787,7 +849,16 @@
       const dz = (-right * Math.sin(yaw) - forward * Math.cos(yaw)) / length;
       const turn = Math.atan2(dx, dz) - facing;
       facing += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-18 * dt));
+      const previousMotionTime=speed>0?stepTime/(speed*3.8):0;
       stepTime += dt * speed * 3.8;
+      const configuredRootMotion=rootMotionCurve(actor);
+      if(configuredRootMotion){
+        const previous=configuredRootMotion.at(previousMotionTime),next=configuredRootMotion.at(speed>0?stepTime/(speed*3.8):previousMotionTime);
+        const worldDelta=H.vector(matrices().get(actor.id),[next[0]-previous[0],0,next[2]-previous[2]]);
+        movementDisplacement=[worldDelta[0],worldDelta[2]];
+        const distance=Math.hypot(...movementDisplacement),maximum=Math.max(0,speed*dt);
+        if(distance>maximum&&distance>0)movementDisplacement=movementDisplacement.map(value=>value*maximum/distance);
+      }else movementDisplacement=[dx*speed*dt,dz*speed*dt];
       player.q = quaternion(facing, Math.sin(stepTime) * 0.045);
       animationMoving=true;
       return [dx, dz];
@@ -933,9 +1004,10 @@
 
     function legacyStep(dt) {
       visitTime+=dt;
-      const [dx, dz] = movement(dt), stride = scene.speed * dt;
-      if (canMove(pos[0] + dx * stride, pos[2])) pos[0] += dx * stride;
-      if (canMove(pos[0], pos[2] + dz * stride)) pos[2] += dz * stride;
+      movement(dt);
+      const [moveX,moveZ]=movementDisplacement;
+      if (canMove(pos[0] + moveX, pos[2])) pos[0] += moveX;
+      if (canMove(pos[0], pos[2] + moveZ)) pos[2] += moveZ;
       let floor = 0;
       for (const o of props) {
         const profile=globalThis.VibeComponents.actorProfile(o.type);
@@ -956,15 +1028,17 @@
       syncAttached();
       physicsStepping=true;
       if(!actor){jumpPending=false;interactions=0;behavior?.prePhysicsTick();return mode==='play'&&!portal&&!behavior?.debuggerPaused();}
-      const [dx, dz] = movement(dt);
+      movement(dt);
+      const [moveX,moveZ]=movementDisplacement;
       const support=grounded?world.supportVelocity(playerBody):null;
-      world.drive(playerBody, dx * speed + (support?.x ?? 0), dz * speed + (support?.z ?? 0), dt);
+      const inverseStep=dt>0?1/dt:0;
+      world.drive(playerBody, moveX*inverseStep + (support?.x ?? 0), moveZ*inverseStep + (support?.z ?? 0), dt);
       if (jumpPending && grounded) {
         const g = scene.physics?.gravity ?? 9.81;
         playerBody.velocity.y = (actor.components?.controller?.jump ?? (g > 0 ? Math.sqrt(2 * g * 1.7) : 3)) + (support?.y ?? 0);
         grounded = false;
       }
-      if(grounded&&(dx!==0||dz!==0))world.tryStepUp(playerBody,[dx*speed*dt,dz*speed*dt],[dx,dz]);
+      if(grounded&&(moveX!==0||moveZ!==0))world.tryStepUp(playerBody,[moveX,moveZ],[moveX,moveZ]);
       jumpPending = false;
       behavior?.prePhysicsTick();
       return mode==='play'&&!portal&&!behavior?.debuggerPaused();
@@ -1064,7 +1138,7 @@
       const runtimeVisit=lifecycle?{registry:registry.snapshot(),placements:lifecycle.placements(authored),camera,collected:collectedCount}:null;
       const remaining=modePreset.countdown?Math.ceil(timer):null;
       const pendingAudioEvents=pure?[]:audioEvents.splice(0);
-      const animation=actor?.components?.animation?{id:actor.id,state:animationAttackUntil>visitTime?'attack':animationMoving?'move':'idle',locomotionState:animationMoving?'move':'idle',attackSequence:animationAttackSequence}:null;
+      const animation=actor?.components?.animation?{id:actor.id,state:animationAttackUntil>visitTime?'attack':animationMoving?'move':'idle',locomotionState:animationMoving?'move':'idle',attackSequence:animationAttackSequence,...(actor.components.animation.rootMotionNode?{rootMotionTime:speed>0?stepTime/(speed*3.8):0}:{})}:null;
       return {
         playTime:Math.round(visitTime*1e9)/1e9,
         status:{mode, collected:lifecycle?collectedCount:hidden.size, goal:scene.goal, remaining, message},

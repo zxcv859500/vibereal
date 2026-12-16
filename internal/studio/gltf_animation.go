@@ -518,6 +518,15 @@ func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent)
 	if rootIndex < 0 {
 		return fmt.Errorf("상체 루트 본을 glTF 스켈레톤에서 찾을 수 없습니다 (%s).", animation.UpperBodyRoot)
 	}
+	rootMotionIndex := -1
+	if animation.RootMotionNode != "" {
+		for index, node := range document.Nodes {
+			if node.Name == animation.RootMotionNode {
+				rootMotionIndex = index
+				break
+			}
+		}
+	}
 	upperBodyNodes := map[int]bool{}
 	var visit func(int)
 	visit = func(index int) {
@@ -548,6 +557,9 @@ func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent)
 			if channel.Target.Node == nil {
 				continue
 			}
+			if *channel.Target.Node == rootMotionIndex && channel.Target.Path == "translation" {
+				continue
+			}
 			if !animationNodes[*channel.Target.Node] {
 				continue
 			}
@@ -565,6 +577,195 @@ func validateUpperBodyAnimationLayer(asset Asset, animation *AnimationComponent)
 		}
 	}
 	return nil
+}
+
+// validateRootMotionAnimation binds a planar locomotion curve to one active
+// skin joint. The selected translation is sampled by the fixed-step worker and
+// removed from Browser animation clips so collision-resolved actor poses remain
+// the sole visual root transform.
+func validateRootMotionAnimation(asset Asset, animation *AnimationComponent) error {
+	if animation == nil || animation.RootMotionNode == "" {
+		return nil
+	}
+	document, err := parseStoredSkeletalGLTF(asset.SkeletalGLTF)
+	if err != nil {
+		return err
+	}
+	roots, err := gltfRoots(document)
+	if err != nil {
+		return err
+	}
+	active := make(map[int]bool)
+	var visit func(int) error
+	visit = func(index int) error {
+		if index < 0 || index >= len(document.Nodes) {
+			return errors.New("glTF 기본 scene node 인덱스가 올바르지 않습니다.")
+		}
+		if active[index] {
+			return nil
+		}
+		active[index] = true
+		for _, child := range document.Nodes[index].Children {
+			if err := visit(child); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, root := range roots {
+		if err := visit(root); err != nil {
+			return err
+		}
+	}
+	usedJoints := make(map[int]bool)
+	for index, node := range document.Nodes {
+		if !active[index] || node.Mesh == nil || node.Skin == nil {
+			continue
+		}
+		if *node.Skin < 0 || *node.Skin >= len(document.Skins) {
+			return errors.New("기본 scene의 스켈레탈 skin 인덱스가 올바르지 않습니다.")
+		}
+		var skin gltfSkinMetadata
+		if err := json.Unmarshal(document.Skins[*node.Skin], &skin); err != nil {
+			return errors.New("스켈레탈 skin을 읽을 수 없습니다.")
+		}
+		for _, joint := range skin.Joints {
+			if active[joint] {
+				usedJoints[joint] = true
+			}
+		}
+	}
+	parents := make(map[int]int)
+	for parent, node := range document.Nodes {
+		for _, child := range node.Children {
+			parents[child] = parent
+		}
+	}
+	rootIndex := -1
+	for index, node := range document.Nodes {
+		if node.Name != animation.RootMotionNode {
+			continue
+		}
+		if rootIndex >= 0 || !active[index] || !usedJoints[index] {
+			return fmt.Errorf("루트 모션 본 이름은 기본 scene의 스키닝 메시가 사용하는 고유 joint여야 합니다 (%s).", animation.RootMotionNode)
+		}
+		rootIndex = index
+	}
+	if rootIndex < 0 {
+		return fmt.Errorf("루트 모션 본을 기본 scene의 스켈레톤에서 찾을 수 없습니다 (%s).", animation.RootMotionNode)
+	}
+	if !gltfNodeHasIdentityBasis(document.Nodes[rootIndex]) {
+		return errors.New("루트 모션 본은 회전·크기 변환이 없어야 합니다.")
+	}
+	seenAncestors := map[int]bool{rootIndex: true}
+	for current := rootIndex; ; {
+		parent, exists := parents[current]
+		if !exists {
+			break
+		}
+		if seenAncestors[parent] {
+			return errors.New("루트 모션 본의 상위 node 계층에 순환 참조가 있습니다.")
+		}
+		seenAncestors[parent] = true
+		if !gltfNodeHasIdentityBasis(document.Nodes[parent]) {
+			return errors.New("루트 모션 본의 상위 node는 회전·크기 변환이 없어야 합니다.")
+		}
+		current = parent
+	}
+
+	var move gltfAnimationMetadata
+	foundMove := false
+	for _, raw := range document.Animations {
+		var clip gltfAnimationMetadata
+		if err := json.Unmarshal(raw, &clip); err != nil {
+			return errors.New("스켈레탈 애니메이션 채널을 읽을 수 없습니다.")
+		}
+		if clip.Name == animation.MoveClip {
+			move, foundMove = clip, true
+			break
+		}
+	}
+	if !foundMove {
+		return fmt.Errorf("루트 모션 이동 클립을 찾을 수 없습니다 (%s).", animation.MoveClip)
+	}
+	track := -1
+	for index, channel := range move.Channels {
+		if channel.Target.Node == nil || *channel.Target.Node != rootIndex || channel.Target.Path != "translation" {
+			continue
+		}
+		if track >= 0 {
+			return errors.New("이동 클립의 루트 모션 translation 트랙은 하나여야 합니다.")
+		}
+		track = index
+	}
+	if track < 0 {
+		return fmt.Errorf("이동 클립에 루트 모션 본의 translation 트랙이 없습니다 (%s).", animation.RootMotionNode)
+	}
+	sampler := move.Samplers[move.Channels[track].Sampler]
+	interpolation := sampler.Interpolation
+	if interpolation == "" {
+		interpolation = "LINEAR"
+	}
+	buffers, err := loadGLTFBuffers("", document.Buffers, nil)
+	if err != nil {
+		return err
+	}
+	loader := gltfImporter{ctx: context.Background(), doc: document, buffers: buffers}
+	values, stride, err := loader.accessorBytes(sampler.Output, 3, 4)
+	if err != nil {
+		return fmt.Errorf("루트 모션 translation을 읽을 수 없습니다: %w", err)
+	}
+	baseY := math.NaN()
+	for key := 0; key < document.Accessors[sampler.Input].Count; key++ {
+		valueKey := key
+		if interpolation == "CUBICSPLINE" {
+			valueKey = key*3 + 1
+		}
+		y := float64(math.Float32frombits(binary.LittleEndian.Uint32(values[valueKey*stride+4:])))
+		if math.IsNaN(baseY) {
+			baseY = y
+		} else if math.Abs(y-baseY) > 1e-5 {
+			return errors.New("루트 모션 이동 트랙은 수평 translation만 포함해야 합니다.")
+		}
+		if interpolation == "CUBICSPLINE" {
+			for _, tangent := range []int{key * 3, key*3 + 2} {
+				value := float64(math.Float32frombits(binary.LittleEndian.Uint32(values[tangent*stride+4:])))
+				if math.Abs(value) > 1e-5 {
+					return errors.New("루트 모션 이동 트랙의 수직 cubic tangent는 0이어야 합니다.")
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func gltfNodeHasIdentityBasis(node gltfNode) bool {
+	const epsilon = 1e-6
+	if len(node.Matrix) != 0 {
+		if len(node.Matrix) != 16 {
+			return false
+		}
+		for index, value := range node.Matrix {
+			want := 0.0
+			if index == 0 || index == 5 || index == 10 || index == 15 {
+				want = 1
+			}
+			if index == 12 || index == 13 || index == 14 {
+				continue
+			}
+			if math.Abs(value-want) > epsilon {
+				return false
+			}
+		}
+		return true
+	}
+	if len(node.Rotation) != 0 && (len(node.Rotation) != 4 || math.Abs(node.Rotation[0]) > epsilon || math.Abs(node.Rotation[1]) > epsilon || math.Abs(node.Rotation[2]) > epsilon || math.Abs(math.Abs(node.Rotation[3])-1) > epsilon) {
+		return false
+	}
+	if len(node.Scale) != 0 && (len(node.Scale) != 3 || math.Abs(node.Scale[0]-1) > epsilon || math.Abs(node.Scale[1]-1) > epsilon || math.Abs(node.Scale[2]-1) > epsilon) {
+		return false
+	}
+	return true
 }
 
 func validateSelfContainedGLTFResources(document gltfDocument, buffers [][]byte) error {

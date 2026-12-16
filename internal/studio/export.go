@@ -513,7 +513,9 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		// authoring formats. Carry only their validation capability across the
 		// downgrade; the simulation worker continues to receive format 13.
 		validationVersion := gameComponentTypesVersion
-		if authoringVersion >= gameProjectUpperBodyLayersVersion {
+		if authoringVersion >= gameProjectRootMotionVersion {
+			validationVersion = gameProjectRootMotionVersion
+		} else if authoringVersion >= gameProjectUpperBodyLayersVersion {
 			validationVersion = gameProjectUpperBodyLayersVersion
 		} else if authoringVersion >= gameProjectAnimationEventsVersion {
 			validationVersion = gameProjectAnimationEventsVersion

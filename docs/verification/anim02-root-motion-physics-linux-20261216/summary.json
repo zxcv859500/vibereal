@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "goal": "ANIM-02 slice: root-motion and physics synchronization",
+  "repository": "zxcv859500/vibereal",
+  "platform": "Cloud Linux x86_64",
+  "baseCommit": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+  "implementationCommit": "4bf42e0266831ef519d2fc4a79931d890a58c149",
+  "featureBranch": "feat/anim-02-root-motion-physics",
+  "recordedAt": "2026-12-16T14:10:58Z",
+  "scope": [
+    "Add optional format-33 AnimationComponent.rootMotionNode authoring and project version promotion.",
+    "Validate a unique active-scene skin joint, one planar translation channel on MoveClip, and identity rotation/scale on the selected joint and every ancestor.",
+    "Sample self-contained LINEAR, STEP, and CUBICSPLINE GLTF translation curves on fixed physics ticks; orient and scale displacement with the actor, cap it at controller speed, and resolve it through the existing collision/step-up path.",
+    "Strip the selected root translation from every Browser Studio and standalone animation-state clip (Idle/Move/Attack); only MoveClip supplies physics displacement. Synchronize the rendered movement clip time to the physics clock, preventing independent skeletal root movement.",
+    "Allow format-33 authored projects in standalone HTML and document authoring constraints."
+  ],
+  "verificationEnvironment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "workspace": "Cloud Linux checkout at /workspace/vibereal; no user Mac files or SDKs were used.",
+    "temporaryStorage": "/dev/shm for Go build/temp data, Browser app data, and Chromium temp files.",
+    "browserServerCommand": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 go run . --serve --data-dir /dev/shm/vibereal-root-motion-app-v5 --port 0",
+    "browserServerInstance": "/dev/shm/vibereal-root-motion-app-v5/instance.json",
+    "browserServerLog": "logs/browser-server-r1.log",
+    "rawEnvironment": "logs/environment.log"
+  },
+  "checks": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/enginewire -count=1",
+      "result": "passed",
+      "rawLog": "logs/go-enginewire.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test ./internal/studio -run 'TestRootMotion|TestUpperBodyAnimationLayer|TestAnimationController|TestAnimationEventMarkers' -count=1",
+      "result": "passed; root-motion round-trip, planar-track/active-joint, rotated root/ancestor rejection, upper-body interaction, controller and event regressions",
+      "rawLog": "logs/go-studio-focused.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/enginewire ./internal/studio",
+      "result": "passed; no diagnostics",
+      "rawLog": "logs/go-vet.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node --test tests/simulation.test.cjs tests/animation-controller.test.cjs tests/levels.test.cjs",
+      "result": "passed: 44/44, including the nonuniform actor-scale root-motion regression",
+      "rawLog": "logs/node-focused-r1.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-root-motion-app-v5/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node tests/browser-skeletal-assets.cjs",
+      "result": "passed: Browser Studio and standalone HTML import, authoring, validation, idle/move root-motion playback, idle/move root-track extraction, and export preservation; Attack-state transition is not claimed by this run.",
+      "rawLog": "logs/browser-skeletal-assets-r1.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js; node --check tests/simulation.test.cjs; git diff --check",
+      "result": "passed; both changed JavaScript files and working diff",
+      "rawLog": "logs/syntax-format-diff-r1.log"
+    }
+  ],
+  "exploratoryAttempts": "logs/browser-development-attempts.log records the fixture expectation correction, the standalone format-33 allowlist bug and fix, the legacy skeletal sample wait, and the scoped standalone root-motion assertions.",
+  "sourceManifest": "source.sha256",
+  "logManifest": "logs.sha256",
+  "actions": "No GitHub Actions workflow was started, rerun, or waited on. Local results are not GitHub status checks.",
+  "reviewState": "At the read-only 14:10:58Z snapshot, PR head 44fca0f30feb9f8c1a12a794c60dc1af96da60d7 was open and mergeable; run #534 was pending, combined contexts 0, 8 Conversation comments, no submitted reviews or inline threads. Code R2 is clean (#7773497487). Plan/Evidence R3 found a stale codeReviewFix.status field (#7773546102); this evidence sync resolves it. Actions were not started or awaited; exact-head Code/Evidence re-reviews are required after this sync push.",
+  "platformLimitations": [
+    {
+      "platform": "macOS",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run the native macOS package build and GUI acceptance on a supported Mac; attach the exact build/device evidence."
+    },
+    {
+      "platform": "Windows",
+      "status": "open",
+      "owner": "repository maintainer/platform owner",
+      "action": "Run the Windows native build and GUI acceptance on a supported Windows host; attach the exact build/device evidence."
+    },
+    {
+      "platform": "GPU and device playback",
+      "status": "open",
+      "owner": "repository maintainer/device owner",
+      "action": "Verify root-motion playback and collision behavior on representative physical GPU/device configurations."
+    },
+    {
+      "platform": "signing and provider acceptance",
+      "status": "open",
+      "owner": "repository release/provider owner",
+      "action": "Run release signing and provider-backed acceptance with authorized credentials; retain the release evidence."
+    }
+  ],
+  "updatedAt": "2026-12-16T14:10:58Z",
+  "pullRequest": {
+    "number": 317,
+    "url": "https://github.com/zxcv859500/vibereal/pull/317",
+    "createdHeadSha": "48d729f877acfd2880bd9e1073e634f5be53beab",
+    "headShaAtLastSnapshot": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
+    "state": "open",
+    "mergeable": true,
+    "observations": [
+      {
+        "observedAt": "2026-12-16T13:50:06Z",
+        "historicalBeforeThisEvidenceSyncCommit": true,
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "headSha": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
+        "workflowRun": {
+          "number": 531,
+          "status": "queued"
+        },
+        "combinedStatusContexts": 0,
+        "conversationComments": 3,
+        "conversationCommentIds": [
+          7772853600,
+          7772860003,
+          7772925859
+        ],
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "One read only; Actions was not awaited. This documentation commit will advance the PR head; refresh metadata before the next exact-head review and merge."
+      },
+      {
+        "observedAt": "2026-12-16T13:55:11Z",
+        "historicalBeforeFixAndEvidencePush": true,
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "headSha": "9687486140b7a3592a32cfce540e2068f5637ee7",
+        "workflowRun": {
+          "number": 532,
+          "status": "pending"
+        },
+        "combinedStatusContexts": 0,
+        "conversationComments": 5,
+        "conversationCommentIds": [
+          7772853600,
+          7772860003,
+          7772925859,
+          7772976604,
+          7773075354
+        ],
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only live metadata, run, status, and review snapshot before pushing the nonuniform-scale fix. Actions were not awaited; this documentation sync advances the PR head."
+      },
+      {
+        "observedAt": "2026-12-16T14:04:38Z",
+        "historicalBeforeEvidenceLedgerSync": true,
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "headSha": "58259ac64055d076317b0619ed42291ad5f50d45",
+        "workflowRun": {
+          "number": 533,
+          "status": "queued"
+        },
+        "combinedStatusContexts": 0,
+        "conversationComments": 6,
+        "conversationCommentIds": [
+          7772853600,
+          7772860003,
+          7772925859,
+          7772976604,
+          7773075354,
+          7773337704
+        ],
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only refresh after Code R1 resolution comment #7773337704 and before this evidence-ledger sync commit. Actions were not started or awaited; the documentation sync advances the PR head."
+      },
+      {
+        "observedAt": "2026-12-16T14:10:58Z",
+        "historicalBeforeEvidenceR3ResolutionSync": true,
+        "baseSha": "4a0f2788b7a2b1112512bb981eaff5c3dc9d05f0",
+        "headSha": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
+        "workflowRun": {
+          "number": 534,
+          "status": "pending"
+        },
+        "combinedStatusContexts": 0,
+        "conversationComments": 8,
+        "conversationCommentIds": [
+          7772853600,
+          7772860003,
+          7772925859,
+          7772976604,
+          7773075354,
+          7773337704,
+          7773497487,
+          7773546102
+        ],
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only exact-head snapshot after Code R2 clean comment and Plan/Evidence R3 finding. The docs-only resolution commit will advance the PR head; no Actions were started or awaited."
+      }
+    ]
+  },
+  "reviewRounds": [
+    {
+      "reviewer": "Plan/Evidence R1",
+      "reviewedHead": "9d7563f1c67857ab0dee29bfdbf78ffbc13ee2b2",
+      "result": "Actionable P2: Attack-state runtime observation was absent and all-state extraction contract was not explicit in user documentation.",
+      "findingCommentId": 7772853600,
+      "resolutionCommit": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
+      "resolutionCommentId": 7772860003,
+      "status": "Resolved; later review confirmed the scope clarification is adequate."
+    },
+    {
+      "reviewer": "Plan/Evidence R2",
+      "reviewedHead": "ec2496bdc4096fc4a6bc3708d1aec182336ec47b",
+      "result": "Actionable P2: PR snapshot timestamps/head were stale and the review ledger was empty despite R1 comments.",
+      "findingCommentId": 7772925859,
+      "status": "Resolved in commit 9687486140b7a3592a32cfce540e2068f5637ee7; resolution comment #7772976604 records the exact historical snapshot and ledger synchronization."
+    },
+    {
+      "reviewer": "Code R1",
+      "reviewedHead": "9687486140b7a3592a32cfce540e2068f5637ee7",
+      "status": "Resolved in implementation commit 3c184a560ee894224f48b832b7b15db89e0d4599 and top-level PR comment #7773337704. Exact-head Code/Evidence re-reviews are pending after this evidence sync.",
+      "result": "Actionable P2: root-motion displacement used maximum actor scale for both planar axes, so nonuniform scale could make physics move four times farther than the visual curve.",
+      "findingCommentId": 7773075354,
+      "resolutionCommit": "3c184a560ee894224f48b832b7b15db89e0d4599",
+      "resolutionCommentId": 7773337704
+    },
+    {
+      "reviewer": "Code R2",
+      "reviewedHead": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
+      "result": "No actionable code findings; rechecked the world-basis transformation and nonuniform-scale regression.",
+      "reviewCommentId": 7773497487,
+      "status": "Clean at this head; documentation sync advances the head."
+    },
+    {
+      "reviewer": "Plan/Evidence R3",
+      "reviewedHead": "44fca0f30feb9f8c1a12a794c60dc1af96da60d7",
+      "result": "Actionable P2: codeReviewFix.status incorrectly said the already-posted Code R1 resolution comment was pending.",
+      "findingCommentId": 7773546102,
+      "status": "Resolution in this evidence sync; exact-head re-review required after push."
+    }
+  ],
+  "verificationLimitations": [
+    "The Browser Studio/standalone E2E directly checks root-track stripping for idle and movement playback. An exploratory standalone Attack transition assertion timed out and is recorded in logs/browser-development-attempts.log; this run does not claim a separately observed Attack transition. The shared clip-filter helper is used when constructing Idle, Move, and Attack actions, and the user-facing contract now states this explicitly."
+  ],
+  "codeReviewFix": {
+    "findingCommentId": 7773075354,
+    "reviewedHead": "9687486140b7a3592a32cfce540e2068f5637ee7",
+    "resolutionCommit": "3c184a560ee894224f48b832b7b15db89e0d4599",
+    "change": "Transform the local planar root-motion vector through the actor effective world basis before applying the controller speed cap.",
+    "regression": "Actor scale3 [2, 1, 0.5] with a local-Z MoveClip moves 0.5 world units per authored unit instead of using the maximum 2.0 scale.",
+    "verification": [
+      {
+        "command": "TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node --test tests/simulation.test.cjs tests/animation-controller.test.cjs tests/levels.test.cjs",
+        "result": "passed 44/44",
+        "log": "logs/node-focused-r1.log"
+      },
+      {
+        "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-root-motion-app-v5/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-root-motion-tmp-v4 node tests/browser-skeletal-assets.cjs",
+        "result": "passed Browser Studio and standalone HTML E2E",
+        "log": "logs/browser-skeletal-assets-r1.log"
+      },
+      {
+        "command": "node --check web/runtime/simulation.js; node --check tests/simulation.test.cjs; git diff --check",
+        "result": "passed",
+        "log": "logs/syntax-format-diff-r1.log"
+      }
+    ],
+    "status": "Code R1 was fixed and its separate resolution is comment #7773337704; Code R2 is clean at head 44fca0f (#7773497487). Plan/Evidence R3 found this stale status field in comment #7773546102; it is corrected in the following evidence sync. Exact-head Code/Evidence re-reviews remain required after that push."
+  }
+}

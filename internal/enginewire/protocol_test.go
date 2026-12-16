@@ -113,10 +113,10 @@ func TestHandshakeInputAndJobContracts(t *testing.T) {
 		t.Fatal("valid progress", err)
 	}
 	for _, bad := range [][]byte{
-		[]byte(`{"version":14,"type":"jobProgress","id":"two","stage":"parse","completed":0,"total":4}`),
-		[]byte(`{"version":14,"type":"jobProgress","id":"one","stage":"unknown","completed":0,"total":4}`),
-		[]byte(`{"version":14,"type":"jobProgress","id":"one","stage":"parse","completed":5,"total":4}`),
-		[]byte(`{"version":14,"type":"jobProgress","id":"one","stage":"parse","completed":0,"total":4,"private":"secret"}`),
+		[]byte(`{"version":15,"type":"jobProgress","id":"two","stage":"parse","completed":0,"total":4}`),
+		[]byte(`{"version":15,"type":"jobProgress","id":"one","stage":"unknown","completed":0,"total":4}`),
+		[]byte(`{"version":15,"type":"jobProgress","id":"one","stage":"parse","completed":5,"total":4}`),
+		[]byte(`{"version":15,"type":"jobProgress","id":"one","stage":"parse","completed":0,"total":4,"private":"secret"}`),
 	} {
 		if _, err := ParseJobProgress(bad, "one"); err == nil {
 			t.Fatalf("accepted invalid progress: %s", bad)
