@@ -22,9 +22,9 @@
     "native/desktop/macos/GamePlayer.m": "1c023f9d570e1679acc98b7efef02c8c83ec332fe7ac2ddc1758b8f63fd972a1",
     "native/desktop/macos/RuntimeRender.mm": "31e07725444471ecd539afd1d17bd125756ccf4a20fc9066f07af64d6f3802f4",
     "native/desktop/windows/player.cpp": "4b147f3a3ff2afb98aea14a2dee9d0191fcd263cc7e8bd22202f98beabfa58d0",
-    "docs/CLOUD-HANDOFF.ko.md": "d238291aa13a36ad606001e18e0be08686c92a916b3de37b6d0eb0f979d992a9",
-    "docs/ROADMAP.ko.md": "f0cf639fee7ead36e5e9d04229f1cb4bd66260bb992a5d0ac4f4043ee579cb94",
-    "docs/REMAINING-WORK.ko.md": "b38175b9ecbca22449101d93f40930ab6a4a5d99ccaca932065119562e793a44"
+    "docs/CLOUD-HANDOFF.ko.md": "25b6f3ee3667ed27c47e43d23b929b52b03e3d8c586edc682e37821cd16dd56d",
+    "docs/ROADMAP.ko.md": "b2f87659784ce142b823df52de623e91c5f019a447ef038ad1855f54f23d38f4",
+    "docs/REMAINING-WORK.ko.md": "84c9985fa1c555ec3ae2a9512a0ad4ad770b15daef6214efc5a6a70a0abd11c1"
   },
   "tests": [
     {
@@ -32,7 +32,7 @@
       "result": "passed",
       "count": "7 tests",
       "log": "logs/pbr-source.log",
-      "sha256": "59556b5f857b8d4802f69e174582a57e7e47b1139565260c8c81d0d8175f3fb3"
+      "sha256": "4784c448796f80cab2b7625b9fd54f88cd35bbe61c44536e88108801b85243f3"
     },
     {
       "command": "python3 tests/native_runtime_lights_source.py",
@@ -130,11 +130,33 @@
       "reviewed_head": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
       "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755232598",
       "result": "No actionable findings; all source/log hashes match, no unreferenced logs remain, and limitations are accurate."
+    },
+    {
+      "round": 3,
+      "review": "independent code review",
+      "reviewed_head": "b935a708c2162b820b95461d21a50677bb49ad55",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755354188",
+      "finding": "P2: older RENDER-03 overview/table still called native theme reflections the next unstarted P1 feature.",
+      "resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755459950",
+      "resolution": "Updated the overview and RENDER-03 roadmap row to mark #312 active, restored the row title, deferred user-authored image/HDRI maps, and added a source guard for roadmap sequencing.",
+      "reverification": "Native PBR source guards 7/7, Python syntax and git diff --check passed."
+    },
+    {
+      "round": 3,
+      "review": "independent plan/evidence review",
+      "reviewed_head": "b935a708c2162b820b95461d21a50677bb49ad55",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755384103",
+      "finding": "P2: live RENDER-03 rows still described native specular environment maps/reflections as the next unstarted slice after PR #311.",
+      "resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004",
+      "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/312#issuecomment-7755458239",
+      "resolution": "The progress documents now identify PR #312 as active and defer user-authored image/HDRI maps as later work outside this P1 criterion."
     }
   ],
   "pre_merge_snapshot": null,
   "merge": null,
   "github_actions": "The automatic pull_request run #481 was observed in_progress for initial head 5f4346c with zero combined-status contexts. No Actions run was manually started/rerun or awaited; local verification is not a GitHub status check.",
   "scope_resolution_commit": "b927acd3a0de394087ebdf5f22768d7227ef30c3",
-  "latest_review_head": "b927acd3a0de394087ebdf5f22768d7227ef30c3"
+  "latest_review_head": "b935a708c2162b820b95461d21a50677bb49ad55",
+  "roadmap_resolution_commit": "1272abeaea2443846402dde31dcec89d0a08c004"
 }
