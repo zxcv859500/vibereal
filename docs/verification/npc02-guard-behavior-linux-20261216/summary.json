@@ -150,7 +150,7 @@
   "sourceManifest": "source.sha256",
   "logManifest": "logs.sha256",
   "actions": "No GitHub Actions were started, rerun, or awaited during local verification. These Linux results are not GitHub status checks.",
-  "reviewState": "PR creation and independent Code plus Plan/Evidence reviews are pending.",
+  "reviewState": "PR #319 is open. Independent Code and Plan/Evidence R1 reviews are in progress; the initial reviewed head is d226b63d653dd04cfb93a021faced794d7390adc. The evidence ledger is being synchronized to the PR before re-review.",
   "platformLimitations": [
     {
       "platform": "macOS native editor/build",
@@ -177,6 +177,36 @@
       "action": "Run the guard prompt through an authorized structured-output provider and confirm accepted generated logic in Studio."
     }
   ],
-  "pullRequest": null,
-  "updatedAt": "2026-12-16T19:00:00Z"
+  "pullRequest": {
+    "number": 319,
+    "url": "https://github.com/zxcv859500/vibereal/pull/319",
+    "state": "open",
+    "merged": false,
+    "baseSha": "5c4641e1197a59e44837a30110bcaf80a8866a61",
+    "initialHeadSha": "d226b63d653dd04cfb93a021faced794d7390adc",
+    "createdAt": "2026-12-16T19:00:24Z",
+    "draft": false,
+    "mergeableAtInitialSnapshot": true,
+    "observations": [
+      {
+        "at": "2026-12-16T19:00:24Z",
+        "headSha": "d226b63d653dd04cfb93a021faced794d7390adc",
+        "workflowRuns": [
+          {
+            "number": 545,
+            "id": 49878883329,
+            "status": "queued",
+            "conclusion": null
+          }
+        ],
+        "combinedStatusContexts": 0,
+        "conversationComments": 0,
+        "submittedReviews": 0,
+        "inlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "note": "Read-only first PR snapshot; queued workflow was not waited on or modified. Refresh on the next head before acting."
+      }
+    ]
+  },
+  "updatedAt": "2026-12-16T19:02:47Z"
 }
