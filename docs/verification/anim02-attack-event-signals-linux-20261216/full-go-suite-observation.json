@@ -1,0 +1,18 @@
+{
+  "command": "TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -count=1",
+  "elapsedSeconds": 224.661,
+  "exitCode": 1,
+  "observedFailures": [
+    "TestPrefabWAVActionsRetainRuntimeAsset",
+    "TestAuthoringLifecycleStateCatalogAndUsage",
+    "TestPropertiesProviderGrammarAndValidatedSharedUpgrade/openai",
+    "TestPropertiesProviderGrammarAndValidatedSharedUpgrade/ollama",
+    "TestSavegameWorldCheckpointActualCompiledGoja",
+    "TestSessionAndProject",
+    "TestTimelineSchemasAndMockProviderUpgrade/openai",
+    "TestTimelineSchemasAndMockProviderUpgrade/ollama"
+  ],
+  "followUp": "The TestSessionAndProject expectation was updated to match the browser catalog already exposed by this branch (animation and light); the focused test passed afterward. The remaining observed failures are not marked as passing or as proven baseline failures.",
+  "recordedAt": "2026-12-16T08:03:01Z",
+  "scope": "Full internal/studio Go package regression; this failed run is not evidence of full-suite success."
+}
