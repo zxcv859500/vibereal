@@ -853,9 +853,9 @@
       stepTime += dt * speed * 3.8;
       const configuredRootMotion=rootMotionCurve(actor);
       if(configuredRootMotion){
-        const previous=configuredRootMotion.at(previousMotionTime),next=configuredRootMotion.at(speed>0?stepTime/(speed*3.8):previousMotionTime),scale=actor.scale||1;
-        const localX=(next[0]-previous[0])*scale,localZ=(next[2]-previous[2])*scale;
-        movementDisplacement=[(localX*Math.cos(facing)+localZ*Math.sin(facing)),(-localX*Math.sin(facing)+localZ*Math.cos(facing))];
+        const previous=configuredRootMotion.at(previousMotionTime),next=configuredRootMotion.at(speed>0?stepTime/(speed*3.8):previousMotionTime);
+        const worldDelta=H.vector(matrices().get(actor.id),[next[0]-previous[0],0,next[2]-previous[2]]);
+        movementDisplacement=[worldDelta[0],worldDelta[2]];
         const distance=Math.hypot(...movementDisplacement),maximum=Math.max(0,speed*dt);
         if(distance>maximum&&distance>0)movementDisplacement=movementDisplacement.map(value=>value*maximum/distance);
       }else movementDisplacement=[dx*speed*dt,dz*speed*dt];

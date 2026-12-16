@@ -51,9 +51,9 @@ function rootMotionAsset(distance) {
   return {id:'root-motion-asset',skeletalGltf:JSON.stringify(gltf),animationClips:[{name:'Walk',duration:1}]};
 }
 
-function rootMotionScene(distance) {
+function rootMotionScene(distance, actorTransform = {}) {
   const level=scene({assets:[rootMotionAsset(distance)]});
-  level.objects[0]={...level.objects[0],assetId:'root-motion-asset',components:{animation:{idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2,rootMotionNode:'hips'}}};
+  level.objects[0]={...level.objects[0],...actorTransform,assetId:'root-motion-asset',components:{animation:{idleClip:'Idle',moveClip:'Walk',attackClip:'Attack',fadeSeconds:.2,rootMotionNode:'hips'}}};
   return level;
 }
 
@@ -72,6 +72,14 @@ test('format-33 root motion drives fixed-step physics from the planar glTF curve
     'one meter of authored planar root translation drives about one meter of collision-resolved travel: '+moved);
   assert.ok(Math.abs(animation.rootMotionTime-1)<1e-9,'the fixed-step root-motion clock advances with the move clip');
   sim.dispose();
+
+  const nonuniform=VibeSimulation.create(rootMotionScene(1,{scale3:[2,1,.5]}));
+  nonuniform.input({keys:['KeyW'],jump:0,paused:false});
+  for(let i=0;i<120;i++)nonuniform.advance(1/120);
+  const nonuniformDistance=Math.hypot(pose(nonuniform).p[0],pose(nonuniform).p[2]);
+  assert.ok(nonuniformDistance>.45&&nonuniformDistance<.55,
+    'local-Z root motion uses the actor world basis and the 0.5 Z scale, not the maximum 2.0 scale: '+nonuniformDistance);
+  nonuniform.dispose();
 
   const blockedScene=rootMotionScene(1);blockedScene.objects.push(item('tree',-.1,0,-.8));
   const blocked=VibeSimulation.create(blockedScene);
