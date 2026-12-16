@@ -476,9 +476,13 @@
           const type=visit(node.args[0],depth+1),root=collectionType(node.args[0],ctx);
           if(type!=='array'||!root||root.kind!=='array')throw new Error('array 수정에는 descriptor가 있는 array 수식이 필요합니다.');
           const element=root.items;
-          if(!element||!primitive(element.kind)&&element.kind!=='actor')throw new Error('array 수정은 기본 타입 또는 actor 원소만 지원합니다.');
+          if(!element)throw new Error('array 원소 descriptor를 확인하세요.');
           const valueType=visit(node.args[1],depth+1),expected=node.op==='append'?element.kind:'number';
           if(valueType!==expected)throw new Error('array '+node.op+'의 값/인덱스 타입이 다릅니다.');
+          if(node.op==='append'&&['array','map','record'].includes(element.kind)){
+            const actual=collectionType(node.args[1],ctx);
+            if(!actual||!globalThis.VibeValueTypes.sameType(element,actual))throw new Error('append 값의 descriptor가 array 원소와 다릅니다.');
+          }else if(node.op==='append'&&!primitive(element.kind)&&element.kind!=='actor')throw new Error('append에는 기본 타입·actor 또는 복합 descriptor 원소가 필요합니다.');
           return 'array';
         }
         if(node.op==='put'||node.op==='delete'){
@@ -488,9 +492,15 @@
           const type=visit(node.args[0],depth+1),root=collectionType(node.args[0],ctx);
           if(type!=='map'||!root||root.kind!=='map')throw new Error('map 수정에는 descriptor가 있는 map 수식이 필요합니다.');
           const value=root.values;
-          if(!value||!primitive(value.kind)&&value.kind!=='actor')throw new Error('map 수정은 기본 타입 또는 actor 값만 지원합니다.');
+          if(!value)throw new Error('map 값 descriptor를 확인하세요.');
           if(visit(node.args[1],depth+1)!=='string')throw new Error('map 수정 키에는 문자열이 필요합니다.');
-          if(node.op==='put'&&visit(node.args[2],depth+1)!==value.kind)throw new Error('map 수정 값의 타입이 descriptor와 다릅니다.');
+          if(node.op==='put'){
+            if(visit(node.args[2],depth+1)!==value.kind)throw new Error('map 수정 값의 타입이 descriptor와 다릅니다.');
+            if(['array','map','record'].includes(value.kind)){
+              const actual=collectionType(node.args[2],ctx);
+              if(!actual||!globalThis.VibeValueTypes.sameType(value,actual))throw new Error('put 값의 descriptor가 map 값과 다릅니다.');
+            }else if(!primitive(value.kind)&&value.kind!=='actor')throw new Error('put에는 기본 타입·actor 또는 복합 descriptor 값이 필요합니다.');
+          }
           return 'map';
         }
         const inputs=typeof node.op==='string'&&Object.hasOwn(operators,node.op)?operators[node.op]:null;

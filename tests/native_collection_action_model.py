@@ -50,16 +50,31 @@ def check_editor_wiring():
          "return [args isKindOfClass:NSArray.class]&&args.count?expressionCollectionSchema(first,context):nil;" in mac_validation and
          "return [args isKindOfClass:NSArray.class]&&args.count?expressionCollectionSchema(first,context):nil;" in mac_expressions,
          "computed collection operations do not preserve descriptors recursively across native sources"),
-        ("operation==\"get\"" in windows_expressions and 'elementType=="record"' in windows_expressions and "scalarKind(elementType)" in windows_expressions,
-         "Windows collection expression typing does not separate nested get from primitive mutations"),
-        ("operationResultAccepts" in mac_expressions and "compositeType(elementType)" in mac_expressions and "네이티브 append 편집은 기본형 원소 배열만 지원합니다." in mac_expressions,
-         "macOS expression editor does not expose nested get within the current mutation contract"),
+        ("operation==\"get\"" in windows_expressions and 'elementType=="record"' in windows_expressions and
+         'expressionCollectionSchema(args[1],c)!=expected' in windows_expressions and
+         'sourceType!="array"||second!="number"' in windows_expressions,
+         "Windows collection expression typing does not enforce exact composite mutation descriptors"),
+        ("operationResultAccepts" in mac_expressions and "compositeType(elementType)" in mac_expressions and
+         "expressionCollectionSchema(args[1],context)" in mac_expressions and
+         "배열 원소 descriptor를 확인하세요." in mac_expressions,
+         "macOS expression editor does not enforce descriptor-matched composite mutation operands"),
+        ('expectedSchema=@{@"version":@1,@"root":element}' in mac_expressions and
+         'candidate[@"typeSchema"] isEqual:expectedSchema' in mac_expressions and
+         'const Json expected{{"version",1},{"root",*element}};' in windows_values and
+         'candidate.value("typeSchema",Json())==expected' in windows_values,
+         "native append/put editors do not seed a source variable with the exact composite descriptor"),
         ('wanted=="record"' in windows_values and 'id=="get"' in windows_values,
          "Windows value editor does not expose nested composite get results"),
+        ('expected=="typedValue"' in (ROOT / "native/desktop/windows/behavior_value_core.inc").read_text() and
+         'expected isEqual:@"typedValue"' in (ROOT / "native/desktop/macos/ExpressionEditor.m").read_text(),
+         "native editors do not admit typedValue operands"),
         ('introducedAction(8, item("forEach"' in catalog,
          "forEach is missing from the native action catalog"),
         (all(f'"id": "{op}"' in expression_catalog for op in ("length", "get", "contains", "hasKey", "sort", "append", "removeAt", "put", "delete")),
          "collection expression operators are missing from the shared catalog"),
+        ('"id": "append"' in expression_catalog and '"id": "put"' in expression_catalog and
+         expression_catalog.count('"typedValue"') >= 2,
+         "append/put do not expose the descriptor-checked typedValue input"),
         ('"native_collection_action_model"' in native_qa,
          "portable collection model is missing from quota-free native QA"),
         ("isCompositeType" in mac_logic_editor and '@"record"' in mac_logic_editor and
@@ -95,7 +110,7 @@ def check_editor_wiring():
          "복합 변수는 조건 비교에 아직 사용할 수 없습니다." not in web_components and
          'collectionDescriptorMatches(condition.at("value"),*v,c)' in windows_expressions and
          '복합 값은 대상 변수와 같은 typeSchema여야 합니다.' in mac_validation and
-         "conditionPasses" in web_behavior and "VibeValueTypes.equals" in web_behavior,
+         "inspectCondition" in web_behavior and "VibeValueTypes.equals" in web_behavior,
          "composite condition schema checks or runtime value equality are not wired across platforms"),
         ('collectionDescriptorMatches(arg.at("value"),*p,c)' in windows_validation and
          'collectionDescriptorMatches(a.at("value"),Json{{"typeSchema",c.returnSchema}},c)' in windows_validation and

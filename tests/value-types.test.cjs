@@ -46,6 +46,28 @@ test('composite equality compares typed arrays, maps, and records by value',()=>
   assert.throws(()=>types.equals(first,{items:['key'],scores:{east:'2'}},schema));
 });
 
+test('composite clone preserves descriptors, own prototype-like keys, signed zero, and isolation',()=>{
+  const schema={version:1,root:{kind:'record',fields:[
+    {name:'__proto__',type:{kind:'string'}},
+    {name:'score',type:{kind:'number'}},
+    {name:'details',type:{kind:'map',values:{kind:'array',items:{kind:'number'}}}}
+  ]}};
+  const source=JSON.parse('{"__proto__":"safe","score":-0,"details":{"west":[1,2]}}');
+  const copy=types.clone(source,schema);
+  assert.notEqual(copy,source);
+  assert.notEqual(copy.details,source.details);
+  assert.notEqual(copy.details.west,source.details.west);
+  assert.equal(Object.getPrototypeOf(copy),Object.prototype);
+  assert.equal(Object.hasOwn(copy,'__proto__'),true);
+  assert.equal(copy.__proto__,'safe');
+  assert.equal(Object.is(copy.score,-0),true);
+  copy.details.west.push(3);copy.__proto__='changed';
+  assert.deepEqual(source.details.west,[1,2]);
+  assert.equal(source.__proto__,'safe');
+  assert.doesNotThrow(()=>types.validate(copy,schema));
+  assert.throws(()=>types.clone(source,{version:1,root:{kind:'record',fields:[{name:'score',type:{kind:'string'}}]}}));
+});
+
 test('composite get expressions infer exact nested array, map, and record descriptors',()=>{
   const record={kind:'record',fields:[{name:'score',type:{kind:'number'}}]};
   const row={kind:'array',items:{kind:'number'}};
@@ -53,6 +75,8 @@ test('composite get expressions infer exact nested array, map, and record descri
   const variables=[
     {id:'rows',type:'map',typeSchema:rows},
     {id:'matrix',type:'array',typeSchema:{version:1,root:{kind:'array',items:row}}},
+    {id:'people',type:'array',typeSchema:{version:1,root:{kind:'array',items:record}}},
+    {id:'personMap',type:'map',typeSchema:{version:1,root:{kind:'map',values:record}}},
     {id:'scalarRows',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}}},
     {id:'key',type:'string'},
     {id:'index',type:'number'},
@@ -64,13 +88,16 @@ test('composite get expressions infer exact nested array, map, and record descri
   assert.deepEqual(types.compositeExpressionSchema(nestedRow,variables),{version:1,root:row});
   assert.deepEqual(types.compositeExpressionSchema(get(variable('rows'),variable('key')),variables),{version:1,root:{kind:'array',items:record}});
   assert.deepEqual(types.compositeExpressionSchema(get(variable('matrix'),variable('index')),variables),{version:1,root:row});
+  assert.deepEqual(types.compositeExpressionSchema({kind:'operation',op:'append',args:[variable('people'),get(variable('people'),0)]},variables),{version:1,root:{kind:'array',items:record}});
+  assert.deepEqual(types.compositeExpressionSchema({kind:'operation',op:'removeAt',args:[variable('people'),0]},variables),{version:1,root:{kind:'array',items:record}});
+  assert.deepEqual(types.compositeExpressionSchema({kind:'operation',op:'put',args:[variable('personMap'),'next',get(variable('people'),0)]},variables),{version:1,root:{kind:'map',values:record}});
   assert.equal(types.compositeExpressionSchema(get(variable('scalarRows'),0),variables),null,'scalar get results must not be treated as composite expressions');
   assert.equal(types.compositeExpressionSchema(get(variable('rows'),0),variables),null,'map get requires a string key');
   assert.equal(types.compositeExpressionSchema(get(variable('rows'),variable('wrongKey')),variables),null,'map get key variables must be strings');
   assert.equal(types.compositeExpressionSchema(get(variable('matrix'),-1),variables),null,'array get literals must be non-negative integers');
   assert.equal(types.compositeExpressionSchema(get(variable('rows'),'   '),variables),null,'map get literals must be valid keys');
   assert.equal(types.compositeExpressionSchema(get(variable('matrix'),{kind:'literal',value:{kind:'variable',variable:'index'}}),variables),null,'a literal key must contain a scalar value, not a nested expression');
-  assert.equal(types.compositeExpressionSchema({kind:'operation',op:'append',args:[variable('matrix'),variable('matrix')]},variables),null,'only get may yield a composite argument');
+  assert.deepEqual(types.compositeExpressionSchema({kind:'operation',op:'append',args:[variable('matrix'),variable('matrix')]},variables),{version:1,root:{kind:'array',items:row}},'mutation results retain their destination descriptor for subsequent composite expressions');
 
   let deepSchemaRoot=record,deepExpression=variable('game:deep');
   for(let index=0;index<6;index++){

@@ -45,7 +45,7 @@ Json expressionCollectionSchema(const Json &value,const Context &c) {
 std::string propertyID(const Json &v){return stringField(v,"property");}
 std::string scalar(const Json &v) {return v.is_boolean()?"boolean":v.is_number()?"number":v.is_string()?"string":v.is_null()?"actor":"";}
 Json initial(const std::string &type) {return type=="boolean"?Json(false):type=="number"?Json(0):type=="actor"?Json():Json("");}
-bool compatible(const std::string &actual,const std::string &expected) {return !actual.empty()&&((expected=="comparable"&&(actual=="actor"||actual=="number"||actual=="string"||actual=="boolean"))||(expected=="scalar"&&(actual=="number"||actual=="string"||actual=="boolean"))||(expected=="collection"&&(actual=="array"||actual=="map"))||(expected=="collectionKey"&&(actual=="number"||actual=="string"))||(actual=="scalar"&&(expected=="number"||expected=="boolean"||expected=="string"))||actual==expected);}
+bool compatible(const std::string &actual,const std::string &expected) {return !actual.empty()&&((expected=="comparable"&&(actual=="actor"||actual=="number"||actual=="string"||actual=="boolean"))||(expected=="scalar"&&(actual=="number"||actual=="string"||actual=="boolean"))||(expected=="typedValue"&&(actual=="scalar"||actual=="actor"||actual=="boolean"||actual=="number"||actual=="string"||actual=="array"||actual=="map"||actual=="record"))||(expected=="collection"&&(actual=="array"||actual=="map"))||(expected=="collectionKey"&&(actual=="number"||actual=="string"))||(actual=="scalar"&&(expected=="number"||expected=="boolean"||expected=="string"||expected=="typedValue"))||actual==expected);}
 std::string eventType(const Context &c,const std::string &id) {
     if(c.function||c.uiAction)return "";
     const auto &definitions=c.catalog.at("expressions").at("eventFields");
@@ -126,16 +126,24 @@ std::string inspect(const Json &v,const Context &c,unsigned depth,unsigned &node
         }
         if(operation=="append") {
             const auto elementType=element->value("kind","");
-            if(sourceType!="array"||(!collectionaction::scalarKind(elementType)&&elementType!="actor")||second!=elementType)throw std::runtime_error(path+": append는 기본형 또는 actor 배열 원소와 같은 값이 필요합니다.");
+            if(sourceType!="array"||second!=elementType)throw std::runtime_error(path+": append 값은 array 원소와 같은 자료형이어야 합니다.");
+            if(elementType=="array"||elementType=="map"||elementType=="record") {
+                const Json expected{{"version",1},{"root",*element}};
+                if(expressionCollectionSchema(args[1],c)!=expected)throw std::runtime_error(path+": append 값의 typeSchema가 array 원소 descriptor와 다릅니다.");
+            } else if(!collectionaction::scalarKind(elementType)&&elementType!="actor")throw std::runtime_error(path+": append 원소 descriptor를 확인하세요.");
             return "array";
         }
         if(operation=="removeAt") {
-            if(sourceType!="array"||(!collectionaction::scalarKind(element->value("kind",""))&&element->value("kind","")!="actor")||second!="number")throw std::runtime_error(path+": removeAt에는 기본형 또는 actor array와 숫자 인덱스가 필요합니다.");
+            if(sourceType!="array"||second!="number")throw std::runtime_error(path+": removeAt에는 array와 숫자 인덱스가 필요합니다.");
             return "array";
         }
         if(operation=="put") {
             const auto elementType=element->value("kind","");auto valueType=inspect(args[2],c,depth+1,nodes,path+" → 값");
-            if(sourceType!="map"||(!collectionaction::scalarKind(elementType)&&elementType!="actor")||second!="string"||valueType!=elementType)throw std::runtime_error(path+": put에는 문자열 키와 같은 기본형 또는 actor value가 필요합니다.");
+            if(sourceType!="map"||second!="string"||valueType!=elementType)throw std::runtime_error(path+": put에는 문자열 키와 map 값의 자료형이 필요합니다.");
+            if(elementType=="array"||elementType=="map"||elementType=="record") {
+                const Json expected{{"version",1},{"root",*element}};
+                if(expressionCollectionSchema(args[2],c)!=expected)throw std::runtime_error(path+": put 값의 typeSchema가 map 값 descriptor와 다릅니다.");
+            } else if(!collectionaction::scalarKind(elementType)&&elementType!="actor")throw std::runtime_error(path+": put 값 descriptor를 확인하세요.");
             return "map";
         }
         if(operation=="delete") {

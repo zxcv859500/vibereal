@@ -13,9 +13,9 @@ static id initial(NSString *type) { if([type isEqual:@"actor"])return NSNull.nul
 static BOOL nullActor(id value) {return value==NSNull.null || ([value isKindOfClass:NSDictionary.class] && [value[@"kind"] isEqual:@"literal"] && value[@"value"]==NSNull.null);}
 static NSString *displayKind(id value) {return nullActor(value)?@"none":[value isKindOfClass:NSDictionary.class]?value[@"kind"]:@"literal";}
 static NSString *typeLabel(NSString *type) {
-    return [type isEqual:@"number"]?@"숫자":[type isEqual:@"boolean"]?@"참/거짓":[type isEqual:@"string"]?@"문자열":[type isEqual:@"actor"]?@"액터":[type isEqual:@"collection"]?@"배열·맵":[type isEqual:@"collectionKey"]?@"배열 인덱스·맵 키":@"값";
+    return [type isEqual:@"number"]?@"숫자":[type isEqual:@"boolean"]?@"참/거짓":[type isEqual:@"string"]?@"문자열":[type isEqual:@"actor"]?@"액터":[type isEqual:@"typedValue"]?@"같은 원소 자료형·descriptor 값":[type isEqual:@"collection"]?@"배열·맵":[type isEqual:@"collectionKey"]?@"배열 인덱스·맵 키":@"값";
 }
-static BOOL accepts(NSString *expected,NSString *actual) { return ([expected isEqual:@"scalar"] && [@[@"boolean",@"number",@"string"] containsObject:actual]) || ([expected isEqual:@"comparable"] && [@[@"boolean",@"number",@"string",@"actor"] containsObject:actual]) || ([expected isEqual:@"collection"] && [@[@"array",@"map"] containsObject:actual]) || ([expected isEqual:@"collectionKey"] && [@[@"number",@"string"] containsObject:actual]) || ([actual isEqual:@"scalar"] && [@[@"boolean",@"number",@"string"] containsObject:expected]) || [expected isEqual:actual]; }
+static BOOL accepts(NSString *expected,NSString *actual) { return ([expected isEqual:@"scalar"] && [@[@"boolean",@"number",@"string"] containsObject:actual]) || ([expected isEqual:@"typedValue"] && ([actual isEqual:@"scalar"] || [@[@"boolean",@"number",@"string",@"actor",@"array",@"map",@"record"] containsObject:actual])) || ([expected isEqual:@"comparable"] && [@[@"boolean",@"number",@"string",@"actor"] containsObject:actual]) || ([expected isEqual:@"collection"] && [@[@"array",@"map"] containsObject:actual]) || ([expected isEqual:@"collectionKey"] && [@[@"number",@"string"] containsObject:actual]) || ([actual isEqual:@"scalar"] && [@[@"number",@"boolean",@"string",@"typedValue"] containsObject:expected]) || [expected isEqual:actual]; }
 static BOOL compositeType(NSString *type) {return [@[@"array",@"map",@"record"] containsObject:type];}
 static BOOL operationResultAccepts(NSString *expected,NSDictionary *operation) {
     return ([operation[@"id"] isEqual:@"get"]&&compositeType(expected)) || accepts(expected,operation[@"result"]);
@@ -168,22 +168,27 @@ static NSString *infer(id value,NSDictionary *context,NSUInteger depth,NSUIntege
         }
         if([operation isEqual:@"append"]) {
             NSString *elementType=element[@"kind"];
-            if(![@[@"boolean",@"number",@"string"] containsObject:elementType]){fail(error,@"네이티브 append 편집은 기본형 원소 배열만 지원합니다.");return nil;}
             NSString *actual=infer(args[1],context,depth+1,count,error);
             if(![actual isEqual:elementType]){fail(error,@"추가할 값은 배열 원소와 같은 자료형이어야 합니다.");return nil;}
+            if(compositeType(elementType)) {
+                NSDictionary *expected=@{@"version":@1,@"root":element},*actualSchema=expressionCollectionSchema(args[1],context);
+                if(![actualSchema isEqual:expected]){fail(error,@"추가할 값의 typeSchema가 배열 원소 descriptor와 다릅니다.");return nil;}
+            } else if(![@[@"boolean",@"number",@"string",@"actor"] containsObject:elementType]){fail(error,@"배열 원소 descriptor를 확인하세요.");return nil;}
             return @"array";
         }
         if([operation isEqual:@"removeAt"]) {
-            if(![@[@"boolean",@"number",@"string"] containsObject:element[@"kind"]]){fail(error,@"네이티브 removeAt 편집은 기본형 원소 배열만 지원합니다.");return nil;}
             NSString *indexType=infer(args[1],context,depth+1,count,error);
             if(![indexType isEqual:@"number"]){fail(error,@"배열 인덱스는 숫자여야 합니다.");return nil;}
             return @"array";
         }
         if([operation isEqual:@"put"]) {
             NSString *elementType=element[@"kind"];
-            if(![@[@"boolean",@"number",@"string"] containsObject:elementType]){fail(error,@"네이티브 put 편집은 기본형 값 맵만 지원합니다.");return nil;}
             NSString *keyType=infer(args[1],context,depth+1,count,error),*actual=infer(args[2],context,depth+1,count,error);
             if(![keyType isEqual:@"string"]||![actual isEqual:elementType]){fail(error,@"맵에는 문자열 키와 같은 자료형의 값이 필요합니다.");return nil;}
+            if(compositeType(elementType)) {
+                NSDictionary *expected=@{@"version":@1,@"root":element},*actualSchema=expressionCollectionSchema(args[2],context);
+                if(![actualSchema isEqual:expected]){fail(error,@"맵 값의 typeSchema와 일치하는 복합 값을 선택하세요.");return nil;}
+            } else if(![@[@"boolean",@"number",@"string",@"actor"] containsObject:elementType]){fail(error,@"맵 값 descriptor를 확인하세요.");return nil;}
             return @"map";
         }
         if([operation isEqual:@"delete"]) {
@@ -356,6 +361,13 @@ static BOOL typedValue(id value,NSString *expected,NSDictionary *context,NSStrin
             NSDictionary *source=directCollectionSource(args[0],_context,expectedKind),*element=collectionElementDescriptor(source);
             NSString *elementKind=element[@"kind"];
             if([@[@"boolean",@"number",@"string"] containsObject:elementKind])operand=initial(elementKind);
+            else if([elementKind isEqual:@"actor"])operand=NSNull.null;
+            else if(compositeType(elementKind)) {
+                NSDictionary *expectedSchema=@{@"version":@1,@"root":element};
+                for(NSDictionary *candidate in _context[@"variables"])if([candidate[@"type"] isEqual:elementKind] && [candidate[@"typeSchema"] isEqual:expectedSchema]) {
+                    operand=@{@"kind":@"variable",@"variable":VRVariableReference(candidate)};break;
+                }
+            }
         }
         if([identifier isEqual:@"contains"] && args.count==1 && !previous.count) {
             NSDictionary *source=directCollectionSource(operand,_context,@"array"),*element=collectionElementDescriptor(source);

@@ -487,16 +487,23 @@
             if(version(frame)!==7||args.length!==2||!root||root.kind!=='array'||!Array.isArray(first))throw new Error('array 수정에는 descriptor가 있는 array 수식이 필요합니다.');
             globalThis.VibeValueTypes.validate(first,{version:1,root});
             const element=root.items;
-            if(!element||!['boolean','number','string','actor'].includes(element.kind))throw new Error('array 수정은 기본 타입 또는 actor 원소만 지원합니다.');
+            if(!element)throw new Error('array 원소 descriptor를 확인하세요.');
             if(node.op==='append'){
               let appended=second;
               if(element.kind==='actor'){if(!lifecycle)throw new Error('actor array 수정에는 객체 수명 실행기가 필요합니다.');appended=actorReference(appended);}
-              else if(typeof second!==element.kind)throw new Error('추가할 값이 array descriptor와 다릅니다.');
+              else if(['array','map','record'].includes(element.kind)){
+                const actual=collectionDescriptor(args[1],frame);
+                if(!actual||!globalThis.VibeValueTypes.sameType(element,actual))throw new Error('추가할 값의 descriptor가 array 원소와 다릅니다.');
+                globalThis.VibeValueTypes.validate(second,{version:1,root:element});
+                appended=globalThis.VibeValueTypes.clone(second,{version:1,root:element});
+              }else if(typeof second!==element.kind)throw new Error('추가할 값이 array descriptor와 다릅니다.');
+              if(first.length>=globalThis.VibeValueTypes.limits.maxElements)throw new Error('array 값은 128개 이하로 제한됩니다.');
               result=[...first,appended];
             }else{
               if(!Number.isInteger(second)||second<0||second>=first.length)throw new Error('array 삭제 인덱스가 범위를 벗어났거나 정수가 아닙니다.');
               result=first.filter((_,index)=>index!==second);
             }
+            globalThis.VibeValueTypes.validate(result,{version:1,root});
             break;
           }
           case 'put':case 'delete':{
@@ -505,16 +512,23 @@
             if(version(frame)!==7||args.length!==expectedArgs||!root||root.kind!=='map'||!first||typeof first!=='object'||Array.isArray(first)||Object.getPrototypeOf(first)!==Object.prototype)throw new Error('map 수정에는 descriptor가 있는 map 수식이 필요합니다.');
             globalThis.VibeValueTypes.validate(first,{version:1,root});
             const valueType=root.values?.kind;
-            if(!['boolean','number','string','actor'].includes(valueType)||typeof second!=='string')throw new Error('map 수정은 기본 타입 또는 actor 값과 문자열 키가 필요합니다.');
+            if(!valueType||typeof second!=='string')throw new Error('map 수정에는 descriptor 값과 문자열 키가 필요합니다.');
             if(node.op==='put'){
               let value=evaluate(args[2],event,frame);
               if(valueType==='actor'){if(!lifecycle)throw new Error('actor map 수정에는 객체 수명 실행기가 필요합니다.');value=actorReference(value);}
-              else if(typeof value!==valueType)throw new Error('추가할 값이 map descriptor와 다릅니다.');
+              else if(['array','map','record'].includes(valueType)){
+                const actual=collectionDescriptor(args[2],frame);
+                if(!actual||!globalThis.VibeValueTypes.sameType(root.values,actual))throw new Error('추가할 값의 descriptor가 map 값과 다릅니다.');
+                globalThis.VibeValueTypes.validate(value,{version:1,root:root.values});
+                value=globalThis.VibeValueTypes.clone(value,{version:1,root:root.values});
+              }else if(['boolean','number','string'].includes(valueType)){if(typeof value!==valueType)throw new Error('추가할 값이 map descriptor와 다릅니다.');}
+              else throw new Error('map 값 descriptor를 확인하세요.');
               result={...first,[second]:value};
             }else{
               if(!Object.hasOwn(first,second))throw new Error('삭제할 map 키가 없습니다.');
               result={...first};delete result[second];
             }
+            globalThis.VibeValueTypes.validate(result,{version:1,root});
             break;
           }
           case 'get':{
