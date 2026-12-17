@@ -153,6 +153,18 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
     staleWorld.dispose();
   }
 
+  const staleObstacleWorld=new World({gravity:0});
+  const staleObstacleController=staleObstacleWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  staleObstacleWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  const staleObstacle=staleObstacleWorld.add({...dynamic,kind:'static'},at(.35,1.3),{x:.4,y:.4,z:.4});
+  staleObstacleWorld.detach(staleObstacle);
+  staleObstacleWorld.raw.addBody(staleObstacle);
+  const staleObstacleOriginal=staleObstacleController.position.y;
+  assert.doesNotThrow(()=>assert.equal(staleObstacleWorld.tryStepDown(staleObstacleController),false),'a detached raw obstacle is rejected before overlap checks');
+  assert.equal(staleObstacleController.position.y,staleObstacleOriginal,'a detached raw obstacle does not move the controller');
+  staleObstacleWorld.raw.removeBody(staleObstacle);
+  staleObstacleWorld.dispose();
+
   const blocked=make(.3),blockedOriginal=blocked.body.position.y;
   blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');
