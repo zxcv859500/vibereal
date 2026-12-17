@@ -1,0 +1,34 @@
+{
+  "prNumber": 325,
+  "finalReviewedHead": "b34e90edffc36c1029d9954ac79efecc6decf390",
+  "mergeCommitSha": "357a793ec09c8d1793e0abe4fde74db2cda21a36",
+  "mergedAt": "2026-12-17T01:34:34Z",
+  "codeReviewCommentIds": [
+    7791695464,
+    7791787066
+  ],
+  "planEvidenceReviewCommentIds": [
+    7791706254,
+    7791796881
+  ],
+  "resolutionCommentIds": [
+    7791758179
+  ],
+  "preMergeHeadWorkflowRun": {
+    "number": 570,
+    "status": "pending",
+    "conclusion": null
+  },
+  "mergeCommitPushWorkflowRuns": 0,
+  "mergeCommitCombinedStatusContexts": 0,
+  "localResultsAreGitHubChecks": false,
+  "localAndRemoteFeatureBranchesDeleted": true,
+  "remoteBranches": [
+    "main"
+  ],
+  "limitations": [
+    "Full Windows editor package link not performed",
+    "Windows GUI, Direct3D 11 GPU and physical-device acceptance not performed",
+    "macOS and supported-device acceptance not performed"
+  ]
+}

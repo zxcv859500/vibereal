@@ -2,7 +2,7 @@
   "feature": "Windows D3D11 viewport shadow constant scope compile repair",
   "branch": "fix/windows-shadow-viewport-compile-20261217",
   "baseCommit": "a2669b8e6e4d33d7cbafbdfc5e53850845416d86",
-  "state": "PR #325 open; Code R1 is clean; Plan/Evidence R1 documentation snapshot finding is fixed in the following docs-only commit and awaits same-reviewer re-review.",
+  "state": "merged; local and remote feature branches cleaned; post-merge platform limitations remain open.",
   "failure": {
     "workflowRunNumber": 568,
     "workflowRunId": 49947385488,
@@ -62,9 +62,10 @@
   "localResultsAreGitHubChecks": false,
   "sourceFileSha256": {
     "native/desktop/windows/viewport.cpp": "b0ba9be698f60b887fd145c2fbbb1336e10beaf491c586d0da869b751fc6bd7e",
-    "docs/CLOUD-HANDOFF.ko.md": "09d14d69e7070c680bc25b13dbd07b64b48dc03ace619f63ce8400cbb675ae3e",
-    "docs/REMAINING-WORK.ko.md": "0ad9767a3d6312907cf9f09bc06f79a49979582389baa7c31486e5facce4d1ad",
-    "docs/ROADMAP.ko.md": "6d4933691a3dc36e71c8279aed7b71f8a11808e1bf3424ba9fddda3a4eaa4d91"
+    "docs/CLOUD-HANDOFF.ko.md": "a4c29db79beefd6371122238b169e6dfb54b2f22ea50b1ed6113dff82812bf94",
+    "docs/REMAINING-WORK.ko.md": "7fb68aff2a0e447f7d780cca9e5a422cb9cf4576ec54655d18714a7b4c5ee32e",
+    "docs/ROADMAP.ko.md": "a2913ae0c8531b279b0f44faba2899096136383dd28746f949cbc73ad11f4a66",
+    "verification/windows-viewport-shadow-scope-linux-20261217/merge-closeout.json": "8492258c59afb8a4a5b57906dea3d3322880b8408a1204b93b937826ff76f9c1"
   },
   "logSha256": {
     "verification/windows-viewport-shadow-scope-linux-20261217/logs/aarch64-compiler-version.log": "b3865fbae5ee1dc125387a7b18f8a58732a47a9bce4571bb3428f446a64b1819",
@@ -80,10 +81,14 @@
   "pullRequest": {
     "number": 325,
     "url": "https://github.com/zxcv859500/vibereal/pull/325",
-    "state": "open",
+    "state": "closed",
     "reviewedHeadBeforeDocsResolution": "122c32da10aa40433ecff5b511055f6e449f26a4",
     "baseSha": "a2669b8e6e4d33d7cbafbdfc5e53850845416d86",
-    "createdAt": "2026-12-17T01:26:50Z"
+    "createdAt": "2026-12-17T01:26:50Z",
+    "merged": true,
+    "headSha": "b34e90edffc36c1029d9954ac79efecc6decf390",
+    "mergeCommitSha": "357a793ec09c8d1793e0abe4fde74db2cda21a36",
+    "mergedAt": "2026-12-17T01:34:34Z"
   },
   "reviewRounds": [
     {
@@ -98,7 +103,21 @@
         "finding": "P2: pre-PR handoff/roadmap/summary did not record that PR #325 was open or the exact-head workflow status.",
         "commentId": 7791706254,
         "commentUrl": "https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791706254",
-        "resolutionStatus": "Fixed with a dated exact-head/status entry in docs and this summary; same reviewer re-review requested after push."
+        "resolutionStatus": "Fixed with a dated exact-head/status snapshot in b34e90e; Plan/Evidence R2 found no actionable findings."
+      }
+    },
+    {
+      "round": 2,
+      "reviewedHead": "b34e90edffc36c1029d9954ac79efecc6decf390",
+      "code": {
+        "result": "No new code review required because R1 was clean and the only intervening commit was documentation/evidence synchronization.",
+        "commentId": 7791787066,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791787066"
+      },
+      "planEvidence": {
+        "result": "No actionable findings; R1 snapshot is accurately scoped as historical and current head/run recorded separately; all hashes match.",
+        "commentId": 7791796881,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791796881"
       }
     }
   ],
@@ -119,23 +138,69 @@
       "submittedReviews": 0,
       "inlineReviewThreads": 0,
       "note": "Historical snapshot at this exact head; not the workflow state after subsequent documentation-only commits."
+    },
+    {
+      "observedAt": "2026-12-17T01:36:24Z",
+      "prNumber": 325,
+      "state": "closed",
+      "merged": true,
+      "mergedAt": "2026-12-17T01:34:34Z",
+      "headSha": "b34e90edffc36c1029d9954ac79efecc6decf390",
+      "mergeCommitSha": "357a793ec09c8d1793e0abe4fde74db2cda21a36",
+      "headRun": {
+        "number": 570,
+        "status": "pending",
+        "conclusion": null
+      },
+      "headCombinedStatusContexts": 0,
+      "mergeCommitPushRuns": 0,
+      "mergeCommitCombinedStatusContexts": 0,
+      "conversationComments": 5,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "localResultsAreGitHubChecks": false,
+      "localAndRemoteFeatureBranchDeleted": true,
+      "remoteBranchList": [
+        "main"
+      ]
     }
   ],
   "latestGitHubSnapshot": {
-    "observedAt": "2026-12-17T01:29:34Z",
+    "observedAt": "2026-12-17T01:36:24Z",
     "prNumber": 325,
-    "state": "open",
-    "headSha": "122c32da10aa40433ecff5b511055f6e449f26a4",
-    "run": {
-      "number": 569,
-      "id": 49950671650,
-      "status": "in_progress",
+    "state": "closed",
+    "merged": true,
+    "mergedAt": "2026-12-17T01:34:34Z",
+    "headSha": "b34e90edffc36c1029d9954ac79efecc6decf390",
+    "mergeCommitSha": "357a793ec09c8d1793e0abe4fde74db2cda21a36",
+    "headRun": {
+      "number": 570,
+      "status": "pending",
       "conclusion": null
     },
-    "combinedStatusContexts": 0,
-    "conversationComments": 2,
+    "headCombinedStatusContexts": 0,
+    "mergeCommitPushRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0,
+    "conversationComments": 5,
     "submittedReviews": 0,
     "inlineReviewThreads": 0,
-    "note": "Historical snapshot at this exact head; not the workflow state after subsequent documentation-only commits."
-  }
+    "localResultsAreGitHubChecks": false,
+    "localAndRemoteFeatureBranchDeleted": true,
+    "remoteBranchList": [
+      "main"
+    ]
+  },
+  "mergeCloseout": {
+    "mergeCommitSha": "357a793ec09c8d1793e0abe4fde74db2cda21a36",
+    "mergedAt": "2026-12-17T01:34:34Z",
+    "remoteBranchDeleted": true,
+    "localBranchDeleted": true,
+    "localMainAtMergeCommit": true,
+    "remoteBranches": [
+      "main"
+    ],
+    "postMergeWorkflowRunCount": 0,
+    "postMergeCombinedStatusContexts": 0
+  },
+  "mergeCloseoutSha256": "8492258c59afb8a4a5b57906dea3d3322880b8408a1204b93b937826ff76f9c1"
 }
