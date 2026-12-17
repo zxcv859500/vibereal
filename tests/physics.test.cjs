@@ -99,6 +99,19 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(curvedBody.position.y,1.5,'a curved-support rejection preserves the controller transform');
   curvedWorld.dispose();
 
+  const meshBumpWorld=new World({gravity:0});
+  const meshBumpBody=meshBumpWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  meshBumpWorld.add({kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,.5,2],mesh:{vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1,.1,.1,.1,.2,.1,.1,.15,.1,.2],indices:[0,2,1,0,3,2,4,6,5]}},at(0,.9),{x:1,y:.25,z:1});
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25]){
+    const sample=meshBumpWorld.raycast(meshBumpBody,[0,-1,0],.92,new window.CANNON.Vec3(x,1.5,z));
+    assert.ok(sample,'the small raised triangle sits between all nine sample rays');
+    assert.ok(Math.abs(sample.point[1]-.65)<1e-6,'every sample sees only the flat plane');
+  }
+  const meshBumpOriginal=meshBumpBody.position.y;
+  assert.equal(meshBumpWorld.tryStepDown(meshBumpBody),false,'unsupported arbitrary mesh support is conservatively rejected despite a missed localized triangle');
+  assert.equal(meshBumpBody.position.y,meshBumpOriginal,'a localized-mesh rejection restores the controller transform');
+  meshBumpWorld.dispose();
+
   const blocked=make(.3),blockedOriginal=blocked.body.position.y;
   blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');

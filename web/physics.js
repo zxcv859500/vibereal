@@ -1165,6 +1165,13 @@
       if(!Number.isFinite(footOffset)||footOffset<.05||footOffset>64)return false;
       const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));
       if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
+      const supportShape=hit.body.shapes[hit.shapeIndex];
+      const supportRecord=s.records.get(hit.body),supportSpec=supportRecord?.metadata.spec;
+      const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
+      const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
+      const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
+      const externalPoly=!supportRecord&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
+      if(!supportShape||(!primitive&&!affineBox&&!externalPoly))return false;
       const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
       let lowestSupport=hit.point[1],highestSupport=hit.point[1];
       for(let xIndex=0;xIndex<3;xIndex++)for(let zIndex=0;zIndex<3;zIndex++){
@@ -1178,8 +1185,6 @@
       if(highestSupport-lowestSupport>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION)return false;
       const foot=original.y-footOffset,drop=foot-hit.point[1];
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
-      const supportShape=s.owned.has(hit.body)?hit.body.shapes[hit.shapeIndex]:null;
-      if(s.owned.has(hit.body)&&!supportShape)return false;
       let committed=false;
       try{
         body.position.y=hit.point[1]+footOffset;body.aabbNeedsUpdate=true;
