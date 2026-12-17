@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "task": "PHYS-03 bounded-motion kinematic Trimesh step-down support",
   "repository": "zxcv859500/vibereal",
-  "checkedAtUtc": "2026-12-17T12:21:27Z",
+  "checkedAtUtc": "2026-12-17T12:26:17Z",
   "base": {
     "ref": "main",
     "sha": "7efb1a200140074d8cfc9f863a1bc0293b5559f6"
   },
   "featureBranch": "feat/phys03-kinematic-mesh-step-down",
-  "status": "implementation-and-targeted-verification-complete; PR preparation",
+  "status": "PR #336 open; independent code and evidence reviews pending",
   "userScenario": "A controller walks off a raised platform and safely steps down onto a translating kinematic mesh deck.",
   "scope": {
     "meshCollider": "A model-backed mesh collider may be static or kinematic; dynamic mesh and compound mesh remain rejected.",
@@ -99,11 +99,13 @@
     "web/physics.js": "ae4c2360414c1dab09573599f7b591223b780f2baf03e2e76816094124272b24",
     "web/runtime/simulation.js": "1c7892b1490c1d016804578105d5e4734968a4a4d0952b9145a6f2bb721a4fa5",
     "web/scene/components.js": "138a9568f778f42daa674ab4ab9af079b7bd8770c4d506b75d2463cc3f11164b",
-    "docs/REMAINING-WORK.ko.md": "e64045b6bd093a2b2bb7cd90947c3f3f2a38352ddc39618c60bee3280a6404f8"
+    "docs/REMAINING-WORK.ko.md": "f893e3ed9e4224113efb2f7fbc3706a077673f9e43f7e2c05b0a0d9cc95c248e"
   },
   "gitHub": {
-    "pullRequest": null,
-    "workflowRuns": "not applicable before PR creation",
+    "pullRequest": 336,
+    "url": "https://github.com/zxcv859500/vibereal/pull/336",
+    "headShaBeforeProgressMetadataCommit": "d19fb9f9e97bf2abb187be79571523cf06f6c173",
+    "workflowRuns": "not polled in this snapshot",
     "localResultsAreGitHubChecks": false,
     "actionsStartedOrRerun": false
   },
