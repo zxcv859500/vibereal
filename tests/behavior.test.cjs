@@ -691,6 +691,44 @@ test('controller climbs stairs up to 0.30 m with a supported landing and stops a
   assert.ok(stopped[0]<.3,'controller did not auto-step over a wall taller than 0.3 m: '+stopped);
 });
 
+test('controller descends supported steps up to 0.30 m without dropping between them',()=>{
+  const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:2,y:.9});
+  const platform=entity('platform',{render:{shape:'box'},collider:{...collider,size:[3,.2,4],offset:[0,0,0]}},{x:1.5,y:.8});
+  const stair=(id,x,height)=>entity(id,{render:{shape:'box'},collider:{...collider,size:[.5,height,4],offset:[0,height/2,0]}},{x});
+  const runtime=sim(scene([hero,platform,stair('stepA',-.25,.6),stair('stepB',-.75,.3)]));
+  let maxGap=0,maxGapAt=null;
+  for(let frame=0;frame<180;frame++){
+    runtime.input({keys:['KeyA'],jump:0});runtime.advance(1/120);
+    const foot=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    const supportedHeight=foot[0]>=-.3?.9:foot[0]>=-.8?.6:foot[0]>=-1.28?.3:0;
+    const gap=Math.abs(foot[1]-supportedHeight);
+    if(gap>maxGap){maxGap=gap;maxGapAt=foot;}
+  }
+  const final=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+  runtime.dispose();
+  assert.ok(final[0]<-2,'controller traversed both descending steps: '+final);
+  assert.ok(Math.abs(final[1])<.04,'controller landed on the lower floor: '+final);
+  assert.ok(maxGap<.08,'controller stayed close to each support instead of free-falling between steps: '+maxGap+' at '+maxGapAt);
+});
+
+test('controller can jump on the first frame after snapping down a static step',()=>{
+  const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:2,y:.9});
+  const platform=entity('platform',{render:{shape:'box'},collider:{...collider,size:[3,.2,4],offset:[0,0,0]}},{x:1.5,y:.8});
+  const step=entity('step',{render:{shape:'box'},collider:{...collider,size:[.5,.6,4],offset:[0,.3,0]}},{x:-.25});
+  const runtime=sim(scene([hero,platform,step]));
+  let snapped=null;
+  for(let frame=0;frame<120;frame++){
+    runtime.input({keys:['KeyA'],jump:0});runtime.advance(1/120);
+    const foot=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    if(foot[0]<-.3&&Math.abs(foot[1]-.6)<1e-8){snapped=foot;break;}
+  }
+  assert.ok(snapped,'the controller reached the lower step');
+  runtime.input({keys:[],jump:1});runtime.advance(1/120);
+  const jumped=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+  runtime.dispose();
+  assert.ok(jumped[1]>snapped[1]+.02,'jump input is accepted immediately after the snap: '+snapped+' -> '+jumped);
+});
+
 test('natural-language key and door recipe is playable with movement and E and leaves authored data unchanged',()=>{
   const initial={version:1,name:'기본',theme:'grove',goal:0,speed:4,objects:[{id:'hero',type:'player',name:'주인공',x:0,y:0,z:0,scale:1},{id:'exit',type:'gate',name:'출구',x:10,y:0,z:5,scale:1}]};
   const s=VibeCommands.plan('열쇠와 문을 만들어 줘',initial).scene,before=JSON.stringify(s);

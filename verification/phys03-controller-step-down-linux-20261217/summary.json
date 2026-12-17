@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "unit": "PHYS-03",
+  "feature": "Controller step-down assistance for descending static stairs",
+  "status": "pre_pull_request",
+  "recorded_at_utc": "2026-12-17T01:59:18Z",
+  "base": {
+    "ref": "main",
+    "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
+  },
+  "branch": "feature/phys03-controller-step-down-linux",
+  "environment": {
+    "os": "Linux",
+    "kernel": "6.18.64",
+    "architecture": "x86_64",
+    "node": "v24.22.3"
+  },
+  "behavior": {
+    "maximum_step_down_m": 0.3,
+    "support_kind": "static only",
+    "minimum_walkable_normal_y": 0.5,
+    "activation": "only after a grounded controller loses its support during horizontal movement; jump takeoff disables snapping",
+    "safety": "rejects drops above 0.30 m, non-walkable faces, dynamic/kinematic supports, and destinations overlapping other colliders",
+    "landing": "corrects vertical position only and keeps immediate next-frame jump available"
+  },
+  "baseline_reproduction": {
+    "outcome": "The new stair-descent regression failed before the implementation; the maximum measured gap was 0.5628112758329896 m at x=-1.251659564704029.",
+    "persisted_raw_log": false
+  },
+  "verification": [
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "84 tests passed, 0 failed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "command": "node --check web/physics.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log"
+    }
+  ],
+  "automation": {
+    "github_actions_started_or_rerun": false,
+    "local_results_claimed_as_github_checks": false
+  },
+  "pull_request": null,
+  "review_rounds": [],
+  "merge": null,
+  "branch_cleanup": "pending",
+  "platform_limitations": [
+    "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
+  ],
+  "source_sha256": {
+    "web/physics.js": "d45d2d3263377786e2e26f48a2b71302c367013bd444a4ca30edc3a2f0acb9da",
+    "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
+    "tests/behavior.test.cjs": "0c031680eaeb3474a034d35dce779201ed4235e7c8ac7d6cf99a681655ca83c2",
+    "tests/physics.test.cjs": "cea88ee6727c8e6c0a0f26b5a85d1fd91bc8a79a0996e406300a137ac14319c9",
+    "web/manual.html": "eddbd449f325e61098385a2b4a3e650214de1db6a7b62f80525a382f02522961",
+    "docs/ROADMAP.ko.md": "1c88c518f27904927d38d63aa98e9eb212b9d7a7ef0f4733667385aa6861c480",
+    "docs/REMAINING-WORK.ko.md": "7d4eed379cbc1ac591c324988c17e879bf02721582a0c55159b728aa58fec2c3"
+  },
+  "log_sha256": {
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "cdc328b7c1f8df7304050f5e0bd7f8424311208a14bda8f619344226560c46ed",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

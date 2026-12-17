@@ -29,6 +29,36 @@ test('controller stair probing commits only vertical rise before fixed-step hori
   world.dispose();
 });
 
+test('controller step-down snaps only to nearby static walkable support',()=>{
+  const make=(drop,kind='static')=>{
+    const world=new World({gravity:0});
+    const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const top=.9-drop;
+    const support=world.add({...dynamic,kind},at(0,top-.1),{x:1,y:.1,z:1});
+    return {world,body,support};
+  };
+  const small=make(.3);
+  assert.equal(small.world.tryStepDown(small.body),true,'a 0.30 m drop can be followed');
+  assert.ok(Math.abs(small.body.position.y-(.6+.6))<1e-9,'the controller foot lands on the lower support');
+  small.world.dispose();
+
+  const large=make(.31),largeOriginal=large.body.position.y;
+  assert.equal(large.world.tryStepDown(large.body),false,'a drop above the authored stair height remains a fall');
+  assert.equal(large.body.position.y,largeOriginal,'a rejected drop preserves the body transform');
+  large.world.dispose();
+
+  const moving=make(.3,'kinematic'),movingOriginal=moving.body.position.y;
+  assert.equal(moving.world.tryStepDown(moving.body),false,'automatic stair snap does not teleport onto a moving support');
+  assert.equal(moving.body.position.y,movingOriginal,'a moving-support rejection preserves the body transform');
+  moving.world.dispose();
+
+  const blocked=make(.3),blockedOriginal=blocked.body.position.y;
+  blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
+  assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');
+  assert.equal(blocked.body.position.y,blockedOriginal,'a blocked snap preserves the body transform');
+  blocked.world.dispose();
+});
+
 test('navigation path planning locks a dynamic NPC body and routes around a wall without mutating it',()=>{
   const world=new World({gravity:0}),controller=world.add({...dynamic,kind:'dynamic'},at(0,.5),{x:.25,y:.5,z:.25});
   world.add({...dynamic,kind:'static'},at(2,.5),{x:.3,y:.5,z:1});

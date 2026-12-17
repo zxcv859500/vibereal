@@ -1143,6 +1143,31 @@
       const metadata=record.metadata;record.metadata=cpFreeze({...metadata,authority:cpAuthority(body,this.C)});s.revision++;
     }
 
+    tryStepDown(body) {
+      const s=state(this),record=owned(this,body,false);
+      if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body)||record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC||!body.fixedRotation)
+        fail('계단 내려가기에는 연결된 고정 회전 동적 controller가 필요합니다.');
+      if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
+      const original=body.position.clone(),dirty=body.aabbNeedsUpdate;
+      const halfHeight=(body.aabb.upperBound.y-body.aabb.lowerBound.y)*.5;
+      if(!Number.isFinite(halfHeight)||halfHeight<.05||halfHeight>64)return false;
+      const hit=this.raycast(body,[0,-1,0],Math.min(64,halfHeight+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));
+      if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
+      const foot=original.y-halfHeight,drop=foot-hit.point[1];
+      if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
+      body.position.y=hit.point[1]+halfHeight;body.aabbNeedsUpdate=true;
+      let blocked=false;
+      for(const other of s.owned){
+        if(other===body||other===hit.body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
+        if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
+        if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
+        if(this.overlaps(body,other)){blocked=true;break;}
+      }
+      if(blocked){body.position.copy(original);body.aabbNeedsUpdate=dirty;return false;}
+      this.raw.broadphase.dirty=true;s.revision++;
+      return true;
+    }
+
     tryStepUp(body, displacement, heading) {
       const s=state(this),record=owned(this,body,false);
       if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body)||record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC||!body.fixedRotation)fail('계단 이동 대상은 연결된 고정 회전 동적 강체여야 합니다.');
