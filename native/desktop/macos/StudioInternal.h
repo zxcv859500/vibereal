@@ -23,9 +23,16 @@
     NSMutableArray<NSString *> *_pendingAssociatedProjects;
     VRViewport *_viewport;
     VRGraphicsRecovery *_graphicsRecovery;
-    NSTableView *_tree;
+    NSOutlineView *_tree;
     NSSearchField *_filter;
     NSArray *_visibleObjects;
+    NSDictionary *_worldItem;
+    NSDictionary *_outlinerNodesByID;
+    NSDictionary *_outlinerParentByID;
+    NSMutableSet<NSString *> *_expandedOutlinerIDs;
+    NSString *_outlinerQuery;
+    NSUInteger _matchingOutlinerCount;
+    BOOL _outlinerInitialized, _worldRowVisible;
     NSTextField *_count, *_emptyFilter, *_providerLabel;
     NSView *_drawer, *_console;
     NSLayoutConstraint *_dockHeight, *_drawerHeight;

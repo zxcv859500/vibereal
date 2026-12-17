@@ -1,0 +1,92 @@
+{
+  "task": "EDIT-02 native hierarchy outliner Linux source slice",
+  "status": "implementation complete; independent code and evidence re-reviews found no actionable findings",
+  "date": "2026-12-17",
+  "branch": "feature/edit02-native-hierarchy-outliner-linux",
+  "base_commit": "a9545bf7c33204379509b400eb792d278d4b2753",
+  "checks": [
+    {
+      "command": "python3 -B tests/native_scene_hierarchy.py",
+      "result": "PASS",
+      "details": "C++17 topology tests compile with -Wall -Wextra -Werror -pedantic-errors and pass; all 29 native outliner source-wiring assertions pass, including saving collapsed/expanded state before temporary search ancestor expansions and both-platform smoke fixtures."
+    },
+    {
+      "command": "node --test tests/hierarchy.test.cjs",
+      "result": "PASS",
+      "details": "11 tests passed, 0 failed."
+    },
+    {
+      "command": "python3 -B .github/scripts/test_native_qa.py",
+      "result": "PASS",
+      "details": "20 tests passed, 0 failed."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "details": "No whitespace errors."
+    }
+  ],
+  "failed_attempts": [
+    {
+      "command": "python3 -B -m unittest .github/scripts/test_native_qa.py",
+      "result": "FAIL before running tests",
+      "details": "unittest rejected the filesystem path as a module name (Empty module name). Running the test file directly passed all 20 tests."
+    }
+  ],
+  "implementation": [
+    "macOS Studio uses NSOutlineView, its outline selection callback, and retains parent nesting, source order, search ancestor paths, and the user's pre-search expanded/collapsed state.",
+    "Windows Studio uses TreeView with the same hierarchy, ancestor-preserving search, selection, and expansion restoration behavior.",
+    "The level expansion marker is outside the validated actor-ID alphabet; both native session smoke fixtures include a valid actor ID that collided with the former marker.",
+    "The shared Windows topology helper handles forward parent references, orphans, self-parent entries, and malformed cycles without hiding rows.",
+    "Native package QA now includes the C++ topology and native source-wiring suite.",
+    "No project save-format change or native reparenting/order-editing feature is included."
+  ],
+  "source_sha256": {
+    ".github/scripts/native_qa.py": "68aceb20cce12f08182ee20da2cf67b5bf734a4dc113f6b28b60fc556aab1fd5",
+    "docs/EDIT02-NATIVE-HIERARCHY.ko.md": "9c7b24128a71ca53fcdd08969c78e4a902177bf89bdf4e75e4387ed69d4cf7d1",
+    "docs/REMAINING-WORK.ko.md": "9939ec2c4b47b677b609cb94a8c86ec7966c872dd01da55c9889642fe843828d",
+    "docs/ROADMAP.ko.md": "55a0fc6c602e201ca12be48061b01de2e1530b31f9e4fc7aa4f7b4abdaed3557",
+    "native/desktop/macos/LevelWorkspace.m": "7a2863bfb2ea7899e6ec545c17e83bd1942c92eef90951a06adb6f29d28a7a76",
+    "native/desktop/macos/Studio.m": "38651f5e033778509d1e3d98378ffe4524028ad2cb5bfe7d6bd99b331420c0d9",
+    "native/desktop/macos/StudioInternal.h": "b17b40e95765a73f1d289cc9d380a066bb97df55d3a30bdfc35bf871a1f4e787",
+    "native/desktop/shared/scene_hierarchy.hpp": "e5d5b0d53b3e7273cba0efd44db05e1d87080bdbe372d7003989adad1a7fa76d",
+    "native/desktop/windows/main.cpp": "a32d46cdd49c04fcb817d639a927bfb02d668ddcc692289a8e8dd9a874f0de65",
+    "tests/native_scene_hierarchy.cpp": "fc08e2e3445ec7152311f12ab0d323d46ac58df46491dee1208c17e5651d6697",
+    "tests/native_scene_hierarchy.py": "8249f6d568e3974aade9cce6c7f06b255653365073417a82bf261ddd462b5c8e"
+  },
+  "private_raw_output_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst",
+    "sha256": "736f1619a3089fd50bb2720e565cdce7a2edab51b7066ea9a2924281434041b0",
+    "archive_bytes": 2833,
+    "contents": "10 stdout/stderr logs and raw-output-manifest.json; raw logs total 19803 bytes (includes one failed invocation before test execution, recorded separately).",
+    "restore_command": "mkdir -m 700 /workspace/edit02-native-hierarchy-outliner-linux-restore && tar -I zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst -C /workspace/edit02-native-hierarchy-outliner-linux-restore",
+    "restore_result": "zstd integrity passed; all 10 logs restored and each file byte count, SHA-256, and 0600 permissions matched the private manifest. Restore-check directory removed afterward."
+  },
+  "log_cleanup_regression_check": {
+    "cleanup_pr": 327,
+    "cleanup_merge_commit": "a9545bf7c33204379509b400eb792d278d4b2753",
+    "tracked_direct_raw_output_paths": 0,
+    "tracked_verification_archives_checked": 35,
+    "raw_log_members_in_checked_archives": 0,
+    "ignore_samples": "git check-ignore --no-index confirmed build/verification/*.log, build/verification/*.jsonl, and verification/*.log are ignored."
+  },
+  "unverified": [
+    "This Cloud Linux host has no xcrun/AppKit SDK, Windows MinGW cross compiler, or Wine runtime; macOS/Windows native GUI translation-unit builds, GUI session smoke runs, GPU/device acceptance, and package integration were not run.",
+    "The full Docker regression suite was not run; focused Linux tests cover the shared C++ topology and source wiring only."
+  ],
+  "github_actions": "No Actions workflow was started, rerun, or awaited. These are local Cloud Linux results, not GitHub status checks.",
+  "review_rounds": [
+    {
+      "round": "R2",
+      "reviewed_head": "1969553d67e6a689420edb1ceb8e72aae69c79d3",
+      "finding": "When a user collapsed a previously expanded parent and then searched for a descendant, forced search expansion was not written back to the persistent expansion snapshot; clearing search therefore reopened the parent.",
+      "resolution": "macOS and Windows now snapshot the current visible expansion state before adding temporary match-path expansions. Native session smoke fixtures seed an expanded valid-ID row, collapse it, search its descendant, clear search, and assert it remains collapsed.",
+      "re_review": "No actionable code findings. Evidence review confirmed the pre-search wording matches the snapshot captured before temporary search expansions; no documentation change needed."
+    }
+  ],
+  "independent_review_closeout": {
+    "reviewed_head": "2c98ca111a75a65db8ae16466ddb615824fe49d8",
+    "code_review": "No actionable findings on the R2 expansion snapshot correction. AppKit/Win32 GUI smoke remains unrun on Cloud Linux.",
+    "evidence_review": "No actionable findings after confirming the PR, guide, and summary all describe restoring the state from before search begins. Archive SHA/size, source SHA list, restore hashes, checks, and platform limits match."
+  }
+}

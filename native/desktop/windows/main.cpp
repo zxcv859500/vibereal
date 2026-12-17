@@ -15,6 +15,7 @@
 #include "savegame_slots_dialog.hpp"
 #include "project_generations_dialog.hpp"
 #include "../shared/interaction_key.hpp"
+#include "../shared/scene_hierarchy.hpp"
 #include <commctrl.h>
 #include <imm.h>
 #include <mmsystem.h>
@@ -29,6 +30,7 @@
 #include <cwctype>
 #include <memory>
 #include <set>
+#include <unordered_map>
 
 using Microsoft::WRL::ComPtr;
 namespace {
@@ -138,6 +140,16 @@ bool integrationSmoke = false;
 void debugLine(const std::string &line);
 Json state = Json::object(), scene = Json::object(), gameFrame = Json::object();
 std::vector<std::string> ids;
+std::set<std::string> outlinerExpandedIDs;
+std::wstring outlinerQuery;
+struct OutlinerNode {
+    std::string id;
+    std::wstring name, kind;
+    int parent = -1;
+    std::vector<size_t> children;
+};
+std::unordered_map<std::string, HTREEITEM> outlinerItems;
+bool outlinerRefreshing = false, outlinerInitialized = false;
 std::string selected, actor, requested = "auto", lastGraphicsError;
 std::string savegameFrameAckRequestId, savegameFrameAckVisitEpoch;
 uint64_t savegameFrameAckResourceRevision = 0;
@@ -526,37 +538,128 @@ void refreshIndex() {
         return text;
     };
     query = lower(query);
-    auto matches = [&](const std::wstring &name) {
-        return query.empty() || lower(name).find(query) != std::wstring::npos;
-    };
-    ids.clear();
-    SendMessageW(list, WM_SETREDRAW, FALSE, 0);
-    SendMessageW(list, LB_RESETCONTENT, 0, 0);
-    auto append = [&](const std::string &id, const std::wstring &name) {
-        SendMessageW(list, LB_ADDSTRING, 0, (LPARAM)name.c_str());
-        ids.push_back(id);
-    };
-    auto name = wide(scene.value("name", "레벨"));
-    if (query.empty() || matches(name))
-        append("", name);
+    const bool preserveCurrentExpansion = !outlinerInitialized || outlinerQuery.empty();
+    std::set<std::string> expandedIDs = outlinerExpandedIDs;
+    if (outlinerInitialized && outlinerQuery.empty()) {
+        auto collectExpanded = [&](auto &&self, HTREEITEM item) -> void {
+            if (!item) return;
+            TVITEMW info{}; info.hItem = item; info.mask = TVIF_PARAM;
+            if (TreeView_GetItem(list, &info) && info.lParam >= 0 && static_cast<size_t>(info.lParam) < ids.size()) {
+                const auto &id = ids[static_cast<size_t>(info.lParam)];
+                const auto key = id.empty() ? "@world" : id;
+                if (TreeView_GetItemState(list, item, TVIS_EXPANDED) & TVIS_EXPANDED) expandedIDs.insert(key);
+                else expandedIDs.erase(key);
+            }
+            for (HTREEITEM child = TreeView_GetChild(list, item); child; child = TreeView_GetNextSibling(list, child))
+                self(self, child);
+        };
+        collectExpanded(collectExpanded, TreeView_GetRoot(list));
+    }
+
+    const auto topology = scenehierarchy::build(scene.at("objects"));
+    std::vector<OutlinerNode> nodes;
+    std::unordered_map<std::string, size_t> indexByID;
+    nodes.reserve(scene.at("objects").size());
+    for (size_t index = 0; index < scene.at("objects").size(); ++index) {
+        const auto &object = scene.at("objects")[index];
+        const auto id = object.value("id", std::string{});
+        const auto type = object.value("type", std::string{});
+        const auto kind = meshActor(object) ? L"메시 액터" : actorKindName(type);
+        indexByID.emplace(id, nodes.size());
+        nodes.push_back({id, wide(object.value("name", id)), kind, topology.parent[index], topology.children[index]});
+    }
+    const auto &roots = topology.roots;
+
+    std::vector<std::vector<size_t>> visibleChildren(nodes.size());
+    std::vector<bool> included(nodes.size(), false);
+    std::set<std::string> matchingIDs;
     size_t shown = 0;
-    for (auto &o : scene.at("objects")) {
-        auto id = o.at("id").get<std::string>(), type = o.value("type", "");
-        std::wstring label = wide(o.value("name", id));
-        if (matches(label) || matches(meshActor(o) ? L"메시 액터" : actorKindName(type)) || matches(wide(type))) {
-            append(id, label);
-            ++shown;
+    auto include = [&](auto &&self, size_t index) -> bool {
+        for (size_t child : nodes[index].children)
+            if (self(self, child)) visibleChildren[index].push_back(child);
+        const bool matches = query.empty() || lower(nodes[index].name).find(query) != std::wstring::npos ||
+                             lower(nodes[index].kind).find(query) != std::wstring::npos ||
+                             lower(wide(scene.at("objects")[index].value("type", std::string{}))).find(query) != std::wstring::npos;
+        if (matches) { matchingIDs.insert(nodes[index].id); ++shown; }
+        included[index] = matches || !visibleChildren[index].empty();
+        return included[index];
+    };
+    std::vector<size_t> visibleRoots;
+    for (size_t index : roots) if (include(include, index)) visibleRoots.push_back(index);
+    const auto sceneName = wide(scene.value("name", "레벨"));
+    const bool worldMatches = query.empty() || lower(sceneName).find(query) != std::wstring::npos;
+    const bool worldVisible = worldMatches || !visibleRoots.empty();
+
+    if (!outlinerInitialized) {
+        expandedIDs.insert("@world");
+        for (size_t index = 0; index < nodes.size(); ++index)
+            if (!visibleChildren[index].empty()) expandedIDs.insert(nodes[index].id);
+    }
+    // Save the current tree state before temporary search expansions are added.
+    if (preserveCurrentExpansion) outlinerExpandedIDs = expandedIDs;
+    if (outlinerInitialized && !query.empty()) {
+        expandedIDs.insert("@world");
+        for (const auto &id : matchingIDs) {
+            auto found = indexByID.find(id);
+            for (int parent = found == indexByID.end() ? -1 : nodes[found->second].parent;
+                 parent >= 0; parent = nodes[static_cast<size_t>(parent)].parent)
+                expandedIDs.insert(nodes[static_cast<size_t>(parent)].id);
         }
     }
-    auto current = std::find(ids.begin(), ids.end(), selected);
-    SendMessageW(list, LB_SETCURSEL, current == ids.end() ? -1 : static_cast<int>(current - ids.begin()), 0);
-    SendMessageW(list, WM_SETREDRAW, TRUE, 0);
-    InvalidateRect(list, nullptr, TRUE);
+    if (query.empty()) outlinerExpandedIDs = expandedIDs;
+    outlinerQuery = query;
+
+    ids.clear();
+    outlinerItems.clear();
+    std::vector<std::pair<HTREEITEM, std::string>> added;
+    outlinerRefreshing = true;
+    TreeView_DeleteAllItems(list);
+    if (worldVisible) {
+        const auto worldLabel = sceneName + L" · 레벨";
+        ids.push_back("");
+        TVINSERTSTRUCTW root{};
+        root.hParent = TVI_ROOT; root.hInsertAfter = TVI_LAST;
+        root.item.mask = TVIF_TEXT | TVIF_PARAM; root.item.pszText = const_cast<wchar_t *>(worldLabel.c_str());
+        root.item.lParam = static_cast<LPARAM>(ids.size() - 1);
+        auto world = TreeView_InsertItem(list, &root);
+        outlinerItems.emplace("", world);
+        added.emplace_back(world, "@world");
+    }
+    auto insertNode = [&](auto &&self, size_t index, HTREEITEM parent) -> void {
+        const auto caption = nodes[index].name + L" · " + nodes[index].kind;
+        ids.push_back(nodes[index].id);
+        TVINSERTSTRUCTW item{};
+        item.hParent = parent; item.hInsertAfter = TVI_LAST;
+        item.item.mask = TVIF_TEXT | TVIF_PARAM;
+        item.item.pszText = const_cast<wchar_t *>(caption.c_str());
+        item.item.lParam = static_cast<LPARAM>(ids.size() - 1);
+        auto handle = TreeView_InsertItem(list, &item);
+        outlinerItems[nodes[index].id] = handle;
+        added.emplace_back(handle, nodes[index].id);
+        for (size_t child : visibleChildren[index]) self(self, child, handle);
+    };
+    if (worldVisible) for (size_t index : visibleRoots) insertNode(insertNode, index, outlinerItems.at(""));
+    for (const auto &[handle, id] : added)
+        if (expandedIDs.count(id)) TreeView_Expand(list, handle, TVE_EXPAND);
+    auto current = outlinerItems.find(selected);
+    if (current != outlinerItems.end() && !selected.empty()) {
+        TreeView_Expand(list, outlinerItems.at(""), TVE_EXPAND);
+        auto found = indexByID.find(selected);
+        for (int parent = found == indexByID.end() ? -1 : nodes[found->second].parent;
+             parent >= 0; parent = nodes[static_cast<size_t>(parent)].parent) {
+            auto ancestor = outlinerItems.find(nodes[static_cast<size_t>(parent)].id);
+            if (ancestor != outlinerItems.end()) TreeView_Expand(list, ancestor->second, TVE_EXPAND);
+        }
+    }
+    TreeView_SelectItem(list, current == outlinerItems.end() ? nullptr : current->second);
+    outlinerInitialized = true;
+    outlinerRefreshing = false;
+
     auto count = std::to_wstring(scene["objects"].size());
     SetWindowTextW(
         countLabel,
         (query.empty() ? count + L" 액터" : std::to_wstring(shown) + L" / " + count + L" 액터").c_str());
-    visible(searchEmpty, ids.empty());
+    visible(searchEmpty, !query.empty() && !worldMatches && shown == 0);
 }
 void sceneChanged() {
     viewport->setTheme(scene.value("theme", "grove"));
@@ -1893,12 +1996,13 @@ void createUI() {
     chrome::decorateEdit(searchActors, dpi);
     SendMessageW(searchActors, EM_SETCUEBANNER, TRUE, (LPARAM)L"이름 또는 유형 검색");
     SendMessageW(searchActors, EM_SETLIMITTEXT, 128, 0);
-    list = widget(mainWindow, L"LISTBOX", L"월드 아웃라이너",
-                  LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL |
-                      WS_TABSTOP,
+    list = widget(mainWindow, WC_TREEVIEWW, L"",
+                  WS_BORDER | WS_TABSTOP | WS_VSCROLL | TVS_HASLINES | TVS_HASBUTTONS | TVS_LINESATROOT |
+                      TVS_SHOWSELALWAYS,
                   Selection);
-    chrome::styleText(list, Surface::Panel);
-    SendMessageW(list, LB_SETITEMHEIGHT, 0, px(22));
+    TreeView_SetBkColor(list, chrome::panel);
+    TreeView_SetTextColor(list, chrome::text);
+    TreeView_SetIndent(list, px(16));
     searchEmpty = panelLabel(L"일치하는 액터가 없습니다.", Surface::Panel, chrome::muted);
     view = widget(mainWindow, ViewClass, L"레벨 뷰포트", WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_TABSTOP);
     detailsTab = panelLabel(L"디테일", Surface::Panel, chrome::text, true);
@@ -2435,16 +2539,6 @@ void handleCommand(int id, int notification) {
         if (object() && !isPlaying) sendSelection("resetModel");
         break;
     case Selection:
-        if (notification == LBN_SELCHANGE || notification == LBN_DBLCLK) {
-            auto row = SendMessageW(list, LB_GETCURSEL, 0, 0);
-            if (row >= 0 && static_cast<size_t>(row) < ids.size()) {
-                selected = ids[row];
-                inspector();
-                if (notification == LBN_DBLCLK) {
-                    focusViewport();
-                }
-            }
-        }
         break;
     case Plan: {
         auto text = utf8(contents(prompt));
@@ -2573,8 +2667,8 @@ LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     SetWindowTextW(searchActors, L"");
                     refreshIndex();
                 }
-                auto it = std::find(ids.begin(), ids.end(), selected);
-                SendMessageW(list, LB_SETCURSEL, it == ids.end() ? -1 : int(it - ids.begin()), 0);
+                auto it = outlinerItems.find(selected);
+                TreeView_SelectItem(list, it == outlinerItems.end() ? nullptr : it->second);
                 inspector();
             }
         }
@@ -2659,14 +2753,83 @@ void checkSession(HWND window, const std::string &packet) {
             return;
         }
         closeForm();
+        const Json savedScene = scene;
+        const std::string savedSelection = selected;
+        const auto savedExpandedIDs = outlinerExpandedIDs;
+        outlinerExpandedIDs.insert("__world");
+        Json child = scene.at("objects").at(0);
+        child["id"] = "qa_outliner_child";
+        child["name"] = "Outliner QA Child";
+        child["parentId"] = actor;
+        Json match = child;
+        match["id"] = "qa_outliner_match";
+        match["name"] = "Hierarchy Search Target";
+        match["type"] = "entity";
+        match["parentId"] = child.at("id");
+        Json collision = scene.at("objects").at(0);
+        collision["id"] = "__world";
+        collision["name"] = "World Expansion Key Collision";
+        collision.erase("parentId");
+        scene["objects"].push_back(child);
+        scene["objects"].push_back(match);
+        scene["objects"].push_back(collision);
+        selected.clear();
+        SetWindowTextW(searchActors, L"");
+        refreshIndex();
+        auto priorActor = outlinerItems.find(actor);
+        auto collisionItem = outlinerItems.find("__world");
+        auto worldBeforeSearch = outlinerItems.find("");
+        if (priorActor != outlinerItems.end()) TreeView_Expand(list, priorActor->second, TVE_COLLAPSE);
+        if (collisionItem == outlinerItems.end() || worldBeforeSearch == outlinerItems.end() ||
+            !(TreeView_GetItemState(list, worldBeforeSearch->second, TVIS_EXPANDED) & TVIS_EXPANDED)) {
+            debugLine("outliner expansion-key collision fixture did not initialize");
+            PostMessageW(window, WM_CLOSE, 0, 0);
+            return;
+        }
+        TreeView_Expand(list, collisionItem->second, TVE_COLLAPSE);
+        SetWindowTextW(searchActors, L"Hierarchy Search Target");
+        refreshIndex();
+        auto rootItem = outlinerItems.find("");
+        auto actorItem = outlinerItems.find(actor);
+        auto childItem = outlinerItems.find("qa_outliner_child");
+        auto matchItem = outlinerItems.find("qa_outliner_match");
+        if (rootItem == outlinerItems.end() || actorItem == outlinerItems.end() ||
+            childItem == outlinerItems.end() || matchItem == outlinerItems.end() ||
+            TreeView_GetParent(list, actorItem->second) != rootItem->second ||
+            TreeView_GetParent(list, childItem->second) != actorItem->second ||
+            TreeView_GetParent(list, matchItem->second) != childItem->second ||
+            !(TreeView_GetItemState(list, actorItem->second, TVIS_EXPANDED) & TVIS_EXPANDED) ||
+            !(TreeView_GetItemState(list, childItem->second, TVIS_EXPANDED) & TVIS_EXPANDED)) {
+            debugLine("outliner hierarchy search or ancestor expansion failed");
+            PostMessageW(window, WM_CLOSE, 0, 0);
+            return;
+        }
+        SetWindowTextW(searchActors, L"");
+        refreshIndex();
+        auto restoredActor = outlinerItems.find(actor);
+        auto restoredCollision = outlinerItems.find("__world");
+        auto restoredWorld = outlinerItems.find("");
+        if (restoredActor == outlinerItems.end() || restoredCollision == outlinerItems.end() ||
+            restoredWorld == outlinerItems.end() ||
+            !(TreeView_GetItemState(list, restoredWorld->second, TVIS_EXPANDED) & TVIS_EXPANDED) ||
+            (TreeView_GetItemState(list, restoredActor->second, TVIS_EXPANDED) & TVIS_EXPANDED) ||
+            (TreeView_GetItemState(list, restoredCollision->second, TVIS_EXPANDED) & TVIS_EXPANDED)) {
+            debugLine("outliner search did not restore the user's collapsed hierarchy");
+            PostMessageW(window, WM_CLOSE, 0, 0);
+            return;
+        }
+        scene = savedScene;
+        selected = savedSelection;
+        outlinerExpandedIDs = savedExpandedIDs;
+        refreshIndex();
         SetWindowTextW(searchActors, L"플레이어");
-        if (ids.size() != 1 || ids[0] != actor) {
+        refreshIndex();
+        if (!outlinerItems.count(actor)) {
             debugLine("outliner filter failed");
             PostMessageW(window, WM_CLOSE, 0, 0);
             return;
         }
-        SendMessageW(list, LB_SETCURSEL, 0, 0);
-        handleCommand(Selection, LBN_SELCHANGE);
+        TreeView_SelectItem(list, outlinerItems.at(actor));
         if (selected != actor || !object() || !IsWindowVisible(inspectorEdits[1]) ||
             !IsWindowEnabled(importAsset)) {
             debugLine("filtered selection mismatch");
@@ -2792,51 +2955,12 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_ERASEBKGND:
         return 1;
-    case WM_MEASUREITEM: {
-        auto m = (MEASUREITEMSTRUCT *)lp;
-        if (m->CtlID == Selection) {
-            m->itemHeight = px(22);
-            return TRUE;
-        }
-        break;
-    }
     case WM_DRAWITEM: {
         auto &it = *(DRAWITEMSTRUCT *)lp;
         if (chrome::drawButton(it))
             return TRUE;
         if (it.CtlID == LibraryPreview) {
             library.drawPreview(it);
-            return TRUE;
-        }
-        if (it.CtlID == Selection) {
-            bool mark = (it.itemState & ODS_SELECTED) != 0;
-            RECT r = it.rcItem;
-            chrome::fill(it.hDC, r, mark ? RGB(44, 66, 90) : chrome::panel);
-            if (it.itemID >= ids.size())
-                return TRUE;
-            auto &id = ids[it.itemID];
-            auto icon = Icon::Level;
-            std::wstring title = wide(scene.value("name", "레벨"));
-            if (!id.empty())
-                for (auto &o : scene.at("objects"))
-                    if (o.at("id") == id) {
-                        icon = meshActor(o) ? Icon::Level : actorIcon(o.value("type", ""));
-                        title = wide(o.value("name", id));
-                        break;
-                    }
-            int x = r.left + px(id.empty() ? 11 : 26), mid = (r.top + r.bottom) / 2;
-            chrome::glyph(it.hDC, icon, {x, mid - px(7), x + px(14), mid + px(7)}, chrome::tint(icon));
-            if (!id.empty())
-                chrome::line(it.hDC, r.left + px(13), r.top, r.left + px(13), r.bottom, chrome::edge);
-            r.left = x + px(21);
-            SetBkMode(it.hDC, TRANSPARENT);
-            SetTextColor(it.hDC, chrome::text);
-            auto originalFont = SelectObject(it.hDC, font);
-            DrawTextW(it.hDC, title.c_str(), -1, &r,
-                      DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
-            SelectObject(it.hDC, originalFont);
-            if ((it.itemState & ODS_FOCUS) && !(it.itemState & ODS_NOFOCUSRECT))
-                DrawFocusRect(it.hDC, &it.rcItem);
             return TRUE;
         }
         break;
@@ -2862,6 +2986,30 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_COMMAND:
         handleCommand(LOWORD(wp), HIWORD(wp));
         return 0;
+    case WM_NOTIFY: {
+        auto header = reinterpret_cast<NMHDR *>(lp);
+        if (header && header->idFrom == Selection && header->hwndFrom == list) {
+            if (header->code == TVN_SELCHANGEDW) {
+                auto change = reinterpret_cast<NMTREEVIEWW *>(lp);
+                auto index = change->itemNew.lParam;
+                if (!outlinerRefreshing && index >= 0 && static_cast<size_t>(index) < ids.size()) {
+                    selected = ids[static_cast<size_t>(index)];
+                    inspector();
+                }
+                return 0;
+            }
+            if (header->code == NM_DBLCLK) {
+                POINT point{};
+                GetCursorPos(&point);
+                ScreenToClient(list, &point);
+                TVHITTESTINFO hit{}; hit.pt = point;
+                TreeView_HitTest(list, &hit);
+                if (hit.hItem && (hit.flags & (TVHT_ONITEMLABEL | TVHT_ONITEMICON))) focusViewport();
+                return 0;
+            }
+        }
+        break;
+    }
     case WM_ACTIVATEAPP:
         appActive = wp != 0;
         if (!appActive)
@@ -3049,7 +3197,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
     }
     if (game) return runGameWindow(app, show, requested, gameSmoke, iconSource);
     HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    INITCOMMONCONTROLSEX ic{sizeof(ic), ICC_STANDARD_CLASSES};
+    INITCOMMONCONTROLSEX ic{sizeof(ic), ICC_STANDARD_CLASSES | ICC_TREEVIEW_CLASSES};
     InitCommonControlsEx(&ic);
     initFonts();
     chrome::setup(dpi);

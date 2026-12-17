@@ -161,7 +161,7 @@
     _filter.placeholderString = @"이름 또는 유형 검색";
     _filter.font = [NSFont systemFontOfSize:12];
     _filter.delegate = (id<NSSearchFieldDelegate>)self;
-    _tree = [NSTableView new];
+    _tree = [NSOutlineView new];
     _tree.identifier = @"world-outliner";
     [_tree setAccessibilityLabel:@"월드 아웃라이너"];
     _tree.headerView = nil;
@@ -169,12 +169,14 @@
     _tree.backgroundColor = VRColor(0x24282e);
     _tree.rowHeight = 24;
     _tree.intercellSpacing = NSMakeSize(0, 1);
+    _tree.indentationPerLevel = 14;
     _tree.allowsEmptySelection = YES;
     _tree.delegate = self;
     _tree.dataSource = self;
     _tree.focusRingType = NSFocusRingTypeNone;
     NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:@"actor"];
     [_tree addTableColumn:col];
+    _tree.outlineTableColumn = col;
     _tree.columnAutoresizingStyle = NSTableViewLastColumnOnlyAutoresizingStyle;
     NSScrollView *scroll = [NSScrollView new];
     scroll.hasVerticalScroller = YES;

@@ -457,45 +457,184 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
 - (void)refreshOutliner {
     NSString *query =
         [_filter.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    NSMutableArray *matches = [NSMutableArray array];
-    for (NSDictionary *object in _scene[@"objects"]) {
-        if (!query.length || [VRString(object[@"name"]) localizedCaseInsensitiveContainsString:query] ||
-            [VRKindTitle(VRDisplayKind(object)) localizedCaseInsensitiveContainsString:query] ||
-            [VRString(object[@"type"]) localizedCaseInsensitiveContainsString:query])
-            [matches addObject:object];
+    BOOL preserveCurrentExpansion = !_outlinerInitialized || !_outlinerQuery.length;
+    NSMutableSet<NSString *> *expandedIDs = [_expandedOutlinerIDs mutableCopy] ?: [NSMutableSet set];
+    if (_outlinerInitialized && !_outlinerQuery.length) {
+        for (NSInteger row = 0; row < _tree.numberOfRows; row++) {
+            id item = [_tree itemAtRow:row];
+            NSString *identifier = item == _worldItem ? @"@world" : item[@"object"][@"id"];
+            if (![identifier isKindOfClass:NSString.class] || !identifier.length) continue;
+            if ([_tree isItemExpanded:item]) [expandedIDs addObject:identifier];
+            else [expandedIDs removeObject:identifier];
+        }
     }
-    _visibleObjects = matches;
+
+    NSArray *objects = [_scene[@"objects"] isKindOfClass:NSArray.class] ? _scene[@"objects"] : @[];
+    NSMutableArray<NSMutableDictionary *> *records = [NSMutableArray arrayWithCapacity:objects.count];
+    NSMutableDictionary<NSString *, NSNumber *> *indexes = [NSMutableDictionary dictionaryWithCapacity:objects.count];
+    for (NSUInteger index = 0; index < objects.count; index++) {
+        NSDictionary *object = objects[index];
+        NSString *identifier = VRString(object[@"id"]);
+        NSMutableDictionary *record = [@{@"object" : object, @"parentIndex" : @(-1), @"childIndexes" : [NSMutableArray array]} mutableCopy];
+        [records addObject:record];
+        if (identifier.length && !indexes[identifier]) indexes[identifier] = @(index);
+    }
+    for (NSUInteger index = 0; index < records.count; index++) {
+        NSString *parentID = VRString(records[index][@"object"][@"parentId"]);
+        NSNumber *parentIndex = indexes[parentID];
+        if (parentIndex && parentIndex.unsignedIntegerValue != index) records[index][@"parentIndex"] = parentIndex;
+    }
+    // Valid scenes reject cycles. Break one malformed edge defensively so the
+    // outliner still has a visible root instead of losing the whole branch.
+    for (NSUInteger index = 0; index < records.count; index++) {
+        NSMutableSet<NSNumber *> *path = [NSMutableSet setWithObject:@(index)];
+        NSInteger node = (NSInteger)index;
+        NSInteger parent = [records[index][@"parentIndex"] integerValue];
+        while (parent >= 0) {
+            if ([path containsObject:@(parent)]) {
+                records[(NSUInteger)node][@"parentIndex"] = @(-1);
+                break;
+            }
+            [path addObject:@(parent)];
+            node = parent;
+            parent = [records[(NSUInteger)parent][@"parentIndex"] integerValue];
+        }
+    }
+    NSMutableArray<NSNumber *> *rootIndexes = [NSMutableArray array];
+    NSMutableDictionary<NSString *, NSString *> *parentByID = [NSMutableDictionary dictionaryWithCapacity:records.count];
+    for (NSUInteger index = 0; index < records.count; index++) {
+        NSInteger parent = [records[index][@"parentIndex"] integerValue];
+        if (parent < 0) [rootIndexes addObject:@(index)];
+        else {
+            [records[(NSUInteger)parent][@"childIndexes"] addObject:@(index)];
+            NSString *identifier = VRString(records[index][@"object"][@"id"]);
+            NSString *parentID = VRString(records[(NSUInteger)parent][@"object"][@"id"]);
+            if (identifier.length && parentID.length) parentByID[identifier] = parentID;
+        }
+    }
+
+    NSString *normalizedQuery = query.lowercaseString;
+    NSMutableSet<NSString *> *matchingIDs = [NSMutableSet set];
+    __block NSUInteger matchingCount = 0;
+    __block NSDictionary *(^filterNode)(NSUInteger);
+    filterNode = ^NSDictionary *(NSUInteger index) {
+        NSMutableArray *children = [NSMutableArray array];
+        for (NSNumber *childIndex in records[index][@"childIndexes"]) {
+            NSDictionary *child = filterNode(childIndex.unsignedIntegerValue);
+            if (child) [children addObject:child];
+        }
+        NSDictionary *object = records[index][@"object"];
+        NSString *identifier = VRString(object[@"id"]);
+        NSString *name = VRString(object[@"name"]);
+        NSString *kind = VRKindTitle(VRDisplayKind(object));
+        NSString *type = VRString(object[@"type"]);
+        BOOL matches = !normalizedQuery.length || [name localizedCaseInsensitiveContainsString:query] ||
+                       [kind localizedCaseInsensitiveContainsString:query] || [type localizedCaseInsensitiveContainsString:query];
+        if (matches) { matchingCount++; if (identifier.length) [matchingIDs addObject:identifier]; }
+        if (!matches && !children.count) return nil;
+        return @{@"object" : object, @"children" : children};
+    };
+    NSMutableArray *roots = [NSMutableArray array];
+    for (NSNumber *index in rootIndexes) {
+        NSDictionary *root = filterNode(index.unsignedIntegerValue);
+        if (root) [roots addObject:root];
+    }
+    filterNode = nil;
+    _visibleObjects = [roots copy];
+    _matchingOutlinerCount = matchingCount;
+    NSString *sceneName = VRString(_scene[@"name"]);
+    _worldRowVisible = _scene && (!normalizedQuery.length || [sceneName localizedCaseInsensitiveContainsString:query] || roots.count > 0);
+    _worldItem = _worldRowVisible ? @{@"_outlinerWorld" : @YES, @"object" : (_scene ?: @{}), @"children" : _visibleObjects} : nil;
+    NSMutableDictionary<NSString *, NSDictionary *> *visibleByID = [NSMutableDictionary dictionary];
+    __block void (^indexVisibleNodes)(NSArray *);
+    indexVisibleNodes = ^(NSArray *nodes) {
+        for (NSDictionary *node in nodes) {
+            NSString *identifier = VRString(node[@"object"][@"id"]);
+            if (identifier.length) visibleByID[identifier] = node;
+            indexVisibleNodes(node[@"children"] ?: @[]);
+        }
+    };
+    indexVisibleNodes(_visibleObjects);
+    indexVisibleNodes = nil;
+    _outlinerNodesByID = [visibleByID copy];
+    _outlinerParentByID = [parentByID copy];
+
+    if (!_outlinerInitialized) {
+        [expandedIDs addObject:@"@world"];
+        __block void (^expandAll)(NSArray *);
+        expandAll = ^(NSArray *nodes) {
+            for (NSDictionary *node in nodes) {
+                if ([node[@"children"] count]) [expandedIDs addObject:VRString(node[@"object"][@"id"])];
+                expandAll(node[@"children"] ?: @[]);
+            }
+        };
+        expandAll(_visibleObjects);
+        expandAll = nil;
+    }
+    // Capture the user's expansion state before adding temporary search paths.
+    if (preserveCurrentExpansion) _expandedOutlinerIDs = [expandedIDs mutableCopy];
+    if (_outlinerInitialized && normalizedQuery.length) {
+        [expandedIDs addObject:@"@world"];
+        for (NSString *identifier in matchingIDs) {
+            NSNumber *nodeIndex = indexes[identifier];
+            NSInteger parentIndex = nodeIndex ? [records[nodeIndex.unsignedIntegerValue][@"parentIndex"] integerValue] : -1;
+            while (parentIndex >= 0) {
+                NSString *parentID = VRString(records[(NSUInteger)parentIndex][@"object"][@"id"]);
+                if (parentID.length) [expandedIDs addObject:parentID];
+                parentIndex = [records[(NSUInteger)parentIndex][@"parentIndex"] integerValue];
+            }
+        }
+    }
+    if (!normalizedQuery.length) _expandedOutlinerIDs = expandedIDs;
+    _outlinerQuery = normalizedQuery;
+    _outlinerInitialized = YES;
     NSUInteger count = [_scene[@"objects"] count];
-    _count.stringValue = query.length ? [NSString stringWithFormat:@"%lu / %lu", (unsigned long)matches.count,
+    _count.stringValue = query.length ? [NSString stringWithFormat:@"%lu / %lu", (unsigned long)_matchingOutlinerCount,
                                                                    (unsigned long)count]
                                       : [NSString stringWithFormat:@"액터 %lu", (unsigned long)count];
-    _emptyFilter.hidden = !query.length || matches.count > 0;
+    _emptyFilter.hidden = !query.length || _matchingOutlinerCount > 0;
     _reloading = YES;
     [_tree reloadData];
+    NSSet<NSString *> *restoreIDs = normalizedQuery.length ? expandedIDs : _expandedOutlinerIDs;
+    if (_worldItem && [restoreIDs containsObject:@"@world"]) [_tree expandItem:_worldItem expandChildren:NO];
+    __block void (^restoreExpansion)(NSArray *);
+    restoreExpansion = ^(NSArray *nodes) {
+        for (NSDictionary *node in nodes) {
+            NSString *identifier = VRString(node[@"object"][@"id"]);
+            if ([restoreIDs containsObject:identifier]) [_tree expandItem:node expandChildren:NO];
+            restoreExpansion(node[@"children"] ?: @[]);
+        }
+    };
+    restoreExpansion(_visibleObjects);
+    restoreExpansion = nil;
     [self updateRowSelection];
     _reloading = NO;
 }
-- (BOOL)hasWorldRow {
-    return _scene && ![_filter.stringValue
-                          stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
-                          .length;
+- (NSDictionary *)outlinerNodeForID:(NSString *)identifier {
+    return identifier.length ? _outlinerNodesByID[identifier] : nil;
 }
 - (void)updateRowSelection {
-    NSInteger index = NSNotFound;
-    if (!_selection.length && [self hasWorldRow])
-        index = 0;
-    else if (_selection.length) {
-        NSUInteger position =
-            [_visibleObjects indexOfObjectPassingTest:^BOOL(NSDictionary *obj, NSUInteger idx, BOOL *stop) {
-              return [obj[@"id"] isEqual:self->_selection];
-            }];
-        if (position != NSNotFound)
-            index = (NSInteger)position + [self hasWorldRow];
+    id item = _selection.length ? [self outlinerNodeForID:_selection] : _worldItem;
+    if (_selection.length && item) {
+        [_tree expandItem:_worldItem expandChildren:NO];
+        NSMutableArray<NSString *> *parents = [NSMutableArray array];
+        NSMutableSet<NSString *> *seen = [NSMutableSet set];
+        NSString *parent = _outlinerParentByID[_selection];
+        while (parent.length && ![seen containsObject:parent]) {
+            [seen addObject:parent];
+            [parents addObject:parent];
+            parent = _outlinerParentByID[parent];
+        }
+        for (NSString *parentID in parents.reverseObjectEnumerator) {
+            NSDictionary *ancestor = [self outlinerNodeForID:parentID];
+            if (ancestor) [_tree expandItem:ancestor expandChildren:NO];
+        }
     }
-    if (index == NSNotFound)
+    NSInteger row = item ? [_tree rowForItem:item] : -1;
+    if (row < 0)
         [_tree deselectAll:nil];
     else
-        [_tree selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+        [_tree selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
 }
 - (void)select:(NSString *)key {
     _selection = key ?: @"";
@@ -508,7 +647,8 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     [self renderInspector];
 }
 - (void)pickActor:(NSString *)key {
-    if (key.length && ![[_visibleObjects valueForKey:@"id"] containsObject:key]) {
+    if (key.length && ![[_scene[@"objects"] valueForKey:@"id"] containsObject:key]) return;
+    if (key.length && ![self outlinerNodeForID:key]) {
         _filter.stringValue = @"";
         [self refreshOutliner];
     }
@@ -516,18 +656,26 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     if (_tree.selectedRow >= 0)
         [_tree scrollRowToVisible:_tree.selectedRow];
 }
-- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
-    return _visibleObjects.count + [self hasWorldRow];
+- (NSInteger)outlineView:(NSOutlineView *)outlineView numberOfChildrenOfItem:(id)item {
+    if (!item) return _worldRowVisible ? 1 : 0;
+    if (item == _worldItem) return (NSInteger)_visibleObjects.count;
+    return (NSInteger)[item[@"children"] count];
 }
-- (NSView *)tableView:(NSTableView *)tableView
-    viewForTableColumn:(NSTableColumn *)tableColumn
-                   row:(NSInteger)row {
-    BOOL world = [self hasWorldRow] && row == 0;
-    NSDictionary *obj = world ? nil : _visibleObjects[row - [self hasWorldRow]];
+- (id)outlineView:(NSOutlineView *)outlineView child:(NSInteger)index ofItem:(id)item {
+    if (!item) return index == 0 ? _worldItem : nil;
+    if (item == _worldItem) return _visibleObjects[index];
+    return item[@"children"][index];
+}
+- (BOOL)outlineView:(NSOutlineView *)outlineView isItemExpandable:(id)item {
+    return item == _worldItem ? _visibleObjects.count > 0 : [item[@"children"] count] > 0;
+}
+- (NSView *)outlineView:(NSOutlineView *)outlineView viewForTableColumn:(NSTableColumn *)tableColumn item:(id)item {
+    BOOL world = item == _worldItem;
+    NSDictionary *obj = world ? nil : item[@"object"];
     NSString *type = VRDisplayKind(obj);
     NSTableCellView *cell = [NSTableCellView new];
     NSStackView *line = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 7);
-    VRFill(line, cell, NSEdgeInsetsMake(0, world ? 9 : 21, 0, 9));
+    VRFill(line, cell, NSEdgeInsetsMake(0, 4, 0, 9));
     [line addArrangedSubview:VRIconView(world ? @"globe" : VRActorSymbol(type), 12,
                                         world ? VRBlue() : VRActorColor(type), 16)];
     NSTextField *name = VRLabel(world ? VRString(_scene[@"name"]) : VRString(obj[@"name"]), 12,
@@ -541,10 +689,12 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     [cell setAccessibilityLabel:name.stringValue];
     return cell;
 }
-- (void)tableViewSelectionDidChange:(NSNotification *)note {
+- (void)outlineViewSelectionDidChange:(NSNotification *)note {
     NSInteger row = _tree.selectedRow;
-    if (!_reloading && row >= 0)
-        [self select:[self hasWorldRow] && row == 0 ? @"" : _visibleObjects[row - [self hasWorldRow]][@"id"]];
+    if (!_reloading && row >= 0) {
+        id item = [_tree itemAtRow:row];
+        [self select:item == _worldItem ? @"" : VRString(item[@"object"][@"id"])];
+    }
 }
 - (void)acknowledgeSavegameFrameIfNeeded:(NSDictionary *)frame {
     if (!_savegameFrameAckRequestID.length || ![_savegameFrameAckVisitEpoch isEqual:frame[@"visitEpoch"]] ||
@@ -833,6 +983,51 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         }
         [_window endSheet:sheet returnCode:NSAlertSecondButtonReturn];
         NSString *actor = _scene[@"objects"][0][@"id"];
+        NSDictionary *savedScene = _scene;
+        NSString *savedSelection = _selection;
+        NSSet<NSString *> *savedExpandedIDs = [_expandedOutlinerIDs copy] ?: [NSSet set];
+        if (!_expandedOutlinerIDs) _expandedOutlinerIDs = [NSMutableSet set];
+        [_expandedOutlinerIDs addObject:@"__world"];
+        NSMutableDictionary *fixtureScene = [savedScene mutableCopy];
+        fixtureScene[@"objects"] = @[
+            @{@"id" : @"__world", @"name" : @"시험 루트", @"type" : @"rock"},
+            @{@"id" : @"qa-child", @"name" : @"시험 자식", @"type" : @"rock", @"parentId" : @"__world"},
+            @{@"id" : @"qa-match", @"name" : @"계층 검색 대상", @"type" : @"entity", @"parentId" : @"qa-child"}
+        ];
+        _scene = fixtureScene;
+        _selection = @"";
+        _filter.stringValue = @"";
+        [self refreshOutliner];
+        [_tree collapseItem:[self outlinerNodeForID:@"__world"]];
+        _filter.stringValue = @"계층 검색 대상";
+        [self refreshOutliner];
+        id rootRow = _tree.numberOfRows > 1 ? [_tree itemAtRow:1] : nil;
+        id childRow = _tree.numberOfRows > 2 ? [_tree itemAtRow:2] : nil;
+        id matchRow = _tree.numberOfRows > 3 ? [_tree itemAtRow:3] : nil;
+        if (_tree.numberOfRows != 4 || ![rootRow[@"object"][@"id"] isEqual:@"__world"] ||
+            ![childRow[@"object"][@"id"] isEqual:@"qa-child"] ||
+            ![matchRow[@"object"][@"id"] isEqual:@"qa-match"] ||
+            ![_tree isItemExpanded:_worldItem] || ![_tree isItemExpanded:rootRow] || ![_tree isItemExpanded:childRow]) {
+            fprintf(stderr, "Native hierarchy filtering or ancestor expansion failed.\n");
+            exit(2);
+        }
+        [_tree selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)[_tree rowForItem:matchRow]] byExtendingSelection:NO];
+        if (![_selection isEqual:@"qa-match"] || ![_current[@"id"] isEqual:@"qa-match"]) {
+            fprintf(stderr, "Native outline row selection did not update the inspector.\n");
+            exit(2);
+        }
+        _filter.stringValue = @"";
+        [self refreshOutliner];
+        id restoredRootRow = [self outlinerNodeForID:@"__world"];
+        if (!restoredRootRow || [_tree isItemExpanded:restoredRootRow] || ![_tree isItemExpanded:_worldItem]) {
+            fprintf(stderr, "Native hierarchy search did not restore the user's collapsed row.\n");
+            exit(2);
+        }
+        _scene = savedScene;
+        _selection = savedSelection;
+        _expandedOutlinerIDs = [savedExpandedIDs mutableCopy];
+        _filter.stringValue = @"";
+        [self refreshOutliner];
         [self select:actor];
         _filter.stringValue = @"__no_matching_actor__";
         [self refreshOutliner];

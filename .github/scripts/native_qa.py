@@ -48,7 +48,7 @@ PYTHON_SUITES = (
     "native_pipe_fixture", "native_pipe_runtime_fixture", "release_capabilities",
     "native_project_save_model", "native_savegame_slots_model", "native_collection_action_model",
     "native_state_machine_version", "native_state_machine_validation", "native_state_machine_model",
-    "native_state_machine_editor", "native_prefab_capture_state_machine",
+    "native_state_machine_editor", "native_scene_hierarchy", "native_prefab_capture_state_machine",
     "native_png_asset_library_wiring", "native_game_ui_dialogue_branch_graph_source",
     "native_wav_asset_library_wiring",
     "native_game_ui_dialogue_flow_overview_source",
