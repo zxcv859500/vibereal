@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r11_geometry_authority_and_convex_bounds_fix_pending_r12_review",
-  "recorded_at_utc": "2026-12-17T04:54:19Z",
+  "status": "r11_resolved_pending_r12_exact_head_review",
+  "recorded_at_utc": "2026-12-17T04:56:40Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -180,7 +180,7 @@
   "pull_request": {
     "number": 326,
     "url": "https://github.com/zxcv859500/vibereal/pull/326",
-    "state": "open at the latest recorded connector snapshot; refresh before merge",
+    "state": "open; mergeable at latest recorded snapshot; refresh before merge",
     "opened_at": "2026-12-17T02:02:02Z",
     "snapshots": [
       {
@@ -541,9 +541,32 @@
         "inline_threads": 0,
         "observation_source": "GitHub connector reads at 2026-12-17T04:49:50Z–04:50:16Z after commit 3a823b939; snapshot predates the R11 resolution comment and documentation synchronization.",
         "historical": true
+      },
+      {
+        "round": "R11 resolution-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:56:40Z",
+        "head_sha": "9e023231207771d688e5da7ab1bb1110331fb190",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49979558557,
+          "name": "Cloud native QA",
+          "run_number": 600,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 37,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7795627063,
+        "observation_source": "GitHub connector read after R11 resolution comment #7795627063; Actions were not started or rerun.",
+        "historical": true
       }
     ],
-    "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
+    "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment.",
+    "current_head_sha": "9e023231207771d688e5da7ab1bb1110331fb190"
   },
   "review_rounds": [
     {
@@ -802,8 +825,8 @@
       },
       "resolution_commit": "3a823b939ed6d90024ad2205acd7a76e4287f273",
       "resolution": "tryStepDown now compares the full support body against registration-time authority before snapping. Convex nested arrays and face indices are bounded; the derived connectedFaces cache is bounded and checked against face topology. Regressions cover a Box extent mutation with a ray-hit at y=.6 and 40 cm overlap, an exact-ground convex hull mutation that ray-hits at y=.7, and a sparse oversized uniqueAxes list. Summary and user-facing docs were narrowed to the checked authority contract; shifted/missing resolution links are corrected. Local target tests pass 86/86 with syntax and diff checks passing.",
-      "resolution_status": "code-fix pushed; resolution comment and exact-head R12 review pending",
-      "resolution_comment_id": null
+      "resolution_status": "resolved_at_exact_head_9e02323; pending exact-head R12 review",
+      "resolution_comment_id": 7795627063
     }
   ],
   "merge": null,
@@ -819,7 +842,7 @@
     "web/manual.html": "c29af00d2151826105c3ee80110901ce90fd756de0222f27ef594fc0a0d2ac93",
     "docs/ROADMAP.ko.md": "396f5083c41f7d3398314216349508edd7375157eb02770b069a78da7abeca12",
     "docs/REMAINING-WORK.ko.md": "33efb4ab804141d346f1c62e9261d923169dd5b403f94380366f00cfd678c61c",
-    "docs/CLOUD-HANDOFF.ko.md": "46a1462fbc2bf3b7e498e71fe8181dd21a94a2466a20055105401a57fd199bb2"
+    "docs/CLOUD-HANDOFF.ko.md": "ff39880b9b6f79a9ea1d00c18513e8f575c01d911cbfa6508511c9e7f6a5ad36"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
