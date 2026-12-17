@@ -91,6 +91,33 @@ func TestGameUIActionsStrictShapeAndVersionRoundTrip(t *testing.T) {
 	}
 }
 
+func TestGameUIButtonActionsAllowOnlyOneShotEffectsWAVs(t *testing.T) {
+	p := uiActionProject(t, LogicAction{Type: "playAudio", AudioAssetID: "audio_click", Bus: "effects"})
+	p.Version = gameProjectAudioAssetsVersion
+	p.ComponentTypes = []ComponentTypeDefinition{}
+	p.Assets = append(p.Assets, audioAssetFixture("audio_click", "Click", projectWAVFixture(8000, 1, 8, []byte{128, 128, 128, 128, 128, 128, 128, 128})))
+	if err := p.validate(); err != nil {
+		t.Fatalf("valid one-shot effects button rejected: %v", err)
+	}
+
+	for name, action := range map[string]LogicAction{
+		"missing asset": {Type: "playAudio", AudioAssetID: "audio_missing", Bus: "effects"},
+		"loop":          {Type: "playAudio", AudioAssetID: "audio_click", Loop: true, Bus: "effects"},
+		"music bus":     {Type: "playAudio", AudioAssetID: "audio_click", Bus: "music"},
+		"stop":          {Type: "stopAudio"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			candidate := uiActionProject(t, action)
+			candidate.Version = gameProjectAudioAssetsVersion
+			candidate.ComponentTypes = []ComponentTypeDefinition{}
+			candidate.Assets = append(candidate.Assets, p.Assets...)
+			if err := candidate.validate(); err == nil {
+				t.Fatalf("unsupported UI audio action accepted: %+v", action)
+			}
+		})
+	}
+}
+
 func TestGameUIConditionalDialogueNavigationRequiresUI5AndApplicableBooleanPages(t *testing.T) {
 	newProject := func() GameProject {
 		p := gameUITestProject(t)

@@ -32,6 +32,19 @@ func TestGameUIActionContextKeepsPerLevelSlotsAndTypedReferences(t *testing.T) {
 	}
 }
 
+func TestGameUIActionContextSharesOnlyProjectAudioMetadata(t *testing.T) {
+	p := gameUITestProject(t)
+	p.Assets = append(p.Assets, audioAssetFixture("audio_click", "Click", projectWAVFixture(8000, 1, 8, []byte{128, 128, 128, 128, 128, 128, 128, 128})))
+	context := p.gameUIActionContext("revision")
+	assets, ok := context["audioAssets"].([]fields)
+	if !ok || len(assets) != 1 || assets[0]["id"] != "audio_click" || assets[0]["kind"] != "audio" || assets[0]["name"] != "Click" {
+		t.Fatalf("native Game UI context omitted the shared WAV selector metadata: %#v", context["audioAssets"])
+	}
+	if bytes.Contains(gameUITestJSON(t, context), []byte(p.Assets[len(p.Assets)-1].AudioWAV)) {
+		t.Fatal("native action context copied project audio bytes")
+	}
+}
+
 func TestGameUIActionContextCarriesAuthoritativeScreenTargets(t *testing.T) {
 	p := gameUITestProject(t)
 	p.UI.Screens[0].Role = "hud"

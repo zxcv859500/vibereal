@@ -167,7 +167,16 @@ func TestGameUICompileActionTableIncludedInBehaviorBudget(t *testing.T) {
 
 func TestGameUICompileApplicableClosureDeploymentAndIsolation(t *testing.T) {
 	p := uiCompileProject(t)
-	p.Assets = []Asset{{ID: "spawnModel", Name: "생성 모델", Model: triangleAsset()}, {ID: "unusedModel", Name: "미사용", Model: triangleAsset()}}
+	p.Version = gameProjectAudioAssetsVersion
+	p.ComponentTypes = []ComponentTypeDefinition{}
+	p.UI.Version = gameUIActionsVersion
+	wav := projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{128}, 8))
+	p.Assets = []Asset{
+		{ID: "spawnModel", Name: "생성 모델", Model: triangleAsset()},
+		{ID: "unusedModel", Name: "미사용", Model: triangleAsset()},
+		audioAssetFixture("audio_ui", "버튼 효과음", wav),
+		audioAssetFixture("audio_unused", "미사용 WAV", wav),
+	}
 	p.Prefabs[0].Objects[0].AssetID = "spawnModel"
 	p.Prefabs[0].Objects[0].Components.Render.Shape = "model"
 	child := clonePrefabs(p.Prefabs)[0]
@@ -187,18 +196,21 @@ func TestGameUICompileApplicableClosureDeploymentAndIsolation(t *testing.T) {
 	s.Levels = []string{"a"}
 	button := uiActionButton(t, s)
 	button.Visible, button.Enabled = false, false
-	button.OnClick.Actions = []LogicAction{{Type: "if", Condition: json.RawMessage(`false`), Then: cloneActions(button.OnClick.Actions), Else: []LogicAction{{Type: "message", Text: json.RawMessage(`"prefabId enemy program_0"`)}}}}
+	button.OnClick.Actions = []LogicAction{{Type: "if", Condition: json.RawMessage(`false`), Then: cloneActions(button.OnClick.Actions), Else: []LogicAction{
+		{Type: "message", Text: json.RawMessage(`"prefabId enemy program_0"`)},
+		{Type: "playAudio", AudioAssetID: "audio_ui", Bus: "effects"},
+	}}}
 	before := gameUITestJSON(t, p)
 	a, ae := uiCompileRead(t, p, "a")
 	other, be := uiCompileRead(t, p, "b")
-	if len(ae.Programs) != 2 || len(a.Scene.Assets) != 1 || a.Scene.Assets[0].ID != "spawnModel" || len(ae.UIActions.Entries) != 1 || len(be.Programs) != 0 || len(be.UIActions.Entries) != 0 || len(other.Scene.Assets) != 0 {
+	if len(ae.Programs) != 2 || len(a.Scene.Assets) != 2 || a.Scene.Assets[0].ID != "spawnModel" || a.Scene.Assets[1].ID != "audio_ui" || len(ae.UIActions.Entries) != 1 || len(be.Programs) != 0 || len(be.UIActions.Entries) != 0 || len(other.Scene.Assets) != 0 {
 		t.Fatal("UI applicability or recursive dormant closure lost")
 	}
 	if bytes.Contains(ae.UIActions.Entries[0].Actions, []byte(`"prefabId"`)) || !bytes.Contains(ae.UIActions.Entries[0].Actions, []byte(`"spawnProgram"`)) || !bytes.Contains(ae.UIActions.Entries[0].Actions, []byte(`"prefabId enemy program_0"`)) {
 		t.Fatal("lowering changed strings or missed action")
 	}
 	deployment, err := p.nativeDeploymentProject()
-	if err != nil || len(deployment.Prefabs) != 2 || len(deployment.Assets) != 1 || !bytes.Equal(gameUITestJSON(t, deployment.UI), gameUITestJSON(t, p.UI)) {
+	if err != nil || len(deployment.Prefabs) != 2 || len(deployment.Assets) != 2 || deployment.Assets[0].ID != "spawnModel" || deployment.Assets[1].ID != "audio_ui" || !bytes.Equal(gameUITestJSON(t, deployment.UI), gameUITestJSON(t, p.UI)) {
 		t.Fatal("UI-only deployment dependencies/UI lost", err)
 	}
 	uiActionButton(t, &deployment.UI.Screens[0]).OnClick.Actions[0].Then[0].PrefabID = "changed"
@@ -212,6 +224,15 @@ func TestGameUICompileApplicableClosureDeploymentAndIsolation(t *testing.T) {
 	badBefore := gameUITestJSON(t, bad)
 	if result, err := bad.compileRuntimeLevel("a"); err == nil || result != nil || !bytes.Equal(badBefore, gameUITestJSON(t, bad)) {
 		t.Fatal("failed compile published a partial result or mutated source")
+	}
+	p.Identity = saveIdentityFixture(t)
+	packaged, err := marshalGameRuntimeProject(p)
+	if err != nil {
+		t.Fatal("marshal UI WAV runtime project:", err)
+	}
+	packagedProject, err := unmarshalGameRuntimeProject(packaged)
+	if err != nil || len(packagedProject.Assets) != 3 || packagedProject.Assets[2].ID != "audio_ui" {
+		t.Fatalf("packaged runtime must retain only UI-referenced WAV assets: assets=%+v err=%v", packagedProject.Assets, err)
 	}
 }
 

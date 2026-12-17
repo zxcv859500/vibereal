@@ -233,8 +233,16 @@ func TestGameReleaseHTMLExportsReferencedWAVAudio(t *testing.T) {
 	project.Assets = []Asset{
 		audioAssetFixture("audio_tone", "시작 효과음", wav),
 		audioAssetFixture("audio_rule", "규칙 효과음", wav),
+		audioAssetFixture("audio_ui", "버튼 효과음", wav),
 		audioAssetFixture("audio_unused", "사용하지 않는 음원", wav),
 	}
+	project.UI = cloneGameUI(gameUITestProject(t).UI)
+	project.UI.Version = gameUIActionsVersion
+	project.UI.Screens = project.UI.Screens[:1]
+	for i := range project.UI.Screens {
+		project.UI.Screens[i].Levels = []string{}
+	}
+	uiActionButton(t, &project.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_ui", Bus: "effects"}}}
 	project.Levels[0].Scene.Version = 12
 	project.Levels[0].Scene.Logic = &GameplayLogic{
 		Version: 17, Variables: []LogicVariable{}, Signals: []LogicSignal{}, Functions: []LogicFunction{{
@@ -264,8 +272,8 @@ func TestGameReleaseHTMLExportsReferencedWAVAudio(t *testing.T) {
 	if payload.Version != 13 || payload.AuthoringProjectVersion != 17 {
 		t.Fatalf("HTML WAV game must keep the format-13 worker and format-17 authoring gate: %+v", payload)
 	}
-	if len(payload.Assets) != 2 || payload.Assets[0].ID != "audio_tone" || payload.Assets[1].ID != "audio_rule" || payload.Assets[0].AudioWAV != base64.StdEncoding.EncodeToString(wav) || payload.Assets[1].AudioWAV != base64.StdEncoding.EncodeToString(wav) {
-		t.Fatalf("HTML export must include WAVs referenced by rules and local functions, and omit unused bytes: %+v", payload.Assets)
+	if len(payload.Assets) != 3 || payload.Assets[0].ID != "audio_tone" || payload.Assets[1].ID != "audio_rule" || payload.Assets[2].ID != "audio_ui" || payload.Assets[0].AudioWAV != base64.StdEncoding.EncodeToString(wav) || payload.Assets[1].AudioWAV != base64.StdEncoding.EncodeToString(wav) || payload.Assets[2].AudioWAV != base64.StdEncoding.EncodeToString(wav) {
+		t.Fatalf("HTML export must include WAVs referenced by rules, local functions, and Game UI, and omit unused bytes: %+v", payload.Assets)
 	}
 	for _, marker := range []string{"VibeRuntimeAudio.create", "asset?.audioWav==='string'", "globalThis.VibeAudioAssets = {", "audio-hint", "WAV 오디오를 켜려면", "audioEvents"} {
 		if !strings.Contains(page, marker) {

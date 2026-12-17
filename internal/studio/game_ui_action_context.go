@@ -10,6 +10,12 @@ import (
 // may describe a fallback without a runtime slot in a particular level.
 // This is authoring metadata, never an expanded prefab or executable program.
 func (p GameProject) gameUIActionContext(revision string) fields {
+	audioAssets := make([]fields, 0)
+	for _, asset := range p.Assets {
+		if asset.Kind == "audio" {
+			audioAssets = append(audioAssets, fields{"id": asset.ID, "name": asset.Name, "kind": "audio"})
+		}
+	}
 	levels := make([]fields, 0, len(p.Levels))
 	for _, level := range p.Levels {
 		objects := make([]Object, 0, len(level.Scene.Objects))
@@ -70,7 +76,7 @@ func (p GameProject) gameUIActionContext(revision string) fields {
 	return fields{
 		"version": 1, "actionVersion": 7, "projectRevision": revision, "uiScreens": uiScreens,
 		"catalog": componentCatalog(), "projectFunctions": gameUIActionSignatures(p.ProjectFunctions),
-		"prefabs": prefabs, "levels": levels,
+		"prefabs": prefabs, "levels": levels, "audioAssets": audioAssets,
 	}
 }
 

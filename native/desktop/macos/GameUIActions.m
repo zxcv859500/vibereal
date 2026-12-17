@@ -44,13 +44,15 @@ NSDictionary *VRGameUIActionContext(NSDictionary *host,NSDictionary *screen,NSSt
         if(!explicit){NSMutableArray *game=[NSMutableArray array];for(NSDictionary *v in logic[@"variables"])if([v[@"scope"] isEqual:@"game"])[game addObject:v];logic[@"variables"]=game;logic[@"signals"]=@[];logic[@"functions"]=@[];}
         catalog[@"authoringLevelId"]=level[@"id"];
         NSMutableDictionary *context=[VRBehaviorProjectContext(logic,explicit?level[@"scene"]:@{},[catalog copy],nil,nil,host[@"projectFunctions"],NO) mutableCopy];
+        NSMutableDictionary *scene=[context[@"scene"] mutableCopy] ?: [NSMutableDictionary dictionary];
+        scene[@"assets"]=host[@"audioAssets"] ?: @[];context[@"scene"]=scene;
         context[@"uiAction"]=@YES;context[@"uiExplicitLevels"]=@(explicit);context[@"uiLevelName"]=level[@"name"] ?: level[@"id"];context[@"uiRevision"]=revision;
         context[@"objects"]=context[@"scene"][@"objects"] ?: @[];
         [contexts addObject:context];
     }
     NSMutableDictionary *common=[[contexts firstObject] mutableCopy];
     for(NSString *key in @[@"variables",@"signals",@"functions"])common[key]=intersection(contexts,key);
-    common[@"scene"]=@{@"objects":intersection(contexts,@"objects")};
+    common[@"scene"]=@{@"objects":intersection(contexts,@"objects"),@"assets":host[@"audioAssets"] ?: @[]};
     common[@"uiContexts"]=contexts;common[@"levels"]=destinations;
     NSMutableArray *screenTargets=[NSMutableArray array];
     for(NSDictionary *candidate in host[@"uiScreens"] ?: @[]) {

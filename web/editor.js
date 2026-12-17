@@ -774,6 +774,7 @@
       for (const child of Array.isArray(value) ? value : Object.values(value)) visit(child);
     };
     for (const levelScene of scenes) visit(levelScene?.logic);
+    visit(browserProject?.ui);
     return count;
   }
   function levelStartAudioRules() {
@@ -874,7 +875,7 @@
       const replace = el("button","WAV 다시 연결","inline-action"); replace.type="button";
       replace.addEventListener("click",()=>{audioImportTarget=asset.id;$("audio-file").click();});
       const remove = el("button",refs ? `사용 중 (${refs})` : "삭제","inline-action"); remove.type="button"; remove.disabled=refs>0;
-      if(refs)remove.title="레벨 행동에서 사용 중인 WAV는 먼저 행동에서 제거해야 합니다.";
+      if(refs)remove.title="레벨 행동이나 Game UI 버튼에서 사용 중인 WAV는 먼저 행동에서 제거해야 합니다.";
       remove.addEventListener("click",()=>removeAudioAsset(asset.id));
       controls.append(name,rename,preview,replace,remove);
       row.append(heading,controls);
@@ -926,7 +927,7 @@
   function removeAudioAsset(assetID) {
     try {
       const refs=audioAssetReferenceCount(assetID);
-      if(refs)throw new Error("레벨 행동에서 사용 중인 WAV는 먼저 행동에서 제거해야 합니다.");
+      if(refs)throw new Error("레벨 행동이나 Game UI 버튼에서 사용 중인 WAV는 먼저 참조에서 제거해야 합니다.");
       const assets=projectAudioAssets().filter(asset=>asset.id!==assetID);
       if(assets.length===projectAudioAssets().length)throw new Error("삭제할 WAV 에셋을 찾을 수 없습니다.");
       stopAudioAssetPreview();commitAudioAssetList(assets);showAudioAssetError();notice("WAV 에셋을 프로젝트에서 삭제했습니다.");

@@ -110,6 +110,48 @@ func validateGameUICompositeArguments(action LogicAction, values expressionConte
 	return nil
 }
 
+// UI button actions use the v7 contract, while a one-shot WAV effect is an
+// isolated v17 action. Validate the audio fields against the project library,
+// then replace audio nodes only for the legacy action validator so the UI does
+// not implicitly gain unrelated v8+ behavior.
+func gameUIValidationActions(actions []LogicAction, audioAssets map[string]bool) ([]LogicAction, error) {
+	checked := append([]LogicAction(nil), actions...)
+	for i, action := range checked {
+		switch action.Type {
+		case "playAudio":
+			if !audioAssets[action.AudioAssetID] {
+				return nil, errors.New("게임 UI 효과음은 프로젝트에 있는 WAV 에셋이어야 합니다.")
+			}
+			if action.Loop || action.Bus != "" && action.Bus != "effects" {
+				return nil, errors.New("게임 UI 버튼은 한 번 재생하는 effects WAV만 사용할 수 있습니다.")
+			}
+			checked[i] = LogicAction{Type: "message", Text: json.RawMessage(`"Game UI WAV validation"`)}
+		case "stopAudio":
+			return nil, errors.New("게임 UI 버튼에서는 전체 오디오를 정지할 수 없습니다.")
+		}
+		var err error
+		if len(action.Then) > 0 {
+			checked[i].Then, err = gameUIValidationActions(action.Then, audioAssets)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if len(action.Else) > 0 {
+			checked[i].Else, err = gameUIValidationActions(action.Else, audioAssets)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if len(action.Actions) > 0 {
+			checked[i].Actions, err = gameUIValidationActions(action.Actions, audioAssets)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	return checked, nil
+}
+
 // Actions run in each applicable level's real interpreter. Unlike display
 // bindings (which may use a fallback), a catalog-only game variable is not a
 // runtime slot. Every applicable level must actually declare it. Public authored
@@ -207,7 +249,11 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen, game map[s
 				}
 			}
 			context := behaviorValidationContext{Values: values, Functions: functions, ProjectFunctions: shared}
-			if _, err := validateBehaviorActions(click.Actions, context, false); err != nil {
+			validationActions, err := gameUIValidationActions(click.Actions, values.AudioAssets)
+			if err != nil {
+				return fmt.Errorf("버튼 %s, 레벨 %s: %w", node.ID, level.ID, err)
+			}
+			if _, err := validateBehaviorActions(validationActions, context, false); err != nil {
 				return fmt.Errorf("버튼 %s, 레벨 %s: %w (레벨 참조에는 명시적 levels, game 변수에는 적용 레벨마다 선언이 필요합니다.)", node.ID, level.ID, err)
 			}
 			// Reuse the existing recursive action visitor after its depth/node

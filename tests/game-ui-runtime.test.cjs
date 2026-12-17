@@ -16,6 +16,11 @@ function scene(){return {version:10,name:'UI execution',theme:'grove',goal:0,spe
     rule('start',[add('level:starts'),{type:'wait',seconds:0},add('level:wakes')]),
     rule('timer',[add('level:timers')],{type:'timer',seconds:.25}),
     rule('signal',[add('level:count',{kind:'event',field:'payload'})],{type:'signal',name:'ping'})]}};}
+function tinyWAV(){
+  const bytes=Buffer.alloc(52);bytes.write('RIFF',0);bytes.writeUInt32LE(44,4);bytes.write('WAVEfmt ',8);bytes.writeUInt32LE(16,16);bytes.writeUInt16LE(1,20);
+  bytes.writeUInt16LE(1,22);bytes.writeUInt32LE(8000,24);bytes.writeUInt32LE(8000,28);bytes.writeUInt16LE(1,32);bytes.writeUInt16LE(8,34);
+  bytes.write('data',36);bytes.writeUInt32LE(8,40);bytes.fill(128,44);return bytes.toString('base64');
+}
 function world(s=scene()){return VibeSimulation.create(VibeEngine.validate(s),[],[],undefined,{deferStart:true});}
 function node(id,type='container',parent='root',size=[100,100],position=[0,0]){
   const n={id,name:id,type,parent,rect:{anchor:[0,0],pivot:[0,0],position,size},visible:true,enabled:true,hitTest:type==='button'?'auto':'none'};
@@ -103,6 +108,34 @@ test('UI v7 calls retain scalar signatures for world v8 functions using typed co
     assert.deepEqual(variables(w)['game:questLog'],['added from UI']);
     assert.equal(variables(w)['game:callResult'],7,'synthetic UI validation preserves the actual world function return');
   }finally{r.dispose();}
+});
+
+test('Game UI dispatch keeps one-shot effects WAV events for the audio frame',()=>{
+  const s=scene();s.assets=[{id:'audio_click',name:'Click',kind:'audio',audioWav:tinyWAV()}];
+  const authored=VibeEngine.validate(s,[],{projectVersion:25,componentTypes:[]});
+  const w=VibeSimulation.create(authored,[],[],undefined,{deferStart:true});
+  const ui=library([screen('hud','hud',action({type:'playAudio',audioAssetId:'audio_click',bus:'effects'}))]);
+  const r=runtime.create({ui,imageSizes:{},levelId:'A',visitEpoch:'audio-visit',resourceRevision:1},w);
+  try{
+    const frame=snap(r);
+    assert.equal(r.apply(command(frame,1)).status,'applied');
+    assert.deepEqual(w.snapshot().audioEvents,[{seq:1,type:'play',assetId:'audio_click',loop:false,bus:'effects'}]);
+  }finally{r.dispose();}
+});
+
+test('Game UI audio validation rejects music, loops, missing assets, extra fields and stopAudio',()=>{
+  const s=scene();s.assets=[{id:'audio_click',name:'Click',kind:'audio',audioWav:tinyWAV()}];
+  const w=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:25,componentTypes:[]}),[],[],undefined,{deferStart:true});
+  try{
+    for(const invalid of [
+      {type:'playAudio',audioAssetId:'audio_click',bus:'music'},
+      {type:'playAudio',audioAssetId:'audio_click',loop:true},
+      {type:'playAudio',audioAssetId:'audio_missing'},
+      {type:'playAudio',audioAssetId:'audio_click',sourceActorId:'hero'},
+      {type:'stopAudio'}
+    ])assert.throws(()=>w.validateActions([invalid]));
+    assert.deepEqual(w.validateActions([{type:'playAudio',audioAssetId:'audio_click'}]),[{type:'playAudio',audioAssetId:'audio_click'}]);
+  }finally{w.dispose();}
 });
 
 test('UI2 onClick has strict carrier shapes, UI1 remains strict, and projection omits behavior',()=>{
@@ -193,8 +226,9 @@ test('UI5 boolean dialogue branches select the current quest outcome page',()=>{
     screen('declined','pause',intent('resume'))
   ]);ui.version=5;
   const run=accepted=>{
-    const w=world(),snapshot=w.snapshot.bind(w);
-    w.snapshot=()=>{const value=snapshot();value.logic.variables['game:accepted']=accepted;return value;};
+    const w=world(),snapshot=w.snapshot.bind(w),preview=w.preview.bind(w);
+    const inject=value=>{value.logic.variables['game:accepted']=accepted;return value;};
+    w.snapshot=()=>inject(snapshot());w.preview=()=>inject(preview());
     const r=runtime.create({ui,imageSizes:{},levelId:'A',visitEpoch:'branch-'+accepted,resourceRevision:1,gameState:{'game:accepted':false}},w);
     try{
       assert.equal(r.apply(command(snap(r),1,'hud')).status,'applied');

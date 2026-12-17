@@ -1,5 +1,8 @@
 # Cloud 개발 재개 확인 및 남은 실패
 
+**2026-12-17 00:35Z · PR #323 병합 후 AUDIO-01 다음 기능:** Browser Studio 레벨 시작 WAV 행동 PR #323은 최종 리뷰 head `600b5a59971e0171215db8ee8d8a1b98236c0502`에서 merge `92248c568b57143f6201c7d4e3eee5bf958e35ae`로 2026-12-16 23:32:50Z에 병합됐다. 다음 수직 기능 단위는 `feat/audio01-game-ui-button-sounds`이며, Game UI 버튼 일회성 `effects` WAV 선택·저장·실행·참조 삭제 보호와 배포 런타임 자산 보존을 포함한다. Cloud Linux의 대상 Go/Node/Chromium/native source 검증은 [요약](verification/audio01-game-ui-button-sounds-linux-20261217/summary.json)으로 기록한다. 결과는 GitHub checks가 아니며 Actions를 시작·재실행하지 않았다. macOS/Windows 빌드·GUI·GPU·오디오 장치, browser 실제 출력/자동 재생은 그 환경의 인수 전까지 열린다.
+
+
 **2026-12-16 14:17Z · ANIM-02 PR #317 병합 및 정리:** reviewed head `78e958987306b69776819ab9446e92a2bfafd50d`는 14:17:37Z squash merge `948f8573ff3aaf8970efe9d78ed15dc69039ab7e`로 병합됐다. Code R3와 Plan/Evidence R4 무발견 코멘트는 각각 #7773630002/#7773707965다. head run #535는 documentation-only change guard만 성공하고 Mac package, Windows x64, Linux full regression jobs는 skipped; combined contexts 0. quota-free Cloud Linux의 Go/Node 44/44/Browser/vet/syntax/diff 결과는 [검증 요약](verification/anim02-root-motion-physics-linux-20261216/summary.json)에 남겼으며 GitHub check라 부르지 않는다. merge commit 자체에는 pull_request/push run과 combined status가 없었다. local·remote feature branch를 삭제했고 main은 merge commit에 동기화됐다. macOS/Windows native GUI, GPU/device, signing/provider 실환경 인수는 여전히 외부 owner 실행이 필요하다. 다음 P0/P1 작업은 ROADMAP 의존 순서로 이어간다.
 
 

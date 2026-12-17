@@ -27,7 +27,7 @@ async function main() {
     assert.equal(await section.isVisible(), true, 'contextual WAV help should open in the Studio help dialog');
     assert.equal(await section.evaluate(node => node === document.activeElement), true, 'contextual help should focus its section heading');
     const helpText = await section.evaluate(node => node.nextElementSibling.textContent);
-    for (const phrase of ['비압축 PCM RIFF/WAVE','모노·스테레오','8~48 kHz','8·16 bit','1 ms~120초','8 MiB','32개·16 MiB','브라우저가 디코딩·재생하지 못하면','ID는 유지','먼저 해당 행동에서 제거','행동이 참조하는 WAV만'])
+    for (const phrase of ['비압축 PCM RIFF/WAVE','모노·스테레오','8~48 kHz','8·16 bit','1 ms~120초','8 MiB','32개·16 MiB','브라우저가 디코딩·재생하지 못하면','ID는 유지','먼저 해당 참조를 제거','레벨 행동과 Game UI 버튼이 참조하는 WAV만','effects 버스로 한 번 재생'])
       assert.ok(helpText.includes(phrase), `contextual help should explain ${phrase}`);
 
     const manualResponse = await page.request.get(new URL('/manual.html', url).toString());

@@ -1,0 +1,117 @@
+{
+  "feature": "AUDIO-01 Game UI one-shot effects WAV button actions",
+  "environment": "Cloud Linux workspace; Chromium headless with SwiftShader for browser authoring checks",
+  "baseCommit": "92248c568b57143f6201c7d4e3eee5bf958e35ae",
+  "branch": "feat/audio01-game-ui-button-sounds",
+  "scope": [
+    "Expose project WAV metadata to Game UI authoring without transferring WAV bytes into the action context.",
+    "Allow button actions to play a referenced WAV once on effects; reject loops, music bus, stopAudio, malformed extra fields, and missing assets.",
+    "Preserve audio events across Game UI click validation/snapshot handling and block deletion while a UI action references its WAV.",
+    "Retain referenced UI WAVs in applicable per-level runtime compilation, native deployment, packaged game projects, and standalone HTML export."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'Test(GameUI|GameReleaseHTMLExportsReferencedWAVAudio|UsedInLevelTracksAudioFromAllLogicContainers|PrefabWAVActionsRetainRuntimeAsset)' -count=1",
+      "result": "passed",
+      "log": "logs/go-targeted.log",
+      "notes": "Game UI behavior, level-specific asset closure, native deployment, packaged game runtime and standalone HTML WAV inclusion."
+    },
+    {
+      "command": "node --test tests/game-ui-runtime.test.cjs",
+      "result": "passed: 28/28",
+      "log": "logs/node-runtime.log"
+    },
+    {
+      "command": "node tests/browser-game-ui-authoring.cjs",
+      "result": "passed",
+      "log": "logs/browser-game-ui-authoring.log",
+      "notes": "Chromium authoring/save, one-shot effects WAV action, deletion protection, and existing UI authoring flow."
+    },
+    {
+      "command": "node tests/browser-audio-asset-help.cjs",
+      "result": "passed",
+      "log": "logs/browser-audio-help.log"
+    },
+    {
+      "command": "python3 tests/native_game_ui_actions_windows.py",
+      "result": "passed: 83 checks",
+      "log": "logs/native-windows.log",
+      "notes": "Portable Windows native action validation and source wiring; not a Windows OS build."
+    },
+    {
+      "command": "python3 tests/native_state_machine_version.py",
+      "result": "passed",
+      "log": "logs/native-state.log",
+      "notes": "Windows promotion and macOS format-preservation source guards."
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --check on changed JavaScript and browser tests",
+      "result": "passed",
+      "log": "logs/js-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "notRun": [
+    "Full repository regression suite",
+    "GitHub Actions; no workflow was manually started, rerun, or claimed as a local check",
+    "macOS/Windows native package builds, GUI and actual audio devices",
+    "Physical browser audio output and autoplay/device acceptance"
+  ],
+  "diagnosticNote": "An initial targeted test run exposed an invalid prefab WAV fixture: behavior version 17 omitted the required stateMachines array. The fixture was corrected and the final targeted suite passed. The initial failure is preserved in logs/go-targeted-initial-fixture-failure.log.",
+  "sourceFileSha256": {
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "0e696f987841d8f5955ad638db5fe74953383e817d08fe301bfd7029ad9eab28",
+    "docs/CLOUD-HANDOFF.ko.md": "386a78f019b4ff15e6290afde2b3efebc5e69bfc8552c073f7b087f35a85fdf6",
+    "docs/REMAINING-WORK.ko.md": "8ddd5d42354f417a233e210c4168ecb008eb1b6c0365ac7e2ff438889be13df0",
+    "docs/ROADMAP.ko.md": "ff59a139323e72d8082ddfe93b28333594733e7ef22599abbaa230034df592f5",
+    "internal/studio/assets.go": "7b0ffe65d12fee662783b1c38f111e33d60515df0d22687eb0746d9ccba98117",
+    "internal/studio/audio_wav_test.go": "1744a39c7b3811a634a1f34fcf79c453bdd091e2cef7dce3c2b83fbce376a62a",
+    "internal/studio/export.go": "772f5fcf802d65a7255f10b08263730a3b89d2cba424fdc468fe4665297105e6",
+    "internal/studio/export_release_html_test.go": "7d0ea3c67e397ec37bc22ab3bd13fbe231fe0328e83335ab8f2af269d5c21bb8",
+    "internal/studio/game_runtime_project.go": "51b6719b74ee2115cde65c21423c809811f2707268b8d9268e160cfaa70d4725",
+    "internal/studio/game_ui_action_context.go": "d832252f59cbd0dcb3ab45cd910d7b8d05eafead35511e0558ebfd3ae317fe39",
+    "internal/studio/game_ui_action_context_test.go": "cfdda4f82270978d520ba26393fec8953579cc2fad3fde1c12b03cfc6951b544",
+    "internal/studio/game_ui_actions.go": "e38cd2f8e2545a51ac2225886e0795619ba905ebd46abdea5b2866f7fcf0e144",
+    "internal/studio/game_ui_actions_test.go": "d080e4567ee8f642f4e33cf5533c55469e28c9e9d0cbb64e579fbe019f5352c8",
+    "internal/studio/game_ui_compile_test.go": "6662cc1da1694a8125b3c2046f39d345357cf90b945278a0393ba731d1ebfbaa",
+    "internal/studio/runtime_compile.go": "c5a4f90b53402f3329b1aa628e9cfd8d954cf15442875ad99276d5e90a4c6e29",
+    "native/desktop/macos/ActionTree.m": "4da17c0bbba7b939019c784a06c4a9d0b281ebc9012a93988efffcbe07eb9d05",
+    "native/desktop/macos/BehaviorValidation.m": "89ed26a6c6071c8c334a9f6cc909b7cceb8faeed86d9d7e0105a6463e9b2e4a3",
+    "native/desktop/macos/GameUIActions.m": "883b70d66a87bb7c5e8d5564a4f6d61c8c536f7ac517771f4a36205470b7d204",
+    "native/desktop/windows/behavior_actions.cpp": "55b4a3c16c1b9d5416b096eff8e0e6062c99d6a19921d51c1aa94371842f0b29",
+    "native/desktop/windows/behavior_core.hpp": "d882c2b7638aa39bca8f1efd40d722a2c49d25df3d0f3afd52ba1899ff092c78",
+    "native/desktop/windows/behavior_validation.cpp": "e5df18d4585e1831b3b939ec9efbcd95094ebbf587af8a5e48a6df0859baa39d",
+    "native/desktop/windows/game_ui_action_model.cpp": "e731af0caf828c5af84b0ecbe87c478f313ef9c14b5ac9d63622c39b20b00505",
+    "tests/browser-audio-asset-help.cjs": "336cc84308f05cc0865c7515963883e61486761bd6a281518fc1e8908d2a0130",
+    "tests/browser-game-ui-authoring.cjs": "8a5eaa3160ec0af25f70428f5d85c28fa9c7e96f09d515c06c42970cb336d6ae",
+    "tests/game-ui-runtime.test.cjs": "60f69018215cbda4d9812fd9367d167c4eea73d393bccfef4d8e089aa61192c7",
+    "tests/native_game_ui_actions_windows.cpp": "564427c3ae4db32cd395c901efe1e3073dbb86d7c47f4f5be1e304f7f639ba38",
+    "tests/native_state_machine_version.py": "9d73433f53acd080da80795d8b0074e0fc17307b4878042683c4febdf5aab6c9",
+    "web/editor.js": "5643b5803840adefa9eca7e5b64659117fdc2e27fd9db580c77370e90dfb01f8",
+    "web/game-ui/designer-dialog.js": "a48842dcb0270bc4a0506b356dedaae4cadd961155a9d94825364235e9267f8f",
+    "web/game-ui/runtime.js": "7f2280bdcb288f85df05432fe3bc3449455727a991e2a6c32e2ceb709eefe98c",
+    "web/index.html": "8dd7ded30335e215d5414b10fcfcc0da466349a2ecb8e14921b13a092b5ac927",
+    "web/manual.html": "56454f1eff62d990212808edab954200aa5c25f7dcaed04f7b89a2b785091727",
+    "web/runtime/simulation.js": "72c97d265b304b09e0b5d895317a75cef6a51e9db63d6534c00266d038eab398"
+  },
+  "logSha256": {
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/browser-audio-help.log": "5bf44f6e88a683942bacb7e7366d71d436c947ef9da1a91584c9e44e673444ec",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/browser-game-ui-authoring.log": "15c68467abc2201a5e7b0b4b9151dd31a542f607ea5da8442033e7037fb2a490",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/diff-check.log": "8a4c3fa331e0c0a5cbee49dedf0eb4e62f08ebdf18281a1f11bd44deb33d7c65",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/go-targeted-initial-fixture-failure.log": "4dd221a9490c8ca53e9305cea1fd287f40a295dfbdc579c413e76d5498095dc6",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/go-targeted.log": "208666d96ea612a04b25196d7970fe70bc86f06d94ee0627a205984321eeb73d",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/go-vet.log": "dc5be6d628cd458b44e6cc90c38972a20d36bc9deca7e6941b51e32f6b9727a6",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/js-syntax.log": "4172825b8f2a4a2397b6165879f0abdd72101d64c925fab6430af22d23c32c1a",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/native-state.log": "4c5a739d0ae43583d23b1d9c37e825544171f501bd2d78ef64b04c72e05884c8",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/native-windows.log": "b62ed896685e10bd5dfe8fab82d25bea9733d66f412361feb5ed8658456e514d",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/node-runtime.log": "c421b8aaa7f2f36d27f939c9b912bf19e075954e0bf0a27f8f75dfba6eff3eac"
+  }
+}

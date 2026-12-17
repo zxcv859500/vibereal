@@ -270,6 +270,7 @@ func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved Pr
 	}
 	used := map[string]bool{}
 	usedInLevel(used, view)
+	usedInActionBlocks(used, runtimeUIActionBlocks(uiRoots)...)
 	for _, o := range view.Objects {
 		id := appendPrototype(o)
 		if origins != nil {
@@ -448,6 +449,7 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 			}
 		}
 	}
+	usedInGameUI(used, resolved.UI)
 	if p.Version >= 12 {
 		resolved.Prefabs = []PrefabDefinition{}
 		resolved.PrefabInstances = []PrefabInstance{}

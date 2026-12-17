@@ -331,7 +331,7 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
     NSString *kind=a[@"type"],*error;
     if([c[@"projectFunction"] boolValue] && ([kind isEqual:@"respawn"] || [kind isEqual:@"setRespawnPoint"]))return @"프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다.";
     if([c[@"projectFunction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"]))return @"프로젝트 공용 함수에서는 레벨 WAV 오디오를 재생하거나 정지할 수 없습니다.";
-    if([c[@"uiAction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"]))return @"게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.";
+    if([c[@"uiAction"] boolValue] && [kind isEqual:@"stopAudio"])return @"게임 UI 버튼에서는 전체 오디오를 정지할 수 없습니다.";
     if([c[@"projectFunction"] boolValue] && [kind isEqual:@"navigate"])return @"경로 이동은 레벨 행동에서만 사용할 수 있습니다.";
     if([c[@"uiAction"] boolValue] && [kind isEqual:@"navigate"])return @"게임 UI 버튼에서는 경로 이동을 사용할 수 없습니다.";
     if([kind isEqual:@"playAudio"]) {
@@ -339,6 +339,7 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
         if(a[@"loop"] && (error=typed(a[@"loop"],@"boolean",c)))return error;
         NSString *bus=a[@"bus"];
         if(bus && (![bus isKindOfClass:NSString.class] || ![@[@"effects",@"music"] containsObject:bus]))return @"오디오 버스는 effects 또는 music이어야 합니다.";
+        if([c[@"uiAction"] boolValue] && ([a[@"loop"] boolValue] || (bus && ![bus isEqual:@"effects"])))return @"게임 UI 버튼은 한 번 재생하는 effects WAV만 사용할 수 있습니다.";
         NSString *identifier=a[@"audioAssetId"];
         NSDictionary *asset=[identifier isKindOfClass:NSString.class]?VRBehaviorDescriptor(c[@"scene"][@"assets"],identifier):nil;
         if(!asset || ![asset[@"kind"] isEqual:@"audio"])return @"현재 레벨의 WAV 오디오 에셋을 선택하세요.";
