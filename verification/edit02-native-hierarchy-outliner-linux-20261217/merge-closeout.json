@@ -1,0 +1,54 @@
+{
+  "task": "EDIT-02 native hierarchy outliner",
+  "pull_request": 328,
+  "url": "https://github.com/zxcv859500/vibereal/pull/328",
+  "final_reviewed_head": "377b42d4c85fd43f8901eb8742848e7f4101ee74",
+  "merge_commit": "3a0f9f75c446de3265ee9bab315a7f65d9515402",
+  "merged_at": "2026-12-17T07:21:25Z",
+  "merge_method": "squash",
+  "reviews": {
+    "code": "No actionable findings after R2 re-review; comment 7798367171.",
+    "plan_evidence": "No actionable findings after R2 re-review; comment 7798437466."
+  },
+  "verification": {
+    "source_head": "2c98ca111a75a65db8ae16466ddb615824fe49d8",
+    "native_topology_and_source_wiring": "PASS 29/29",
+    "node_hierarchy": "PASS 11/11",
+    "native_qa_plan": "PASS 20/20",
+    "git_diff_check": "PASS",
+    "private_raw_archive_sha256": "736f1619a3089fd50bb2720e565cdce7a2edab51b7066ea9a2924281434041b0",
+    "private_raw_archive_bytes": 2833,
+    "private_raw_logs": 10,
+    "private_raw_log_bytes": 19803,
+    "private_archive_restore_hash_and_mode_check": "PASS",
+    "unverified": [
+      "macOS AppKit build and GUI session smoke",
+      "Windows Win32 build and GUI session smoke",
+      "GPU/device/package acceptance",
+      "full Docker regression"
+    ]
+  },
+  "github_actions": {
+    "final_head_run": {
+      "run_number": 614,
+      "id": 49999608959,
+      "status": "pending",
+      "conclusion": null
+    },
+    "final_head_combined_status_contexts": 0,
+    "merge_commit_pull_request_runs": [],
+    "merge_commit_push_runs": [],
+    "merge_commit_combined_status_contexts": 0,
+    "manually_started_or_rerun": false,
+    "local_results_published_as_github_status": false
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "main_fast_forwarded_to_merge_commit_before_closeout_commit": true
+  },
+  "post_merge_document_sha256": {
+    "docs/REMAINING-WORK.ko.md": "4e12fdf1f4ccde9aa147d836229a985c7039b393ff2e38d04ac30f9488240231",
+    "docs/ROADMAP.ko.md": "715c0d17c6fcd3da6a2fbfe88ec37029ef32224d98c10dff1cc30481df7da637"
+  }
+}

@@ -85,8 +85,41 @@
     }
   ],
   "independent_review_closeout": {
-    "reviewed_head": "2c98ca111a75a65db8ae16466ddb615824fe49d8",
+    "code_reviewed_head": "2c98ca111a75a65db8ae16466ddb615824fe49d8",
+    "evidence_reviewed_head": "377b42d4c85fd43f8901eb8742848e7f4101ee74",
     "code_review": "No actionable findings on the R2 expansion snapshot correction. AppKit/Win32 GUI smoke remains unrun on Cloud Linux.",
-    "evidence_review": "No actionable findings after confirming the PR, guide, and summary all describe restoring the state from before search begins. Archive SHA/size, source SHA list, restore hashes, checks, and platform limits match."
+    "evidence_review": "No actionable findings after confirming the PR, guide, summary, and merged roadmap state. Archive SHA/size, source SHA list, restore hashes, checks, and platform limits match."
+  },
+  "merge": {
+    "pr": 328,
+    "final_reviewed_head": "377b42d4c85fd43f8901eb8742848e7f4101ee74",
+    "merge_commit": "3a0f9f75c446de3265ee9bab315a7f65d9515402",
+    "merged_at": "2026-12-17T07:21:25Z",
+    "merge_method": "squash",
+    "review_comments": {
+      "code_r2_re_review": "https://github.com/zxcv859500/vibereal/pull/328#issuecomment-7798367171",
+      "plan_evidence_r2_re_review": "https://github.com/zxcv859500/vibereal/pull/328#issuecomment-7798437466"
+    },
+    "final_head_workflow_run": {
+      "run_number": 614,
+      "id": 49999608959,
+      "status": "pending",
+      "conclusion": null
+    },
+    "final_head_combined_status_contexts": 0,
+    "merge_commit_workflow_runs": {
+      "pull_request": [],
+      "push": []
+    },
+    "merge_commit_combined_status_contexts": 0,
+    "actions_manually_started_or_rerun": false,
+    "local_and_remote_feature_branches_deleted": true,
+    "local_main_at_merge_commit": true,
+    "local_verification_is_github_status": false
+  },
+  "source_sha256_provenance": "source_sha256 records the exact reviewed PR source snapshot (2c98ca111a75a65db8ae16466ddb615824fe49d8); the final PR head 377b42d only updated this summary. Post-merge closeout documentation changes are listed separately in post_merge_document_sha256.",
+  "post_merge_document_sha256": {
+    "docs/REMAINING-WORK.ko.md": "4e12fdf1f4ccde9aa147d836229a985c7039b393ff2e38d04ac30f9488240231",
+    "docs/ROADMAP.ko.md": "715c0d17c6fcd3da6a2fbfe88ec37029ef32224d98c10dff1cc30481df7da637"
   }
 }
