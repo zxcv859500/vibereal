@@ -1,0 +1,145 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ v5 components and typed logic round-trip without a compulsory gate (20.362652ms)
+✔ compound collider parts validate as bounded collider-local primitive shapes (3.853387ms)
+✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (9.418909ms)
+✔ animation markers enqueue no-payload signal events for existing gameplay rules (2.900383ms)
+✔ attack markers dispatch on crossed simulation time and retrigger cancels pending markers (75.91593ms)
+✔ recent rule diagnostics explain failed conditions without entering restorable state (6.479457ms)
+✔ a single failed condition does not claim later conditions were skipped (1.45608ms)
+✔ event diagnostics explain source, variable and signal-name filter mismatches (1.431874ms)
+✔ event diagnostics replace control characters in valid signal names (2.138076ms)
+✔ simulation frames expose bounded rule diagnostics outside logic and visit snapshots (2.858701ms)
+✔ component runtime diagnostics distinguish visible state, physics bodies and controller values (7.110686ms)
+✔ component runtime diagnostics keep non-finite physics values out of JSON (2.153339ms)
+✔ component runtime diagnostics stay under the per-frame byte cap and report omitted actors (336.323842ms)
+✔ function call diagnostics show nested scope, arguments, changed locals and return previews only in runtime frames (2.837108ms)
+✔ UI function diagnostics retain the source screen and button node (3.178451ms)
+✔ function diagnostics retain suspended task previews and remove cancelled or replaced calls (1.153515ms)
+✔ function call diagnostic output is capped to 16 entries and 64 KiB (15.051111ms)
+✔ rule diagnostics cap the trace window and condition details (5.844822ms)
+✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (53.75924ms)
+✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (13.282361ms)
+✔ a pointer interaction pulse triggers gameplay without a keyboard key and is not replayed (3.07138ms)
+✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (4.993922ms)
+✔ component render meshes are unit-local and logical entities emit no native geometry (79.615031ms)
+✔ component collider contact events follow the real physics contacts (16.796436ms)
+✔ fast collision begin event survives separation within one fixed physics tick (5.383689ms)
+✔ controller contact source includes ground and emits end when jumping away (5.8701ms)
+✔ controller can jump while moving uphill on a supported slope (22.877635ms)
+✔ controller can traverse and jump from a supported 60-degree slope (58.005087ms)
+✖ controller climbs and jumps from a vertically moving 15-degree kinematic slope (21.370438ms)
+✔ controller inherits vertical velocity from a moving kinematic platform when jumping (10.008866ms)
+✔ controller follows a moving kinematic platform while grounded (8.736022ms)
+✔ controller follows the contact-point velocity of a rotating kinematic platform (9.502654ms)
+✔ controller inherits averaged contact velocity from a compound rotating platform (13.612217ms)
+✔ controller inherits tangential contact velocity when jumping from a rotating kinematic platform (7.731591ms)
+✔ controller inherits vertical contact velocity when jumping from pitching and rolling kinematic platforms (11.812039ms)
+✔ controller climbs stairs up to 0.30 m with a supported landing and stops above its limit (54.638337ms)
+✖ controller descends supported steps up to 0.30 m without dropping between them (15.408118ms)
+✔ controller falls naturally across a wide horizontal gap (13.20874ms)
+✔ controller can jump on the first frame after snapping down a static step (8.786258ms)
+✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (30.477217ms)
+✔ natural-language variables, rules and component edits validate atomically (17.670202ms)
+✔ portal actions capture typed state and win/lose actions terminate custom gameplay (2.684889ms)
+✔ explicit small component boxes keep their requested physical size (0.796118ms)
+✔ rotating a falling dynamic component preserves its current position and velocity (15.905517ms)
+✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (18.809265ms)
+✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (7.724641ms)
+✔ behavior 11 applies one bounded world impulse to an active dynamic rigid body (5.659043ms)
+✔ behavior 12 sets world linear velocity on dynamic bodies and rejects old versions or controllers (6.430223ms)
+✔ behavior 13 sets bounded world angular velocity in degrees per second and keeps linear velocity (3.660005ms)
+✔ behavior 14 update events reapply bounded force before each fixed physics step (24.548358ms)
+✔ behavior 14 update transitions in state machines run before physics integration (25.225687ms)
+✔ impulse preserves legacy bodies and accepts collision-guaranteed function parameters (1.099354ms)
+✔ controller stair probing commits only vertical rise before fixed-step horizontal movement (28.166731ms)
+✖ controller step-down snaps only to nearby static walkable support (27.560309ms)
+✔ navigation path planning locks a dynamic NPC body and routes around a wall without mutating it (27.789855ms)
+✔ support detection compares velocity at contact points on rotating supports (1.753768ms)
+✔ support motion averages contact-point velocity across contacts on one moving body (1.997475ms)
+✔ support motion prefers a moving support when a static floor shares the contact set (1.106064ms)
+✔ support detection accepts the 60-degree limit and rejects steeper contacts (1.769782ms)
+✔ world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values (2.173259ms)
+✔ world impulse wakes a sleeping dynamic rigid body so the impulse takes effect (3.11138ms)
+✔ minimum-mass maximum impulse stays within the collision substep budget and does not tunnel (14.744911ms)
+✔ impulse budget is rechecked after later same-tick velocity, spin, and force actions (13.155103ms)
+✔ checkpoint preserves an impulse budget queued by post-physics actions (70.759879ms)
+✔ pending impulse budget survives a detached solver tick and reactivation (7.882748ms)
+✔ destroy and discard remove pending impulse markers without breaking rollback (5.794687ms)
+✔ world force is central, bounded, wakes sleepers, and acts for one fixed step (1.442019ms)
+✔ world linear velocity sets a bounded dynamic velocity, wakes sleepers, and preserves angular velocity (2.889556ms)
+✔ world angular velocity converts bounded degrees per second, wakes sleepers, and preserves linear velocity (1.280497ms)
+✔ fixed-step simulation stacks boxes onto an elevated static body and the island is finite (54.383373ms)
+✔ a sphere transfers momentum to another dynamic sphere and finite mass changes the response (8.210571ms)
+✔ fast dynamic and controller collisions retain contacts across render cadences (6.350513ms)
+✔ maximum bounded velocity at minimum collider size stays within the collision substep budget (2.583557ms)
+✔ collision microsteps preserve one-tick forces and checkpoint restoration (7.81775ms)
+✔ friction slows a sliding box and restitution changes rebound height (26.355377ms)
+✔ different render cadences produce equal checkpoints, and a player motor pushes loose boxes (44.898942ms)
+✔ kinematic colliders follow authored fixed-step transforms and push dynamic bodies (2.635825ms)
+✔ kinematic collider checkpoint restores into a fresh physics world (7.509937ms)
+✔ compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking (5.11195ms)
+✔ static mesh checkpoint cooks the same source model in a fresh physics world (16.743177ms)
+✔ static mesh overlaps use triangle intersections across coplanar and transformed meshes (4.676955ms)
+✔ static mesh overlaps skip accepted degenerate faces before BVH candidate work (52.145813ms)
+✔ static mesh overlaps deduplicate repeated nondegenerate surfaces before candidate work (184.616345ms)
+✔ static mesh overlaps prune separated unique faces whose AABBs all overlap (442.756358ms)
+✔ static mesh overlaps retain near-parallel surfaces that share a contact line (2.176154ms)
+ℹ tests 85
+ℹ suites 0
+ℹ pass 82
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1336.967385
+
+✖ failing tests:
+
+test at tests/behavior.test.cjs:491:1
+✖ controller climbs and jumps from a vertically moving 15-degree kinematic slope (21.370438ms)
+  Error: 물리 수명: 이 월드가 소유한 살아 있는 본체가 아닙니다.
+      at fail (/workspace/vibereal/web/physics.js:274:31)
+      at owned (/workspace/vibereal/web/physics.js:283:35)
+      at World.overlaps (/workspace/vibereal/web/physics.js:917:61)
+      at World.tryStepDown (/workspace/vibereal/web/physics.js:1186:17)
+      at afterPhysics (/workspace/vibereal/web/runtime/simulation.js:1159:73)
+      at World.advance (/workspace/vibereal/web/physics.js:1304:18)
+      at advance (/workspace/vibereal/web/runtime/simulation.js:1195:29)
+      at Object.advance (/workspace/vibereal/web/runtime/simulation.js:1398:169)
+      at step (/workspace/vibereal/tests/behavior.test.cjs:15:75)
+      at climb (/workspace/vibereal/tests/behavior.test.cjs:510:66)
+
+test at tests/behavior.test.cjs:694:1
+✖ controller descends supported steps up to 0.30 m without dropping between them (15.408118ms)
+  Error: 물리 수명: 이 월드가 소유한 살아 있는 본체가 아닙니다.
+      at fail (/workspace/vibereal/web/physics.js:274:31)
+      at owned (/workspace/vibereal/web/physics.js:283:35)
+      at World.overlaps (/workspace/vibereal/web/physics.js:917:61)
+      at World.tryStepDown (/workspace/vibereal/web/physics.js:1186:17)
+      at afterPhysics (/workspace/vibereal/web/runtime/simulation.js:1159:73)
+      at World.advance (/workspace/vibereal/web/physics.js:1304:18)
+      at advance (/workspace/vibereal/web/runtime/simulation.js:1195:29)
+      at Object.advance (/workspace/vibereal/web/runtime/simulation.js:1398:169)
+      at TestContext.<anonymous> (/workspace/vibereal/tests/behavior.test.cjs:701:51)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+
+test at tests/physics.test.cjs:32:1
+✖ controller step-down snaps only to nearby static walkable support (27.560309ms)
+  AssertionError [ERR_ASSERTION]: a flat static mesh remains an eligible landing support
+  
+  false !== true
+  
+      at TestContext.<anonymous> (/workspace/vibereal/tests/physics.test.cjs:105:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

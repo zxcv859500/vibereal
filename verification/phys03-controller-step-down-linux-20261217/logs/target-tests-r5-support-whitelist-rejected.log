@@ -1,0 +1,115 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ v5 components and typed logic round-trip without a compulsory gate (13.799594ms)
+✔ compound collider parts validate as bounded collider-local primitive shapes (2.533259ms)
+✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (7.036742ms)
+✔ animation markers enqueue no-payload signal events for existing gameplay rules (2.266609ms)
+✔ attack markers dispatch on crossed simulation time and retrigger cancels pending markers (52.892275ms)
+✔ recent rule diagnostics explain failed conditions without entering restorable state (4.210652ms)
+✔ a single failed condition does not claim later conditions were skipped (0.547934ms)
+✔ event diagnostics explain source, variable and signal-name filter mismatches (1.093424ms)
+✔ event diagnostics replace control characters in valid signal names (0.866673ms)
+✔ simulation frames expose bounded rule diagnostics outside logic and visit snapshots (3.512762ms)
+✔ component runtime diagnostics distinguish visible state, physics bodies and controller values (6.527438ms)
+✔ component runtime diagnostics keep non-finite physics values out of JSON (1.910533ms)
+✔ component runtime diagnostics stay under the per-frame byte cap and report omitted actors (308.213022ms)
+✔ function call diagnostics show nested scope, arguments, changed locals and return previews only in runtime frames (2.710476ms)
+✔ UI function diagnostics retain the source screen and button node (2.875876ms)
+✔ function diagnostics retain suspended task previews and remove cancelled or replaced calls (1.000145ms)
+✔ function call diagnostic output is capped to 16 entries and 64 KiB (20.645138ms)
+✔ rule diagnostics cap the trace window and condition details (5.389896ms)
+✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (55.234737ms)
+✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (10.922406ms)
+✔ a pointer interaction pulse triggers gameplay without a keyboard key and is not replayed (2.284666ms)
+✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (3.538281ms)
+✔ component render meshes are unit-local and logical entities emit no native geometry (54.619622ms)
+✔ component collider contact events follow the real physics contacts (17.874096ms)
+✔ fast collision begin event survives separation within one fixed physics tick (5.581504ms)
+✔ controller contact source includes ground and emits end when jumping away (5.610067ms)
+✔ controller can jump while moving uphill on a supported slope (24.148337ms)
+✔ controller can traverse and jump from a supported 60-degree slope (56.11039ms)
+✔ controller climbs and jumps from a vertically moving 15-degree kinematic slope (38.15499ms)
+✔ controller inherits vertical velocity from a moving kinematic platform when jumping (13.6116ms)
+✔ controller follows a moving kinematic platform while grounded (13.116285ms)
+✔ controller follows the contact-point velocity of a rotating kinematic platform (14.512475ms)
+✔ controller inherits averaged contact velocity from a compound rotating platform (13.439571ms)
+✔ controller inherits tangential contact velocity when jumping from a rotating kinematic platform (7.588752ms)
+✔ controller inherits vertical contact velocity when jumping from pitching and rolling kinematic platforms (11.324241ms)
+✔ controller climbs stairs up to 0.30 m with a supported landing and stops above its limit (44.808787ms)
+✖ controller descends supported steps up to 0.30 m without dropping between them (25.372012ms)
+✔ controller falls naturally across a wide horizontal gap (8.383129ms)
+✔ controller can jump on the first frame after snapping down a static step (6.992637ms)
+✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (27.22562ms)
+✔ natural-language variables, rules and component edits validate atomically (15.389697ms)
+✔ portal actions capture typed state and win/lose actions terminate custom gameplay (1.884284ms)
+✔ explicit small component boxes keep their requested physical size (0.548875ms)
+✔ rotating a falling dynamic component preserves its current position and velocity (10.211168ms)
+✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (10.499272ms)
+✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (3.539034ms)
+✔ behavior 11 applies one bounded world impulse to an active dynamic rigid body (4.748242ms)
+✔ behavior 12 sets world linear velocity on dynamic bodies and rejects old versions or controllers (4.068489ms)
+✔ behavior 13 sets bounded world angular velocity in degrees per second and keeps linear velocity (3.616579ms)
+✔ behavior 14 update events reapply bounded force before each fixed physics step (21.231514ms)
+✔ behavior 14 update transitions in state machines run before physics integration (27.379852ms)
+✔ impulse preserves legacy bodies and accepts collision-guaranteed function parameters (1.060666ms)
+✔ controller stair probing commits only vertical rise before fixed-step horizontal movement (21.516629ms)
+✔ controller step-down snaps only to nearby static walkable support (24.26379ms)
+✔ navigation path planning locks a dynamic NPC body and routes around a wall without mutating it (18.65108ms)
+✔ support detection compares velocity at contact points on rotating supports (1.277311ms)
+✔ support motion averages contact-point velocity across contacts on one moving body (0.966493ms)
+✔ support motion prefers a moving support when a static floor shares the contact set (0.745852ms)
+✔ support detection accepts the 60-degree limit and rejects steeper contacts (0.738941ms)
+✔ world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values (1.286715ms)
+✔ world impulse wakes a sleeping dynamic rigid body so the impulse takes effect (2.644727ms)
+✔ minimum-mass maximum impulse stays within the collision substep budget and does not tunnel (6.519344ms)
+✔ impulse budget is rechecked after later same-tick velocity, spin, and force actions (4.92392ms)
+✔ checkpoint preserves an impulse budget queued by post-physics actions (60.558404ms)
+✔ pending impulse budget survives a detached solver tick and reactivation (5.596577ms)
+✔ destroy and discard remove pending impulse markers without breaking rollback (4.072666ms)
+✔ world force is central, bounded, wakes sleepers, and acts for one fixed step (1.144181ms)
+✔ world linear velocity sets a bounded dynamic velocity, wakes sleepers, and preserves angular velocity (2.514992ms)
+✔ world angular velocity converts bounded degrees per second, wakes sleepers, and preserves linear velocity (1.164281ms)
+✔ fixed-step simulation stacks boxes onto an elevated static body and the island is finite (57.859249ms)
+✔ a sphere transfers momentum to another dynamic sphere and finite mass changes the response (9.114538ms)
+✔ fast dynamic and controller collisions retain contacts across render cadences (7.301951ms)
+✔ maximum bounded velocity at minimum collider size stays within the collision substep budget (3.199932ms)
+✔ collision microsteps preserve one-tick forces and checkpoint restoration (6.135617ms)
+✔ friction slows a sliding box and restitution changes rebound height (23.65489ms)
+✔ different render cadences produce equal checkpoints, and a player motor pushes loose boxes (33.391116ms)
+✔ kinematic colliders follow authored fixed-step transforms and push dynamic bodies (3.04575ms)
+✔ kinematic collider checkpoint restores into a fresh physics world (7.75929ms)
+✔ compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking (5.119629ms)
+✔ static mesh checkpoint cooks the same source model in a fresh physics world (18.07288ms)
+✔ static mesh overlaps use triangle intersections across coplanar and transformed meshes (5.244918ms)
+✔ static mesh overlaps skip accepted degenerate faces before BVH candidate work (57.189086ms)
+✔ static mesh overlaps deduplicate repeated nondegenerate surfaces before candidate work (82.927631ms)
+✔ static mesh overlaps prune separated unique faces whose AABBs all overlap (456.754948ms)
+✔ static mesh overlaps retain near-parallel surfaces that share a contact line (1.405895ms)
+ℹ tests 85
+ℹ suites 0
+ℹ pass 84
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1207.679419
+
+✖ failing tests:
+
+test at tests/behavior.test.cjs:694:1
+✖ controller descends supported steps up to 0.30 m without dropping between them (25.372012ms)
+  AssertionError [ERR_ASSERTION]: controller stayed close to each support instead of free-falling between steps: 0.2993153583582172 at -1.2830780907872326,0.2993153583582172,1.1613457941937204
+      at TestContext.<anonymous> (/workspace/vibereal/tests/behavior.test.cjs:711:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
