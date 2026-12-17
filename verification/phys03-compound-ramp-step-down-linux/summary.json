@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "PHYS-03 step-down across coplanar compound Box supports",
-  "phase": "evidence closeout; final exact-head re-review pending",
+  "phase": "R3 code/evidence re-reviews clean at 770; final closeout re-review pending",
   "branch": "feature/phys03-compound-ramp-step-down-linux",
   "baseCommit": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
   "pullRequest": {
@@ -33,6 +33,21 @@
       "workflowRun": {
         "runNumber": 622,
         "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "topLevelReviewComments": 4
+    },
+    "latestObservedSnapshot": {
+      "observedAt": "2026-12-17T09:21Z",
+      "headSha": "770a7c5860c2f1a863451b1296d735ae45721a66",
+      "state": "open",
+      "mergeable": true,
+      "workflowRun": {
+        "runNumber": 623,
+        "status": "pending",
         "conclusion": null
       },
       "combinedStatusContexts": 0,
@@ -123,8 +138,8 @@
     "web/physics.js": "e1d9f68a9d301f84ddca637a9ea26ad181eef227d014bf1d984de2eea6e16486",
     "tests/physics.test.cjs": "db2f69de5bd0ed6466df4f180005b56c8a045315aa621b2d262d4ce3e0c93576",
     "tests/behavior.test.cjs": "1143a553bd4e522f1493b6170bb3a873057eacd6a5887e3eb3b31addfd86b5d1",
-    "docs/REMAINING-WORK.ko.md": "d4749629f929dfef429554ca9c83d5a8ecd56c2f59b700faaec48708a58ae5b6",
-    "docs/ROADMAP.ko.md": "c602f1a1d3ab244aa1ab0aeca0b32d4beab7a2f264dff693cba9ebd742785ef9"
+    "docs/REMAINING-WORK.ko.md": "8a962506bd6a7ebefcfc3de441e3f6d6043b2516d4d3ed89a66af189ba5e9684",
+    "docs/ROADMAP.ko.md": "9becf82e8ab01461c0288f71c8bf633b56079420c662a1d23ea5de688712a923"
   },
   "trackedRawOutputsAfterCleanup": 0,
   "reviewHistory": [
@@ -145,6 +160,18 @@
       "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801275485",
       "reReview": "no remaining findings at 47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
       "reReviewComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801278435"
+    },
+    {
+      "review": "code R3",
+      "headSha": "770a7c5860c2f1a863451b1296d735ae45721a66",
+      "finding": "None; code and tests are unchanged from the clean code R2 head.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801336902"
+    },
+    {
+      "review": "evidence R3",
+      "headSha": "770a7c5860c2f1a863451b1296d735ae45721a66",
+      "finding": "None; summary/doc closeout and all listed hashes and test results reconcile.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801340069"
     }
   ]
 }
