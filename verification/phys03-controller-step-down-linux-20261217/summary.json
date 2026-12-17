@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r11_resolved_pending_r12_exact_head_review",
-  "recorded_at_utc": "2026-12-17T04:56:40Z",
+  "status": "r12_findings_pending_resolution_r13_review",
+  "recorded_at_utc": "2026-12-17T05:06:28Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -24,8 +24,8 @@
     "landing": "corrects vertical position only and keeps immediate next-frame jump available",
     "maximum_landing_surface_height_variation_m": 0.001,
     "landing_variation_measurement": "Nine vertical rays at world-AABB min/mid/max X and Z; compare samples on the center hit body and exact shape.",
-    "supported_landing_shapes": "Owned BOX, PLANE, SPHERE, CYLINDER, affine BOX, plus only the exact engine-owned ground body; every support body must match its captured source authority, including shape identity/ordinal and full geometry. Box halfExtents and its registered convex proxy plus engine-ground convex vertices/faces are checked. Convex nested arrays are bounded. All use the same nine-point height check, and curved SPHERE/CYLINDER require all nine samples to hit the center support shape.",
-    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, unregistered raw shape replacement or append (including added shapes on the exact engine ground), Box proxy replacement, Box extent/proxy mutation, engine-ground convex mutation, malformed or oversized convex arrays, stale destroyed/detached support records, every unowned external body other than the engine ground, and sphere/cylinder curved supports not covered by all nine probes; these retain normal collision/fall behavior without automatic step-down."
+    "supported_landing_shapes": "Project-owned static BOX, SPHERE, and affine BOX supports, plus only the exact engine-owned ground (its PLANE or extent ConvexPolyhedron). The authoring API does not expose static Plane, Cylinder, or Capsule support for step-down. Every eligible support body must match its captured source authority, including shape identity/ordinal and full geometry. Box halfExtents and its registered convex proxy plus engine-ground convex vertices/faces are checked. Convex nested arrays are bounded. All use the same nine-point height check; curved SPHERE supports require all nine samples to hit the center support shape.",
+    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, authored Capsule/Cylinder/Plane shapes, unregistered raw shape replacement or append (including added shapes on the exact engine ground), Box proxy replacement, Box extent/proxy mutation, engine-ground convex mutation, malformed or oversized convex arrays, stale destroyed/detached support records, every unowned external body other than the engine ground, and sphere supports not covered by all nine probes; these retain normal collision/fall behavior without automatic step-down."
   },
   "verification": [
     {
@@ -134,7 +134,7 @@
       "command": "node --test --test-name-pattern='step-down requires registered provenance' tests/physics.test.cjs",
       "exit_code": 0,
       "result": "The R11 regression group passed, including Box halfExtents, engine-ground vertex, and oversized uniqueAxes cases.",
-      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-geometry-authority.log"
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-focused.log"
     },
     {
       "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
@@ -171,6 +171,12 @@
       "exit_code": 0,
       "result": "passed",
       "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r11.log"
+    },
+    {
+      "command": "node --test --test-name-pattern='step-down requires registered provenance' tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "The filtered R11 regression passed 1/1; output is stored separately from the full 86-test suite log.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-focused.log"
     }
   ],
   "automation": {
@@ -563,10 +569,59 @@
         "provenance_comment_id": 7795627063,
         "observation_source": "GitHub connector read after R11 resolution comment #7795627063; Actions were not started or rerun.",
         "historical": true
+      },
+      {
+        "round": "R12 review-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:06:28Z",
+        "head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49979769871,
+          "name": "Cloud native QA",
+          "run_number": 601,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 39,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_ids": [
+          7795751747,
+          7795774774
+        ],
+        "observation_source": "GitHub connector read after both R12 top-level review comments; Actions were not started or rerun.",
+        "historical": true
+      },
+      {
+        "round": "R12 review-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:06:28Z",
+        "head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49979769871,
+          "name": "Cloud native QA",
+          "run_number": 601,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 39,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_ids": [
+          7795751747,
+          7795774774
+        ],
+        "observation_source": "GitHub connector read after both R12 top-level review comments; Actions were not started or rerun.",
+        "historical": true
       }
     ],
-    "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment.",
-    "current_head_sha": "9e023231207771d688e5da7ab1bb1110331fb190"
+    "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
   },
   "review_rounds": [
     {
@@ -827,6 +882,28 @@
       "resolution": "tryStepDown now compares the full support body against registration-time authority before snapping. Convex nested arrays and face indices are bounded; the derived connectedFaces cache is bounded and checked against face topology. Regressions cover a Box extent mutation with a ray-hit at y=.6 and 40 cm overlap, an exact-ground convex hull mutation that ray-hits at y=.7, and a sparse oversized uniqueAxes list. Summary and user-facing docs were narrowed to the checked authority contract; shifted/missing resolution links are corrected. Local target tests pass 86/86 with syntax and diff checks passing.",
       "resolution_status": "resolved_at_exact_head_9e02323; pending exact-head R12 review",
       "resolution_comment_id": 7795627063
+    },
+    {
+      "round": 12,
+      "head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+      "code_review": {
+        "comment_id": 7795774774,
+        "reviewed_head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+        "findings": 1,
+        "finding": "PR/manual promised project-owned Cylinder and Plane supports although validateSpec/shape do not expose them; cpGeometry rejects Cylinder and only exact engine ground uses Plane."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7795751747,
+        "reviewed_head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+        "findings": 2,
+        "findings_summary": [
+          "summary pull_request.current_head_sha was stale because the evidence-sync commit itself advanced the PR head.",
+          "The focused-test verification entry pointed to the full 86/86 suite log instead of a filtered-test log."
+        ]
+      },
+      "resolution_status": "review findings recorded; unsupported authored support claim, summary head field, and focused-test log reference are being corrected; exact-head R13 re-review pending",
+      "resolution_commit": null,
+      "resolution_comment_id": null
     }
   ],
   "merge": null,
@@ -839,10 +916,10 @@
     "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
     "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
     "tests/physics.test.cjs": "152fc33c51e98ba915bf4929aa4b14f8c3a96db9f9def477ad2a1f842caebe0c",
-    "web/manual.html": "c29af00d2151826105c3ee80110901ce90fd756de0222f27ef594fc0a0d2ac93",
-    "docs/ROADMAP.ko.md": "396f5083c41f7d3398314216349508edd7375157eb02770b069a78da7abeca12",
-    "docs/REMAINING-WORK.ko.md": "33efb4ab804141d346f1c62e9261d923169dd5b403f94380366f00cfd678c61c",
-    "docs/CLOUD-HANDOFF.ko.md": "ff39880b9b6f79a9ea1d00c18513e8f575c01d911cbfa6508511c9e7f6a5ad36"
+    "web/manual.html": "2957b10472e19d22f6e488ef21a650053dd48d9f1d6ef9649ab1bc54c5ca6071",
+    "docs/ROADMAP.ko.md": "c6f54a844fc092fc55c32018c58c2bf639635c68478c42471a7224ef0006ee81",
+    "docs/REMAINING-WORK.ko.md": "40b2003945e58d6df8e0e7ddc3c12230d65f9ea436c3b43727bb88e4797020cb",
+    "docs/CLOUD-HANDOFF.ko.md": "1b45e9100a977c353151515324ec8b3f94b0b8129ed067322748dbd2b44f97ec"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -871,7 +948,8 @@
     "verification/phys03-controller-step-down-linux-20261217/logs/physics-tests-syntax-r11.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r11.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-bounds-first-failure.log": "67361b78b7c0f2b9f37816eaf837c0c7306fd060e45389944f52fc4423cfca48",
-    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-geometry-authority.log": "4c3f072dae39006d1284e1d3bdb44f2bd5c9329e8c67306c43434df6aae373f8"
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-geometry-authority.log": "4c3f072dae39006d1284e1d3bdb44f2bd5c9329e8c67306c43434df6aae373f8",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-focused.log": "16eea3726a2c1db6896a3c3c29db25b18298a4dd21948ad2ce881ea56d68a648"
   },
   "regression_coverage": [
     "Static step-down at 0.30 m and rejection at 0.31 m.",
@@ -973,6 +1051,16 @@
       "evidence_finding_comment_id": 7795161298,
       "resolution_commit": "29ab505cdcb351db4020bd90c5eaff15a1297cff",
       "resolution_comment_id": 7795224921
+    },
+    {
+      "attempt": "R12 evidence review found the filtered R11 test verification entry pointed at the full-suite 86/86 log.",
+      "result": "Reran the exact filtered command and preserved its 1/1 output at target-tests-r11-focused.log; the full-suite 86/86 record continues to point at target-tests-r11-geometry-authority.log.",
+      "finding_comment_id": 7795751747
+    },
+    {
+      "attempt": "R12 evidence review found the filtered R11 test verification entry pointed at the full-suite 86/86 log.",
+      "result": "Reran the exact filtered command and preserved its 1/1 output at target-tests-r11-focused.log; the full-suite 86/86 record continues to point at target-tests-r11-geometry-authority.log.",
+      "finding_comment_id": 7795751747
     }
   ]
 }
