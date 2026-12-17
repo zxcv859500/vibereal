@@ -1,0 +1,122 @@
+{
+  "task": "PHYS-03 exact full-footprint landing on static spherical supports",
+  "recorded_at_utc": "2026-12-17T14:52:11Z",
+  "base_commit": "0ff8865e84d07682d89bca9423c3db5cffef8e94",
+  "baseline_source_hashes_sha256": {
+    "web/physics.js": "5e8ed70755c18f72d229e9cf4c125c2ee78069953fd68a1b4f1d5a0925fb301d",
+    "tests/physics.test.cjs": "3659e7f5759114e2cb45eea4211a0f648ae4cf3a1e4a65cc3a1dbdcf932258b4"
+  },
+  "baseline_reproduction": {
+    "scenario": "A fixed-rotation controller with a 0.10 m XZ footprint steps down to a registered static Sphere of radius 20 m, offset 0.05 m in X. The sphere top is y=0.65 m; the center ray is below the highest surface point under the footprint.",
+    "result_before_fix": {
+      "accepted": true,
+      "controller_y_after": 1.2499374999023414,
+      "controller_foot_y_after": 0.6499374999023414,
+      "required_highest_point_plus_clearance": 0.6501,
+      "overlaps_support": true
+    },
+    "conclusion": "The old center-ray landing path accepted the step while placing the controller 0.0001625001 m below the highest-point-plus-clearance target; the overlap query reproduced penetration."
+  },
+  "scope": {
+    "behavior": "Static and kinematic registered Sphere supports use exact extrema of the upper spherical cap over the controller's complete world-XZ AABB. Step-down is accepted only when the full rectangle is inside the upper cap and the exact height range is at most 0.001 m. Kinematic supports retain all-nine-contact 0.025 m per fixed-step travel bound.",
+    "landing": "Place the controller above the exact highest spherical surface point with 0.0001 m clearance; preserve the 0.30 m maximum step-down and other-shape overlap checks.",
+    "rejections": [
+      "The XZ footprint is not fully inside the upper spherical cap.",
+      "Exact spherical height range exceeds 1 mm.",
+      "Any kinematic sampled contact point moves more than 2.5 cm in one fixed step.",
+      "Geometry is unregistered, mutated, dynamic, or otherwise unsupported."
+    ]
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/physics.test.cjs",
+    "verification/phys03-static-sphere-step-down-linux/summary.json",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "8c625ac44cde126e4f7fe2842a45ae861414124665ae3bf31d3299e2c826d849",
+    "tests/physics.test.cjs": "044cea0b49481ce559160f6bd69ae9bf816a60aa979a979392820be4ad688a7e"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test --test-name-pattern='controller steps down above the exact highest point of an offset static sphere footprint' tests/physics.test.cjs",
+        "result": "1/1 passed."
+      },
+      {
+        "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+        "result": "103/103 passed; 0 failed; 0 skipped."
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && git diff --check",
+        "result": "All checks passed."
+      },
+      {
+        "command": "zstd -t <private archive> && tar --zstd -xf <private archive> -C <private restore directory> && (cd <restored task directory> && sha256sum -c manifest.sha256)",
+        "result": "Archive integrity passed; all 4 restored raw-output files matched the manifest."
+      }
+    ],
+    "not_run_or_not_verified": [
+      "Full npm test suite and full Docker regression.",
+      "macOS/Windows native builds, GUI, GPU, packaged player, and physical-device acceptance.",
+      "GitHub Actions were not manually started or rerun. GitHub automatically queued run #648 for the historical implementation head 354f466fc18af6343ae9fb67731ff8fad839ca82 and run #649 for head 8c36b73dd8478ba1dc405b5bc3dba2f23fbceb7c; these workflow observations are recorded separately below. Local results are not GitHub checks."
+    ]
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-static-sphere-step-down-linux-raw.tar.zst",
+    "archive_sha256": "0bc899bf133334ac182eea7dd0f22ddc16b0a14060f9208ab61221a47536634a",
+    "archive_mode": "0600; parent directory mode 0700",
+    "archive_size_bytes": 6901,
+    "manifest_path_inside_archive": "phys03-static-sphere-step-down-linux/manifest.sha256",
+    "manifest_sha256": "caee595cdf2312d128b97157ecab6927fe8cd672f267aa0722648cf16b687f3c",
+    "restore": "Run `tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/phys03-static-sphere-step-down-linux-raw.tar.zst -C <private-directory>`, then `cd <private-directory>/phys03-static-sphere-step-down-linux && sha256sum -c manifest.sha256`.",
+    "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup."
+  },
+  "implementation_commit": "354f466fc18af6343ae9fb67731ff8fad839ca82",
+  "pull_request": {
+    "number": 340,
+    "url": "https://github.com/zxcv859500/vibereal/pull/340",
+    "base_commit": "0ff8865e84d07682d89bca9423c3db5cffef8e94",
+    "implementation_commit": "354f466fc18af6343ae9fb67731ff8fad839ca82",
+    "head_sha_at_snapshot": "354f466fc18af6343ae9fb67731ff8fad839ca82",
+    "snapshot_at_utc": "2026-12-17T14:54:04Z",
+    "workflow_runs": [
+      {
+        "id": 50081142104,
+        "run_number": 648,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "submitted_review_count": 0,
+    "inline_review_thread_count": 0,
+    "conversation_comment_count": 0,
+    "state_at_snapshot": "open",
+    "latest_observation": {
+      "snapshot_at_utc": "2026-12-17T14:58:27Z",
+      "head_sha": "8c36b73dd8478ba1dc405b5bc3dba2f23fbceb7c",
+      "state": "open",
+      "workflow_runs": [
+        {
+          "id": 50081407179,
+          "run_number": 649,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null,
+          "automatically_queued": true
+        }
+      ],
+      "combined_status_context_count": 0,
+      "submitted_review_count": 0,
+      "inline_review_thread_count": 0,
+      "conversation_comment_count": 0,
+      "actions_manually_started_or_rerun": false,
+      "local_results_are_github_checks": false
+    }
+  }
+}
