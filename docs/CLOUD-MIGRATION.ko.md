@@ -53,7 +53,7 @@ cat vibereal-local-archive.tar.zst.part000 vibereal-local-archive.tar.zst.part00
 
 ### 2026-12-17 원시 검증 로그 분리
 
-`main@b9aed072c361fca2bedaf928ad2670bcb8dfac3a`에서 직접 파일 2,152개(114,583,296바이트)와 검증 증거 번들 35개(원본 합계 20,754,283바이트)를 권한 `0700`인 Cloud 작업 공간의 비공개 백업으로 보존했다. 백업 파일은 `/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst`이며 SHA-256은 `2f027704e96f35d01e060dc909bd8e625d20dff0b6a0d4c90f2c53859b1c92ee`다. GitHub 비공개 Draft Release 자산 업로드는 `uploads.github.com`에서 HTTP 401로 거부되어 초안은 제거했다. 따라서 이 백업은 현재 Cloud 작업 공간에 보관되고, 이전 `.log`와 번들 원본은 요청대로 과거 Git 커밋에도 남아 있다.
+`main@b9aed072c361fca2bedaf928ad2670bcb8dfac3a`에서 직접 파일 2,155개(114,584,671바이트)와 검증 증거 번들 35개(원본 합계 20,754,283바이트)를 권한 `0700`인 Cloud 작업 공간의 비공개 백업으로 보존했다. 백업 파일은 `/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst`이며 SHA-256은 `6f296509cedbdd94d8a59e1f4169b86174bba9e9e266aa2517ad341f97203e96`다. GitHub 비공개 Draft Release 자산 업로드는 `uploads.github.com`에서 HTTP 401로 거부되어 초안은 제거했다. 따라서 이 백업은 현재 Cloud 작업 공간에 보관되고, 이전 `.log`와 번들 원본은 요청대로 과거 Git 커밋에도 남아 있다.
 
 파일별 원래 상대 경로·크기·권한·SHA-256과 번들 안의 로그 경로·SHA-256은 [보관 manifest](../verification/log-archive-cleanup-20261217/manifest.json)에 있다. 요약, 명령, 입력 자료와 3,067개 비로그 번들 항목은 정제한 번들에 남겼고 보존 SHA를 원본과 대조했다. 검증과 미검증 범위는 같은 디렉터리의 `summary.json`에 기록한다. 복원 전용 빈 디렉터리에 아래처럼 압축을 풀면 파일은 `payload/` 아래 원래 저장소 상대 경로로 나온다.
 

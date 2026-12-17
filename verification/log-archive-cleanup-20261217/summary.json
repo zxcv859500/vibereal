@@ -3,14 +3,14 @@
   "task": "archive and remove tracked raw verification logs/output",
   "sourceCommit": "b9aed072c361fca2bedaf928ad2670bcb8dfac3a",
   "rawTrackedFiles": {
-    "count": 2152,
-    "bytes": 114583296,
+    "count": 2155,
+    "bytes": 114584671,
     "byExtension": {
-      ".jsonl": 6,
       ".log": 2126,
       ".log.gz": 8,
+      ".jsonl": 6,
       ".tap": 2,
-      ".txt": 10
+      ".txt": 13
     }
   },
   "rawLogs": {
@@ -18,7 +18,7 @@
     "logGz": 8,
     "jsonl": 6,
     "tap": 2,
-    "generatedTxt": 10
+    "generatedTxt": 13
   },
   "verificationBundles": {
     "count": 35,
@@ -41,15 +41,15 @@
     "path": "/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst",
     "directoryMode": "0700",
     "fileMode": "0600",
-    "bytes": 23838419,
-    "sha256": "2f027704e96f35d01e060dc909bd8e625d20dff0b6a0d4c90f2c53859b1c92ee",
+    "bytes": 27187893,
+    "sha256": "6f296509cedbdd94d8a59e1f4169b86174bba9e9e266aa2517ad341f97203e96",
     "remoteReleaseAsset": "not uploaded; uploads.github.com returned HTTP 401 for the available GH_TOKEN; the empty draft release was removed"
   },
   "backupVerification": {
     "zstdTest": "PASS",
     "restoreTest": "PASS",
-    "restoredEntries": 2187,
-    "restoredBytes": 135337579,
+    "restoredEntries": 2190,
+    "restoredBytes": 135338954,
     "allEntrySha256Match": true,
     "nestedMemberHashesRecorded": 3640,
     "postCleanupRestoreTest": "PASS",
@@ -70,13 +70,16 @@
     "Git history was not rewritten; deleted paths remain available from earlier commits."
   ],
   "postCleanup": {
-    "stagedDirectDeletions": 2152,
     "directRawFilesRemainingInWorkingTree": 0,
     "directRawPathsRemainingInGitIndex": 0,
     "rawMembersRemainingInSanitizedBundles": 0,
-    "gitignoreGeneratedOutputChecks": "PASS: log, compressed log, JSONL, TAP, verification log TXT, stdout/stderr, archive, and QA-04 build default were ignored; commands/environment/hash summaries remain addable",
+    "gitignoreGeneratedOutputChecks": "PASS: .log, .log.gz, JSONL, TAP, .txt log output and checked-in-binaries file output, stdout/stderr, archives, and QA-04 default are ignored; summary/command paths remain addable",
     "qa04FocusedTests": "PASS: 8/8 tests",
-    "diffCheck": "PASS"
+    "diffCheck": "PASS",
+    "generatedTxtFilesRemoved": 13,
+    "remainingRawDirectTextOutputs": 0,
+    "directRawOutputsRemovedFromGitCount": 2155,
+    "directRawOutputsRemovedFromGitBytes": 114584671
   },
   "scriptOutputPolicyReviewed": {
     "qa04Benchmark": "Report defaults to stdout; optional file output can use ignored build/qa04-*.json.",
@@ -84,7 +87,7 @@
     "packageRelease": "Requires explicit --output and documentation directs it outside the source tree; generated logs stay under that output/logs directory."
   },
   "preserved": {
-    "summaryAndCommandReports": "kept in Git as JSON/Markdown/text reports",
+    "summaryAndCommandReports": "kept in Git as JSON/Markdown/text reports; raw command output was removed when a structured or concise summary remained",
     "bundleNonRawSha256": "all 3067 retained regular files match their original bytes; retained directory entries are counted separately",
     "productArchive": "internal/gamebundle/assets/macos-universal.zip was not included or modified",
     "gitHistory": "not rewritten; prior commits still contain the original paths",

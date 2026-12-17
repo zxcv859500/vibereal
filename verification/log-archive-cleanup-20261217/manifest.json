@@ -7,8 +7,8 @@
     "path": "/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst",
     "directoryMode": "0700",
     "fileMode": "0600",
-    "bytes": 23838419,
-    "sha256": "2f027704e96f35d01e060dc909bd8e625d20dff0b6a0d4c90f2c53859b1c92ee",
+    "bytes": 27187893,
+    "sha256": "6f296509cedbdd94d8a59e1f4169b86174bba9e9e266aa2517ad341f97203e96",
     "remoteReleaseAsset": "not uploaded; uploads.github.com returned HTTP 401 for the available GH_TOKEN; the empty draft release was removed"
   },
   "directEntries": [
@@ -15320,6 +15320,27 @@
       "sha256": "0f79489d4d7e8b8fe46e62fb1f4397477464eac828d9167e1300d0592f5b400c",
       "mode": "0600",
       "kind": "original-evidence-bundle"
+    },
+    {
+      "path": "verification/build01-windows-helper-compile-linux-20261211/checked-in-binaries-after-restore.txt",
+      "bytes": 199,
+      "sha256": "508fa8bb872a4c3a3637ccb511199935998e368a31ccb57f19789c866cedf641",
+      "mode": "0600",
+      "kind": "raw-output"
+    },
+    {
+      "path": "docs/verification/windows-helper-guid-linking-linux-20261213/logs/pe-artifacts.txt",
+      "bytes": 805,
+      "sha256": "309cb7e54c54b46c953e547974f3a75dd8e204f5d3c948e1275b5538e321b9ab",
+      "mode": "0600",
+      "kind": "raw-output"
+    },
+    {
+      "path": "docs/verification/windows-helper-guid-linking-linux-20261213/logs/toolchain-version.txt",
+      "bytes": 371,
+      "sha256": "f02b2feb955b816853799a18555eea71bf4d16074363b144ff3bb1cebaee3b9f",
+      "mode": "0600",
+      "kind": "raw-output"
     }
   ],
   "nestedRawMembers": [
@@ -41260,9 +41281,10 @@
     "compressedBytesReclaimed": 8863018
   },
   "postCleanup": {
-    "stagedDirectDeletionCount": 2152,
     "remainingDirectRawTrackedPaths": 0,
     "remainingDirectRawWorkingTreePaths": 0,
-    "remainingRawMembersInSanitizedBundles": 0
+    "remainingRawMembersInSanitizedBundles": 0,
+    "directRawOutputsRemovedCount": 2155,
+    "directRawOutputsRemovedBytes": 114584671
   }
 }

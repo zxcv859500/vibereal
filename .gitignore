@@ -41,3 +41,4 @@ docs/verification/**/*.tar.gz
 docs/verification/**/*.zip
 verification/**/*.tar.gz
 verification/**/*.zip
+verification/**/checked-in-binaries-after-restore.txt
