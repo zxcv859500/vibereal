@@ -1,0 +1,78 @@
+{
+  "pullRequest": 333,
+  "url": "https://github.com/zxcv859500/vibereal/pull/333",
+  "mergedAt": "2026-12-17T10:40:29Z",
+  "mergeMethod": "squash",
+  "mergedHead": "0d1a744ce4ed7b1f61f59375d3b7bd2e38873f62",
+  "mergeCommit": "ac569eda0ed0382eb2ce1b59d057af68f4741a62",
+  "review": {
+    "code": {
+      "r1Head": "057bc2567355579667e87df90d42ca6876f9e8dd",
+      "finding": "Global JSONL/stdout/stderr ignores could hide authored fixtures.",
+      "resolution": "Added tests/fixtures, testdata, and examples fixture exceptions; generated output paths remain ignored.",
+      "r2Head": "0d1a744ce4ed7b1f61f59375d3b7bd2e38873f62",
+      "result": "no actionable findings",
+      "comments": [
+        7803239986,
+        7803241313
+      ]
+    },
+    "evidence": {
+      "r1Head": "fe86acaf30f6ce0411a855d89fc1d04accc0b9f2",
+      "finding": "Restore example had two trailing backslashes.",
+      "resolution": "Changed to one continuation backslash; extracted fenced snippet passes bash -n.",
+      "r2Head": "057bc2567355579667e87df90d42ca6876f9e8dd",
+      "r2Result": "no actionable findings",
+      "r3Head": "0d1a744ce4ed7b1f61f59375d3b7bd2e38873f62",
+      "r3Result": "no actionable findings",
+      "comments": [
+        7803244585,
+        7803194166,
+        7803256588
+      ]
+    }
+  },
+  "localVerification": {
+    "qa04FocusedTests": "PASS 8/8",
+    "ignorePolicy": "PASS: 12 generated paths ignored; 8 summary, metadata, curated fixture, and product paths remain trackable",
+    "archiveIntegrity": "PASS: zstd -t and restored paths, byte counts, modes, and SHA-256 values match",
+    "verificationBundles": "PASS: all 35 current tracked archives scanned; no raw log/JSONL/TAP/stdout/stderr members",
+    "trackedRawOutputs": 0,
+    "worktreeRawOutputs": 0,
+    "gitDiffCheck": "PASS"
+  },
+  "githubSnapshotAtPreMerge": {
+    "head": "0d1a744ce4ed7b1f61f59375d3b7bd2e38873f62",
+    "workflowRun": {
+      "number": 633,
+      "id": 50033550219,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "submittedReviews": 0,
+    "unresolvedInlineThreads": 0,
+    "actionsStartedOrRerun": false,
+    "localEvidenceClaimedAsGithubStatus": false
+  },
+  "archiveCleanup": {
+    "trackedFilesRemovedFromGitAndWorktree": 2155,
+    "trackedBytesRemovedFromGitAndWorktree": 114584671,
+    "subsequentWorktreeLogsBackedUpAndRemoved": 27,
+    "subsequentWorktreeLogBytes": 230203,
+    "directFilesBackedUpAndRemovedTotal": 2182,
+    "directBytesBackedUpAndRemovedTotal": 114814874,
+    "nestedBundleRawMembersRemovedFromSanitizedGitBundles": 3642,
+    "nestedBundleRawBytes": 116485500,
+    "gitHistoryRewritten": false
+  },
+  "branchCleanup": {
+    "localBranchDeleted": true,
+    "remoteBranchDeleted": true,
+    "mainAtMergeCommitAfterFastForward": true
+  },
+  "limitations": [
+    "The current follow-up archive remains in the private current Cloud task workspace, not remote durable storage.",
+    "Run #633 was pending at the pre-merge snapshot; no GitHub Actions success is claimed."
+  ]
+}
