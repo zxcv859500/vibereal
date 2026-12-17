@@ -20,7 +20,10 @@ node_modules/
 # Raw verification output stays outside Git; commit only reviewed summaries and metadata.
 *.log
 *.log.gz
+*.jsonl
 *.tap
+*.stdout
+*.stderr
 docs/verification/**/*.jsonl
 verification/**/*.jsonl
 docs/verification/**/logs/**/*.txt

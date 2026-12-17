@@ -106,7 +106,9 @@
     "remainingRawDirectTextOutputs": 0,
     "directRawOutputsRemovedFromGitCount": 2155,
     "directRawOutputsRemovedFromGitBytes": 114584671,
-    "remainingRawNestedTextOutputs": 0
+    "remainingRawNestedTextOutputs": 0,
+    "latestMainAuditAfterPR332": "PASS: latest main and post-audit worktree have 0 tracked raw outputs and 0 worktree raw logs after backing up and removing 2 newly generated logs.",
+    "globalIgnoreRules": "PASS: *.log, *.log.gz, *.jsonl, *.tap, *.stdout, and *.stderr are ignored; generated test outputs default to ignored build/verification/; reviewed metadata and the product ZIP remain trackable."
   },
   "scriptOutputPolicyReviewed": {
     "qa04Benchmark": "Session JSONL defaults to build/verification/qa04-benchmark/sessions.jsonl; measurement reports default to stdout, optional files use the same ignored directory.",
@@ -373,5 +375,78 @@
       "githubActions": "No pull_request runs or combined statuses on merged commit; no workflow was started or rerun",
       "limitations": "GitHub Actions result not claimed"
     }
+  },
+  "latestMainAuditAfterPR332": {
+    "sourceCommit": "750c28c6ecfae7c9cdbe38383fc55ecf79360b58",
+    "checkedAt": "2026-12-17T10:33:30Z",
+    "trackedRawOutputsBeforeAndAfter": {
+      "count": 0,
+      "bytes": 0
+    },
+    "worktreeRawOutputsBefore": {
+      "count": 2,
+      "bytes": 173513,
+      "byExtension": {
+        ".log": 2
+      }
+    },
+    "worktreeRawOutputsAfter": {
+      "count": 0,
+      "bytes": 0
+    },
+    "currentAddendumArchive": {
+      "storage": "outside-repository-private-current-cloud-task-workspace",
+      "directory": "/workspace/.private-vibereal-verification-archive-20261217",
+      "directoryMode": "0700",
+      "archive": "/workspace/.private-vibereal-verification-archive-20261217/phys03-compound-ramp-step-down-worktree-logs-20261217.tar.zst",
+      "archiveBytes": 42920,
+      "archiveMode": "0600",
+      "archiveSha256": "d41bdb452963b6fc57e108661ac8254610a4b8c87e2b963f3031eff2321a7e80",
+      "remoteDurability": "not provided; archive must be copied to another private store before discarding this Cloud workspace",
+      "restoreCommand": "mkdir -m 700 /workspace/restore-vibereal-compound-ramp-logs && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-compound-ramp-step-down-worktree-logs-20261217.tar.zst | tar -xpf - -C /workspace/restore-vibereal-compound-ramp-logs",
+      "restoreVerified": true,
+      "restoredFiles": 2,
+      "allPathSizeModeSha256Matched": true
+    },
+    "currentAddendumFiles": [
+      {
+        "path": "build/verification/phys03-compound-ramp-step-down/focused-tests.log",
+        "bytes": 11560,
+        "mode": "0600",
+        "sha256": "401734eb775c5b1141fa4eca8ddab1cfd880a8f12e4f4e7b4a9d0b23e1d0f177"
+      },
+      {
+        "path": "build/verification/phys03-compound-ramp-step-down/node-tests.log",
+        "bytes": 161953,
+        "mode": "0600",
+        "sha256": "3e7f7be64d7be395b36dc8e8307b5639b4096189453b1abd99a48e3e91c1a152"
+      }
+    ],
+    "verificationArchives": {
+      "verificationArchives": 35,
+      "tarGz": 33,
+      "zip": 2,
+      "rawLogJsonlTapStdoutStderrMembers": 0,
+      "previousSanitizationManifest": "verification/log-archive-cleanup-20261217/manifest.json",
+      "preservedNonRawMemberCount": 3065,
+      "productArchivePreserved": "internal/gamebundle/assets/macos-universal.zip"
+    },
+    "scriptOutputPolicyReviewed": {
+      "newGlobalRules": [
+        "*.jsonl",
+        "*.stdout",
+        "*.stderr"
+      ],
+      "existingGlobalRules": [
+        "*.log",
+        "*.log.gz",
+        "*.tap"
+      ],
+      "generatedOutputDefault": "build/verification/<task>/ (ignored)",
+      "scriptDefaults": "QA-04 session JSONL and Browser creator-task outputs default under build/verification; measurement output defaults to stdout unless --output is supplied",
+      "prProcedure": "stage only verification summaries and commands/environment/source-hash metadata; inspect git status, staged paths, and git check-ignore before opening the PR"
+    },
+    "noHistoryRewrite": true,
+    "githubActions": "Not started or rerun; local archive and ignore verification are not GitHub checks."
   }
 }
