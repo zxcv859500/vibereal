@@ -12,7 +12,7 @@ if (!instanceFile) throw new Error('Set VIBEREAL_INSTANCE to the test app instan
 
 async function main() {
   const {url} = JSON.parse(await fs.readFile(instanceFile, 'utf8'));
-  const outputDir = path.resolve(process.env.VIBEREAL_QA_OUTPUT || path.join(root, 'build/qa04-browser-creator-task'));
+  const outputDir = path.resolve(process.env.VIBEREAL_QA_OUTPUT || path.join(root, 'build/verification/qa04-browser-creator-task'));
   await fs.mkdir(outputDir, {recursive:true});
   const starterPath = path.join(root, 'examples/Generic-Collect-QA04.vibereal');
   const outputPath = path.join(outputDir, `participant-result-${process.pid}.vibereal`);

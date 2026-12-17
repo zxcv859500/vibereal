@@ -13,7 +13,7 @@ const { stdin, stdout } = require('node:process');
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PROFILE = path.join(REPO_ROOT, 'benchmarks/qa04/collect-exit-v1.json');
 const DEFAULT_PROJECT = path.join(REPO_ROOT, 'examples/Generic-Collect.vibereal.json');
-const DEFAULT_SESSION_OUTPUT = path.join(REPO_ROOT, 'build/qa04-sessions.jsonl');
+const DEFAULT_SESSION_OUTPUT = path.join(REPO_ROOT, 'build/verification/qa04-benchmark/sessions.jsonl');
 const CREATOR_TASK = path.join(REPO_ROOT, 'benchmarks/qa04/creator-task-v1.json');
 const MAX_RUNS = 500;
 const MIN_COMPARABLE_RUNS = 20;
@@ -723,7 +723,7 @@ function usage() {
     'QA-04 로컬 벤치마크 및 제작 과업 평가',
     '  npm run qa04:benchmark -- [--project FILE] [--profile FILE] [--runs N] [--warmups N] [--output FILE] [--compare BASELINE.json]',
     '  npm run qa04:verify-creator-output -- --project submitted.vibereal',
-    '  npm run qa04:capture-session -- [--output build/qa04-sessions.jsonl]',
+    '  npm run qa04:capture-session -- [--output build/verification/qa04-benchmark/sessions.jsonl]',
     '  npm run qa04:summarize-sessions -- --input sessions.jsonl [--output summary.json]'
   ].join('\n');
 }

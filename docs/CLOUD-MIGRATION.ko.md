@@ -66,6 +66,15 @@ zstd -dc /workspace/.private-vibereal-verification-archive-20261217/vibereal-ver
 
 기존 프로젝트에 직접 덮어쓰지 않는다. 먼저 `ARCHIVE-MANIFEST.json`과 Git의 `manifest.json`에 따라 SHA-256을 확인한 뒤 필요한 상대 경로만 복사한다. 백업은 현재 Cloud 작업 공간 밖의 원격 보관 자산이 아니므로 해당 환경을 폐기하기 전에 별도 비공개 보관소로 복사해야 한다.
 
+`main@54dd160598f3105e72f502386d7e0608f0f8961a` 재감사에서 Git 추적 원시 출력은 0개였다. 작업 트리에 남아 있던 추가 `build/` 로그 20개(2,963바이트)는 별도 경로 보존 추가분 `/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-worktree-logs-20261217.tar.zst`에 SHA-256 `6df9c9f45d9c2a292c9a202f38e1c81cf4e8a7fb705b74a1c579867a3b26fb99`로 백업했다. 권한 `0700` 디렉터리·`0600` 파일을 확인하고 빈 디렉터리에 20개 모두 복원해 각 파일의 해시와 크기를 대조한 뒤 작업 트리 원본을 제거했다. 압축 묶음 안에서는 Go 진단 원시 출력 `race/diagnostic-profiles-v2/19783.top.txt`와 `19797.top.txt`(합계 4,685바이트)를 추가 발견해 정제했다. 원본 `targeted-evidence.tar.gz`는 이전 비공개 아카이브에 보관되어 있으며, 정제 후 남은 16개 파일의 SHA-256이 원본과 일치한다. 최신 main의 증거 묶음 35개(33 tar.gz, 2 zip)는 원시 로그·테스트 출력이 없고, 정제 묶음 전체 크기는 11,889,289바이트다. 제품 자산 `internal/gamebundle/assets/macos-universal.zip`은 보존했다. 현재 main 기준 재감사와 추가분 파일별 해시는 [summary](../verification/log-archive-cleanup-20261217/summary.json)와 [manifest](../verification/log-archive-cleanup-20261217/manifest.json)에 기록한다. 추가분 복원 명령은 다음과 같다.
+
+```sh
+zstd -t /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-worktree-logs-20261217.tar.zst
+mkdir -m 700 /workspace/restore-vibereal-worktree-logs
+zstd -dc /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-worktree-logs-20261217.tar.zst \
+  | tar -xpf - -C /workspace/restore-vibereal-worktree-logs
+```
+
 이 대화는 로컬 정리 담당이며 Cloud 실행 도구를 제공하지 않는다. 사용자는 별도 Linux Cloud 작업에서 `main@e68d8e8` 체크아웃과 공통 코드 개발·검사 재개가 가능하다고 보고했다. [Cloud 인계 기록](CLOUD-HANDOFF.ko.md)에 통과 범위와 남은 실패를 구분한다. 원격 소스·보관본 및 보충 감사 자료를 최종 검증한 뒤 로컬 프로젝트 파일을 제거한다. 실제 삭제 완료 여부는 비공개 보관 release ID `465639751`의 후속 제거 기록을 따른다.
 
 새 환경에서는 루트 `AGENTS.md`와 이 파일을 읽고 저장소 루트에서 의존성·테스트를 확인하며 개발한다. 기존 QA 기록의 `/Users/...` 절대경로와 이전 개발 경로는 과거 실행 근거이므로 고치지 않는다. 새 검증 스크립트와 결과 메타데이터에는 저장소 루트를 사용한다.
