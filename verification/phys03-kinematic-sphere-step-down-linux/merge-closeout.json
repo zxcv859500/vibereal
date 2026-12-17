@@ -1,0 +1,63 @@
+{
+  "task": "PHYS-03 bounded-motion kinematic sphere step-down",
+  "pr_number": 339,
+  "pr_url": "https://github.com/zxcv859500/vibereal/pull/339",
+  "final_head_sha": "efff64f47736a5bf3400d61be98b80bdfec6931d",
+  "merge_method": "squash",
+  "merge_commit_sha": "a0f890b693d6b42688550af1a55b8655ee84715d",
+  "merged_at_utc": "2026-12-17T14:45:13Z",
+  "reviews": [
+    {
+      "kind": "code",
+      "round": "R1",
+      "head_sha": "f9c10aec068b242b93cdbaed8c902fb34abc702b",
+      "findings": "none",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/339#issuecomment-7809618835"
+    },
+    {
+      "kind": "plan-evidence",
+      "round": "R2",
+      "head_sha": "f9c10aec068b242b93cdbaed8c902fb34abc702b",
+      "findings": "two P2 findings fixed in efff64f: exact-head labeling/snapshot and docs-relative summary links",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/339#issuecomment-7809623259"
+    },
+    {
+      "kind": "code",
+      "round": "R2",
+      "head_sha": "efff64f47736a5bf3400d61be98b80bdfec6931d",
+      "findings": "none",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/339#issuecomment-7809626546"
+    },
+    {
+      "kind": "plan-evidence",
+      "round": "R3",
+      "head_sha": "efff64f47736a5bf3400d61be98b80bdfec6931d",
+      "findings": "none; R2 findings verified resolved",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/339#issuecomment-7809629482"
+    }
+  ],
+  "verification": "Cloud Linux physics.test.cjs + behavior.test.cjs: 102/102 passed; JS syntax and git diff checks passed. Local results are not GitHub checks.",
+  "pre_merge_github_snapshot": {
+    "observed_at_utc": "2026-12-17T14:45:22Z",
+    "pull_request_run": "#647 pending",
+    "combined_status_contexts": 0,
+    "submitted_reviews": 0,
+    "inline_threads": 0,
+    "conversation_comments": 4
+  },
+  "merge_commit_github_snapshot": {
+    "push_runs": 0,
+    "combined_status_contexts": 0
+  },
+  "actions": "No workflow was started, rerun, cancelled, or awaited.",
+  "branches": {
+    "local": "deleted",
+    "remote": "deleted",
+    "main": "updated to merge commit"
+  },
+  "archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-sphere-step-down-linux-raw.tar.zst",
+    "sha256": "cbefe67a3f424d4eabfc5becec7d5fca003a3b9f3b0889978f1d81224bf5fa80",
+    "durability": "private to the current Cloud workspace; not durable remote storage"
+  }
+}

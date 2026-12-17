@@ -66,7 +66,6 @@
   "pull_request": {
     "number": 339,
     "url": "https://github.com/zxcv859500/vibereal/pull/339",
-    "state": "open; independent code and evidence reviews requested",
     "implementation_commit": "3b13a1ae159496d0bc4679f9297a2461bcb151c8",
     "head_sha_at_snapshot": "f9c10aec068b242b93cdbaed8c902fb34abc702b",
     "snapshot_at_utc": "2026-12-17T14:41:45Z",
@@ -84,6 +83,67 @@
     "submitted_review_count": 0,
     "inline_review_thread_count": 0,
     "conversation_comment_count": 0,
-    "state_at_snapshot": "open"
+    "state_at_snapshot": "open",
+    "state_at_creation": "open",
+    "reviews": [
+      {
+        "kind": "code",
+        "round": "R1",
+        "head_sha": "f9c10aec068b242b93cdbaed8c902fb34abc702b",
+        "findings": "none",
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/339#issuecomment-7809618835"
+      },
+      {
+        "kind": "plan-evidence",
+        "round": "R2",
+        "head_sha": "f9c10aec068b242b93cdbaed8c902fb34abc702b",
+        "findings": "two P2 findings fixed in efff64f: exact-head labeling/snapshot and docs-relative summary links",
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/339#issuecomment-7809623259"
+      },
+      {
+        "kind": "code",
+        "round": "R2",
+        "head_sha": "efff64f47736a5bf3400d61be98b80bdfec6931d",
+        "findings": "none",
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/339#issuecomment-7809626546"
+      },
+      {
+        "kind": "plan-evidence",
+        "round": "R3",
+        "head_sha": "efff64f47736a5bf3400d61be98b80bdfec6931d",
+        "findings": "none; R2 findings verified resolved",
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/339#issuecomment-7809629482"
+      }
+    ],
+    "pre_merge_snapshot": {
+      "observed_at_utc": "2026-12-17T14:45:22Z",
+      "head_sha": "efff64f47736a5bf3400d61be98b80bdfec6931d",
+      "workflow_run": {
+        "id": 50078924524,
+        "run_number": 647,
+        "name": "Cloud native QA",
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "submitted_review_count": 0,
+      "inline_review_thread_count": 0,
+      "conversation_comment_count": 4
+    },
+    "merge": {
+      "merged_at_utc": "2026-12-17T14:45:13Z",
+      "method": "squash",
+      "merge_commit_sha": "a0f890b693d6b42688550af1a55b8655ee84715d",
+      "final_head_sha": "efff64f47736a5bf3400d61be98b80bdfec6931d",
+      "expected_head_sha_matched": true,
+      "run_at_pre_merge": "#647 was pending; no Actions wait or rerun",
+      "merge_commit_push_runs": 0,
+      "merge_commit_combined_status_contexts": 0
+    },
+    "branch_cleanup": {
+      "local": "deleted",
+      "remote": "deleted",
+      "main_updated_to_merge_commit": true
+    }
   }
 }
