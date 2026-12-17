@@ -37,7 +37,8 @@ async function run() {
       const message = page.locator('#chat-log .message.assistant').last();
       assert(!(await message.getAttribute('class')).includes('error'), await message.innerText());
     };
-    const saved = () => page.evaluate(async () => (await (await fetch('/api/project')).json()).scene);
+    const saved = () => page.evaluate(async () => (await (await fetch('/api/project',{cache:'no-store'})).json()).scene);
+    const savedGame = () => page.evaluate(async () => (await (await fetch('/api/project',{cache:'no-store'})).json()).game);
     const waitForSave = async predicate => {
       const deadline = Date.now() + 15000;
       while (Date.now() < deadline) {
@@ -46,6 +47,61 @@ async function run() {
       }
       throw new Error('Disk state did not update: ' + await page.locator('#save-state').textContent());
     };
+    const waitForGame = async predicate => {
+      const deadline=Date.now()+15000;
+      while(Date.now()<deadline){const game=await savedGame();if(game&&predicate(game))return game;await page.waitForTimeout(100);}
+      throw new Error('Saved project did not reach the expected level state: '+JSON.stringify(await savedGame()));
+    };
+    if (process.env.VIBEREAL_BROWSER_PROJECT_LEVELS_ONLY) {
+      const first=structuredClone(starter),second=structuredClone(starter);
+      first.name='첫 레벨';second.name='둘째 레벨';
+      const firstGate=first.objects.find(object=>object.type==='gate'),secondGate=second.objects.find(object=>object.type==='gate');
+      firstGate.portal={levelId:'level-two',actorId:secondGate.id};
+      const game={version:10,name:'레벨 관리 회귀',startLevelId:'level-one',activeLevelId:'level-one',assets:[],
+        levels:[{id:'level-one',scene:first},{id:'level-two',scene:second}],projectFunctions:[]};
+      const bundle=await page.evaluate(async value=>{
+        const response=await fetch('/api/project/bundle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
+        if(!response.ok)throw Error(await response.text());
+        return Array.from(new Uint8Array(await response.arrayBuffer()));
+      },game);
+      await page.locator('#project-file').setInputFiles({name:'levels.vibereal',mimeType:'application/zip',buffer:Buffer.from(bundle)});
+      await page.waitForFunction(()=>document.querySelector('#project-title').textContent==='레벨 관리 회귀');
+      await waitForGame(project=>Boolean(project.levels?.length));
+      await page.locator('#project-menu-button').click();
+      await page.locator('[data-action="manage-levels"]').click();
+      await page.locator('#project-level-new-name').fill('공중 정원');
+      await page.locator('#project-level-duplicate').click();
+      await page.waitForFunction(()=>{const status=document.querySelector('#project-levels-status').textContent;return status.length>0&&!status.includes('저장하고 있습니다');});
+      const duplicateStatus=await page.locator('#project-levels-status').textContent();
+      assert.match(duplicateStatus,/레벨을 복제했습니다/,'duplicate operation failed: '+duplicateStatus);
+      let persisted=await waitForGame(project=>project.levels?.length===3&&project.levels.some(level=>level.scene.name==='공중 정원'));
+      const duplicate=persisted.levels.find(level=>level.scene.name==='공중 정원');
+      assert(duplicate&&persisted.activeLevelId===duplicate.id,'new level is a saved duplicate and becomes active: '+JSON.stringify(persisted));
+      let row=page.locator('#project-levels-list .project-level-item').filter({has:page.locator('input[aria-label="공중 정원 레벨 이름"]')});
+      await row.locator('input').fill('바람 정원');
+      await row.locator('[data-action="rename"]').click();
+      await waitForGame(project=>project.levels?.some(level=>level.scene.name==='바람 정원'));
+      row=page.locator('#project-levels-list .project-level-item').filter({has:page.locator('input[aria-label="바람 정원 레벨 이름"]')});
+      await row.locator('[data-action="start"]').click();
+      await waitForGame(project=>project.startLevelId===project.levels.find(level=>level.scene.name==='바람 정원')?.id);
+      const secondRow=page.locator('#project-levels-list .project-level-item').filter({has:page.locator('input[aria-label="둘째 레벨 레벨 이름"]')});
+      page.once('dialog',dialog=>dialog.accept());
+      await secondRow.locator('[data-action="delete"]').click();
+      await waitForGame(project=>project.levels?.length===2&&!project.levels.some(level=>level.id==='level-two')&&!project.levels[0].scene.objects.some(object=>object.portal?.levelId==='level-two'));
+      persisted=await savedGame();
+      const renamed=persisted.levels.find(level=>level.scene.name==='바람 정원');
+      assert.equal(persisted.startLevelId,renamed.id,'starting level is saved');
+      assert.equal(persisted.activeLevelId,renamed.id,'editing stays on the active duplicate after deleting another level');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator('#stage canvas').waitFor();
+      await page.waitForFunction(()=>!document.querySelector('.studio').inert);
+      persisted=await savedGame();
+      assert.equal(persisted.startLevelId,renamed.id,'start level survives editor reload');
+      assert.equal(persisted.levels.length,2,'level changes survive editor reload');
+      assert.deepEqual(errors,[]);
+      console.log('PASS browser project level management: duplicate, rename, set start level, delete with inbound gate repair, save and reload');
+      return;
+    }
     if (process.env.VIBEREAL_BROWSER_CUSTOM_NO_CONTROLLER_ONLY) {
       const fixedScene={version:5,name:'고정 모드 삭제 제한',theme:'grove',goal:0,speed:4,rules:{mode:'collect',seconds:60},objects:[
         {id:'player',name:'플레이어',type:'player',x:0,y:0,z:0,scale:1},

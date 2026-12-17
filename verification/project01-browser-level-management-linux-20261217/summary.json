@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "feature": "PROJECT-01 Browser Studio multilevel project management",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feature/project01-browser-level-management",
+  "base_commit": "a656a10062ba9495a5b2c6ddfe29412e3fd90789",
+  "status": "implemented; local Linux verification passed; independent PR review pending",
+  "behavior": {
+    "operations": [
+      "Duplicate the current or any listed level with a chosen name.",
+      "Open an existing level, rename it, and choose the game's starting level.",
+      "Delete a level with confirmation; incoming gate destinations are repaired by the existing Go project edit operation.",
+      "Persist mutations through the existing Browser Studio project save and revision flow."
+    ],
+    "validation": "The Go route checks browser compatibility, validates the request project, applies the existing transactional GameProject.editLevel behavior, validates the result, and only returns a portable project within the existing size limit.",
+    "known_limits": [
+      "Browser Studio still rejects projects containing data outside its supported portable-project contract.",
+      "Deleting a level that remains required by Game UI or behavior references is rejected by project validation; remove those references first.",
+      "The existing browser project open/level-switch flow clears the current editor undo and redo history when a structural level operation is applied."
+    ]
+  },
+  "verification": {
+    "environment": {
+      "provider": "Codex Cloud Linux",
+      "architecture": "amd64",
+      "go": "go1.26.11",
+      "node": "v24.22.3",
+      "chromium": "/usr/bin/chromium"
+    },
+    "commands": [
+      {
+        "command": "GOCACHE=/dev/shm/vibereal-project-levels-go-cache GOTMPDIR=/dev/shm/vibereal-project-levels-go-tmp go test -p 1 -count=1 ./internal/studio -run '^TestBrowserProjectLevelRouteMutationsAndPortalRepair$'",
+        "result": "passed"
+      },
+      {
+        "command": "GOCACHE=/dev/shm/vibereal-project-levels-go-cache GOTMPDIR=/dev/shm/vibereal-project-levels-go-tmp go test -p 1 -race -count=1 ./internal/studio -run '^TestBrowserProjectLevelRouteMutationsAndPortalRepair$'",
+        "result": "passed"
+      },
+      {
+        "command": "GOCACHE=/dev/shm/vibereal-project-levels-go-cache GOTMPDIR=/dev/shm/vibereal-project-levels-go-tmp go vet -p 1 ./internal/studio",
+        "result": "passed"
+      },
+      {
+        "command": "node --check web/editor.js && node --check tests/browser.cjs",
+        "result": "passed"
+      },
+      {
+        "command": "TMPDIR=/dev/shm/vibereal-project-levels-browser-tmp VIBEREAL_BROWSER_PROJECT_LEVELS_ONLY=1 VIBEREAL_CHROME=/usr/bin/chromium VIBEREAL_INSTANCE=<private-project-data>/instance.json node tests/browser.cjs",
+        "result": "passed in Chromium against the binary built from this worktree; duplicate, rename, set start level, delete with inbound gate repair, save and reload"
+      },
+      {
+        "command": "git diff --check",
+        "result": "passed"
+      }
+    ],
+    "not_run": [
+      "Full Go test suite and full Node suite",
+      "Docker full CI run",
+      "macOS and Windows native build or GUI acceptance",
+      "Physical GPU, device, and packaged application acceptance"
+    ],
+    "github_actions_started_or_rerun": false,
+    "local_results_are_github_checks": false
+  },
+  "source_sha256": {
+    "internal/studio/server.go": "1062db69664006134f7683da180132f04b4159cea9871b35447b22627ef4a258",
+    "internal/studio/browser_project_levels.go": "0cd57b74c1ea825c0ab9271bad43c8c088e4ec9d08e15a11bc5d070b70aa5310",
+    "internal/studio/browser_project_levels_test.go": "b2c1973ad00ba295573376f6014fd7f9f690119a9e6e50c348882a7bde69b6e1",
+    "tests/browser.cjs": "58465fdaad40bbe36e77331366398667176ddb373795a7f4af19e09394d09fbb",
+    "web/editor.css": "3f0efda101e559c0c98b6d442032baead0f1b4b577dd6ace6d7304158fbe9f56",
+    "web/editor.js": "aa220dd555f35de33777fb49cf9b919316742a4ce514237799c69c871cd4b9f1",
+    "web/index.html": "e0c898b056020fcb6f6847bf795c47840a071a69fef3fc871869c37e26650261",
+    "web/manual.html": "00cf65b3f5596cf20148e4974dad0570b365b144d2b2849e9237256ac0f4e6e0"
+  },
+  "private_raw_log_archive": {
+    "provider": "private current Cloud workspace outside the repository; not a durable remote backup",
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/project01-browser-level-management/raw-logs.tar.zst",
+    "archive_bytes": 3627,
+    "archive_sha256": "6093387a467b209583877d98e9720bb9fb343137364a942494a9e9429833544f",
+    "archive_mode": "0600",
+    "parent_directory_mode": "0700",
+    "member_count": 25,
+    "member_bytes": 23573,
+    "manifest": "raw-logs.SHA256",
+    "restore_command": "mkdir -m 700 -p build/verification/project01-browser-level-management-linux-20261217 && tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/project01-browser-level-management/raw-logs.tar.zst -C build/verification/project01-browser-level-management-linux-20261217 && cd build/verification/project01-browser-level-management-linux-20261217 && sha256sum -c raw-logs.SHA256",
+    "archive_integrity_check": "zstd -t passed",
+    "restore_verified": true,
+    "relative_names_sizes_modes_and_sha256_matched": true,
+    "original_logs_kept_outside_repository": true
+  }
+}
