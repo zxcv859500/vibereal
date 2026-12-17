@@ -481,6 +481,27 @@ test('player walks off a raised platform and stays grounded on a shallow static 
   }
 });
 
+test('player walks off a raised platform and stays grounded on a complete 15-degree ramp',()=>{
+  const hero=controller();hero.x=-1.2;hero.y=1.1;
+  const upper=entity('upper',{collider:{...collider,size:[1.5,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.9});
+  const ramp=entity('ramp',{collider:{...collider,size:[4,.2,4],offset:[0,0,0]}},{x:1.1,y:.428,rotation:[0,0,-15]});
+  const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
+  VibePhysics.World.prototype.tryStepDown=function(body){
+    const before=body.position.y,x=body.position.x,result=original.call(this,body);
+    attempts.push({x,before,after:body.position.y,result});return result;
+  };
+  try{
+    runtime=sim(scene([hero,upper,ramp]));runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
+    const snapshot=runtime.snapshot(),pose=snapshot.poses.find(value=>value.id==='hero').p;
+    assert.equal(attempts[0]?.result,true,'the full controller footprint is accepted on a 15-degree static ramp: '+JSON.stringify(attempts));
+    assert.ok(attempts[0].after<attempts[0].before,'the controller lowers to the descending ramp');
+    assert.ok(pose[0]>-.1,'horizontal movement continues after the ramp landing');
+    assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next runtime snapshot remains grounded on the ramp');
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;
+  }
+});
+
 test('player walks off a raised platform and stays grounded across a shallow compound Box ramp',()=>{
   const hero=controller();hero.x=-1.2;hero.y=.4;
   const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});

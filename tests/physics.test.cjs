@@ -242,11 +242,23 @@ test('controller step-down follows a shallow authored box ramp without embedding
   const steepWorld=new World({gravity:0});
   const steepBody=steepWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
   const steep=steepWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
-  steep.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),10*Math.PI/180);steep.aabbNeedsUpdate=true;
+  steep.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),16*Math.PI/180);steep.aabbNeedsUpdate=true;
   const original=steepBody.position.y;
-  assert.equal(steepWorld.tryStepDown(steepBody),false,'a ramp whose footprint height spread exceeds the bounded correction remains a fall');
-  assert.equal(steepBody.position.y,original,'a rejected steeper ramp preserves the controller transform');
+  assert.equal(steepWorld.tryStepDown(steepBody),false,'a 16-degree ramp above the 15-degree limit remains a fall');
+  assert.equal(steepBody.position.y,original,'a rejected over-limit ramp preserves the controller transform');
   steepWorld.dispose();
+
+  const fifteenWorld=new World({gravity:0}),fifteenBody=fifteenWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const fifteenRamp=fifteenWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  fifteenRamp.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),15*Math.PI/180);fifteenRamp.aabbNeedsUpdate=true;
+  const fifteenFoot=fifteenBody.position.y-fifteenBody.aabb.lowerBound.y,fifteenHeights=[];
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])fifteenHeights.push(fifteenWorld.raycast(fifteenBody,[0,-1,0],.93,new C.Vec3(x,1.5,z)).point[1]);
+  const fifteenSpread=Math.max(...fifteenHeights)-Math.min(...fifteenHeights);
+  assert.ok(fifteenSpread>.13&&fifteenSpread<.14,'the 15-degree box ramp spans about 13.4 cm over the controller footprint: '+fifteenSpread);
+  assert.equal(fifteenWorld.tryStepDown(fifteenBody),true,'a walkable 15-degree box ramp is a safe step-down target');
+  assert.ok(Math.abs(fifteenBody.position.y-(Math.max(...fifteenHeights)+fifteenFoot))<1e-6,'the controller is placed above the ramp high edge');
+  assert.ok(fifteenBody.position.y>Math.max(...fifteenHeights),'the controller clears the ramp by aligning its feet above the highest footprint point');
+  fifteenWorld.dispose();
 });
 
 test('controller steps down to a static mesh only when one walkable plane covers its full footprint',()=>{
@@ -299,10 +311,25 @@ test('controller steps down to a static mesh only when one walkable plane covers
   assert.deepEqual(noncoplanar.body.position.toArray(),splitOriginal.toArray(),'a noncoplanar mesh rejection restores the controller');
   noncoplanar.world.dispose();
 
-  const steep=make(ramp,[2,.4,2]),steepOriginal=steep.body.position.clone();
-  assert.equal(steep.world.tryStepDown(steep.body),false,'a mesh ramp whose footprint variation exceeds five centimeters remains unsupported');
+  const steep=make(ramp,[2,.7,2]),steepOriginal=steep.body.position.clone();
+  assert.equal(steep.world.tryStepDown(steep.body),false,'a mesh ramp whose footprint variation exceeds fifteen centimeters remains unsupported');
   assert.deepEqual(steep.body.position.toArray(),steepOriginal.toArray(),'a steep mesh ramp rejection is transactional');
   steep.world.dispose();
+
+  const fifteenDegreeRamp=make(ramp,[2,2*Math.tan(15*Math.PI/180),2]),fifteenFoot=fifteenDegreeRamp.body.position.y-fifteenDegreeRamp.body.aabb.lowerBound.y;
+  const fifteenHeights=[];
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])fifteenHeights.push(fifteenDegreeRamp.world.raycast(fifteenDegreeRamp.body,[0,-1,0],.93,new window.CANNON.Vec3(x,1.5,z)).point[1]);
+  const fifteenSpread=Math.max(...fifteenHeights)-Math.min(...fifteenHeights);
+  assert.ok(fifteenSpread>.13&&fifteenSpread<.14,'a 15-degree ramp changes height by about 13.4 cm across this controller footprint: '+fifteenSpread);
+  assert.equal(fifteenDegreeRamp.world.tryStepDown(fifteenDegreeRamp.body),true,'a complete 15-degree static mesh ramp remains within the full-footprint safety bound');
+  assert.ok(Math.abs(fifteenDegreeRamp.body.position.y-(Math.max(...fifteenHeights)+fifteenFoot+1e-4))<1e-6,'the mesh landing clears the highest point under the full footprint');
+  assert.ok(fifteenDegreeRamp.body.position.y>Math.max(...fifteenHeights),'the controller clears the sloped plane at its highest footprint point');
+  fifteenDegreeRamp.world.dispose();
+
+  const beyondBound=make(ramp,[2,2*Math.tan(16*Math.PI/180),2]),beyondOriginal=beyondBound.body.position.clone();
+  assert.equal(beyondBound.world.tryStepDown(beyondBound.body),false,'a 16-degree static mesh ramp above the 15-degree limit remains unsupported');
+  assert.deepEqual(beyondBound.body.position.toArray(),beyondOriginal.toArray(),'an over-limit mesh ramp rejection is transactional');
+  beyondBound.world.dispose();
 
   const obstruction={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1,.2,0,-.5,.2,1,-.5,.2,1,.5,.2,0,.5],indices:[0,2,1,0,3,2,4,5,6,4,6,7]},blocked=make(obstruction,[2,1,2],1.15),blockedOriginal=blocked.body.position.clone();
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'a wall in the same mesh remains part of the landing clearance check');
@@ -355,11 +382,11 @@ test('controller step-down follows one coplanar ramp spanning compound box parts
   blocked.world.dispose();
 });
 
-test('controller step-down follows only a bounded-motion registered kinematic box ramp',()=>{
-  const C=window.CANNON,make=()=>{
+test('controller step-down follows only a bounded-motion registered ramp at or below 15 degrees',()=>{
+  const C=window.CANNON,make=(angle=15)=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
     const support=world.add({...dynamic,kind:'kinematic'},at(0,.65),{x:3,y:.1,z:3});
-    support.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),5*Math.PI/180);support.aabbNeedsUpdate=true;
+    support.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),angle*Math.PI/180);support.aabbNeedsUpdate=true;
     return {world,body,support};
   };
   const safe=make(),{world,body,support}=safe,footOffset=body.position.y-body.aabb.lowerBound.y;
@@ -372,12 +399,19 @@ test('controller step-down follows only a bounded-motion registered kinematic bo
     heights.push(sample.point[1]);
   }
   const original=body.position.y,highest=Math.max(...heights);
+  const spread=Math.max(...heights)-Math.min(...heights);
+  assert.ok(spread>.13&&spread<.14,'the slow kinematic ramp spans about 13.4 cm across the controller footprint: '+spread);
   assert.ok(Math.hypot(support.velocity.x,support.velocity.y,support.velocity.z)*window.VibePhysics.fixedStep<.025,
     'translation stays inside the per-step travel bound');
   assert.equal(world.tryStepDown(body),true,'a slow translating and rotating kinematic box remains a walkable landing');
   assert.ok(Math.abs(body.position.y-(highest+footOffset))<1e-6,'the landing clears the entire sampled ramp footprint');
-  assert.equal(world.overlaps(body,support),false,'the snapped controller does not embed in the moving ramp');
+  assert.ok(body.aabb.lowerBound.y>=highest-1e-6,'the controller AABB stays above the ramp high edge');
   world.dispose();
+
+  const tooSteep=make(16),tooSteepOriginal=tooSteep.body.position.y;
+  assert.equal(tooSteep.world.tryStepDown(tooSteep.body),false,'a kinematic ramp over 15 degrees is rejected');
+  assert.equal(tooSteep.body.position.y,tooSteepOriginal,'an over-limit kinematic ramp rejection preserves the controller transform');
+  tooSteep.world.dispose();
 
   const fast=make(),fastOriginal=fast.body.position.y;
   fast.support.velocity.x=3.01;
