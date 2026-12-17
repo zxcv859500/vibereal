@@ -66,6 +66,63 @@
     "releasePackaging": "Requires an explicit --output path outside the source tree.",
     "stagingProcedure": "AGENTS.md: stage explicit summary/metadata paths, inspect git status and staged names, verify raw outputs with git check-ignore --no-index, never git add -f.",
     "ignoreProbesPassed": 48,
-    "ignoreProbeCoverage": "43 generated output paths under task roots and logs/ subdirectories, plus 5 summaries/command metadata/product paths that remain trackable."
+    "ignoreProbeCoverage": "43 generated output paths under task roots and logs/ subdirectories, plus 5 summaries/command metadata/product paths that remain trackable.",
+    "packageReleaseException": "If a tool such as package_release.py requires output outside the source tree, follow that contract and use a private external directory."
+  },
+  "nestedRawOutputCleanup": {
+    "sourceCommit": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
+    "sourceBundle": {
+      "path": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+      "bytes": 81226,
+      "sha256": "4544a789aed5e532f672ae4ff74943ac3ced72ccfed9ed81c726bc2024192acb"
+    },
+    "removedMembers": [
+      {
+        "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+        "member": "race/diagnostic-profiles-v2/19783.pprof",
+        "bytes": 25030,
+        "sha256": "6b7870611e4f906d2eaa9ded80dec6bcab4bb1eaf8d6237349c4c12791561e07",
+        "mode": "0644",
+        "kind": "raw-test-output"
+      },
+      {
+        "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+        "member": "race/diagnostic-profiles-v2/19797.pprof",
+        "bytes": 22239,
+        "sha256": "e1a454256c8d13f0c7503459eed0d2d1519e8e815ab8ac890e5b5049bb25d642",
+        "mode": "0644",
+        "kind": "raw-test-output"
+      }
+    ],
+    "privateArchive": {
+      "path": "/workspace/.private-vibereal-verification-archive-20261217/cloud-recovery-diagnostic-profiles-pprof-addendum.tar.zst",
+      "bytes": 47944,
+      "sha256": "50a8b3d0f885fd32ecab36dba128bacc324c49beb9635b6b715161bd3c1ca44c",
+      "fileMode": "0600",
+      "directoryMode": "0700",
+      "restoreCommand": "mkdir -m 700 /workspace/restore-vibereal-pprof && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/cloud-recovery-diagnostic-profiles-pprof-addendum.tar.zst | tar -xpf - -C /workspace/restore-vibereal-pprof",
+      "restoredPathPattern": "payload/bundles/docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz/<member path>",
+      "fullBundleRestore": "The primary vibereal-verification-raw-20261217.tar.zst also restores the full original targeted-evidence.tar.gz at payload/docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz, including these members."
+    },
+    "restoreVerification": "PASS: archive passed zstd -t; both relative-path entries were restored and size/mode/SHA-256 matched.",
+    "sanitizedBundle": {
+      "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+      "originalBytes": 91422,
+      "originalSha256": "ac05d18dca9c1019fe4325bd24893c15af1519a0d3737bc4f620ae28ac30b33a",
+      "previousSanitizedBytes": 81226,
+      "previousSanitizedSha256": "4544a789aed5e532f672ae4ff74943ac3ced72ccfed9ed81c726bc2024192acb",
+      "currentSanitizedBytes": 33077,
+      "currentSanitizedSha256": "80e15f61458573f9ed3f7b390a1a4848aaec6bb2cf8e617320ec7b43b93340b0",
+      "removedRawFileCount": 15,
+      "removedRawFileBytes": 134398,
+      "retainedFileCount": 14,
+      "retainedNonRawHashesMatch": true
+    },
+    "bundleTotalsAfterRemoval": {
+      "rawMembersRemoved": 3644,
+      "retainedFiles": 3063,
+      "retainedDirectoryEntries": 1,
+      "reconciliation": "6708 = 3644 + 3063 + 1"
+    }
   }
 }

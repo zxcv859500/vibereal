@@ -40790,6 +40790,22 @@
       "sha256": "7f2856ed49d9a1e79f630d346178a6a452dd266e1fb5b3cf30a648e42548ca92",
       "mode": "0644",
       "kind": "raw-test-output"
+    },
+    {
+      "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+      "member": "race/diagnostic-profiles-v2/19783.pprof",
+      "bytes": 25030,
+      "sha256": "6b7870611e4f906d2eaa9ded80dec6bcab4bb1eaf8d6237349c4c12791561e07",
+      "mode": "0644",
+      "kind": "raw-test-output"
+    },
+    {
+      "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+      "member": "race/diagnostic-profiles-v2/19797.pprof",
+      "bytes": 22239,
+      "sha256": "e1a454256c8d13f0c7503459eed0d2d1519e8e815ab8ac890e5b5049bb25d642",
+      "mode": "0644",
+      "kind": "raw-test-output"
     }
   ],
   "sanitizedBundles": [
@@ -40881,17 +40897,17 @@
       "path": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
       "originalBytes": 91422,
       "originalSha256": "ac05d18dca9c1019fe4325bd24893c15af1519a0d3737bc4f620ae28ac30b33a",
-      "sanitizedBytes": 81226,
-      "sanitizedSha256": "4544a789aed5e532f672ae4ff74943ac3ced72ccfed9ed81c726bc2024192acb",
+      "sanitizedBytes": 33077,
+      "sanitizedSha256": "80e15f61458573f9ed3f7b390a1a4848aaec6bb2cf8e617320ec7b43b93340b0",
       "originalArchiveEntryCount": 29,
-      "removedRawFileCount": 13,
-      "removedRawFileBytes": 87129,
-      "retainedNonRawFileCount": 16,
+      "removedRawFileCount": 15,
+      "removedRawFileBytes": 134398,
+      "retainedNonRawFileCount": 14,
       "retainedDirectoryEntryCount": 0,
       "retainedNonRawFileSha256Match": true,
       "entryCountsReconcile": true,
-      "previousSanitizedBytes": 83202,
-      "previousSanitizedSha256": "fd0c60ab2def818a322aa753cea136a4bf555bbdae577fae1102d26970650dbe",
+      "previousSanitizedBytes": 81226,
+      "previousSanitizedSha256": "4544a789aed5e532f672ae4ff74943ac3ced72ccfed9ed81c726bc2024192acb",
       "additionalRemovedMembers": [
         {
           "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
@@ -40906,6 +40922,22 @@
           "member": "race/diagnostic-profiles-v2/19797.top.txt",
           "bytes": 2335,
           "sha256": "7f2856ed49d9a1e79f630d346178a6a452dd266e1fb5b3cf30a648e42548ca92",
+          "mode": "0644",
+          "kind": "raw-test-output"
+        },
+        {
+          "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+          "member": "race/diagnostic-profiles-v2/19783.pprof",
+          "bytes": 25030,
+          "sha256": "6b7870611e4f906d2eaa9ded80dec6bcab4bb1eaf8d6237349c4c12791561e07",
+          "mode": "0644",
+          "kind": "raw-test-output"
+        },
+        {
+          "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+          "member": "race/diagnostic-profiles-v2/19797.pprof",
+          "bytes": 22239,
+          "sha256": "e1a454256c8d13f0c7503459eed0d2d1519e8e815ab8ac890e5b5049bb25d642",
           "mode": "0644",
           "kind": "raw-test-output"
         }
@@ -41308,14 +41340,14 @@
   "bundleSanitization": {
     "bundleCount": 35,
     "originalArchiveEntryCount": 6708,
-    "removedRawFileCount": 3642,
-    "removedRawFileBytes": 116485500,
-    "retainedNonRawFileCount": 3065,
+    "removedRawFileCount": 3644,
+    "removedRawFileBytes": 116532769,
+    "retainedNonRawFileCount": 3063,
     "retainedDirectoryEntryCount": 1,
     "retainedNonRawFilesSha256Match": true,
     "allEntryCountsReconcile": true,
-    "sanitizedBundleBytes": 11889289,
-    "compressedBytesReclaimed": 8864994
+    "sanitizedBundleBytes": 11841140,
+    "compressedBytesReclaimed": 8913143
   },
   "postCleanup": {
     "remainingDirectRawTrackedPaths": 0,
@@ -41543,5 +41575,35 @@
     "mergedHead": "22880d82400a2ce81f4353261e26681c72ec6c42",
     "review": "Independent code and evidence reviews completed with no remaining findings",
     "verification": "Quota-free local Linux verification passed; no GitHub check was run or claimed"
-  }
+  },
+  "supplementalPrivateArchives": [
+    {
+      "archive": {
+        "path": "/workspace/.private-vibereal-verification-archive-20261217/cloud-recovery-diagnostic-profiles-pprof-addendum.tar.zst",
+        "bytes": 47944,
+        "sha256": "50a8b3d0f885fd32ecab36dba128bacc324c49beb9635b6b715161bd3c1ca44c",
+        "fileMode": "0600",
+        "directoryMode": "0700"
+      },
+      "entries": [
+        {
+          "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+          "member": "race/diagnostic-profiles-v2/19783.pprof",
+          "bytes": 25030,
+          "sha256": "6b7870611e4f906d2eaa9ded80dec6bcab4bb1eaf8d6237349c4c12791561e07",
+          "mode": "0644",
+          "kind": "raw-test-output"
+        },
+        {
+          "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+          "member": "race/diagnostic-profiles-v2/19797.pprof",
+          "bytes": 22239,
+          "sha256": "e1a454256c8d13f0c7503459eed0d2d1519e8e815ab8ac890e5b5049bb25d642",
+          "mode": "0644",
+          "kind": "raw-test-output"
+        }
+      ],
+      "restoreVerification": "PASS: restored both files to their nested relative paths; SHA-256, size, and mode match"
+    }
+  ]
 }
