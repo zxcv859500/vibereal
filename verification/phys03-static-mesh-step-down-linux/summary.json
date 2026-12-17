@@ -2,7 +2,7 @@
   "version": 1,
   "feature": "PHYS-03 registered static Trimesh step-down",
   "date": "2026-12-17",
-  "status": "PR open at recorded review snapshots; independent review in progress; snapshots are historical and keyed by head SHA",
+  "status": "merged; independent code and evidence reviews complete with no actionable findings",
   "verification": {
     "environment": "Cloud Linux, local quota-free execution",
     "commands": [
@@ -135,5 +135,35 @@
       "conversation_comments": 0,
       "actions_manually_started_or_rerun": false
     }
-  ]
+  ],
+  "merge": {
+    "pull_request": 334,
+    "url": "https://github.com/zxcv859500/vibereal/pull/334",
+    "method": "squash",
+    "reviewed_head_sha": "8a355b2053c6364e927956c94adedd504f8e2cfc",
+    "merge_commit_sha": "a7ede16cb13207fe75fdc2d092e3d0d4a431b528",
+    "merged_at": "2026-12-17T11:14:52Z",
+    "premerge_snapshot": {
+      "state": "open",
+      "mergeable": true,
+      "pull_request_workflow_runs": 0,
+      "push_workflow_runs": 0,
+      "combined_status_contexts": 0,
+      "formal_reviews": 0,
+      "inline_review_threads": 0,
+      "conversation_review_comments": 2
+    },
+    "final_reviews": {
+      "code": "https://github.com/zxcv859500/vibereal/pull/334#issuecomment-7804082462",
+      "evidence": "https://github.com/zxcv859500/vibereal/pull/334#issuecomment-7804106139",
+      "result": "no actionable findings at the exact reviewed head"
+    },
+    "merge_commit_workflow_runs": {
+      "pull_request": 0,
+      "push": 0
+    },
+    "merge_commit_combined_status_contexts": 0,
+    "actions_manually_started_or_rerun": false,
+    "local_results_are_github_checks": false
+  }
 }

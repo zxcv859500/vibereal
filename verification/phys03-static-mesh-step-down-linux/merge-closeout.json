@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "feature": "PHYS-03 registered static Trimesh step-down",
+  "pull_request": {
+    "number": 334,
+    "url": "https://github.com/zxcv859500/vibereal/pull/334",
+    "state": "merged",
+    "method": "squash",
+    "reviewed_head_sha": "8a355b2053c6364e927956c94adedd504f8e2cfc",
+    "merge_commit_sha": "a7ede16cb13207fe75fdc2d092e3d0d4a431b528",
+    "merged_at": "2026-12-17T11:14:52Z"
+  },
+  "reviews": {
+    "code_final_no_findings": "https://github.com/zxcv859500/vibereal/pull/334#issuecomment-7804082462",
+    "evidence_final_no_findings": "https://github.com/zxcv859500/vibereal/pull/334#issuecomment-7804106139",
+    "resolved_evidence_findings": [
+      "Initial PR snapshot at 300bdc5 was stale after the head advanced; timestamped observations are now stored by exact head SHA and labeled historical.",
+      "The e76ddd2 observation was not current after fd7267b; a later timestamped observation was recorded, and all entries are explicitly historical."
+    ],
+    "unresolved_findings": 0
+  },
+  "verification": {
+    "environment": "Cloud Linux, quota-free local execution",
+    "commands": [
+      "node --check web/physics.js",
+      "node --check tests/physics.test.cjs",
+      "node --check tests/behavior.test.cjs",
+      "git diff --check",
+      "node --test tests/physics.test.cjs tests/behavior.test.cjs"
+    ],
+    "result": {
+      "tests": 98,
+      "passed": 98,
+      "failed": 0,
+      "skipped": 0
+    },
+    "source_sha256": {
+      "web/physics.js": "c26b0b8aa184fd86e9c3a382587284517ef07263df44e233401f21f56b0bf5a5",
+      "tests/physics.test.cjs": "b64a951ae9ee80d6ccfaab35dd8be4a62a8640664ed83dfe6d4cc37284bfe3ae",
+      "tests/behavior.test.cjs": "8149fb52e539da3192672b7fbd0abc07a91e9471c23d0f663d5fa65da57caa79"
+    },
+    "local_result_is_github_check": false
+  },
+  "github_actions": {
+    "premerge_reviewed_head": {
+      "pull_request_runs": 0,
+      "push_runs": 0,
+      "combined_status_contexts": 0
+    },
+    "merge_sha": {
+      "pull_request_runs": 0,
+      "push_runs": 0,
+      "combined_status_contexts": 0
+    },
+    "manually_started_or_rerun": false
+  },
+  "private_raw_log_archive": {
+    "provider": "current Cloud workspace filesystem; not a durable remote backup",
+    "archive_path_outside_repository": "/workspace/.private-vibereal-verification-archive-20261217/phys03-static-mesh-step-down-linux-node-tests-final-20261217.tar.zst",
+    "archive_bytes": 4714,
+    "archive_sha256": "7fe973dc82f01a2f03241c6b4e05272266e96071507e1380b1e8cea5cef7bbca",
+    "archive_mode": "0600",
+    "parent_directory_mode": "0700",
+    "member": "node-tests.tap",
+    "member_bytes": 13662,
+    "member_sha256": "599e6174ecc895d8193b580b9063aa10091f6ba5cf149b623d6782c4017fcd7b",
+    "restore_command": "mkdir -m 700 -p build/verification/phys03-static-mesh-step-down-linux && tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/phys03-static-mesh-step-down-linux-node-tests-final-20261217.tar.zst -C build/verification/phys03-static-mesh-step-down-linux",
+    "restore_verified": true,
+    "original_worktree_log_removed_after_restore_check": true
+  },
+  "platform_limits": [
+    "Linux CPU physics and simulation tests only",
+    "No GitHub status check was published or inferred from the local run",
+    "macOS and Windows native builds, GUI/GPU/device/package acceptance, and full Docker regression remain unverified"
+  ],
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "remote_absence_verified_with": "git ls-remote --heads origin feat/phys03-static-mesh-step-down returned no ref",
+    "main_branch_contains_merge_commit_sha": "a7ede16cb13207fe75fdc2d092e3d0d4a431b528"
+  }
+}
