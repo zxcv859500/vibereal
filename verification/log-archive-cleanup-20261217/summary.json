@@ -93,7 +93,13 @@
     "nestedRawMemberSha256Match": true,
     "restoredNestedRawMembers": 3642,
     "restoredNestedRawBytes": 116485500,
-    "nestedTextOutputMembersVerifiedFromPrivateOriginalBundle": true
+    "nestedTextOutputMembersVerifiedFromPrivateOriginalBundle": true,
+    "supplementalNestedPprofMembersVerified": 2,
+    "supplementalNestedPprofBytesVerified": 47269,
+    "supplementalNestedPprofSha256Match": true,
+    "combinedNestedRawOutputsVerifiedAcrossPrivateArchives": 3644,
+    "combinedNestedRawOutputBytesVerifiedAcrossPrivateArchives": 116532769,
+    "primaryArchiveNestedMemberScope": "The first restore audit counted 3,642 nested raw files (initial extension and text-output classification). Two .pprof members were later found in a retained bundle and verified from the supplemental private archive; combined final total is 3,644."
   },
   "commands": [
     "zstd -t /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst",
@@ -102,11 +108,12 @@
     "git check-ignore --no-index <generated-log-output-path>",
     "git diff --check",
     "git ls-files plus worktree scan at latest main for .log, .log.gz, .jsonl, .tap, stdout/stderr and generated verification .txt",
-    "zstd -t <private raw archive>; restore to an empty private directory; compare all 2,190 direct entry hashes and all 3,642 nested raw member hashes",
+    "Initial zstd restore audit: compare all 2,190 direct entry hashes and 3,642 nested raw members recorded by the first classifier; the two later-discovered .pprof members were verified separately from their supplemental archive.",
     "zstd -t <latest-worktree-log addendum>; restore to an empty private directory; compare all 20 file hashes before deleting original worktree files",
     "git check-ignore --no-index build/verification/qa04-benchmark/sessions.jsonl",
     "Restore original cloud-recovery evidence bundle from the private archive by its repository-relative payload path; verify the outer bundle SHA-256 and the two nested .txt output hashes.",
-    "Remove only the two diagnostic-profile .txt output members from the sanitized bundle and compare all 16 retained member hashes with the private original."
+    "Remove only the two diagnostic-profile .txt output members from the sanitized bundle and compare all 16 retained member hashes with the private original.",
+    "zstd -t the supplemental private .pprof archive; restore both nested paths to an empty directory; verify size, mode, and SHA-256 against the bundle and manifest."
   ],
   "unverified": [
     "No GitHub status check was created or claimed.",
@@ -117,6 +124,8 @@
     "directRawFilesRemainingInWorkingTree": 0,
     "directRawPathsRemainingInGitIndex": 0,
     "rawMembersRemainingInSanitizedBundles": 0,
+    "sanitizedBundleAuditScope": "This was the initial post-cleanup scan before .pprof was classified as raw output; evidence review later found two nested profiles. The final post-follow-up scan also found zero raw members after removing all 3,644; see lateGeneratedTextOutputCleanup.postCleanupBranchAudit.",
+    "sanitizedBundleAuditScope": "This was the initial post-cleanup scan before .pprof was classified as raw output; evidence review later found two nested profiles. The final post-follow-up scan also found zero raw members after removing all 3,644; see lateGeneratedTextOutputCleanup.postCleanupBranchAudit.",
     "gitignoreGeneratedOutputChecks": "PASS: generated .log/.log.gz, JSONL, TAP, stdout/stderr, log .txt and verification archives are ignored; build/verification is ignored; summaries and command/environment metadata remain addable; product ZIP remains tracked.",
     "qa04FocusedTests": "PASS: 8/8 tests",
     "diffCheck": "PASS",
@@ -141,7 +150,7 @@
     "gitHistory": "not rewritten; prior commits still contain the original paths",
     "bundleNonRawFiles": 3063,
     "bundleDirectoryEntries": 1,
-    "bundleEntryCountsReconcile": "6,708 original archive entries = 3,642 removed raw files + 3,065 retained nonraw files + 1 retained directory"
+    "bundleEntryCountsReconcile": "6,708 original archive entries = 3,644 removed raw files + 3,063 retained nonraw files + 1 retained directory."
   },
   "latestMainAudit": {
     "sourceCommit": "54dd160598f3105e72f502386d7e0608f0f8961a",
@@ -323,7 +332,8 @@
       "rawOutputMembersInBundles": 0,
       "sanitizedBytes": 11889289
     },
-    "productArchivePreserved": "internal/gamebundle/assets/macos-universal.zip"
+    "productArchivePreserved": "internal/gamebundle/assets/macos-universal.zip",
+    "bundleScanScope": "Historical scan before .pprof was classified as raw output; see canonical final verificationBundles totals."
   },
   "localVerification": {
     "checkedAt": "2026-12-17T08:52:00Z",
@@ -538,7 +548,8 @@
         "directBytesBackedUpAndRemovedTotal": 114814874,
         "nestedBundleRawMembersRemovedFromSanitizedGitBundles": 3642,
         "nestedBundleRawBytes": 116485500,
-        "gitHistoryRewritten": false
+        "gitHistoryRewritten": false,
+        "memberClassificationScope": "Historical closeout counts before .pprof profiles were reclassified and removed by PR #338."
       },
       "branchCleanup": {
         "localBranchDeleted": true,
@@ -549,7 +560,8 @@
         "The current follow-up archive remains in the private current Cloud task workspace, not remote durable storage.",
         "Run #633 was pending at the pre-merge snapshot; no GitHub Actions success is claimed."
       ]
-    }
+    },
+    "archiveScanScope": "Historical PR #332 closeout before .pprof classification; final counts are recorded in top-level verificationBundles."
   },
   "mergeCloseouts": [
     {
@@ -618,7 +630,8 @@
         "directBytesBackedUpAndRemovedTotal": 114814874,
         "nestedBundleRawMembersRemovedFromSanitizedGitBundles": 3642,
         "nestedBundleRawBytes": 116485500,
-        "gitHistoryRewritten": false
+        "gitHistoryRewritten": false,
+        "memberClassificationScope": "Historical closeout counts before .pprof profiles were reclassified and removed by PR #338."
       },
       "branchCleanup": {
         "localBranchDeleted": true,
@@ -660,7 +673,9 @@
       "trackedRawLogExtensions": 0,
       "worktreeRawLogExtensions": 0,
       "rawMembersInTrackedVerificationBundles": 0,
-      "generatedCompiledOutputsTextTracked": false
+      "generatedCompiledOutputsTextTracked": false,
+      "nestedRawOutputsRemoved": 3644,
+      "retainedBundleFiles": 3063
     },
     "baselineInventory": {
       "commit": "b9aed072c361fca2bedaf928ad2670bcb8dfac3a",
@@ -679,18 +694,9 @@
       "verificationBundles": {
         "tarGz": 33,
         "zip": 2,
-        "nestedRawOutputs": 3642,
-        "nestedRawBytes": 116485500
+        "nestedRawOutputs": 3644,
+        "nestedRawBytes": 116532769
       }
-    },
-    "currentBranchAudit": {
-      "branch": "main",
-      "headBeforeThisFollowUp": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
-      "trackedRawLogExtensionsAfterRemoval": 0,
-      "worktreeRawLogExtensionsAfterRemoval": 0,
-      "rawMembersIn35SanitizedBundles": 0,
-      "generatedOutputTextFileRemoved": true,
-      "originalGitHistoryPreserved": true
     },
     "preventRecurrence": {
       "defaultOutputDirectory": "build/verification/<task>/",
@@ -700,6 +706,8 @@
       "stagingProcedure": "AGENTS.md: stage explicit summary/metadata paths, inspect git status and staged names, verify raw outputs with git check-ignore --no-index, never git add -f.",
       "ignoreProbesPassed": 48,
       "ignoreProbeCoverage": "43 generated output paths under task roots and logs/ subdirectories, plus 5 summaries/command metadata/product paths that remain trackable.",
+      "supplementalIgnoreProbesPassed": 51,
+      "supplementalIgnoreProbeCoverage": "A broader follow-up check ignored 51 generated output paths across build/verification, verification, and docs/verification task roots, including logs, reports, archives, profiles, traces, coverage, and compiled-outputs.txt; 5 summary/command/product paths remained trackable.",
       "packageReleaseException": "If a tool such as package_release.py requires output outside the source tree, follow that contract and use a private external directory."
     },
     "nestedRawOutputCleanup": {
@@ -757,6 +765,27 @@
         "retainedDirectoryEntries": 1,
         "reconciliation": "6708 = 3644 + 3063 + 1"
       }
+    },
+    "preFollowUpMainAudit": {
+      "branch": "main",
+      "head": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
+      "trackedRawLogExtensions": 0,
+      "worktreeRawLogExtensions": 0,
+      "nestedPprofMembersMissedByTheFirstExtensionScan": 2,
+      "generatedCompiledOutputsTextTracked": true,
+      "scope": "Initial extension scan did not classify the two nested .pprof profile files; Evidence review R1 found them."
+    },
+    "postCleanupBranchAudit": {
+      "branch": "chore/verification-output-ignore",
+      "trackedRawLogExtensions": 0,
+      "worktreeRawLogExtensions": 0,
+      "rawMembersIn35SanitizedBundles": 0,
+      "generatedCompiledOutputsTextTracked": false,
+      "nestedRawOutputsRemoved": 3644,
+      "retainedFiles": 3063,
+      "retainedDirectoryEntries": 1,
+      "gitHistoryRewritten": false
     }
-  }
+  },
+  "historicalScopeNote": "The earlier 3,642 nested-output counts under latestMainAudit, latestMainAuditAfterPR332, and prior mergeCloseout records are historical pre-.pprof-classification scans. The canonical final totals are verificationBundles.nestedRawMemberCount=3,644 and retainedNonRawFileCount=3,063."
 }
