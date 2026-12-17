@@ -994,6 +994,8 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
         s->ctx->OMSetDepthStencilState(nullptr, 0);
         s->ctx->RSSetState(s->wire && !s->active && !s->runtimeDraw ? s->wireRaster.Get() : s->raster.Get());
     }
+    Matrix shadowMatrix = editorview::identity;
+    std::array<float, 4> shadowParams{};
     auto drawResource = [&](size_t i, const Matrix &world) {
         const auto &part=s->parts[i]; if(part.vertices.empty())return;
         const auto matrix=editorview::product(vp,world);
@@ -1064,7 +1066,6 @@ bool Viewport::draw(std::array<unsigned char, 3> *centerPixel) {
     if(s->runtimeDraw){for(const auto &draw:s->runtimeDraw->draws)addDraw(draw.resource,draw.matrix);}
     else for(size_t i=0;i<s->parts.size();++i){const auto &part=s->parts[i];auto it=s->poses.find(part.id);if(!part.id.empty()&&(it==s->poses.end()||it->second.hidden))continue;addDraw(i,it==s->poses.end()?editorview::identity:model(it->second));}
     viewportalpha::sortDraws(drawOrder);
-    Matrix shadowMatrix=editorview::identity;std::array<float,4> shadowParams{};
     if(!s->gl){
         const auto caster=std::find_if(renderLights.begin(),renderLights.end(),[](const auto &light){return light.kind=="directional"&&light.castShadow;});
         if(caster!=renderLights.end()){

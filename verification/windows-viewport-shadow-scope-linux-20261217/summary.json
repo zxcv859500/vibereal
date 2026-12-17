@@ -1,0 +1,141 @@
+{
+  "feature": "Windows D3D11 viewport shadow constant scope compile repair",
+  "branch": "fix/windows-shadow-viewport-compile-20261217",
+  "baseCommit": "a2669b8e6e4d33d7cbafbdfc5e53850845416d86",
+  "state": "PR #325 open; Code R1 is clean; Plan/Evidence R1 documentation snapshot finding is fixed in the following docs-only commit and awaits same-reviewer re-review.",
+  "failure": {
+    "workflowRunNumber": 568,
+    "workflowRunId": 49947385488,
+    "headSha": "4023354fc4a064e808f7762a4f29af2efa6a7038",
+    "job": "Build current native package and verify Mac CPU paths",
+    "failedStep": "Build genuine helpers, templates and editors in an isolated copy",
+    "cause": "LLVM-MinGW rejected four references to shadowMatrix and shadowParams inside Viewport::draw drawResource lambda because the declarations followed the lambda.",
+    "artifactId": 17068196959,
+    "artifactSha256": "ea17fe7a994f2fcd64fe31b3cfd8a86c753777f439970c23b64cce4e5aee5dfe",
+    "artifactUrl": "https://github.com/zxcv859500/vibereal/actions/runs/49947385488/artifacts/17068196959",
+    "downstreamJobs": [
+      "Actual Windows x64 host and savegame checks: skipped",
+      "Linux full regression against the same native package: skipped"
+    ],
+    "fullCompilerLog": "verification/windows-viewport-shadow-scope-linux-20261217/logs/github-run-568-windows-helper-build.log"
+  },
+  "change": "Move Matrix shadowMatrix and shadowParams into Viewport::draw scope before the drawResource lambda. Existing per-frame identity initialization and later directional shadow camera assignment remain before drawResource is invoked.",
+  "toolchain": {
+    "name": "LLVM-MinGW 20261117 UCRT Ubuntu 22.04 x86_64",
+    "archiveUrl": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz",
+    "archiveSha256": "e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701",
+    "license": "LLVM-MinGW upstream release; digest verified before extraction"
+  },
+  "verification": [
+    {
+      "command": "x86_64-w64-mingw32-clang++ -std=c++17 -fsyntax-only -DUNICODE -D_UNICODE -DNOMINMAX native/desktop/windows/viewport.cpp",
+      "result": "passed after fix; same command failed before fix with the four undeclared-name errors",
+      "log": "verification/windows-viewport-shadow-scope-linux-20261217/logs/x86_64-viewport-compile.log"
+    },
+    {
+      "command": "aarch64-w64-mingw32-clang++ -std=c++17 -fsyntax-only -DUNICODE -D_UNICODE -DNOMINMAX native/desktop/windows/viewport.cpp",
+      "result": "passed after fix",
+      "log": "verification/windows-viewport-shadow-scope-linux-20261217/logs/aarch64-viewport-compile.log"
+    },
+    {
+      "command": "x86_64-w64-mingw32-clang++ -std=c++17 -O0 -c -DUNICODE -D_UNICODE -DNOMINMAX native/desktop/windows/viewport.cpp -o /dev/shm/vibereal-viewport-objects/x86_64-viewport.o",
+      "result": "passed; object 5237277 bytes",
+      "log": "verification/windows-viewport-shadow-scope-linux-20261217/logs/x86_64-viewport-codegen.log"
+    },
+    {
+      "command": "aarch64-w64-mingw32-clang++ -std=c++17 -O0 -c -DUNICODE -D_UNICODE -DNOMINMAX native/desktop/windows/viewport.cpp -o /dev/shm/vibereal-viewport-objects/aarch64-viewport.o",
+      "result": "passed; object 5130664 bytes",
+      "log": "verification/windows-viewport-shadow-scope-linux-20261217/logs/aarch64-viewport-codegen.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "verification/windows-viewport-shadow-scope-linux-20261217/logs/diff-check.log"
+    }
+  ],
+  "notRun": [
+    "Complete Windows editor package link",
+    "Windows GUI, Direct3D 11 GPU output, supported device acceptance",
+    "macOS acceptance",
+    "GitHub Actions; no workflow was manually started or rerun"
+  ],
+  "localResultsAreGitHubChecks": false,
+  "sourceFileSha256": {
+    "native/desktop/windows/viewport.cpp": "b0ba9be698f60b887fd145c2fbbb1336e10beaf491c586d0da869b751fc6bd7e",
+    "docs/CLOUD-HANDOFF.ko.md": "09d14d69e7070c680bc25b13dbd07b64b48dc03ace619f63ce8400cbb675ae3e",
+    "docs/REMAINING-WORK.ko.md": "0ad9767a3d6312907cf9f09bc06f79a49979582389baa7c31486e5facce4d1ad",
+    "docs/ROADMAP.ko.md": "6d4933691a3dc36e71c8279aed7b71f8a11808e1bf3424ba9fddda3a4eaa4d91"
+  },
+  "logSha256": {
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/aarch64-compiler-version.log": "b3865fbae5ee1dc125387a7b18f8a58732a47a9bce4571bb3428f446a64b1819",
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/aarch64-viewport-codegen.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/aarch64-viewport-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/github-run-568-windows-helper-build.log": "bfdea2cb468059985ca25143f9b43fbaa19d0e4b8606ff4c6cd32218323267f9",
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/mingw-x64-before-fix.log": "84011192949253f04cc6aa757a48ce722ef05aa2c9c70c472d44ad5fccd54a91",
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/x86_64-compiler-version.log": "ce823cd5654172a147ddd431f34833e37e75e084444987e5bdcd636776cbef72",
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/x86_64-viewport-codegen.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/windows-viewport-shadow-scope-linux-20261217/logs/x86_64-viewport-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pullRequest": {
+    "number": 325,
+    "url": "https://github.com/zxcv859500/vibereal/pull/325",
+    "state": "open",
+    "reviewedHeadBeforeDocsResolution": "122c32da10aa40433ecff5b511055f6e449f26a4",
+    "baseSha": "a2669b8e6e4d33d7cbafbdfc5e53850845416d86",
+    "createdAt": "2026-12-17T01:26:50Z"
+  },
+  "reviewRounds": [
+    {
+      "round": 1,
+      "reviewedHead": "122c32da10aa40433ecff5b511055f6e449f26a4",
+      "code": {
+        "result": "No actionable findings: capture scope/order, existing shadow update order, OpenGL path, and stated compile limits checked.",
+        "commentId": 7791695464,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791695464"
+      },
+      "planEvidence": {
+        "finding": "P2: pre-PR handoff/roadmap/summary did not record that PR #325 was open or the exact-head workflow status.",
+        "commentId": 7791706254,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791706254",
+        "resolutionStatus": "Fixed with a dated exact-head/status entry in docs and this summary; same reviewer re-review requested after push."
+      }
+    }
+  ],
+  "githubSnapshots": [
+    {
+      "observedAt": "2026-12-17T01:29:34Z",
+      "prNumber": 325,
+      "state": "open",
+      "headSha": "122c32da10aa40433ecff5b511055f6e449f26a4",
+      "run": {
+        "number": 569,
+        "id": 49950671650,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 2,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Historical snapshot at this exact head; not the workflow state after subsequent documentation-only commits."
+    }
+  ],
+  "latestGitHubSnapshot": {
+    "observedAt": "2026-12-17T01:29:34Z",
+    "prNumber": 325,
+    "state": "open",
+    "headSha": "122c32da10aa40433ecff5b511055f6e449f26a4",
+    "run": {
+      "number": 569,
+      "id": 49950671650,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "conversationComments": 2,
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "note": "Historical snapshot at this exact head; not the workflow state after subsequent documentation-only commits."
+  }
+}
