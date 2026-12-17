@@ -84,7 +84,7 @@
     "git check-ignore --no-index <generated-log-output-path>",
     "git diff --check",
     "git ls-files plus worktree scan at latest main for .log, .log.gz, .jsonl, .tap, stdout/stderr and generated verification .txt",
-    "zstd -t <private raw archive>; restore to an empty private directory; compare all 2,190 direct entry hashes and all 3,640 nested raw member hashes",
+    "zstd -t <private raw archive>; restore to an empty private directory; compare all 2,190 direct entry hashes and all 3,642 nested raw member hashes",
     "zstd -t <latest-worktree-log addendum>; restore to an empty private directory; compare all 20 file hashes before deleting original worktree files",
     "git check-ignore --no-index build/verification/qa04-benchmark/sessions.jsonl",
     "Restore original cloud-recovery evidence bundle from the private archive by its repository-relative payload path; verify the outer bundle SHA-256 and the two nested .txt output hashes.",
@@ -116,12 +116,12 @@
   },
   "preserved": {
     "summaryAndCommandReports": "kept in Git as JSON/Markdown/text reports; raw command output was removed when a structured or concise summary remained",
-    "bundleNonRawSha256": "all 3067 retained regular files match their original bytes; retained directory entries are counted separately",
+    "bundleNonRawSha256": "all 3,065 retained regular files match their original bytes; the 1 retained directory entry is counted separately",
     "productArchive": "internal/gamebundle/assets/macos-universal.zip was not included or modified",
     "gitHistory": "not rewritten; prior commits still contain the original paths",
-    "bundleNonRawFiles": 3067,
+    "bundleNonRawFiles": 3065,
     "bundleDirectoryEntries": 1,
-    "bundleEntryCountsReconcile": "6708 original archive entries = 3640 removed raw files + 3067 retained nonraw files + 1 retained directory"
+    "bundleEntryCountsReconcile": "6,708 original archive entries = 3,642 removed raw files + 3,065 retained nonraw files + 1 retained directory"
   },
   "latestMainAudit": {
     "sourceCommit": "54dd160598f3105e72f502386d7e0608f0f8961a",
