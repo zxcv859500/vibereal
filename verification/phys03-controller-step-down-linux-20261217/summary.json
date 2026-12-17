@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r3_findings_fixed_pending_r4",
-  "recorded_at_utc": "2026-12-17T02:33:44Z",
+  "status": "r4_code_fixed_evidence_sync_pending",
+  "recorded_at_utc": "2026-12-17T02:55:51Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -20,8 +20,10 @@
     "support_kind": "static only",
     "minimum_walkable_normal_y": 0.5,
     "activation": "only after a grounded controller loses its support during horizontal movement; jump takeoff disables snapping",
-    "safety": "rejects drops above 0.30 m, non-walkable faces, dynamic/kinematic supports, and destinations overlapping other colliders",
-    "landing": "corrects vertical position only and keeps immediate next-frame jump available"
+    "safety": "Rejects drops above 0.30 m, dynamic/kinematic supports, and destinations overlapping other colliders. Before ignoring overlap with the ray-hit support shape, a 3x3 ray grid checks same-body/same-shape surface height variation across the full world AABB; variation must be at most 0.001 m.",
+    "landing": "corrects vertical position only and keeps immediate next-frame jump available",
+    "maximum_landing_surface_height_variation_m": 0.001,
+    "landing_variation_measurement": "Height range from the 3x3 grid at world-AABB min/mid/max X and Z, considering probes on the center hit body and exact shape; other bodies and compound sibling shapes remain subject to overlap checks."
   },
   "verification": [
     {
@@ -110,11 +112,9 @@
         "conversation_comments": 8,
         "submitted_reviews": 0,
         "inline_threads": 0,
-        "provenance_comment_ids": [
-          7792775647,
-          7792776729
-        ],
-        "historical": true
+        "historical": true,
+        "provenance_comment_id": 7792928241,
+        "observation_source": "PR resolution comment #7792928241 explicitly records this exact historical head/run/status/comment/review/thread snapshot."
       },
       {
         "round": "post-R3-resolution historical exact-head snapshot",
@@ -131,8 +131,8 @@
         "conversation_comments": 9,
         "submitted_reviews": 0,
         "inline_threads": 0,
-        "provenance_comment_id": 7792928241,
-        "historical": true
+        "historical": true,
+        "observation_source": "GitHub connector observation at 2026-12-17T02:32:41Z; no PR comment claims to be its source."
       },
       {
         "round": "post-R3-resolution summary-sync historical snapshot",
@@ -149,8 +149,68 @@
         "conversation_comments": 9,
         "submitted_reviews": 0,
         "inline_threads": 0,
-        "provenance_comment_id": 7792928241,
-        "historical": true
+        "historical": true,
+        "observation_source": "GitHub connector observation at 2026-12-17T02:33:25Z; corrected after Evidence R4 finding #7793026939."
+      },
+      {
+        "round": "R4 review-head historical snapshot",
+        "observed_at_utc": "2026-12-17T02:41:34Z",
+        "head_sha": "c51033e044769438217b9c5e9da851c1a9a52bfb",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49960338995,
+          "name": "Cloud native QA",
+          "run_number": 576,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 11,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:41:34Z; this is the pre-R4-fix review head."
+      },
+      {
+        "round": "R4 code-fix head historical snapshot",
+        "observed_at_utc": "2026-12-17T02:46:43Z",
+        "head_sha": "833ce5ffe2ac7a9d61ec4b98405e2e45afc24fed",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49961914883,
+          "name": "Cloud native QA",
+          "run_number": 577,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 12,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:46:43Z after the separate R4 resolution comment and PR description update.",
+        "superseded_by_head_sha": "21bccaa238daf52084f9b75b91f893329ea7ef87",
+        "note": "The R4 code addendum later extended footprint probing to cover curved surfaces."
+      },
+      {
+        "round": "R4 code-resolution addendum head historical snapshot",
+        "observed_at_utc": "2026-12-17T02:53:49Z",
+        "head_sha": "21bccaa238daf52084f9b75b91f893329ea7ef87",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49963000730,
+          "name": "Cloud native QA",
+          "run_number": 578,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 13,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:53:49Z after the R4 code addendum comment.",
+        "note": "This is the exact pre-evidence-sync observation; the later documentation commits and comments are recorded separately."
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -210,6 +270,33 @@
       "resolution_commit": "cbc7b7746588711a57649a3ea95b3a11d876feb8",
       "resolution_comment_id": 7792928241,
       "resolution": "Raycast retains the source shape index; overlap checks ignore only the hit support shape and still reject sibling-shape penetration. Added a compound-support regression. R2 resolution commit/comment are now linked in this summary. Exact-head R4 re-review follows."
+    },
+    {
+      "round": 4,
+      "head_sha": "c51033e044769438217b9c5e9da851c1a9a52bfb",
+      "code_review": {
+        "comment_id": 7793027947,
+        "findings": 1,
+        "finding": "The center ray hit was allowed to overlap across the entire support shape, which let a horizontal controller penetrate a 45-degree ramp."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7793026939,
+        "findings": 1,
+        "finding": "The 02:33:25Z snapshot incorrectly cited an earlier R3 resolution comment as its provenance."
+      },
+      "code_resolution_commit": "833ce5ffe2ac7a9d61ec4b98405e2e45afc24fed",
+      "code_resolution_comment_id": 7793186775,
+      "evidence_resolution": "The incorrect 02:33:25Z provenance ID is removed. Historical observations identify their GitHub connector read times; exact snapshots for c51033e, 833ce5f, and 21bccaa are preserved.",
+      "resolution": "Restricts automatic support snapping to surfaces whose sampled 3x3 height range on the center hit body and exact shape is at most 1 mm across the full controller world AABB. Other bodies and compound sibling parts remain checked by the overlap query. Regressions cover a 45-degree ramp, a curved sphere, a 0.1-degree shallow ramp, and adjacent stair traversal. Corrects the 02:33:25Z snapshot attribution; records exact c51033e, 833ce5f, and 21bccaa GitHub observations. The first over-strict sampling iteration and its two existing behavior regressions are preserved separately; refined implementation passes 85/85.",
+      "resolution_status": "evidence_synced_pending_separate_evidence_resolution_comment_and_exact_head_re-review",
+      "code_resolution_commits": [
+        "833ce5ffe2ac7a9d61ec4b98405e2e45afc24fed",
+        "21bccaa238daf52084f9b75b91f893329ea7ef87"
+      ],
+      "code_resolution_comment_ids": [
+        7793186775,
+        7793330500
+      ]
     }
   ],
   "merge": null,
@@ -218,20 +305,21 @@
     "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
   ],
   "source_sha256": {
-    "web/physics.js": "a1224206d122e1cddfa28b44433fc7f0ba9a8c5a3fbebf6c55e587970b1b07d5",
+    "web/physics.js": "93d5d5240355f848fe96eee3fa8e347cfc5a92ae2811eb8832dc5baa14c53f6d",
     "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
     "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
-    "tests/physics.test.cjs": "93a07fbb4eef8626e0f95c5601bd1a45d9641c48abbe2432de38b3f4f2accfed",
-    "web/manual.html": "eddbd449f325e61098385a2b4a3e650214de1db6a7b62f80525a382f02522961",
-    "docs/ROADMAP.ko.md": "42fe8c1b5dccc19d316c61aa8a21cfe759f1fcd22e18d7dd7702dafdb7dd4eb6",
-    "docs/REMAINING-WORK.ko.md": "62636e26a72d29ad3a00085ae98b646dbf845c641134ac492ac8326edef74981",
-    "docs/CLOUD-HANDOFF.ko.md": "3e6467052a74720220064e7074477a0c7f47a2d1d0b7c5be94d51bbeb188de48"
+    "tests/physics.test.cjs": "ae95f4597d6ceaac8931b80d07a1e04ef726f3b87790a9eda886a0a4f3112678",
+    "web/manual.html": "c2b9c8b59d892dfdbee068811cfaea877f05cedec911f17469fc45e378d69be1",
+    "docs/ROADMAP.ko.md": "aa62f63a2966001e270ed80f2406de1c8623eb5a80ede17e36d8124073cddae2",
+    "docs/REMAINING-WORK.ko.md": "923ed2565a5baf09a1c1b95881c378e4dc3d7f8b7e27c99b17a517d9b4d39cea",
+    "docs/CLOUD-HANDOFF.ko.md": "6efd0b3880cea8de887b2dbf187fb7512eef255f3777a2c1abd7275cc4743e08"
   },
   "log_sha256": {
-    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "26f46661f5f179f1080cf50f1512f9ac28b178ddd76a59150bdf038a2aef611a",
-    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log": "bc03e96d3d12eb56d53aefd3582f7273151b8f2d55cf81f57e7ed89214664dd7",
-    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log": "4e92ef31218d6ad925dd02b605143cbe819272fc9ded490a097744efadc79366",
-    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "759c12020cea18a3baf36c08ff12639ad6dbba34d7dc7a6c28567c0100bd2242"
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r4-sampling-rejected.log": "bafb60922ac36ead372a60ade485a866512c86e955e2c6182985cc4400035e13",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "8e3ea2ddcf979545a84ea80a987ae5dc3f15fc16b74539079632b79cda3d87c4"
   },
   "regression_coverage": [
     "Static step-down at 0.30 m and rejection at 0.31 m.",
@@ -241,6 +329,17 @@
     "Walking down adjacent static steps remains near support; a wide horizontal gap produces natural falling.",
     "Jump remains available immediately after snapping down; moving-slope behavior remains covered by the existing regression.",
     "Vertically offset multipart collider parts retain the base controller foot position for landing.",
-    "When the hit support is a compound collider, the ray-hit support shape is tolerated while a protruding sibling shape blocks the landing."
+    "When the hit support is a compound collider, the ray-hit support shape is tolerated while a protruding sibling shape blocks the landing.",
+    "A 45-degree landing plane is rejected without changing controller position.",
+    "The 3x3 footprint ray grid rejects a 45-degree ramp and a curved static sphere when the hit shape height varies by more than 1 mm.",
+    "A 0.1-degree ramp below 1 mm variation across the sampled controller AABB remains eligible for step-down.",
+    "Adjacent stair transitions remain supported because samples on other shapes/bodies are left to the existing overlap checks."
+  ],
+  "verification_history": [
+    {
+      "attempt": "Initial 3x3 landing probe required every sample to hit the exact center support shape.",
+      "result": "This over-restricted adjacent stair transitions and failed the existing step-down and immediate-jump behavior tests; the approach was revised to compare only samples on the center hit body and exact shape while retaining all-body overlap checks.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r4-sampling-rejected.log"
+    }
   ]
 }

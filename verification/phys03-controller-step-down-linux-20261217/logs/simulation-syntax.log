@@ -1,2 +1,0 @@
-command: node --check web/runtime/simulation.js
-exit_code: 0

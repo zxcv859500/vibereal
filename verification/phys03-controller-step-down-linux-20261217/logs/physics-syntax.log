@@ -1,2 +1,0 @@
-command: node --check web/physics.js
-exit_code: 0
