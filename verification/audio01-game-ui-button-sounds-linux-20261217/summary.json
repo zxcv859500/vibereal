@@ -69,9 +69,9 @@
   "diagnosticNote": "An initial targeted test run exposed an invalid prefab WAV fixture: behavior version 17 omitted the required stateMachines array. The fixture was corrected and the final targeted suite passed. The initial failure is preserved in logs/go-targeted-initial-fixture-failure.log.",
   "sourceFileSha256": {
     "docs/ASSET-02-AUDIO-WAV.ko.md": "0e696f987841d8f5955ad638db5fe74953383e817d08fe301bfd7029ad9eab28",
-    "docs/CLOUD-HANDOFF.ko.md": "a9231770870cf56c24ee93e52c9ce55d5db30b4abb523a8c9a388c551654f203",
-    "docs/REMAINING-WORK.ko.md": "24fb215115c8f88d7a50235794fe6b9d40facdd9c0b347bc995f19d1f314d982",
-    "docs/ROADMAP.ko.md": "fddecc1e058c873ffa6fed58f655e9eaeea4089a0f0d85a7faf1d6d28a2490bb",
+    "docs/CLOUD-HANDOFF.ko.md": "f99ee084684215b34e8869e99c1594b987539c3f9d24d5d667c8edaef32d49b2",
+    "docs/REMAINING-WORK.ko.md": "c94eddfb30e9ff719fdb032d33c93aeb86bcce161def515819f324e209b2e7db",
+    "docs/ROADMAP.ko.md": "eab0d60284747852ed0ac22cbfe38157203fb720a636a36fd3f0f47e84ee0018",
     "internal/studio/assets.go": "7b0ffe65d12fee662783b1c38f111e33d60515df0d22687eb0746d9ccba98117",
     "internal/studio/audio_wav_test.go": "1744a39c7b3811a634a1f34fcf79c453bdd091e2cef7dce3c2b83fbce376a62a",
     "internal/studio/export.go": "772f5fcf802d65a7255f10b08263730a3b89d2cba424fdc468fe4665297105e6",
@@ -158,24 +158,24 @@
         "finding": "P2: pushed summary and current AUDIO-01 row still pointed at 71baaad/run #565 rather than 5449ea6/run #566; the shared working-tree correction was uncommitted.",
         "commentId": 7791106188,
         "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7791106188",
-        "resolutionStatus": "history/current snapshot and current row updated locally; commit and exact-head re-review pending"
+        "resolutionStatus": "updated in docs and pushed-summary candidate for head d835382; prior #565 failure and #566/#567 snapshots retained; exact-head re-review pending"
       }
     }
   ],
   "latestGitHubSnapshot": {
-    "observedAt": "2026-12-17T00:59:17Z",
+    "observedAt": "2026-12-17T01:02:25Z",
     "prNumber": 324,
     "state": "open",
     "mergeable": true,
-    "headSha": "5449ea66c9368fb4e15088c420a2e319c1119038",
+    "headSha": "d8353827176b4b01edfa3d3aae1cbadab97a398f",
     "baseSha": "92248c568b57143f6201c7d4e3eee5bf958e35ae",
     "conversationComments": 6,
     "submittedReviews": 0,
     "inlineReviewThreads": 0,
     "combinedStatusContexts": 0,
     "workflowRun": {
-      "id": 49945720519,
-      "number": 566,
+      "id": 49946897867,
+      "number": 567,
       "event": "pull_request",
       "status": "in_progress",
       "conclusion": null,
@@ -250,6 +250,23 @@
       "run": {
         "number": 566,
         "id": 49945720519,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "manuallyStartedOrRerun": false
+    },
+    {
+      "observedAt": "2026-12-17T01:02:25Z",
+      "headSha": "d8353827176b4b01edfa3d3aae1cbadab97a398f",
+      "prState": "open",
+      "mergeable": true,
+      "conversationComments": 6,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "combinedStatusContexts": 0,
+      "run": {
+        "number": 567,
+        "id": 49946897867,
         "status": "in_progress",
         "conclusion": null
       },
