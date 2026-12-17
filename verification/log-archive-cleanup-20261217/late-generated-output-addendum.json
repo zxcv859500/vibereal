@@ -1,0 +1,149 @@
+{
+  "sourceCommit": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
+  "removedGeneratedTextOutput": {
+    "path": "verification/build01-windows-helper-compile-linux-20261211/compiled-outputs.txt",
+    "bytes": 427,
+    "sha256": "ad3959205c0e15f6b9b33f177f859cdb465c4b3cce2436ad2191ecfab459b0e9",
+    "mode": "0600",
+    "classification": "generated build-output inventory; its sizes, machine types and SHA-256 values remain in summary.json generatedOutputHashes"
+  },
+  "privateArchive": {
+    "storage": "private current Cloud task workspace outside the repository",
+    "path": "/workspace/.private-vibereal-verification-archive-20261217/build01-windows-helper-compile-outputs-addendum.tar.zst",
+    "bytes": 690,
+    "sha256": "aabc569b940138b2509ddbb322e9b95345c4f946c211460fb2572eb95939ab74",
+    "fileMode": "0600",
+    "directoryMode": "0700"
+  },
+  "restore": {
+    "integrity": "PASS: zstd -t",
+    "restoredPath": "payload/verification/build01-windows-helper-compile-linux-20261211/compiled-outputs.txt",
+    "verification": "PASS: restored bytes, SHA-256 and mode match the source",
+    "command": "mkdir -m 700 /workspace/restore-vibereal-build01-output && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/build01-windows-helper-compile-outputs-addendum.tar.zst | tar -xpf - -C /workspace/restore-vibereal-build01-output"
+  },
+  "trackedSummary": "verification/build01-windows-helper-compile-linux-20261211/summary.json",
+  "history": "No history rewrite; the original file remains available in earlier commits.",
+  "postRemovalAudit": {
+    "trackedRawLogExtensions": 0,
+    "worktreeRawLogExtensions": 0,
+    "rawMembersInTrackedVerificationBundles": 0,
+    "generatedCompiledOutputsTextTracked": false
+  },
+  "baselineInventory": {
+    "commit": "b9aed072c361fca2bedaf928ad2670bcb8dfac3a",
+    "trackedFileCount": 4040,
+    "rawLogs": 2126,
+    "rawLogsSharePercent": 52.6,
+    "rawLogBytes": 114340086,
+    "otherRawOutputs": {
+      "logGz": 8,
+      "jsonl": 6,
+      "tap": 2,
+      "generatedTxt": 13
+    },
+    "directRawOutputFiles": 2155,
+    "directRawOutputBytes": 114584671,
+    "verificationBundles": {
+      "tarGz": 33,
+      "zip": 2,
+      "nestedRawOutputs": 3644,
+      "nestedRawBytes": 116532769
+    }
+  },
+  "currentBranchAudit": {
+    "branch": "main",
+    "headBeforeThisFollowUp": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
+    "trackedRawLogExtensionsAfterRemoval": 0,
+    "worktreeRawLogExtensionsAfterRemoval": 0,
+    "rawMembersIn35SanitizedBundles": 0,
+    "generatedOutputTextFileRemoved": true,
+    "originalGitHistoryPreserved": true
+  },
+  "preventRecurrence": {
+    "defaultOutputDirectory": "build/verification/<task>/",
+    "qa04SessionDefault": "build/verification/qa04-benchmark/sessions.jsonl",
+    "browserCreatorTaskDefault": "build/verification/qa04-browser-creator-task/",
+    "releasePackaging": "Requires an explicit --output path outside the source tree.",
+    "stagingProcedure": "AGENTS.md: stage explicit summary/metadata paths, inspect git status and staged names, verify raw outputs with git check-ignore --no-index, never git add -f.",
+    "ignoreProbesPassed": 48,
+    "ignoreProbeCoverage": "43 generated output paths under task roots and logs/ subdirectories, plus 5 summaries/command metadata/product paths that remain trackable.",
+    "packageReleaseException": "If a tool such as package_release.py requires output outside the source tree, follow that contract and use a private external directory."
+  },
+  "nestedRawOutputCleanup": {
+    "sourceCommit": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
+    "sourceBundle": {
+      "path": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+      "bytes": 81226,
+      "sha256": "4544a789aed5e532f672ae4ff74943ac3ced72ccfed9ed81c726bc2024192acb"
+    },
+    "removedMembers": [
+      {
+        "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+        "member": "race/diagnostic-profiles-v2/19783.pprof",
+        "bytes": 25030,
+        "sha256": "6b7870611e4f906d2eaa9ded80dec6bcab4bb1eaf8d6237349c4c12791561e07",
+        "mode": "0644",
+        "kind": "raw-test-output"
+      },
+      {
+        "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+        "member": "race/diagnostic-profiles-v2/19797.pprof",
+        "bytes": 22239,
+        "sha256": "e1a454256c8d13f0c7503459eed0d2d1519e8e815ab8ac890e5b5049bb25d642",
+        "mode": "0644",
+        "kind": "raw-test-output"
+      }
+    ],
+    "privateArchive": {
+      "path": "/workspace/.private-vibereal-verification-archive-20261217/cloud-recovery-diagnostic-profiles-pprof-addendum.tar.zst",
+      "bytes": 47944,
+      "sha256": "50a8b3d0f885fd32ecab36dba128bacc324c49beb9635b6b715161bd3c1ca44c",
+      "fileMode": "0600",
+      "directoryMode": "0700",
+      "restoreCommand": "mkdir -m 700 /workspace/restore-vibereal-pprof && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/cloud-recovery-diagnostic-profiles-pprof-addendum.tar.zst | tar -xpf - -C /workspace/restore-vibereal-pprof",
+      "restoredPathPattern": "payload/bundles/docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz/<member path>",
+      "fullBundleRestore": "The primary vibereal-verification-raw-20261217.tar.zst also restores the full original targeted-evidence.tar.gz at payload/docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz, including these members."
+    },
+    "restoreVerification": "PASS: archive passed zstd -t; both relative-path entries were restored and size/mode/SHA-256 matched.",
+    "sanitizedBundle": {
+      "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+      "originalBytes": 91422,
+      "originalSha256": "ac05d18dca9c1019fe4325bd24893c15af1519a0d3737bc4f620ae28ac30b33a",
+      "previousSanitizedBytes": 81226,
+      "previousSanitizedSha256": "4544a789aed5e532f672ae4ff74943ac3ced72ccfed9ed81c726bc2024192acb",
+      "currentSanitizedBytes": 33077,
+      "currentSanitizedSha256": "80e15f61458573f9ed3f7b390a1a4848aaec6bb2cf8e617320ec7b43b93340b0",
+      "removedRawFileCount": 15,
+      "removedRawFileBytes": 134398,
+      "retainedFileCount": 14,
+      "retainedNonRawHashesMatch": true
+    },
+    "bundleTotalsAfterRemoval": {
+      "rawMembersRemoved": 3644,
+      "retainedFiles": 3063,
+      "retainedDirectoryEntries": 1,
+      "reconciliation": "6708 = 3644 + 3063 + 1"
+    }
+  },
+  "preFollowUpMainAudit": {
+    "branch": "main",
+    "head": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
+    "trackedRawLogExtensions": 0,
+    "worktreeRawLogExtensions": 0,
+    "nestedPprofMembersMissedByTheFirstExtensionScan": 2,
+    "generatedCompiledOutputsTextTracked": true,
+    "scope": "Initial extension scan did not classify the two nested .pprof profile files; Evidence review R1 found them."
+  },
+  "postCleanupBranchAudit": {
+    "branch": "chore/verification-output-ignore",
+    "trackedRawLogExtensions": 0,
+    "worktreeRawLogExtensions": 0,
+    "rawMembersIn35SanitizedBundles": 0,
+    "generatedCompiledOutputsTextTracked": false,
+    "nestedRawOutputsRemoved": 3644,
+    "retainedFiles": 3063,
+    "retainedDirectoryEntries": 1,
+    "gitHistoryRewritten": false
+  },
+  "historicalScopeNote": "The earlier 3,642 nested-output counts under latestMainAudit, latestMainAuditAfterPR332, and prior mergeCloseout records are historical pre-.pprof-classification scans. The canonical final totals are verificationBundles.nestedRawMemberCount=3,644 and retainedNonRawFileCount=3,063."
+}

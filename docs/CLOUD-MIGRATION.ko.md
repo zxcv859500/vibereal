@@ -55,7 +55,7 @@ cat vibereal-local-archive.tar.zst.part000 vibereal-local-archive.tar.zst.part00
 
 `main@b9aed072c361fca2bedaf928ad2670bcb8dfac3a`에서 직접 파일 2,155개(114,584,671바이트)와 검증 증거 번들 35개(원본 합계 20,754,283바이트)를 권한 `0700`인 Cloud 작업 공간의 비공개 백업으로 보존했다. 백업 파일은 `/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst`이며 SHA-256은 `6f296509cedbdd94d8a59e1f4169b86174bba9e9e266aa2517ad341f97203e96`다. GitHub 비공개 Draft Release 자산 업로드는 `uploads.github.com`에서 HTTP 401로 거부되어 초안은 제거했다. 따라서 이 백업은 현재 Cloud 작업 공간에 보관되고, 이전 `.log`와 번들 원본은 요청대로 과거 Git 커밋에도 남아 있다.
 
-파일별 원래 상대 경로·크기·권한·SHA-256과 번들 안의 로그 경로·SHA-256은 [보관 manifest](../verification/log-archive-cleanup-20261217/manifest.json)에 있다. 요약, 명령, 입력 자료와 정규 파일 3,065개 및 디렉터리 항목 1개는 정제한 번들에 남겼고 보존 파일의 SHA를 원본과 대조했다. 검증과 미검증 범위는 같은 디렉터리의 `summary.json`에 기록한다. 복원 전용 빈 디렉터리에 아래처럼 압축을 풀면 파일은 `payload/` 아래 원래 저장소 상대 경로로 나온다.
+파일별 원래 상대 경로·크기·권한·SHA-256과 번들 안의 로그 경로·SHA-256은 [보관 manifest](../verification/log-archive-cleanup-20261217/manifest.json)에 있다. 최초 정제 당시에는 요약, 명령, 입력 자료와 정규 파일 3,065개 및 디렉터리 항목 1개를 번들에 남겼고 보존 파일의 SHA를 원본과 대조했다. 후속 `.pprof` 정리 뒤 현재 보존 수는 정리 요약의 최신 총계를 따른다. 검증과 미검증 범위는 같은 디렉터리의 `summary.json`에 기록한다. 복원 전용 빈 디렉터리에 아래처럼 압축을 풀면 파일은 `payload/` 아래 원래 저장소 상대 경로로 나온다.
 
 ```sh
 zstd -t /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst
@@ -84,7 +84,11 @@ zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-compo
   | tar -xpf - -C /workspace/restore-vibereal-compound-ramp-logs
 ```
 
-최신 main의 추적 원시 출력은 0개였고, 이 추가 로그도 복원 검증 후 제거했다. 기존 PHYS-03 실행에서 별도 보존한 로그 5개(53,727바이트)와 앞선 재감사 로그 20개(2,963바이트)를 합치면 후속 작업 트리 정리는 27개(230,203바이트)다. 최초 정리의 추적 파일 2,155개(114,584,671바이트)와는 별도 집계한다. 최초 35개 번들의 보관 원본에는 중첩 원시 출력 3,642개(116,485,500바이트)가 있으며 저장소의 정제본에는 남아 있지 않다. 모든 결과와 집계는 [최신 정리 요약](../verification/log-archive-cleanup-20261217/summary.json)에 기록한다. 이 추가 백업은 현재 Cloud 작업 공간 밖의 원격 저장소가 아니므로, 해당 환경을 폐기하기 전에 다른 비공개 보관소로 복사해야 한다.
+최신 main의 추적 원시 출력은 0개였고, 이 추가 로그도 복원 검증 후 제거했다. 기존 PHYS-03 실행에서 별도 보존한 로그 5개(53,727바이트)와 앞선 재감사 로그 20개(2,963바이트)를 합치면 후속 작업 트리 정리는 27개(230,203바이트)다. 최초 정리의 추적 파일 2,155개(114,584,671바이트)와는 별도 집계한다. 최초 번들 검사에서는 중첩 원시 출력 3,642개(116,485,500바이트)로 집계했다. 이후 `.pprof` 2개를 추가 발견해 후속 문단에서 따로 백업·제거했으며, 최종 번들 정리 총계는 3,644개(116,532,769바이트)다. 모든 결과와 집계는 [최신 정리 요약](../verification/log-archive-cleanup-20261217/summary.json)에 기록한다. 이 추가 백업은 현재 Cloud 작업 공간 밖의 원격 저장소가 아니므로, 해당 환경을 폐기하기 전에 다른 비공개 보관소로 복사해야 한다.
+
+`main@abc0b4351d1a621f3a3e7b76658e02cdb94022be` 추가 감사에서는 `verification/build01-windows-helper-compile-linux-20261211/compiled-outputs.txt`(427바이트)를 산출물 인벤토리 텍스트로 확인했다. 보고서 내용은 같은 작업의 `summary.json.generatedOutputHashes`에 이미 있으므로, 원본 텍스트를 별도 비공개 아카이브 `/workspace/.private-vibereal-verification-archive-20261217/build01-windows-helper-compile-outputs-addendum.tar.zst`(690바이트, SHA-256 `aabc569b940138b2509ddbb322e9b95345c4f946c211460fb2572eb95939ab74`)에 저장하고 새 빈 경로 복원·SHA 검증 후 작업 트리와 추적 대상에서 제거했다.
+
+PR #338의 증거 재리뷰에서는 `docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz` 안의 Go 진단 원시 `.pprof` 2개(47,269바이트)가 남은 것을 찾았다. 원본과 해시가 같은 두 항목을 `/workspace/.private-vibereal-verification-archive-20261217/cloud-recovery-diagnostic-profiles-pprof-addendum.tar.zst`(47,944바이트, SHA-256 `50a8b3d0f885fd32ecab36dba128bacc324c49beb9635b6b715161bd3c1ca44c`)에 상대 경로·권한과 함께 따로 백업·복원 검증하고, 추적 번들에서는 제거했다. 정제 번들은 33,077바이트, SHA-256 `80e15f61458573f9ed3f7b390a1a4848aaec6bb2cf8e617320ec7b43b93340b0`이며 나머지 14개 파일 해시는 보존됐다. 최신 총계는 번들 내부 원시 출력 3,644개 제거, 보존 파일 3,063개와 디렉터리 1개다. 세부 파일 해시·권한, 두 백업의 복원 명령, 집계는 [후속 출력 정리 기록](../verification/log-archive-cleanup-20261217/late-generated-output-addendum.json)과 [요약](../verification/log-archive-cleanup-20261217/summary.json)에 있다. `.gitignore`는 해당 산출물 목록과 검증 폴더의 `.tar`, `.tgz`, `.tar.zst`, JUnit·coverage·profile 계열 출력도 제외한다. 과거 커밋 이력은 다시 쓰지 않았다.
 
 이 정리 변경은 [PR #333](https://github.com/zxcv859500/vibereal/pull/333)에서 독립 코드·증거 리뷰를 거쳐 `2026-12-17T10:40:29Z`에 squash-merge했다. merge commit은 `ac569eda0ed0382eb2ce1b59d057af68f4741a62`이고, 리뷰·검증 범위 및 Actions의 미완료 상태는 같은 디렉터리의 `summary.json`에 마감 기록했다. 최종 확인 시 run #633은 `pending`, combined status는 0개였다. run을 기다리거나 재실행하지 않았고 로컬 검증을 GitHub check로 표시하지 않았다. 로컬·원격 작업 브랜치는 병합 뒤 삭제했다.
 

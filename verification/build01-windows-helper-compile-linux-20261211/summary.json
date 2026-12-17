@@ -35,8 +35,7 @@
     {
       "command": "file + llvm-readobj --file-headers on both generated helper outputs",
       "outcome": "passed",
-      "details": "x86-64 and ARM64 PE32+ GUI executable headers verified",
-      "log": "compiled-outputs.txt"
+      "details": "x86-64 and ARM64 PE32+ GUI executable headers verified; output sizes and SHA-256 hashes are recorded in generatedOutputHashes"
     },
     {
       "command": "git diff --check",
