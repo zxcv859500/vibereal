@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r13_resolved_pending_r14_exact_head_review",
-  "recorded_at_utc": "2026-12-17T05:15:35Z",
+  "status": "merged_after_r14_clean_reviews",
+  "recorded_at_utc": "2026-12-17T05:22:40Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -186,7 +186,7 @@
   "pull_request": {
     "number": 326,
     "url": "https://github.com/zxcv859500/vibereal/pull/326",
-    "state": "open; mergeable at latest recorded snapshot; refresh before merge",
+    "state": "closed_merged",
     "opened_at": "2026-12-17T02:02:02Z",
     "snapshots": [
       {
@@ -688,9 +688,44 @@
         "provenance_comment_id": 7795970702,
         "observation_source": "GitHub connector read after R13 evidence-resolution comment #7795970702; Actions were not started or rerun.",
         "historical": true
+      },
+      {
+        "round": "R14 reviewed head / merge snapshot",
+        "observed_at_utc": "2026-12-17T05:17:38Z",
+        "head_sha": "f2e079d2af35efca75228cd25e8b4450ec5d8d0c",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49982296116,
+          "name": "Cloud native QA",
+          "run_number": 605,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 45,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "code_review_comment_id": 7795999381,
+        "plan_evidence_review_comment_id": 7796012476,
+        "historical": true,
+        "observation_source": "GitHub connector read after exact-head R14 reviews; this is pre-merge state."
       }
     ],
-    "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
+    "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment.",
+    "head_sha": "f2e079d2af35efca75228cd25e8b4450ec5d8d0c",
+    "merge_commit_sha": "f69fccb8267a757a4627e776af838c265a637f9b",
+    "merged_at_utc": "2026-12-17T05:19:07Z",
+    "final_merge_method": "squash",
+    "final_snapshot": {
+      "observed_at_utc": "2026-12-17T05:19:07Z",
+      "state": "closed",
+      "merged": true,
+      "mergeable": false,
+      "head_sha": "f2e079d2af35efca75228cd25e8b4450ec5d8d0c",
+      "merge_commit_sha": "f69fccb8267a757a4627e776af838c265a637f9b",
+      "merged_at_utc": "2026-12-17T05:19:07Z"
+    }
   },
   "review_rounds": [
     {
@@ -992,10 +1027,50 @@
       "resolution_status": "resolved_at_exact_head_e3789dd; pending exact-head R14 review",
       "resolution_commit": "e3789dd397043159fbc56ece74676954a8cc1a15",
       "resolution_comment_id": 7795970702
+    },
+    {
+      "round": 14,
+      "head_sha": "f2e079d2af35efca75228cd25e8b4450ec5d8d0c",
+      "code_review": {
+        "comment_id": 7795999381,
+        "reviewed_head_sha": "f2e079d2af35efca75228cd25e8b4450ec5d8d0c",
+        "findings": 0,
+        "finding": "No actionable code findings."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7796012476,
+        "reviewed_head_sha": "f2e079d2af35efca75228cd25e8b4450ec5d8d0c",
+        "findings": 0,
+        "finding": "No actionable plan/evidence findings."
+      },
+      "resolution_status": "clean_exact_head_reviewed_and_merged"
     }
   ],
-  "merge": null,
-  "branch_cleanup": "pending",
+  "merge": {
+    "method": "squash",
+    "commit_sha": "f69fccb8267a757a4627e776af838c265a637f9b",
+    "merged_at_utc": "2026-12-17T05:19:07Z",
+    "reviewed_head_sha": "f2e079d2af35efca75228cd25e8b4450ec5d8d0c",
+    "code_review_comment_id": 7795999381,
+    "plan_evidence_review_comment_id": 7796012476,
+    "last_premerge_workflow_run": {
+      "id": 49982296116,
+      "run_number": 605,
+      "status": "pending",
+      "conclusion": null
+    },
+    "last_premerge_combined_status_contexts": 0,
+    "no_actions_started_or_rerun": true,
+    "local_linux_verification_is_not_github_status": true
+  },
+  "branch_cleanup": {
+    "status": "completed",
+    "verified_at_utc": "2026-12-17T05:22:40Z",
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "main_at_merge_commit": true,
+    "verification": "git switch main; git pull --ff-only origin main; git branch -d feature/phys03-controller-step-down-linux; git push origin --delete feature/phys03-controller-step-down-linux; git branch -vv; git status --short --branch"
+  },
   "platform_limitations": [
     "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
   ],
@@ -1150,5 +1225,14 @@
       "result": "Removed the duplicate R12 entry while retaining its single finding/resolution provenance; the distinct focused 1/1 and full 86/86 test logs remain unchanged.",
       "finding_comment_id": 7795940330
     }
-  ]
+  ],
+  "source_sha256_provenance": {
+    "scope": "Exact PR reviewed head only; these hashes were independently checked at f2e079d2af35efca75228cd25e8b4450ec5d8d0c.",
+    "post_merge_note": "The three progress documents were updated after merge; their reviewed-head values above are historical and are not expected to match the current main files.",
+    "post_merge_document_sha256": {
+      "docs/ROADMAP.ko.md": "0e152e9add4c5dcd593a8453cdaef3e57dc12631feb1e9b3670cc9fb9fa9fefc",
+      "docs/REMAINING-WORK.ko.md": "18da64c3e885a28c3d30e39bf4669a27b7d604cff6a72d167038866fc623e552",
+      "docs/CLOUD-HANDOFF.ko.md": "b573052d7fa03c57657766c835e30707bfddcd35b919516a44306869b72bb7e1"
+    }
+  }
 }
