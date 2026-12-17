@@ -112,6 +112,17 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(meshBumpBody.position.y,meshBumpOriginal,'a localized-mesh rejection restores the controller transform');
   meshBumpWorld.dispose();
 
+  const externalBoxWorld=new World({gravity:0});
+  const externalBoxBody=externalBoxWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const externalBox=new window.CANNON.Body({mass:0});
+  externalBox.addShape(new window.CANNON.Box(new window.CANNON.Vec3(.5,.1,.5)));
+  externalBox.position.set(0,.5,0);
+  externalBoxWorld.raw.addBody(externalBox);
+  const externalBoxOriginal=externalBoxBody.position.y;
+  assert.equal(externalBoxWorld.tryStepDown(externalBoxBody),false,'an unowned external primitive is not treated as a project collider');
+  assert.equal(externalBoxBody.position.y,externalBoxOriginal,'an unowned external primitive rejection restores the controller transform');
+  externalBoxWorld.dispose();
+
   const externalPolyWorld=new World({gravity:0});
   const externalPolyBody=externalPolyWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
   const externalPoly=new window.CANNON.Body({mass:0});
