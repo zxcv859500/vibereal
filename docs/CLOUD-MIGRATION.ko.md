@@ -80,7 +80,7 @@ zstd -dc /workspace/.private-vibereal-verification-archive-20261217/vibereal-ver
 ```sh
 zstd -t /workspace/.private-vibereal-verification-archive-20261217/phys03-compound-ramp-step-down-worktree-logs-20261217.tar.zst
 mkdir -m 700 /workspace/restore-vibereal-compound-ramp-logs
-zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-compound-ramp-step-down-worktree-logs-20261217.tar.zst \\
+zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-compound-ramp-step-down-worktree-logs-20261217.tar.zst \
   | tar -xpf - -C /workspace/restore-vibereal-compound-ramp-logs
 ```
 
