@@ -797,6 +797,57 @@
     return {highest};
   }
 
+  function convexStepDownFootprint(C,body,shapeIndex,minX,maxX,minZ,maxZ) {
+    const shape=body.shapes[shapeIndex],width=maxX-minX,depth=maxZ-minZ,footprintArea=width*depth;
+    if(!(shape instanceof C.ConvexPolyhedron)||!Array.isArray(shape.vertices)||!Array.isArray(shape.faces)||
+       shape.vertices.length<4||shape.vertices.length>256||shape.faces.length<4||shape.faces.length>128||
+       ![minX,maxX,minZ,maxZ].every(Number.isFinite)||!Number.isFinite(footprintArea)||footprintArea<=1e-12)return null;
+    const position=body.position.clone(),offset=new C.Vec3();body.quaternion.vmult(body.shapeOffsets[shapeIndex],offset);position.vadd(offset,position);
+    const orientation=body.quaternion.mult(body.shapeOrientations[shapeIndex]),worldVertices=[];
+    try{
+      for(const vertex of shape.vertices){
+        if(!vertex||![vertex.x,vertex.y,vertex.z].every(Number.isFinite))return null;
+        const world=new C.Vec3();orientation.vmult(vertex,world);position.vadd(world,world);worldVertices.push(world.toArray());
+      }
+    }catch{return null;}
+    const planeTolerance=1e-7,areaTolerance=Math.max(1e-10,footprintArea*1e-8),overlapTolerance=Math.max(1e-12,footprintArea*1e-12);
+    const coverage=[],surfacePoints=[];let totalArea=0,lowest=Infinity,highest=-Infinity,candidateCount=0;
+    try{
+      for(const face of shape.faces){
+        if(!Array.isArray(face)||face.length<3||face.some(index=>!Number.isInteger(index)||index<0||index>=worldVertices.length))return null;
+        const first=worldVertices[face[0]],second=worldVertices[face[1]],third=worldVertices[face[2]],edgeA=second.map((value,axis)=>value-first[axis]),edgeB=third.map((value,axis)=>value-first[axis]);
+        const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],normalLength=Math.hypot(...normal);
+        if(!Number.isFinite(normalLength)||normalLength<1e-12)return null;
+        for(const index of face)if(Math.abs(worldVertices[index].reduce((sum,value,axis)=>sum+(value-first[axis])*normal[axis],0)/normalLength)>planeTolerance)return null;
+        const unit=normal.map(value=>value/normalLength);
+        if(unit[1]<=1e-8)continue;
+        const polygon=clipPolygonToRectangle(face.map(index=>[worldVertices[index][0],worldVertices[index][2]]),minX,maxX,minZ,maxZ),area=polygonArea2D(polygon);
+        if(area<=areaTolerance*1e-4)continue;
+        if(unit[1]<CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6)return null;
+        if(++candidateCount>shape.faces.length)return null;
+        const bounds={minX:Math.min(...polygon.map(point=>point[0])),maxX:Math.max(...polygon.map(point=>point[0])),minZ:Math.min(...polygon.map(point=>point[1])),maxZ:Math.max(...polygon.map(point=>point[1]))};
+        const points=polygon.map(([x,z])=>{
+          const y=first[1]-(unit[0]*(x-first[0])+unit[2]*(z-first[2]))/unit[1];
+          if(!Number.isFinite(y))throw new Error('non-finite convex support height');
+          lowest=Math.min(lowest,y);highest=Math.max(highest,y);return [x,y,z];
+        });
+        coverage.push({polygon,area,...bounds});surfacePoints.push(...points);totalArea+=area;
+      }
+    }catch{return null;}
+    if(!coverage.length||Math.abs(totalArea-footprintArea)>areaTolerance||highest-lowest>CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION)return null;
+    coverage.sort((a,b)=>a.minX-b.minX||a.minZ-b.minZ);
+    const active=[];
+    for(const current of coverage){
+      for(let index=active.length-1;index>=0;index--)if(active[index].maxX<current.minX-1e-12)active.splice(index,1);
+      for(const previous of active){
+        if(previous.maxZ<current.minZ-1e-12||current.maxZ<previous.minZ-1e-12)continue;
+        if(polygonArea2D(intersectConvexPolygons(previous.polygon,current.polygon))>overlapTolerance)return null;
+      }
+      active.push(current);
+    }
+    return {highest,lowest,points:surfacePoints};
+  }
+
   function trianglesOverlap(a,b) {
     const subtract=(left,right)=>[left[0]-right[0],left[1]-right[1],left[2]-right[2]];
     const cross=(left,right)=>[left[1]*right[2]-left[2]*right[1],left[2]*right[0]-left[0]*right[2],left[0]*right[1]-left[1]*right[0]];
@@ -1345,27 +1396,34 @@
       const kinematicTravelWithinLimit=point=>{
         if(!kinematicSupport)return true;
         const armX=point[0]-hit.body.position.x,armY=point[1]-hit.body.position.y,armZ=point[2]-hit.body.position.z;
-        const vx=hit.body.velocity.x+hit.body.angularVelocity.y*armZ-hit.body.angularVelocity.z*armY;
-        const vy=hit.body.velocity.y+hit.body.angularVelocity.z*armX-hit.body.angularVelocity.x*armZ;
-        const vz=hit.body.velocity.z+hit.body.angularVelocity.x*armY-hit.body.angularVelocity.y*armX;
-        return Number.isFinite(vx)&&Number.isFinite(vy)&&Number.isFinite(vz)&&Math.hypot(vx,vy,vz)*STEP<=CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL;
+        // Bound a whole fixed-step material-point path, not its final
+        // instantaneous velocity: translation can cancel omega x arm at the
+        // endpoint while the point still travels a long arc during the step.
+        const translationTravel=Math.hypot(hit.body.velocity.x,hit.body.velocity.y,hit.body.velocity.z)*STEP;
+        const rotationArcTravel=Math.hypot(hit.body.angularVelocity.x,hit.body.angularVelocity.y,hit.body.angularVelocity.z)*Math.hypot(armX,armY,armZ)*STEP;
+        const travelBound=translationTravel+rotationArcTravel;
+        return Number.isFinite(travelBound)&&travelBound<=CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL;
       };
       if(!kinematicTravelWithinLimit(hit.point))return false;
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
-      const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
+      const capsuleSupportShape=sourceShape==='capsule'&&supportShape instanceof this.C.ConvexPolyhedron;
+      const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type)||capsuleSupportShape;
       const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
       const sphereSupportShape=sourceShape==='sphere'&&supportShape.type===this.C.Shape.types.SPHERE;
       const sphereFootprint=sphereSupportShape?sphereStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
       if(sphereSupportShape&&!sphereFootprint)return false;
+      const capsuleFootprint=capsuleSupportShape?convexStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
+      if(capsuleSupportShape&&!capsuleFootprint)return false;
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
       const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
       // Static and bounded-motion kinematic Trimesh landings share the exact
       // full-footprint plane test; the moving path also checks every sample's
       // contact-point travel before committing the vertical snap.
       const meshSupport=supportShape?.type===this.C.Shape.types.TRIMESH&&sourceShape==='mesh';
-      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly&&!meshSupport))return false;
+      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly&&!meshSupport&&!capsuleSupportShape))return false;
       try{cpBodyAuthority(hit.body,engineGround?s.groundAuthority:supportRecord.metadata.authority,this.C);}catch{return false;}
+      if(kinematicSupport&&capsuleFootprint&&capsuleFootprint.points.some(point=>!kinematicTravelWithinLimit(point)))return false;
       const registeredRampShape=index=>{
         const shape=hit.body.shapes[index];
         if(!shape||!cpRegisteredShape(s,hit.body,shape,index))return null;
@@ -1409,9 +1467,9 @@
         const rampShape=registeredRampShape(sample.shapeIndex);
         if(!rampShape)rampCoverage=false;
         else rampSupportShapes.add(rampShape);
-        if(rampShape||sphereFootprint)recordRampSample(sample);
+        if(rampShape||sphereFootprint||capsuleFootprint)recordRampSample(sample);
       }
-      if(kinematicSupport&&((!rampCoverage&&!sphereFootprint)||rampSampleCount!==9))return false;
+      if(kinematicSupport&&((!rampCoverage&&!sphereFootprint&&!capsuleFootprint)||rampSampleCount!==9))return false;
       const variation=highestSupport-lowestSupport;
       const rampVariation=rampHighest-rampLowest;
       // A complete footprint on one registered coplanar box surface can span compound parts; landing on its high edge prevents clipping.
@@ -1420,15 +1478,16 @@
       const compoundFlatPlane=alternateShapeSeen&&completeRampPlane&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION;
       const compoundRamp=shallowPlanarRamp||compoundFlatPlane;
       if(alternateShapeSeen&&!compoundRamp)return false;
-      if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp&&!sphereFootprint)return false;
+      if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp&&!sphereFootprint&&!capsuleFootprint)return false;
       let landingHeight=hit.point[1];
       if(sphereFootprint)landingHeight=sphereFootprint.highest;
+      else if(capsuleFootprint)landingHeight=capsuleFootprint.highest;
       else if(compoundRamp||meshSupport)landingHeight=rampHighest;
       const foot=original.y-footOffset,drop=foot-landingHeight;
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
       let committed=false;
       try{
-        body.position.y=landingHeight+footOffset+((meshSupport||sphereFootprint)?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
+        body.position.y=landingHeight+footOffset+((meshSupport||sphereFootprint||capsuleFootprint)?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
         const ignoredMeshTriangles=meshSupport?new Map([[supportShape,meshSupportPlaneFaces]]):null;
         for(const other of s.owned){
           if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;

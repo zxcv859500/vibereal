@@ -1,0 +1,269 @@
+{
+  "task": "PHYS-03 safe step-down onto registered convex Capsule supports",
+  "recorded_at_utc": "2026-12-17T15:49:23Z",
+  "base_commit": "4da73aee5784937914c9d00900ef5e5a3716840b",
+  "baseline_source_hashes_sha256": {
+    "web/physics.js": "8c625ac44cde126e4f7fe2842a45ae861414124665ae3bf31d3299e2c826d849",
+    "tests/physics.test.cjs": "044cea0b49481ce559160f6bd69ae9bf816a60aa979a979392820be4ad688a7e"
+  },
+  "baseline_reproduction": {
+    "scenario": "A static registered low-slope Capsule has its upper apex between the 3x3 controller probes. The old path rejects this unsupported convex shape; a center-ray landing is 0.0020710678 m below the exact top and overlaps the support.",
+    "result_before_fix": {
+      "try_step_down_accepted": false,
+      "controller_y_after_rejection": 1.5,
+      "center_ray_height": 0.6479289321881346,
+      "highest_3x3_sample_height": 0.6479289321881346,
+      "exact_capsule_apex_height": 0.65,
+      "center_ray_landing_overlaps_support": true
+    },
+    "reproduction": "Private archive payload baseline-repro.json records all nine rays, the base commit, the unsupported result and overlap check."
+  },
+  "scope": {
+    "behavior": "Registered static and bounded-motion kinematic Capsule shapes are evaluated from their actual convex-polyhedron faces over the complete controller world-XZ AABB. Every projected top-face intersection must be walkable and cover the footprint exactly without overlap; exact face-plane extrema set the landing height.",
+    "landing": "Land 0.0001 m above the exact highest point. For kinematic supports, check contact travel at all clipped face vertices as well as the existing nine ray contacts.",
+    "rejections": [
+      "A footprint hole, uncovered region, or overlapping projected convex faces.",
+      "Any top face over the footprint steeper than the 15-degree walkable normal limit.",
+      "Capsule top variation above 0.15 m, unregistered or changed geometry, or unsupported convex data.",
+      "Any kinematic contact point moving more than 0.025 m in one fixed step."
+    ]
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/physics.test.cjs",
+    "verification/phys03-capsule-step-down-linux/summary.json",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "ee055721f522ff328f1c231fad7b5ba19bab733ba06fdbb76bd31cdf5d4667e3",
+    "tests/physics.test.cjs": "04d6ee82a3aa47f8b375d56c85084c649ca36324179bfc439dacc356d19c3fe9"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test --test-name-pattern='controller steps down onto a registered Capsule' tests/physics.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped. Includes regression that proves an actual 1.2392 m material contact displacement cannot be hidden by endpoint velocity cancellation."
+      },
+      {
+        "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+        "result": "104/104 passed; 0 failed, 0 skipped."
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && git diff --check",
+        "result": "All checks passed."
+      },
+      {
+        "command": "zstd -t <private archives> && restore payloads && compare SHA-256, size, and mode against manifests",
+        "result": "Both private archives pass integrity and payload SHA-256/path/size/mode restoration checks."
+      }
+    ],
+    "not_run_or_not_verified": [
+      "Full npm test suite and full Docker regression.",
+      "macOS/Windows native builds, GUI, GPU, packaged player, and physical-device acceptance.",
+      "GitHub Actions were not manually started, rerun, cancelled, or awaited. Local results are not GitHub checks."
+    ]
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-raw.tar.zst",
+    "archive_sha256": "62531d57828f97227bc857df033d7427464961f2b236f3caac41da5ff3bf292e",
+    "archive_size_bytes": 5911,
+    "archive_mode": "0600; parent directory mode 0700",
+    "manifest_sha256": "5228e1ef9c3960d09fb4a00d7aed25fdcb7e1e1af53a7d2abf69359d3c651cd6",
+    "payloads": [
+      {
+        "relative_path": "build/verification/phys03-capsule-step-down-linux/baseline-repro.json",
+        "bytes": 1724,
+        "sha256": "08a539dc25b4e3b71632e08db1ed58d3903977b54697683f8c9ff6b6353345a9"
+      },
+      {
+        "relative_path": "build/verification/phys03-capsule-step-down-linux/capsule-target.tap",
+        "bytes": 227,
+        "sha256": "4e8aca91d1817dca00b5f2aaf76a53e62f595e7940b9c5ff4027ad7e9f8f0b95"
+      },
+      {
+        "relative_path": "build/verification/phys03-capsule-step-down-linux/physics-behavior.tap",
+        "bytes": 15005,
+        "sha256": "261eb1b730917575b0aae3e9484ca63f864b17867a358d0bcc3d001667a0e5d1"
+      }
+    ],
+    "restore": "Run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-raw.tar.zst -C <private-directory>`, then from <private-directory> run `sha256sum -c manifest.sha256`.",
+    "durability_limit": "Both archives are private to this Cloud workspace; neither has a durable remote copy.",
+    "additional_archive": {
+      "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-review-r2-raw.tar.zst",
+      "archive_sha256": "87e3491f84f37a772fe1eb39e66882a33df6a12febbce31803881d2b01aad70d",
+      "archive_size_bytes": 5797,
+      "archive_mode": "0600; parent directory mode 0700",
+      "manifest_sha256": "6c47407891912bd9309e93bd25264059ac91b64f2b808d68005064b2a27c4575",
+      "payloads": [
+        {
+          "relative_path": "payload/build/verification/phys03-capsule-step-down-linux/baseline-cancellation-repro.json",
+          "bytes": 931,
+          "sha256": "a441e767e566493d195a879867ac0ef7870302b5b5f3a5b420c5ff0aba53fd4f"
+        },
+        {
+          "relative_path": "payload/build/verification/phys03-capsule-step-down-linux/capsule-target-r2.tap",
+          "bytes": 229,
+          "sha256": "d21647efcb04fc34277ae99788154404b0cda2fb9f2d34c26c0d9ddd43f32db2"
+        },
+        {
+          "relative_path": "payload/build/verification/phys03-capsule-step-down-linux/physics-behavior-r2.tap",
+          "bytes": 15002,
+          "sha256": "f02ba26e32e145033435ad991245ea0768b02959790d5b0b066a2a824bcc9b56"
+        }
+      ],
+      "restore": "Extract with `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-review-r2-raw.tar.zst -C <private-directory>`; from that root run `sha256sum -c manifest.sha256`.",
+      "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+    }
+  },
+  "review_finding_reproduction": {
+    "reviewed_head_before_fix": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
+    "source_sha256_before_fix": {
+      "web/physics.js": "8b8e46778018a1e076852fd04fc584f9cfd4239bd79c1cc2f84bff7ac002b475",
+      "tests/physics.test.cjs": "01c03f35a4df5eefcef2f7a1f1b912ce40f4be87f28353ac31d08b11413ac498"
+    },
+    "scenario": "A registered kinematic Capsule with half extents [20,10,20] rotates 0.5 rad in one fixed step. A compensating body translation nearly cancels the endpoint instantaneous velocity at the controller's center contact.",
+    "fixed_step_seconds": 0.008333333333333333,
+    "endpoint_velocity_estimate_m": 1.0592145720521699e-15,
+    "actual_material_contact_displacement_m": 1.2392345803131228,
+    "configured_limit_m": 0.025,
+    "old_try_step_down_accepted": true,
+    "corrected_behavior": "Use the whole-step bound |linear velocity|*STEP + |angular velocity|*distance-from-pivot*STEP for each contact, then reject when the conservative translation-plus-rotation arc bound exceeds 0.025 m.",
+    "archived_payload": "build/verification/phys03-capsule-step-down-linux/baseline-cancellation-repro.json"
+  },
+  "pull_request_observations": [
+    {
+      "observed_at_utc": "2026-12-17T15:24:45Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
+      "pull_request_workflow_run": {
+        "run_number": 651,
+        "id": 50087320094,
+        "status": "queued",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 1,
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #651 was automatically queued; this is GitHub state, not a local verification result."
+    },
+    {
+      "observed_at_utc": "2026-12-17T15:41:27Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "d9ea42a3d0d2c9e96720e17152894eabe497a4f3",
+      "pull_request_workflow_run": {
+        "run_number": 652,
+        "id": 50091426422,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 4,
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #652 was automatically in progress; this is GitHub state, not a local verification result."
+    },
+    {
+      "observed_at_utc": "2026-12-17T15:45:14Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "495fc649b65f187b24e5ea83c9df0f30bd78fed8",
+      "pull_request_workflow_run": {
+        "run_number": 653,
+        "id": 50092340504,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 6,
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #653 was automatically pending; this is GitHub state, not a local verification result."
+    },
+    {
+      "observed_at_utc": "2026-12-17T15:47:17Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "7a5173a2199060704c26338707e832caa3d728a5",
+      "pull_request_workflow_run": {
+        "run_number": 654,
+        "id": 50092697511,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 10,
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #654 was automatically in progress; this is GitHub state, not a local verification result."
+    }
+  ],
+  "review_rounds": [
+    {
+      "review": "plan/evidence R1",
+      "head_sha": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
+      "finding": "Progress/roadmap still said PR creation remained after PR #341 was open; add a timestamped head/run snapshot.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7810838407",
+      "status": "Fixed by the timestamped PR #341-open update; the Evidence R2 reviewer confirmed that historical snapshot and wording are accurate."
+    },
+    {
+      "review": "code R1",
+      "head_sha": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
+      "finding": "Endpoint instantaneous velocity can be cancelled by translation despite >2.5 cm actual per-step contact displacement.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7810877323",
+      "status": "Fixed with a conservative full-step translation-plus-rotation arc bound; Code R2 found no remaining actionable code findings at d9ea42a."
+    },
+    {
+      "review": "code R2",
+      "head_sha": "d9ea42a3d0d2c9e96720e17152894eabe497a4f3",
+      "finding": "No remaining actionable code findings; the whole-step travel bound is conservative and guards the R1 cancellation scenario.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811429953",
+      "status": "Clean at this head; source/test files unchanged since this review."
+    },
+    {
+      "review": "plan/evidence R2",
+      "head_sha": "d9ea42a3d0d2c9e96720e17152894eabe497a4f3",
+      "finding": "The snapshot actions_policy said no workflow started while recording automatically queued run #651; qualify that no workflow was manually started/rerun/cancelled/awaited and distinguish automatic runs.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811413235",
+      "status": "Corrected the summary and PR description at 495fc64; the independent plan/evidence re-review is pending."
+    },
+    {
+      "review": "plan/evidence R2 resolution",
+      "head_sha": "495fc649b65f187b24e5ea83c9df0f30bd78fed8",
+      "finding": "Corrected Actions wording to distinguish automatically queued/running GitHub workflows from workflows manually started, rerun, cancelled, or awaited.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811486786",
+      "status": "Re-review requested at 495fc649b65f187b24e5ea83c9df0f30bd78fed8."
+    },
+    {
+      "review": "code R3",
+      "head_sha": "495fc649b65f187b24e5ea83c9df0f30bd78fed8",
+      "finding": "No new code findings; the clean Code R2 review remains applicable because source/tests did not change.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811500206",
+      "status": "Clean at 495fc64; only the subsequent PR snapshot/review comment closeout was added afterward."
+    },
+    {
+      "review": "plan/evidence R3",
+      "head_sha": "495fc649b65f187b24e5ea83c9df0f30bd78fed8",
+      "finding": "No remaining actionable plan/evidence findings. Actions wording, historical snapshots, docs, JSON, links, and archived test/hash/restore evidence are consistent.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811513731",
+      "status": "Clean at this head; following snapshot/comment-history closeout changes are docs/summary only."
+    },
+    {
+      "review": "code R4",
+      "head_sha": "7a5173a2199060704c26338707e832caa3d728a5",
+      "finding": "No new code findings; the clean R2/R3 review remains valid because source and tests are unchanged.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811542284",
+      "status": "Clean at this head."
+    },
+    {
+      "review": "plan/evidence R4",
+      "head_sha": "7a5173a2199060704c26338707e832caa3d728a5",
+      "finding": "The verification ledger and progress docs omitted the reviewed 7a5173a snapshot and clean Code R4 review comment.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811618164",
+      "status": "Adding the timestamped #654 snapshot and Code R4 record, then re-review."
+    }
+  ]
+}
