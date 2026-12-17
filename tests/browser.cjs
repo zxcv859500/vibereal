@@ -83,11 +83,27 @@ async function run() {
       await waitForGame(project=>project.levels?.some(level=>level.scene.name==='바람 정원'));
       row=page.locator('#project-levels-list .project-level-item').filter({has:page.locator('input[aria-label="바람 정원 레벨 이름"]')});
       await row.locator('[data-action="start"]').click();
-      await waitForGame(project=>project.startLevelId===project.levels.find(level=>level.scene.name==='바람 정원')?.id);
+      persisted=await waitForGame(project=>project.startLevelId===project.levels.find(level=>level.scene.name==='바람 정원')?.id);
+      await page.locator('#project-levels-done').click();
+      const originalRockCount=persisted.levels.find(level=>level.scene.name==='바람 정원').scene.objects.filter(object=>object.type==='rock').length;
+      await page.locator('#add-object').click();
+      await page.locator('#object-types button').filter({hasText:'바위'}).click();
+      await waitForGame(project=>project.levels.find(level=>level.scene.name==='바람 정원').scene.objects.filter(object=>object.type==='rock').length>originalRockCount);
+      await page.locator('#project-menu-button').click();
+      await page.locator('[data-action="manage-levels"]').click();
       const secondRow=page.locator('#project-levels-list .project-level-item').filter({has:page.locator('input[aria-label="둘째 레벨 레벨 이름"]')});
       page.once('dialog',dialog=>dialog.accept());
       await secondRow.locator('[data-action="delete"]').click();
       await waitForGame(project=>project.levels?.length===2&&!project.levels.some(level=>level.id==='level-two')&&!project.levels[0].scene.objects.some(object=>object.portal?.levelId==='level-two'));
+      await page.locator('#project-levels-done').click();
+      await page.locator('#undo').click();
+      await waitForGame(project=>project.levels?.length===3&&project.levels.some(level=>level.id==='level-two')&&project.levels[0].scene.objects.some(object=>object.portal?.levelId==='level-two')&&project.levels.find(level=>level.scene.name==='바람 정원').scene.objects.filter(object=>object.type==='rock').length>originalRockCount);
+      await page.locator('#undo').click();
+      await waitForGame(project=>project.levels?.length===3&&project.levels[0].scene.objects.some(object=>object.portal?.levelId==='level-two')&&project.levels.find(level=>level.scene.name==='바람 정원').scene.objects.filter(object=>object.type==='rock').length===originalRockCount);
+      await page.locator('#redo').click();
+      await waitForGame(project=>project.levels.find(level=>level.scene.name==='바람 정원').scene.objects.filter(object=>object.type==='rock').length>originalRockCount);
+      await page.locator('#redo').click();
+      await waitForGame(project=>project.levels?.length===2&&!project.levels.some(level=>level.id==='level-two')&&!project.levels[0].scene.objects.some(object=>object.portal?.levelId==='level-two')&&project.levels.find(level=>level.scene.name==='바람 정원').scene.objects.filter(object=>object.type==='rock').length>originalRockCount);
       persisted=await savedGame();
       const renamed=persisted.levels.find(level=>level.scene.name==='바람 정원');
       assert.equal(persisted.startLevelId,renamed.id,'starting level is saved');
@@ -99,7 +115,7 @@ async function run() {
       assert.equal(persisted.startLevelId,renamed.id,'start level survives editor reload');
       assert.equal(persisted.levels.length,2,'level changes survive editor reload');
       assert.deepEqual(errors,[]);
-      console.log('PASS browser project level management: duplicate, rename, set start level, delete with inbound gate repair, save and reload');
+      console.log('PASS browser project level management: duplicate, rename, set start, delete/undo/redo with portal repair and preserved scene history, save and reload');
       return;
     }
     if (process.env.VIBEREAL_BROWSER_CUSTOM_NO_CONTROLLER_ONLY) {

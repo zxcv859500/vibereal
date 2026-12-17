@@ -84,6 +84,7 @@
   let draggedObjectId = null;
   let objectClipboard = null;
   const undoStack = [], redoStack = [];
+  const maxEditHistoryCount = 80, maxProjectHistoryBytes = 64 * 1024 * 1024;
   const objectDragType = "application/x-vibereal-object-id";
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const currentObject = () => scene?.objects.find((object) => object.id === selectedId);
@@ -385,8 +386,19 @@
       button.disabled = false;
     }
   }
-  function snapshot(projectGameData = null, projectUIState = null) {
-    return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData, projectUIState};
+  function snapshot(projectGameData = null, projectUIState = null, projectState = null) {
+    return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData, projectUIState, projectState, projectStateBytes: 0};
+  }
+  function pushHistory(stack, entry) {
+    if (entry.projectState) entry.projectStateBytes = new Blob([JSON.stringify(entry.projectState)]).size;
+    stack.push(entry);
+    while (stack.length > maxEditHistoryCount) stack.shift();
+    let projectBytes = stack.reduce((total, item) => total + (item.projectStateBytes || 0), 0);
+    while (projectBytes > maxProjectHistoryBytes) {
+      const oldestProjectState = stack.findIndex(item => item.projectState);
+      if (oldestProjectState < 0) break;
+      for (const item of stack.splice(0, oldestProjectState + 1)) projectBytes -= item.projectStateBytes || 0;
+    }
   }
   function validateCandidate(next, sourceProject = browserProject) {
     // Format 12 custom scenes can run with zero controllers. Promote older
@@ -413,8 +425,7 @@
   function apply(next, selection = selectedId, record = true, selectionSet = selectedIds, persist = true, projectGameData = null, projectUIState = null) {
     const checked = validateCandidate(next);
     if (record) {
-      undoStack.push(snapshot(projectGameData,projectUIState));
-      if (undoStack.length > 80) undoStack.shift();
+      pushHistory(undoStack,snapshot(projectGameData,projectUIState));
       redoStack.length = 0;
     }
     if (!browserProject && checked.objects.some(object=>object.components?.light)) browserProject=projectForAuthoredLights(checked);
@@ -1005,7 +1016,13 @@
     if (!from.length || mode !== "edit") return;
     const old = from.pop();
     const currentUIState=old.projectUIState?projectUIState(browserProject):null;
-    to.push(snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null,currentUIState));
+    pushHistory(to,snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null,currentUIState,old.projectState ? projectSnapshot() : null));
+    if (old.projectState) {
+      browserProject = copy(old.projectState);
+      const restoredScene = validateCandidate(sceneFromProject(browserProject),browserProject);
+      apply(restoredScene,old.selectedId,false,old.selectedIds);
+      return;
+    }
     if (old.projectGameData) browserProject = window.VibeQuestData.restoreProjectGameData(browserProject,old.projectGameData);
     if (old.projectUIState) browserProject = restoreProjectUIState(browserProject,old.projectUIState);
     if (browserProject && Array.isArray(old.scene?.assets)) browserProject.assets = copy(old.scene.assets);
@@ -1575,7 +1592,10 @@
       const baseRevision = revision;
       const result = await backend("/api/project/levels", "POST", {game: projectSnapshot(), type, levelId, name});
       if (revision !== baseRevision) throw new Error("프로젝트가 변경되었습니다. 다시 시도하세요.");
-      openBrowserProject(result.game);
+      const undoPoint = snapshot(null,null,projectSnapshot());
+      pushHistory(undoStack,undoPoint);
+      redoStack.length = 0;
+      openBrowserProject(result.game,true,true);
       $("project-levels-status").textContent = result.message || "레벨을 변경했습니다.";
       renderLevelManagement();
       notice(result.message || "레벨을 변경했습니다.");
@@ -1588,7 +1608,7 @@
       renderLevelManagement();
     }
   }
-  function openBrowserProject(project, persist = true) {
+  function openBrowserProject(project, persist = true, preserveHistory = false) {
     if (!browserProjectSupported(project)) throw new Error("이 프로젝트에는 브라우저에서 아직 편집할 수 없는 데이터가 있습니다. 데스크톱 앱에서 여세요.");
     const nextProject = copy(project);
     const nextScene = validateCandidate(sceneFromProject(nextProject),nextProject);
@@ -1598,8 +1618,10 @@
     scene = nextScene;
     selectedId = null;
     selectedIds = [];
-    undoStack.length = 0;
-    redoStack.length = 0;
+    if (!preserveHistory) {
+      undoStack.length = 0;
+      redoStack.length = 0;
+    }
     conversation = [];
     revision++;
     setEngineScene(scene);
