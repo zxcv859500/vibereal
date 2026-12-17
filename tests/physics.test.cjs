@@ -78,6 +78,16 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(blocked.body.position.y,blockedOriginal,'a blocked snap preserves the body transform');
   blocked.world.dispose();
 
+  const compoundWorld=new World({gravity:0});
+  const compoundBody=compoundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const compoundSupport=compoundWorld.add({...dynamic,kind:'static',parts:[{shape:'box',size:[.2,.2,.2],offset:[.3,.25,0]}]},at(0,.5),{x:.5,y:.1,z:.5});
+  const compoundOriginal=compoundBody.position.y;
+  assert.equal(compoundWorld.overlaps(compoundBody,compoundSupport),false,'the controller does not overlap the compound support before snapping');
+  assert.equal(compoundWorld.tryStepDown(compoundBody),false,'a protruding part on the support body blocks the landing');
+  assert.equal(compoundBody.position.y,compoundOriginal,'a compound-support rejection restores the controller transform');
+  assert.equal(compoundWorld.overlaps(compoundBody,compoundSupport),false,'the controller remains clear of every part on the support body');
+  compoundWorld.dispose();
+
   const exceptional=make(.3),side=exceptional.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
   const exceptionalOriginal=exceptional.body.position.y,exceptionalDirty=exceptional.body.aabbNeedsUpdate,sideGroup=side.collisionFilterGroup;
   side.collisionFilterGroup=3;

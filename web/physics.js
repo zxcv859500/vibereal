@@ -903,16 +903,20 @@
       const queryWorld={broadphase:{aabbQuery:(_world,_bounds,bodies)=>{for(const body of this.raw.bodies)bodies.push(body);return bodies;}}};
       ray.intersectWorld(queryWorld,{...options,callback:result=>{
         if(!result?.body||result.body===source||!Number.isFinite(result.distance)||result.distance<0||result.distance>distance)return;
-        if(!closest||result.distance<closest.distance)closest={body:result.body,distance:result.distance,point:result.hitPointWorld.toArray(),normal:result.hitNormalWorld.toArray()};
+        if(!closest||result.distance<closest.distance){
+          const shapeIndex=result.body.shapes.findIndex(shape=>shape===result.shape||shape.convexPolyhedronRepresentation===result.shape);
+          closest={body:result.body,shapeIndex,distance:result.distance,point:result.hitPointWorld.toArray(),normal:result.hitNormalWorld.toArray()};
+        }
       }});
       return closest;
     }
 
-    overlaps(first,second) {
+    overlaps(first,second,ignoredSecondShape=null) {
       const s=state(this,false),a=owned(this,first,false),b=owned(this,second,false);
       if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 완료한 뒤 겹침을 조회하세요.');
       if(a.status!=='attached'||b.status!=='attached'||first.world!==this.raw||second.world!==this.raw||
          !this.raw.bodies.includes(first)||!this.raw.bodies.includes(second))fail('겹침 대상은 월드에 등록된 활성 본체여야 합니다.');
+      if(ignoredSecondShape&&!second.shapes.includes(ignoredSecondShape))fail('제외할 겹침 형상이 대상 본체에 없습니다.');
       if(first.collisionFilterGroup!==a.metadata.spec.collisionGroup||first.collisionFilterMask!==a.expectedCollisionMask||
          second.collisionFilterGroup!==b.metadata.spec.collisionGroup||second.collisionFilterMask!==b.expectedCollisionMask)fail('외부에서 변경된 충돌 필터입니다.');
       if(first===second)return first.collisionFilterMask!==0;
@@ -921,11 +925,16 @@
          (second.collisionFilterGroup&first.collisionFilterMask)===0)return false;
       if(first.position.distanceTo(second.position)>first.boundingRadius+second.boundingRadius)return false;
       for(let i=0;i<first.shapes.length;i++)if(first.shapes[i].type===this.C.Shape.types.TRIMESH)
-        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&trimeshesOverlap(this.C,first,i,second,j))return true;
+        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&second.shapes[j]!==ignoredSecondShape&&trimeshesOverlap(this.C,first,i,second,j))return true;
       if(!s.overlapNarrowphase)s.overlapNarrowphase=new this.C.Narrowphase(this.raw);
       try{
         s.overlapNarrowphase.getContacts([first],[second],this.raw,s.overlapContacts,[],s.overlapFriction,[]);
-        return s.overlapContacts.length>0;
+        return s.overlapContacts.some(contact=>{
+          if(!ignoredSecondShape)return true;
+          if(contact.bi===second&&contact.si===ignoredSecondShape)return false;
+          if(contact.bj===second&&contact.sj===ignoredSecondShape)return false;
+          return true;
+        });
       }finally{
         s.overlapContacts.length=0;s.overlapFriction.length=0;
         s.overlapNarrowphase.result=s.overlapContacts;s.overlapNarrowphase.frictionResult=s.overlapFriction;
@@ -1156,14 +1165,16 @@
       if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
       const foot=original.y-footOffset,drop=foot-hit.point[1];
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
+      const supportShape=s.owned.has(hit.body)?hit.body.shapes[hit.shapeIndex]:null;
+      if(s.owned.has(hit.body)&&!supportShape)return false;
       let committed=false;
       try{
         body.position.y=hit.point[1]+footOffset;body.aabbNeedsUpdate=true;
         for(const other of s.owned){
-          if(other===body||other===hit.body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
+          if(other===body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
           if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
           if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
-          if(this.overlaps(body,other))return false;
+          if(this.overlaps(body,other,other===hit.body?supportShape:null))return false;
         }
         this.raw.broadphase.dirty=true;s.revision++;committed=true;
         return true;
