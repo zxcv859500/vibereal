@@ -460,10 +460,10 @@ test('controller contact source includes ground and emits end when jumping away'
   assert.ok(runtime.snapshot().logic.variables['level:begin']>=1);assert.ok(runtime.snapshot().logic.variables['level:end']>=1);
 });
 
-test('player walks off a raised platform and stays grounded on a shallow static ramp',()=>{
+test('player walks off a raised platform and stays grounded across a shallow compound box ramp',()=>{
   const hero=controller();hero.x=-1.2;hero.y=.4;
   const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});
-  const ramp=entity('ramp',{collider:{...collider,size:[6,.2,4],offset:[0,0,0]}},{x:.5,y:.2,rotation:[0,0,5]});
+  const ramp=entity('ramp',{collider:{...collider,size:[3,.2,4],offset:[0,0,0],parts:[{shape:'box',size:[3,.2,4],offset:[3,0,0]}]}},{x:-1.9,y:.05,rotation:[0,0,5]});
   const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
   VibePhysics.World.prototype.tryStepDown=function(body){
     const before=body.position.y,x=body.position.x,result=original.call(this,body);
@@ -472,8 +472,8 @@ test('player walks off a raised platform and stays grounded on a shallow static 
   try{
     runtime=sim(scene([hero,upper,ramp]));runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
     const snapshot=runtime.snapshot(),pose=snapshot.poses.find(value=>value.id==='hero').p;
-    assert.deepEqual(attempts.map(value=>value.result),[true],'losing upper-platform support reaches the real afterPhysics step-down path');
-    assert.ok(attempts[0].x>-.6&&attempts[0].after<attempts[0].before-.1,'horizontal movement lowers the player to the shallow ramp');
+    assert.equal(attempts[0]?.result,true,'losing upper-platform support reaches the real afterPhysics step-down path');
+    assert.ok(attempts[0].x>-.6&&attempts[0].after<attempts[0].before-.05,'horizontal movement lowers the player to the shallow ramp');
     assert.ok(pose[0]>-.3,'the player continues walking after landing');
     assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next runtime snapshot still reports grounded');
   }finally{

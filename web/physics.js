@@ -948,7 +948,8 @@
       if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 완료한 뒤 겹침을 조회하세요.');
       if(a.status!=='attached'||b.status!=='attached'||first.world!==this.raw||second.world!==this.raw||
          !this.raw.bodies.includes(first)||!this.raw.bodies.includes(second))fail('겹침 대상은 월드에 등록된 활성 본체여야 합니다.');
-      if(ignoredSecondShape&&!second.shapes.includes(ignoredSecondShape))fail('제외할 겹침 형상이 대상 본체에 없습니다.');
+      const ignoredSecondShapes=ignoredSecondShape===null?null:new Set(Array.isArray(ignoredSecondShape)?ignoredSecondShape:[ignoredSecondShape]);
+      if(ignoredSecondShapes&&Array.from(ignoredSecondShapes).some(shape=>!second.shapes.includes(shape)))fail('제외할 겹침 형상이 대상 본체에 없습니다.');
       if(first.collisionFilterGroup!==a.metadata.spec.collisionGroup||first.collisionFilterMask!==a.expectedCollisionMask||
          second.collisionFilterGroup!==b.metadata.spec.collisionGroup||second.collisionFilterMask!==b.expectedCollisionMask)fail('외부에서 변경된 충돌 필터입니다.');
       if(first===second)return first.collisionFilterMask!==0;
@@ -957,14 +958,14 @@
          (second.collisionFilterGroup&first.collisionFilterMask)===0)return false;
       if(first.position.distanceTo(second.position)>first.boundingRadius+second.boundingRadius)return false;
       for(let i=0;i<first.shapes.length;i++)if(first.shapes[i].type===this.C.Shape.types.TRIMESH)
-        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&second.shapes[j]!==ignoredSecondShape&&trimeshesOverlap(this.C,first,i,second,j))return true;
+        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&!ignoredSecondShapes?.has(second.shapes[j])&&trimeshesOverlap(this.C,first,i,second,j))return true;
       if(!s.overlapNarrowphase)s.overlapNarrowphase=new this.C.Narrowphase(this.raw);
       try{
         s.overlapNarrowphase.getContacts([first],[second],this.raw,s.overlapContacts,[],s.overlapFriction,[]);
         return s.overlapContacts.some(contact=>{
-          if(!ignoredSecondShape)return true;
-          if(contact.bi===second&&contact.si===ignoredSecondShape)return false;
-          if(contact.bj===second&&contact.sj===ignoredSecondShape)return false;
+          if(!ignoredSecondShapes)return true;
+          if(contact.bi===second&&ignoredSecondShapes.has(contact.si))return false;
+          if(contact.bj===second&&ignoredSecondShapes.has(contact.sj))return false;
           return true;
         });
       }finally{
@@ -1208,29 +1209,57 @@
       const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
       if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly))return false;
       try{cpBodyAuthority(hit.body,engineGround?s.groundAuthority:supportRecord.metadata.authority,this.C);}catch{return false;}
+      const registeredRampShape=index=>{
+        const shape=hit.body.shapes[index];
+        if(!shape||!cpRegisteredShape(s,hit.body,shape,index))return null;
+        if(engineGround)return shape.type===this.C.Shape.types.CONVEXPOLYHEDRON?shape:null;
+        const registeredSource=index===0?supportSpec.shape:supportSpec.parts?.[index-1]?.shape;
+        return registeredSource==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type)?shape:null;
+      };
+      const firstRampShape=registeredRampShape(hit.shapeIndex);
+      let rampCoverage=Boolean(firstRampShape),rampSampleCount=1,rampLowest=hit.point[1],rampHighest=hit.point[1],rampSamePlane=true,alternateShapeSeen=false;
+      const rampSupportShapes=new Set(firstRampShape?[firstRampShape]:[]);
+      const recordRampSample=sample=>{
+        rampSampleCount++;rampLowest=Math.min(rampLowest,sample.point[1]);rampHighest=Math.max(rampHighest,sample.point[1]);
+        if(Math.hypot(sample.normal[0]-hit.normal[0],sample.normal[1]-hit.normal[1],sample.normal[2]-hit.normal[2])>1e-6)rampSamePlane=false;
+        const distance=(sample.point[0]-hit.point[0])*hit.normal[0]+(sample.point[1]-hit.point[1])*hit.normal[1]+(sample.point[2]-hit.point[2])*hit.normal[2];
+        if(Math.abs(distance)>1e-6)rampSamePlane=false;
+      };
       for(const other of this.raw.bodies){
         if(other===body||other===hit.body||other===s.ground)continue;
         const otherRecord=s.records.get(other);
         if(!s.owned.has(other)||otherRecord?.status!=='attached')return false;
       }
       const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
-      let lowestSupport=hit.point[1],highestSupport=hit.point[1],sampleCount=1,samePlane=true;
+      let lowestSupport=hit.point[1],highestSupport=hit.point[1];
       for(let xIndex=0;xIndex<3;xIndex++)for(let zIndex=0;zIndex<3;zIndex++){
         if(xIndex===1&&zIndex===1)continue;
         const x=minX+(maxX-minX)*xIndex*.5,z=minZ+(maxZ-minZ)*zIndex*.5;
         const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
-        if(!sample||sample.body!==hit.body||sample.shapeIndex!==hit.shapeIndex){if(curvedSupport)return false;continue;}
+        if(!sample||sample.body!==hit.body){rampCoverage=false;if(curvedSupport)return false;continue;}
+        if(sample.shapeIndex!==hit.shapeIndex){
+          alternateShapeSeen=true;
+          const shape=registeredRampShape(sample.shapeIndex);
+          if(!shape){rampCoverage=false;if(curvedSupport)return false;continue;}
+          if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5){rampCoverage=false;continue;}
+          rampSupportShapes.add(shape);recordRampSample(sample);continue;
+        }
         if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5)return false;
-        sampleCount++;
-        if(Math.hypot(sample.normal[0]-hit.normal[0],sample.normal[1]-hit.normal[1],sample.normal[2]-hit.normal[2])>1e-6)samePlane=false;
         lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
+        const rampShape=registeredRampShape(sample.shapeIndex);
+        if(!rampShape)rampCoverage=false;
+        else{rampSupportShapes.add(rampShape);recordRampSample(sample);}
       }
       const variation=highestSupport-lowestSupport;
-      // A complete footprint on one registered box plane can follow a shallow ramp; lifting to its high edge prevents clipping.
-      const shallowPlanarRamp=(engineGround||sourceShape==='box')&&variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&
-        variation<=CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION&&sampleCount===9&&samePlane;
+      const rampVariation=rampHighest-rampLowest;
+      // A complete footprint on one registered coplanar box surface can span compound parts; landing on its high edge prevents clipping.
+      const completeRampPlane=rampCoverage&&rampSampleCount===9&&rampSamePlane&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION;
+      const shallowPlanarRamp=completeRampPlane&&rampVariation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION;
+      const compoundFlatPlane=alternateShapeSeen&&completeRampPlane&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION;
+      const compoundRamp=shallowPlanarRamp||compoundFlatPlane;
+      if(alternateShapeSeen&&!compoundRamp)return false;
       if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp)return false;
-      const landingHeight=shallowPlanarRamp?highestSupport:hit.point[1];
+      const landingHeight=compoundRamp?rampHighest:hit.point[1];
       const foot=original.y-footOffset,drop=foot-landingHeight;
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
       let committed=false;
@@ -1240,7 +1269,7 @@
           if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
           if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
           if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
-          if(this.overlaps(body,other,other===hit.body?supportShape:null))return false;
+          if(this.overlaps(body,other,other===hit.body?(compoundRamp?Array.from(rampSupportShapes):supportShape):null))return false;
         }
         this.raw.broadphase.dirty=true;s.revision++;committed=true;
         return true;

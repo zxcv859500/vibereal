@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "task": "PHYS-03 step-down across coplanar compound Box supports",
+  "phase": "PR preparation",
+  "branch": "feature/phys03-compound-ramp-step-down-linux",
+  "baseCommit": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
+  "pullRequest": null,
+  "scope": {
+    "included": [
+      "Allow the 3x3 step-down footprint to span multiple registered Box parts on one static project-owned body when all nine samples share one coplanar support plane.",
+      "Land at the highest sampled height; ignore only verified sampled support shapes during overlap checks and continue blocking on other compound shapes.",
+      "Reject noncoplanar, incomplete, changed-provenance, unsupported, or obstructed samples and restore the original controller transform."
+    ],
+    "limits": [
+      "Only static project-owned support bodies with registered Box parts are eligible for compound sampling.",
+      "All nine foot samples must hit the same plane with at most 0.05 m height spread; this is sampled support, not a continuous-footprint proof.",
+      "Mac/Windows native builds, GUI/GPU/device acceptance, and packaged application acceptance are outside this Cloud Linux run."
+    ]
+  },
+  "localVerification": {
+    "environment": "Cloud Linux",
+    "focusedCommand": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+    "focusedResult": {
+      "tests": 89,
+      "passed": 89,
+      "failed": 0
+    },
+    "fullCommand": "node --test tests/*.test.cjs",
+    "fullResult": {
+      "tests": 869,
+      "passed": 862,
+      "failed": 7,
+      "skipped": 0
+    },
+    "fullFailureBaseline": {
+      "baseCommit": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
+      "command": "node --test tests/game-ui-execution-context.test.cjs tests/gameplay-roles.test.cjs tests/native-component-types-editor.test.cjs tests/project-functions.test.cjs tests/quest-data.test.cjs tests/runtime_mesh_catalog.test.cjs tests/simulation.test.cjs",
+      "result": {
+        "tests": 76,
+        "passed": 69,
+        "failed": 7
+      },
+      "sameSevenFailuresReproduced": true,
+      "privateRawLog": {
+        "path": "/tmp/vibereal-main-baseline-node-tests.log",
+        "mode": "0600",
+        "bytes": 73751,
+        "sha256": "4a774b900564739f9608c368d69a36d8079a895e42a5bc0ee7b228b55c6c6e54"
+      },
+      "failedTests": [
+        "UI project calls accept descriptor-matching composite variables and literals without composite expressions",
+        "authoring catalog accepts stored project formats 17 through 27 and rejects the next format",
+        "manual gives the platform-specific menu path and initial value budget",
+        "desktop HTTP and standalone worker transports send separate scene/library contexts",
+        "browser project menu persists quest data with revision protection and keeps a repairable draft on rejection",
+        "native player keeps OPAQUE base-color and supports normal and packed metal-rough maps",
+        "project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons"
+      ]
+    },
+    "syntax": "PASS: node --check web/physics.js tests/physics.test.cjs tests/behavior.test.cjs",
+    "diffCheck": "PASS: git diff --check"
+  },
+  "rawOutputs": {
+    "path": "build/verification/phys03-compound-ramp-step-down/",
+    "files": [
+      {
+        "path": "build/verification/phys03-compound-ramp-step-down/focused-tests.log",
+        "bytes": 11453,
+        "mode": "0600",
+        "sha256": "fb9fd6599c502ac82d2acc47c84211d45237ff0c0526c04f8acf382479e1e4a4",
+        "ignoredByGit": true
+      },
+      {
+        "path": "build/verification/phys03-compound-ramp-step-down/node-tests.log",
+        "bytes": 161884,
+        "mode": "0600",
+        "sha256": "f24f6ef14ed4fa1f5b3f0977d879add62626c9f8dc8ab62e82a0cf18bc0af4d2",
+        "ignoredByGit": true
+      }
+    ],
+    "gitIgnored": true,
+    "gitTracked": false
+  },
+  "githubActions": "Not started or rerun; local Linux results are not GitHub checks.",
+  "merge": null,
+  "sourceSha256": {
+    "web/physics.js": "e1d9f68a9d301f84ddca637a9ea26ad181eef227d014bf1d984de2eea6e16486",
+    "tests/physics.test.cjs": "db2f69de5bd0ed6466df4f180005b56c8a045315aa621b2d262d4ce3e0c93576",
+    "tests/behavior.test.cjs": "31ae84138bf884dd13a009533940ebe4395ac1fa24ea43271c9a476bd698cccc",
+    "docs/REMAINING-WORK.ko.md": "37948b796c30a57e5c1c913173793cb802174555621c70583579e2e94159de31",
+    "docs/ROADMAP.ko.md": "12c9ebc4643cc989e252602dc7e20e67f2baaffc5c7ae241db7848e32d9291ae"
+  },
+  "trackedRawOutputsAfterCleanup": 0
+}
