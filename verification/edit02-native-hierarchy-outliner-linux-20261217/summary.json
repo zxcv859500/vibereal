@@ -1,0 +1,77 @@
+{
+  "task": "EDIT-02 native hierarchy outliner Linux source slice",
+  "status": "implementation complete; independent PR review pending",
+  "date": "2026-12-17",
+  "branch": "feature/edit02-native-hierarchy-outliner-linux",
+  "base_commit": "a9545bf7c33204379509b400eb792d278d4b2753",
+  "checks": [
+    {
+      "command": "python3 -B tests/native_scene_hierarchy.py",
+      "result": "PASS",
+      "details": "C++17 topology tests compile with -Wall -Wextra -Werror -pedantic-errors and pass; all 16 native outliner source-wiring assertions pass."
+    },
+    {
+      "command": "node --test tests/hierarchy.test.cjs",
+      "result": "PASS",
+      "details": "11 tests passed, 0 failed."
+    },
+    {
+      "command": "python3 -B .github/scripts/test_native_qa.py",
+      "result": "PASS",
+      "details": "20 tests passed, 0 failed."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "details": "No whitespace errors."
+    }
+  ],
+  "failed_attempts": [
+    {
+      "command": "python3 -B -m unittest .github/scripts/test_native_qa.py",
+      "result": "FAIL before running tests",
+      "details": "unittest rejected the filesystem path as a module name (Empty module name). Running the test file directly passed all 20 tests."
+    }
+  ],
+  "implementation": [
+    "macOS Studio uses NSOutlineView and retains parent nesting, source order, selection, search ancestor paths, and the user's pre-search expanded/collapsed state.",
+    "Windows Studio uses TreeView with the same hierarchy, ancestor-preserving search, selection, and expansion restoration behavior.",
+    "The shared Windows topology helper handles forward parent references, orphans, self-parent entries, and malformed cycles without hiding rows.",
+    "Native package QA now includes the C++ topology and native source-wiring suite.",
+    "No project save-format change or native reparenting/order-editing feature is included."
+  ],
+  "source_sha256": {
+    ".github/scripts/native_qa.py": "68aceb20cce12f08182ee20da2cf67b5bf734a4dc113f6b28b60fc556aab1fd5",
+    "docs/EDIT02-NATIVE-HIERARCHY.ko.md": "9c7b24128a71ca53fcdd08969c78e4a902177bf89bdf4e75e4387ed69d4cf7d1",
+    "docs/REMAINING-WORK.ko.md": "9939ec2c4b47b677b609cb94a8c86ec7966c872dd01da55c9889642fe843828d",
+    "docs/ROADMAP.ko.md": "55a0fc6c602e201ca12be48061b01de2e1530b31f9e4fc7aa4f7b4abdaed3557",
+    "native/desktop/macos/LevelWorkspace.m": "7a2863bfb2ea7899e6ec545c17e83bd1942c92eef90951a06adb6f29d28a7a76",
+    "native/desktop/macos/Studio.m": "0d4e7bb738e1554567eae0ffa9141ffbbc3101670149fcf573776d1999527711",
+    "native/desktop/macos/StudioInternal.h": "b17b40e95765a73f1d289cc9d380a066bb97df55d3a30bdfc35bf871a1f4e787",
+    "native/desktop/shared/scene_hierarchy.hpp": "e5d5b0d53b3e7273cba0efd44db05e1d87080bdbe372d7003989adad1a7fa76d",
+    "native/desktop/windows/main.cpp": "a968067a5e45d0edb0f16137a977e2cc25258512a892f0334eb5ee548db29881",
+    "tests/native_scene_hierarchy.cpp": "fc08e2e3445ec7152311f12ab0d323d46ac58df46491dee1208c17e5651d6697",
+    "tests/native_scene_hierarchy.py": "1f84d9104c010665749a7dfcd20ec3bd1f1cd25eb07085bfe4e00433cff3d051"
+  },
+  "private_raw_output_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst",
+    "sha256": "705fb1177c7e5587e5d531f2431f853b56d3cefd9e11f949dc059924bdf46745",
+    "archive_bytes": 2674,
+    "contents": "10 stdout/stderr logs and raw-output-manifest.json; raw logs total 19804 bytes",
+    "restore_command": "mkdir -m 700 /workspace/edit02-native-hierarchy-outliner-linux-restore && tar -I zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst -C /workspace/edit02-native-hierarchy-outliner-linux-restore",
+    "restore_result": "zstd integrity passed; all 10 log files were restored and their SHA-256 values and bytes matched the private manifest and source files."
+  },
+  "log_cleanup_regression_check": {
+    "cleanup_pr": 327,
+    "cleanup_merge_commit": "a9545bf7c33204379509b400eb792d278d4b2753",
+    "tracked_direct_raw_output_paths": 0,
+    "tracked_verification_archives_checked": 35,
+    "raw_log_members_in_checked_archives": 0,
+    "ignore_samples": "git check-ignore --no-index confirmed build/verification/*.log, build/verification/*.jsonl, and verification/*.log are ignored."
+  },
+  "unverified": [
+    "This Cloud Linux host has no xcrun/AppKit SDK, Windows MinGW cross compiler, or Wine runtime; macOS/Windows native GUI translation-unit builds, GUI session smoke runs, GPU/device acceptance, and package integration were not run.",
+    "The full Docker regression suite was not run; focused Linux tests cover the shared C++ topology and source wiring only."
+  ],
+  "github_actions": "No Actions workflow was started, rerun, or awaited. These are local Cloud Linux results, not GitHub status checks."
+}
