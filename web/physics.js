@@ -1172,6 +1172,7 @@
       const supportSpec=supportRecord?.metadata?.spec;
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
+      const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
       const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
       if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly))return false;
@@ -1186,7 +1187,7 @@
         if(xIndex===1&&zIndex===1)continue;
         const x=minX+(maxX-minX)*xIndex*.5,z=minZ+(maxZ-minZ)*zIndex*.5;
         const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
-        if(!sample||sample.body!==hit.body||sample.shapeIndex!==hit.shapeIndex)continue;
+        if(!sample||sample.body!==hit.body||sample.shapeIndex!==hit.shapeIndex){if(curvedSupport)return false;continue;}
         if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5)return false;
         lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
       }

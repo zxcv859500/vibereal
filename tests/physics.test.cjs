@@ -99,6 +99,24 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(curvedBody.position.y,1.5,'a curved-support rejection preserves the controller transform');
   curvedWorld.dispose();
 
+  const offApexWorld=new World({gravity:0});
+  const offApexBody=offApexWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const offApexSphere=offApexWorld.add({...dynamic,kind:'static',shape:'sphere'},at(-.06,.7),{x:.1,y:.1,z:.1});
+  const offApexHit=offApexWorld.raycast(offApexBody,[0,-1,0],.93);
+  assert.ok(offApexHit&&offApexHit.body===offApexSphere&&Math.abs(offApexHit.point[1]-.78)<1e-6,'the center ray hits a small off-apex sphere below its top');
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25]){
+    const sample=offApexWorld.raycast(offApexBody,[0,-1,0],.93,new window.CANNON.Vec3(x,1.5,z));
+    if(x!==0||z!==0)assert.ok(!sample||sample.body!==offApexSphere,'off-center rays do not cover the small sphere apex');
+  }
+  offApexBody.computeAABB();
+  const offApexOriginal=offApexBody.position.y,footOffset=offApexBody.position.y-offApexBody.aabb.lowerBound.y;
+  offApexBody.position.y=offApexHit.point[1]+footOffset;offApexBody.aabbNeedsUpdate=true;
+  assert.equal(offApexWorld.overlaps(offApexBody,offApexSphere),true,'the unsafe center-only snap would penetrate the sphere by 2 cm');
+  offApexBody.position.y=offApexOriginal;offApexBody.aabbNeedsUpdate=true;
+  assert.equal(offApexWorld.tryStepDown(offApexBody),false,'a curved support is rejected when the 3x3 probes do not all hit that same shape');
+  assert.equal(offApexBody.position.y,offApexOriginal,'an under-sampled curved-support rejection preserves the controller transform');
+  offApexWorld.dispose();
+
   const meshBumpWorld=new World({gravity:0});
   const meshBumpBody=meshBumpWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
   meshBumpWorld.add({kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,.5,2],mesh:{vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1,.1,.1,.1,.2,.1,.1,.15,.1,.2],indices:[0,2,1,0,3,2,4,6,5]}},at(0,.9),{x:1,y:.25,z:1});
