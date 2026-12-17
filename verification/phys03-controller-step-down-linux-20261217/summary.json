@@ -3,7 +3,7 @@
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
   "status": "r5_findings_fixed_pending_r6",
-  "recorded_at_utc": "2026-12-17T03:23:00Z",
+  "recorded_at_utc": "2026-12-17T03:23:15Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -270,6 +270,28 @@
         "submitted_reviews": 0,
         "inline_threads": 0,
         "observation_source": "GitHub connector read at 2026-12-17T03:12:04Z after the separate R5 code and plan/evidence findings."
+      },
+      {
+        "round": "R5 resolution-comment exact-head snapshot",
+        "observed_at_utc": "2026-12-17T03:23:15Z",
+        "head_sha": "704a9d6aa2cdcd4ca0afb46fa8f10a2a8b121cfe",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49967090460,
+          "name": "Cloud native QA",
+          "run_number": 583,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 17,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "resolution_comment_id": 7793896152,
+        "observation_source": "GitHub connector reads at 2026-12-17T03:23:15Z after R5 resolution comment #7793896152.",
+        "historical": true,
+        "note": "The head and run snapshot are historical once a later evidence commit is pushed; Actions were not started, rerun, or awaited."
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -384,11 +406,12 @@
       "code_resolution_commit": "50e4037c77f0acdb20040d57dec6efdd4534924c",
       "code_resolution": "Rejects arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, and unowned external convex-poly support before ignoring a support shape. The only external convex-poly exception is the exact engine-owned ground body. Adds a localized raised-triangle Trimesh regression plus an arbitrary external convex-poly regression. Keeps supported stair traversal and the engine-ground step-down behavior.",
       "evidence_resolution": "PR body, manual, roadmap, remaining-work row, and handoff now define the sampled 3x3 contract and unsupported shapes; they explicitly avoid claiming continuous whole-footprint coverage. Summary records both rejected approaches and the narrow engine-ground exception.",
-      "resolution_status": "fixed_pending_resolution_comment_and_exact_head_r6_review",
+      "resolution_status": "resolved_pending_exact_head_r6_reviews",
       "code_resolution_commits": [
         "6b79693f6b3557eb5740bc7295843adeb0d47ace",
         "50e4037c77f0acdb20040d57dec6efdd4534924c"
-      ]
+      ],
+      "resolution_comment_id": 7793896152
     }
   ],
   "merge": null,
@@ -404,7 +427,7 @@
     "web/manual.html": "732999dac3914f1147971cedae8f49d715b37e992f042ac9ef81ba3df22e358b",
     "docs/ROADMAP.ko.md": "e4fee13a7879e989a6636f2bd93317c269ab72a872c00df496fe5b043343033b",
     "docs/REMAINING-WORK.ko.md": "1cc83779230730ab3e127910572eb8bdf1a70558cc377cd243f83646ad137470",
-    "docs/CLOUD-HANDOFF.ko.md": "8df2a197fad8c26e5f16d12473132ca16e8738c16f7002ac33478d2d71d09fb5"
+    "docs/CLOUD-HANDOFF.ko.md": "23c9f42eeb52bc2d6acd7286f78a8a412d5f633320ef64532c6fa0d7eeb7b497"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
