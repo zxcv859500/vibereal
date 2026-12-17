@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down onto registered convex Capsule supports",
-  "recorded_at_utc": "2026-12-17T15:05:00Z",
+  "recorded_at_utc": "2026-12-17T15:25:33Z",
   "base_commit": "4da73aee5784937914c9d00900ef5e5a3716840b",
   "baseline_source_hashes_sha256": {
     "web/physics.js": "8c625ac44cde126e4f7fe2842a45ae861414124665ae3bf31d3299e2c826d849",
@@ -36,14 +36,14 @@
     "web/physics.js"
   ],
   "source_hashes_sha256": {
-    "web/physics.js": "8b8e46778018a1e076852fd04fc584f9cfd4239bd79c1cc2f84bff7ac002b475",
-    "tests/physics.test.cjs": "01c03f35a4df5eefcef2f7a1f1b912ce40f4be87f28353ac31d08b11413ac498"
+    "web/physics.js": "ee055721f522ff328f1c231fad7b5ba19bab733ba06fdbb76bd31cdf5d4667e3",
+    "tests/physics.test.cjs": "04d6ee82a3aa47f8b375d56c85084c649ca36324179bfc439dacc356d19c3fe9"
   },
   "verification": {
     "passed": [
       {
         "command": "node --test --test-name-pattern='controller steps down onto a registered Capsule' tests/physics.test.cjs",
-        "result": "1/1 passed; 0 failed, 0 skipped."
+        "result": "1/1 passed; 0 failed, 0 skipped. Includes regression that proves an actual 1.2392 m material contact displacement cannot be hidden by endpoint velocity cancellation."
       },
       {
         "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
@@ -54,8 +54,8 @@
         "result": "All checks passed."
       },
       {
-        "command": "zstd -t <private archive> && restore payloads && compare SHA-256, size, and mode against manifest.sha256",
-        "result": "Archive integrity passed; all 3 restored raw-output files matched the manifest, including path, size, SHA-256, and 0600 mode."
+        "command": "zstd -t <private archives> && restore payloads && compare SHA-256, size, and mode against manifests",
+        "result": "Both private archives pass integrity and payload SHA-256/path/size/mode restoration checks."
       }
     ],
     "not_run_or_not_verified": [
@@ -88,6 +88,82 @@
       }
     ],
     "restore": "Run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-raw.tar.zst -C <private-directory>`, then from <private-directory> run `sha256sum -c manifest.sha256`.",
-    "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup."
-  }
+    "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup.",
+    "additional_archive": {
+      "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-review-r2-raw.tar.zst",
+      "archive_sha256": "87e3491f84f37a772fe1eb39e66882a33df6a12febbce31803881d2b01aad70d",
+      "archive_size_bytes": 5797,
+      "archive_mode": "0600; parent directory mode 0700",
+      "manifest_sha256": "6c47407891912bd9309e93bd25264059ac91b64f2b808d68005064b2a27c4575",
+      "payloads": [
+        {
+          "relative_path": "payload/build/verification/phys03-capsule-step-down-linux/baseline-cancellation-repro.json",
+          "bytes": 931,
+          "sha256": "a441e767e566493d195a879867ac0ef7870302b5b5f3a5b420c5ff0aba53fd4f"
+        },
+        {
+          "relative_path": "payload/build/verification/phys03-capsule-step-down-linux/capsule-target-r2.tap",
+          "bytes": 229,
+          "sha256": "d21647efcb04fc34277ae99788154404b0cda2fb9f2d34c26c0d9ddd43f32db2"
+        },
+        {
+          "relative_path": "payload/build/verification/phys03-capsule-step-down-linux/physics-behavior-r2.tap",
+          "bytes": 15002,
+          "sha256": "f02ba26e32e145033435ad991245ea0768b02959790d5b0b066a2a824bcc9b56"
+        }
+      ],
+      "restore": "Extract with `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-review-r2-raw.tar.zst -C <private-directory>`; from that root run `sha256sum -c manifest.sha256`.",
+      "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+    }
+  },
+  "review_finding_reproduction": {
+    "reviewed_head_before_fix": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
+    "source_sha256_before_fix": {
+      "web/physics.js": "8b8e46778018a1e076852fd04fc584f9cfd4239bd79c1cc2f84bff7ac002b475",
+      "tests/physics.test.cjs": "01c03f35a4df5eefcef2f7a1f1b912ce40f4be87f28353ac31d08b11413ac498"
+    },
+    "scenario": "A registered kinematic Capsule with half extents [20,10,20] rotates 0.5 rad in one fixed step. A compensating body translation nearly cancels the endpoint instantaneous velocity at the controller's center contact.",
+    "fixed_step_seconds": 0.008333333333333333,
+    "endpoint_velocity_estimate_m": 1.0592145720521699e-15,
+    "actual_material_contact_displacement_m": 1.2392345803131228,
+    "configured_limit_m": 0.025,
+    "old_try_step_down_accepted": true,
+    "corrected_behavior": "Use the whole-step bound |linear velocity|*STEP + |angular velocity|*distance-from-pivot*STEP for each contact, then reject when the conservative translation-plus-rotation arc bound exceeds 0.025 m.",
+    "archived_payload": "build/verification/phys03-capsule-step-down-linux/baseline-cancellation-repro.json"
+  },
+  "pull_request_observations": [
+    {
+      "observed_at_utc": "2026-12-17T15:24:45Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
+      "pull_request_workflow_run": {
+        "run_number": 651,
+        "id": 50087320094,
+        "status": "queued",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 1,
+      "actions_policy": "No workflow was started, rerun, cancelled, or awaited; local verification is not a GitHub check."
+    }
+  ],
+  "review_rounds": [
+    {
+      "review": "plan/evidence R1",
+      "head_sha": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
+      "finding": "Progress/roadmap still said PR creation remained after PR #341 was open; add a timestamped head/run snapshot.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7810838407",
+      "status": "Fix in progress; re-review required on updated head."
+    },
+    {
+      "review": "code R1",
+      "head_sha": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
+      "finding": "Endpoint instantaneous velocity can be cancelled by translation despite >2.5 cm actual per-step contact displacement.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7810877323",
+      "status": "Changed to a conservative full-step translation-plus-rotation arc bound and added an adversarial Capsule regression; re-review required on updated head."
+    }
+  ]
 }

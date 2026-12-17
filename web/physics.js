@@ -1396,10 +1396,13 @@
       const kinematicTravelWithinLimit=point=>{
         if(!kinematicSupport)return true;
         const armX=point[0]-hit.body.position.x,armY=point[1]-hit.body.position.y,armZ=point[2]-hit.body.position.z;
-        const vx=hit.body.velocity.x+hit.body.angularVelocity.y*armZ-hit.body.angularVelocity.z*armY;
-        const vy=hit.body.velocity.y+hit.body.angularVelocity.z*armX-hit.body.angularVelocity.x*armZ;
-        const vz=hit.body.velocity.z+hit.body.angularVelocity.x*armY-hit.body.angularVelocity.y*armX;
-        return Number.isFinite(vx)&&Number.isFinite(vy)&&Number.isFinite(vz)&&Math.hypot(vx,vy,vz)*STEP<=CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL;
+        // Bound a whole fixed-step material-point path, not its final
+        // instantaneous velocity: translation can cancel omega x arm at the
+        // endpoint while the point still travels a long arc during the step.
+        const translationTravel=Math.hypot(hit.body.velocity.x,hit.body.velocity.y,hit.body.velocity.z)*STEP;
+        const rotationArcTravel=Math.hypot(hit.body.angularVelocity.x,hit.body.angularVelocity.y,hit.body.angularVelocity.z)*Math.hypot(armX,armY,armZ)*STEP;
+        const travelBound=translationTravel+rotationArcTravel;
+        return Number.isFinite(travelBound)&&travelBound<=CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL;
       };
       if(!kinematicTravelWithinLimit(hit.point))return false;
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
