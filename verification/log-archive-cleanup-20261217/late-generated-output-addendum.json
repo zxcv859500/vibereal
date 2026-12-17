@@ -1,0 +1,70 @@
+{
+  "sourceCommit": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
+  "removedGeneratedTextOutput": {
+    "path": "verification/build01-windows-helper-compile-linux-20261211/compiled-outputs.txt",
+    "bytes": 427,
+    "sha256": "ad3959205c0e15f6b9b33f177f859cdb465c4b3cce2436ad2191ecfab459b0e9",
+    "mode": "0600",
+    "classification": "generated build-output inventory; its sizes, machine types and SHA-256 values remain in summary.json generatedOutputHashes"
+  },
+  "privateArchive": {
+    "storage": "private current Cloud task workspace outside the repository",
+    "path": "/workspace/.private-vibereal-verification-archive-20261217/build01-windows-helper-compile-outputs-addendum.tar.zst",
+    "bytes": 690,
+    "sha256": "aabc569b940138b2509ddbb322e9b95345c4f946c211460fb2572eb95939ab74",
+    "fileMode": "0600",
+    "directoryMode": "0700"
+  },
+  "restore": {
+    "integrity": "PASS: zstd -t",
+    "restoredPath": "payload/verification/build01-windows-helper-compile-linux-20261211/compiled-outputs.txt",
+    "verification": "PASS: restored bytes, SHA-256 and mode match the source",
+    "command": "mkdir -m 700 /workspace/restore-vibereal-build01-output && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/build01-windows-helper-compile-outputs-addendum.tar.zst | tar -xpf - -C /workspace/restore-vibereal-build01-output"
+  },
+  "trackedSummary": "verification/build01-windows-helper-compile-linux-20261211/summary.json",
+  "history": "No history rewrite; the original file remains available in earlier commits.",
+  "postRemovalAudit": {
+    "trackedRawLogExtensions": 0,
+    "worktreeRawLogExtensions": 0,
+    "rawMembersInTrackedVerificationBundles": 0,
+    "generatedCompiledOutputsTextTracked": false
+  },
+  "baselineInventory": {
+    "commit": "b9aed072c361fca2bedaf928ad2670bcb8dfac3a",
+    "trackedFileCount": 4040,
+    "rawLogs": 2126,
+    "rawLogsSharePercent": 52.6,
+    "rawLogBytes": 114340086,
+    "otherRawOutputs": {
+      "logGz": 8,
+      "jsonl": 6,
+      "tap": 2,
+      "generatedTxt": 13
+    },
+    "directRawOutputFiles": 2155,
+    "directRawOutputBytes": 114584671,
+    "verificationBundles": {
+      "tarGz": 33,
+      "zip": 2,
+      "nestedRawOutputs": 3642,
+      "nestedRawBytes": 116485500
+    }
+  },
+  "currentBranchAudit": {
+    "branch": "main",
+    "headBeforeThisFollowUp": "abc0b4351d1a621f3a3e7b76658e02cdb94022be",
+    "trackedRawLogExtensionsAfterRemoval": 0,
+    "worktreeRawLogExtensionsAfterRemoval": 0,
+    "rawMembersIn35SanitizedBundles": 0,
+    "generatedOutputTextFileRemoved": true,
+    "originalGitHistoryPreserved": true
+  },
+  "preventRecurrence": {
+    "defaultOutputDirectory": "build/verification/<task>/",
+    "qa04SessionDefault": "build/verification/qa04-benchmark/sessions.jsonl",
+    "browserCreatorTaskDefault": "build/verification/qa04-browser-creator-task/",
+    "releasePackaging": "Requires an explicit --output path outside the source tree.",
+    "stagingProcedure": "AGENTS.md: stage explicit summary/metadata paths, inspect git status and staged names, verify raw outputs with git check-ignore --no-index, never git add -f.",
+    "ignoreProbesPassed": 20
+  }
+}
