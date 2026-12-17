@@ -46,7 +46,7 @@
     "docs/REMAINING-WORK.ko.md": "9939ec2c4b47b677b609cb94a8c86ec7966c872dd01da55c9889642fe843828d",
     "docs/ROADMAP.ko.md": "55a0fc6c602e201ca12be48061b01de2e1530b31f9e4fc7aa4f7b4abdaed3557",
     "native/desktop/macos/LevelWorkspace.m": "7a2863bfb2ea7899e6ec545c17e83bd1942c92eef90951a06adb6f29d28a7a76",
-    "native/desktop/macos/Studio.m": "0d4e7bb738e1554567eae0ffa9141ffbbc3101670149fcf573776d1999527711",
+    "native/desktop/macos/Studio.m": "d5c817acffee284120380111e882edad1d7cffef93b277927ce080690e96629b",
     "native/desktop/macos/StudioInternal.h": "b17b40e95765a73f1d289cc9d380a066bb97df55d3a30bdfc35bf871a1f4e787",
     "native/desktop/shared/scene_hierarchy.hpp": "e5d5b0d53b3e7273cba0efd44db05e1d87080bdbe372d7003989adad1a7fa76d",
     "native/desktop/windows/main.cpp": "a968067a5e45d0edb0f16137a977e2cc25258512a892f0334eb5ee548db29881",
@@ -55,9 +55,9 @@
   },
   "private_raw_output_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst",
-    "sha256": "705fb1177c7e5587e5d531f2431f853b56d3cefd9e11f949dc059924bdf46745",
-    "archive_bytes": 2674,
-    "contents": "10 stdout/stderr logs and raw-output-manifest.json; raw logs total 19804 bytes",
+    "sha256": "df5f937d3aab6d5786bfb2aca8c34a366e23d24c72dcc79712fbc83919d8f867",
+    "archive_bytes": 2663,
+    "contents": "10 stdout/stderr logs and raw-output-manifest.json; raw logs total 19801 bytes",
     "restore_command": "mkdir -m 700 /workspace/edit02-native-hierarchy-outliner-linux-restore && tar -I zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst -C /workspace/edit02-native-hierarchy-outliner-linux-restore",
     "restore_result": "zstd integrity passed; all 10 log files were restored and their SHA-256 values and bytes matched the private manifest and source files."
   },

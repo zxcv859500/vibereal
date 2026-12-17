@@ -527,8 +527,8 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         NSString *name = VRString(object[@"name"]);
         NSString *kind = VRKindTitle(VRDisplayKind(object));
         NSString *type = VRString(object[@"type"]);
-        BOOL matches = !normalizedQuery.length || [name.lowercaseString containsString:normalizedQuery] ||
-                       [kind.lowercaseString containsString:normalizedQuery] || [type.lowercaseString containsString:normalizedQuery];
+        BOOL matches = !normalizedQuery.length || [name localizedCaseInsensitiveContainsString:query] ||
+                       [kind localizedCaseInsensitiveContainsString:query] || [type localizedCaseInsensitiveContainsString:query];
         if (matches) { matchingCount++; if (identifier.length) [matchingIDs addObject:identifier]; }
         if (!matches && !children.count) return nil;
         return @{@"object" : object, @"children" : children};
@@ -542,7 +542,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     _visibleObjects = [roots copy];
     _matchingOutlinerCount = matchingCount;
     NSString *sceneName = VRString(_scene[@"name"]);
-    _worldRowVisible = _scene && (!normalizedQuery.length || [sceneName.lowercaseString containsString:normalizedQuery] || roots.count > 0);
+    _worldRowVisible = _scene && (!normalizedQuery.length || [sceneName localizedCaseInsensitiveContainsString:query] || roots.count > 0);
     _worldItem = _worldRowVisible ? @{@"_outlinerWorld" : @YES, @"object" : (_scene ?: @{}), @"children" : _visibleObjects} : nil;
     NSMutableDictionary<NSString *, NSDictionary *> *visibleByID = [NSMutableDictionary dictionary];
     __block void (^indexVisibleNodes)(NSArray *);
