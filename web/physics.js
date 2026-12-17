@@ -6,7 +6,8 @@
   const MAX_FRAME_TIME = 0.15;
   const CONTROLLER_STEP_HEIGHT = 0.3;
   const CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION = 0.001;
-  const CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION = 0.05;
+  const CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION = 0.15;
+  const CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y = Math.cos(15 * Math.PI / 180);
   const CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL = 0.025;
   const CONTROLLER_STEP_DOWN_MESH_MAX_CANDIDATES = 512;
   const CONTROLLER_STEP_DOWN_MESH_CLEARANCE = 1e-4;
@@ -1388,7 +1389,7 @@
       const variation=highestSupport-lowestSupport;
       const rampVariation=rampHighest-rampLowest;
       // A complete footprint on one registered coplanar box surface can span compound parts; landing on its high edge prevents clipping.
-      const completeRampPlane=rampCoverage&&rampSampleCount===9&&rampSamePlane&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION;
+      const completeRampPlane=rampCoverage&&rampSampleCount===9&&rampSamePlane&&hit.normal[1]>=CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION;
       const shallowPlanarRamp=completeRampPlane&&rampVariation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION;
       const compoundFlatPlane=alternateShapeSeen&&completeRampPlane&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION;
       const compoundRamp=shallowPlanarRamp||compoundFlatPlane;

@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "task": "PHYS-03 safe step-down onto registered planar ramps up to 15 degrees",
+  "repository": "zxcv859500/vibereal",
+  "baseCommit": "c7b092e53d0e4df473446ad999a0560a5aa4a7ca",
+  "status": "feature implementation complete; independent PR reviews and merge pending",
+  "behavior": {
+    "rampAngleLimitDegrees": 15,
+    "enforcement": "registered coplanar support normal must be at least cos(15 degrees); full 3x3 controller-footprint sampling remains required",
+    "maximumFootprintHeightVariationMeters": 0.15,
+    "maximumStepDownMeters": 0.3,
+    "staticMesh": "registered source mesh only; one upward coplanar plane must exactly cover the projected full footprint, no holes or overlap, at most 512 candidates; other mesh triangles remain in obstruction checks",
+    "kinematic": "registered box ramp only; every sample must hit the support and support-point travel must remain at most 0.025 m per fixed step",
+    "unsupported": "ramps over 15 degrees, incomplete/curved/nonplanar support, mesh holes, unrelated support provenance, excessive drop or moving support travel are rejected transactionally"
+  },
+  "changes": {
+    "web/physics.js": "Enforce 15-degree maximum using the validated support plane normal while retaining the full-footprint height and clearance bounds.",
+    "tests/physics.test.cjs": "Accept 15-degree box, Trimesh, and bounded-motion kinematic ramps; reject 16-degree ramps; preserve full-coverage and obstruction regressions.",
+    "tests/behavior.test.cjs": "Verify the player walks off a raised deck, descends the 15-degree ramp, continues horizontal motion, and remains grounded in the runtime snapshot."
+  },
+  "verification": {
+    "environment": "Cloud Linux",
+    "commands": [
+      "node --check web/physics.js",
+      "node --check tests/physics.test.cjs",
+      "node --check tests/behavior.test.cjs",
+      "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+      "git diff --check"
+    ],
+    "results": {
+      "syntaxChecks": "PASS 3/3",
+      "physicsAndBehaviorTests": "PASS 99/99; fail 0; skipped 0",
+      "diffCheck": "PASS"
+    },
+    "finalTestOutput": "Private TAP output target-r10.tap; its SHA-256 and restoration are listed in testLogArchives.",
+    "sourceSha256": {
+      "web/physics.js": "2876534665b778f2dd4f10a273b3c0570ad9f6a71f3fe0d55f00ef803d0fb61e",
+      "tests/physics.test.cjs": "c7ea07c389d39ab0af7e7aadb3d3ad72facfb471e7109fc22624146461b86a4e",
+      "tests/behavior.test.cjs": "b6fa9782342360e8840341548c090a6a2577d72ec05d3acdec6cc99ae5bf6cea"
+    },
+    "trackedRawOutputsOnBase": 0,
+    "worktreeRawOutputsAfterArchiving": 0,
+    "githubActions": "No run or status was started; local Linux results are not GitHub checks.",
+    "unverified": [
+      "Full Node suite and Docker CI",
+      "macOS/Windows native build and GUI",
+      "GPU/device/package acceptance",
+      "platform-specific runtime testing"
+    ]
+  },
+  "testLogArchives": {
+    "storage": "outside repository in the private current Cloud task workspace; not a durable remote backup",
+    "totalFiles": 10,
+    "totalBytes": 80539,
+    "rawFilesRemovedAfterRestoreVerification": true,
+    "archives": [
+      {
+        "stage": "exploratory-runs-1-8",
+        "archive": "/workspace/.private-vibereal-verification-archive-20261217/phys03-step-down-15deg-worktree-logs-20261217.tar.zst",
+        "bytes": 7774,
+        "sha256": "c6a801b30698697c95842329bfc35089fb75e34c64967bc656d0350c37b132f4",
+        "mode": "0600",
+        "privateDirectory": "/workspace/.private-vibereal-verification-archive-20261217",
+        "privateDirectoryMode": "0700",
+        "zstdTest": "PASS",
+        "restoreTest": "PASS",
+        "restoredFileCount": 8,
+        "restoredBytes": 52997,
+        "allRelativePathSizeModeSha256Matched": true,
+        "files": [
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r1.tap",
+            "bytes": 3227,
+            "mode": "0600",
+            "sha256": "3305e187eac0926b8273931e2685cc55a03c9af5501c3644cc5807512e1f74df"
+          },
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r2.tap",
+            "bytes": 14617,
+            "mode": "0600",
+            "sha256": "3bf0976da982580087b5870e8b257843281af55c0acaf172adfc7752e06cb0da"
+          },
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r3.tap",
+            "bytes": 14767,
+            "mode": "0600",
+            "sha256": "e441275b14981faf7adc67095935dbb84d211f2d7d7d0b5f5c2a4bd37cd94ddc"
+          },
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r4.tap",
+            "bytes": 1394,
+            "mode": "0600",
+            "sha256": "430d04163bec55a22b1e6d859e97f813522b832629cd3798458c1273a4186867"
+          },
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r5.tap",
+            "bytes": 1391,
+            "mode": "0600",
+            "sha256": "e6f55e15f8d4f86c3df4bfac3b333a08bd2a5353725ac7bd228790ccf6d511bd"
+          },
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r6.tap",
+            "bytes": 2494,
+            "mode": "0600",
+            "sha256": "41d0230430757649245def709649270b676947b52bdff2df653833acc0a88bc4"
+          },
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r7.tap",
+            "bytes": 435,
+            "mode": "0600",
+            "sha256": "737dcfdd4995c31437c87fbeea27ab46dd3f3e49a5d6cfb867528510bf60852e"
+          },
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r8.tap",
+            "bytes": 14672,
+            "mode": "0600",
+            "sha256": "812fc5ed115283f926ae85c44a4fcf011890c2ffc2504c3beea5a39b892d135a"
+          }
+        ],
+        "restoreCommand": "mkdir -m 700 /workspace/restore-exploratory-runs-1-8 && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-step-down-15deg-worktree-logs-20261217.tar.zst | tar -xpf - -C /workspace/restore-exploratory-runs-1-8"
+      },
+      {
+        "stage": "final-runs-9-10",
+        "archive": "/workspace/.private-vibereal-verification-archive-20261217/phys03-step-down-walkable-ramps-logs-20261217.tar.zst",
+        "bytes": 5535,
+        "sha256": "446498034bae07651b5c201ffccd57ef7466885741577dfa12ff6c3c1a4e9776",
+        "mode": "0600",
+        "privateDirectory": "/workspace/.private-vibereal-verification-archive-20261217",
+        "privateDirectoryMode": "0700",
+        "zstdTest": "PASS",
+        "restoreTest": "PASS",
+        "restoredFileCount": 2,
+        "restoredBytes": 27542,
+        "allRelativePathSizeModeSha256Matched": true,
+        "files": [
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r10.tap",
+            "bytes": 13768,
+            "mode": "0600",
+            "sha256": "ff8c61b03a3313f17aa71d0b7673b7842d094ccb0c2d2c30a99a6786b89540fa"
+          },
+          {
+            "path": "build/verification/phys03-step-down-15deg-linux/target-r9.tap",
+            "bytes": 13774,
+            "mode": "0600",
+            "sha256": "31df944e8e44806244abac9143a9ae00f0004a46a281ca7baefb7de8718a9434"
+          }
+        ],
+        "restoreCommand": "mkdir -m 700 /workspace/restore-final-runs-9-10 && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-step-down-walkable-ramps-logs-20261217.tar.zst | tar -xpf - -C /workspace/restore-final-runs-9-10"
+      }
+    ],
+    "mainCleanupReference": "PR #333; original cleanup summary at verification/log-archive-cleanup-20261217/summary.json",
+    "mainArchiveRestoreRecheck": "All 2,190 original archive entries (135,338,954 bytes) were streamed to payload/<original repository relative path>, individually checked for size, mode and SHA-256 against the Git manifest, then removed one at a time to fit workspace capacity."
+  },
+  "prFilePolicy": "Commit this JSON summary and reviewed plan/merge metadata only. Raw TAP/logs stay private and ignored under build/verification; stage named summaries only and inspect git status, git diff --cached --name-only, and git check-ignore --no-index before PR creation."
+}
