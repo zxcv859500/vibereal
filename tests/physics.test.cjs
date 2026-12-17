@@ -137,6 +137,22 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(externalPolyBody.position.y,externalPolyOriginal,'an unsupported external convex-poly rejection restores the controller transform');
   externalPolyWorld.dispose();
 
+  for(const lifecycle of ['destroyed','detached']){
+    const staleWorld=new World({gravity:0});
+    const staleController=staleWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const staleSupport=staleWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+    if(lifecycle==='destroyed'){
+      staleWorld.destroy(staleSupport);
+      staleSupport.addShape(new window.CANNON.Box(new window.CANNON.Vec3(1,.1,1)));
+    }else staleWorld.detach(staleSupport);
+    staleWorld.raw.addBody(staleSupport);
+    const staleOriginal=staleController.position.y;
+    assert.doesNotThrow(()=>assert.equal(staleWorld.tryStepDown(staleController),false),`a ${lifecycle} collider reattached outside the ownership lifecycle is rejected safely`);
+    assert.equal(staleController.position.y,staleOriginal,`a stale ${lifecycle} support does not move the controller`);
+    staleWorld.raw.removeBody(staleSupport);
+    staleWorld.dispose();
+  }
+
   const blocked=make(.3),blockedOriginal=blocked.body.position.y;
   blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');

@@ -1166,12 +1166,20 @@
       const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));
       if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
       const supportShape=hit.body.shapes[hit.shapeIndex];
-      const supportRecord=s.records.get(hit.body),supportSpec=supportRecord?.metadata.spec;
+      const supportRecord=s.records.get(hit.body),engineGround=hit.body===s.ground;
+      const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&supportRecord.metadata?.spec?.kind==='static';
+      if(!engineGround&&!projectSupport)return false;
+      const supportSpec=supportRecord?.metadata?.spec;
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
-      const engineGroundPoly=hit.body===s.ground&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
-      if(!supportShape||(!supportRecord&&hit.body!==s.ground)||(!primitive&&!affineBox&&!engineGroundPoly))return false;
+      const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
+      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly))return false;
+      for(const other of this.raw.bodies){
+        if(other===body||other===hit.body||other===s.ground)continue;
+        const otherRecord=s.records.get(other);
+        if(!s.owned.has(other)||otherRecord?.status!=='attached')return false;
+      }
       const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
       let lowestSupport=hit.point[1],highestSupport=hit.point[1];
       for(let xIndex=0;xIndex<3;xIndex++)for(let zIndex=0;zIndex<3;zIndex++){
@@ -1189,7 +1197,7 @@
       try{
         body.position.y=hit.point[1]+footOffset;body.aabbNeedsUpdate=true;
         for(const other of s.owned){
-          if(other===body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
+          if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
           if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
           if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
           if(this.overlaps(body,other,other===hit.body?supportShape:null))return false;
