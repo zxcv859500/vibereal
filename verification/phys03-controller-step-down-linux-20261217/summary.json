@@ -3,7 +3,7 @@
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
   "status": "r10_box_proxy_geometry_snapshot_fix_pending_r11_review",
-  "recorded_at_utc": "2026-12-17T04:30:20Z",
+  "recorded_at_utc": "2026-12-17T04:33:17Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -456,6 +456,28 @@
         "inline_threads": 0,
         "observation_source": "GitHub connector read after the R10 code-fix push and before its resolution comment and evidence synchronization. Historical; later push may cancel this run.",
         "historical": true
+      },
+      {
+        "round": "R10 resolution-head historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:33:17Z",
+        "head_sha": "a11bcde93fc48cd95967e612e23ca7f1d609fe25",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49976567276,
+          "name": "Cloud native QA",
+          "run_number": 597,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 33,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7795224921,
+        "observation_source": "GitHub connector read recorded in PR resolution comment #7795224921 before the evidence-sync commit.",
+        "historical": true
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -690,7 +712,8 @@
       },
       "resolution_commit": "29ab505cdcb351db4020bd90c5eaff15a1297cff",
       "resolution": "Captures a bounded frozen geometry snapshot for each registered Box convex proxy and compares the current proxy geometry before accepting support; malformed or changed geometry rejects. Adds an in-place Object.assign proxy mutation regression reproducing the 5.5 cm overlap and safe rejection. Updates manual/docs contract and links R9 resolution #7795048308 in summary and handoff.",
-      "resolution_status": "fixed_pending_exact_head_r11_code_and_evidence_review"
+      "resolution_status": "resolved_at_exact_head_a11bcde; exact-head R11 reviews pending",
+      "resolution_comment_id": 7795224921
     }
   ],
   "merge": null,
@@ -706,7 +729,7 @@
     "web/manual.html": "5a33d4dfd091a14dfc3eadcfac78a9f3eaa923f62d8f8c086bca860e640c4eeb",
     "docs/ROADMAP.ko.md": "0ae54a89d64de594ec53b7e7b3dd79d8ab18ba98c0059dae62eb3f92d76885b1",
     "docs/REMAINING-WORK.ko.md": "22339d7edc4def55e044ae9ab980aa9d0c4354458ecbc18b21737a0d17fffe87",
-    "docs/CLOUD-HANDOFF.ko.md": "f4d5b18718d844cf3305edfaa8f2da24819b3e76acae066abbe4d5f0ed06dae4"
+    "docs/CLOUD-HANDOFF.ko.md": "e38e9fce2dfdda030e84a480790c475a9e1ba31c4dbd1a71bb28f4d5dbc63a64"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -818,7 +841,8 @@
       "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r9-box-proxy.log",
       "code_finding_comment_id": 7794939711,
       "evidence_finding_comment_id": 7794975362,
-      "resolution_commit": "6bb15bb611e68659f0531c01cbf54dcf1baf9a30"
+      "resolution_commit": "6bb15bb611e68659f0531c01cbf54dcf1baf9a30",
+      "resolution_comment_id": 7795224921
     },
     {
       "attempt": "R10 geometry-snapshot implementation first omitted the CANNON namespace argument at one cpShapeOwnership call site, causing checkpoint ownership checks to reject Box bodies.",
