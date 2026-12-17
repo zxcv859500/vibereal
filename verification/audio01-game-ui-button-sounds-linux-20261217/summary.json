@@ -69,9 +69,9 @@
   "diagnosticNote": "An initial targeted test run exposed an invalid prefab WAV fixture: behavior version 17 omitted the required stateMachines array. The fixture was corrected and the final targeted suite passed. The initial failure is preserved in logs/go-targeted-initial-fixture-failure.log.",
   "sourceFileSha256": {
     "docs/ASSET-02-AUDIO-WAV.ko.md": "0e696f987841d8f5955ad638db5fe74953383e817d08fe301bfd7029ad9eab28",
-    "docs/CLOUD-HANDOFF.ko.md": "7c0f75bd820446a1bec52d8d5b54cfc5228268b657ae247161d336db12256604",
-    "docs/REMAINING-WORK.ko.md": "f1afe80572950e1e86de4928b824e52fb9042b9a32cd5a1c7ff292c6ee03fb22",
-    "docs/ROADMAP.ko.md": "892bf6b2eca56c8c9ef480f15db1c3b7df758e17c30b1653670f647badbd0b53",
+    "docs/CLOUD-HANDOFF.ko.md": "a9231770870cf56c24ee93e52c9ce55d5db30b4abb523a8c9a388c551654f203",
+    "docs/REMAINING-WORK.ko.md": "24fb215115c8f88d7a50235794fe6b9d40facdd9c0b347bc995f19d1f314d982",
+    "docs/ROADMAP.ko.md": "fddecc1e058c873ffa6fed58f655e9eaeea4089a0f0d85a7faf1d6d28a2490bb",
     "internal/studio/assets.go": "7b0ffe65d12fee662783b1c38f111e33d60515df0d22687eb0746d9ccba98117",
     "internal/studio/audio_wav_test.go": "1744a39c7b3811a634a1f34fcf79c453bdd091e2cef7dce3c2b83fbce376a62a",
     "internal/studio/export.go": "772f5fcf802d65a7255f10b08263730a3b89d2cba424fdc468fe4665297105e6",
@@ -128,45 +128,132 @@
         "finding": "P2: savegame content hash omitted WAV referenced only by Game UI buttons; same-ID audio replacement could preserve the hash.",
         "commentId": 7790971325,
         "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7790971325",
-        "resolutionStatus": "fix implemented locally; exact-head re-review pending"
+        "resolutionStatus": "fixed at 5449ea66c9368fb4e15088c420a2e319c1119038; targeted Go, vet and diff checks passed; R2 re-review requested",
+        "resolutionCommentId": 7791028331,
+        "resolutionCommentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7791028331"
       },
       "planEvidence": {
         "reviewer": "audio01_evidence_review_r1",
         "finding": "P2: current handoff, roadmap, and remaining-work status described PR #324 as the next feature after it was already open.",
         "commentId": 7790973221,
         "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7790973221",
-        "resolutionStatus": "status records updated locally; exact-head re-review pending",
-        "otherFindings": "All 33 original source hashes and 10 original log hashes matched at review time."
+        "resolutionStatus": "status records and verification ledger fixed at 5449ea66c9368fb4e15088c420a2e319c1119038; all recorded hashes match; R2 re-review requested",
+        "otherFindings": "All 33 original source hashes and 10 original log hashes matched at review time.",
+        "resolutionCommentId": 7791027154,
+        "resolutionCommentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7791027154"
+      }
+    },
+    {
+      "round": 2,
+      "reviewedHead": "5449ea66c9368fb4e15088c420a2e319c1119038",
+      "code": {
+        "reviewer": "audio01_code_review_r1",
+        "finding": null,
+        "result": "No actionable findings. R1 savegame hash regression and UI action validation/runtime dispatch were verified.",
+        "commentId": 7791107004,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7791107004"
+      },
+      "planEvidence": {
+        "reviewer": "audio01_evidence_review_r1",
+        "finding": "P2: pushed summary and current AUDIO-01 row still pointed at 71baaad/run #565 rather than 5449ea6/run #566; the shared working-tree correction was uncommitted.",
+        "commentId": 7791106188,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7791106188",
+        "resolutionStatus": "history/current snapshot and current row updated locally; commit and exact-head re-review pending"
       }
     }
   ],
   "latestGitHubSnapshot": {
-    "observedAt": "2026-12-17T00:53:00Z",
+    "observedAt": "2026-12-17T00:59:17Z",
     "prNumber": 324,
     "state": "open",
     "mergeable": true,
-    "headSha": "71baaad6f3fc00b1a1d5923e1a01a5a9501fccac",
+    "headSha": "5449ea66c9368fb4e15088c420a2e319c1119038",
     "baseSha": "92248c568b57143f6201c7d4e3eee5bf958e35ae",
-    "conversationComments": 2,
+    "conversationComments": 6,
     "submittedReviews": 0,
     "inlineReviewThreads": 0,
     "combinedStatusContexts": 0,
     "workflowRun": {
-      "id": 49943626649,
-      "number": 565,
+      "id": 49945720519,
+      "number": 566,
       "event": "pull_request",
-      "status": "completed",
-      "conclusion": "failure",
-      "jobConclusions": {
+      "status": "in_progress",
+      "conclusion": null,
+      "manuallyStartedOrRerun": false
+    },
+    "localResultsAreGitHubChecks": false
+  },
+  "githubSnapshots": [
+    {
+      "observedAt": "2026-12-17T00:53:00Z",
+      "headSha": "71baaad6f3fc00b1a1d5923e1a01a5a9501fccac",
+      "prState": "open",
+      "mergeable": true,
+      "conversationComments": 2,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "combinedStatusContexts": 0,
+      "run": {
+        "number": 565,
+        "id": 49943626649,
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      "jobs": {
         "Check whether this push changes native QA inputs": "success",
         "Build current native package and verify Mac CPU paths": "failure",
         "Actual Windows x64 host and savegame checks": "skipped",
         "Linux full regression against the same native package": "skipped"
       },
-      "failedStep": "Build genuine helpers, templates and editors in an isolated copy; package-release exited 1. Workflow logs did not expose a more specific cause in the job summary.",
-      "artifactId": 17066398975,
+      "failureEvidence": {
+        "artifactId": 17066398975,
+        "artifactUrl": "https://github.com/zxcv859500/vibereal/actions/runs/49943626649/artifacts/17066398975",
+        "macOSHelperBuild": "passed",
+        "failureStage": "package-release cross-compiling the Windows helper with llvm-mingw",
+        "compilerErrors": [
+          "native/desktop/windows/viewport.cpp:1035: undeclared shadowMatrix",
+          "native/desktop/windows/viewport.cpp:1035: undeclared shadowParams",
+          "native/desktop/windows/viewport.cpp:1036: undeclared shadowMatrix",
+          "native/desktop/windows/viewport.cpp:1036: undeclared shadowParams"
+        ],
+        "sourceRelationship": "viewport.cpp is unchanged from base 92248c568b57143f6201c7d4e3eee5bf958e35ae; blame attributes these lines to earlier renderer commits 9b9883b and 42a90f7.",
+        "classification": "pre-existing Windows helper compile failure outside AUDIO-01 diff; package job stopped before artifact-dependent Mac acceptance and Windows/Linux host jobs were skipped"
+      },
       "manuallyStartedOrRerun": false
     },
-    "localResultsAreGitHubChecks": false
-  }
+    {
+      "observedAt": "2026-12-17T00:54:35Z",
+      "headSha": "5449ea66c9368fb4e15088c420a2e319c1119038",
+      "prState": "open",
+      "mergeable": true,
+      "conversationComments": 2,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "combinedStatusContexts": 0,
+      "run": {
+        "number": 566,
+        "id": 49945720519,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "manuallyStartedOrRerun": false
+    },
+    {
+      "observedAt": "2026-12-17T00:59:17Z",
+      "headSha": "5449ea66c9368fb4e15088c420a2e319c1119038",
+      "prState": "open",
+      "mergeable": true,
+      "conversationComments": 6,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "combinedStatusContexts": 0,
+      "run": {
+        "number": 566,
+        "id": 49945720519,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "manuallyStartedOrRerun": false
+    }
+  ]
 }
