@@ -8,7 +8,7 @@
     {
       "command": "python3 -B tests/native_scene_hierarchy.py",
       "result": "PASS",
-      "details": "C++17 topology tests compile with -Wall -Wextra -Werror -pedantic-errors and pass; all 16 native outliner source-wiring assertions pass."
+      "details": "C++17 topology tests compile with -Wall -Wextra -Werror -pedantic-errors and pass; all 23 native outliner source-wiring assertions pass, including AppKit selection callback and valid-ID world-sentinel collision fixtures."
     },
     {
       "command": "node --test tests/hierarchy.test.cjs",
@@ -34,8 +34,9 @@
     }
   ],
   "implementation": [
-    "macOS Studio uses NSOutlineView and retains parent nesting, source order, selection, search ancestor paths, and the user's pre-search expanded/collapsed state.",
+    "macOS Studio uses NSOutlineView, its outline selection callback, and retains parent nesting, source order, search ancestor paths, and the user's pre-search expanded/collapsed state.",
     "Windows Studio uses TreeView with the same hierarchy, ancestor-preserving search, selection, and expansion restoration behavior.",
+    "The level expansion marker is outside the validated actor-ID alphabet; both native session smoke fixtures include a valid actor ID that collided with the former marker.",
     "The shared Windows topology helper handles forward parent references, orphans, self-parent entries, and malformed cycles without hiding rows.",
     "Native package QA now includes the C++ topology and native source-wiring suite.",
     "No project save-format change or native reparenting/order-editing feature is included."
@@ -46,18 +47,18 @@
     "docs/REMAINING-WORK.ko.md": "9939ec2c4b47b677b609cb94a8c86ec7966c872dd01da55c9889642fe843828d",
     "docs/ROADMAP.ko.md": "55a0fc6c602e201ca12be48061b01de2e1530b31f9e4fc7aa4f7b4abdaed3557",
     "native/desktop/macos/LevelWorkspace.m": "7a2863bfb2ea7899e6ec545c17e83bd1942c92eef90951a06adb6f29d28a7a76",
-    "native/desktop/macos/Studio.m": "d5c817acffee284120380111e882edad1d7cffef93b277927ce080690e96629b",
+    "native/desktop/macos/Studio.m": "579c73e959ace5c09e4dd24382bf360bfbf51556a928a4ee206a60de5cfb1606",
     "native/desktop/macos/StudioInternal.h": "b17b40e95765a73f1d289cc9d380a066bb97df55d3a30bdfc35bf871a1f4e787",
     "native/desktop/shared/scene_hierarchy.hpp": "e5d5b0d53b3e7273cba0efd44db05e1d87080bdbe372d7003989adad1a7fa76d",
-    "native/desktop/windows/main.cpp": "a968067a5e45d0edb0f16137a977e2cc25258512a892f0334eb5ee548db29881",
+    "native/desktop/windows/main.cpp": "c668624d9bab690320a9f151eefd26b1601f5e08c914419340785e6f5c8f25f7",
     "tests/native_scene_hierarchy.cpp": "fc08e2e3445ec7152311f12ab0d323d46ac58df46491dee1208c17e5651d6697",
-    "tests/native_scene_hierarchy.py": "1f84d9104c010665749a7dfcd20ec3bd1f1cd25eb07085bfe4e00433cff3d051"
+    "tests/native_scene_hierarchy.py": "48d57953cf6be084a521bfb5e176000def056cfb638fa852b6a7214a39be4865"
   },
   "private_raw_output_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst",
-    "sha256": "df5f937d3aab6d5786bfb2aca8c34a366e23d24c72dcc79712fbc83919d8f867",
-    "archive_bytes": 2663,
-    "contents": "10 stdout/stderr logs and raw-output-manifest.json; raw logs total 19801 bytes",
+    "sha256": "3c8385c367333a02eefa209c6f8bf2fee33b784d4f4f8ebcb730064f8336d10f",
+    "archive_bytes": 2678,
+    "contents": "10 stdout/stderr logs and raw-output-manifest.json; raw logs total 19803 bytes",
     "restore_command": "mkdir -m 700 /workspace/edit02-native-hierarchy-outliner-linux-restore && tar -I zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst -C /workspace/edit02-native-hierarchy-outliner-linux-restore",
     "restore_result": "zstd integrity passed; all 10 log files were restored and their SHA-256 values and bytes matched the private manifest and source files."
   },

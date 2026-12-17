@@ -19,7 +19,11 @@ def verify_native_wiring():
         "outlineView:(NSOutlineView *)outlineView numberOfChildrenOfItem:" in mac_studio,
         "outlineView:(NSOutlineView *)outlineView child:(NSInteger)index ofItem:" in mac_studio,
         "outlineView:(NSOutlineView *)outlineView isItemExpandable:" in mac_studio,
+        "outlineViewSelectionDidChange:(NSNotification *)note" in mac_studio,
+        "tableViewSelectionDidChange:" not in mac_studio,
+        'item == _worldItem ? @"@world"' in mac_studio,
         "Native hierarchy filtering or ancestor expansion failed." in mac_studio,
+        "Native outline row selection did not update the inspector." in mac_studio,
         "if (_outlinerInitialized && !_outlinerQuery.length)" in mac_studio,
         "Native hierarchy search did not restore the user's collapsed row." in mac_studio,
         "TreeView_InsertItem" in windows,
@@ -29,6 +33,9 @@ def verify_native_wiring():
         "outliner hierarchy search or ancestor expansion failed" in windows,
         "if (outlinerInitialized && outlinerQuery.empty())" in windows,
         "outliner search did not restore the user's collapsed hierarchy" in windows,
+        'const auto key = id.empty() ? "@world" : id;' in windows,
+        'collision["id"] = "__world";' in windows,
+        "outliner expansion-key collision fixture did not initialize" in windows,
     ]
     if not all(checks):
         raise AssertionError(f"native hierarchy outliner source wiring failed: {checks}")

@@ -545,7 +545,7 @@ void refreshIndex() {
             TVITEMW info{}; info.hItem = item; info.mask = TVIF_PARAM;
             if (TreeView_GetItem(list, &info) && info.lParam >= 0 && static_cast<size_t>(info.lParam) < ids.size()) {
                 const auto &id = ids[static_cast<size_t>(info.lParam)];
-                const auto key = id.empty() ? "__world" : id;
+                const auto key = id.empty() ? "@world" : id;
                 if (TreeView_GetItemState(list, item, TVIS_EXPANDED) & TVIS_EXPANDED) expandedIDs.insert(key);
                 else expandedIDs.erase(key);
             }
@@ -590,11 +590,11 @@ void refreshIndex() {
     const bool worldVisible = worldMatches || !visibleRoots.empty();
 
     if (!outlinerInitialized) {
-        expandedIDs.insert("__world");
+        expandedIDs.insert("@world");
         for (size_t index = 0; index < nodes.size(); ++index)
             if (!visibleChildren[index].empty()) expandedIDs.insert(nodes[index].id);
     } else if (!query.empty()) {
-        expandedIDs.insert("__world");
+        expandedIDs.insert("@world");
         for (const auto &id : matchingIDs) {
             auto found = indexByID.find(id);
             for (int parent = found == indexByID.end() ? -1 : nodes[found->second].parent;
@@ -619,7 +619,7 @@ void refreshIndex() {
         root.item.lParam = static_cast<LPARAM>(ids.size() - 1);
         auto world = TreeView_InsertItem(list, &root);
         outlinerItems.emplace("", world);
-        added.emplace_back(world, "__world");
+        added.emplace_back(world, "@world");
     }
     auto insertNode = [&](auto &&self, size_t index, HTREEITEM parent) -> void {
         const auto caption = nodes[index].name + L" · " + nodes[index].kind;
@@ -2749,8 +2749,6 @@ void checkSession(HWND window, const std::string &packet) {
             return;
         }
         closeForm();
-        auto priorActor = outlinerItems.find(actor);
-        if (priorActor != outlinerItems.end()) TreeView_Expand(list, priorActor->second, TVE_COLLAPSE);
         const Json savedScene = scene;
         const std::string savedSelection = selected;
         Json child = scene.at("objects").at(0);
@@ -2762,9 +2760,27 @@ void checkSession(HWND window, const std::string &packet) {
         match["name"] = "Hierarchy Search Target";
         match["type"] = "entity";
         match["parentId"] = child.at("id");
+        Json collision = scene.at("objects").at(0);
+        collision["id"] = "__world";
+        collision["name"] = "World Expansion Key Collision";
+        collision.erase("parentId");
         scene["objects"].push_back(child);
         scene["objects"].push_back(match);
+        scene["objects"].push_back(collision);
         selected.clear();
+        SetWindowTextW(searchActors, L"");
+        refreshIndex();
+        auto priorActor = outlinerItems.find(actor);
+        auto collisionItem = outlinerItems.find("__world");
+        auto worldBeforeSearch = outlinerItems.find("");
+        if (priorActor != outlinerItems.end()) TreeView_Expand(list, priorActor->second, TVE_COLLAPSE);
+        if (collisionItem == outlinerItems.end() || worldBeforeSearch == outlinerItems.end() ||
+            !(TreeView_GetItemState(list, worldBeforeSearch->second, TVIS_EXPANDED) & TVIS_EXPANDED)) {
+            debugLine("outliner expansion-key collision fixture did not initialize");
+            PostMessageW(window, WM_CLOSE, 0, 0);
+            return;
+        }
+        TreeView_Expand(list, collisionItem->second, TVE_COLLAPSE);
         SetWindowTextW(searchActors, L"Hierarchy Search Target");
         refreshIndex();
         auto rootItem = outlinerItems.find("");
@@ -2782,17 +2798,23 @@ void checkSession(HWND window, const std::string &packet) {
             PostMessageW(window, WM_CLOSE, 0, 0);
             return;
         }
-        scene = savedScene;
-        selected = savedSelection;
         SetWindowTextW(searchActors, L"");
         refreshIndex();
         auto restoredActor = outlinerItems.find(actor);
-        if (restoredActor == outlinerItems.end() ||
-            (TreeView_GetItemState(list, restoredActor->second, TVIS_EXPANDED) & TVIS_EXPANDED)) {
+        auto restoredCollision = outlinerItems.find("__world");
+        auto restoredWorld = outlinerItems.find("");
+        if (restoredActor == outlinerItems.end() || restoredCollision == outlinerItems.end() ||
+            restoredWorld == outlinerItems.end() ||
+            !(TreeView_GetItemState(list, restoredWorld->second, TVIS_EXPANDED) & TVIS_EXPANDED) ||
+            (TreeView_GetItemState(list, restoredActor->second, TVIS_EXPANDED) & TVIS_EXPANDED) ||
+            (TreeView_GetItemState(list, restoredCollision->second, TVIS_EXPANDED) & TVIS_EXPANDED)) {
             debugLine("outliner search did not restore the user's collapsed hierarchy");
             PostMessageW(window, WM_CLOSE, 0, 0);
             return;
         }
+        scene = savedScene;
+        selected = savedSelection;
+        refreshIndex();
         SetWindowTextW(searchActors, L"플레이어");
         refreshIndex();
         if (!outlinerItems.count(actor)) {

@@ -461,7 +461,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     if (_outlinerInitialized && !_outlinerQuery.length) {
         for (NSInteger row = 0; row < _tree.numberOfRows; row++) {
             id item = [_tree itemAtRow:row];
-            NSString *identifier = item == _worldItem ? @"__world" : item[@"object"][@"id"];
+            NSString *identifier = item == _worldItem ? @"@world" : item[@"object"][@"id"];
             if (![identifier isKindOfClass:NSString.class] || !identifier.length) continue;
             if ([_tree isItemExpanded:item]) [expandedIDs addObject:identifier];
             else [expandedIDs removeObject:identifier];
@@ -559,7 +559,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     _outlinerParentByID = [parentByID copy];
 
     if (!_outlinerInitialized) {
-        [expandedIDs addObject:@"__world"];
+        [expandedIDs addObject:@"@world"];
         __block void (^expandAll)(NSArray *);
         expandAll = ^(NSArray *nodes) {
             for (NSDictionary *node in nodes) {
@@ -570,7 +570,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         expandAll(_visibleObjects);
         expandAll = nil;
     } else if (normalizedQuery.length) {
-        [expandedIDs addObject:@"__world"];
+        [expandedIDs addObject:@"@world"];
         for (NSString *identifier in matchingIDs) {
             NSNumber *nodeIndex = indexes[identifier];
             NSInteger parentIndex = nodeIndex ? [records[nodeIndex.unsignedIntegerValue][@"parentIndex"] integerValue] : -1;
@@ -592,7 +592,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     _reloading = YES;
     [_tree reloadData];
     NSSet<NSString *> *restoreIDs = normalizedQuery.length ? expandedIDs : _expandedOutlinerIDs;
-    if (_worldItem && [restoreIDs containsObject:@"__world"]) [_tree expandItem:_worldItem expandChildren:NO];
+    if (_worldItem && [restoreIDs containsObject:@"@world"]) [_tree expandItem:_worldItem expandChildren:NO];
     __block void (^restoreExpansion)(NSArray *);
     restoreExpansion = ^(NSArray *nodes) {
         for (NSDictionary *node in nodes) {
@@ -685,7 +685,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     [cell setAccessibilityLabel:name.stringValue];
     return cell;
 }
-- (void)tableViewSelectionDidChange:(NSNotification *)note {
+- (void)outlineViewSelectionDidChange:(NSNotification *)note {
     NSInteger row = _tree.selectedRow;
     if (!_reloading && row >= 0) {
         id item = [_tree itemAtRow:row];
@@ -983,30 +983,35 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         NSString *savedSelection = _selection;
         _scene = [savedScene mutableCopy];
         _scene[@"objects"] = @[
-            @{@"id" : @"qa-root", @"name" : @"시험 루트", @"type" : @"rock"},
-            @{@"id" : @"qa-child", @"name" : @"시험 자식", @"type" : @"rock", @"parentId" : @"qa-root"},
+            @{@"id" : @"__world", @"name" : @"시험 루트", @"type" : @"rock"},
+            @{@"id" : @"qa-child", @"name" : @"시험 자식", @"type" : @"rock", @"parentId" : @"__world"},
             @{@"id" : @"qa-match", @"name" : @"계층 검색 대상", @"type" : @"entity", @"parentId" : @"qa-child"}
         ];
         _selection = @"";
         _filter.stringValue = @"";
         [self refreshOutliner];
-        [_tree collapseItem:[self outlinerNodeForID:@"qa-root"]];
+        [_tree collapseItem:[self outlinerNodeForID:@"__world"]];
         _filter.stringValue = @"계층 검색 대상";
         [self refreshOutliner];
         id rootRow = _tree.numberOfRows > 1 ? [_tree itemAtRow:1] : nil;
         id childRow = _tree.numberOfRows > 2 ? [_tree itemAtRow:2] : nil;
         id matchRow = _tree.numberOfRows > 3 ? [_tree itemAtRow:3] : nil;
-        if (_tree.numberOfRows != 4 || ![rootRow[@"object"][@"id"] isEqual:@"qa-root"] ||
+        if (_tree.numberOfRows != 4 || ![rootRow[@"object"][@"id"] isEqual:@"__world"] ||
             ![childRow[@"object"][@"id"] isEqual:@"qa-child"] ||
             ![matchRow[@"object"][@"id"] isEqual:@"qa-match"] ||
             ![_tree isItemExpanded:_worldItem] || ![_tree isItemExpanded:rootRow] || ![_tree isItemExpanded:childRow]) {
             fprintf(stderr, "Native hierarchy filtering or ancestor expansion failed.\n");
             exit(2);
         }
+        [_tree selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)[_tree rowForItem:matchRow]] byExtendingSelection:NO];
+        if (![_selection isEqual:@"qa-match"] || ![_current[@"id"] isEqual:@"qa-match"]) {
+            fprintf(stderr, "Native outline row selection did not update the inspector.\n");
+            exit(2);
+        }
         _filter.stringValue = @"";
         [self refreshOutliner];
-        id restoredRootRow = [self outlinerNodeForID:@"qa-root"];
-        if (!restoredRootRow || [_tree isItemExpanded:restoredRootRow]) {
+        id restoredRootRow = [self outlinerNodeForID:@"__world"];
+        if (!restoredRootRow || [_tree isItemExpanded:restoredRootRow] || ![_tree isItemExpanded:_worldItem]) {
             fprintf(stderr, "Native hierarchy search did not restore the user's collapsed row.\n");
             exit(2);
         }
