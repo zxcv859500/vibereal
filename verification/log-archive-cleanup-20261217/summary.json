@@ -27,11 +27,14 @@
     "originalBytes": 20754283,
     "nestedRawMemberCount": 3640,
     "nestedRawMemberBytes": 116480815,
-    "retainedNonRawMemberCount": 3067,
     "retainedMemberHashesMatch": true,
     "sanitizedBytes": 11891265,
     "compressedBundleBytesReclaimed": 8863018,
-    "remainingRawOutputMembers": 0
+    "remainingRawOutputMembers": 0,
+    "originalArchiveEntryCount": 6708,
+    "retainedNonRawFileCount": 3067,
+    "retainedDirectoryEntryCount": 1,
+    "entryCountsReconcile": true
   },
   "privateBackup": {
     "storage": "private-current-cloud-task-workspace",
@@ -82,9 +85,11 @@
   },
   "preserved": {
     "summaryAndCommandReports": "kept in Git as JSON/Markdown/text reports",
-    "bundleNonRawEntries": 3067,
-    "bundleNonRawSha256": "all retained regular members matched their original bytes",
+    "bundleNonRawSha256": "all 3067 retained regular files match their original bytes; retained directory entries are counted separately",
     "productArchive": "internal/gamebundle/assets/macos-universal.zip was not included or modified",
-    "gitHistory": "not rewritten; prior commits still contain the original paths"
+    "gitHistory": "not rewritten; prior commits still contain the original paths",
+    "bundleNonRawFiles": 3067,
+    "bundleDirectoryEntries": 1,
+    "bundleEntryCountsReconcile": "6708 original archive entries = 3640 removed raw files + 3067 retained nonraw files + 1 retained directory"
   }
 }
