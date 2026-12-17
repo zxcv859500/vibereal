@@ -1,6 +1,8 @@
 node --test --test-name-pattern='controller step-down follows a shallow authored box ramp' tests/physics.test.cjs
+node --test --test-name-pattern='player walks off a raised platform and stays grounded on a shallow static ramp' tests/behavior.test.cjs
 node --test tests/behavior.test.cjs tests/physics.test.cjs
 node --check web/physics.js
 node --check tests/physics.test.cjs
+node --check tests/behavior.test.cjs
 node --check web/runtime/simulation.js
 git diff --check
