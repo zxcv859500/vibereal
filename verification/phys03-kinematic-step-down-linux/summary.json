@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 bounded-motion kinematic step-down",
-  "captured_at_utc": "2026-12-17T09:55:05Z",
+  "captured_at_utc": "2026-12-17T09:57:30Z",
   "base_commit": "c0298ecdf6dd37ede49e92f72dad642430ee6254",
   "branch": "feature/phys03-kinematic-step-down-linux",
   "scope": {
@@ -134,39 +134,53 @@
       "state": "open",
       "mergeable": true,
       "base_sha": "c0298ecdf6dd37ede49e92f72dad642430ee6254",
-      "head_sha": "1eba0a7ddf3c34ba79d298a80e91652e3fea0a46",
-      "snapshot_at_utc": "2026-12-17T09:55:05Z",
-      "snapshot_phase": "original PR head before R1 fix push",
-      "workflow_run": {
-        "id": 50023340578,
-        "number": 625,
-        "status": "completed",
-        "conclusion": "failure"
-      },
-      "combined_status_contexts": 0,
-      "conversation_comments": 3,
-      "formal_reviews": 0,
-      "inline_threads": 0,
-      "manual_actions_started_rerun_or_cancelled": false,
-      "comment_ids": {
-        "r1_code_finding": 7801972507,
-        "r1_evidence_finding": 7801974193,
-        "workflow_result": 7802117614
-      }
+      "snapshots": [
+        {
+          "captured_at_utc": "2026-12-17T09:55:05Z",
+          "head_sha": "1eba0a7ddf3c34ba79d298a80e91652e3fea0a46",
+          "workflow_run": {
+            "id": 50023340578,
+            "number": 625,
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          "combined_status_contexts": 0,
+          "conversation_comments": 3,
+          "formal_reviews": 0,
+          "inline_threads": 0,
+          "manual_actions_started_rerun_or_cancelled": false,
+          "comment_ids": {
+            "r1_code_finding": 7801972507,
+            "r1_evidence_finding": 7801974193,
+            "workflow_result": 7802117614
+          }
+        },
+        {
+          "captured_at_utc": "2026-12-17T09:57:30Z",
+          "head_sha": "b937642cfbcf04a8c2d67a4ef066e5c0bbec5f2c",
+          "workflow_runs": [],
+          "combined_status_contexts": 0,
+          "conversation_comments": 3,
+          "formal_reviews": 0,
+          "inline_threads": 0,
+          "manual_actions_started_rerun_or_cancelled": false
+        }
+      ]
     },
     "independent_code_review": {
       "reviewer": "/root/phys03_compound_code_review",
       "round": 1,
-      "status": "actionable finding fixed locally; awaiting push and re-review",
+      "status": "R1 finding resolved in commit b937642cfbcf04a8c2d67a4ef066e5c0bbec5f2c; R2 re-review pending.",
       "finding": "Non-rigid affine sync can move a registered kinematic collider directly and zero velocities, bypassing the velocity-derived travel cap.",
-      "resolution": "syncAttached marks these bodies unsafe for step-down; tryStepDown rejects while marked; a subsequent bounded driveKinematic sync clears the mark. Added physics and runtime regressions."
+      "resolution": "syncAttached marks these bodies unsafe for step-down; tryStepDown rejects while marked; a subsequent bounded driveKinematic sync clears the mark. Added physics and runtime regressions.",
+      "resolution_comment": "A separate PR Conversation resolution comment will accompany the evidence snapshot update; the R1 finding comment remains unchanged."
     },
     "independent_evidence_review": {
       "reviewer": "/root/phys03_compound_evidence_review",
       "round": 1,
-      "status": "actionable finding addressed locally; awaiting push and re-review",
+      "status": "R1 finding resolved in the evidence snapshot revision following b937642; R2 re-review pending.",
       "finding": "Roadmap entries still said PR preparation and summary omitted PR/head, workflow, and review snapshot.",
-      "resolution": "Updated roadmap text, source hashes, 94/94 verification, raw-output archive, restore details, exact PR snapshot, review finding ids, and workflow #625 failure/limitations."
+      "resolution": "The roadmap and summary now capture PR #332, exact base/head snapshots, the failed original workflow #625 and logs, the no-run/no-status state for b937642, comment/review/thread counts, test results, archive hashes, and restore instructions."
     }
   }
 }
