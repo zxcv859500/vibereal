@@ -72,5 +72,29 @@
     "manifest_sha256": "caee595cdf2312d128b97157ecab6927fe8cd672f267aa0722648cf16b687f3c",
     "restore": "Run `tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/phys03-static-sphere-step-down-linux-raw.tar.zst -C <private-directory>`, then `cd <private-directory>/phys03-static-sphere-step-down-linux && sha256sum -c manifest.sha256`.",
     "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup."
+  },
+  "implementation_commit": "354f466fc18af6343ae9fb67731ff8fad839ca82",
+  "pull_request": {
+    "number": 340,
+    "url": "https://github.com/zxcv859500/vibereal/pull/340",
+    "base_commit": "0ff8865e84d07682d89bca9423c3db5cffef8e94",
+    "implementation_commit": "354f466fc18af6343ae9fb67731ff8fad839ca82",
+    "head_sha_at_snapshot": "354f466fc18af6343ae9fb67731ff8fad839ca82",
+    "snapshot_at_utc": "2026-12-17T14:54:04Z",
+    "workflow_runs": [
+      {
+        "id": 50081142104,
+        "run_number": 648,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "submitted_review_count": 0,
+    "inline_review_thread_count": 0,
+    "conversation_comment_count": 0,
+    "state_at_snapshot": "open"
   }
 }
