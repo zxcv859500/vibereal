@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r13_findings_pending_resolution_r14_review",
-  "recorded_at_utc": "2026-12-17T05:14:01Z",
+  "status": "r13_resolved_pending_r14_exact_head_review",
+  "recorded_at_utc": "2026-12-17T05:15:35Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -666,6 +666,28 @@
         ],
         "observation_source": "GitHub connector read after R13 code/evidence comments; Actions were not started or rerun.",
         "historical": true
+      },
+      {
+        "round": "R13 resolution-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:15:35Z",
+        "head_sha": "e3789dd397043159fbc56ece74676954a8cc1a15",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49982143516,
+          "name": "Cloud native QA",
+          "run_number": 604,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 43,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7795970702,
+        "observation_source": "GitHub connector read after R13 evidence-resolution comment #7795970702; Actions were not started or rerun.",
+        "historical": true
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -967,9 +989,9 @@
         "findings": 1,
         "finding": "The R12 verification_history entry for #7795751747 appeared twice."
       },
-      "resolution_status": "duplicate evidence-ledger entry being removed; exact-head R14 re-review pending",
-      "resolution_commit": null,
-      "resolution_comment_id": null
+      "resolution_status": "resolved_at_exact_head_e3789dd; pending exact-head R14 review",
+      "resolution_commit": "e3789dd397043159fbc56ece74676954a8cc1a15",
+      "resolution_comment_id": 7795970702
     }
   ],
   "merge": null,
@@ -985,7 +1007,7 @@
     "web/manual.html": "2957b10472e19d22f6e488ef21a650053dd48d9f1d6ef9649ab1bc54c5ca6071",
     "docs/ROADMAP.ko.md": "df0b5c121e2e5ae852ebd80319d05f8563d5b27a87e98b6632337fde386e6018",
     "docs/REMAINING-WORK.ko.md": "26aeba147cb22077fc6e0b0cd9efff68e2304dd1a2b8fa8cb44631d58581add9",
-    "docs/CLOUD-HANDOFF.ko.md": "78c40c651932d9b1be34bb74824ea88de8dcb08c2aa2f6aa712771c915f05cfa"
+    "docs/CLOUD-HANDOFF.ko.md": "0a8dd545fcae1d9f5c821589efdcf1975ed1e430a334400d0098b5abfea718dd"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
