@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down onto registered convex Capsule supports",
-  "recorded_at_utc": "2026-12-17T15:49:23Z",
+  "recorded_at_utc": "2026-12-17T15:52:18Z",
   "base_commit": "4da73aee5784937914c9d00900ef5e5a3716840b",
   "baseline_source_hashes_sha256": {
     "web/physics.js": "8c625ac44cde126e4f7fe2842a45ae861414124665ae3bf31d3299e2c826d849",
@@ -199,6 +199,23 @@
       "inline_review_threads": 0,
       "conversation_comments": 10,
       "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #654 was automatically in progress; this is GitHub state, not a local verification result."
+    },
+    {
+      "observed_at_utc": "2026-12-17T15:51:52Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "bfc30c96d0e4ee6ffe522c36988fd553bae6a709",
+      "pull_request_workflow_run": {
+        "run_number": 655,
+        "id": 50093417589,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 14,
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #655 was automatically pending; this is GitHub state, not a local verification result."
     }
   ],
   "review_rounds": [
@@ -256,14 +273,90 @@
       "head_sha": "7a5173a2199060704c26338707e832caa3d728a5",
       "finding": "No new code findings; the clean R2/R3 review remains valid because source and tests are unchanged.",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811542284",
-      "status": "Clean at this head."
+      "status": "Clean at head bfc30c9; source/tests unchanged from Code R4 review."
     },
     {
       "review": "plan/evidence R4",
       "head_sha": "7a5173a2199060704c26338707e832caa3d728a5",
       "finding": "The verification ledger and progress docs omitted the reviewed 7a5173a snapshot and clean Code R4 review comment.",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811618164",
-      "status": "Adding the timestamped #654 snapshot and Code R4 record, then re-review."
+      "status": "Resolved by adding the 7a5173a/run#654 historical snapshot and Code R4 comment link; Evidence R5 found no remaining issue."
+    },
+    {
+      "review": "code R5",
+      "head_sha": "bfc30c96d0e4ee6ffe522c36988fd553bae6a709",
+      "finding": "No remaining actionable code findings; source/tests unchanged since the clean Code R4 review.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811652891",
+      "status": "Clean at the exact merged head."
+    },
+    {
+      "review": "plan/evidence R4 resolution",
+      "head_sha": "bfc30c96d0e4ee6ffe522c36988fd553bae6a709",
+      "finding": "Added the timestamped 7a5173a/run#654 snapshot and the Code R4 review comment link requested by Evidence R4.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811687614",
+      "status": "Evidence R5 verified the fix with no remaining findings."
+    },
+    {
+      "review": "plan/evidence R5",
+      "head_sha": "bfc30c96d0e4ee6ffe522c36988fd553bae6a709",
+      "finding": "No remaining actionable plan/evidence findings at the exact merged head.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811689281",
+      "status": "Clean at the exact merged head."
     }
-  ]
+  ],
+  "merge_closeout": {
+    "pr_number": 341,
+    "pr_url": "https://github.com/zxcv859500/vibereal/pull/341",
+    "state": "merged",
+    "merged_at": "2026-12-17T15:52:02Z",
+    "final_reviewed_head_sha": "bfc30c96d0e4ee6ffe522c36988fd553bae6a709",
+    "merge_sha": "799d3a6da9225d4e45de89f322eed252133693d0",
+    "method": "squash",
+    "quota_free_cloud_linux": {
+      "focused_capsule_regression": "1/1 passed",
+      "physics_behavior": "104/104 passed",
+      "syntax_and_diff": "passed",
+      "baseline_cancellation_regression": "endpoint estimate ~1.06e-15 m; actual material-point travel 1.23923458 m; old code accepted; new code rejects"
+    },
+    "final_pr_snapshot": {
+      "observed_at_utc": "2026-12-17T15:51:52Z",
+      "run_655": "pending (automatic)",
+      "combined_status_contexts": 0,
+      "formal_reviews": 0,
+      "inline_threads": 0,
+      "conversation_comments": 14
+    },
+    "after_merge_snapshot": {
+      "verified_at_utc": "2026-12-17T15:52:18Z",
+      "pull_request_runs": 0,
+      "push_runs": 0,
+      "combined_status_contexts": 0
+    },
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7810838407",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7810877323",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811352744",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811354418",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811413235",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811429953",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811486786",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811500206",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811513731",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811542284",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811618164",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811652891",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811687614",
+      "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811689281"
+    ],
+    "branches": {
+      "local": "deleted",
+      "remote": "deleted"
+    },
+    "not_verified": [
+      "Full npm/Docker regression",
+      "macOS/Windows native build",
+      "GUI/GPU/packaged-player/physical-device acceptance"
+    ],
+    "actions_policy": "No workflow was manually started, rerun, cancelled, or awaited. Local verification is not a GitHub check."
+  }
 }

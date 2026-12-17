@@ -1,0 +1,61 @@
+{
+  "task": "PHYS-03 safe step-down onto registered convex Capsule supports",
+  "pr_number": 341,
+  "pr_url": "https://github.com/zxcv859500/vibereal/pull/341",
+  "state": "merged",
+  "merged_at_utc": "2026-12-17T15:52:02Z",
+  "reviewed_head_sha": "bfc30c96d0e4ee6ffe522c36988fd553bae6a709",
+  "merge_sha": "799d3a6da9225d4e45de89f322eed252133693d0",
+  "method": "squash",
+  "tests": {
+    "focused_capsule": "1/1 passed",
+    "physics_and_behavior": "104/104 passed",
+    "syntax_and_diff": "passed",
+    "local_environment": "Cloud Linux"
+  },
+  "regression_reproduction": {
+    "endpoint_velocity_estimate_m": 1.0592145720521699e-15,
+    "actual_material_contact_displacement_m": 1.2392345803131228,
+    "limit_m": 0.025,
+    "old_code_accepted": true,
+    "updated_code_rejects": true
+  },
+  "review_summary": {
+    "code": "Code R5 found no remaining actionable findings at the exact final head.",
+    "plan_evidence": "Evidence R5 found no remaining actionable findings at the exact final head.",
+    "conversation_comments": 14
+  },
+  "pre_merge_github_state": {
+    "observed_at_utc": "2026-12-17T15:51:52Z",
+    "automatic_run_655": "pending",
+    "combined_status_contexts": 0,
+    "formal_reviews": 0,
+    "inline_threads": 0
+  },
+  "post_merge_github_state": {
+    "verified_at_utc": "2026-12-17T15:52:18Z",
+    "pull_request_runs": 0,
+    "push_runs": 0,
+    "combined_status_contexts": 0
+  },
+  "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Local results are not GitHub status checks.",
+  "branches": {
+    "local_feature_branch": "deleted",
+    "remote_feature_branch": "deleted"
+  },
+  "raw_output_archives": [
+    {
+      "path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-raw.tar.zst",
+      "sha256": "62531d57828f97227bc857df033d7427464961f2b236f3caac41da5ff3bf292e"
+    },
+    {
+      "path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-review-r2-raw.tar.zst",
+      "sha256": "87e3491f84f37a772fe1eb39e66882a33df6a12febbce31803881d2b01aad70d"
+    }
+  ],
+  "verification_limits": [
+    "Full npm/Docker regression not run.",
+    "macOS/Windows native builds and GUI/GPU/package/device acceptance not run.",
+    "Both raw-output archives are private to this Cloud workspace and have no durable remote copy."
+  ]
+}
