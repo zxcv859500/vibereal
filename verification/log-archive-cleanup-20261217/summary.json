@@ -357,5 +357,21 @@
       }
     ],
     "githubActions": "Not manually started or rerun; local evidence is not a GitHub status check."
+  },
+  "mergeCloseout": {
+    "pullRequest": 330,
+    "url": "https://github.com/zxcv859500/vibereal/pull/330",
+    "mergedAt": "2026-12-17T09:04:22Z",
+    "mergeCommit": "4cb0fc1a7cb3e0c383ffb81eb4e87e2febec5e33",
+    "mergedHead": "22880d82400a2ce81f4353261e26681c72ec6c42",
+    "review": {
+      "code": "no findings after R1 fix at 6c3e256e0110851ce48c36f09c2ecea66a1e538b",
+      "evidence": "no findings at 22880d82400a2ce81f4353261e26681c72ec6c42"
+    },
+    "verification": {
+      "localLinux": "PASS: focused QA04 tests 8/8, syntax checks, diff check, ignore checks, archive hashes and raw-member audit",
+      "githubActions": "No pull_request runs or combined statuses on merged commit; no workflow was started or rerun",
+      "limitations": "GitHub Actions result not claimed"
+    }
   }
 }

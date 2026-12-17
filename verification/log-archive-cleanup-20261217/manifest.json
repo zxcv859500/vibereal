@@ -41535,5 +41535,13 @@
         "retainedMemberHashesMatchOriginal": true
       }
     ]
+  },
+  "mergeCloseout": {
+    "pullRequest": 330,
+    "mergedAt": "2026-12-17T09:04:22Z",
+    "mergeCommit": "4cb0fc1a7cb3e0c383ffb81eb4e87e2febec5e33",
+    "mergedHead": "22880d82400a2ce81f4353261e26681c72ec6c42",
+    "review": "Independent code and evidence reviews completed with no remaining findings",
+    "verification": "Quota-free local Linux verification passed; no GitHub check was run or claimed"
   }
 }
