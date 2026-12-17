@@ -118,7 +118,7 @@
     function physicsSpec(o,spec){
       if(spec.shape!=='mesh')return spec;
       const model=o.model||physicsModels.get(o.assetId);
-      if(!model)throw new Error('정적 메시 충돌체의 모델을 찾을 수 없습니다: '+o.id);
+      if(!model)throw new Error('메시 충돌체의 모델을 찾을 수 없습니다: '+o.id);
       return {...spec,mesh:{vertices:model.vertices,indices:model.indices}};
     }
     let authored=source.objects.map(o=>({...o,rotation:o.rotation?.slice(),scale3:o.scale3?.slice()}));

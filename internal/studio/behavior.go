@@ -578,8 +578,8 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 	}
 	if b := c.Collider; b != nil {
 		if b.Shape == "mesh" {
-			if len(b.Parts) > 0 || b.Kind != "static" || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) || o.Model == nil && o.AssetID == "" {
-				return errors.New("메시 충돌체에는 모델이 있는 정적 엔티티가 필요합니다.")
+			if len(b.Parts) > 0 || b.Kind != "static" && b.Kind != "kinematic" || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) || o.Model == nil && o.AssetID == "" {
+				return errors.New("메시 충돌체에는 모델이 있는 정적 또는 키네마틱 엔티티가 필요합니다.")
 			}
 		} else if e := (RigidBody{b.Kind, b.Shape, b.Mass, b.Friction, b.Bounce}).validateValues(); e != nil {
 			return e

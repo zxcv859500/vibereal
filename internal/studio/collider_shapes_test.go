@@ -87,11 +87,16 @@ func TestCapsuleColliderAndTriggerDimensions(t *testing.T) {
 	}
 }
 
-func TestStaticMeshColliderRequiresModelAndCatalogsOnlyForCollider(t *testing.T) {
+func TestMeshColliderRequiresModelAllowsKinematicAndCatalogsOnlyForCollider(t *testing.T) {
 	mesh := &ColliderComponent{Kind: "static", Shape: "mesh", Mass: 1, Friction: .5, Bounce: 0, Size: Vector3{2, 1, 2}}
 	model := &Mesh{Name: "triangle", Vertices: []float64{-1, 0, -1, 1, 0, -1, 0, 0, 1}, Indices: []int{0, 2, 1}}
 	if err := (Object{Type: "entity", Components: &Components{Collider: mesh}, Model: model}).validateComponents(nil, 17); err != nil {
 		t.Fatalf("valid static mesh collider was rejected: %v", err)
+	}
+	kinematic := *mesh
+	kinematic.Kind = "kinematic"
+	if err := (Object{Type: "entity", Components: &Components{Collider: &kinematic}, Model: model}).validateComponents(nil, 17); err != nil {
+		t.Fatalf("valid kinematic mesh collider was rejected: %v", err)
 	}
 	if err := (Object{Type: "entity", Components: &Components{Collider: mesh}, AssetID: "ground"}).validateComponents(nil, 17); err != nil {
 		t.Fatalf("static mesh collider with an asset reference was rejected: %v", err)
@@ -111,6 +116,7 @@ func TestStaticMeshColliderRequiresModelAndCatalogsOnlyForCollider(t *testing.T)
 	components := componentCatalog()["components"].([]fields)
 	for _, id := range []string{"collider", "trigger"} {
 		var found bool
+		var meshLabel string
 		for _, component := range components {
 			if component["id"] != id {
 				continue
@@ -122,12 +128,16 @@ func TestStaticMeshColliderRequiresModelAndCatalogsOnlyForCollider(t *testing.T)
 				for _, option := range field["options"].([]fields) {
 					if option["value"] == "mesh" {
 						found = true
+						meshLabel, _ = option["label"].(string)
 					}
 				}
 			}
 		}
 		if found != (id == "collider") {
 			t.Fatalf("mesh option availability for %s is %v, want %v", id, found, id == "collider")
+		}
+		if id == "collider" && meshLabel != "정적·키네마틱 메시" {
+			t.Fatalf("mesh option must explain its supported body kinds, got %q", meshLabel)
 		}
 	}
 }

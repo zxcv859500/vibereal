@@ -146,7 +146,7 @@
             });
           }
           if(!['static','dynamic','kinematic'].includes(c.kind))throw new Error('강체 종류를 확인하세요.');
-          if(c.shape==='mesh'&&(c.kind!=='static'||!o.model&&!o.assetId))throw new Error('메시 충돌체에는 모델이 있는 정적 엔티티가 필요합니다.');
+          if(c.shape==='mesh'&&(!['static','kinematic'].includes(c.kind)||!o.model&&!o.assetId))throw new Error('메시 충돌체에는 모델이 있는 정적 또는 키네마틱 엔티티가 필요합니다.');
           Object.assign(out[kind],{kind:c.kind,mass:number(c.mass,.1,100,'질량'),friction:number(c.friction,0,1,'마찰'),bounce:number(c.bounce,0,1,'반발')});
           for(const key of ['collisionGroup','collisionMask'])if(Object.hasOwn(c,key)){
             const bits=c[key];if(!Number.isInteger(bits)||bits< -2147483648||bits>2147483647)throw new Error('충돌 그룹·마스크는 32비트 정수여야 합니다.');

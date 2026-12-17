@@ -331,7 +331,7 @@
     if(!spec||!['static','dynamic','kinematic'].includes(spec.kind)||!['box','sphere','capsule','mesh'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
        !Number.isFinite(spec.mass)||(spec.kind==='dynamic'?spec.mass<=0:spec.mass<0)||
        !Number.isFinite(spec.friction)||spec.friction<0||!Number.isFinite(spec.bounce)||spec.bounce<0)fail('강체 재질·모양·질량을 확인하세요.');
-    if(spec.shape==='mesh'&&(spec.kind!=='static'||!spec.mesh||!Array.isArray(spec.mesh.vertices)||!Array.isArray(spec.mesh.indices)||spec.mesh.vertices.length<9||spec.mesh.vertices.length>4096*3||spec.mesh.vertices.length%3||spec.mesh.indices.length<3||spec.mesh.indices.length>8192*3||spec.mesh.indices.length%3))fail('정적 메시 충돌체의 원본 형상을 확인하세요.');
+    if(spec.shape==='mesh'&&(!['static','kinematic'].includes(spec.kind)||!spec.mesh||!Array.isArray(spec.mesh.vertices)||!Array.isArray(spec.mesh.indices)||spec.mesh.vertices.length<9||spec.mesh.vertices.length>4096*3||spec.mesh.vertices.length%3||spec.mesh.indices.length<3||spec.mesh.indices.length>8192*3||spec.mesh.indices.length%3))fail('메시 충돌체의 원본 형상을 확인하세요.');
     const parts=spec.parts??[];
     if(!Array.isArray(parts)||parts.length>MAX_COLLIDER_SHAPES-1||parts.length&&spec.shape==='mesh')fail('추가 충돌 형상 수 또는 정적 메시 조합을 확인하세요.');
     for(const part of parts)if(!part||!['box','sphere','capsule'].includes(part.shape)||!Array.isArray(part.size)||part.size.length!==3||!part.size.every(n=>Number.isFinite(n)&&n>=.05&&n<=20)||!Array.isArray(part.offset)||part.offset.length!==3||!part.offset.every(n=>Number.isFinite(n)&&Math.abs(n)<=20)||!Array.isArray(part.rotation??[0,0,0])||(part.rotation??[0,0,0]).length!==3||!(part.rotation??[0,0,0]).every(n=>Number.isFinite(n)&&Math.abs(n)<=360)||part.shape==='capsule'&&(Math.abs(part.size[0]-part.size[2])>1e-6||part.size[1]+1e-6<part.size[0]))fail('추가 충돌 형상의 모양·크기·중심·회전을 확인하세요.');
@@ -1337,7 +1337,10 @@
       const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
       const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
-      const meshSupport=!kinematicSupport&&supportShape?.type===this.C.Shape.types.TRIMESH&&sourceShape==='mesh';
+      // Static and bounded-motion kinematic Trimesh landings share the exact
+      // full-footprint plane test; the moving path also checks every sample's
+      // contact-point travel before committing the vertical snap.
+      const meshSupport=supportShape?.type===this.C.Shape.types.TRIMESH&&sourceShape==='mesh';
       if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly&&!meshSupport))return false;
       try{cpBodyAuthority(hit.body,engineGround?s.groundAuthority:supportRecord.metadata.authority,this.C);}catch{return false;}
       const registeredRampShape=index=>{
