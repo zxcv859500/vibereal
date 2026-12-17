@@ -254,6 +254,24 @@ test('step-down requires registered provenance for replaced supports and engine-
   assert.equal(aliasBody.position.y,aliasOriginal,'a Box-proxy rejection preserves the controller transform');
   aliasWorld.dispose();
 
+  const mutateWorld=new World({gravity:0}),mutateBody=mutateWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const mutateSupport=mutateWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  Object.assign(mutateSupport.shapes[0].convexPolyhedronRepresentation,narrowConvexWedge(C));
+  mutateSupport.aabbNeedsUpdate=true;mutateWorld.raw.broadphase.dirty=true;
+  const mutateHit=mutateWorld.raycast(mutateBody,[0,-1,0],.93);
+  assert.ok(mutateHit&&mutateHit.body===mutateSupport&&mutateHit.shapeIndex===0&&Math.abs(mutateHit.point[1]-.745)<1e-6,'the center ray hits the in-place-mutated registered Box convex proxy');
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])if(x!==0||z!==0){
+    const sample=mutateWorld.raycast(mutateBody,[0,-1,0],.93,new C.Vec3(x,1.5,z));
+    assert.ok(!sample||sample.body!==mutateSupport,'the other eight probes miss the in-place-mutated Box proxy');
+  }
+  const mutateOriginal=mutateBody.position.y;
+  mutateBody.position.y=mutateHit.point[1]+.6;mutateBody.aabbNeedsUpdate=true;
+  assert.equal(mutateWorld.overlaps(mutateBody,mutateSupport),true,'the unsafe in-place proxy mutation snap overlaps by 5.5 cm');
+  mutateBody.position.y=mutateOriginal;mutateBody.aabbNeedsUpdate=true;
+  assert.equal(mutateWorld.tryStepDown(mutateBody),false,'in-place proxy geometry changes invalidate registered Box provenance');
+  assert.equal(mutateBody.position.y,mutateOriginal,'an in-place proxy mutation rejection preserves the controller transform');
+  mutateWorld.dispose();
+
   const groundWorld=new World({gravity:0}),groundBody=groundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
   const ground=groundWorld.raw.bodies[0],shapeRotation=new C.Quaternion();
   shapeRotation.setFromAxisAngle(new C.Vec3(1,0,0),Math.PI/2);
