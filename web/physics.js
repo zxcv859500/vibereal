@@ -6,6 +6,7 @@
   const MAX_FRAME_TIME = 0.15;
   const CONTROLLER_STEP_HEIGHT = 0.3;
   const CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION = 0.001;
+  const CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION = 0.05;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -1213,21 +1214,28 @@
         if(!s.owned.has(other)||otherRecord?.status!=='attached')return false;
       }
       const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
-      let lowestSupport=hit.point[1],highestSupport=hit.point[1];
+      let lowestSupport=hit.point[1],highestSupport=hit.point[1],sampleCount=1,samePlane=true;
       for(let xIndex=0;xIndex<3;xIndex++)for(let zIndex=0;zIndex<3;zIndex++){
         if(xIndex===1&&zIndex===1)continue;
         const x=minX+(maxX-minX)*xIndex*.5,z=minZ+(maxZ-minZ)*zIndex*.5;
         const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
         if(!sample||sample.body!==hit.body||sample.shapeIndex!==hit.shapeIndex){if(curvedSupport)return false;continue;}
         if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5)return false;
+        sampleCount++;
+        if(Math.hypot(sample.normal[0]-hit.normal[0],sample.normal[1]-hit.normal[1],sample.normal[2]-hit.normal[2])>1e-6)samePlane=false;
         lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
       }
-      if(highestSupport-lowestSupport>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION)return false;
-      const foot=original.y-footOffset,drop=foot-hit.point[1];
+      const variation=highestSupport-lowestSupport;
+      // A complete footprint on one registered box plane can follow a shallow ramp; lifting to its high edge prevents clipping.
+      const shallowPlanarRamp=(engineGround||sourceShape==='box')&&variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&
+        variation<=CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION&&sampleCount===9&&samePlane;
+      if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp)return false;
+      const landingHeight=shallowPlanarRamp?highestSupport:hit.point[1];
+      const foot=original.y-footOffset,drop=foot-landingHeight;
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
       let committed=false;
       try{
-        body.position.y=hit.point[1]+footOffset;body.aabbNeedsUpdate=true;
+        body.position.y=landingHeight+footOffset;body.aabbNeedsUpdate=true;
         for(const other of s.owned){
           if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
           if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;

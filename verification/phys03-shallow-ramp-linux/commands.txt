@@ -1,0 +1,6 @@
+node --test --test-name-pattern='controller step-down follows a shallow authored box ramp' tests/physics.test.cjs
+node --test tests/behavior.test.cjs tests/physics.test.cjs
+node --check web/physics.js
+node --check tests/physics.test.cjs
+node --check web/runtime/simulation.js
+git diff --check

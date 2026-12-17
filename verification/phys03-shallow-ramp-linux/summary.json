@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "unit": "PHYS-03",
+  "feature": "Walk down shallow authored static box ramps",
+  "status": "implemented_quota_free_linux_verification",
+  "base": {
+    "ref": "main",
+    "sha": "bfde5de2b199e851e098cf0b52a211a0f92d169e"
+  },
+  "branch": "feature/phys03-shallow-ramp-step-down-linux",
+  "behavior": {
+    "trigger": "horizontal movement after losing existing support; maximum downward correction 0.30 m",
+    "supported_ramp": "project-owned attached static Box or affine Box top face, including compound Box shapes",
+    "full_footprint": "all nine vertical probes must hit the same shape and one plane normal (within 1e-6)",
+    "maximum_height_variation_m": 0.05,
+    "landing": "move the controller foot to the highest sampled support point, then require the normal collision-overlap check to pass; rejected changes restore the original position",
+    "other_surfaces": "flat and curved surfaces retain the 0.001 m variation limit; unsupported shapes, larger variations and missed ramp probes do not snap"
+  },
+  "verification": [
+    {
+      "command": "node --test --test-name-pattern=\"controller step-down follows a shallow authored box ramp\" tests/physics.test.cjs",
+      "result": "PASS 1/1 after implementation; intentionally failed before implementation to demonstrate the regression"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "result": "PASS 87/87"
+    },
+    {
+      "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check web/runtime/simulation.js",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "private_raw_output": {
+    "archive": "/workspace/.private-vibereal-verification-archive-20261217/phys03-shallow-ramp-linux.tar.zst",
+    "bytes": 5941,
+    "sha256": "e64f53c0cf68c8c082802df36febea83d2922441ad5805969a5a0ad5e8b896be",
+    "sha256_file": "/workspace/.private-vibereal-verification-archive-20261217/phys03-shallow-ramp-linux.tar.zst.sha256",
+    "directory_mode": "0700",
+    "archive_mode": "0600",
+    "restore_command": "mkdir -m 700 /workspace/restore-phys03-shallow-ramp-linux && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-shallow-ramp-linux.tar.zst | tar -xpf - -C /workspace/restore-phys03-shallow-ramp-linux",
+    "restore_test": "zstd integrity passed; extracted private archive and verified SHA-256 for all 4 raw logs"
+  },
+  "source_sha256": {
+    "web/physics.js": "d35b9852c225e47aed222c3b6b044884b959d8fcd00804fa9d4fabd3c9d2990a",
+    "tests/physics.test.cjs": "e35063eb534ab0f60fd0d09c607fcb692106dd1547f06d5f20f48b1d8cd5c2d8",
+    "web/manual.html": "0215d2180443a5615028791ce56668b68c9e3908e61b97c502caa987c12c141d",
+    "docs/REMAINING-WORK.ko.md": "07953121cb7ae79b4accd203936170b6b3c0968622215ba6615275170461d1b1",
+    "docs/ROADMAP.ko.md": "7f44dcaaf9f207119c4f4144731ca7253fcef934c30a08a823b4da3660133a38"
+  },
+  "not_run_or_not_verified": [
+    "full Docker regression",
+    "macOS AppKit runtime/GPU/device acceptance",
+    "Windows Win32 runtime/GPU/device acceptance",
+    "arbitrary Trimesh/Heightfield/authored convex-poly step-down (deliberately unsupported)"
+  ],
+  "automation": {
+    "github_actions_started_or_rerun": false,
+    "local_results_claimed_as_github_checks": false
+  }
+}
