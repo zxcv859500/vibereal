@@ -69,9 +69,9 @@
   "diagnosticNote": "An initial targeted test run exposed an invalid prefab WAV fixture: behavior version 17 omitted the required stateMachines array. The fixture was corrected and the final targeted suite passed. The initial failure is preserved in logs/go-targeted-initial-fixture-failure.log.",
   "sourceFileSha256": {
     "docs/ASSET-02-AUDIO-WAV.ko.md": "0e696f987841d8f5955ad638db5fe74953383e817d08fe301bfd7029ad9eab28",
-    "docs/CLOUD-HANDOFF.ko.md": "386a78f019b4ff15e6290afde2b3efebc5e69bfc8552c073f7b087f35a85fdf6",
-    "docs/REMAINING-WORK.ko.md": "8ddd5d42354f417a233e210c4168ecb008eb1b6c0365ac7e2ff438889be13df0",
-    "docs/ROADMAP.ko.md": "ff59a139323e72d8082ddfe93b28333594733e7ef22599abbaa230034df592f5",
+    "docs/CLOUD-HANDOFF.ko.md": "7c0f75bd820446a1bec52d8d5b54cfc5228268b657ae247161d336db12256604",
+    "docs/REMAINING-WORK.ko.md": "f1afe80572950e1e86de4928b824e52fb9042b9a32cd5a1c7ff292c6ee03fb22",
+    "docs/ROADMAP.ko.md": "892bf6b2eca56c8c9ef480f15db1c3b7df758e17c30b1653670f647badbd0b53",
     "internal/studio/assets.go": "7b0ffe65d12fee662783b1c38f111e33d60515df0d22687eb0746d9ccba98117",
     "internal/studio/audio_wav_test.go": "1744a39c7b3811a634a1f34fcf79c453bdd091e2cef7dce3c2b83fbce376a62a",
     "internal/studio/export.go": "772f5fcf802d65a7255f10b08263730a3b89d2cba424fdc468fe4665297105e6",
@@ -100,7 +100,9 @@
     "web/game-ui/runtime.js": "7f2280bdcb288f85df05432fe3bc3449455727a991e2a6c32e2ceb709eefe98c",
     "web/index.html": "8dd7ded30335e215d5414b10fcfcc0da466349a2ecb8e14921b13a092b5ac927",
     "web/manual.html": "56454f1eff62d990212808edab954200aa5c25f7dcaed04f7b89a2b785091727",
-    "web/runtime/simulation.js": "72c97d265b304b09e0b5d895317a75cef6a51e9db63d6534c00266d038eab398"
+    "web/runtime/simulation.js": "72c97d265b304b09e0b5d895317a75cef6a51e9db63d6534c00266d038eab398",
+    "internal/studio/savegame_content.go": "fe9e0b9aed2184750c5c3e3dba79ac587d70f334a7fd16a5c4403be1f03e744f",
+    "internal/studio/savegame_content_test.go": "61ce028e376d000c08ed798dbfd5fbb1564f3edeaf40b4c74768b1176c5c7e1f"
   },
   "logSha256": {
     "verification/audio01-game-ui-button-sounds-linux-20261217/logs/browser-audio-help.log": "5bf44f6e88a683942bacb7e7366d71d436c947ef9da1a91584c9e44e673444ec",
@@ -112,6 +114,59 @@
     "verification/audio01-game-ui-button-sounds-linux-20261217/logs/js-syntax.log": "4172825b8f2a4a2397b6165879f0abdd72101d64c925fab6430af22d23c32c1a",
     "verification/audio01-game-ui-button-sounds-linux-20261217/logs/native-state.log": "4c5a739d0ae43583d23b1d9c37e825544171f501bd2d78ef64b04c72e05884c8",
     "verification/audio01-game-ui-button-sounds-linux-20261217/logs/native-windows.log": "b62ed896685e10bd5dfe8fab82d25bea9733d66f412361feb5ed8658456e514d",
-    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/node-runtime.log": "c421b8aaa7f2f36d27f939c9b912bf19e075954e0bf0a27f8f75dfba6eff3eac"
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/node-runtime.log": "c421b8aaa7f2f36d27f939c9b912bf19e075954e0bf0a27f8f75dfba6eff3eac",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/go-savegame-content-r1.log": "6a85181aad596ab01aa8b1e8e6d76a06ae17654b0adbf84676fa8cae328bce28",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/go-vet-r1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/audio01-game-ui-button-sounds-linux-20261217/logs/diff-check-r1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "reviewRounds": [
+    {
+      "round": 1,
+      "reviewedHead": "71baaad6f3fc00b1a1d5923e1a01a5a9501fccac",
+      "code": {
+        "reviewer": "audio01_code_review_r1",
+        "finding": "P2: savegame content hash omitted WAV referenced only by Game UI buttons; same-ID audio replacement could preserve the hash.",
+        "commentId": 7790971325,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7790971325",
+        "resolutionStatus": "fix implemented locally; exact-head re-review pending"
+      },
+      "planEvidence": {
+        "reviewer": "audio01_evidence_review_r1",
+        "finding": "P2: current handoff, roadmap, and remaining-work status described PR #324 as the next feature after it was already open.",
+        "commentId": 7790973221,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7790973221",
+        "resolutionStatus": "status records updated locally; exact-head re-review pending",
+        "otherFindings": "All 33 original source hashes and 10 original log hashes matched at review time."
+      }
+    }
+  ],
+  "latestGitHubSnapshot": {
+    "observedAt": "2026-12-17T00:53:00Z",
+    "prNumber": 324,
+    "state": "open",
+    "mergeable": true,
+    "headSha": "71baaad6f3fc00b1a1d5923e1a01a5a9501fccac",
+    "baseSha": "92248c568b57143f6201c7d4e3eee5bf958e35ae",
+    "conversationComments": 2,
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "combinedStatusContexts": 0,
+    "workflowRun": {
+      "id": 49943626649,
+      "number": 565,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobConclusions": {
+        "Check whether this push changes native QA inputs": "success",
+        "Build current native package and verify Mac CPU paths": "failure",
+        "Actual Windows x64 host and savegame checks": "skipped",
+        "Linux full regression against the same native package": "skipped"
+      },
+      "failedStep": "Build genuine helpers, templates and editors in an isolated copy; package-release exited 1. Workflow logs did not expose a more specific cause in the job summary.",
+      "artifactId": 17066398975,
+      "manuallyStartedOrRerun": false
+    },
+    "localResultsAreGitHubChecks": false
   }
 }

@@ -115,6 +115,9 @@ func referencedProjectAudioAssets(project GameProject) (map[string]bool, error) 
 		}
 		usedInLevel(used, view.Scene)
 	}
+	// UI button actions are global to the project rather than level scenes, but
+	// their referenced WAV bytes still affect gameplay and must invalidate saves.
+	usedInGameUI(used, project.UI)
 	audio := map[string]bool{}
 	for id := range used {
 		position := project.assetPosition(id)

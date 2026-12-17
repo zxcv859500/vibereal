@@ -358,3 +358,30 @@ func TestSavegameContentCompleteFileBudget(t *testing.T) {
 		t.Fatal("full input budget was measured after trimming", hash, err)
 	}
 }
+
+func TestSavegameContentIncludesGameUIReferencedAudio(t *testing.T) {
+	p := uiActionProject(t, LogicAction{Type: "playAudio", AudioAssetID: "audio_ui", Bus: "effects"})
+	p.Version = gameProjectAudioAssetsVersion
+	p.ComponentTypes = []ComponentTypeDefinition{}
+	p.Assets = []Asset{
+		audioAssetFixture("audio_ui", "UI click", projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{128}, 8))),
+		audioAssetFixture("audio_unused", "Unused", projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{128}, 8))),
+	}
+	baseline := contentHashForTest(t, contentProjectBytes(t, p))
+
+	changedUIAudio := p.editable()
+	changedUIAudio.Assets[0].AudioWAV = base64.StdEncoding.EncodeToString(
+		projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{64}, 8)),
+	)
+	if got := contentHashForTest(t, contentProjectBytes(t, changedUIAudio)); got == baseline {
+		t.Fatal("changing WAV bytes referenced only by a Game UI button did not invalidate saved content")
+	}
+
+	changedUnusedAudio := p.editable()
+	changedUnusedAudio.Assets[1].AudioWAV = base64.StdEncoding.EncodeToString(
+		projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{32}, 8)),
+	)
+	if got := contentHashForTest(t, contentProjectBytes(t, changedUnusedAudio)); got != baseline {
+		t.Fatal("changing unused WAV bytes invalidated saved content")
+	}
+}
