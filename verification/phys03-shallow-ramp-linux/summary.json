@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "unit": "PHYS-03",
+  "feature": "Walk down shallow authored static box ramps",
+  "status": "implemented_quota_free_linux_verification",
+  "base": {
+    "ref": "main",
+    "sha": "bfde5de2b199e851e098cf0b52a211a0f92d169e"
+  },
+  "branch": "feature/phys03-shallow-ramp-step-down-linux",
+  "behavior": {
+    "trigger": "horizontal movement after losing existing support; maximum downward correction 0.30 m",
+    "supported_ramp": "project-owned attached static Box or affine Box top face, including compound Box shapes",
+    "full_footprint": "all nine vertical probes must hit the same shape and one plane normal (within 1e-6)",
+    "maximum_height_variation_m": 0.05,
+    "landing": "move the controller foot to the highest sampled support point, then require the normal collision-overlap check to pass; rejected changes restore the original position",
+    "other_surfaces": "flat and curved surfaces retain the 0.001 m variation limit; unsupported shapes, larger variations and missed ramp probes do not snap"
+  },
+  "verification": [
+    {
+      "command": "node --test --test-name-pattern=\"controller step-down follows a shallow authored box ramp\" tests/physics.test.cjs",
+      "result": "PASS 1/1 after implementation; intentionally failed before implementation to demonstrate the regression"
+    },
+    {
+      "command": "node --test --test-name-pattern=\"player walks off a raised platform and stays grounded on a shallow static ramp\" tests/behavior.test.cjs",
+      "result": "PASS 1/1; exercises horizontal player movement, the runtime support-loss trigger, successful ramp landing, continued movement, and grounded state"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "result": "PASS 88/88"
+    },
+    {
+      "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && node --check web/runtime/simulation.js",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "private_raw_output": {
+    "archive": "/workspace/.private-vibereal-verification-archive-20261217/phys03-shallow-ramp-linux.tar.zst",
+    "bytes": 6368,
+    "sha256": "b3546ab4a435fb6e4e6e618f90e86ce45fae85d0c03cc2bfc884b0f8cb4049be",
+    "sha256_file": "/workspace/.private-vibereal-verification-archive-20261217/phys03-shallow-ramp-linux.tar.zst.sha256",
+    "directory_mode": "0700",
+    "archive_mode": "0600",
+    "restore_command": "mkdir -m 700 /workspace/restore-phys03-shallow-ramp-linux && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-shallow-ramp-linux.tar.zst | tar -xpf - -C /workspace/restore-phys03-shallow-ramp-linux",
+    "restore_test": "zstd integrity passed; restored private archive and sha256 -c verified all 7 raw logs using relative paths"
+  },
+  "source_sha256": {
+    "web/physics.js": "d35b9852c225e47aed222c3b6b044884b959d8fcd00804fa9d4fabd3c9d2990a",
+    "tests/physics.test.cjs": "e35063eb534ab0f60fd0d09c607fcb692106dd1547f06d5f20f48b1d8cd5c2d8",
+    "tests/behavior.test.cjs": "cff170523a2981e4d9edcfe33e1ac21ad3f3a66c1293067dfd3ec636dc6ce0c8",
+    "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
+    "web/manual.html": "4dfeb57eb487581d90882b137b11336d28d86e48ddd0c9d6967e17ad53257fd0",
+    "docs/REMAINING-WORK.ko.md": "ad7347f3144a494c56cd8452243e3d842a7f3f8d75e233d0832324c60d28aa14",
+    "docs/ROADMAP.ko.md": "c519de3a725cfd6ccb1e9ef251b2200fc1bf2a3d7e60b390dcde94fc7fbc61cb"
+  },
+  "not_run_or_not_verified": [
+    "full Docker regression",
+    "macOS AppKit runtime/GPU/device acceptance",
+    "Windows Win32 runtime/GPU/device acceptance",
+    "arbitrary Trimesh/Heightfield/authored convex-poly step-down (deliberately unsupported)"
+  ],
+  "automation": {
+    "github_actions_started_or_rerun": false,
+    "local_results_claimed_as_github_checks": false
+  }
+}

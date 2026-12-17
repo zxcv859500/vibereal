@@ -215,6 +215,39 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   exceptional.world.dispose();
 });
 
+test('controller step-down follows a shallow authored box ramp without embedding the foot',()=>{
+  const C=window.CANNON,world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const degrees=5,angle=degrees*Math.PI/180;
+  const ramp=world.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  ramp.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),angle);ramp.aabbNeedsUpdate=true;
+  const footOffset=body.position.y-body.aabb.lowerBound.y;
+  const center=world.raycast(body,[0,-1,0],.93);
+  assert.ok(center&&center.body===ramp&&center.normal[1]>.99,'the center ray sees a walkable shallow box ramp');
+  const heights=[];
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25]){
+    const sample=world.raycast(body,[0,-1,0],.93,new C.Vec3(x,body.position.y,z));
+    assert.ok(sample&&sample.body===ramp&&sample.shapeIndex===center.shapeIndex,'the full controller footprint stays on the same authored ramp face');
+    assert.ok(Math.hypot(sample.normal[0]-center.normal[0],sample.normal[1]-center.normal[1],sample.normal[2]-center.normal[2])<1e-6,'the landing samples describe one planar face');
+    heights.push(sample.point[1]);
+  }
+  const highest=Math.max(...heights),spread=highest-Math.min(...heights);
+  assert.ok(spread>.04&&spread<.05,'the ramp varies across the footprint but remains inside the shallow-ramp limit: '+spread);
+  assert.equal(world.tryStepDown(body),true,'a safe shallow ramp can be followed immediately after horizontal movement');
+  assert.ok(Math.abs(body.position.y-(highest+footOffset))<1e-6,'the controller lands at the highest footprint point instead of embedding its far edge');
+  assert.equal(world.overlaps(body,ramp),false,'the vertical correction leaves the complete controller clear of the ramp');
+  world.dispose();
+
+  const steepWorld=new World({gravity:0});
+  const steepBody=steepWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const steep=steepWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  steep.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),10*Math.PI/180);steep.aabbNeedsUpdate=true;
+  const original=steepBody.position.y;
+  assert.equal(steepWorld.tryStepDown(steepBody),false,'a ramp whose footprint height spread exceeds the bounded correction remains a fall');
+  assert.equal(steepBody.position.y,original,'a rejected steeper ramp preserves the controller transform');
+  steepWorld.dispose();
+});
+
 test('step-down requires registered provenance for replaced supports and engine-ground additions',()=>{
   const C=window.CANNON,world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
