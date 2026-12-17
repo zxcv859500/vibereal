@@ -778,7 +778,7 @@
     return supportPlaneFaces;
   }
 
-  function kinematicSphereStepDownFootprint(C,body,shapeIndex,minX,maxX,minZ,maxZ) {
+  function sphereStepDownFootprint(C,body,shapeIndex,minX,maxX,minZ,maxZ) {
     const shape=body.shapes[shapeIndex],radius=shape?.radius;
     if(!(shape instanceof C.Sphere)||!Number.isFinite(radius)||radius<=0||
        ![minX,maxX,minZ,maxZ].every(Number.isFinite)||maxX<=minX||maxZ<=minZ)return null;
@@ -1355,8 +1355,9 @@
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
-      const kinematicSphereFootprint=kinematicSupport&&sourceShape==='sphere'&&supportShape.type===this.C.Shape.types.SPHERE
-        ?kinematicSphereStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
+      const sphereSupportShape=sourceShape==='sphere'&&supportShape.type===this.C.Shape.types.SPHERE;
+      const sphereFootprint=sphereSupportShape?sphereStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
+      if(sphereSupportShape&&!sphereFootprint)return false;
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
       const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
       // Static and bounded-motion kinematic Trimesh landings share the exact
@@ -1408,9 +1409,9 @@
         const rampShape=registeredRampShape(sample.shapeIndex);
         if(!rampShape)rampCoverage=false;
         else rampSupportShapes.add(rampShape);
-        if(rampShape||kinematicSphereFootprint)recordRampSample(sample);
+        if(rampShape||sphereFootprint)recordRampSample(sample);
       }
-      if(kinematicSupport&&((!rampCoverage&&!kinematicSphereFootprint)||rampSampleCount!==9))return false;
+      if(kinematicSupport&&((!rampCoverage&&!sphereFootprint)||rampSampleCount!==9))return false;
       const variation=highestSupport-lowestSupport;
       const rampVariation=rampHighest-rampLowest;
       // A complete footprint on one registered coplanar box surface can span compound parts; landing on its high edge prevents clipping.
@@ -1419,15 +1420,15 @@
       const compoundFlatPlane=alternateShapeSeen&&completeRampPlane&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION;
       const compoundRamp=shallowPlanarRamp||compoundFlatPlane;
       if(alternateShapeSeen&&!compoundRamp)return false;
-      if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp&&!kinematicSphereFootprint)return false;
+      if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp&&!sphereFootprint)return false;
       let landingHeight=hit.point[1];
-      if(kinematicSphereFootprint)landingHeight=kinematicSphereFootprint.highest;
+      if(sphereFootprint)landingHeight=sphereFootprint.highest;
       else if(compoundRamp||meshSupport)landingHeight=rampHighest;
       const foot=original.y-footOffset,drop=foot-landingHeight;
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
       let committed=false;
       try{
-        body.position.y=landingHeight+footOffset+((meshSupport||kinematicSphereFootprint)?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
+        body.position.y=landingHeight+footOffset+((meshSupport||sphereFootprint)?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
         const ignoredMeshTriangles=meshSupport?new Map([[supportShape,meshSupportPlaneFaces]]):null;
         for(const other of s.owned){
           if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;

@@ -499,6 +499,19 @@ test('controller steps down onto a nearly flat bounded-motion kinematic sphere o
   fastRotationWorld.dispose();
 });
 
+test('controller steps down above the exact highest point of an offset static sphere footprint',()=>{
+  const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.05,y:.6,z:.05},true);
+  const support=world.add({kind:'static',shape:'sphere',mass:0,friction:.5,bounce:0},at(.05,-19.35),{x:20,y:20,z:20});
+  const centerHit=world.raycast(body,[0,-1,0],.95);
+  assert.ok(centerHit&&centerHit.body===support&&centerHit.point[1]<.65,'the center ray is slightly below the sphere maximum at the footprint edge');
+  assert.ok(.65-centerHit.point[1]<.001,'the sphere remains within the existing one-millimetre curvature limit');
+  const footOffset=body.position.y-body.aabb.lowerBound.y;
+  assert.equal(world.tryStepDown(body),true,'a complete near-flat static sphere footprint remains a supported landing');
+  assert.ok(Math.abs(body.position.y-(.65+footOffset+1e-4))<1e-6,'the foot clears the exact highest point rather than the lower center ray');
+  assert.equal(world.overlaps(body,support),false,'the controller does not penetrate the spherical support');
+  world.dispose();
+});
+
 test('controller rejects a kinematic reset even after a no-op drive, then accepts the stationary support',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
