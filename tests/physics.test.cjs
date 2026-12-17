@@ -42,6 +42,13 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.ok(Math.abs(small.body.position.y-(.6+.6))<1e-9,'the controller foot lands on the lower support');
   small.world.dispose();
 
+  const offsetWorld=new World({gravity:0});
+  const offsetBody=offsetWorld.add({...dynamic,mass:7,parts:[{shape:'box',size:[.2,.2,.2],offset:[0,1.1,0]}]},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  offsetWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  assert.equal(offsetWorld.tryStepDown(offsetBody),true,'an upward-offset part does not change the controller foot offset');
+  assert.ok(Math.abs(offsetBody.position.y-1.2)<1e-9,'the compound controller lands with its base shape on the support');
+  offsetWorld.dispose();
+
   const large=make(.31),largeOriginal=large.body.position.y;
   assert.equal(large.world.tryStepDown(large.body),false,'a drop above the authored stair height remains a fall');
   assert.equal(large.body.position.y,largeOriginal,'a rejected drop preserves the body transform');
