@@ -7,6 +7,7 @@
   const CONTROLLER_STEP_HEIGHT = 0.3;
   const CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION = 0.001;
   const CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION = 0.05;
+  const CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL = 0.025;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -1195,13 +1196,25 @@
       const footOffset=original.y-body.aabb.lowerBound.y;
       if(!Number.isFinite(footOffset)||footOffset<.05||footOffset>64)return false;
       const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));
-      if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
+      if(!hit||![this.C.Body.STATIC,this.C.Body.KINEMATIC].includes(hit.body.type)||hit.normal[1]<.5)return false;
       const supportShape=hit.body.shapes[hit.shapeIndex];
       const supportRecord=s.records.get(hit.body),engineGround=hit.body===s.ground;
-      const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&supportRecord.metadata?.spec?.kind==='static';
+      const kinematicSupport=hit.body.type===this.C.Body.KINEMATIC;
+      const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&
+        (supportRecord.metadata?.spec?.kind==='static'&&hit.body.type===this.C.Body.STATIC||
+         supportRecord.metadata?.spec?.kind==='kinematic'&&kinematicSupport);
       if(!engineGround&&!projectSupport)return false;
       if(!cpShapeOwnership(s,hit.body)||!cpRegisteredShape(s,hit.body,supportShape,hit.shapeIndex))return false;
       const supportSpec=supportRecord?.metadata?.spec;
+      const kinematicTravelWithinLimit=point=>{
+        if(!kinematicSupport)return true;
+        const armX=point[0]-hit.body.position.x,armY=point[1]-hit.body.position.y,armZ=point[2]-hit.body.position.z;
+        const vx=hit.body.velocity.x+hit.body.angularVelocity.y*armZ-hit.body.angularVelocity.z*armY;
+        const vy=hit.body.velocity.y+hit.body.angularVelocity.z*armX-hit.body.angularVelocity.x*armZ;
+        const vz=hit.body.velocity.z+hit.body.angularVelocity.x*armY-hit.body.angularVelocity.y*armX;
+        return Number.isFinite(vx)&&Number.isFinite(vy)&&Number.isFinite(vz)&&Math.hypot(vx,vy,vz)*STEP<=CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL;
+      };
+      if(!kinematicTravelWithinLimit(hit.point))return false;
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
@@ -1237,19 +1250,21 @@
         const x=minX+(maxX-minX)*xIndex*.5,z=minZ+(maxZ-minZ)*zIndex*.5;
         const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
         if(!sample||sample.body!==hit.body){rampCoverage=false;if(curvedSupport)return false;continue;}
+        if(kinematicSupport&&!kinematicTravelWithinLimit(sample.point))return false;
         if(sample.shapeIndex!==hit.shapeIndex){
           alternateShapeSeen=true;
           const shape=registeredRampShape(sample.shapeIndex);
           if(!shape){rampCoverage=false;if(curvedSupport)return false;continue;}
-          if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5){rampCoverage=false;continue;}
+          if(sample.body.type!==hit.body.type||sample.normal[1]<.5){rampCoverage=false;continue;}
           rampSupportShapes.add(shape);recordRampSample(sample);continue;
         }
-        if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5)return false;
+        if(sample.body.type!==hit.body.type||sample.normal[1]<.5)return false;
         lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
         const rampShape=registeredRampShape(sample.shapeIndex);
         if(!rampShape)rampCoverage=false;
         else{rampSupportShapes.add(rampShape);recordRampSample(sample);}
       }
+      if(kinematicSupport&&(!rampCoverage||rampSampleCount!==9))return false;
       const variation=highestSupport-lowestSupport;
       const rampVariation=rampHighest-rampLowest;
       // A complete footprint on one registered coplanar box surface can span compound parts; landing on its high edge prevents clipping.

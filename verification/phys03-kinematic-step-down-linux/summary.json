@@ -1,0 +1,89 @@
+{
+  "task": "PHYS-03 bounded-motion kinematic step-down",
+  "captured_at_utc": "2026-12-17T09:41:53Z",
+  "base_commit": "c0298ecdf6dd37ede49e92f72dad642430ee6254",
+  "branch": "feature/phys03-kinematic-step-down-linux",
+  "scope": {
+    "supports": "registered project-owned kinematic Box or affine Box faces only",
+    "landing": "after previous support contact is lost; preserves existing 0.30 m drop, walkability, provenance, and overlap checks",
+    "sampling": "all nine rays across the controller world AABB must hit registered Box faces; compound Box planes must satisfy the existing coplanarity/height-spread rules",
+    "kinematic_motion_limit": "at each sampled contact point, combined linear and angular velocity predicts at most 0.025 m travel per 120 Hz fixed physics step",
+    "unsupported": "dynamic, unregistered/non-Box, partially sampled, obstructed, or faster-than-limit supports remain ordinary falls"
+  },
+  "verification": {
+    "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+    "exit_code": 0,
+    "tests": 92,
+    "passed": 92,
+    "failed": 0,
+    "skipped": 0,
+    "syntax_commands": [
+      "node --check web/physics.js",
+      "node --check tests/physics.test.cjs",
+      "node --check tests/behavior.test.cjs"
+    ],
+    "syntax_passed": true,
+    "git_diff_check_passed": true,
+    "full_node_suite": "not run; focused physics and runtime behavior suites cover the changed flow",
+    "github_actions": "not started or rerun; local results are not GitHub status checks",
+    "additional_behavior_run": {
+      "command": "node --test tests/behavior.test.cjs",
+      "tests": 55,
+      "passed": 55,
+      "failed": 0,
+      "purpose": "confirm the live move-and-yaw-rotation landing path after tuning the integration scenario"
+    }
+  },
+  "source_sha256": {
+    "web/physics.js": "cea22a567427be201bbd79c9f475c775b7d5b0f2e62c9bfaee8323522bf6ded0",
+    "tests/physics.test.cjs": "b2a2a4d31dac02534b5a6b493523d0088756bc43c89dad2330a97c2268ea0ffd",
+    "tests/behavior.test.cjs": "702f84029c7e395c66ff0d6d568c4554e8237f2bb45b6b07aa11ded8e398b61e"
+  },
+  "raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-step-down-linux/verification-logs.tar.zst",
+    "archive_sha256": "885e553e4d20fe410409fdb11e3869783256ae8ec87ec576d5d587f41d7ab371",
+    "archive_bytes": 4816,
+    "archive_manifest_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-step-down-linux/ARCHIVE-MANIFEST.json",
+    "archive_manifest": {
+      "format": 1,
+      "repository": "zxcv859500/vibereal",
+      "payload": [
+        {
+          "path": "build/verification/phys03-kinematic-step-down-linux/targeted-tests.log",
+          "size_bytes": 11748,
+          "sha256": "e6c0e9782ae5d17e60d2fff6e1776efb044fa0cb3170e3e38eb7975407c222dc"
+        },
+        {
+          "path": "build/verification/phys03-kinematic-step-down-linux/behavior-debug.log",
+          "size_bytes": 5750,
+          "sha256": "c4e55c2740c1bd291e78f8f8ede9fce667f555d2cded922ae7db0b6fd36944fd"
+        }
+      ]
+    },
+    "restore_verified": true,
+    "restored_each_file_sha256_and_size": true,
+    "worktree_raw_logs_removed": true,
+    "private_directory_mode": "0700",
+    "archive_mode": "0600",
+    "restore_instructions": "mkdir -m 700 /path/restore; zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-step-down-linux/verification-logs.tar.zst | tar -xpf - -C /path/restore; verify ARCHIVE-MANIFEST.json; copy payload files to their original relative paths only after verification",
+    "archive_durability": "Private mode-0700 folder outside the checkout in the current Cloud workspace; not a remote durable backup. Copy it to a separate private store before discarding this environment."
+  },
+  "ignore_check": {
+    "rule": ".gitignore:6:/build/verification/",
+    "paths": [
+      "build/verification/phys03-kinematic-step-down-linux/targeted-tests.log",
+      "build/verification/phys03-kinematic-step-down-linux/behavior-debug.log"
+    ],
+    "ignored": true
+  },
+  "limitations": [
+    "Mac/Windows native builds and GUI/GPU/device/package acceptance were not run",
+    "full Docker regression was not run",
+    "no GitHub workflow/status result is claimed"
+  ],
+  "review": {
+    "pr": null,
+    "independent_code_review": null,
+    "independent_evidence_review": null
+  }
+}

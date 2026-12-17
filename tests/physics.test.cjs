@@ -35,7 +35,7 @@ test('controller stair probing commits only vertical rise before fixed-step hori
   world.dispose();
 });
 
-test('controller step-down snaps only to nearby static walkable support',()=>{
+test('controller step-down follows safe support and rejects unsupported landings',()=>{
   const make=(drop,kind='static')=>{
     const world=new World({gravity:0});
     const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
@@ -61,7 +61,8 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   large.world.dispose();
 
   const moving=make(.3,'kinematic'),movingOriginal=moving.body.position.y;
-  assert.equal(moving.world.tryStepDown(moving.body),false,'automatic stair snap does not teleport onto a moving support');
+  moving.support.velocity.x=3.01;
+  assert.equal(moving.world.tryStepDown(moving.body),false,'automatic stair snap rejects a support moving beyond the per-step travel bound');
   assert.equal(moving.body.position.y,movingOriginal,'a moving-support rejection preserves the body transform');
   moving.world.dispose();
 
@@ -279,6 +280,43 @@ test('controller step-down follows one coplanar ramp spanning compound box parts
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'an unprobed compound obstruction still blocks the landing overlap check');
   assert.equal(blocked.body.position.y,blockedOriginal,'an obstructed compound landing restores the controller transform');
   blocked.world.dispose();
+});
+
+test('controller step-down follows only a bounded-motion registered kinematic box ramp',()=>{
+  const C=window.CANNON,make=()=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const support=world.add({...dynamic,kind:'kinematic'},at(0,.65),{x:3,y:.1,z:3});
+    support.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),5*Math.PI/180);support.aabbNeedsUpdate=true;
+    return {world,body,support};
+  };
+  const safe=make(),{world,body,support}=safe,footOffset=body.position.y-body.aabb.lowerBound.y;
+  support.velocity.set(2.5,.4,0);
+  support.angularVelocity.set(0,0,.3);
+  const heights=[];
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25]){
+    const sample=world.raycast(body,[0,-1,0],.93,new C.Vec3(x,body.position.y,z));
+    assert.ok(sample&&sample.body===support,'the full controller footprint sees the kinematic support');
+    heights.push(sample.point[1]);
+  }
+  const original=body.position.y,highest=Math.max(...heights);
+  assert.ok(Math.hypot(support.velocity.x,support.velocity.y,support.velocity.z)*window.VibePhysics.fixedStep<.025,
+    'translation stays inside the per-step travel bound');
+  assert.equal(world.tryStepDown(body),true,'a slow translating and rotating kinematic box remains a walkable landing');
+  assert.ok(Math.abs(body.position.y-(highest+footOffset))<1e-6,'the landing clears the entire sampled ramp footprint');
+  assert.equal(world.overlaps(body,support),false,'the snapped controller does not embed in the moving ramp');
+  world.dispose();
+
+  const fast=make(),fastOriginal=fast.body.position.y;
+  fast.support.velocity.x=3.01;
+  assert.equal(fast.world.tryStepDown(fast.body),false,'a kinematic surface exceeding 2.5 cm travel per fixed step is rejected');
+  assert.equal(fast.body.position.y,fastOriginal,'a moving-support rejection preserves the controller transform');
+  fast.world.dispose();
+
+  const rotating=make(),rotatingOriginal=rotating.body.position.y;
+  rotating.support.angularVelocity.y=9;
+  assert.equal(rotating.world.tryStepDown(rotating.body),false,'rotation whose footprint contact point exceeds the travel bound is rejected');
+  assert.equal(rotating.body.position.y,rotatingOriginal,'an over-fast rotating-support rejection preserves the controller transform');
+  rotating.world.dispose();
 });
 
 test('step-down requires registered provenance for replaced supports and engine-ground additions',()=>{

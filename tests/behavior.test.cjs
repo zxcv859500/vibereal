@@ -502,6 +502,33 @@ test('player walks off a raised platform and stays grounded across a shallow com
   }
 });
 
+test('player steps down onto a slow kinematic platform and keeps moving with it',()=>{
+  const hero=controller();hero.x=-1.2;hero.y=.4;
+  const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});
+  const platform=entity('platform',{collider:{...collider,kind:'kinematic',size:[6,.2,4],offset:[0,0,0]}},{x:-1.5,y:.15});
+  const project=scene([hero,upper,platform],[],[
+    rule('slide',{type:'start'},[{type:'tweenMove',target:'platform',value:[-1,.15,0],seconds:1,easing:'linear'}]),
+    rule('turn',{type:'start'},[{type:'tweenRotate',target:'platform',value:[0,5,0],seconds:1,easing:'linear'}])
+  ]);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+  const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
+  VibePhysics.World.prototype.tryStepDown=function(body){
+    const before=body.position.y,result=original.call(this,body);
+    attempts.push({before,after:body.position.y,result});return result;
+  };
+  try{
+    runtime=sim(project);runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
+    const snapshot=runtime.snapshot(),heroPose=snapshot.poses.find(pose=>pose.id==='hero').p,platformPose=snapshot.poses.find(pose=>pose.id==='platform');
+    assert.equal(attempts[0]?.result,true,'the real afterPhysics path accepts the bounded moving support');
+    assert.ok(attempts[0].after<attempts[0].before-.1,'the controller steps down to the lower platform');
+    assert.ok(heroPose[0]>-.3,'the controller continues horizontal movement after landing');
+    assert.ok(platformPose.p[0]>-1.4,'the platform continued translating during the user flow');
+    assert.ok(Math.abs(platformPose.q[1])>.01,'the platform continued rotating during the user flow');
+    assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next fixed step restores grounded state on the kinematic platform');
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;
+  }
+});
+
 test('controller can jump while moving uphill on a supported slope',()=>{
   const angle=15*Math.PI/180,rampY=4*Math.sin(angle)-.1*Math.cos(angle);
   const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:-5});
