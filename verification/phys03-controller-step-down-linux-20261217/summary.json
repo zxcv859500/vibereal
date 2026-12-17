@@ -1,0 +1,1154 @@
+{
+  "schema_version": 1,
+  "unit": "PHYS-03",
+  "feature": "Controller step-down assistance for descending static stairs",
+  "status": "r13_resolved_pending_r14_exact_head_review",
+  "recorded_at_utc": "2026-12-17T05:15:35Z",
+  "base": {
+    "ref": "main",
+    "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
+  },
+  "branch": "feature/phys03-controller-step-down-linux",
+  "environment": {
+    "os": "Linux",
+    "kernel": "6.18.64",
+    "architecture": "x86_64",
+    "node": "v24.22.3"
+  },
+  "behavior": {
+    "maximum_step_down_m": 0.3,
+    "support_kind": "static only",
+    "minimum_walkable_normal_y": 0.5,
+    "activation": "only after a grounded controller loses its support during horizontal movement; jump takeoff disables snapping",
+    "safety": "Limits automatic step-down to attached project-owned static supports or the exact engine-owned ground. Before snapping, the complete live support body is compared against its registration-time authority snapshot, including source-derived constants, inertia, every registered shape geometry, Box half extents/proxy, and exact engine-ground convex vertices/faces. Convex proxy arrays and per-face indices are bounded; Cannon connectedFaces adjacency caches are bounded and checked against face topology. Raw shape replacement, append, alias substitution, geometry mutation, malformed or oversized arrays are rejected. A 3x3 world-AABB ray sample compares heights only on the center hit body and exact shape. Sphere/cylinder curved supports require all nine rays to hit that same body and shape; any missed/mismatched probe rejects the landing. Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, stale destroyed/detached records, and every unowned non-ground body are rejected; unexpected raw world bodies also stop automatic snapping.",
+    "landing": "corrects vertical position only and keeps immediate next-frame jump available",
+    "maximum_landing_surface_height_variation_m": 0.001,
+    "landing_variation_measurement": "Nine vertical rays at world-AABB min/mid/max X and Z; compare samples on the center hit body and exact shape.",
+    "supported_landing_shapes": "Project-owned static BOX, SPHERE, and affine BOX supports, plus only the exact engine-owned ground (its PLANE or extent ConvexPolyhedron). The authoring API does not expose static Plane, Cylinder, or Capsule support for step-down. Every eligible support body must match its captured source authority, including shape identity/ordinal and full geometry. Box halfExtents and its registered convex proxy plus engine-ground convex vertices/faces are checked. Convex nested arrays are bounded. All use the same nine-point height check; curved SPHERE supports require all nine samples to hit the center support shape.",
+    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, authored Capsule/Cylinder/Plane shapes, unregistered raw shape replacement or append (including added shapes on the exact engine ground), Box proxy replacement, Box extent/proxy mutation, engine-ground convex mutation, malformed or oversized convex arrays, stale destroyed/detached support records, every unowned external body other than the engine ground, and sphere supports not covered by all nine probes; these retain normal collision/fall behavior without automatic step-down."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "85 tests passed, 0 failed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "command": "node --check web/physics.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "86 tests passed, 0 failed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r8-provenance.log"
+    },
+    {
+      "command": "node --check web/physics.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r8.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r8.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r8.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "86 tests passed, 0 failed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r9-box-proxy.log"
+    },
+    {
+      "command": "node --check web/physics.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r9.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r9.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r9.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 1,
+      "result": "79 passed, 7 failed; cpShapeOwnership C argument was omitted at one cpGuard call site during the first geometry-snapshot implementation. Fixed before the final run.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r10-proxy-mutation.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "86 tests passed, 0 failed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r10-proxy-geometry.log"
+    },
+    {
+      "command": "node --check web/physics.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r10.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r10.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r10.log"
+    },
+    {
+      "command": "node --test --test-name-pattern='step-down requires registered provenance' tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "The R11 regression group passed, including Box halfExtents, engine-ground vertex, and oversized uniqueAxes cases.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-focused.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 1,
+      "result": "84 passed, 2 failed. The first nested-array guard treated Cannon’s derived connectedFaces face cache as an invalid extra array property; fixed by bounding and validating that cache against face topology.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-bounds-first-failure.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "86 tests passed, 0 failed.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-geometry-authority.log"
+    },
+    {
+      "command": "node --check web/physics.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r11.log"
+    },
+    {
+      "command": "node --check tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/physics-tests-syntax-r11.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r11.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r11.log"
+    },
+    {
+      "command": "node --test --test-name-pattern='step-down requires registered provenance' tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "The filtered R11 regression passed 1/1; output is stored separately from the full 86-test suite log.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-focused.log"
+    }
+  ],
+  "automation": {
+    "github_actions_started_or_rerun": false,
+    "local_results_claimed_as_github_checks": false
+  },
+  "pull_request": {
+    "number": 326,
+    "url": "https://github.com/zxcv859500/vibereal/pull/326",
+    "state": "open; mergeable at latest recorded snapshot; refresh before merge",
+    "opened_at": "2026-12-17T02:02:02Z",
+    "snapshots": [
+      {
+        "round": "R1 historical snapshot",
+        "observed_at_utc": "2026-12-17T02:06Z",
+        "head_sha": "37bc5ec5e2114d7c3503112264ca6e1a477105c7",
+        "workflow_run": {
+          "id": 49955774479,
+          "name": "Cloud native QA",
+          "run_number": 571,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 0,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7792432418,
+        "historical": true
+      },
+      {
+        "round": "R2 historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T02:16:11Z",
+        "head_sha": "10f5c1b10f2819424265821ffcacf756985c1d99",
+        "workflow_run": {
+          "id": 49957360758,
+          "name": "Cloud native QA",
+          "run_number": 572,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 3,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7792653710,
+        "historical": true
+      },
+      {
+        "round": "R3 historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T02:30:40Z",
+        "head_sha": "6340eb346904b5bd7fc4bd1e1bc76d5c3c3b4596",
+        "workflow_run": {
+          "id": 49958589868,
+          "name": "Cloud native QA",
+          "run_number": 573,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 8,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "historical": true,
+        "provenance_comment_id": 7792928241,
+        "observation_source": "PR resolution comment #7792928241 explicitly records this exact historical head/run/status/comment/review/thread snapshot."
+      },
+      {
+        "round": "post-R3-resolution historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T02:32:41Z",
+        "head_sha": "c825ca2b0c0f8677393f5133f9738ebef58cbbe6",
+        "workflow_run": {
+          "id": 49960085749,
+          "name": "Cloud native QA",
+          "run_number": 574,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 9,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "historical": true,
+        "observation_source": "GitHub connector observation at 2026-12-17T02:32:41Z; no PR comment claims to be its source."
+      },
+      {
+        "round": "post-R3-resolution summary-sync historical snapshot",
+        "observed_at_utc": "2026-12-17T02:33:25Z",
+        "head_sha": "0e800598207a8451de3e40d3e534972c7b9f5d3c",
+        "workflow_run": {
+          "id": 49960251454,
+          "name": "Cloud native QA",
+          "run_number": 575,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 9,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "historical": true,
+        "observation_source": "GitHub connector observation at 2026-12-17T02:33:25Z; corrected after Evidence R4 finding #7793026939."
+      },
+      {
+        "round": "R4 review-head historical snapshot",
+        "observed_at_utc": "2026-12-17T02:41:34Z",
+        "head_sha": "c51033e044769438217b9c5e9da851c1a9a52bfb",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49960338995,
+          "name": "Cloud native QA",
+          "run_number": 576,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 11,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:41:34Z; this is the pre-R4-fix review head."
+      },
+      {
+        "round": "R4 code-fix head historical snapshot",
+        "observed_at_utc": "2026-12-17T02:46:43Z",
+        "head_sha": "833ce5ffe2ac7a9d61ec4b98405e2e45afc24fed",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49961914883,
+          "name": "Cloud native QA",
+          "run_number": 577,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 12,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:46:43Z after the separate R4 resolution comment and PR description update.",
+        "superseded_by_head_sha": "21bccaa238daf52084f9b75b91f893329ea7ef87",
+        "note": "The R4 code addendum later extended footprint probing to cover curved surfaces."
+      },
+      {
+        "round": "R4 code-resolution addendum head historical snapshot",
+        "observed_at_utc": "2026-12-17T02:53:49Z",
+        "head_sha": "21bccaa238daf52084f9b75b91f893329ea7ef87",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49963000730,
+          "name": "Cloud native QA",
+          "run_number": 578,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 13,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:53:49Z after the R4 code addendum comment.",
+        "note": "This is the exact pre-evidence-sync observation; the later documentation commits and comments are recorded separately."
+      },
+      {
+        "round": "R4 evidence-resolution comment head historical snapshot",
+        "observed_at_utc": "2026-12-17T02:57:09Z",
+        "head_sha": "0bc1c88a372ad29dc851dcc16900c9c09682bdd3",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49963448287,
+          "name": "Cloud native QA",
+          "run_number": 579,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 14,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:57:09Z after R4 evidence-resolution comment #7793392379."
+      },
+      {
+        "round": "R5 review-head pre-review snapshot",
+        "observed_at_utc": "2026-12-17T02:58:49Z",
+        "head_sha": "1361fa45fccb49b90503f3d708bcdf9b0948ffb7",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49963668304,
+          "name": "Cloud native QA",
+          "run_number": 580,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 14,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:58:49Z after R4 code/evidence resolution comments."
+      },
+      {
+        "round": "R5 finding-head historical snapshot",
+        "observed_at_utc": "2026-12-17T03:12:04Z",
+        "head_sha": "2e3b4bd8ad023dd492bbe91a307cce6e36d49f05",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49963885159,
+          "name": "Cloud native QA",
+          "run_number": 581,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 16,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T03:12:04Z after the separate R5 code and plan/evidence findings."
+      },
+      {
+        "round": "R5 resolution-comment exact-head snapshot",
+        "observed_at_utc": "2026-12-17T03:23:15Z",
+        "head_sha": "704a9d6aa2cdcd4ca0afb46fa8f10a2a8b121cfe",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49967090460,
+          "name": "Cloud native QA",
+          "run_number": 583,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 17,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "resolution_comment_id": 7793896152,
+        "observation_source": "GitHub connector reads at 2026-12-17T03:23:15Z after R5 resolution comment #7793896152.",
+        "historical": true,
+        "note": "The head and run snapshot are historical once a later evidence commit is pushed; Actions were not started, rerun, or awaited."
+      },
+      {
+        "round": "R6 re-review historical snapshot",
+        "observed_at_utc": "2026-12-17T03:35:35Z",
+        "head_sha": "8e2bc20949637c6a5971e08cd18fbc70c13a43a7",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49968167151,
+          "name": "Cloud native QA",
+          "run_number": 586,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 20,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "code_re_review_comment_id": 7794087294,
+        "plan_evidence_review_comment_id": 7794129067,
+        "observation_source": "Exact state recorded in evidence-review comment #7794129067 after GitHub connector read at 2026-12-17T03:35:35Z.",
+        "historical": true,
+        "note": "Resolution comment #7794037536 preceded this snapshot. Later comments and pushes supersede this historical head; no Actions were started, rerun, or awaited."
+      },
+      {
+        "round": "R8 code-fix head historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:10:10Z",
+        "head_sha": "d09bf97b0ba3a1c5b57d420a504b1c2a8dd5f2a0",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49973416783,
+          "name": "Cloud native QA",
+          "run_number": 592,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 27,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T04:10:10Z after the R8 code-fix push and before its resolution comment and evidence/documentation synchronization.",
+        "historical": true
+      },
+      {
+        "round": "R9 Box-proxy code-fix head historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:21:21Z",
+        "head_sha": "6bb15bb611e68659f0531c01cbf54dcf1baf9a30",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49974993590,
+          "name": "Cloud native QA",
+          "run_number": 594,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 29,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T04:21:21Z after the R9 Box-proxy fix push and before the R9 resolution comment and evidence synchronization.",
+        "historical": true
+      },
+      {
+        "round": "R10 in-place Box-proxy fix head historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:30:20Z",
+        "head_sha": "29ab505cdcb351db4020bd90c5eaff15a1297cff",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49976158026,
+          "name": "Cloud native QA",
+          "run_number": 596,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 32,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read after the R10 code-fix push and before its resolution comment and evidence synchronization. Historical; later push may cancel this run.",
+        "historical": true
+      },
+      {
+        "round": "R10 resolution-head historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:33:17Z",
+        "head_sha": "a11bcde93fc48cd95967e612e23ca7f1d609fe25",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49976567276,
+          "name": "Cloud native QA",
+          "run_number": 597,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 33,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7795224921,
+        "observation_source": "GitHub connector read recorded in PR resolution comment #7795224921 before the evidence-sync commit.",
+        "historical": true
+      },
+      {
+        "round": "R11 geometry-authority code-fix head historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:50:16Z",
+        "head_sha": "3a823b939ed6d90024ad2205acd7a76e4287f273",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49978763549,
+          "name": "Cloud native QA",
+          "run_number": 599,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 36,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector reads at 2026-12-17T04:49:50Z–04:50:16Z after commit 3a823b939; snapshot predates the R11 resolution comment and documentation synchronization.",
+        "historical": true
+      },
+      {
+        "round": "R11 resolution-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:56:40Z",
+        "head_sha": "9e023231207771d688e5da7ab1bb1110331fb190",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49979558557,
+          "name": "Cloud native QA",
+          "run_number": 600,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 37,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7795627063,
+        "observation_source": "GitHub connector read after R11 resolution comment #7795627063; Actions were not started or rerun.",
+        "historical": true
+      },
+      {
+        "round": "R12 review-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:06:28Z",
+        "head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49979769871,
+          "name": "Cloud native QA",
+          "run_number": 601,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 39,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_ids": [
+          7795751747,
+          7795774774
+        ],
+        "observation_source": "GitHub connector read after both R12 top-level review comments; Actions were not started or rerun.",
+        "historical": true
+      },
+      {
+        "round": "R12 review-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:06:28Z",
+        "head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49979769871,
+          "name": "Cloud native QA",
+          "run_number": 601,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 39,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_ids": [
+          7795751747,
+          7795774774
+        ],
+        "observation_source": "GitHub connector read after both R12 top-level review comments; Actions were not started or rerun.",
+        "historical": true
+      },
+      {
+        "round": "R12 resolution-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:09:42Z",
+        "head_sha": "b45196a6d533d46b366888638c359cf7fbd822b1",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49981316134,
+          "name": "Cloud native QA",
+          "run_number": 602,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 40,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7795862511,
+        "observation_source": "GitHub connector read after R12 resolution comment #7795862511; Actions were not started or rerun.",
+        "historical": true
+      },
+      {
+        "round": "R13 review-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:14:01Z",
+        "head_sha": "db59e3bcbbcc96f0ca886ff2c41f0d022eef5948",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49981496273,
+          "name": "Cloud native QA",
+          "run_number": 603,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 42,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_ids": [
+          7795931331,
+          7795940330
+        ],
+        "observation_source": "GitHub connector read after R13 code/evidence comments; Actions were not started or rerun.",
+        "historical": true
+      },
+      {
+        "round": "R13 resolution-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:15:35Z",
+        "head_sha": "e3789dd397043159fbc56ece74676954a8cc1a15",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49982143516,
+          "name": "Cloud native QA",
+          "run_number": 604,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 43,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7795970702,
+        "observation_source": "GitHub connector read after R13 evidence-resolution comment #7795970702; Actions were not started or rerun.",
+        "historical": true
+      }
+    ],
+    "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "37bc5ec5e2114d7c3503112264ca6e1a477105c7",
+      "code_review": {
+        "comment_id": 7792431132,
+        "findings": 1,
+        "finding": "Restore controller transform/AABB on overlap-check exceptions."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7792432418,
+        "findings": 2,
+        "findings_summary": [
+          "PR metadata snapshot missing from summary.",
+          "Pre-fix measurement had no retained raw output.",
+          "Direct tests missing for dynamic support, steep surface, and horizontal gap behavior."
+        ]
+      },
+      "resolution_commit": "10f5c1b10f2819424265821ffcacf756985c1d99",
+      "resolution_comment_id": 7792568853,
+      "resolution": "Transactional rollback; dynamic/steep/gap regression coverage; PR snapshot recorded; unsupported pre-fix measurement removed."
+    },
+    {
+      "round": 2,
+      "head_sha": "10f5c1b10f2819424265821ffcacf756985c1d99",
+      "code_review": {
+        "comment_id": 7792632296,
+        "findings": 1,
+        "finding": "Calculate controller foot and landing from the actual lower AABB bound for offset multipart colliders."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7792653710,
+        "findings": 1,
+        "finding": "Add exact R2 head/run/comment/review snapshot to summary and Cloud handoff."
+      },
+      "resolution": "Current revision derives foot offset from a refreshed AABB lower bound, adds an offset multipart regression, and records the exact R2 snapshot in summary and handoff. Exact-head R3 code/evidence re-review requested.",
+      "resolution_commit": "6340eb346904b5bd7fc4bd1e1bc76d5c3c3b4596",
+      "resolution_comment_id": 7792726628
+    },
+    {
+      "round": 3,
+      "head_sha": "6340eb346904b5bd7fc4bd1e1bc76d5c3c3b4596",
+      "code_review": {
+        "comment_id": 7792776729,
+        "findings": 1,
+        "finding": "Check non-ray-hit shapes on a compound static support before committing a step-down."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7792775647,
+        "findings": 1,
+        "finding": "Add R2 resolution commit and comment references to the review ledger."
+      },
+      "resolution_commit": "cbc7b7746588711a57649a3ea95b3a11d876feb8",
+      "resolution_comment_id": 7792928241,
+      "resolution": "Raycast retains the source shape index; overlap checks ignore only the hit support shape and still reject sibling-shape penetration. Added a compound-support regression. R2 resolution commit/comment are now linked in this summary. Exact-head R4 re-review follows."
+    },
+    {
+      "round": 4,
+      "head_sha": "c51033e044769438217b9c5e9da851c1a9a52bfb",
+      "code_review": {
+        "comment_id": 7793027947,
+        "findings": 1,
+        "finding": "The center ray hit was allowed to overlap across the entire support shape, which let a horizontal controller penetrate a 45-degree ramp."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7793026939,
+        "findings": 1,
+        "finding": "The 02:33:25Z snapshot incorrectly cited an earlier R3 resolution comment as its provenance."
+      },
+      "code_resolution_commit": "833ce5ffe2ac7a9d61ec4b98405e2e45afc24fed",
+      "code_resolution_comment_id": 7793186775,
+      "evidence_resolution": "The incorrect 02:33:25Z provenance ID is removed. Historical observations identify their GitHub connector read times; exact snapshots for c51033e, 833ce5f, and 21bccaa are preserved.",
+      "resolution": "Restricts automatic support snapping to surfaces whose sampled 3x3 height range on the center hit body and exact shape is at most 1 mm across the full controller world AABB. Other bodies and compound sibling parts remain checked by the overlap query. Regressions cover a 45-degree ramp, a curved sphere, a 0.1-degree shallow ramp, and adjacent stair traversal. Corrects the 02:33:25Z snapshot attribution; records exact c51033e, 833ce5f, and 21bccaa GitHub observations. The first over-strict sampling iteration and its two existing behavior regressions are preserved separately; refined implementation passes 85/85.",
+      "resolution_status": "resolved_pending_exact_head_r5_review",
+      "code_resolution_commits": [
+        "833ce5ffe2ac7a9d61ec4b98405e2e45afc24fed",
+        "21bccaa238daf52084f9b75b91f893329ea7ef87"
+      ],
+      "code_resolution_comment_ids": [
+        7793186775,
+        7793330500
+      ],
+      "evidence_resolution_commits": [
+        "9d337d49eeeff2516f388033848c1075bd73c131",
+        "0bc1c88a372ad29dc851dcc16900c9c09682bdd3"
+      ],
+      "evidence_resolution_comment_id": 7793392379,
+      "resolution_comment_ids": [
+        7793186775,
+        7793330500,
+        7793392379
+      ]
+    },
+    {
+      "round": 5,
+      "code_review": {
+        "comment_id": 7793465880,
+        "reviewed_head_sha": "1361fa45fccb49b90503f3d708bcdf9b0948ffb7",
+        "findings": 1,
+        "finding": "The 3x3 ray grid missed a localized raised triangle between samples on a static Trimesh, after which all contact with the hit support shape was ignored."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7793535706,
+        "reviewed_head_sha": "2e3b4bd8ad023dd492bbe91a307cce6e36d49f05",
+        "findings": 1,
+        "finding": "The PR, manual, and roadmap overstated full-footprint variation and overlap guarantees beyond the 3x3 sampling."
+      },
+      "code_resolution_commit": "50e4037c77f0acdb20040d57dec6efdd4534924c",
+      "code_resolution": "Rejects arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, and unowned external convex-poly support before ignoring a support shape. The only external convex-poly exception is the exact engine-owned ground body. Adds a localized raised-triangle Trimesh regression plus an arbitrary external convex-poly regression. Keeps supported stair traversal and the engine-ground step-down behavior.",
+      "evidence_resolution": "PR body, manual, roadmap, remaining-work row, and handoff now define the sampled 3x3 contract and unsupported shapes; they explicitly avoid claiming continuous whole-footprint coverage. Summary records both rejected approaches and the narrow engine-ground exception.",
+      "resolution_status": "resolved_pending_exact_head_r6_reviews",
+      "code_resolution_commits": [
+        "6b79693f6b3557eb5740bc7295843adeb0d47ace",
+        "50e4037c77f0acdb20040d57dec6efdd4534924c"
+      ],
+      "resolution_comment_id": 7793896152
+    },
+    {
+      "round": 6,
+      "code_review": {
+        "comment_id": 7794005505,
+        "reviewed_head_sha": "c39de19f1be08f8b23817150035f490b680c279a",
+        "findings": 1,
+        "finding": "The primitive whitelist accepted unowned raw Box/Plane/Sphere/Cylinder bodies; an unowned raw Plane was reproduced as an accepted step support."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7794129067,
+        "reviewed_head_sha": "8e2bc20949637c6a5971e08cd18fbc70c13a43a7",
+        "findings": 2,
+        "findings_summary": [
+          "Roadmap opening PHYS-03 summary omitted the project-owned/exact engine-ground boundary.",
+          "The R6 evidence ledger omitted resolution comment #7794037536 and an exact snapshot for head 8e2bc20."
+        ]
+      },
+      "code_resolution_commit": "4e359e0d7933e5d9d03178ffedd6699fce7660fa",
+      "code_resolution": "Requires currently attached project ownership for support bodies; only the exact engine ground is exempted. A preflight rejects unexpected raw world bodies, and overlap checks ignore inactive records. Regressions re-add a destroyed body after restoring a shape, re-add a detached body as support, and re-add a detached body as an obstacle; all are rejected safely with no controller movement.",
+      "resolution_status": "fixed_pending_exact_head_code_and_evidence_review",
+      "code_rereview": {
+        "comment_id": 7794087294,
+        "reviewed_head_sha": "8e2bc20949637c6a5971e08cd18fbc70c13a43a7",
+        "findings": 1,
+        "finding": "A destroyed body can retain a stale {status: destroyed} record without metadata and be re-added through raw.addBody; a detached body also passes a truthy-record guard then causes overlaps to throw. Require current s.owned membership and attached status with only the exact world ground exempted."
+      },
+      "first_code_resolution_commit": "21b93447be4a8e99a4d33c51a745506cb537c4e0",
+      "first_code_resolution_comment_id": 7794037536,
+      "evidence_resolution": "The summary now records the first R6 resolution comment #7794037536 and the exact 8e2bc20 snapshot. The roadmap opening status line now matches the project-owned primitives/affine-box plus exact engine-ground contract. Review snapshot, source/log hashes, sampled-vs-continuous caveat, and platform limits remain explicit.",
+      "code_resolution_commits": [
+        "21b93447be4a8e99a4d33c51a745506cb537c4e0",
+        "01e0e9a801ccf4c716d7c4cc17c4e9531438a98b",
+        "4e359e0d7933e5d9d03178ffedd6699fce7660fa"
+      ]
+    },
+    {
+      "round": 7,
+      "code_review": {
+        "comment_id": 7794384089,
+        "reviewed_head_sha": "45f4508374c6da8aa06aa841c5d2aca29ff3e037",
+        "findings": 1,
+        "finding": "A small owned sphere centered at (-0.06, 0.70, 0) was hit only by the center sample at y=.78; the unprobed apex at y=.80 penetrated the controller by 2 cm because the entire hit shape was ignored."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7794393291,
+        "reviewed_head_sha": "45f4508374c6da8aa06aa841c5d2aca29ff3e037",
+        "findings": 0,
+        "finding": "No actionable evidence or documentation findings at this pre-fix head."
+      },
+      "code_resolution_commit": "6794381dfd52dc70a7bb3b911abaec89ecce125e",
+      "code_resolution": "For SPHERE and CYLINDER support shapes, rejects step-down if any of the eight non-center probes misses the exact center-hit body/shape. Adds a small off-apex sphere reproduction verifying the center hit at y=.78, missed off-center probes, a 2 cm overlaps result at the unsafe placement, safe rejection and transform preservation. Adjacent stair sampling for box supports remains unchanged.",
+      "evidence_resolution": "PR description, manual, Roadmap summary and PHYS-03 row, Remaining Work, handoff, and summary now state that curved sphere/cylinder supports require full 3x3 same-body/same-shape probe coverage; the continuous-footprint limitation remains explicit.",
+      "resolution_status": "fixed_pending_exact_head_r8_code_and_evidence_review",
+      "resolution_comment_id": 7794488939
+    },
+    {
+      "round": 8,
+      "code_review": {
+        "comment_id": 7794622528,
+        "reviewed_head_sha": "ba590d11843f883e6840f7dc5918f5b6ca7ba9c9",
+        "findings": 1,
+        "finding": "An owned box replaced with an unregistered ConvexPolyhedron, or an unregistered ConvexPolyhedron appended to the exact engine ground, bypasses source-shape eligibility."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7794542832,
+        "reviewed_head_sha": "ba590d11843f883e6840f7dc5918f5b6ca7ba9c9",
+        "findings": 0,
+        "finding": "No actionable documentation/evidence findings for the R7 state at this pre-fix head."
+      },
+      "resolution_commit": "d09bf97b0ba3a1c5b57d420a504b1c2a8dd5f2a0",
+      "resolution": "Checks that the hit shape and all shapes on the support body are registered to the same body at their original ordinals. Regressions cover an unsafe narrow convex wedge replacing an owned box and an unregistered convex shape appended to the exact engine ground; both reject without moving the controller. The focused Linux suite passes 86/86.",
+      "resolution_status": "resolved_at_exact_head_5e75b0a; later Box-proxy finding and evidence-link omission fixed at 6bb15bb",
+      "resolution_comment_id": 7794888080
+    },
+    {
+      "round": 9,
+      "code_review": {
+        "comment_id": 7794939711,
+        "reviewed_head_sha": "5e75b0a9bee2ea1bff4f5c0bfb3d924b17f454ee",
+        "findings": 1,
+        "finding": "Replacing the registered Box convexPolyhedronRepresentation with an unregistered wedge still passes because raycast maps the proxy to the registered Box identity."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7794975362,
+        "reviewed_head_sha": "5e75b0a9bee2ea1bff4f5c0bfb3d924b17f454ee",
+        "findings": 1,
+        "finding": "R8 resolution comment #7794888080 was missing from summary.json and docs/CLOUD-HANDOFF.ko.md."
+      },
+      "resolution_commit": "6bb15bb611e68659f0531c01cbf54dcf1baf9a30",
+      "resolution": "Shape registration now pins the original Box convex proxy object and verifies it remains unchanged. A regression reproduces the center-only proxy-wedge hit and 5.5 cm overlap, then confirms safe rejection and transform preservation. The R8 resolution comment is added to summary and handoff with d09bf97 snapshot retained as historical. Target tests pass 86/86.",
+      "resolution_status": "resolved_at_exact_head_2e6c274; later R10 proxy-geometry finding fixed separately",
+      "evidence_resolution": "Added R8 resolution comment #7794888080 to this review ledger and the Cloud handoff, preserving the historical d09bf97 snapshot.",
+      "resolution_comment_id": 7795048308
+    },
+    {
+      "round": 10,
+      "code_review": {
+        "comment_id": 7795077617,
+        "reviewed_head_sha": "2e6c2740e854b10c4e8485120c7b29bf3cd632b1",
+        "findings": 1,
+        "finding": "In-place geometry mutation of the registered Box convex proxy preserves its pointer and owner ordinal but bypasses geometry integrity validation."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7795161298,
+        "reviewed_head_sha": "2e6c2740e854b10c4e8485120c7b29bf3cd632b1",
+        "findings": 2,
+        "findings_summary": [
+          "Box proxy wording was broader than the pre-fix implementation after code R10 finding.",
+          "R9 resolution comment #7795048308 was missing from the summary ledger and Cloud handoff."
+        ]
+      },
+      "resolution_commit": "29ab505cdcb351db4020bd90c5eaff15a1297cff",
+      "resolution": "Captures a bounded frozen geometry snapshot for each registered Box convex proxy and compares the current proxy geometry before accepting support; malformed or changed geometry rejects. Adds an in-place Object.assign proxy mutation regression reproducing the 5.5 cm overlap and safe rejection. Updates manual/docs contract and links R9 resolution #7795048308 in summary and handoff.",
+      "resolution_status": "resolved_at_exact_head_a11bcde; exact-head R11 reviews pending",
+      "resolution_comment_id": 7795224921
+    },
+    {
+      "round": 11,
+      "head_sha": "04eacf32225c31963b52ca05a6895926a9311806",
+      "code_review": {
+        "comment_id": 7795358654,
+        "reviewed_head_sha": "04eacf32225c31963b52ca05a6895926a9311806",
+        "findings": 2,
+        "findings_summary": [
+          "Box halfExtents and exact engine-ground convex vertices could mutate while live step-down checked only shape identity/proxy geometry.",
+          "uniqueAxes and each face index array lacked bounded nested-array work; a sparse 10,000,000-entry axis array took about 273 ms."
+        ]
+      },
+      "plan_evidence_review": {
+        "comment_id": 7795392520,
+        "reviewed_head_sha": "04eacf32225c31963b52ca05a6895926a9311806",
+        "findings": 3,
+        "findings_summary": [
+          "Manual/Roadmap/Remaining Work overclaimed support geometry mutation coverage.",
+          "Bounded snapshot wording missed uniqueAxes and per-face array bounds.",
+          "R8/R9/R10 verification_history resolution IDs were shifted or missing."
+        ]
+      },
+      "resolution_commit": "3a823b939ed6d90024ad2205acd7a76e4287f273",
+      "resolution": "tryStepDown now compares the full support body against registration-time authority before snapping. Convex nested arrays and face indices are bounded; the derived connectedFaces cache is bounded and checked against face topology. Regressions cover a Box extent mutation with a ray-hit at y=.6 and 40 cm overlap, an exact-ground convex hull mutation that ray-hits at y=.7, and a sparse oversized uniqueAxes list. Summary and user-facing docs were narrowed to the checked authority contract; shifted/missing resolution links are corrected. Local target tests pass 86/86 with syntax and diff checks passing.",
+      "resolution_status": "resolved_at_exact_head_9e02323; pending exact-head R12 review",
+      "resolution_comment_id": 7795627063
+    },
+    {
+      "round": 12,
+      "head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+      "code_review": {
+        "comment_id": 7795774774,
+        "reviewed_head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+        "findings": 1,
+        "finding": "PR/manual promised project-owned Cylinder and Plane supports although validateSpec/shape do not expose them; cpGeometry rejects Cylinder and only exact engine ground uses Plane."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7795751747,
+        "reviewed_head_sha": "e3dbe5e1ed7c2fcc653fe9d493ea1d6a67a66218",
+        "findings": 2,
+        "findings_summary": [
+          "summary pull_request.current_head_sha was stale because the evidence-sync commit itself advanced the PR head.",
+          "The focused-test verification entry pointed to the full 86/86 suite log instead of a filtered-test log."
+        ]
+      },
+      "resolution_status": "resolved_at_exact_head_b45196a; pending exact-head R13 review",
+      "resolution_commit": "b45196a6d533d46b366888638c359cf7fbd822b1",
+      "resolution_comment_id": 7795862511
+    },
+    {
+      "round": 13,
+      "head_sha": "db59e3bcbbcc96f0ca886ff2c41f0d022eef5948",
+      "code_review": {
+        "comment_id": 7795931331,
+        "reviewed_head_sha": "db59e3bcbbcc96f0ca886ff2c41f0d022eef5948",
+        "findings": 0,
+        "finding": "No actionable code findings."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7795940330,
+        "reviewed_head_sha": "db59e3bcbbcc96f0ca886ff2c41f0d022eef5948",
+        "findings": 1,
+        "finding": "The R12 verification_history entry for #7795751747 appeared twice."
+      },
+      "resolution_status": "resolved_at_exact_head_e3789dd; pending exact-head R14 review",
+      "resolution_commit": "e3789dd397043159fbc56ece74676954a8cc1a15",
+      "resolution_comment_id": 7795970702
+    }
+  ],
+  "merge": null,
+  "branch_cleanup": "pending",
+  "platform_limitations": [
+    "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
+  ],
+  "source_sha256": {
+    "web/physics.js": "dcca9d354bcba6e1e2ffe1b4d19e1d6f5b04f155c07a712f95c7f552faa0922e",
+    "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
+    "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
+    "tests/physics.test.cjs": "152fc33c51e98ba915bf4929aa4b14f8c3a96db9f9def477ad2a1f842caebe0c",
+    "web/manual.html": "2957b10472e19d22f6e488ef21a650053dd48d9f1d6ef9649ab1bc54c5ca6071",
+    "docs/ROADMAP.ko.md": "df0b5c121e2e5ae852ebd80319d05f8563d5b27a87e98b6632337fde386e6018",
+    "docs/REMAINING-WORK.ko.md": "26aeba147cb22077fc6e0b0cd9efff68e2304dd1a2b8fa8cb44631d58581add9",
+    "docs/CLOUD-HANDOFF.ko.md": "0a8dd545fcae1d9f5c821589efdcf1975ed1e430a334400d0098b5abfea718dd"
+  },
+  "log_sha256": {
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r4-sampling-rejected.log": "bafb60922ac36ead372a60ade485a866512c86e955e2c6182985cc4400035e13",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r5-clearance-rejected.log": "82a9ce07167d80e3b13c2e93735ea3ac66ccb6b50f04a5465801106123c010b7",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r5-support-whitelist-rejected.log": "74e1cd67c6212eaed92923a63b1171313cee4427620eca920a50c62ee2a218de",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "70c1b40ddb3752e9c6bb7216e531e94501a2e9b4afd2fc3c9d23cde3a58e9e28",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r8-provenance.log": "5a3f462bf9d807256ee4f81bc66d2d48fddc9be8d3391dc33402471cf9c6fc79",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r8.log": "8b07c985b1270cc0af3579b4f9697baa3ce0b2451503441cb67ec1c1a354e920",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r8.log": "f67792c70df11cb7dbc1ac7cbac90da8dfd8782c4a9badbaa1ddb05a0ae82e89",
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r8.log": "9783e98677846f3b2ab0556b2a173bf205249612fcbab028769b45cf911538ca",
+    "verification/phys03-controller-step-down-linux-20261217/logs/regression-authoring-api-failure-r8.log": "13cc15ce59c7965f20b8041e11cc3a50ae02dc7d0bd87ccc09746edc2d270ec4",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r9-box-proxy.log": "7665146bcfa6a24d7830f88ba8eec20d20068aeb6adf795ff3531e79284cdabb",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r9.log": "8b07c985b1270cc0af3579b4f9697baa3ce0b2451503441cb67ec1c1a354e920",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r9.log": "f67792c70df11cb7dbc1ac7cbac90da8dfd8782c4a9badbaa1ddb05a0ae82e89",
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r9.log": "9783e98677846f3b2ab0556b2a173bf205249612fcbab028769b45cf911538ca",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r10-proxy-mutation.log": "c0e135eaeacf1a5f3046c27f9595684e1bb39b208cda5802e7c4966983385a1b",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r10-proxy-geometry.log": "22f270011970231965f4dcbdf4835a3381563bf8c182dec1bc3cd2ea859e8d7a",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r10.log": "8b07c985b1270cc0af3579b4f9697baa3ce0b2451503441cb67ec1c1a354e920",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r10.log": "f67792c70df11cb7dbc1ac7cbac90da8dfd8782c4a9badbaa1ddb05a0ae82e89",
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r10.log": "9783e98677846f3b2ab0556b2a173bf205249612fcbab028769b45cf911538ca",
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r11.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r11.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-tests-syntax-r11.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r11.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-bounds-first-failure.log": "67361b78b7c0f2b9f37816eaf837c0c7306fd060e45389944f52fc4423cfca48",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-geometry-authority.log": "4c3f072dae39006d1284e1d3bdb44f2bd5c9329e8c67306c43434df6aae373f8",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r11-focused.log": "16eea3726a2c1db6896a3c3c29db25b18298a4dd21948ad2ce881ea56d68a648"
+  },
+  "regression_coverage": [
+    "Static step-down at 0.30 m and rejection at 0.31 m.",
+    "Dynamic and kinematic landing supports are rejected.",
+    "A 61-degree static surface is rejected.",
+    "Overlapping destination is rejected; overlap-check exceptions restore position and AABB state.",
+    "Walking down adjacent static steps remains near support; a wide horizontal gap produces natural falling.",
+    "Jump remains available immediately after snapping down; moving-slope behavior remains covered by the existing regression.",
+    "Vertically offset multipart collider parts retain the base controller foot position for landing.",
+    "When the hit support is a compound collider, the ray-hit support shape is tolerated while a protruding sibling shape blocks the landing.",
+    "A 45-degree landing plane is rejected without changing controller position.",
+    "The 3x3 footprint ray grid rejects a 45-degree ramp and a curved static sphere when the hit shape height varies by more than 1 mm.",
+    "A 0.1-degree ramp below 1 mm variation across the sampled controller AABB remains eligible for step-down.",
+    "Adjacent stair transitions remain supported because samples on other shapes/bodies are left to the existing overlap checks.",
+    "A static Trimesh with a localized raised triangle between the nine sample rays is rejected as an unsupported automatic landing shape; all nine rays hit only the flat plane.",
+    "An unowned arbitrary ConvexPolyhedron support is rejected; only the exact engine ground body receives the external convex-poly exception.",
+    "The exact engine-owned external convex-poly ground retains adjacent stair descent after the 3x3 height check.",
+    "An unowned external primitive Box support is rejected rather than treated as a project collider.",
+    "A destroyed support body with a restored raw shape and a detached body re-added through raw.addBody are rejected without throwing or moving the controller.",
+    "Unexpected unowned raw bodies in the world inventory conservatively prevent automatic step-down.",
+    "A detached raw body re-added as an unrelated obstacle causes safe step-down rejection before overlap checks.",
+    "A small off-apex owned sphere with only its center probe hitting is rejected; the regression records the unsafe 2 cm penetration and confirms transform preservation.",
+    "Raw replacement of an owned box with a narrow unregistered ConvexPolyhedron is rejected; the center ray hits at y=.745, other footprint probes miss, and the unsafe candidate overlaps by 5.5 cm. Appending an unregistered ConvexPolyhedron to the exact engine ground is also rejected, with controller transform preserved.",
+    "Replacing the internal convex proxy of an otherwise registered Box with an unregistered narrow wedge is rejected; the center ray hits at y=.745, other footprint probes miss, and the unsafe candidate overlaps by 5.5 cm. The engine-ground unregistered append remains rejected.",
+    "In-place Object.assign mutation of the otherwise registered Box convex proxy to a narrow wedge is rejected using the captured geometry snapshot; the center ray hits at y=.745, other probes miss, and the unsafe candidate overlaps by 5.5 cm. Controller transform is preserved.",
+    "Mutating a registered static Box halfExtents.y from .1 to .5 leaves the proxy ray hit at y=.6 and produces a 40 cm unsafe overlap; captured authority rejects the step-down and preserves controller position.",
+    "Mutating every exact engine-ground ConvexPoly vertex upward .7 m produces a center ray hit at y=.7; captured ground authority rejects the step-down and preserves controller position.",
+    "A sparse oversized uniqueAxes array (length 67, above the 66-axis bound) rejects without moving the controller; each Convex face index list is bounded to 64 dense indices and derived connectedFaces is validated against the bounded face topology."
+  ],
+  "verification_history": [
+    {
+      "attempt": "Initial 3x3 landing probe required every sample to hit the exact center support shape.",
+      "result": "This over-restricted adjacent stair transitions and failed the existing step-down and immediate-jump behavior tests; the approach was revised to compare only samples on the center hit body and exact shape while retaining all-body overlap checks.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r4-sampling-rejected.log"
+    },
+    {
+      "attempt": "Raise the controller 1 mm and call the narrowphase overlap query against the full hit support shape.",
+      "result": "Cannon Trimesh contact skin reported overlap with a flat mesh even 1 cm above its plane; the approach also blocked adjacent stair and kinematic-support behavior. It was removed in favor of rejecting arbitrary mesh support shapes.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r5-clearance-rejected.log"
+    },
+    {
+      "attempt": "Whitelist only BOX/PLANE/SPHERE/CYLINDER and authored affine BOX shapes.",
+      "result": "The engine-owned world ground is an external convex-poly approximation, so this rejected the final lower-ground step and regressed adjacent-stair traversal. The implementation permits that external engine ground only, still requiring the 3x3 variation check; authored arbitrary convex-poly support remains rejected.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r5-support-whitelist-rejected.log"
+    },
+    {
+      "attempt": "Scope audit after the R5 Trimesh fix found the unowned external convex-poly exception also covered arbitrary external ConvexPolyhedron bodies.",
+      "result": "Restricted the exception to body === world.ground and added a regression rejecting an unowned custom convex-poly support. The existing engine-ground adjacent-stair case still passes.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "attempt": "R6 independent code review at c39de19 found that the primitive whitelist also accepted unowned raw Box/Plane/Sphere/Cylinder bodies, despite the intended engine-ground-only external exception.",
+      "result": "The step-down path now requires a project-owned collider or the exact engine ground body. An external raw Box regression rejects the unowned primitive support, and the 85/85 target test suite passes.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "attempt": "R6 code re-review found destroyed/detached support records could remain truthy after lifecycle removal; evidence review found the Roadmap opening line and round-6 summary ledger incomplete.",
+      "result": "Requires active set membership plus attached status, allows only the exact engine ground outside project ownership, rejects other raw-world body inventory, tests destroyed/detached raw re-addition, and records comment #7794037536 plus the 8e2 historical snapshot. Updated the Roadmap opening line to match. Linux target suite passes 85/85.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "attempt": "Additional stale-record coverage after the R6 fix",
+      "result": "Added an unrelated detached body to the raw world beside a valid project support; tryStepDown rejects it before overlap queries and preserves the controller. Final targeted suite remains 85/85.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "attempt": "R7 code review reproduced a small off-apex sphere whose only successful footprint ray was the center ray, leaving a 2 cm overlap after snapping.",
+      "result": "Sphere/cylinder supports now require all nine sample rays to hit the exact center support body and shape. Added an overlap-confirmed regression; adjacent box-stair transitions are unchanged. Target tests pass 85/85.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log",
+      "resolution_comment_id": 7794488939
+    },
+    {
+      "attempt": "R8 code re-review found that an affine-box source record and exact-ground exception accepted raw unregistered ConvexPolyhedron replacement/append shapes.",
+      "result": "Validate hit-shape ownership by body and ordinal and require the complete support body shape list to retain registered identities. Added narrow wedge replacement and engine-ground append regressions. Target Node tests pass 86/86; both JS syntax checks and diff check pass.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r8-provenance.log",
+      "finding_comment_id": 7794622528,
+      "resolution_commit": "d09bf97b0ba3a1c5b57d420a504b1c2a8dd5f2a0",
+      "resolution_comment_id": 7794888080
+    },
+    {
+      "attempt": "Initial R8 regression draft called the public overlap API with the engine ground body, which that project-body-only API rejects.",
+      "result": "Corrected the test harness by removing the unsupported ground overlap assertion; retained center-ray identification of the appended unregistered shape and safe tryStepDown rejection with transform preservation. This was not a product failure. The initial output is retained here; the final suite passes 86/86.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/regression-authoring-api-failure-r8.log"
+    },
+    {
+      "attempt": "R9 code review found a Box convex-proxy replacement bypass; evidence review also found R8 resolution comment #7794888080 missing from the summary and handoff.",
+      "result": "Registration captures the exact Box convex proxy identity and checks it together with body/ordinal ownership. Added an overlapping proxy-wedge regression. Added R8 resolution comment #7794888080 to the review ledger and Cloud handoff while preserving the historical d09bf97 snapshot. Local tests pass 86/86, syntax/diff checks pass.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r9-box-proxy.log",
+      "code_finding_comment_id": 7794939711,
+      "evidence_finding_comment_id": 7794975362,
+      "resolution_commit": "6bb15bb611e68659f0531c01cbf54dcf1baf9a30",
+      "resolution_comment_id": 7795048308
+    },
+    {
+      "attempt": "R10 geometry-snapshot implementation first omitted the CANNON namespace argument at one cpShapeOwnership call site, causing checkpoint ownership checks to reject Box bodies.",
+      "result": "Passed C through all cpShapeOwnership call sites. The final regression mutates the registered Box convex proxy in place, reproduces a center-only wedge hit and unsafe overlap, and confirms safe step-down rejection. Final focused tests pass 86/86; syntax and diff checks pass.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r10-proxy-mutation.log",
+      "code_finding_comment_id": 7795077617,
+      "evidence_finding_comment_id": 7795161298,
+      "resolution_commit": "29ab505cdcb351db4020bd90c5eaff15a1297cff",
+      "resolution_comment_id": 7795224921
+    },
+    {
+      "attempt": "R12 evidence review found the filtered R11 test verification entry pointed at the full-suite 86/86 log.",
+      "result": "Reran the exact filtered command and preserved its 1/1 output at target-tests-r11-focused.log; the full-suite 86/86 record continues to point at target-tests-r11-geometry-authority.log.",
+      "finding_comment_id": 7795751747
+    },
+    {
+      "attempt": "R13 evidence review found the R12 filtered-test log correction was recorded twice in verification_history.",
+      "result": "Removed the duplicate R12 entry while retaining its single finding/resolution provenance; the distinct focused 1/1 and full 86/86 test logs remain unchanged.",
+      "finding_comment_id": 7795940330
+    }
+  ]
+}

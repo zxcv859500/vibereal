@@ -11,6 +11,12 @@ const at = (x,y,z=0) => ({x,y,z});
 function simulate(world, frames=120, dt=1/60, before) {
   for(let i=0;i<frames;i++) world.advance(dt,before);
 }
+function narrowConvexWedge(C) {
+  return new C.ConvexPolyhedron(
+    [new C.Vec3(-.2,-.1,-.2),new C.Vec3(.2,-.1,-.2),new C.Vec3(.2,-.1,.2),new C.Vec3(-.2,-.1,.2),new C.Vec3(-.2,.3,-.2),new C.Vec3(.2,.19,-.2),new C.Vec3(.2,.19,.2),new C.Vec3(-.2,.3,.2)],
+    [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]
+  );
+}
 
 test('controller stair probing commits only vertical rise before fixed-step horizontal movement',()=>{
   const world=new World();
@@ -27,6 +33,289 @@ test('controller stair probing commits only vertical rise before fixed-step hori
   const actual=body.position.x-before.x,expected=velocity*window.VibePhysics.fixedStep;
   assert.ok(Math.abs(actual-expected)<1e-6,'horizontal displacement is integrated once: '+actual+' vs '+expected);
   world.dispose();
+});
+
+test('controller step-down snaps only to nearby static walkable support',()=>{
+  const make=(drop,kind='static')=>{
+    const world=new World({gravity:0});
+    const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const top=.9-drop;
+    const support=world.add({...dynamic,kind},at(0,top-.1),{x:1,y:.1,z:1});
+    return {world,body,support};
+  };
+  const small=make(.3);
+  assert.equal(small.world.tryStepDown(small.body),true,'a 0.30 m drop can be followed');
+  assert.ok(Math.abs(small.body.position.y-(.6+.6))<1e-9,'the controller foot lands on the lower support');
+  small.world.dispose();
+
+  const offsetWorld=new World({gravity:0});
+  const offsetBody=offsetWorld.add({...dynamic,mass:7,parts:[{shape:'box',size:[.2,.2,.2],offset:[0,1.1,0]}]},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  offsetWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  assert.equal(offsetWorld.tryStepDown(offsetBody),true,'an upward-offset part does not change the controller foot offset');
+  assert.ok(Math.abs(offsetBody.position.y-1.2)<1e-9,'the compound controller lands with its base shape on the support');
+  offsetWorld.dispose();
+
+  const large=make(.31),largeOriginal=large.body.position.y;
+  assert.equal(large.world.tryStepDown(large.body),false,'a drop above the authored stair height remains a fall');
+  assert.equal(large.body.position.y,largeOriginal,'a rejected drop preserves the body transform');
+  large.world.dispose();
+
+  const moving=make(.3,'kinematic'),movingOriginal=moving.body.position.y;
+  assert.equal(moving.world.tryStepDown(moving.body),false,'automatic stair snap does not teleport onto a moving support');
+  assert.equal(moving.body.position.y,movingOriginal,'a moving-support rejection preserves the body transform');
+  moving.world.dispose();
+
+  const dynamicSupport=make(.3,'dynamic'),dynamicOriginal=dynamicSupport.body.position.y;
+  assert.equal(dynamicSupport.world.tryStepDown(dynamicSupport.body),false,'automatic stair snap does not teleport onto a dynamic support');
+  assert.equal(dynamicSupport.body.position.y,dynamicOriginal,'a dynamic-support rejection preserves the body transform');
+  dynamicSupport.world.dispose();
+
+  const steepWorld=new World({gravity:0});
+  const steepBody=steepWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const ramp=steepWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  ramp.quaternion.setFromAxisAngle(new window.CANNON.Vec3(0,0,1),61*Math.PI/180);ramp.aabbNeedsUpdate=true;
+  assert.equal(steepWorld.tryStepDown(steepBody),false,'a surface steeper than 60 degrees is not a landing');
+  assert.equal(steepBody.position.y,1.5,'a steep-surface rejection preserves the body transform');
+  steepWorld.dispose();
+
+  const slopeWorld=new World({gravity:0});
+  const slopeBody=slopeWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const slope=slopeWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  slope.quaternion.setFromAxisAngle(new window.CANNON.Vec3(0,0,1),Math.PI/4);slope.aabbNeedsUpdate=true;
+  assert.ok(slopeWorld.raycast(slopeBody,[0,-1,0],.92).normal[1]<.8,'the regression probes a 45-degree surface');
+  assert.equal(slopeWorld.tryStepDown(slopeBody),false,'a sloped support cannot bury the far side of the horizontal controller');
+  assert.equal(slopeBody.position.y,1.5,'a sloped-support rejection preserves the body transform');
+  slopeWorld.dispose();
+
+  const shallowWorld=new World({gravity:0});
+  const shallowBody=shallowWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const shallow=shallowWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  shallow.quaternion.setFromAxisAngle(new window.CANNON.Vec3(0,0,1),.1*Math.PI/180);shallow.aabbNeedsUpdate=true;
+  const shallowNormal=shallowWorld.raycast(shallowBody,[0,-1,0],.92).normal;
+  const shallowRise=(Math.abs(shallowNormal[0])*.5+Math.abs(shallowNormal[2])*.5)/shallowNormal[1];
+  assert.ok(shallowRise<=.001,'the accepted ramp varies by at most one millimeter across the controller width');
+  assert.equal(shallowWorld.tryStepDown(shallowBody),true,'a surface within the one-millimeter support tolerance remains walkable');
+  assert.ok(shallowBody.position.y<1.5,'the controller snaps down onto the shallow static landing');
+  shallowWorld.dispose();
+
+  const curvedWorld=new World({gravity:0});
+  const curvedBody=curvedWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  curvedWorld.add({...dynamic,kind:'static',shape:'sphere'},at(0,.25),{x:.5,y:.5,z:.5});
+  assert.equal(curvedWorld.tryStepDown(curvedBody),false,'a curved support whose footprint changes height by more than one millimeter cannot be ignored');
+  assert.equal(curvedBody.position.y,1.5,'a curved-support rejection preserves the controller transform');
+  curvedWorld.dispose();
+
+  const offApexWorld=new World({gravity:0});
+  const offApexBody=offApexWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const offApexSphere=offApexWorld.add({...dynamic,kind:'static',shape:'sphere'},at(-.06,.7),{x:.1,y:.1,z:.1});
+  const offApexHit=offApexWorld.raycast(offApexBody,[0,-1,0],.93);
+  assert.ok(offApexHit&&offApexHit.body===offApexSphere&&Math.abs(offApexHit.point[1]-.78)<1e-6,'the center ray hits a small off-apex sphere below its top');
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25]){
+    const sample=offApexWorld.raycast(offApexBody,[0,-1,0],.93,new window.CANNON.Vec3(x,1.5,z));
+    if(x!==0||z!==0)assert.ok(!sample||sample.body!==offApexSphere,'off-center rays do not cover the small sphere apex');
+  }
+  offApexBody.computeAABB();
+  const offApexOriginal=offApexBody.position.y,footOffset=offApexBody.position.y-offApexBody.aabb.lowerBound.y;
+  offApexBody.position.y=offApexHit.point[1]+footOffset;offApexBody.aabbNeedsUpdate=true;
+  assert.equal(offApexWorld.overlaps(offApexBody,offApexSphere),true,'the unsafe center-only snap would penetrate the sphere by 2 cm');
+  offApexBody.position.y=offApexOriginal;offApexBody.aabbNeedsUpdate=true;
+  assert.equal(offApexWorld.tryStepDown(offApexBody),false,'a curved support is rejected when the 3x3 probes do not all hit that same shape');
+  assert.equal(offApexBody.position.y,offApexOriginal,'an under-sampled curved-support rejection preserves the controller transform');
+  offApexWorld.dispose();
+
+  const meshBumpWorld=new World({gravity:0});
+  const meshBumpBody=meshBumpWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  meshBumpWorld.add({kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,.5,2],mesh:{vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1,.1,.1,.1,.2,.1,.1,.15,.1,.2],indices:[0,2,1,0,3,2,4,6,5]}},at(0,.9),{x:1,y:.25,z:1});
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25]){
+    const sample=meshBumpWorld.raycast(meshBumpBody,[0,-1,0],.92,new window.CANNON.Vec3(x,1.5,z));
+    assert.ok(sample,'the small raised triangle sits between all nine sample rays');
+    assert.ok(Math.abs(sample.point[1]-.65)<1e-6,'every sample sees only the flat plane');
+  }
+  const meshBumpOriginal=meshBumpBody.position.y;
+  assert.equal(meshBumpWorld.tryStepDown(meshBumpBody),false,'unsupported arbitrary mesh support is conservatively rejected despite a missed localized triangle');
+  assert.equal(meshBumpBody.position.y,meshBumpOriginal,'a localized-mesh rejection restores the controller transform');
+  meshBumpWorld.dispose();
+
+  const externalBoxWorld=new World({gravity:0});
+  const externalBoxBody=externalBoxWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const externalBox=new window.CANNON.Body({mass:0});
+  externalBox.addShape(new window.CANNON.Box(new window.CANNON.Vec3(.5,.1,.5)));
+  externalBox.position.set(0,.5,0);
+  externalBoxWorld.raw.addBody(externalBox);
+  const externalBoxOriginal=externalBoxBody.position.y;
+  assert.equal(externalBoxWorld.tryStepDown(externalBoxBody),false,'an unowned external primitive is not treated as a project collider');
+  assert.equal(externalBoxBody.position.y,externalBoxOriginal,'an unowned external primitive rejection restores the controller transform');
+  externalBoxWorld.dispose();
+
+  const externalPolyWorld=new World({gravity:0});
+  const externalPolyBody=externalPolyWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const externalPoly=new window.CANNON.Body({mass:0});
+  externalPoly.addShape(new window.CANNON.ConvexPolyhedron(
+    [new window.CANNON.Vec3(-.5,-.1,-.5),new window.CANNON.Vec3(.5,-.1,-.5),new window.CANNON.Vec3(.5,-.1,.5),new window.CANNON.Vec3(-.5,-.1,.5),new window.CANNON.Vec3(-.5,.1,-.5),new window.CANNON.Vec3(.5,.1,-.5),new window.CANNON.Vec3(.5,.1,.5),new window.CANNON.Vec3(-.5,.1,.5)],
+    [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]
+  ));
+  externalPoly.position.set(0,.5,0);
+  externalPolyWorld.raw.addBody(externalPoly);
+  const externalPolyOriginal=externalPolyBody.position.y;
+  assert.equal(externalPolyWorld.tryStepDown(externalPolyBody),false,'an unowned arbitrary convex-poly support is not mistaken for the engine ground');
+  assert.equal(externalPolyBody.position.y,externalPolyOriginal,'an unsupported external convex-poly rejection restores the controller transform');
+  externalPolyWorld.dispose();
+
+  for(const lifecycle of ['destroyed','detached']){
+    const staleWorld=new World({gravity:0});
+    const staleController=staleWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const staleSupport=staleWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+    if(lifecycle==='destroyed'){
+      staleWorld.destroy(staleSupport);
+      staleSupport.addShape(new window.CANNON.Box(new window.CANNON.Vec3(1,.1,1)));
+    }else staleWorld.detach(staleSupport);
+    staleWorld.raw.addBody(staleSupport);
+    const staleOriginal=staleController.position.y;
+    assert.doesNotThrow(()=>assert.equal(staleWorld.tryStepDown(staleController),false),`a ${lifecycle} collider reattached outside the ownership lifecycle is rejected safely`);
+    assert.equal(staleController.position.y,staleOriginal,`a stale ${lifecycle} support does not move the controller`);
+    staleWorld.raw.removeBody(staleSupport);
+    staleWorld.dispose();
+  }
+
+  const staleObstacleWorld=new World({gravity:0});
+  const staleObstacleController=staleObstacleWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  staleObstacleWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  const staleObstacle=staleObstacleWorld.add({...dynamic,kind:'static'},at(.35,1.3),{x:.4,y:.4,z:.4});
+  staleObstacleWorld.detach(staleObstacle);
+  staleObstacleWorld.raw.addBody(staleObstacle);
+  const staleObstacleOriginal=staleObstacleController.position.y;
+  assert.doesNotThrow(()=>assert.equal(staleObstacleWorld.tryStepDown(staleObstacleController),false),'a detached raw obstacle is rejected before overlap checks');
+  assert.equal(staleObstacleController.position.y,staleObstacleOriginal,'a detached raw obstacle does not move the controller');
+  staleObstacleWorld.raw.removeBody(staleObstacle);
+  staleObstacleWorld.dispose();
+
+  const blocked=make(.3),blockedOriginal=blocked.body.position.y;
+  blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
+  assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');
+  assert.equal(blocked.body.position.y,blockedOriginal,'a blocked snap preserves the body transform');
+  blocked.world.dispose();
+
+  const compoundWorld=new World({gravity:0});
+  const compoundBody=compoundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const compoundSupport=compoundWorld.add({...dynamic,kind:'static',parts:[{shape:'box',size:[.2,.2,.2],offset:[.3,.25,0]}]},at(0,.5),{x:.5,y:.1,z:.5});
+  const compoundOriginal=compoundBody.position.y;
+  assert.equal(compoundWorld.overlaps(compoundBody,compoundSupport),false,'the controller does not overlap the compound support before snapping');
+  assert.equal(compoundWorld.tryStepDown(compoundBody),false,'a protruding part on the support body blocks the landing');
+  assert.equal(compoundBody.position.y,compoundOriginal,'a compound-support rejection restores the controller transform');
+  assert.equal(compoundWorld.overlaps(compoundBody,compoundSupport),false,'the controller remains clear of every part on the support body');
+  compoundWorld.dispose();
+
+  const exceptional=make(.3),side=exceptional.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
+  const exceptionalOriginal=exceptional.body.position.y,exceptionalDirty=exceptional.body.aabbNeedsUpdate,sideGroup=side.collisionFilterGroup;
+  side.collisionFilterGroup=3;
+  assert.throws(()=>exceptional.world.tryStepDown(exceptional.body),/충돌 필터/,'an invalid external filter fails the overlap probe');
+  assert.equal(exceptional.body.position.y,exceptionalOriginal,'an exceptional overlap probe restores the controller position');
+  assert.equal(exceptional.body.aabbNeedsUpdate,exceptionalDirty,'an exceptional overlap probe restores the AABB dirty state');
+  side.collisionFilterGroup=sideGroup;
+  exceptional.world.dispose();
+});
+
+test('step-down requires registered provenance for replaced supports and engine-ground additions',()=>{
+  const C=window.CANNON,world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const support=world.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  support.shapes[0]=narrowConvexWedge(C);
+  support.aabbNeedsUpdate=true;world.raw.broadphase.dirty=true;
+  const hit=world.raycast(body,[0,-1,0],.93);
+  assert.ok(hit&&hit.body===support&&hit.shapeIndex===0&&Math.abs(hit.point[1]-.745)<1e-6,'the center ray hits the unregistered replacement wedge');
+  assert.ok(hit.normal[1]>=.5,'the wedge center face is within the walkable normal limit');
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])if(x!==0||z!==0){
+    const sample=world.raycast(body,[0,-1,0],.93,new C.Vec3(x,1.5,z));
+    assert.ok(!sample||sample.body!==support,'the other eight probes miss the narrow replacement wedge');
+  }
+  const original=body.position.y;
+  body.position.y=hit.point[1]+.6;body.aabbNeedsUpdate=true;
+  assert.equal(world.overlaps(body,support),true,'the unsafe snap would overlap the raised wedge by 5.5 cm');
+  body.position.y=original;body.aabbNeedsUpdate=true;
+  assert.equal(world.tryStepDown(body),false,'an owned box cannot substitute an unregistered convex shape');
+  assert.equal(body.position.y,original,'a replacement-shape rejection preserves the controller transform');
+  world.dispose();
+
+  const aliasWorld=new World({gravity:0}),aliasBody=aliasWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const aliasSupport=aliasWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  aliasSupport.shapes[0].convexPolyhedronRepresentation=narrowConvexWedge(C);
+  aliasSupport.aabbNeedsUpdate=true;aliasWorld.raw.broadphase.dirty=true;
+  const aliasHit=aliasWorld.raycast(aliasBody,[0,-1,0],.93);
+  assert.ok(aliasHit&&aliasHit.body===aliasSupport&&aliasHit.shapeIndex===0&&Math.abs(aliasHit.point[1]-.745)<1e-6,'the center ray hits an unregistered replacement of the registered Box convex proxy');
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])if(x!==0||z!==0){
+    const sample=aliasWorld.raycast(aliasBody,[0,-1,0],.93,new C.Vec3(x,1.5,z));
+    assert.ok(!sample||sample.body!==aliasSupport,'the other eight probes miss the replacement Box proxy');
+  }
+  const aliasOriginal=aliasBody.position.y;
+  aliasBody.position.y=aliasHit.point[1]+.6;aliasBody.aabbNeedsUpdate=true;
+  assert.equal(aliasWorld.overlaps(aliasBody,aliasSupport),true,'the unsafe Box-proxy snap overlaps the wedge by 5.5 cm');
+  aliasBody.position.y=aliasOriginal;aliasBody.aabbNeedsUpdate=true;
+  assert.equal(aliasWorld.tryStepDown(aliasBody),false,'a registered Box cannot swap in an unregistered convex proxy');
+  assert.equal(aliasBody.position.y,aliasOriginal,'a Box-proxy rejection preserves the controller transform');
+  aliasWorld.dispose();
+
+  const mutateWorld=new World({gravity:0}),mutateBody=mutateWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const mutateSupport=mutateWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  Object.assign(mutateSupport.shapes[0].convexPolyhedronRepresentation,narrowConvexWedge(C));
+  mutateSupport.aabbNeedsUpdate=true;mutateWorld.raw.broadphase.dirty=true;
+  const mutateHit=mutateWorld.raycast(mutateBody,[0,-1,0],.93);
+  assert.ok(mutateHit&&mutateHit.body===mutateSupport&&mutateHit.shapeIndex===0&&Math.abs(mutateHit.point[1]-.745)<1e-6,'the center ray hits the in-place-mutated registered Box convex proxy');
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])if(x!==0||z!==0){
+    const sample=mutateWorld.raycast(mutateBody,[0,-1,0],.93,new C.Vec3(x,1.5,z));
+    assert.ok(!sample||sample.body!==mutateSupport,'the other eight probes miss the in-place-mutated Box proxy');
+  }
+  const mutateOriginal=mutateBody.position.y;
+  mutateBody.position.y=mutateHit.point[1]+.6;mutateBody.aabbNeedsUpdate=true;
+  assert.equal(mutateWorld.overlaps(mutateBody,mutateSupport),true,'the unsafe in-place proxy mutation snap overlaps by 5.5 cm');
+  mutateBody.position.y=mutateOriginal;mutateBody.aabbNeedsUpdate=true;
+  assert.equal(mutateWorld.tryStepDown(mutateBody),false,'in-place proxy geometry changes invalidate registered Box provenance');
+  assert.equal(mutateBody.position.y,mutateOriginal,'an in-place proxy mutation rejection preserves the controller transform');
+  mutateWorld.dispose();
+
+  const extentWorld=new World({gravity:0}),extentBody=extentWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const extentSupport=extentWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  extentSupport.shapes[0].halfExtents.y=.5;
+  extentSupport.aabbNeedsUpdate=true;extentWorld.raw.broadphase.dirty=true;
+  const extentHit=extentWorld.raycast(extentBody,[0,-1,0],.93);
+  assert.ok(extentHit&&extentHit.body===extentSupport&&Math.abs(extentHit.point[1]-.6)<1e-6,'the unchanged Box proxy still reports the original top after its half extent is enlarged');
+  const extentOriginal=extentBody.position.y;
+  extentBody.position.y=extentHit.point[1]+.6;extentBody.aabbNeedsUpdate=true;
+  assert.equal(extentWorld.overlaps(extentBody,extentSupport),true,'the unsafe ray-derived placement overlaps the enlarged Box by 40 cm');
+  extentBody.position.y=extentOriginal;extentBody.aabbNeedsUpdate=true;
+  assert.equal(extentWorld.tryStepDown(extentBody),false,'captured Box half extents are checked independently of the proxy geometry');
+  assert.equal(extentBody.position.y,extentOriginal,'a half-extent mutation rejection preserves the controller transform');
+  extentWorld.dispose();
+
+  const axesWorld=new World({gravity:0}),axesBody=axesWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const axesSupport=axesWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  axesSupport.shapes[0].convexPolyhedronRepresentation.uniqueAxes=new Array(67);
+  assert.equal(axesWorld.tryStepDown(axesBody),false,'oversized nested convex axis arrays reject before snapshot traversal');
+  assert.equal(axesBody.position.y,1.5,'a convex geometry bounds rejection preserves the controller transform');
+  axesWorld.dispose();
+
+  const groundWorld=new World({gravity:0}),groundBody=groundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const ground=groundWorld.raw.bodies[0],shapeRotation=new C.Quaternion();
+  shapeRotation.setFromAxisAngle(new C.Vec3(1,0,0),Math.PI/2);
+  ground.addShape(narrowConvexWedge(C),new C.Vec3(0,0,.5),shapeRotation);
+  ground.aabbNeedsUpdate=true;groundWorld.raw.broadphase.dirty=true;
+  const groundHit=groundWorld.raycast(groundBody,[0,-1,0],.93);
+  assert.ok(groundHit&&groundHit.body===ground&&groundHit.shapeIndex===1&&Math.abs(groundHit.point[1]-.745)<1e-6,'the center ray hits the unregistered shape added to the exact engine ground');
+  const groundOriginal=groundBody.position.y;
+  assert.equal(groundWorld.tryStepDown(groundBody),false,'the engine-ground exception does not accept unregistered appended shapes');
+  assert.equal(groundBody.position.y,groundOriginal,'an appended-ground-shape rejection preserves the controller transform');
+  groundWorld.dispose();
+
+  const shiftedGroundWorld=new World({gravity:0,extent:{rx:2,rz:2}}),shiftedGroundBody=shiftedGroundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const shiftedGround=shiftedGroundWorld.raw.bodies[0],shiftedGroundShape=shiftedGround.shapes[0];
+  for(const vertex of shiftedGroundShape.vertices)vertex.y+=.7;
+  shiftedGroundShape.updateBoundingSphereRadius();shiftedGround.updateBoundingRadius();
+  shiftedGround.aabbNeedsUpdate=true;shiftedGroundWorld.raw.broadphase.dirty=true;
+  const shiftedGroundHit=shiftedGroundWorld.raycast(shiftedGroundBody,[0,-1,0],.93);
+  assert.ok(shiftedGroundHit&&shiftedGroundHit.body===shiftedGround&&Math.abs(shiftedGroundHit.point[1]-.7)<1e-6,'the exact engine-ground hull now raycasts at its in-place-mutated y=.7 surface');
+  const shiftedGroundOriginal=shiftedGroundBody.position.y;
+  assert.equal(shiftedGroundWorld.tryStepDown(shiftedGroundBody),false,'captured engine-ground convex geometry is checked before a valid-looking step-down');
+  assert.equal(shiftedGroundBody.position.y,shiftedGroundOriginal,'an engine-ground geometry mutation rejection preserves the controller transform');
+  shiftedGroundWorld.dispose();
 });
 
 test('navigation path planning locks a dynamic NPC body and routes around a wall without mutating it',()=>{

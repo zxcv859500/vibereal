@@ -5,6 +5,7 @@
   const STEP = 1 / 120;
   const MAX_FRAME_TIME = 0.15;
   const CONTROLLER_STEP_HEIGHT = 0.3;
+  const CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION = 0.001;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -34,8 +35,16 @@
     for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key);if(!d.enumerable||!Object.hasOwn(d,'value'))cpFail('data properties required');}
     return value;
   }
-  function cpList(value,max,min=0){
-    if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max||Reflect.ownKeys(value).length!==value.length+1)cpFail('bounded dense array required');
+  function cpList(value,max,min=0,optional=[]){
+    if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max)cpFail('bounded dense array required');
+    const keys=Reflect.ownKeys(value),optionalCount=optional.filter(key=>Object.hasOwn(value,key)).length;
+    if(keys.length!==value.length+1+optionalCount)cpFail('bounded dense array required');
+    for(const key of keys){
+      if(key==='length')continue;
+      const descriptor=Object.getOwnPropertyDescriptor(value,key),index=typeof key==='string'?Number(key):NaN;
+      const denseIndex=Number.isSafeInteger(index)&&index>=0&&index<value.length&&String(index)===key;
+      if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,'value')||!denseIndex&&!optional.includes(key))cpFail('bounded array properties required');
+    }
     for(let i=0;i<value.length;i++){const d=Object.getOwnPropertyDescriptor(value,String(i));if(!d||!d.enumerable||!Object.hasOwn(d,'value'))cpFail('dense data array required');}
     return value;
   }
@@ -58,11 +67,26 @@
   }
   function cpGeometry(shape,C){
     const types=C.Shape.types;
-    if(shape.type===types.CONVEXPOLYHEDRON&&(shape.vertices.length>64||shape.faces.length>66||shape.faceNormals.length>66||shape.uniqueEdges.length>192))cpFail('source shape bounds');
+    let convex=null;
+    if(shape.type===types.CONVEXPOLYHEDRON){
+      const vertices=cpList(shape.vertices,64,4),faces=cpList(shape.faces,66,4),normals=cpList(shape.faceNormals,66,4),edges=cpList(shape.uniqueEdges,192);
+      const axes=shape.uniqueAxes===undefined||shape.uniqueAxes===null?null:cpList(shape.uniqueAxes,66);
+      const faceLists=faces.map(face=>cpList(face,64,3,['connectedFaces']));
+      for(const face of faceLists)for(const index of face)cpInteger(index,0,vertices.length-1);
+      for(let faceIndex=0;faceIndex<faceLists.length;faceIndex++){
+        const face=faceLists[faceIndex];
+        if(Object.hasOwn(face,'connectedFaces')){
+          const connected=cpList(face.connectedFaces,66),expected=[];
+          for(let other=0;other<faceLists.length;other++)if(other!==faceIndex&&faceLists[other].some(index=>face.includes(index)))expected.push(other);
+          if(!cpEqual(connected,expected))cpFail('convex face adjacency cache');
+        }
+      }
+      convex={vertices,faces,normals,edges,axes};
+    }
     const value={type:shape.type,boundingSphereRadius:shape.boundingSphereRadius};
     if(shape.type===types.SPHERE)value.radius=shape.radius;
     else if(shape.type===types.BOX){value.half=shape.halfExtents.toArray();value.convex=cpGeometry(shape.convexPolyhedronRepresentation,C);}
-    else if(shape.type===types.CONVEXPOLYHEDRON){value.vertices=shape.vertices.map(v=>v.toArray());value.faces=shape.faces.map(f=>f.slice());value.normals=shape.faceNormals.map(v=>v.toArray());value.edges=shape.uniqueEdges.map(v=>v.toArray());value.axes=shape.uniqueAxes?.map(v=>v.toArray())??null;}
+    else if(shape.type===types.CONVEXPOLYHEDRON){value.vertices=convex.vertices.map(v=>v.toArray());value.faces=convex.faces.map(f=>f.slice());value.normals=convex.normals.map(v=>v.toArray());value.edges=convex.edges.map(v=>v.toArray());value.axes=convex.axes?.map(v=>v.toArray())??null;}
     else if(shape.type===types.TRIMESH){
       if(shape.vertices.length>4096*3||shape.indices.length>8192*3||shape.normals.length!==shape.indices.length||shape.edges.length>8192*6)cpFail('Trimesh geometry bounds');
       value.vertices=Array.from(shape.vertices);value.indices=Array.from(shape.indices);value.normals=Array.from(shape.normals);value.edges=Array.from(shape.edges);value.scale=shape.scale.toArray();
@@ -75,11 +99,17 @@
   function cpAuthority(body,C){return cpFreeze({constants:cpConstantValues(body),inertia:body.inertia.toArray(),invInertia:body.invInertia.toArray(),geometry:body.shapes.map((shape,index)=>({shape:cpGeometry(shape,C),offset:body.shapeOffsets[index].toArray(),orientation:body.shapeOrientations[index].toArray()}))});}
   function cpInertiaBasis(body){return {position:body.position.toArray(),quaternion:body.quaternion.toArray()};}
   function cpMetadata(body,C,spec,half,fixedRotation,matrix){return cpFreeze({spec:cpSpec(spec),half:[half.x,half.y,half.z],fixedRotation,shapeMatrix:matrix?matrix.slice():null,inertiaBasis:cpInertiaBasis(body),authority:cpAuthority(body,C)});}
-  function cpRegisterShape(s,body,shape,C,ordinal){const owner={body,ordinal};s.shapeOwners.set(shape,owner);if(shape instanceof C.Box)s.shapeOwners.set(shape.convexPolyhedronRepresentation,owner);}
+  function cpRegisterShape(s,body,shape,C,ordinal){const convexRepresentation=shape instanceof C.Box?shape.convexPolyhedronRepresentation:null,owner={body,ordinal,convexRepresentation};s.shapeOwners.set(shape,owner);if(convexRepresentation)s.shapeOwners.set(convexRepresentation,owner);}
   function cpRegisterBodyShapes(s,body,C){for(let i=0;i<body.shapes.length;i++)cpRegisterShape(s,body,body.shapes[i],C,i);}
+  function cpRegisteredShape(s,body,shape,ordinal){
+    const owner=s.shapeOwners.get(shape);
+    if(owner?.body!==body||owner.ordinal!==ordinal)return false;
+    if(!owner.convexRepresentation)return true;
+    return shape.convexPolyhedronRepresentation===owner.convexRepresentation&&s.shapeOwners.get(owner.convexRepresentation)===owner;
+  }
   function cpShapeOwnership(s,body){
     if(body.shapes.length<1||body.shapes.length>MAX_COLLIDER_SHAPES||body.shapeOffsets.length!==body.shapes.length||body.shapeOrientations.length!==body.shapes.length)return false;
-    return body.shapes.every((shape,ordinal)=>{const owner=s.shapeOwners.get(shape);return owner?.body===body&&owner.ordinal===ordinal;});
+    return body.shapes.every((shape,ordinal)=>cpRegisteredShape(s,body,shape,ordinal));
   }
   function cpMaterial(value){return {friction:value.friction,restitution:value.restitution};}
   function cpDefaultContact(value){const result={};for(const k of ['friction','restitution','contactEquationStiffness','contactEquationRelaxation','frictionEquationStiffness','frictionEquationRelaxation'])result[k]=value[k];return result;}
@@ -885,15 +915,16 @@
       s.revision++;return enabled;
     }
 
-    raycast(source,direction,distance) {
+    raycast(source,direction,distance,origin=null) {
       const s=state(this),record=owned(this,source,false);
       if(record.status!=='attached'||source.world!==this.raw||!this.raw.bodies.includes(source))fail('광선 원점은 월드에 등록된 활성 본체여야 합니다.');
       if(!Array.isArray(direction)||direction.length!==3||direction.some(value=>!Number.isFinite(value))||!Number.isFinite(distance)||distance<.05||distance>64)fail('광선 방향·거리는 유한한 XYZ와 0.05~64 범위여야 합니다.');
       if(source.collisionFilterGroup!==record.metadata.spec.collisionGroup||source.collisionFilterMask!==record.expectedCollisionMask)fail('광선 원점의 충돌 필터가 제작값과 다릅니다.');
+      if(origin!==null&&(!origin||![origin.x,origin.y,origin.z].every(Number.isFinite)))fail('광선 시작 좌표는 유한한 XYZ여야 합니다.');
       const length=Math.hypot(...direction);
       if(!Number.isFinite(length)||length<1e-9)fail('광선 방향 벡터가 0입니다.');
       if(source.collisionFilterMask===0)return null;
-      const from=source.position.clone(),to=from.clone(),scale=distance/length;
+      const from=(origin??source.position).clone(),to=from.clone(),scale=distance/length;
       to.x+=direction[0]*scale;to.y+=direction[1]*scale;to.z+=direction[2]*scale;
       const ray=new this.C.Ray(from,to),options={mode:this.C.Ray.ALL,skipBackfaces:true,collisionFilterGroup:source.collisionFilterGroup,collisionFilterMask:source.collisionFilterMask};
       let closest=null;
@@ -903,16 +934,20 @@
       const queryWorld={broadphase:{aabbQuery:(_world,_bounds,bodies)=>{for(const body of this.raw.bodies)bodies.push(body);return bodies;}}};
       ray.intersectWorld(queryWorld,{...options,callback:result=>{
         if(!result?.body||result.body===source||!Number.isFinite(result.distance)||result.distance<0||result.distance>distance)return;
-        if(!closest||result.distance<closest.distance)closest={body:result.body,distance:result.distance,point:result.hitPointWorld.toArray(),normal:result.hitNormalWorld.toArray()};
+        if(!closest||result.distance<closest.distance){
+          const shapeIndex=result.body.shapes.findIndex(shape=>shape===result.shape||shape.convexPolyhedronRepresentation===result.shape);
+          closest={body:result.body,shapeIndex,distance:result.distance,point:result.hitPointWorld.toArray(),normal:result.hitNormalWorld.toArray()};
+        }
       }});
       return closest;
     }
 
-    overlaps(first,second) {
+    overlaps(first,second,ignoredSecondShape=null) {
       const s=state(this,false),a=owned(this,first,false),b=owned(this,second,false);
       if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 완료한 뒤 겹침을 조회하세요.');
       if(a.status!=='attached'||b.status!=='attached'||first.world!==this.raw||second.world!==this.raw||
          !this.raw.bodies.includes(first)||!this.raw.bodies.includes(second))fail('겹침 대상은 월드에 등록된 활성 본체여야 합니다.');
+      if(ignoredSecondShape&&!second.shapes.includes(ignoredSecondShape))fail('제외할 겹침 형상이 대상 본체에 없습니다.');
       if(first.collisionFilterGroup!==a.metadata.spec.collisionGroup||first.collisionFilterMask!==a.expectedCollisionMask||
          second.collisionFilterGroup!==b.metadata.spec.collisionGroup||second.collisionFilterMask!==b.expectedCollisionMask)fail('외부에서 변경된 충돌 필터입니다.');
       if(first===second)return first.collisionFilterMask!==0;
@@ -921,11 +956,16 @@
          (second.collisionFilterGroup&first.collisionFilterMask)===0)return false;
       if(first.position.distanceTo(second.position)>first.boundingRadius+second.boundingRadius)return false;
       for(let i=0;i<first.shapes.length;i++)if(first.shapes[i].type===this.C.Shape.types.TRIMESH)
-        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&trimeshesOverlap(this.C,first,i,second,j))return true;
+        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&second.shapes[j]!==ignoredSecondShape&&trimeshesOverlap(this.C,first,i,second,j))return true;
       if(!s.overlapNarrowphase)s.overlapNarrowphase=new this.C.Narrowphase(this.raw);
       try{
         s.overlapNarrowphase.getContacts([first],[second],this.raw,s.overlapContacts,[],s.overlapFriction,[]);
-        return s.overlapContacts.length>0;
+        return s.overlapContacts.some(contact=>{
+          if(!ignoredSecondShape)return true;
+          if(contact.bi===second&&contact.si===ignoredSecondShape)return false;
+          if(contact.bj===second&&contact.sj===ignoredSecondShape)return false;
+          return true;
+        });
       }finally{
         s.overlapContacts.length=0;s.overlapFriction.length=0;
         s.overlapNarrowphase.result=s.overlapContacts;s.overlapNarrowphase.frictionResult=s.overlapFriction;
@@ -1141,6 +1181,64 @@
       if(record.metadata.spec.kind!=='dynamic'||!body.fixedRotation)fail('경로 이동 대상은 고정 회전 동적 본체여야 합니다.');
       body.material.friction=record.metadata.spec.friction;
       const metadata=record.metadata;record.metadata=cpFreeze({...metadata,authority:cpAuthority(body,this.C)});s.revision++;
+    }
+
+    tryStepDown(body) {
+      const s=state(this),record=owned(this,body,false);
+      if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body)||record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC||!body.fixedRotation)
+        fail('계단 내려가기에는 연결된 고정 회전 동적 controller가 필요합니다.');
+      if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
+      const original=body.position.clone(),dirty=body.aabbNeedsUpdate;
+      body.computeAABB();body.aabbNeedsUpdate=dirty;
+      const footOffset=original.y-body.aabb.lowerBound.y;
+      if(!Number.isFinite(footOffset)||footOffset<.05||footOffset>64)return false;
+      const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));
+      if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
+      const supportShape=hit.body.shapes[hit.shapeIndex];
+      const supportRecord=s.records.get(hit.body),engineGround=hit.body===s.ground;
+      const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&supportRecord.metadata?.spec?.kind==='static';
+      if(!engineGround&&!projectSupport)return false;
+      if(!cpShapeOwnership(s,hit.body)||!cpRegisteredShape(s,hit.body,supportShape,hit.shapeIndex))return false;
+      const supportSpec=supportRecord?.metadata?.spec;
+      const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
+      const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
+      const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
+      const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
+      const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
+      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly))return false;
+      try{cpBodyAuthority(hit.body,engineGround?s.groundAuthority:supportRecord.metadata.authority,this.C);}catch{return false;}
+      for(const other of this.raw.bodies){
+        if(other===body||other===hit.body||other===s.ground)continue;
+        const otherRecord=s.records.get(other);
+        if(!s.owned.has(other)||otherRecord?.status!=='attached')return false;
+      }
+      const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
+      let lowestSupport=hit.point[1],highestSupport=hit.point[1];
+      for(let xIndex=0;xIndex<3;xIndex++)for(let zIndex=0;zIndex<3;zIndex++){
+        if(xIndex===1&&zIndex===1)continue;
+        const x=minX+(maxX-minX)*xIndex*.5,z=minZ+(maxZ-minZ)*zIndex*.5;
+        const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
+        if(!sample||sample.body!==hit.body||sample.shapeIndex!==hit.shapeIndex){if(curvedSupport)return false;continue;}
+        if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5)return false;
+        lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
+      }
+      if(highestSupport-lowestSupport>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION)return false;
+      const foot=original.y-footOffset,drop=foot-hit.point[1];
+      if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
+      let committed=false;
+      try{
+        body.position.y=hit.point[1]+footOffset;body.aabbNeedsUpdate=true;
+        for(const other of s.owned){
+          if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
+          if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
+          if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
+          if(this.overlaps(body,other,other===hit.body?supportShape:null))return false;
+        }
+        this.raw.broadphase.dirty=true;s.revision++;committed=true;
+        return true;
+      }finally{
+        if(!committed){body.position.copy(original);body.aabbNeedsUpdate=dirty;}
+      }
     }
 
     tryStepUp(body, displacement, heading) {

@@ -1154,8 +1154,11 @@
       if (edge > 0.926) {
         center.x *= 0.926 / edge; center.z *= 0.926 / edge; playerBody.aabbNeedsUpdate = true;
       }
+      const movedHorizontally=movementDisplacement[0]!==0||movementDisplacement[1]!==0;
+      const hasSupport=world.isSupported(playerBody);
+      const steppedDown=grounded&&movedHorizontally&&!hasSupport&&world.tryStepDown(playerBody);
+      grounded = steppedDown || hasSupport;
       pos[0] = center.x-playerOffset[0]; pos[1] = center.y-playerOffset[1]; pos[2] = center.z-playerOffset[2];
-      grounded = world.isSupported(playerBody);
       if (center.y < -15) respawn();
       cameraFocus=pos.slice();
       }
