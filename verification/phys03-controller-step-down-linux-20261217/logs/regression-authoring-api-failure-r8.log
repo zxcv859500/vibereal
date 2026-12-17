@@ -1,0 +1,11 @@
+Command: node --test tests/behavior.test.cjs tests/physics.test.cjs
+
+This first R8 regression draft passed 85 existing tests and failed only the new test setup (85 passed, 1 failed):
+
+Error: 물리 수명: 이 월드가 소유한 살아 있는 본체가 아닙니다.
+    at fail (/workspace/vibereal/web/physics.js:275:31)
+    at owned (/workspace/vibereal/web/physics.js:284:35)
+    at World.overlaps (/workspace/vibereal/web/physics.js:918:61)
+    at TestContext.<anonymous> (/workspace/vibereal/tests/physics.test.cjs:248:28)
+
+The test incorrectly passed the engine-owned ground to the public World.overlaps API, which intentionally accepts project-owned bodies. This was a test-harness/API misuse, not a product regression. The unsupported overlap assertion was removed; the appended-ground regression still asserts the center ray hits the unregistered shape and tryStepDown safely rejects it without moving the controller. The corrected suite is target-tests-r8-provenance.log (86 passed, 0 failed).
