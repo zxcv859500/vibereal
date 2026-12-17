@@ -1,0 +1,101 @@
+{
+  "task": "PHYS-03 exact full-footprint landing on static spherical supports",
+  "closed_out_at_utc": "2026-12-17T15:02:28Z",
+  "pull_request": {
+    "number": 340,
+    "url": "https://github.com/zxcv859500/vibereal/pull/340",
+    "state": "closed",
+    "merged": true,
+    "merge_method": "squash",
+    "reviewed_head_sha": "a51735210c9a456ca038cbbb4e3b8cbf42bc4d65",
+    "implementation_commit": "354f466fc18af6343ae9fb67731ff8fad839ca82",
+    "review_fix_commit": "a51735210c9a456ca038cbbb4e3b8cbf42bc4d65",
+    "merge_sha": "490b810dc83298cf0c80c21a6809c21c84cc20fa",
+    "merged_at_utc": "2026-12-17T15:02:28Z"
+  },
+  "reviews": [
+    {
+      "reviewer": "independent code review",
+      "round": "R1",
+      "reviewed_head_sha": "354f466fc18af6343ae9fb67731ff8fad839ca82",
+      "result": "No actionable code findings.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/340#issuecomment-7810078892"
+    },
+    {
+      "reviewer": "independent evidence/plan review",
+      "round": "R1",
+      "reviewed_head_sha": "8c36b73dd8478ba1dc405b5bc3dba2f23fbceb7c",
+      "result": "Two findings fixed: distinguish automatically queued from manually started/rerun Actions, and correct the roadmap summary link.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/340#issuecomment-7810081561"
+    },
+    {
+      "reviewer": "independent code review",
+      "round": "R2",
+      "reviewed_head_sha": "a51735210c9a456ca038cbbb4e3b8cbf42bc4d65",
+      "result": "No actionable code or compatibility findings.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/340#issuecomment-7810091424"
+    },
+    {
+      "reviewer": "independent evidence/plan review",
+      "round": "R2",
+      "reviewed_head_sha": "a51735210c9a456ca038cbbb4e3b8cbf42bc4d65",
+      "result": "Both R1 findings resolved; no actionable evidence or plan findings remain.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/340#issuecomment-7810146063"
+    }
+  ],
+  "pre_merge_snapshot": {
+    "observed_at_utc": "2026-12-17T15:02:02Z",
+    "head_sha": "a51735210c9a456ca038cbbb4e3b8cbf42bc4d65",
+    "state": "open",
+    "mergeable": true,
+    "workflow_runs": [
+      {
+        "run_id": 50082373199,
+        "run_number": 650,
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null,
+        "automatically_queued": true
+      }
+    ],
+    "combined_status_context_count": 0,
+    "submitted_review_count": 0,
+    "inline_review_thread_count": 0,
+    "conversation_comment_count": 5,
+    "actions_manually_started_or_rerun": false,
+    "local_results_are_github_checks": false
+  },
+  "merge_sha_status": {
+    "pull_request_workflow_run_count": 0,
+    "push_workflow_run_count": 0,
+    "combined_status_context_count": 0,
+    "actions_started_rerun_cancelled_or_awaited": false
+  },
+  "local_verification": {
+    "passed": [
+      "node --test tests/physics.test.cjs tests/behavior.test.cjs: 103/103 passed; 0 failed; 0 skipped.",
+      "Focused static Sphere regression: 1/1 passed.",
+      "node --check web/physics.js && node --check tests/physics.test.cjs && git diff --check.",
+      "Private raw-output archive zstd integrity and SHA-256 restoration checks for all four payloads."
+    ],
+    "not_run_or_not_verified": [
+      "Full npm suite and full Docker regression.",
+      "macOS/Windows native builds, GUI, GPU, packaged player, and physical-device acceptance."
+    ],
+    "local_results_are_github_checks": false
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-static-sphere-step-down-linux-raw.tar.zst",
+    "archive_sha256": "0bc899bf133334ac182eea7dd0f22ddc16b0a14060f9208ab61221a47536634a",
+    "archive_size_bytes": 6901,
+    "manifest_sha256": "caee595cdf2312d128b97157ecab6927fe8cd672f267aa0722648cf16b687f3c",
+    "restore_verified": true,
+    "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup."
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "feature_branch": "fix/phys03-static-sphere-step-down-landing",
+    "main_at_merge_sha": "490b810dc83298cf0c80c21a6809c21c84cc20fa"
+  }
+}
