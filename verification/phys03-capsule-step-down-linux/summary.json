@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down onto registered convex Capsule supports",
-  "recorded_at_utc": "2026-12-17T15:46:18Z",
+  "recorded_at_utc": "2026-12-17T15:49:23Z",
   "base_commit": "4da73aee5784937914c9d00900ef5e5a3716840b",
   "baseline_source_hashes_sha256": {
     "web/physics.js": "8c625ac44cde126e4f7fe2842a45ae861414124665ae3bf31d3299e2c826d849",
@@ -182,6 +182,23 @@
       "inline_review_threads": 0,
       "conversation_comments": 6,
       "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #653 was automatically pending; this is GitHub state, not a local verification result."
+    },
+    {
+      "observed_at_utc": "2026-12-17T15:47:17Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "7a5173a2199060704c26338707e832caa3d728a5",
+      "pull_request_workflow_run": {
+        "run_number": 654,
+        "id": 50092697511,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 10,
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #654 was automatically in progress; this is GitHub state, not a local verification result."
     }
   ],
   "review_rounds": [
@@ -233,6 +250,20 @@
       "finding": "No remaining actionable plan/evidence findings. Actions wording, historical snapshots, docs, JSON, links, and archived test/hash/restore evidence are consistent.",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811513731",
       "status": "Clean at this head; following snapshot/comment-history closeout changes are docs/summary only."
+    },
+    {
+      "review": "code R4",
+      "head_sha": "7a5173a2199060704c26338707e832caa3d728a5",
+      "finding": "No new code findings; the clean R2/R3 review remains valid because source and tests are unchanged.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811542284",
+      "status": "Clean at this head."
+    },
+    {
+      "review": "plan/evidence R4",
+      "head_sha": "7a5173a2199060704c26338707e832caa3d728a5",
+      "finding": "The verification ledger and progress docs omitted the reviewed 7a5173a snapshot and clean Code R4 review comment.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811618164",
+      "status": "Adding the timestamped #654 snapshot and Code R4 record, then re-review."
     }
   ]
 }
