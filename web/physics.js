@@ -314,6 +314,10 @@
     if(!entry||!s.owned.has(body))fail('이 월드가 소유한 살아 있는 본체가 아닙니다.');
     return entry;
   }
+  function markKinematicStepDownUnsafe(s,body) {
+    const step=s.activeLogicalStep===null?s.logicalStep+1:s.advancePhase==='after'?s.activeLogicalStep+1:s.activeLogicalStep;
+    s.kinematicStepDownUnsafeStep.set(body,step);
+  }
   function xyz(value, nonnegative=false) {
     if(!value||!['x','y','z'].every(k=>Number.isFinite(value[k])&&(!nonnegative||value[k]>=0)))fail('유한한 좌표/크기를 확인하세요.');
   }
@@ -741,7 +745,7 @@
       this.raw.solver.tolerance = 1e-5;
       this.raw.defaultContactMaterial.contactEquationStiffness = 1e7;
       this.accumulator = 0;
-      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),kinematicStepDownUnsafe:new WeakSet(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
+      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),kinematicStepDownUnsafeStep:new WeakMap(),logicalStep:0,activeLogicalStep:null,advancePhase:null,revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
         overlapNarrowphase:null,overlapContacts:[],overlapFriction:[],
         configuration:cpFreeze({gravity,extent:extent?{rx:extent.rx,rz:extent.rz}:null}),ground:null,groundAuthority:null,groundPlacement:null,
         defaultMaterial:cpFreeze(cpMaterial(this.raw.defaultMaterial)),defaultContact:cpFreeze(cpDefaultContact(this.raw.defaultContactMaterial))});
@@ -1089,7 +1093,7 @@
     }
 
     reset(body, center) {
-      const s=state(this);owned(this,body);xyz(center);
+      const s=state(this),record=owned(this,body);xyz(center);
       body.position.set(center.x,center.y,center.z);
       body.quaternion.set(0,0,0,1);
       body.velocity.setZero();
@@ -1099,7 +1103,9 @@
       body.aabbNeedsUpdate = true;
       body.updateInertiaWorld(true);
       body.wakeUp();
-      this.raw.broadphase.dirty=true;s.revision++;
+      this.raw.broadphase.dirty=true;
+      if(record.metadata.spec.kind==='kinematic')markKinematicStepDownUnsafe(s,body);
+      s.revision++;
     }
 
     supportVelocity(body) {
@@ -1200,7 +1206,8 @@
       const supportShape=hit.body.shapes[hit.shapeIndex];
       const supportRecord=s.records.get(hit.body),engineGround=hit.body===s.ground;
       const kinematicSupport=hit.body.type===this.C.Body.KINEMATIC;
-      if(kinematicSupport&&s.kinematicStepDownUnsafe.has(hit.body))return false;
+      const activeStep=s.activeLogicalStep??s.logicalStep+1;
+      if(kinematicSupport&&s.kinematicStepDownUnsafeStep.get(hit.body)===activeStep)return false;
       const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&
         (supportRecord.metadata?.spec?.kind==='static'&&hit.body.type===this.C.Body.STATIC||
          supportRecord.metadata?.spec?.kind==='kinematic'&&kinematicSupport);
@@ -1366,7 +1373,6 @@
       if(angle<1e-9||sin<1e-9)body.angularVelocity.setZero();
       else body.angularVelocity.set(x/sin*angle/dt,y/sin*angle/dt,z/sin*angle/dt);
       if(body.sleepState!==this.C.Body.AWAKE)body.wakeUp();
-      s.kinematicStepDownUnsafe.delete(body);
       s.revision++;
     }
 
@@ -1375,10 +1381,9 @@
       if(record.metadata.spec.kind!=='kinematic'||body.type!==this.C.Body.KINEMATIC||record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body))
         fail('계단 하향 보정 제한에는 연결된 등록 키네마틱 본체가 필요합니다.');
       if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
-      // syncAttached can rebuild a kinematic collider for a non-rigid affine
-      // change, then directly place it and clear its reported velocities. Keep
-      // step-down disabled for the logical tick that consumes that transform.
-      s.kinematicStepDownUnsafe.add(body);
+      // Updates before integration guard the current step; updates after the
+      // controller check guard the next one. No-op drives never clear a mark.
+      markKinematicStepDownUnsafe(s,body);
       s.revision++;
     }
 
@@ -1392,12 +1397,15 @@
         while (this.accumulator >= STEP-1e-12) {
           state(this);
           this.accumulator = Math.max(0,this.accumulator-STEP);
+          const logicalStep=s.logicalStep+1;
+          s.activeLogicalStep=logicalStep;s.advancePhase='before';
           const proceed=before?.(STEP);
           state(this); // A before-step callback must finish its transaction.
           if (proceed===false) { this.accumulator=0; break; }
           finalizePendingImpulseLimits(this,s);
           const substeps=collisionSubsteps(this,STEP,s),substep=STEP/substeps;
           const forces=this.raw.bodies.map(body=>({body,force:body.force.clone(),torque:body.torque.clone()})),contacts=new Map();
+          s.advancePhase='step';
           s.stepping=true;
           try{
             for(let index=0;index<substeps;index++){
@@ -1410,9 +1418,12 @@
             }
             s.stepContacts=[...contacts.values()];
           }finally{s.stepping=false;s.revision++;}
+          s.logicalStep=logicalStep;s.advancePhase='after';
           after?.(STEP);
+          for(const body of s.owned){const marked=s.kinematicStepDownUnsafeStep.get(body);if(marked!==undefined&&marked<=logicalStep)s.kinematicStepDownUnsafeStep.delete(body);}
+          s.activeLogicalStep=null;s.advancePhase=null;
         }
-      }finally{s.advancing=false;}
+      }finally{s.activeLogicalStep=null;s.advancePhase=null;s.advancing=false;}
     }
 
     dispose() {
