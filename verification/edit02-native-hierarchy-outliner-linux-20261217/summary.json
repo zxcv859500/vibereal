@@ -1,6 +1,6 @@
 {
   "task": "EDIT-02 native hierarchy outliner Linux source slice",
-  "status": "R2 expansion-state review finding corrected; independent re-review pending",
+  "status": "implementation complete; independent code and evidence re-reviews found no actionable findings",
   "date": "2026-12-17",
   "branch": "feature/edit02-native-hierarchy-outliner-linux",
   "base_commit": "a9545bf7c33204379509b400eb792d278d4b2753",
@@ -81,7 +81,12 @@
       "reviewed_head": "1969553d67e6a689420edb1ceb8e72aae69c79d3",
       "finding": "When a user collapsed a previously expanded parent and then searched for a descendant, forced search expansion was not written back to the persistent expansion snapshot; clearing search therefore reopened the parent.",
       "resolution": "macOS and Windows now snapshot the current visible expansion state before adding temporary match-path expansions. Native session smoke fixtures seed an expanded valid-ID row, collapse it, search its descendant, clear search, and assert it remains collapsed.",
-      "re_review": "pending on the updated PR head"
+      "re_review": "No actionable code findings. Evidence review confirmed the pre-search wording matches the snapshot captured before temporary search expansions; no documentation change needed."
     }
-  ]
+  ],
+  "independent_review_closeout": {
+    "reviewed_head": "2c98ca111a75a65db8ae16466ddb615824fe49d8",
+    "code_review": "No actionable findings on the R2 expansion snapshot correction. AppKit/Win32 GUI smoke remains unrun on Cloud Linux.",
+    "evidence_review": "No actionable findings after confirming the PR, guide, and summary all describe restoring the state from before search begins. Archive SHA/size, source SHA list, restore hashes, checks, and platform limits match."
+  }
 }
