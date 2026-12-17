@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down onto registered convex Capsule supports",
-  "recorded_at_utc": "2026-12-17T15:44:47Z",
+  "recorded_at_utc": "2026-12-17T15:46:18Z",
   "base_commit": "4da73aee5784937914c9d00900ef5e5a3716840b",
   "baseline_source_hashes_sha256": {
     "web/physics.js": "8c625ac44cde126e4f7fe2842a45ae861414124665ae3bf31d3299e2c826d849",
@@ -165,6 +165,23 @@
       "inline_review_threads": 0,
       "conversation_comments": 4,
       "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #652 was automatically in progress; this is GitHub state, not a local verification result."
+    },
+    {
+      "observed_at_utc": "2026-12-17T15:45:14Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "495fc649b65f187b24e5ea83c9df0f30bd78fed8",
+      "pull_request_workflow_run": {
+        "run_number": 653,
+        "id": 50092340504,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 6,
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #653 was automatically pending; this is GitHub state, not a local verification result."
     }
   ],
   "review_rounds": [
@@ -194,7 +211,28 @@
       "head_sha": "d9ea42a3d0d2c9e96720e17152894eabe497a4f3",
       "finding": "The snapshot actions_policy said no workflow started while recording automatically queued run #651; qualify that no workflow was manually started/rerun/cancelled/awaited and distinguish automatic runs.",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811413235",
-      "status": "The summary policy and PR description now distinguish automatic runs from manual Actions operations; plan/evidence re-review requested on the next head."
+      "status": "Corrected the summary and PR description at 495fc64; the independent plan/evidence re-review is pending."
+    },
+    {
+      "review": "plan/evidence R2 resolution",
+      "head_sha": "495fc649b65f187b24e5ea83c9df0f30bd78fed8",
+      "finding": "Corrected Actions wording to distinguish automatically queued/running GitHub workflows from workflows manually started, rerun, cancelled, or awaited.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811486786",
+      "status": "Re-review requested at 495fc649b65f187b24e5ea83c9df0f30bd78fed8."
+    },
+    {
+      "review": "code R3",
+      "head_sha": "495fc649b65f187b24e5ea83c9df0f30bd78fed8",
+      "finding": "No new code findings; the clean Code R2 review remains applicable because source/tests did not change.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811500206",
+      "status": "Clean at 495fc64; only the subsequent PR snapshot/review comment closeout was added afterward."
+    },
+    {
+      "review": "plan/evidence R3",
+      "head_sha": "495fc649b65f187b24e5ea83c9df0f30bd78fed8",
+      "finding": "No remaining actionable plan/evidence findings. Actions wording, historical snapshots, docs, JSON, links, and archived test/hash/restore evidence are consistent.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811513731",
+      "status": "Clean at this head; following snapshot/comment-history closeout changes are docs/summary only."
     }
   ]
 }
