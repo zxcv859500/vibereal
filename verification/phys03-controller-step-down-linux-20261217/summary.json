@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r12_findings_pending_resolution_r13_review",
-  "recorded_at_utc": "2026-12-17T05:06:28Z",
+  "status": "r12_resolved_pending_r13_exact_head_review",
+  "recorded_at_utc": "2026-12-17T05:09:42Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -619,6 +619,28 @@
         ],
         "observation_source": "GitHub connector read after both R12 top-level review comments; Actions were not started or rerun.",
         "historical": true
+      },
+      {
+        "round": "R12 resolution-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:09:42Z",
+        "head_sha": "b45196a6d533d46b366888638c359cf7fbd822b1",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49981316134,
+          "name": "Cloud native QA",
+          "run_number": 602,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 40,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7795862511,
+        "observation_source": "GitHub connector read after R12 resolution comment #7795862511; Actions were not started or rerun.",
+        "historical": true
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -901,9 +923,9 @@
           "The focused-test verification entry pointed to the full 86/86 suite log instead of a filtered-test log."
         ]
       },
-      "resolution_status": "review findings recorded; unsupported authored support claim, summary head field, and focused-test log reference are being corrected; exact-head R13 re-review pending",
-      "resolution_commit": null,
-      "resolution_comment_id": null
+      "resolution_status": "resolved_at_exact_head_b45196a; pending exact-head R13 review",
+      "resolution_commit": "b45196a6d533d46b366888638c359cf7fbd822b1",
+      "resolution_comment_id": 7795862511
     }
   ],
   "merge": null,
@@ -919,7 +941,7 @@
     "web/manual.html": "2957b10472e19d22f6e488ef21a650053dd48d9f1d6ef9649ab1bc54c5ca6071",
     "docs/ROADMAP.ko.md": "c6f54a844fc092fc55c32018c58c2bf639635c68478c42471a7224ef0006ee81",
     "docs/REMAINING-WORK.ko.md": "40b2003945e58d6df8e0e7ddc3c12230d65f9ea436c3b43727bb88e4797020cb",
-    "docs/CLOUD-HANDOFF.ko.md": "1b45e9100a977c353151515324ec8b3f94b0b8129ed067322748dbd2b44f97ec"
+    "docs/CLOUD-HANDOFF.ko.md": "208e38ce03816cf555f0c40bf6a9b94987f5ec79c8ec9c5efb404d4830b67435"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
