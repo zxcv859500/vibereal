@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r6_code_finding_fixed_pending_exact_head_reviews",
-  "recorded_at_utc": "2026-12-17T03:32:00Z",
+  "status": "r6_findings_fixed_pending_exact_head_final_review",
+  "recorded_at_utc": "2026-12-17T03:40:24Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -20,12 +20,12 @@
     "support_kind": "static only",
     "minimum_walkable_normal_y": 0.5,
     "activation": "only after a grounded controller loses its support during horizontal movement; jump takeoff disables snapping",
-    "safety": "Limits automatic step-down to owned BOX, PLANE, SPHERE, CYLINDER, authored affine BOX, or the exact engine-owned ground body; that ground may use its external convex-poly shape. A 3x3 world-AABB ray sample compares heights only on the center hit body and exact shape. Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, and every unowned non-ground support body (including primitive shapes) are rejected; other owned overlapping colliders remain checked.",
+    "safety": "Limits automatic step-down to owned, attached static BOX, PLANE, SPHERE, CYLINDER, authored affine BOX, or the exact engine-owned ground body; that ground may use its external convex-poly shape. A 3x3 world-AABB ray sample compares heights only on the center hit body and exact shape. Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, stale destroyed/detached records, and every unowned non-ground body are rejected; unknown raw world bodies also stop automatic snapping.",
     "landing": "corrects vertical position only and keeps immediate next-frame jump available",
     "maximum_landing_surface_height_variation_m": 0.001,
     "landing_variation_measurement": "Nine vertical rays at world-AABB min/mid/max X and Z; compare samples on the center hit body and exact shape.",
     "supported_landing_shapes": "Owned BOX, PLANE, SPHERE, CYLINDER, affine BOX, plus only the exact engine-owned ground body, after the same nine-point check.",
-    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, and every unowned external body other than the engine ground; these retain normal collision/fall behavior without automatic step-down."
+    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, stale destroyed/detached support records, and every unowned external body other than the exact engine ground; these retain normal collision/fall behavior without automatic step-down."
   },
   "verification": [
     {
@@ -292,6 +292,29 @@
         "observation_source": "GitHub connector reads at 2026-12-17T03:23:15Z after R5 resolution comment #7793896152.",
         "historical": true,
         "note": "The head and run snapshot are historical once a later evidence commit is pushed; Actions were not started, rerun, or awaited."
+      },
+      {
+        "round": "R6 re-review historical snapshot",
+        "observed_at_utc": "2026-12-17T03:35:35Z",
+        "head_sha": "8e2bc20949637c6a5971e08cd18fbc70c13a43a7",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49968167151,
+          "name": "Cloud native QA",
+          "run_number": 586,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 20,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "code_re_review_comment_id": 7794087294,
+        "plan_evidence_review_comment_id": 7794129067,
+        "observation_source": "Exact state recorded in evidence-review comment #7794129067 after GitHub connector read at 2026-12-17T03:35:35Z.",
+        "historical": true,
+        "note": "Resolution comment #7794037536 preceded this snapshot. Later comments and pushes supersede this historical head; no Actions were started, rerun, or awaited."
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -421,10 +444,32 @@
         "findings": 1,
         "finding": "The primitive whitelist accepted unowned raw Box/Plane/Sphere/Cylinder bodies; an unowned raw Plane was reproduced as an accepted step support."
       },
-      "plan_evidence_review": null,
-      "code_resolution_commit": "21b93447be4a8e99a4d33c51a745506cb537c4e0",
-      "code_resolution": "Requires the step support to be owned by the project runtime or be the exact engine ground body; adds an unowned external Box regression while retaining arbitrary external ConvexPoly rejection.",
-      "resolution_status": "fixed_pending_exact_head_code_and_evidence_rereview"
+      "plan_evidence_review": {
+        "comment_id": 7794129067,
+        "reviewed_head_sha": "8e2bc20949637c6a5971e08cd18fbc70c13a43a7",
+        "findings": 2,
+        "findings_summary": [
+          "Roadmap opening PHYS-03 summary omitted the project-owned/exact engine-ground boundary.",
+          "The R6 evidence ledger omitted resolution comment #7794037536 and an exact snapshot for head 8e2bc20."
+        ]
+      },
+      "code_resolution_commit": "4e359e0d7933e5d9d03178ffedd6699fce7660fa",
+      "code_resolution": "Requires currently attached project ownership for support bodies; only the exact engine ground is exempted. A preflight rejects unexpected raw world bodies, and overlap checks ignore inactive records. Regressions re-add a destroyed body after restoring a shape, re-add a detached body as support, and re-add a detached body as an obstacle; all are rejected safely with no controller movement.",
+      "resolution_status": "fixed_pending_exact_head_code_and_evidence_review",
+      "code_rereview": {
+        "comment_id": 7794087294,
+        "reviewed_head_sha": "8e2bc20949637c6a5971e08cd18fbc70c13a43a7",
+        "findings": 1,
+        "finding": "A destroyed body can retain a stale {status: destroyed} record without metadata and be re-added through raw.addBody; a detached body also passes a truthy-record guard then causes overlaps to throw. Require current s.owned membership and attached status with only the exact world ground exempted."
+      },
+      "first_code_resolution_commit": "21b93447be4a8e99a4d33c51a745506cb537c4e0",
+      "first_code_resolution_comment_id": 7794037536,
+      "evidence_resolution": "The summary now records the first R6 resolution comment #7794037536 and the exact 8e2bc20 snapshot. The roadmap opening status line now matches the project-owned primitives/affine-box plus exact engine-ground contract. Review snapshot, source/log hashes, sampled-vs-continuous caveat, and platform limits remain explicit.",
+      "code_resolution_commits": [
+        "21b93447be4a8e99a4d33c51a745506cb537c4e0",
+        "01e0e9a801ccf4c716d7c4cc17c4e9531438a98b",
+        "4e359e0d7933e5d9d03178ffedd6699fce7660fa"
+      ]
     }
   ],
   "merge": null,
@@ -433,14 +478,14 @@
     "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
   ],
   "source_sha256": {
-    "web/physics.js": "db6d11f01ab5e92c66e160e08e9314008c38d62c338f6f4e5c06cb158e8fe2b3",
+    "web/physics.js": "d8a02462dc830e8ac2addd496b9783df8e4c35d3008c3c2d55c8de6b7d6d19c0",
     "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
     "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
-    "tests/physics.test.cjs": "030042b1c3516d80a09f4a7b74dc2002245889558e5890e31f07428d9ec270ea",
+    "tests/physics.test.cjs": "0adc6e89acd5af4065e959a278f166ef0fea2c8102c10f7f95c9d060e9521672",
     "web/manual.html": "9e70b330db6f2cd6f0f23c654732bf668518ef4bb5ee9db45619b76d4a891f74",
-    "docs/ROADMAP.ko.md": "14d0fd356c3f5c2cf0973fa6ea184bedf840215bcb1238ceff669fe18a51afab",
-    "docs/REMAINING-WORK.ko.md": "f90828228e3f877374edb371829d36866626dc3be19b9a669ebcaaa6bd00d2c1",
-    "docs/CLOUD-HANDOFF.ko.md": "6e8dfd39f28cc0aa6b4d6991cf3253ebc867b9181814d5008eb54fd524b8cdce"
+    "docs/ROADMAP.ko.md": "810b8a37114f35ab7f736ac920554182d4c3930d3dc62f4af0c7a6fd3964e2cb",
+    "docs/REMAINING-WORK.ko.md": "2b5b371b51cca69673ed0f4ebcb70607bc26fb6e0e7a831fb15bbda79720cd79",
+    "docs/CLOUD-HANDOFF.ko.md": "b4a6a42dc02d41b52d5c48234b5739c21520e5ec199556b2d789e5542992513e"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -449,7 +494,7 @@
     "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r4-sampling-rejected.log": "bafb60922ac36ead372a60ade485a866512c86e955e2c6182985cc4400035e13",
     "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r5-clearance-rejected.log": "82a9ce07167d80e3b13c2e93735ea3ac66ccb6b50f04a5465801106123c010b7",
     "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r5-support-whitelist-rejected.log": "74e1cd67c6212eaed92923a63b1171313cee4427620eca920a50c62ee2a218de",
-    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "acd78a15ed5ec8b4ecd10c347f62536b320aba1358dbf31078b65afe66c1d40c"
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "13667eac5b0148fc939549478c7c4415a30322c87b9d3fcf987927e3ac73e3b0"
   },
   "regression_coverage": [
     "Static step-down at 0.30 m and rejection at 0.31 m.",
@@ -467,7 +512,10 @@
     "A static Trimesh with a localized raised triangle between the nine sample rays is rejected as an unsupported automatic landing shape; all nine rays hit only the flat plane.",
     "An unowned arbitrary ConvexPolyhedron support is rejected; only the exact engine ground body receives the external convex-poly exception.",
     "The exact engine-owned external convex-poly ground retains adjacent stair descent after the 3x3 height check.",
-    "An unowned external primitive Box support is rejected rather than treated as a project collider."
+    "An unowned external primitive Box support is rejected rather than treated as a project collider.",
+    "A destroyed support body with a restored raw shape and a detached body re-added through raw.addBody are rejected without throwing or moving the controller.",
+    "Unexpected unowned raw bodies in the world inventory conservatively prevent automatic step-down.",
+    "A detached raw body re-added as an unrelated obstacle causes safe step-down rejection before overlap checks."
   ],
   "verification_history": [
     {
@@ -493,6 +541,16 @@
     {
       "attempt": "R6 independent code review at c39de19 found that the primitive whitelist also accepted unowned raw Box/Plane/Sphere/Cylinder bodies, despite the intended engine-ground-only external exception.",
       "result": "The step-down path now requires a project-owned collider or the exact engine ground body. An external raw Box regression rejects the unowned primitive support, and the 85/85 target test suite passes.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "attempt": "R6 code re-review found destroyed/detached support records could remain truthy after lifecycle removal; evidence review found the Roadmap opening line and round-6 summary ledger incomplete.",
+      "result": "Requires active set membership plus attached status, allows only the exact engine ground outside project ownership, rejects other raw-world body inventory, tests destroyed/detached raw re-addition, and records comment #7794037536 plus the 8e2 historical snapshot. Updated the Roadmap opening line to match. Linux target suite passes 85/85.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "attempt": "Additional stale-record coverage after the R6 fix",
+      "result": "Added an unrelated detached body to the raw world beside a valid project support; tryStepDown rejects it before overlap queries and preserves the controller. Final targeted suite remains 85/85.",
       "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
     }
   ]
