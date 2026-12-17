@@ -1,1 +1,0 @@
-PASS: glTF import, v29 reopen, format-30 state controller authoring, overlapping Idle/Walk and Idle/Attack crossfades, and Attack-to-Idle return in Browser Studio and standalone HTML.

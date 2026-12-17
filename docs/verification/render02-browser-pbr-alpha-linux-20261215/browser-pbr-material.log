@@ -1,6 +1,0 @@
-
-> vibereal-studio-dev-tests@0.0.0 test:browser:pbr-material
-> node tests/browser-pbr-material.cjs
-
-Browser alpha-mode pixels: {"opaque":[36,121,251,255],"maskDiscard":[255,0,0,255],"maskKeep":[36,121,251,255],"blend":[145,61,126,255]}
-Browser PBR authoring passed: project-mode format 27 scalar/maps/base-color alpha save/reload/HTML export, Chromium opaque/mask/blend pixels, and standalone scene save/reload guard.

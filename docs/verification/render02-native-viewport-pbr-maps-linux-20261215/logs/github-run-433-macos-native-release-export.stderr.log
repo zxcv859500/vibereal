@@ -1,9 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tests/native_release_export.py", line 482, in <module>
-    print(json.dumps(run(args.editor.absolute(), args.templates.absolute(), args.output.absolute(),
-                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tests/native_release_export.py", line 389, in run
-    require(caps['version'] == 6 and caps['gameReleaseVersion'] == 1 and
-  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tests/native_export_cli.py", line 42, in require
-    raise AssertionError(message)
-AssertionError: current contract6 templates with Windows project compression required

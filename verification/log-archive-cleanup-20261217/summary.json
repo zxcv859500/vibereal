@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "task": "archive and remove tracked raw verification logs/output",
+  "sourceCommit": "b9aed072c361fca2bedaf928ad2670bcb8dfac3a",
+  "rawTrackedFiles": {
+    "count": 2155,
+    "bytes": 114584671,
+    "byExtension": {
+      ".log": 2126,
+      ".log.gz": 8,
+      ".jsonl": 6,
+      ".tap": 2,
+      ".txt": 13
+    }
+  },
+  "rawLogs": {
+    "log": 2126,
+    "logGz": 8,
+    "jsonl": 6,
+    "tap": 2,
+    "generatedTxt": 13
+  },
+  "verificationBundles": {
+    "count": 35,
+    "tarGz": 33,
+    "zip": 2,
+    "originalBytes": 20754283,
+    "nestedRawMemberCount": 3640,
+    "nestedRawMemberBytes": 116480815,
+    "retainedMemberHashesMatch": true,
+    "sanitizedBytes": 11891265,
+    "compressedBundleBytesReclaimed": 8863018,
+    "remainingRawOutputMembers": 0,
+    "originalArchiveEntryCount": 6708,
+    "retainedNonRawFileCount": 3067,
+    "retainedDirectoryEntryCount": 1,
+    "entryCountsReconcile": true
+  },
+  "privateBackup": {
+    "storage": "private-current-cloud-task-workspace",
+    "path": "/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst",
+    "directoryMode": "0700",
+    "fileMode": "0600",
+    "bytes": 27187893,
+    "sha256": "6f296509cedbdd94d8a59e1f4169b86174bba9e9e266aa2517ad341f97203e96",
+    "remoteReleaseAsset": "not uploaded; uploads.github.com returned HTTP 401 for the available GH_TOKEN; the empty draft release was removed"
+  },
+  "backupVerification": {
+    "zstdTest": "PASS",
+    "restoreTest": "PASS",
+    "restoredEntries": 2190,
+    "restoredBytes": 135338954,
+    "allEntrySha256Match": true,
+    "nestedMemberHashesRecorded": 3640,
+    "postCleanupRestoreTest": "PASS",
+    "nestedRawMemberSha256Match": true,
+    "restoredNestedRawMembers": 3640,
+    "restoredNestedRawBytes": 116480815
+  },
+  "commands": [
+    "zstd -t /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst",
+    "zstd -dc /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst | tar -xpf - -C <new-empty-directory>",
+    "node --test tests/qa04-benchmark.test.cjs",
+    "git check-ignore --no-index <generated-log-output-path>",
+    "git diff --check"
+  ],
+  "unverified": [
+    "No GitHub status check was created or claimed.",
+    "The backup is outside the repository but remains in the current private Cloud task workspace; remote release-asset retention is unavailable with the current GitHub token.",
+    "Git history was not rewritten; deleted paths remain available from earlier commits."
+  ],
+  "postCleanup": {
+    "directRawFilesRemainingInWorkingTree": 0,
+    "directRawPathsRemainingInGitIndex": 0,
+    "rawMembersRemainingInSanitizedBundles": 0,
+    "gitignoreGeneratedOutputChecks": "PASS: .log, .log.gz, JSONL, TAP, .txt log output and checked-in-binaries file output, stdout/stderr, archives, and QA-04 default are ignored; summary/command paths remain addable",
+    "qa04FocusedTests": "PASS: 8/8 tests",
+    "diffCheck": "PASS",
+    "generatedTxtFilesRemoved": 13,
+    "remainingRawDirectTextOutputs": 0,
+    "directRawOutputsRemovedFromGitCount": 2155,
+    "directRawOutputsRemovedFromGitBytes": 114584671
+  },
+  "scriptOutputPolicyReviewed": {
+    "qa04Benchmark": "Report defaults to stdout; optional file output can use ignored build/qa04-*.json.",
+    "qa04CaptureSession": "Defaults to build/qa04-sessions.jsonl, which is ignored.",
+    "packageRelease": "Requires explicit --output and documentation directs it outside the source tree; generated logs stay under that output/logs directory."
+  },
+  "preserved": {
+    "summaryAndCommandReports": "kept in Git as JSON/Markdown/text reports; raw command output was removed when a structured or concise summary remained",
+    "bundleNonRawSha256": "all 3067 retained regular files match their original bytes; retained directory entries are counted separately",
+    "productArchive": "internal/gamebundle/assets/macos-universal.zip was not included or modified",
+    "gitHistory": "not rewritten; prior commits still contain the original paths",
+    "bundleNonRawFiles": 3067,
+    "bundleDirectoryEntries": 1,
+    "bundleEntryCountsReconcile": "6708 original archive entries = 3640 removed raw files + 3067 retained nonraw files + 1 retained directory"
+  }
+}

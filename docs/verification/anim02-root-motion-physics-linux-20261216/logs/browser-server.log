@@ -1,5 +1,0 @@
-Local Browser Studio server readiness record
-
-Command: GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go run . --serve --data-dir /dev/shm/vibereal-root-motion-app-v4 --port 0
-Process reported an ephemeral localhost URL and served tests/browser-skeletal-assets.cjs successfully. The instance file was /dev/shm/vibereal-root-motion-app-v4/instance.json. The launch URL token is intentionally omitted.
-The server was stopped after the final passing Browser Studio and standalone HTML run.

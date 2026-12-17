@@ -1,6 +1,0 @@
-$ env TMPDIR=/dev/shm python3 tests/native_viewport_alpha_source.py
-.....
-----------------------------------------------------------------------
-Ran 5 tests in 0.003s
-
-OK

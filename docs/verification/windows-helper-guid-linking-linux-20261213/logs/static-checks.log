@@ -1,2 +1,0 @@
-ast.parse(tools/build_windows_desktop.py): PASS
-git diff --check: PASS

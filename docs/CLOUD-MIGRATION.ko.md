@@ -51,6 +51,21 @@ cat vibereal-local-archive.tar.zst.part000 vibereal-local-archive.tar.zst.part00
 
 기존 프로젝트 위에 덮어쓰지 않는다. 과거 QA의 절대경로 및 절대 심볼릭 링크18개는 당시 근거를 보존하므로 다른 머신의 실행 경로로 바로 사용하지 않는다. Finder 확장 속성과 ACL은 이 소스·QA 보관 범위에 포함하지 않는다.
 
+### 2026-12-17 원시 검증 로그 분리
+
+`main@b9aed072c361fca2bedaf928ad2670bcb8dfac3a`에서 직접 파일 2,155개(114,584,671바이트)와 검증 증거 번들 35개(원본 합계 20,754,283바이트)를 권한 `0700`인 Cloud 작업 공간의 비공개 백업으로 보존했다. 백업 파일은 `/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst`이며 SHA-256은 `6f296509cedbdd94d8a59e1f4169b86174bba9e9e266aa2517ad341f97203e96`다. GitHub 비공개 Draft Release 자산 업로드는 `uploads.github.com`에서 HTTP 401로 거부되어 초안은 제거했다. 따라서 이 백업은 현재 Cloud 작업 공간에 보관되고, 이전 `.log`와 번들 원본은 요청대로 과거 Git 커밋에도 남아 있다.
+
+파일별 원래 상대 경로·크기·권한·SHA-256과 번들 안의 로그 경로·SHA-256은 [보관 manifest](../verification/log-archive-cleanup-20261217/manifest.json)에 있다. 요약, 명령, 입력 자료와 정규 파일 3,067개 및 디렉터리 항목 1개는 정제한 번들에 남겼고 보존 파일의 SHA를 원본과 대조했다. 검증과 미검증 범위는 같은 디렉터리의 `summary.json`에 기록한다. 복원 전용 빈 디렉터리에 아래처럼 압축을 풀면 파일은 `payload/` 아래 원래 저장소 상대 경로로 나온다.
+
+```sh
+zstd -t /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst
+mkdir -m 700 /workspace/restore-vibereal-verification-logs
+zstd -dc /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst \
+  | tar -xpf - -C /workspace/restore-vibereal-verification-logs
+```
+
+기존 프로젝트에 직접 덮어쓰지 않는다. 먼저 `ARCHIVE-MANIFEST.json`과 Git의 `manifest.json`에 따라 SHA-256을 확인한 뒤 필요한 상대 경로만 복사한다. 백업은 현재 Cloud 작업 공간 밖의 원격 보관 자산이 아니므로 해당 환경을 폐기하기 전에 별도 비공개 보관소로 복사해야 한다.
+
 이 대화는 로컬 정리 담당이며 Cloud 실행 도구를 제공하지 않는다. 사용자는 별도 Linux Cloud 작업에서 `main@e68d8e8` 체크아웃과 공통 코드 개발·검사 재개가 가능하다고 보고했다. [Cloud 인계 기록](CLOUD-HANDOFF.ko.md)에 통과 범위와 남은 실패를 구분한다. 원격 소스·보관본 및 보충 감사 자료를 최종 검증한 뒤 로컬 프로젝트 파일을 제거한다. 실제 삭제 완료 여부는 비공개 보관 release ID `465639751`의 후속 제거 기록을 따른다.
 
 새 환경에서는 루트 `AGENTS.md`와 이 파일을 읽고 저장소 루트에서 의존성·테스트를 확인하며 개발한다. 기존 QA 기록의 `/Users/...` 절대경로와 이전 개발 경로는 과거 실행 근거이므로 고치지 않는다. 새 검증 스크립트와 결과 메타데이터에는 저장소 루트를 사용한다.

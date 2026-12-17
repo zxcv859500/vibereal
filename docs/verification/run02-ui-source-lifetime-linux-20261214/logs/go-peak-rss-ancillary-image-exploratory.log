@@ -1,9 +1,0 @@
-=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
-    export_memory_linux_test.go:227: isolated full-export worker:
-        === RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker
-            export_memory_linux_test.go:307: fixture=maximum-structure-dynamic-ui input_bytes=12939797 baseline_rss=15925248 baseline_hwm=15929344 peak_hwm=357097472 peak_delta_from_baseline_rss=341172224 max_concurrent_reservation=414073504 aggregate_reservation=414073504
-        --- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSSWorker (11.48s)
-        PASS
---- PASS: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (18.89s)
-PASS
-ok  	vibereal.studio/editor/internal/studio	18.903s

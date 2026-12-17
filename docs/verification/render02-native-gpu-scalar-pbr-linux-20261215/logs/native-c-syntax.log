@@ -1,5 +1,0 @@
-In file included from native/viewer.c:3:
-native/vendor/sokol_app.h:2429:18: fatal error: GL/gl.h: No such file or directory
- 2429 |         #include <GL/gl.h>
-      |                  ^~~~~~~~~
-compilation terminated.

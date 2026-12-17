@@ -1,2 +1,0 @@
-ok  	vibereal.studio/editor/internal/studio	0.044s
-PASS: Go-exported HTML spawns, deactivates, reactivates, renders, saves/restores generation history and physics pose, destroys, and continues actor IDs in Chromium

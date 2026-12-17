@@ -1,3 +1,0 @@
-PASS 23 native collection action model checks
-PASS 68 native collection expression checks plus composite function signature validation
-PASS 28 native editor source-wiring checks

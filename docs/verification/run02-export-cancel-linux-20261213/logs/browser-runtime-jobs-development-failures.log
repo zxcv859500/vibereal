@@ -1,5 +1,0 @@
-Development verification diagnostics, retained for provenance (final runs are recorded separately).
-
-1. An early browser invocation used a Studio binary embedded before the latest cancellation-message change and reported "Failed to fetch" instead of the canceled-request message. Rebuilding/restarting the Studio with the current embedded web source resolved it.
-2. The next browser invocation caught a test-fixture index error (the remote-plan job ID was asserted at requestIDs[4] instead of requestIDs[3]). The fixture index was corrected; this was not a product failure.
-3. After a later status-polling change, one browser invocation timed out at tests/browser-runtime-job-progress.cjs:75 while waiting for a tracked status message. The raw terminal result was: page.waitForFunction: Timeout 30000ms exceeded; exit code 1. No product code change followed this timeout. The harness gained a contextual timeout diagnostic, and two subsequent clean invocations passed.

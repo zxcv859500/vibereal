@@ -1,2 +1,0 @@
-command=git diff --check c1d08d8cb7228573af0d997b44e61a600fb0cadf..working-tree
-result=PASS

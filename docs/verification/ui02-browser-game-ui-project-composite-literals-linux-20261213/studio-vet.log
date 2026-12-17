@@ -1,2 +1,0 @@
-PASS: GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio
-Exit: 0

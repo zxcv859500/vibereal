@@ -1,7 +1,0 @@
-GitHub Actions run #398 (`49486250612`) for PR #300 initial head `1ba74e3db9877e6d5931e393177e0e2182a65a40` completed with conclusion `failure` at 2026-12-15 07:17Z.
-
-Failed job: `Build current native package and verify Mac CPU paths` (job `152341704526`), step `Build genuine helpers, templates and editors in an isolated copy`.
-
-The actual compiler error was in `native/desktop/macos/Viewport.mm`: Objective-C blocks could not refer to local C arrays `lightDirection` at lines 982 and 1120. The failure occurred while compiling the macOS helper; Linux full regression and Windows native jobs were skipped by the workflow dependency.
-
-The retained artifact is `native-macos-evidence-1ba74e3db9877e6d5931e393177e0e2182a65a40` (ID `16853667514`, SHA-256 `78c6e6241b20000174b90fa76fa101424f06f2d143d6d9b4c85eb6527d5fcb34`). The corrected implementation uses `std::array` and `.data()` at both block call sites. Actions were not manually started or rerun.

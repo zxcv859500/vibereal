@@ -1,2 +1,0 @@
-$ env GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run TestRuntimePBRTexturesResolveSharedPNGAndUVOrigins\|TestRuntimeSeedPreservesPlaybackMetadataOutsideStrictAuthoringScene -count=1
-ok  	vibereal.studio/editor/internal/studio	0.141s

@@ -1,4 +1,0 @@
-PASS node --check web/runtime/audio.js
-PASS node --check web/runtime/levels.js
-PASS node --check web/engine.js
-PASS git diff --check

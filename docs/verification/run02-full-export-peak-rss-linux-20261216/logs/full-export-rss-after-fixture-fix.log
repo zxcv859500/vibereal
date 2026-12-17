@@ -1,6 +1,0 @@
-=== RUN   TestRUN02MeasureConcurrentFullHTMLExportPeakRSS
-    export_memory_linux_test.go:238: parse maximum project fixture: 프로젝트 파일 버전을 확인하세요.
---- FAIL: TestRUN02MeasureConcurrentFullHTMLExportPeakRSS (0.47s)
-FAIL
-FAIL	vibereal.studio/editor/internal/studio	0.485s
-FAIL

@@ -1,6 +1,0 @@
-Command: node --test tests/native-component-types-editor.test.cjs
-
-1) First run failed (4 passed, 1 failed) because the new manual-text assertion expected different wording than the sentence added to the manual. Mac/Windows source assertions passed. Fixed the assertion to match the intended wording.
-2) A follow-up run failed (4 passed, 1 failed) because the new Windows stale-revision ordering assertion searched for the incorrect C++ spelling: throw new std::runtime_error. Production code correctly uses throw std::runtime_error. Fixed the assertion.
-
-Neither failure exposed a product-code defect. The final run passed all 5 tests.

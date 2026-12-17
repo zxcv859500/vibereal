@@ -1,1 +1,0 @@
-PASS: go vet ./internal/studio ./internal/enginechild exited 0 with no diagnostics

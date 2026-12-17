@@ -1,6 +1,0 @@
-COMMAND: python3 tools/build_windows_desktop.py --version 1.18.1 --build 20
-CWD: /workspace/vibereal
-LLVM_MINGW_BIN: /dev/shm/llvm-mingw-extract/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin
-EXIT: 0
-/workspace/vibereal/native/bin/windows-amd64/studio.exe
-/workspace/vibereal/native/bin/windows-arm64/studio.exe

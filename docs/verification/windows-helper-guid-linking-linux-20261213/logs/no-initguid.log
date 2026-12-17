@@ -1,8 +1,0 @@
-Command: x86_64-w64-mingw32-clang++ -std=c++17 no-initguid.cpp -lole32 -luuid -o no-initguid.exe
-Exit: 1
-ld.lld: error: undefined symbol: CLSID_MMDeviceEnumerator
->>> referenced by /tmp/no-initguid-8db62d.o:(.refptr.CLSID_MMDeviceEnumerator)
-
-ld.lld: error: undefined symbol: IID_IMMDeviceEnumerator
->>> referenced by /tmp/no-initguid-8db62d.o:(.refptr.IID_IMMDeviceEnumerator)
-clang: error: linker command failed with exit code 1 (use -v to see invocation)

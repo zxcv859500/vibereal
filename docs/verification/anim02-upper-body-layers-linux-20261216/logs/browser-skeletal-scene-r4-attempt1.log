@@ -1,4 +1,0 @@
-$ VIBEREAL_INSTANCE=/dev/shm/vibereal-anim02-r4-app/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs
-exit_code: 1
-Error: page.waitForFunction: Timeout 15000ms exceeded.; import diagnostic={"toast":"","history":["모델을 가져올 수 없습니다. glTF scene에 실제 skin이 연결된 메시와 animation이 필요합니다.",""],"authoringVersions":[],"validationError":null,"files":["character.gltf","character.bin"],"currentFiles":0,"title":"스켈레탈 애니메이션 브라우저 프로젝트","project":28}; page errors=[]
-The Browser-side source importer also needed the no-scene root normalization before GLTFLoader.parse. Added normalizeDefaultScene there; the following full Browser/standalone run passed.

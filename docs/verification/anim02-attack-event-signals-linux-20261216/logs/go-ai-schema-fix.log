@@ -1,3 +1,0 @@
-$ go test ./internal/studio -run TestAnimation(EventMarkers|Controller) -count=1
-exit_code=0
-ok  	vibereal.studio/editor/internal/studio	0.048s

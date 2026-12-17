@@ -1,4 +1,0 @@
-=== RUN   TestProjectGenerationCanRecoverCorruptStartupAutosave
---- PASS: TestProjectGenerationCanRecoverCorruptStartupAutosave (0.43s)
-PASS
-ok  	vibereal.studio/editor/internal/studio	1.449s

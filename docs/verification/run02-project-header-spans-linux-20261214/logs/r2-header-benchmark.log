@@ -1,8 +1,0 @@
-goos: linux
-goarch: amd64
-pkg: vibereal.studio/editor/internal/studio
-cpu: AMD EPYC 9V74 80-Core Processor
-BenchmarkRUN02ProjectHeaderAllocation/legacy_RawMessage_fields-4         	       5	  70659552 ns/op	10371472 B/op	       9 allocs/op
-BenchmarkRUN02ProjectHeaderAllocation/source_spans-4                     	       5	  12306304 ns/op	    3032 B/op	      38 allocs/op
-PASS
-ok  	vibereal.studio/editor/internal/studio	0.842s

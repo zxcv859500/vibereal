@@ -1,5 +1,0 @@
-=== RUN   TestRUN02MeasureConcurrentHTMLExportWorkingSet
-    export_memory_linux_test.go:134: rss baseline=32321536 peak=282705920 delta=250384384 bytes_per_project=125192192 reservation=331627616 heap_alloc_after=133048616 total_alloc=3957222448 fixture_bytes=10363363
---- PASS: TestRUN02MeasureConcurrentHTMLExportWorkingSet (3.97s)
-PASS
-ok  	vibereal.studio/editor/internal/studio	3.991s
