@@ -108,7 +108,7 @@
     "directRawOutputsRemovedFromGitBytes": 114584671,
     "remainingRawNestedTextOutputs": 0,
     "latestMainAuditAfterPR332": "PASS: latest main and post-audit worktree have 0 tracked raw outputs and 0 worktree raw logs after backing up and removing 2 newly generated logs.",
-    "globalIgnoreRules": "PASS: *.log, *.log.gz, *.jsonl, *.tap, *.stdout, and *.stderr are ignored; generated test outputs default to ignored build/verification/; reviewed metadata and the product ZIP remain trackable."
+    "globalIgnoreRules": "PASS: *.log, *.log.gz, *.jsonl, *.tap, *.stdout, and *.stderr are ignored with explicit tests/fixtures, testdata, and examples source-fixture exceptions; generated outputs default to ignored build/verification/; reviewed metadata and the product ZIP remain trackable."
   },
   "scriptOutputPolicyReviewed": {
     "qa04Benchmark": "Session JSONL defaults to build/verification/qa04-benchmark/sessions.jsonl; measurement reports default to stdout, optional files use the same ignored directory.",
@@ -444,7 +444,13 @@
       ],
       "generatedOutputDefault": "build/verification/<task>/ (ignored)",
       "scriptDefaults": "QA-04 session JSONL and Browser creator-task outputs default under build/verification; measurement output defaults to stdout unless --output is supplied",
-      "prProcedure": "stage only verification summaries and commands/environment/source-hash metadata; inspect git status, staged paths, and git check-ignore before opening the PR"
+      "prProcedure": "stage only verification summaries and commands/environment/source-hash metadata; inspect git status, staged paths, and git check-ignore before opening the PR",
+      "fixtureAllowlist": [
+        "tests/fixtures/",
+        "testdata/",
+        "examples/"
+      ],
+      "policy": "Verification output is ignored globally by extension with explicit source-fixture directory exceptions; default generated output remains under ignored build/verification/."
     },
     "noHistoryRewrite": true,
     "githubActions": "Not started or rerun; local archive and ignore verification are not GitHub checks."

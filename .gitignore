@@ -24,6 +24,16 @@ node_modules/
 *.tap
 *.stdout
 *.stderr
+# Curated source fixtures remain trackable; generated verification output belongs under build/verification/.
+!tests/fixtures/**/*.jsonl
+!tests/fixtures/**/*.stdout
+!tests/fixtures/**/*.stderr
+!testdata/**/*.jsonl
+!testdata/**/*.stdout
+!testdata/**/*.stderr
+!examples/**/*.jsonl
+!examples/**/*.stdout
+!examples/**/*.stderr
 docs/verification/**/*.jsonl
 verification/**/*.jsonl
 docs/verification/**/logs/**/*.txt

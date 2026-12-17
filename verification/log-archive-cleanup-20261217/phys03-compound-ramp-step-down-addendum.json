@@ -69,7 +69,8 @@
     "zstd -dc <private archive> | tar -xpf - -C <new-empty-directory>; compare every restored relative path, byte count, mode, and SHA-256 against this manifest",
     "Python tarfile/zipfile scan of all 35 tracked verification archives for .log, .log.gz, .jsonl, .tap, .stdout, .stderr members: 0",
     "git check-ignore --no-index for .log, .log.gz, .jsonl, .tap, .stdout, .stderr, log .txt, verification archives, build outputs, metadata exceptions, and product ZIP",
-    "git diff --check"
+    "git diff --check",
+    "git check-ignore --no-index examples for verification output and curated JSONL/stdout/stderr fixture paths; verify source fixture paths are not ignored"
   ],
   "ignorePolicyReviewed": {
     "newGlobalRules": [
@@ -84,7 +85,13 @@
     ],
     "generatedOutputDefault": "build/verification/<task>/ (ignored)",
     "scriptDefaults": "QA-04 session JSONL and Browser creator-task outputs default under build/verification; measurement output defaults to stdout unless --output is supplied",
-    "prProcedure": "stage only verification summaries and commands/environment/source-hash metadata; inspect git status, staged paths, and git check-ignore before opening the PR"
+    "prProcedure": "stage only verification summaries and commands/environment/source-hash metadata; inspect git status, staged paths, and git check-ignore before opening the PR",
+    "fixtureAllowlist": [
+      "tests/fixtures/",
+      "testdata/",
+      "examples/"
+    ],
+    "policy": "Verification output is ignored globally by extension with explicit source-fixture directory exceptions; default generated output remains under ignored build/verification/."
   },
   "unverified": [
     "The new backup is private and outside the repository but is stored only in the current Cloud task workspace, not a remote durable store.",
