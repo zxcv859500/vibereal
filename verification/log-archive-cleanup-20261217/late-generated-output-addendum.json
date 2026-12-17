@@ -65,6 +65,7 @@
     "browserCreatorTaskDefault": "build/verification/qa04-browser-creator-task/",
     "releasePackaging": "Requires an explicit --output path outside the source tree.",
     "stagingProcedure": "AGENTS.md: stage explicit summary/metadata paths, inspect git status and staged names, verify raw outputs with git check-ignore --no-index, never git add -f.",
-    "ignoreProbesPassed": 20
+    "ignoreProbesPassed": 48,
+    "ignoreProbeCoverage": "43 generated output paths under task roots and logs/ subdirectories, plus 5 summaries/command metadata/product paths that remain trackable."
   }
 }
