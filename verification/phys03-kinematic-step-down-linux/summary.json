@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 bounded-motion kinematic step-down",
-  "captured_at_utc": "2026-12-17T10:08:50Z",
+  "captured_at_utc": "2026-12-17T10:16:42Z",
   "base_commit": "c0298ecdf6dd37ede49e92f72dad642430ee6254",
   "branch": "feature/phys03-kinematic-step-down-linux",
   "scope": {
@@ -9,13 +9,13 @@
     "sampling": "all nine rays across the controller world AABB must hit registered Box faces; compound Box planes must satisfy the existing coplanarity/height-spread rules",
     "kinematic_motion_limit": "at each sampled contact point, combined linear and angular velocity predicts at most 0.025 m travel per 120 Hz fixed physics step",
     "unsupported": "dynamic, unregistered/non-Box, partially sampled, obstructed, or faster-than-limit supports remain ordinary falls",
-    "non_rigid_affine_motion": "A non-rigid reshapeAffine/direct transform or direct kinematic reset is unsafe for step-down through the next logical-step check. No-op driveKinematic calls do not clear the marker; a fixed logical-step boundary expires it. The ordinary combined linear/angular contact-point travel cap still applies."
+    "non_rigid_affine_motion": "A non-rigid reshapeAffine/direct transform or direct kinematic reset is unsafe for step-down through the next logical-step check. No-op driveKinematic calls do not clear the marker; a fixed logical-step boundary expires it. The ordinary combined linear/angular contact-point travel cap still applies. Pending unsafe markers are stored as per-body checkpoint state in ABI 3 and restored for the next logical-step check; ABI 1 and 2 checkpoints remain readable."
   },
   "verification": {
     "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
     "exit_code": 0,
-    "tests": 95,
-    "passed": 95,
+    "tests": 96,
+    "passed": 96,
     "failed": 0,
     "skipped": 0,
     "syntax_commands": [
@@ -27,20 +27,20 @@
     "syntax_passed": true,
     "git_diff_check_passed": true,
     "full_node_suite": "not run; focused physics and runtime behavior suites cover the changed flow",
-    "github_actions": "Older run #625 completed failure on the original PR head; run #627 was queued on previous head 24e3e98 at 10:05:21Z. It was not started, rerun, cancelled, or awaited. Local results are separate and are not GitHub status checks.",
+    "github_actions": "Run #625 completed failure on the original PR head. Run #627 was queued on previous head 24e3e98 at 10:05:21Z. At 10:11:32Z, run #628 was pending on head 73f2cc7 with zero combined status contexts. These runs were not started, rerun, cancelled, or awaited; local results are separate and are not GitHub checks.",
     "additional_behavior_run": {
       "command": "node --test tests/behavior.test.cjs",
       "tests": 55,
       "passed": 55,
       "failed": 0,
-      "purpose": "Earlier exploratory run on the original implementation before adding the R1 affine regression; superseded for the current source by the 94/94 combined run."
+      "purpose": "Earlier exploratory behavior-only run on the original implementation; superseded by 94/94 at R1, 95/95 at R2, and the current 96/96 combined physics/behavior run."
     },
-    "local_linux_scope": "95 focused physics and behavior tests; full Node suite and full Docker regression not run."
+    "local_linux_scope": "96 focused physics and behavior tests; full Node suite and full Docker regression not run."
   },
   "source_sha256": {
-    "web/physics.js": "c3199c8281aa7947d0e0ffa57cb08f8ebfc885c61a49142fe199892fe84bef81",
+    "web/physics.js": "8fc6275260e47378ed7a70b0b227225748cf3fe88ae01d55d747812b7d909862",
     "web/runtime/simulation.js": "9567111a804f542ae4e00a373cc80a6e21b82a6e85ab8a14865284c236c19445",
-    "tests/physics.test.cjs": "aa887a73468ce6a5aee2f88f98248e056590fc7a085f6f73ec49c749aa3be707",
+    "tests/physics.test.cjs": "f0711956f123ba825710b3f9ed5786388fe9e633ba7f1e5b9bb9fbdb70aab5b0",
     "tests/behavior.test.cjs": "0c12cf90124d67238a6a22fd7a288ed9c441f9fd5063f5ce3c3ad5039a7d63a8"
   },
   "raw_outputs": {
@@ -103,6 +103,22 @@
           }
         ],
         "restore_instructions": "mkdir -m 700 /path/restore; zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-step-down-linux/r2-review-logs.tar.zst | tar -xpf - -C /path/restore; verify the payload path, size, and SHA-256 above before using it."
+      },
+      {
+        "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-step-down-linux/r3-checkpoint-tests.tar.zst",
+        "archive_sha256": "0fa8259916fe21e940cb282bdb789ef6babe0073077b366f5493bf83cdf528fb",
+        "archive_bytes": 4804,
+        "archive_mode": "0600",
+        "private_directory_mode": "0700",
+        "restore_verified": true,
+        "payload": [
+          {
+            "path": "build/verification/phys03-kinematic-step-down-linux/r3-checkpoint-tests.log",
+            "size_bytes": 12168,
+            "sha256": "d7e2673961b28e5befb47e96a19bc636c28071ce3822c88fdd94aad0e0027622"
+          }
+        ],
+        "restore_instructions": "mkdir -m 700 /path/restore; zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-step-down-linux/r3-checkpoint-tests.tar.zst | tar -xpf - -C /path/restore; verify the payload path, size, and SHA-256 above before using it."
       }
     ],
     "github_workflow_evidence": {
@@ -143,6 +159,22 @@
         "inline_threads": 0,
         "manual_actions_started_rerun_or_cancelled": false,
         "polled_or_waited": false
+      },
+      {
+        "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
+        "captured_at_utc": "2026-12-17T10:11:32Z",
+        "workflow_run": {
+          "id": 50028352757,
+          "number": 628,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 7,
+        "formal_reviews": 0,
+        "inline_threads": 0,
+        "manual_actions_started_rerun_or_cancelled": false,
+        "polled_or_waited": false
       }
     ]
   },
@@ -152,7 +184,8 @@
       "build/verification/phys03-kinematic-step-down-linux/targeted-tests.log",
       "build/verification/phys03-kinematic-step-down-linux/behavior-debug.log",
       "build/verification/phys03-kinematic-step-down-linux/r1-affine-guard-tests.log",
-      "build/verification/phys03-kinematic-step-down-linux/r2-logical-step-tests.log"
+      "build/verification/phys03-kinematic-step-down-linux/r2-logical-step-tests.log",
+      "build/verification/phys03-kinematic-step-down-linux/r3-checkpoint-tests.log"
     ],
     "ignored": true
   },
@@ -160,8 +193,8 @@
     "Mac/Windows native builds and GUI/GPU/device/package acceptance were not locally run",
     "Full Docker regression was not run",
     "GitHub Actions run #625 failed on original head in unchanged Windows native source; downstream platform jobs were skipped",
-    "GitHub Actions run #627 was queued on previous head 24e3e98 at 10:05:21Z; no wait or rerun was performed",
-    "No GitHub workflow/status success is claimed; local Linux results remain separate"
+    "No GitHub workflow/status success is claimed; local Linux results remain separate",
+    "GitHub Actions run #627 was queued on previous head 24e3e98 at 10:05:21Z and run #628 was pending on head 73f2cc7 at 10:11:32Z; neither was awaited or manually altered"
   ],
   "review": {
     "pr": {
@@ -216,9 +249,29 @@
           "inline_threads": 0,
           "manual_actions_started_rerun_or_cancelled": false,
           "polled_or_waited": false
+        },
+        {
+          "captured_at_utc": "2026-12-17T10:11:32Z",
+          "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
+          "workflow_run": {
+            "id": 50028352757,
+            "number": 628,
+            "status": "pending",
+            "conclusion": null
+          },
+          "combined_status_contexts": 0,
+          "conversation_comments": 7,
+          "formal_reviews": 0,
+          "inline_threads": 0,
+          "manual_actions_started_rerun_or_cancelled": false,
+          "polled_or_waited": false,
+          "comment_ids": {
+            "r2_code_resolution": 7802552058,
+            "r2_evidence_resolution": 7802550798
+          }
         }
       ],
-      "head_sha": "24e3e9899b263ee1c48419c34c78d990de98aaaf",
+      "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
       "review_comment_ids": {
         "r1_code_finding": 7801972507,
         "r1_evidence_finding": 7801974193,
@@ -226,8 +279,13 @@
         "r1_code_resolution": 7802220744,
         "r1_evidence_resolution": 7802222311,
         "r2_code_finding": 7802378967,
-        "r2_evidence_findings": 7802380660
-      }
+        "r2_evidence_findings": 7802380660,
+        "r2_code_resolution": 7802552058,
+        "r2_evidence_resolution": 7802550798,
+        "r3_code_finding_checkpoint": 7802588454,
+        "r3_evidence_finding_summary": 7802619593
+      },
+      "body_test_count": "96/96"
     },
     "independent_code_review": {
       "reviewer": "/root/phys03_compound_code_review",
@@ -240,10 +298,17 @@
         },
         {
           "round": 2,
-          "head_sha": "24e3e9899b263ee1c48419c34c78d990de98aaaf",
-          "status": "fixed locally; push and R3 re-review pending",
+          "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
+          "status": "resolved in 73f2cc734a1201cd2b9b89803c065a360af6378c",
           "finding": "driveKinematic cleared the marker before step-down, and reset did not mark kinematic teleports.",
-          "resolution": "Markers now carry a logical-step target, persist through no-op drives, are marked by kinematic reset, and expire at the post-step logical boundary. Regressions cover reset plus no-op drive and late after-step marking."
+          "resolution": "Unsafe affine/reset markers now persist through the logical-step check, including no-op drives; physics regressions cover reset and late affine marking."
+        },
+        {
+          "round": 3,
+          "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
+          "status": "fixed locally; push and R4 re-review pending",
+          "finding": "A checkpoint taken between logical steps omitted the pending kinematic step-down unsafe marker, allowing restore to clear the teleport guard.",
+          "resolution": "Checkpoint ABI 3 records pendingStepDownUnsafe per body and restore maps it to the next logical step. Added after-phase reset capture/restore/step-down regression and retained ABI 1/2 compatibility."
         }
       ]
     },
@@ -259,12 +324,19 @@
         {
           "round": 2,
           "head_sha": "24e3e9899b263ee1c48419c34c78d990de98aaaf",
-          "status": "findings fixed locally; push and R3 re-review pending",
+          "status": "resolved at PR head 73f2cc734a1201cd2b9b89803c065a360af6378c",
           "findings": [
             "Summary lacked a timestamped snapshot for current PR head 24e3e98 with run #627 queued.",
-            "PR description still claimed 92/92 after the current evidence showed 94/94."
+            "PR description still claimed 92/92 after current evidence showed 94/94."
           ],
-          "resolution": "Added the 10:05:21Z queued-run snapshot to the summary and roadmaps; the PR description will be corrected to the current 95/95 before re-review."
+          "resolution": "Recorded the 10:05:21Z queued-run snapshot and corrected the PR description to the R2 test count 95/95; the later exact-head #628 snapshot is separately recorded, and the PR description now reflects 96/96 at R3."
+        },
+        {
+          "round": 3,
+          "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
+          "status": "fixed locally; push and R4 re-review pending",
+          "finding": "The history described 94/94 as the current combined run although R2 had 95/95.",
+          "resolution": "The run history now distinguishes R1 94/94, R2 95/95, and current R3 96/96; refreshed source hashes and archived the new raw test log with restore verification."
         }
       ]
     }

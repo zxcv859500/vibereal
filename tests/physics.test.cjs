@@ -346,6 +346,41 @@ test('an affine update after step-down stays unsafe through the next logical ste
   world.dispose();
 });
 
+test('checkpoint preserves a kinematic step-down guard marked in an after-phase reset',()=>{
+  const world=new World({gravity:0}),fixedStep=window.VibePhysics.fixedStep;
+  const controllerSpec={...dynamic,mass:7},supportSpec={...dynamic,kind:'kinematic'};
+  const body=world.add(controllerSpec,at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const support=world.add(supportSpec,at(0,.65),{x:3,y:.1,z:3});
+  world.advance(fixedStep,null,()=>world.reset(support,at(.4,.65,0)));
+  const sourceRefs={
+    controller:{session:'source',levelId:'room',actorId:'controller',generation:0},
+    support:{session:'source',levelId:'room',actorId:'support',generation:0}
+  };
+  const targetRefs=Object.fromEntries(Object.entries(sourceRefs).map(([id,ref])=>[id,{...ref,session:'target'}]));
+  const checkpoint=world.captureCheckpoint({bodies:[{body,ref:sourceRefs.controller},{body:support,ref:sourceRefs.support}]});
+  const saved=globalThis.VibeCheckpointCodec.decode(checkpoint);
+  assert.equal(saved.bodies.find(value=>value.key.ref?.actorId==='support').pendingStepDownUnsafe,true,
+    'the after-phase teleport marker remains pending between logical steps');
+  const actors={
+    exists:ref=>Object.values(targetRefs).some(value=>value.actorId===ref.actorId&&value.session===ref.session&&value.levelId===ref.levelId&&value.generation===ref.generation),
+    reference:id=>targetRefs[id],isActive:()=>true
+  };
+  const identity={sourceSession:'source',classifyReference:ref=>sourceRefs[ref.actorId]?.session===ref.session?'live':'foreign',remapReference:ref=>targetRefs[ref.actorId]};
+  const bindings=[
+    {ref:targetRefs.controller,spec:controllerSpec,half:{x:.25,y:.6,z:.25},shapeMatrix:null,fixedRotation:true,attachedExpected:true},
+    {ref:targetRefs.support,spec:supportSpec,half:{x:3,y:.1,z:3},shapeMatrix:null,fixedRotation:false,attachedExpected:true}
+  ];
+  const restored=window.VibePhysics.prepareCheckpoint({checkpoint,gravity:0,extent:null,bindings,actors,identity});
+  const restoredWorld=restored.world,restoredBody=restored.bodyByActorID.get('controller');
+  let restoredCheck;
+  restoredWorld.advance(fixedStep,null,()=>{restoredCheck=restoredWorld.tryStepDown(restoredBody);});
+  assert.equal(restoredCheck,false,'checkpoint restore retains the teleport guard through the next step-down check');
+  let stationaryCheck;
+  restoredWorld.advance(fixedStep,null,()=>{stationaryCheck=restoredWorld.tryStepDown(restoredBody);});
+  assert.equal(stationaryCheck,true,'the restored support is accepted after the guarded logical step completes');
+  restoredWorld.dispose();world.dispose();
+});
+
 test('step-down requires registered provenance for replaced supports and engine-ground additions',()=>{
   const C=window.CANNON,world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
@@ -638,9 +673,17 @@ test('checkpoint preserves an impulse budget queued by post-physics actions',()=
   const restoredWall=restored.bodyByActorID.get('wall');
   const restoredBall=restored.bodyByActorID.get('ball');
   assert.ok(restoredWall&&restoredBall);
+  const previousSaved=globalThis.VibeCheckpointCodec.decode(checkpoint);
+  previousSaved.abi=previousSaved.abi.replace('checkpoint-3/','checkpoint-2/');
+  for(const body of previousSaved.bodies)delete body.pendingStepDownUnsafe;
+  const previousCheckpoint=globalThis.VibeCheckpointCodec.encode(previousSaved);
+  const previousRestored=window.VibePhysics.prepareCheckpoint({checkpoint:previousCheckpoint,gravity:2000,extent:null,bindings,actors,identity});
+  const previousWall=previousRestored.bodyByActorID.get('wall');
+  const previousBall=previousRestored.bodyByActorID.get('ball');
+  assert.ok(previousWall&&previousBall,'a version-2 physics checkpoint remains readable');
   const legacySaved=globalThis.VibeCheckpointCodec.decode(checkpoint);
-  legacySaved.abi=legacySaved.abi.replace('checkpoint-2/','checkpoint-1/');
-  for(const body of legacySaved.bodies)delete body.pendingImpulseLimit;
+  legacySaved.abi=legacySaved.abi.replace('checkpoint-3/','checkpoint-1/');
+  for(const body of legacySaved.bodies){delete body.pendingImpulseLimit;delete body.pendingStepDownUnsafe;}
   const legacyCheckpoint=globalThis.VibeCheckpointCodec.encode(legacySaved);
   const legacyRestored=window.VibePhysics.prepareCheckpoint({checkpoint:legacyCheckpoint,gravity:2000,extent:null,bindings,actors,identity});
   const legacyWall=legacyRestored.bodyByActorID.get('wall');
@@ -656,18 +699,21 @@ test('checkpoint preserves an impulse budget queued by post-physics actions',()=
     },()=>{hit=target.contactsForStep().some(contact=>contact.bi===targetWall&&contact.bj===body||contact.bi===body&&contact.bj===targetWall);});
     return {substeps:Math.round(fixedStep/target.raw.dt),hit};
   };
-  const originalResult=step(world,wall,ball),restoredResult=step(restored.world,restoredWall,restoredBall),legacyResult=step(legacyRestored.world,legacyWall,legacyBall);
+  const originalResult=step(world,wall,ball),restoredResult=step(restored.world,restoredWall,restoredBall),previousResult=step(previousRestored.world,previousWall,previousBall),legacyResult=step(legacyRestored.world,legacyWall,legacyBall);
   assert.equal(originalResult.substeps,restoredResult.substeps,'restoration keeps the queued final pre-solver limiter');
+  assert.equal(originalResult.substeps,previousResult.substeps,'version-2 checkpoints keep their pending impulse limiter');
   assert.equal(originalResult.substeps,legacyResult.substeps,'legacy checkpoints receive a safe first restored solver step');
   assert.equal(originalResult.substeps,127,'the solver hard cap is not hiding an unapplied impulse limiter');
-  assert.ok(originalResult.substeps<128&&restoredResult.substeps<128&&legacyResult.substeps<128);
+  assert.ok(originalResult.substeps<128&&restoredResult.substeps<128&&previousResult.substeps<128&&legacyResult.substeps<128);
   assert.equal(originalResult.hit,true,'the original thin-wall contact survives');
   assert.equal(restoredResult.hit,true,'the restored thin-wall contact survives');
+  assert.equal(previousResult.hit,true,'the version-2 restored thin-wall contact survives');
   assert.equal(legacyResult.hit,true,'the legacy-restored thin-wall contact survives');
   assert.ok(ball.position.x<wall.position.x+.035,'the original sphere does not tunnel');
   assert.ok(restoredBall.position.x<restoredWall.position.x+.035,'the restored sphere does not tunnel');
+  assert.ok(previousBall.position.x<previousWall.position.x+.035,'the version-2 restored sphere does not tunnel');
   assert.ok(legacyBall.position.x<legacyWall.position.x+.035,'the legacy-restored sphere does not tunnel');
-  legacyRestored.world.dispose();restored.world.dispose();world.dispose();
+  legacyRestored.world.dispose();previousRestored.world.dispose();restored.world.dispose();world.dispose();
 });
 
 test('pending impulse budget survives a detached solver tick and reactivation',()=>{
