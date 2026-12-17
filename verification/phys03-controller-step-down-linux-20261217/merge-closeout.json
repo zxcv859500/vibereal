@@ -65,5 +65,12 @@
     "docs/REMAINING-WORK.ko.md": "18da64c3e885a28c3d30e39bf4669a27b7d604cff6a72d167038866fc623e552",
     "docs/CLOUD-HANDOFF.ko.md": "b573052d7fa03c57657766c835e30707bfddcd35b919516a44306869b72bb7e1"
   },
-  "review_provenance_note": "The summary source_sha256 values identify the exact independently reviewed PR head, not the post-merge closeout edits. Current documentation hashes are listed separately here and in summary.source_sha256_provenance."
+  "review_provenance_note": "The summary source_sha256 values identify the exact independently reviewed PR head, not the post-merge closeout edits. Current documentation hashes are listed separately here and in summary.source_sha256_provenance.",
+  "post_merge_closeout_review": {
+    "comment_id": 7796217411,
+    "comment_url": "https://github.com/zxcv859500/vibereal/pull/326#issuecomment-7796217411",
+    "reviewed_commit": "e17cf48",
+    "findings": 0,
+    "result": "No actionable post-merge closeout evidence findings."
+  }
 }
