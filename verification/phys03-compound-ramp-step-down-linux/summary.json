@@ -1,10 +1,30 @@
 {
   "schemaVersion": 1,
   "task": "PHYS-03 step-down across coplanar compound Box supports",
-  "phase": "PR preparation",
+  "phase": "R1 review fixes complete; code/evidence re-review pending",
   "branch": "feature/phys03-compound-ramp-step-down-linux",
   "baseCommit": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
-  "pullRequest": null,
+  "pullRequest": {
+    "number": 331,
+    "url": "https://github.com/zxcv859500/vibereal/pull/331",
+    "createdAt": "2026-12-17T09:14:57Z",
+    "baseSha": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
+    "openedHeadSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
+    "reviewSnapshot": {
+      "observedAt": "2026-12-17T09:17:00Z",
+      "headSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
+      "state": "open",
+      "mergeable": true,
+      "workflowRun": {
+        "runNumber": 621,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0
+    }
+  },
   "scope": {
     "included": [
       "Allow the 3x3 step-down footprint to span multiple registered Box parts on one static project-owned body when all nine samples share one coplanar support plane.",
@@ -21,14 +41,14 @@
     "environment": "Cloud Linux",
     "focusedCommand": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
     "focusedResult": {
-      "tests": 89,
-      "passed": 89,
+      "tests": 90,
+      "passed": 90,
       "failed": 0
     },
     "fullCommand": "node --test tests/*.test.cjs",
     "fullResult": {
-      "tests": 869,
-      "passed": 862,
+      "tests": 870,
+      "passed": 863,
       "failed": 7,
       "skipped": 0
     },
@@ -65,30 +85,46 @@
     "files": [
       {
         "path": "build/verification/phys03-compound-ramp-step-down/focused-tests.log",
-        "bytes": 11453,
+        "bytes": 11560,
         "mode": "0600",
-        "sha256": "fb9fd6599c502ac82d2acc47c84211d45237ff0c0526c04f8acf382479e1e4a4",
+        "sha256": "401734eb775c5b1141fa4eca8ddab1cfd880a8f12e4f4e7b4a9d0b23e1d0f177",
         "ignoredByGit": true
       },
       {
         "path": "build/verification/phys03-compound-ramp-step-down/node-tests.log",
-        "bytes": 161884,
+        "bytes": 161953,
         "mode": "0600",
-        "sha256": "f24f6ef14ed4fa1f5b3f0977d879add62626c9f8dc8ab62e82a0cf18bc0af4d2",
+        "sha256": "3e7f7be64d7be395b36dc8e8307b5639b4096189453b1abd99a48e3e91c1a152",
         "ignoredByGit": true
       }
     ],
     "gitIgnored": true,
     "gitTracked": false
   },
-  "githubActions": "Not started or rerun; local Linux results are not GitHub checks.",
+  "githubActions": "At the 2026-12-17T09:17Z snapshot, PR run #621 was in_progress and combined status had zero contexts. Actions were not manually started or rerun, and local Linux results are not GitHub checks.",
   "merge": null,
   "sourceSha256": {
     "web/physics.js": "e1d9f68a9d301f84ddca637a9ea26ad181eef227d014bf1d984de2eea6e16486",
     "tests/physics.test.cjs": "db2f69de5bd0ed6466df4f180005b56c8a045315aa621b2d262d4ce3e0c93576",
-    "tests/behavior.test.cjs": "31ae84138bf884dd13a009533940ebe4395ac1fa24ea43271c9a476bd698cccc",
-    "docs/REMAINING-WORK.ko.md": "37948b796c30a57e5c1c913173793cb802174555621c70583579e2e94159de31",
-    "docs/ROADMAP.ko.md": "12c9ebc4643cc989e252602dc7e20e67f2baaffc5c7ae241db7848e32d9291ae"
+    "tests/behavior.test.cjs": "1143a553bd4e522f1493b6170bb3a873057eacd6a5887e3eb3b31addfd86b5d1",
+    "docs/REMAINING-WORK.ko.md": "42d26f7f4ae6551e5cc3f3db6a05bac0d7d2a30fff47e213c6c1d7f695e14ab8",
+    "docs/ROADMAP.ko.md": "88f22114ee0d69e2aed27f1584b90db01bb2050a7facbd916a35bb7d4aa4c150"
   },
-  "trackedRawOutputsAfterCleanup": 0
+  "trackedRawOutputsAfterCleanup": 0,
+  "reviewHistory": [
+    {
+      "review": "code R1",
+      "headSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
+      "finding": "P2: the compound runtime test had replaced the existing single-Box runtime regression.",
+      "resolution": "Restored the original single-Box end-to-end case and added a separate compound-Box case; focused suite passes 90/90.",
+      "reReview": "pending on updated head"
+    },
+    {
+      "review": "evidence R1",
+      "headSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
+      "finding": "P2: summary and progress notes still said PR preparation although PR #331 was open.",
+      "resolution": "Updated the summary and both progress documents with PR #331, exact opened head, and timestamped run/status/review snapshot.",
+      "reReview": "pending on updated head"
+    }
+  ]
 }
