@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "task": "PHYS-03 bounded-motion kinematic Trimesh step-down support",
   "repository": "zxcv859500/vibereal",
-  "checkedAtUtc": "2026-12-17T12:27:25Z",
+  "checkedAtUtc": "2026-12-17T12:29:00Z",
   "base": {
     "ref": "main",
     "sha": "7efb1a200140074d8cfc9f863a1bc0293b5559f6"
@@ -82,9 +82,10 @@
     "manifestSha256": "3611180437fa94022a4d289059a55a9cac8e3f412e76e4b4a3afab9e7a0f2986",
     "rawFiles": 13,
     "rawBytes": 148803,
-    "restoreCommand": "mkdir -m 700 /workspace/restore-phys03-kinematic-mesh && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-mesh-step-down-linux-20261217.tar.zst | tar -xpf - -C /workspace/restore-phys03-kinematic-mesh",
+    "restoreCommand": "mkdir -m 700 -p /workspace/restore-phys03-kinematic-mesh/build/verification && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-mesh-step-down-linux-20261217.tar.zst | tar -xpf - -C /workspace/restore-phys03-kinematic-mesh/build/verification",
     "restoreVerified": true,
-    "restoreChecks": "All 13 restored relative paths, byte counts, modes, and SHA-256 values matched the manifest; restored copies were removed."
+    "restoreChecks": "Restored under <restore-dir>/build/verification so all 13 manifest paths resolve at their original build/verification-relative locations; 13 paths, byte counts, modes, and SHA-256 values matched.",
+    "restoreVerifiedAtUtc": "2026-12-17T12:29:00Z"
   },
   "sourceSha256": {
     "docs/ROADMAP.ko.md": "b515a42cf2e70868b1cf9339829cc0c11f82486bfd1b26ee7a9b172d121f2441",
