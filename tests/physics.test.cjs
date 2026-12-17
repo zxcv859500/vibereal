@@ -319,6 +319,24 @@ test('controller step-down follows only a bounded-motion registered kinematic bo
   rotating.world.dispose();
 });
 
+test('controller rejects an affine kinematic relocation for its changed tick, then accepts the stationary support',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,.65),{x:3,y:.1,z:3});
+  let changedTickResult,stationaryTickResult;
+  world.advance(window.VibePhysics.fixedStep,()=>{
+    // Model syncAttached's non-rigid/teleport path: it moves the collider
+    // directly and clears velocities, so the velocity-only bound sees zero.
+    support.position.x=.01;support.velocity.setZero();support.angularVelocity.setZero();support.aabbNeedsUpdate=true;
+    world.markKinematicStepDownUnsafe(support);
+  },()=>{changedTickResult=world.tryStepDown(body);});
+  assert.equal(changedTickResult,false,'the support transform changed without bounded rigid-motion velocity');
+  assert.equal(body.position.y,1.5,'rejecting the affine tick preserves the controller pose');
+  world.advance(window.VibePhysics.fixedStep,()=>world.driveKinematic(support,support.position.toArray(),support.quaternion.toArray()),()=>{stationaryTickResult=world.tryStepDown(body);});
+  assert.equal(stationaryTickResult,true,'a later unchanged tick may use the now-stationary registered Box');
+  world.dispose();
+});
+
 test('step-down requires registered provenance for replaced supports and engine-ground additions',()=>{
   const C=window.CANNON,world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);

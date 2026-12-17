@@ -741,7 +741,7 @@
       this.raw.solver.tolerance = 1e-5;
       this.raw.defaultContactMaterial.contactEquationStiffness = 1e7;
       this.accumulator = 0;
-      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
+      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),kinematicStepDownUnsafe:new WeakSet(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
         overlapNarrowphase:null,overlapContacts:[],overlapFriction:[],
         configuration:cpFreeze({gravity,extent:extent?{rx:extent.rx,rz:extent.rz}:null}),ground:null,groundAuthority:null,groundPlacement:null,
         defaultMaterial:cpFreeze(cpMaterial(this.raw.defaultMaterial)),defaultContact:cpFreeze(cpDefaultContact(this.raw.defaultContactMaterial))});
@@ -1200,6 +1200,7 @@
       const supportShape=hit.body.shapes[hit.shapeIndex];
       const supportRecord=s.records.get(hit.body),engineGround=hit.body===s.ground;
       const kinematicSupport=hit.body.type===this.C.Body.KINEMATIC;
+      if(kinematicSupport&&s.kinematicStepDownUnsafe.has(hit.body))return false;
       const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&
         (supportRecord.metadata?.spec?.kind==='static'&&hit.body.type===this.C.Body.STATIC||
          supportRecord.metadata?.spec?.kind==='kinematic'&&kinematicSupport);
@@ -1365,6 +1366,19 @@
       if(angle<1e-9||sin<1e-9)body.angularVelocity.setZero();
       else body.angularVelocity.set(x/sin*angle/dt,y/sin*angle/dt,z/sin*angle/dt);
       if(body.sleepState!==this.C.Body.AWAKE)body.wakeUp();
+      s.kinematicStepDownUnsafe.delete(body);
+      s.revision++;
+    }
+
+    markKinematicStepDownUnsafe(body) {
+      const s=state(this),record=owned(this,body,false);
+      if(record.metadata.spec.kind!=='kinematic'||body.type!==this.C.Body.KINEMATIC||record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body))
+        fail('계단 하향 보정 제한에는 연결된 등록 키네마틱 본체가 필요합니다.');
+      if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
+      // syncAttached can rebuild a kinematic collider for a non-rigid affine
+      // change, then directly place it and clear its reported velocities. Keep
+      // step-down disabled for the logical tick that consumes that transform.
+      s.kinematicStepDownUnsafe.add(body);
       s.revision++;
     }
 

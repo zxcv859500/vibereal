@@ -529,6 +529,26 @@ test('player steps down onto a slow kinematic platform and keeps moving with it'
   }
 });
 
+test('non-rigid affine kinematic collider updates mark step-down unsafe after clearing velocities',()=>{
+  const parent=entity('parent',{}, {scale3:[2,1,1]});
+  const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[4,.2,4],offset:[0,0,0]}},{parentId:'parent',y:.65});
+  const project=scene([parent,platform],[],[
+    rule('turn',{type:'start'},[{type:'tweenRotate',target:'platform',value:[0,30,0],seconds:1,easing:'linear'}])
+  ]);project.version=12;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+  const original=VibePhysics.World.prototype.markKinematicStepDownUnsafe,marks=[];let runtime;
+  VibePhysics.World.prototype.markKinematicStepDownUnsafe=function(body){
+    marks.push({linear:[body.velocity.x,body.velocity.y,body.velocity.z],angular:[body.angularVelocity.x,body.angularVelocity.y,body.angularVelocity.z]});
+    return original.call(this,body);
+  };
+  try{
+    runtime=sim(project);runtime.advance(1/120);
+    assert.ok(marks.length>0,'a rotated child beneath nonuniform parent scale uses the non-rigid affine sync path');
+    assert.deepEqual(marks[0],{linear:[0,0,0],angular:[0,0,0]},'the unsafe mark covers the zero-velocity affine update');
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.markKinematicStepDownUnsafe=original;
+  }
+});
+
 test('controller can jump while moving uphill on a supported slope',()=>{
   const angle=15*Math.PI/180,rampY=4*Math.sin(angle)-.1*Math.cos(angle);
   const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:-5});
