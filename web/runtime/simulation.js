@@ -574,6 +574,7 @@
           world.reshapeAffine(entry.body,entry.spec,entry.half,m);
           entry.base=m.slice();entry.body.position.set(...p);entry.body.quaternion.set(0,0,0,1);
           entry.body.velocity.setZero();entry.body.angularVelocity.setZero();entry.body.aabbNeedsUpdate=true;entry.body.updateInertiaWorld(true);
+          world.markKinematicStepDownUnsafe(entry.body);
           continue;
         }
         entry.body.position.set(...p);

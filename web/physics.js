@@ -7,6 +7,7 @@
   const CONTROLLER_STEP_HEIGHT = 0.3;
   const CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION = 0.001;
   const CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION = 0.05;
+  const CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL = 0.025;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -20,7 +21,8 @@
   const vectors = ['position','previousPosition','initPosition','interpolatedPosition','velocity','initVelocity','angularVelocity','initAngularVelocity','force','torque','vlambda','wlambda','inertia','invInertia','invInertiaSolve'];
   const quaternions = ['quaternion','initQuaternion','interpolatedQuaternion'];
   const scalars = ['index','mass','invMass','invMassSolve','type','fixedRotation','allowSleep','sleepState','timeLastSleepy','_wakeUpAfterNarrowphase','aabbNeedsUpdate','boundingRadius','collisionFilterGroup','collisionFilterMask','collisionResponse'];
-  const checkpointABI='vibe-physics-checkpoint-2/cannon-54e8b646e97daef2cff3c7af99fcd0fe768dc74e7d46498f68a869c7dc9dc906';
+  const checkpointABI='vibe-physics-checkpoint-3/cannon-54e8b646e97daef2cff3c7af99fcd0fe768dc74e7d46498f68a869c7dc9dc906';
+  const previousCheckpointABI='vibe-physics-checkpoint-2/cannon-54e8b646e97daef2cff3c7af99fcd0fe768dc74e7d46498f68a869c7dc9dc906';
   const legacyCheckpointABI='vibe-physics-checkpoint-1/cannon-54e8b646e97daef2cff3c7af99fcd0fe768dc74e7d46498f68a869c7dc9dc906';
   const checkpointState=['index','mass','invMass','invMassSolve','type','fixedRotation','allowSleep','linearDamping','angularDamping','sleepSpeedLimit','sleepTimeLimit','sleepState','timeLastSleepy','wakeAfterNarrowphase','aabbNeedsUpdate','boundingRadius','collisionFilterGroup','collisionFilterMask','collisionResponse','friction','restitution'];
   const checkpointConstants=['mass','invMass','type','fixedRotation','allowSleep','linearDamping','angularDamping','sleepSpeedLimit','sleepTimeLimit','boundingRadius','friction','restitution'];
@@ -148,13 +150,13 @@
   function cpPairs(matrix,bodies){let digits='',nibble=0,bit=0;for(let i=1;i<bodies.length;i++)for(let j=0;j<i;j++){if(matrix.get(bodies[i],bodies[j]))nibble|=1<<bit;if(++bit===4){digits+=nibble.toString(16);nibble=0;bit=0;}}return digits+(bit?nibble.toString(16):'');}
   function cpPairBits(value,count){const bits=count*(count-1)/2,length=Math.ceil(bits/4);if(typeof value!=='string'||value.length!==length||!/^[0-9a-f]*(?![\s\S])/.test(value)||bits%4&&parseInt(value[value.length-1],16)>=(1<<(bits%4)))cpFail('collision bitset length/padding');return value;}
   function cpInstallPairs(matrix,bodies,value){matrix.setNumObjects(bodies.length);matrix.reset();let bit=0;for(let i=1;i<bodies.length;i++)for(let j=0;j<i;j++,bit++)matrix.set(bodies[i],bodies[j],!!(parseInt(value[Math.floor(bit/4)],16)&(1<<(bit%4))));}
-  function cpBody(body,key,membership,matrix,inertiaBasis=null,pendingImpulseLimit=false){
+  function cpBody(body,key,membership,matrix,inertiaBasis=null,pendingImpulseLimit=false,pendingStepDownUnsafe=false){
     const v={},q={},m={},state={};
     for(const k of vectors)if(k!=='inertia'||key.kind!=='ground')v[k]=body[k].toArray();
     for(const k of quaternions)q[k]=body[k].toArray();
     for(const k of checkpointMatrices)m[k]=body[k].elements.slice();
     for(const k of checkpointState)state[k]=k==='index'?body.index??null:k==='wakeAfterNarrowphase'?body._wakeUpAfterNarrowphase:k==='friction'?body.material.friction:k==='restitution'?body.material.restitution:body[k];
-    return {key,membership,shapeMatrix:matrix,inertiaBasis,pendingImpulseLimit,vectors:v,quaternions:q,matrices:m,aabb:[body.aabb.lowerBound.toArray(),body.aabb.upperBound.toArray()],state};
+    return {key,membership,shapeMatrix:matrix,inertiaBasis,pendingImpulseLimit,pendingStepDownUnsafe,vectors:v,quaternions:q,matrices:m,aabb:[body.aabb.lowerBound.toArray(),body.aabb.upperBound.toArray()],state};
   }
   function cpEquation(e,key,contact,C,shapeOwners){
     if(Object.getPrototypeOf(e)!==(contact?C.ContactEquation:C.FrictionEquation).prototype||Object.values(e).some(v=>typeof v==='function'))cpFail('actual unmodified equation instance required');
@@ -176,13 +178,13 @@
     return false;
   }
   function cpValidate(data){
-    cpObject(data,['version','abi','configuration','clocks','bodies','attached','sap','collisions','contacts','friction','narrowphase','events']);if(data.version!==1||![checkpointABI,legacyCheckpointABI].includes(data.abi))cpFail('version/ABI mismatch');const hasPendingImpulseState=data.abi===checkpointABI;
+    cpObject(data,['version','abi','configuration','clocks','bodies','attached','sap','collisions','contacts','friction','narrowphase','events']);if(data.version!==1||![checkpointABI,previousCheckpointABI,legacyCheckpointABI].includes(data.abi))cpFail('version/ABI mismatch');const hasPendingImpulseState=data.abi!==legacyCheckpointABI,hasPendingStepDownState=data.abi===checkpointABI;
     const c=data.configuration;cpObject(c,['gravity','extent','fixedStep','allowSleep','quatNormalizeSkip','quatNormalizeFast','defaultDT','solverIterations','solverTolerance']);cpNumber(c.gravity,0);if(c.extent!==null){cpObject(c.extent,['rx','rz']);cpNumber(c.extent.rx,Number.MIN_VALUE);cpNumber(c.extent.rz,Number.MIN_VALUE);}
     if(c.fixedStep!==STEP||c.allowSleep!==true||!Object.is(c.quatNormalizeSkip,0)||c.quatNormalizeFast!==false||c.defaultDT!==1/60||c.solverIterations!==14||c.solverTolerance!==1e-5)cpFail('configuration mismatch');
     const clock=data.clocks;cpObject(clock,['accumulator','time','stepnumber','dt']);cpNumber(clock.accumulator,0,STEP);if(clock.accumulator>=STEP)cpFail('uncommitted accumulator');cpNumber(clock.time,0);cpInteger(clock.stepnumber);cpNumber(clock.dt,-1,STEP);if(!supportedSolverInterval(clock.dt))cpFail('step interval');
     const bodies=new Map();
     for(const body of cpList(data.bodies,MAX_OWNED+1,1)){
-      cpObject(body,['key','membership','shapeMatrix','inertiaBasis',...(hasPendingImpulseState?['pendingImpulseLimit']:[]),'vectors','quaternions','matrices','aabb','state']);const id=cpKey(body.key),ground=body.key.kind==='ground';const pendingImpulseLimit=hasPendingImpulseState?cpBoolean(body.pendingImpulseLimit):false;if(bodies.has(id))cpFail('duplicate body');bodies.set(id,body);
+      cpObject(body,['key','membership','shapeMatrix','inertiaBasis',...(hasPendingImpulseState?['pendingImpulseLimit']:[]),...(hasPendingStepDownState?['pendingStepDownUnsafe']:[]),'vectors','quaternions','matrices','aabb','state']);const id=cpKey(body.key),ground=body.key.kind==='ground';const pendingImpulseLimit=hasPendingImpulseState?cpBoolean(body.pendingImpulseLimit):false,pendingStepDownUnsafe=hasPendingStepDownState?cpBoolean(body.pendingStepDownUnsafe):false;if(bodies.has(id))cpFail('duplicate body');bodies.set(id,body);
       if(ground?body.membership!=='ground':!['attached','detached','prepared'].includes(body.membership))cpFail('membership enum');
       if(body.shapeMatrix!==null){cpVector(body.shapeMatrix,16);if(ground)cpFail('ground shape basis');const m=body.shapeMatrix,det=m[0]*(m[5]*m[10]-m[9]*m[6])-m[4]*(m[1]*m[10]-m[9]*m[2])+m[8]*(m[1]*m[6]-m[5]*m[2]);if(m.some(n=>Math.abs(n)>1e6)||m[3]!==0||m[7]!==0||m[11]!==0||m[15]!==1||det<1e-12)cpFail('shape affine basis');}
       if(ground){if(body.inertiaBasis!==null)cpFail('ground inertia is source-derived');}
@@ -192,7 +194,7 @@
       cpObject(body.matrices,checkpointMatrices);for(const m of Object.values(body.matrices))cpVector(m,9);
       cpList(body.aabb,2,2);for(const a of body.aabb)cpVector(a,3);if(body.aabb[0].some((n,i)=>n>body.aabb[1][i]))cpFail('AABB bounds');
       const s=body.state;cpObject(s,checkpointState);if(s.index!==null)cpInteger(s.index,-1,MAX_BODIES);
-      if(ground&&pendingImpulseLimit||!ground&&pendingImpulseLimit&&s.type!==1)cpFail('pending impulse limiter association');
+      if(ground&&(pendingImpulseLimit||pendingStepDownUnsafe)||!ground&&pendingImpulseLimit&&s.type!==1||pendingStepDownUnsafe&&s.type!==4)cpFail('pending physics limiter association');
       for(const k of ['fixedRotation','allowSleep','wakeAfterNarrowphase','aabbNeedsUpdate','collisionResponse'])cpBoolean(s[k]);
       for(const k of ['mass','invMass','invMassSolve','linearDamping','angularDamping','sleepSpeedLimit','sleepTimeLimit','timeLastSleepy','boundingRadius','friction','restitution'])cpNumber(s[k],0);
       if(!ground){for(const n of body.vectors.inertia)cpNumber(n,0);if(!body.vectors.invInertia.every((n,i)=>Object.is(n,body.vectors.inertia[i]>0&&!s.fixedRotation?1/body.vectors.inertia[i]:0)))cpFail('inverse inertia association');}
@@ -223,7 +225,7 @@
       if(keys.size!==s.owned.size+1)cpFail('missing owned body binding');
       const key=body=>{const result=keys.get(body);if(!result)cpFail('foreign body reference');return result;};
       const data={version:1,abi:checkpointABI,configuration:cpConfiguration(world),clocks:{accumulator:world.accumulator,time:raw.time,stepnumber:raw.stepnumber,dt:raw.dt},
-        bodies:[cpBody(s.ground,key(s.ground),'ground',null),...[...s.owned].map(body=>{const record=s.records.get(body);return cpBody(body,key(body),record.status,record.metadata.shapeMatrix,record.metadata.inertiaBasis,s.impulseLimits.has(body));})],
+        bodies:[cpBody(s.ground,key(s.ground),'ground',null),...[...s.owned].map(body=>{const record=s.records.get(body);return cpBody(body,key(body),record.status,record.metadata.shapeMatrix,record.metadata.inertiaBasis,s.impulseLimits.has(body),s.kinematicStepDownUnsafeStep.get(body)===s.logicalStep+1);})],
         attached:raw.bodies.map(key),sap:{order:raw.broadphase.axisList.map(key),axisIndex:raw.broadphase.axisIndex,dirty:raw.broadphase.dirty,useBoundingBoxes:raw.broadphase.useBoundingBoxes},
         collisions:{current:cpPairs(raw.collisionMatrix,raw.bodies),previous:cpPairs(raw.collisionMatrixPrevious,raw.bodies)},
         contacts:raw.contacts.map(e=>cpEquation(e,key,true,world.C,s.shapeOwners)),friction:raw.frictionEquations.map(e=>cpEquation(e,key,false,world.C,s.shapeOwners)),
@@ -280,6 +282,7 @@
           body.aabb.lowerBound.set(...saved.aabb[0]);body.aabb.upperBound.set(...saved.aabb[1]);
           for(const k of checkpointState)if(k!=='index'&&k!=='friction'&&k!=='restitution')body[k==='wakeAfterNarrowphase'?'_wakeUpAfterNarrowphase':k]=saved.state[k];
           if(saved.pendingImpulseLimit||legacyCheckpoint&&body.type===C.Body.DYNAMIC)s.impulseLimits.add(body);
+          if(saved.pendingStepDownUnsafe)s.kinematicStepDownUnsafeStep.set(body,s.logicalStep+1);
           if(id===checkpointGround){for(const k of checkpointConstants)if(!Object.is(s.groundAuthority.constants[k],saved.state[k]))cpFail('ground source configuration');}
         }
         const key=value=>bodies.get(inventory.key(value)),sap=raw.broadphase;
@@ -312,6 +315,10 @@
     const s=state(world,mutable),entry=s.records.get(body);
     if(!entry||!s.owned.has(body))fail('이 월드가 소유한 살아 있는 본체가 아닙니다.');
     return entry;
+  }
+  function markKinematicStepDownUnsafe(s,body) {
+    const step=s.activeLogicalStep===null?s.logicalStep+1:s.advancePhase==='after'?s.activeLogicalStep+1:s.activeLogicalStep;
+    s.kinematicStepDownUnsafeStep.set(body,step);
   }
   function xyz(value, nonnegative=false) {
     if(!value||!['x','y','z'].every(k=>Number.isFinite(value[k])&&(!nonnegative||value[k]>=0)))fail('유한한 좌표/크기를 확인하세요.');
@@ -740,7 +747,7 @@
       this.raw.solver.tolerance = 1e-5;
       this.raw.defaultContactMaterial.contactEquationStiffness = 1e7;
       this.accumulator = 0;
-      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
+      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),kinematicStepDownUnsafeStep:new WeakMap(),logicalStep:0,activeLogicalStep:null,advancePhase:null,revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
         overlapNarrowphase:null,overlapContacts:[],overlapFriction:[],
         configuration:cpFreeze({gravity,extent:extent?{rx:extent.rx,rz:extent.rz}:null}),ground:null,groundAuthority:null,groundPlacement:null,
         defaultMaterial:cpFreeze(cpMaterial(this.raw.defaultMaterial)),defaultContact:cpFreeze(cpDefaultContact(this.raw.defaultContactMaterial))});
@@ -1088,7 +1095,7 @@
     }
 
     reset(body, center) {
-      const s=state(this);owned(this,body);xyz(center);
+      const s=state(this),record=owned(this,body);xyz(center);
       body.position.set(center.x,center.y,center.z);
       body.quaternion.set(0,0,0,1);
       body.velocity.setZero();
@@ -1098,7 +1105,9 @@
       body.aabbNeedsUpdate = true;
       body.updateInertiaWorld(true);
       body.wakeUp();
-      this.raw.broadphase.dirty=true;s.revision++;
+      this.raw.broadphase.dirty=true;
+      if(record.metadata.spec.kind==='kinematic')markKinematicStepDownUnsafe(s,body);
+      s.revision++;
     }
 
     supportVelocity(body) {
@@ -1195,13 +1204,27 @@
       const footOffset=original.y-body.aabb.lowerBound.y;
       if(!Number.isFinite(footOffset)||footOffset<.05||footOffset>64)return false;
       const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));
-      if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
+      if(!hit||![this.C.Body.STATIC,this.C.Body.KINEMATIC].includes(hit.body.type)||hit.normal[1]<.5)return false;
       const supportShape=hit.body.shapes[hit.shapeIndex];
       const supportRecord=s.records.get(hit.body),engineGround=hit.body===s.ground;
-      const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&supportRecord.metadata?.spec?.kind==='static';
+      const kinematicSupport=hit.body.type===this.C.Body.KINEMATIC;
+      const activeStep=s.activeLogicalStep??s.logicalStep+1;
+      if(kinematicSupport&&s.kinematicStepDownUnsafeStep.get(hit.body)===activeStep)return false;
+      const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&
+        (supportRecord.metadata?.spec?.kind==='static'&&hit.body.type===this.C.Body.STATIC||
+         supportRecord.metadata?.spec?.kind==='kinematic'&&kinematicSupport);
       if(!engineGround&&!projectSupport)return false;
       if(!cpShapeOwnership(s,hit.body)||!cpRegisteredShape(s,hit.body,supportShape,hit.shapeIndex))return false;
       const supportSpec=supportRecord?.metadata?.spec;
+      const kinematicTravelWithinLimit=point=>{
+        if(!kinematicSupport)return true;
+        const armX=point[0]-hit.body.position.x,armY=point[1]-hit.body.position.y,armZ=point[2]-hit.body.position.z;
+        const vx=hit.body.velocity.x+hit.body.angularVelocity.y*armZ-hit.body.angularVelocity.z*armY;
+        const vy=hit.body.velocity.y+hit.body.angularVelocity.z*armX-hit.body.angularVelocity.x*armZ;
+        const vz=hit.body.velocity.z+hit.body.angularVelocity.x*armY-hit.body.angularVelocity.y*armX;
+        return Number.isFinite(vx)&&Number.isFinite(vy)&&Number.isFinite(vz)&&Math.hypot(vx,vy,vz)*STEP<=CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL;
+      };
+      if(!kinematicTravelWithinLimit(hit.point))return false;
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
@@ -1237,19 +1260,21 @@
         const x=minX+(maxX-minX)*xIndex*.5,z=minZ+(maxZ-minZ)*zIndex*.5;
         const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
         if(!sample||sample.body!==hit.body){rampCoverage=false;if(curvedSupport)return false;continue;}
+        if(kinematicSupport&&!kinematicTravelWithinLimit(sample.point))return false;
         if(sample.shapeIndex!==hit.shapeIndex){
           alternateShapeSeen=true;
           const shape=registeredRampShape(sample.shapeIndex);
           if(!shape){rampCoverage=false;if(curvedSupport)return false;continue;}
-          if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5){rampCoverage=false;continue;}
+          if(sample.body.type!==hit.body.type||sample.normal[1]<.5){rampCoverage=false;continue;}
           rampSupportShapes.add(shape);recordRampSample(sample);continue;
         }
-        if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5)return false;
+        if(sample.body.type!==hit.body.type||sample.normal[1]<.5)return false;
         lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
         const rampShape=registeredRampShape(sample.shapeIndex);
         if(!rampShape)rampCoverage=false;
         else{rampSupportShapes.add(rampShape);recordRampSample(sample);}
       }
+      if(kinematicSupport&&(!rampCoverage||rampSampleCount!==9))return false;
       const variation=highestSupport-lowestSupport;
       const rampVariation=rampHighest-rampLowest;
       // A complete footprint on one registered coplanar box surface can span compound parts; landing on its high edge prevents clipping.
@@ -1353,6 +1378,17 @@
       s.revision++;
     }
 
+    markKinematicStepDownUnsafe(body) {
+      const s=state(this),record=owned(this,body,false);
+      if(record.metadata.spec.kind!=='kinematic'||body.type!==this.C.Body.KINEMATIC||record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body))
+        fail('계단 하향 보정 제한에는 연결된 등록 키네마틱 본체가 필요합니다.');
+      if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
+      // Updates before integration guard the current step; updates after the
+      // controller check guard the next one. No-op drives never clear a mark.
+      markKinematicStepDownUnsafe(s,body);
+      s.revision++;
+    }
+
     advance(elapsed, before, after) {
       const s=state(this);
       if(s.advancing)fail('물리 프레임을 중첩 실행할 수 없습니다.');
@@ -1363,12 +1399,15 @@
         while (this.accumulator >= STEP-1e-12) {
           state(this);
           this.accumulator = Math.max(0,this.accumulator-STEP);
+          const logicalStep=s.logicalStep+1;
+          s.activeLogicalStep=logicalStep;s.advancePhase='before';
           const proceed=before?.(STEP);
           state(this); // A before-step callback must finish its transaction.
           if (proceed===false) { this.accumulator=0; break; }
           finalizePendingImpulseLimits(this,s);
           const substeps=collisionSubsteps(this,STEP,s),substep=STEP/substeps;
           const forces=this.raw.bodies.map(body=>({body,force:body.force.clone(),torque:body.torque.clone()})),contacts=new Map();
+          s.advancePhase='step';
           s.stepping=true;
           try{
             for(let index=0;index<substeps;index++){
@@ -1381,9 +1420,12 @@
             }
             s.stepContacts=[...contacts.values()];
           }finally{s.stepping=false;s.revision++;}
+          s.logicalStep=logicalStep;s.advancePhase='after';
           after?.(STEP);
+          for(const body of s.owned){const marked=s.kinematicStepDownUnsafeStep.get(body);if(marked!==undefined&&marked<=logicalStep)s.kinematicStepDownUnsafeStep.delete(body);}
+          s.activeLogicalStep=null;s.advancePhase=null;
         }
-      }finally{s.advancing=false;}
+      }finally{s.activeLogicalStep=null;s.advancePhase=null;s.advancing=false;}
     }
 
     dispose() {

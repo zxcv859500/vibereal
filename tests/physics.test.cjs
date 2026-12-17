@@ -35,7 +35,7 @@ test('controller stair probing commits only vertical rise before fixed-step hori
   world.dispose();
 });
 
-test('controller step-down snaps only to nearby static walkable support',()=>{
+test('controller step-down follows safe support and rejects unsupported landings',()=>{
   const make=(drop,kind='static')=>{
     const world=new World({gravity:0});
     const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
@@ -61,7 +61,8 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   large.world.dispose();
 
   const moving=make(.3,'kinematic'),movingOriginal=moving.body.position.y;
-  assert.equal(moving.world.tryStepDown(moving.body),false,'automatic stair snap does not teleport onto a moving support');
+  moving.support.velocity.x=3.01;
+  assert.equal(moving.world.tryStepDown(moving.body),false,'automatic stair snap rejects a support moving beyond the per-step travel bound');
   assert.equal(moving.body.position.y,movingOriginal,'a moving-support rejection preserves the body transform');
   moving.world.dispose();
 
@@ -279,6 +280,105 @@ test('controller step-down follows one coplanar ramp spanning compound box parts
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'an unprobed compound obstruction still blocks the landing overlap check');
   assert.equal(blocked.body.position.y,blockedOriginal,'an obstructed compound landing restores the controller transform');
   blocked.world.dispose();
+});
+
+test('controller step-down follows only a bounded-motion registered kinematic box ramp',()=>{
+  const C=window.CANNON,make=()=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const support=world.add({...dynamic,kind:'kinematic'},at(0,.65),{x:3,y:.1,z:3});
+    support.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),5*Math.PI/180);support.aabbNeedsUpdate=true;
+    return {world,body,support};
+  };
+  const safe=make(),{world,body,support}=safe,footOffset=body.position.y-body.aabb.lowerBound.y;
+  support.velocity.set(2.5,.4,0);
+  support.angularVelocity.set(0,0,.3);
+  const heights=[];
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25]){
+    const sample=world.raycast(body,[0,-1,0],.93,new C.Vec3(x,body.position.y,z));
+    assert.ok(sample&&sample.body===support,'the full controller footprint sees the kinematic support');
+    heights.push(sample.point[1]);
+  }
+  const original=body.position.y,highest=Math.max(...heights);
+  assert.ok(Math.hypot(support.velocity.x,support.velocity.y,support.velocity.z)*window.VibePhysics.fixedStep<.025,
+    'translation stays inside the per-step travel bound');
+  assert.equal(world.tryStepDown(body),true,'a slow translating and rotating kinematic box remains a walkable landing');
+  assert.ok(Math.abs(body.position.y-(highest+footOffset))<1e-6,'the landing clears the entire sampled ramp footprint');
+  assert.equal(world.overlaps(body,support),false,'the snapped controller does not embed in the moving ramp');
+  world.dispose();
+
+  const fast=make(),fastOriginal=fast.body.position.y;
+  fast.support.velocity.x=3.01;
+  assert.equal(fast.world.tryStepDown(fast.body),false,'a kinematic surface exceeding 2.5 cm travel per fixed step is rejected');
+  assert.equal(fast.body.position.y,fastOriginal,'a moving-support rejection preserves the controller transform');
+  fast.world.dispose();
+
+  const rotating=make(),rotatingOriginal=rotating.body.position.y;
+  rotating.support.angularVelocity.y=9;
+  assert.equal(rotating.world.tryStepDown(rotating.body),false,'rotation whose footprint contact point exceeds the travel bound is rejected');
+  assert.equal(rotating.body.position.y,rotatingOriginal,'an over-fast rotating-support rejection preserves the controller transform');
+  rotating.world.dispose();
+});
+
+test('controller rejects a kinematic reset even after a no-op drive, then accepts the stationary support',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,.65),{x:3,y:.1,z:3});
+  let changedTickResult,stationaryTickResult;
+  world.reset(support,{x:.01,y:.65,z:0});
+  world.advance(window.VibePhysics.fixedStep,()=>world.driveKinematic(support,support.position.toArray(),support.quaternion.toArray()),()=>{changedTickResult=world.tryStepDown(body);});
+  assert.equal(changedTickResult,false,'a no-op rigid sync cannot clear the teleport marker before step-down');
+  assert.equal(body.position.y,1.5,'rejecting the affine tick preserves the controller pose');
+  world.advance(window.VibePhysics.fixedStep,()=>world.driveKinematic(support,support.position.toArray(),support.quaternion.toArray()),()=>{stationaryTickResult=world.tryStepDown(body);});
+  assert.equal(stationaryTickResult,true,'a later unchanged tick may use the now-stationary registered Box');
+  world.dispose();
+});
+
+test('an affine update after step-down stays unsafe through the next logical step',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,.65),{x:3,y:.1,z:3});
+  let changedTickResult,stationaryTickResult;
+  world.advance(window.VibePhysics.fixedStep,null,()=>world.markKinematicStepDownUnsafe(support));
+  world.advance(window.VibePhysics.fixedStep,()=>world.driveKinematic(support,support.position.toArray(),support.quaternion.toArray()),()=>{changedTickResult=world.tryStepDown(body);});
+  assert.equal(changedTickResult,false,'a late affine mark applies to the next completed-step check');
+  world.advance(window.VibePhysics.fixedStep,()=>world.driveKinematic(support,support.position.toArray(),support.quaternion.toArray()),()=>{stationaryTickResult=world.tryStepDown(body);});
+  assert.equal(stationaryTickResult,true,'the guard expires after one logical physics step');
+  world.dispose();
+});
+
+test('checkpoint preserves a kinematic step-down guard marked in an after-phase reset',()=>{
+  const world=new World({gravity:0}),fixedStep=window.VibePhysics.fixedStep;
+  const controllerSpec={...dynamic,mass:7},supportSpec={...dynamic,kind:'kinematic'};
+  const body=world.add(controllerSpec,at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const support=world.add(supportSpec,at(0,.65),{x:3,y:.1,z:3});
+  world.advance(fixedStep,null,()=>world.reset(support,at(.4,.65,0)));
+  const sourceRefs={
+    controller:{session:'source',levelId:'room',actorId:'controller',generation:0},
+    support:{session:'source',levelId:'room',actorId:'support',generation:0}
+  };
+  const targetRefs=Object.fromEntries(Object.entries(sourceRefs).map(([id,ref])=>[id,{...ref,session:'target'}]));
+  const checkpoint=world.captureCheckpoint({bodies:[{body,ref:sourceRefs.controller},{body:support,ref:sourceRefs.support}]});
+  const saved=globalThis.VibeCheckpointCodec.decode(checkpoint);
+  assert.equal(saved.bodies.find(value=>value.key.ref?.actorId==='support').pendingStepDownUnsafe,true,
+    'the after-phase teleport marker remains pending between logical steps');
+  const actors={
+    exists:ref=>Object.values(targetRefs).some(value=>value.actorId===ref.actorId&&value.session===ref.session&&value.levelId===ref.levelId&&value.generation===ref.generation),
+    reference:id=>targetRefs[id],isActive:()=>true
+  };
+  const identity={sourceSession:'source',classifyReference:ref=>sourceRefs[ref.actorId]?.session===ref.session?'live':'foreign',remapReference:ref=>targetRefs[ref.actorId]};
+  const bindings=[
+    {ref:targetRefs.controller,spec:controllerSpec,half:{x:.25,y:.6,z:.25},shapeMatrix:null,fixedRotation:true,attachedExpected:true},
+    {ref:targetRefs.support,spec:supportSpec,half:{x:3,y:.1,z:3},shapeMatrix:null,fixedRotation:false,attachedExpected:true}
+  ];
+  const restored=window.VibePhysics.prepareCheckpoint({checkpoint,gravity:0,extent:null,bindings,actors,identity});
+  const restoredWorld=restored.world,restoredBody=restored.bodyByActorID.get('controller');
+  let restoredCheck;
+  restoredWorld.advance(fixedStep,null,()=>{restoredCheck=restoredWorld.tryStepDown(restoredBody);});
+  assert.equal(restoredCheck,false,'checkpoint restore retains the teleport guard through the next step-down check');
+  let stationaryCheck;
+  restoredWorld.advance(fixedStep,null,()=>{stationaryCheck=restoredWorld.tryStepDown(restoredBody);});
+  assert.equal(stationaryCheck,true,'the restored support is accepted after the guarded logical step completes');
+  restoredWorld.dispose();world.dispose();
 });
 
 test('step-down requires registered provenance for replaced supports and engine-ground additions',()=>{
@@ -573,9 +673,17 @@ test('checkpoint preserves an impulse budget queued by post-physics actions',()=
   const restoredWall=restored.bodyByActorID.get('wall');
   const restoredBall=restored.bodyByActorID.get('ball');
   assert.ok(restoredWall&&restoredBall);
+  const previousSaved=globalThis.VibeCheckpointCodec.decode(checkpoint);
+  previousSaved.abi=previousSaved.abi.replace('checkpoint-3/','checkpoint-2/');
+  for(const body of previousSaved.bodies)delete body.pendingStepDownUnsafe;
+  const previousCheckpoint=globalThis.VibeCheckpointCodec.encode(previousSaved);
+  const previousRestored=window.VibePhysics.prepareCheckpoint({checkpoint:previousCheckpoint,gravity:2000,extent:null,bindings,actors,identity});
+  const previousWall=previousRestored.bodyByActorID.get('wall');
+  const previousBall=previousRestored.bodyByActorID.get('ball');
+  assert.ok(previousWall&&previousBall,'a version-2 physics checkpoint remains readable');
   const legacySaved=globalThis.VibeCheckpointCodec.decode(checkpoint);
-  legacySaved.abi=legacySaved.abi.replace('checkpoint-2/','checkpoint-1/');
-  for(const body of legacySaved.bodies)delete body.pendingImpulseLimit;
+  legacySaved.abi=legacySaved.abi.replace('checkpoint-3/','checkpoint-1/');
+  for(const body of legacySaved.bodies){delete body.pendingImpulseLimit;delete body.pendingStepDownUnsafe;}
   const legacyCheckpoint=globalThis.VibeCheckpointCodec.encode(legacySaved);
   const legacyRestored=window.VibePhysics.prepareCheckpoint({checkpoint:legacyCheckpoint,gravity:2000,extent:null,bindings,actors,identity});
   const legacyWall=legacyRestored.bodyByActorID.get('wall');
@@ -591,18 +699,21 @@ test('checkpoint preserves an impulse budget queued by post-physics actions',()=
     },()=>{hit=target.contactsForStep().some(contact=>contact.bi===targetWall&&contact.bj===body||contact.bi===body&&contact.bj===targetWall);});
     return {substeps:Math.round(fixedStep/target.raw.dt),hit};
   };
-  const originalResult=step(world,wall,ball),restoredResult=step(restored.world,restoredWall,restoredBall),legacyResult=step(legacyRestored.world,legacyWall,legacyBall);
+  const originalResult=step(world,wall,ball),restoredResult=step(restored.world,restoredWall,restoredBall),previousResult=step(previousRestored.world,previousWall,previousBall),legacyResult=step(legacyRestored.world,legacyWall,legacyBall);
   assert.equal(originalResult.substeps,restoredResult.substeps,'restoration keeps the queued final pre-solver limiter');
+  assert.equal(originalResult.substeps,previousResult.substeps,'version-2 checkpoints keep their pending impulse limiter');
   assert.equal(originalResult.substeps,legacyResult.substeps,'legacy checkpoints receive a safe first restored solver step');
   assert.equal(originalResult.substeps,127,'the solver hard cap is not hiding an unapplied impulse limiter');
-  assert.ok(originalResult.substeps<128&&restoredResult.substeps<128&&legacyResult.substeps<128);
+  assert.ok(originalResult.substeps<128&&restoredResult.substeps<128&&previousResult.substeps<128&&legacyResult.substeps<128);
   assert.equal(originalResult.hit,true,'the original thin-wall contact survives');
   assert.equal(restoredResult.hit,true,'the restored thin-wall contact survives');
+  assert.equal(previousResult.hit,true,'the version-2 restored thin-wall contact survives');
   assert.equal(legacyResult.hit,true,'the legacy-restored thin-wall contact survives');
   assert.ok(ball.position.x<wall.position.x+.035,'the original sphere does not tunnel');
   assert.ok(restoredBall.position.x<restoredWall.position.x+.035,'the restored sphere does not tunnel');
+  assert.ok(previousBall.position.x<previousWall.position.x+.035,'the version-2 restored sphere does not tunnel');
   assert.ok(legacyBall.position.x<legacyWall.position.x+.035,'the legacy-restored sphere does not tunnel');
-  legacyRestored.world.dispose();restored.world.dispose();world.dispose();
+  legacyRestored.world.dispose();previousRestored.world.dispose();restored.world.dispose();world.dispose();
 });
 
 test('pending impulse budget survives a detached solver tick and reactivation',()=>{

@@ -1,0 +1,19 @@
+{
+  "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-step-down-linux/verification-logs.tar.zst",
+  "archive_sha256": "885e553e4d20fe410409fdb11e3869783256ae8ec87ec576d5d587f41d7ab371",
+  "archive_bytes": 4816,
+  "payload": [
+    {
+      "path": "build/verification/phys03-kinematic-step-down-linux/targeted-tests.log",
+      "size_bytes": 11748,
+      "sha256": "e6c0e9782ae5d17e60d2fff6e1776efb044fa0cb3170e3e38eb7975407c222dc"
+    },
+    {
+      "path": "build/verification/phys03-kinematic-step-down-linux/behavior-debug.log",
+      "size_bytes": 5750,
+      "sha256": "c4e55c2740c1bd291e78f8f8ede9fce667f555d2cded922ae7db0b6fd36944fd"
+    }
+  ],
+  "restore_verified": true,
+  "restored_worktree_paths_removed": true
+}
