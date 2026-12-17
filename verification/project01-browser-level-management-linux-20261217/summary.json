@@ -4,7 +4,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "feature/project01-browser-level-management",
   "base_commit": "a656a10062ba9495a5b2c6ddfe29412e3fd90789",
-  "status": "implemented; R1 findings fixed and reverified on Cloud Linux; independent re-review pending",
+  "status": "merged; code and plan/evidence R2 reviews found no actionable findings; Cloud Linux target verification passed; platform acceptance remains open",
   "behavior": {
     "operations": [
       "Duplicate the current or any listed level with a chosen name.",
@@ -121,5 +121,47 @@
   "review_r1_resolution": {
     "code": "Level mutations now add full project snapshots to the browser undo/redo history; the browser regression verifies undo/redo of level deletion, incoming gate repair, and a prior scene edit.",
     "evidence": "The app build, server startup, instance path, and browser test command are copyable; raw log and manifest byte counts are separated; native file-picker and filesystem acceptance are listed as unverified."
+  },
+  "pull_request_closeout": {
+    "number": 337,
+    "url": "https://github.com/zxcv859500/vibereal/pull/337",
+    "state": "merged",
+    "base": "main",
+    "base_commit": "a656a10062ba9495a5b2c6ddfe29412e3fd90789",
+    "reviewed_head": "c8845209d4821bf3c8353b192676584b291bb658",
+    "merge_method": "squash",
+    "merge_sha": "7b9bcd2f231169d9f2791cfce4188aa552484424",
+    "merged_at_utc": "2026-12-17T13:28:09Z",
+    "review_rounds": [
+      {
+        "round": 1,
+        "code_findings": "One actionable finding: level mutations cleared undo/redo history. Fixed with bounded full-project snapshots and a browser regression covering delete/portal repair plus earlier scene history.",
+        "evidence_findings": "Three actionable findings: placeholder Chromium instance path/startup omission, mixed archive/manifest byte counts, and missing file-picker/filesystem limitation. All were fixed in the summary.",
+        "resolution_comments": [
+          "https://github.com/zxcv859500/vibereal/pull/337#issuecomment-7807370879",
+          "https://github.com/zxcv859500/vibereal/pull/337#issuecomment-7807369059"
+        ]
+      },
+      {
+        "round": 2,
+        "code_findings": "No actionable findings.",
+        "evidence_findings": "No actionable findings.",
+        "review_comments": [
+          "https://github.com/zxcv859500/vibereal/pull/337#issuecomment-7807412523",
+          "https://github.com/zxcv859500/vibereal/pull/337#issuecomment-7807461719"
+        ]
+      }
+    ],
+    "unresolved_inline_review_threads": 0,
+    "final_head_pull_request_workflow": {
+      "run_number": 639,
+      "run_id": 50063127575,
+      "status_at_merge_closeout": "queued",
+      "conclusion": null,
+      "combined_status_contexts": 0,
+      "manually_started_or_rerun": false,
+      "local_results_are_github_checks": false
+    },
+    "local_and_remote_feature_branches_deleted": true
   }
 }
