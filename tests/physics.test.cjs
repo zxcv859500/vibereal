@@ -272,6 +272,27 @@ test('step-down requires registered provenance for replaced supports and engine-
   assert.equal(mutateBody.position.y,mutateOriginal,'an in-place proxy mutation rejection preserves the controller transform');
   mutateWorld.dispose();
 
+  const extentWorld=new World({gravity:0}),extentBody=extentWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const extentSupport=extentWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  extentSupport.shapes[0].halfExtents.y=.5;
+  extentSupport.aabbNeedsUpdate=true;extentWorld.raw.broadphase.dirty=true;
+  const extentHit=extentWorld.raycast(extentBody,[0,-1,0],.93);
+  assert.ok(extentHit&&extentHit.body===extentSupport&&Math.abs(extentHit.point[1]-.6)<1e-6,'the unchanged Box proxy still reports the original top after its half extent is enlarged');
+  const extentOriginal=extentBody.position.y;
+  extentBody.position.y=extentHit.point[1]+.6;extentBody.aabbNeedsUpdate=true;
+  assert.equal(extentWorld.overlaps(extentBody,extentSupport),true,'the unsafe ray-derived placement overlaps the enlarged Box by 40 cm');
+  extentBody.position.y=extentOriginal;extentBody.aabbNeedsUpdate=true;
+  assert.equal(extentWorld.tryStepDown(extentBody),false,'captured Box half extents are checked independently of the proxy geometry');
+  assert.equal(extentBody.position.y,extentOriginal,'a half-extent mutation rejection preserves the controller transform');
+  extentWorld.dispose();
+
+  const axesWorld=new World({gravity:0}),axesBody=axesWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const axesSupport=axesWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  axesSupport.shapes[0].convexPolyhedronRepresentation.uniqueAxes=new Array(67);
+  assert.equal(axesWorld.tryStepDown(axesBody),false,'oversized nested convex axis arrays reject before snapshot traversal');
+  assert.equal(axesBody.position.y,1.5,'a convex geometry bounds rejection preserves the controller transform');
+  axesWorld.dispose();
+
   const groundWorld=new World({gravity:0}),groundBody=groundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
   const ground=groundWorld.raw.bodies[0],shapeRotation=new C.Quaternion();
   shapeRotation.setFromAxisAngle(new C.Vec3(1,0,0),Math.PI/2);
@@ -283,6 +304,18 @@ test('step-down requires registered provenance for replaced supports and engine-
   assert.equal(groundWorld.tryStepDown(groundBody),false,'the engine-ground exception does not accept unregistered appended shapes');
   assert.equal(groundBody.position.y,groundOriginal,'an appended-ground-shape rejection preserves the controller transform');
   groundWorld.dispose();
+
+  const shiftedGroundWorld=new World({gravity:0,extent:{rx:2,rz:2}}),shiftedGroundBody=shiftedGroundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const shiftedGround=shiftedGroundWorld.raw.bodies[0],shiftedGroundShape=shiftedGround.shapes[0];
+  for(const vertex of shiftedGroundShape.vertices)vertex.y+=.7;
+  shiftedGroundShape.updateBoundingSphereRadius();shiftedGround.updateBoundingRadius();
+  shiftedGround.aabbNeedsUpdate=true;shiftedGroundWorld.raw.broadphase.dirty=true;
+  const shiftedGroundHit=shiftedGroundWorld.raycast(shiftedGroundBody,[0,-1,0],.93);
+  assert.ok(shiftedGroundHit&&shiftedGroundHit.body===shiftedGround&&Math.abs(shiftedGroundHit.point[1]-.7)<1e-6,'the exact engine-ground hull now raycasts at its in-place-mutated y=.7 surface');
+  const shiftedGroundOriginal=shiftedGroundBody.position.y;
+  assert.equal(shiftedGroundWorld.tryStepDown(shiftedGroundBody),false,'captured engine-ground convex geometry is checked before a valid-looking step-down');
+  assert.equal(shiftedGroundBody.position.y,shiftedGroundOriginal,'an engine-ground geometry mutation rejection preserves the controller transform');
+  shiftedGroundWorld.dispose();
 });
 
 test('navigation path planning locks a dynamic NPC body and routes around a wall without mutating it',()=>{

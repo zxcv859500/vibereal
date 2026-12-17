@@ -35,8 +35,16 @@
     for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key);if(!d.enumerable||!Object.hasOwn(d,'value'))cpFail('data properties required');}
     return value;
   }
-  function cpList(value,max,min=0){
-    if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max||Reflect.ownKeys(value).length!==value.length+1)cpFail('bounded dense array required');
+  function cpList(value,max,min=0,optional=[]){
+    if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max)cpFail('bounded dense array required');
+    const keys=Reflect.ownKeys(value),optionalCount=optional.filter(key=>Object.hasOwn(value,key)).length;
+    if(keys.length!==value.length+1+optionalCount)cpFail('bounded dense array required');
+    for(const key of keys){
+      if(key==='length')continue;
+      const descriptor=Object.getOwnPropertyDescriptor(value,key),index=typeof key==='string'?Number(key):NaN;
+      const denseIndex=Number.isSafeInteger(index)&&index>=0&&index<value.length&&String(index)===key;
+      if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,'value')||!denseIndex&&!optional.includes(key))cpFail('bounded array properties required');
+    }
     for(let i=0;i<value.length;i++){const d=Object.getOwnPropertyDescriptor(value,String(i));if(!d||!d.enumerable||!Object.hasOwn(d,'value'))cpFail('dense data array required');}
     return value;
   }
@@ -59,11 +67,26 @@
   }
   function cpGeometry(shape,C){
     const types=C.Shape.types;
-    if(shape.type===types.CONVEXPOLYHEDRON&&(shape.vertices.length>64||shape.faces.length>66||shape.faceNormals.length>66||shape.uniqueEdges.length>192))cpFail('source shape bounds');
+    let convex=null;
+    if(shape.type===types.CONVEXPOLYHEDRON){
+      const vertices=cpList(shape.vertices,64,4),faces=cpList(shape.faces,66,4),normals=cpList(shape.faceNormals,66,4),edges=cpList(shape.uniqueEdges,192);
+      const axes=shape.uniqueAxes===undefined||shape.uniqueAxes===null?null:cpList(shape.uniqueAxes,66);
+      const faceLists=faces.map(face=>cpList(face,64,3,['connectedFaces']));
+      for(const face of faceLists)for(const index of face)cpInteger(index,0,vertices.length-1);
+      for(let faceIndex=0;faceIndex<faceLists.length;faceIndex++){
+        const face=faceLists[faceIndex];
+        if(Object.hasOwn(face,'connectedFaces')){
+          const connected=cpList(face.connectedFaces,66),expected=[];
+          for(let other=0;other<faceLists.length;other++)if(other!==faceIndex&&faceLists[other].some(index=>face.includes(index)))expected.push(other);
+          if(!cpEqual(connected,expected))cpFail('convex face adjacency cache');
+        }
+      }
+      convex={vertices,faces,normals,edges,axes};
+    }
     const value={type:shape.type,boundingSphereRadius:shape.boundingSphereRadius};
     if(shape.type===types.SPHERE)value.radius=shape.radius;
     else if(shape.type===types.BOX){value.half=shape.halfExtents.toArray();value.convex=cpGeometry(shape.convexPolyhedronRepresentation,C);}
-    else if(shape.type===types.CONVEXPOLYHEDRON){value.vertices=shape.vertices.map(v=>v.toArray());value.faces=shape.faces.map(f=>f.slice());value.normals=shape.faceNormals.map(v=>v.toArray());value.edges=shape.uniqueEdges.map(v=>v.toArray());value.axes=shape.uniqueAxes?.map(v=>v.toArray())??null;}
+    else if(shape.type===types.CONVEXPOLYHEDRON){value.vertices=convex.vertices.map(v=>v.toArray());value.faces=convex.faces.map(f=>f.slice());value.normals=convex.normals.map(v=>v.toArray());value.edges=convex.edges.map(v=>v.toArray());value.axes=convex.axes?.map(v=>v.toArray())??null;}
     else if(shape.type===types.TRIMESH){
       if(shape.vertices.length>4096*3||shape.indices.length>8192*3||shape.normals.length!==shape.indices.length||shape.edges.length>8192*6)cpFail('Trimesh geometry bounds');
       value.vertices=Array.from(shape.vertices);value.indices=Array.from(shape.indices);value.normals=Array.from(shape.normals);value.edges=Array.from(shape.edges);value.scale=shape.scale.toArray();
@@ -76,18 +99,17 @@
   function cpAuthority(body,C){return cpFreeze({constants:cpConstantValues(body),inertia:body.inertia.toArray(),invInertia:body.invInertia.toArray(),geometry:body.shapes.map((shape,index)=>({shape:cpGeometry(shape,C),offset:body.shapeOffsets[index].toArray(),orientation:body.shapeOrientations[index].toArray()}))});}
   function cpInertiaBasis(body){return {position:body.position.toArray(),quaternion:body.quaternion.toArray()};}
   function cpMetadata(body,C,spec,half,fixedRotation,matrix){return cpFreeze({spec:cpSpec(spec),half:[half.x,half.y,half.z],fixedRotation,shapeMatrix:matrix?matrix.slice():null,inertiaBasis:cpInertiaBasis(body),authority:cpAuthority(body,C)});}
-  function cpRegisterShape(s,body,shape,C,ordinal){const convexRepresentation=shape instanceof C.Box?shape.convexPolyhedronRepresentation:null,owner={body,ordinal,convexRepresentation,convexGeometry:convexRepresentation?cpFreeze(cpGeometry(convexRepresentation,C)):null};s.shapeOwners.set(shape,owner);if(convexRepresentation)s.shapeOwners.set(convexRepresentation,owner);}
+  function cpRegisterShape(s,body,shape,C,ordinal){const convexRepresentation=shape instanceof C.Box?shape.convexPolyhedronRepresentation:null,owner={body,ordinal,convexRepresentation};s.shapeOwners.set(shape,owner);if(convexRepresentation)s.shapeOwners.set(convexRepresentation,owner);}
   function cpRegisterBodyShapes(s,body,C){for(let i=0;i<body.shapes.length;i++)cpRegisterShape(s,body,body.shapes[i],C,i);}
-  function cpRegisteredShape(s,body,shape,ordinal,C){
+  function cpRegisteredShape(s,body,shape,ordinal){
     const owner=s.shapeOwners.get(shape);
     if(owner?.body!==body||owner.ordinal!==ordinal)return false;
     if(!owner.convexRepresentation)return true;
-    if(shape.convexPolyhedronRepresentation!==owner.convexRepresentation||s.shapeOwners.get(owner.convexRepresentation)!==owner)return false;
-    try{return cpEqual(cpGeometry(owner.convexRepresentation,C),owner.convexGeometry);}catch{return false;}
+    return shape.convexPolyhedronRepresentation===owner.convexRepresentation&&s.shapeOwners.get(owner.convexRepresentation)===owner;
   }
-  function cpShapeOwnership(s,body,C){
+  function cpShapeOwnership(s,body){
     if(body.shapes.length<1||body.shapes.length>MAX_COLLIDER_SHAPES||body.shapeOffsets.length!==body.shapes.length||body.shapeOrientations.length!==body.shapes.length)return false;
-    return body.shapes.every((shape,ordinal)=>cpRegisteredShape(s,body,shape,ordinal,C));
+    return body.shapes.every((shape,ordinal)=>cpRegisteredShape(s,body,shape,ordinal));
   }
   function cpMaterial(value){return {friction:value.friction,restitution:value.restitution};}
   function cpDefaultContact(value){const result={};for(const k of ['friction','restitution','contactEquationStiffness','contactEquationRelaxation','frictionEquationStiffness','frictionEquationRelaxation'])result[k]=value[k];return result;}
@@ -112,9 +134,9 @@
     if(raw.allowSleep!==true||!Object.is(raw.quatNormalizeSkip,0)||raw.quatNormalizeFast!==false||raw.default_dt!==1/60||raw.solver.iterations!==14||raw.solver.tolerance!==1e-5)cpFail('wrapper configuration changed');
     if(raw.bodies.length>MAX_BODIES+1||s.owned.size>MAX_OWNED||new Set(raw.bodies).size!==raw.bodies.length||raw.bodies.filter(body=>body===s.ground).length!==1)cpFail('body inventory');
     for(let i=0;i<raw.bodies.length;i++){const body=raw.bodies[i];if(body.world!==raw||body.index!==i||body!==s.ground&&!s.owned.has(body))cpFail('foreign attached body');}
-    for(const body of s.owned){const record=s.records.get(body);if(!record||!['prepared','detached','attached'].includes(record.status)||(record.status==='attached')!==raw.bodies.includes(body)||body.world&&body.world!==raw||!cpShapeOwnership(s,body,C))cpFail('owned body membership');if(body.collisionFilterGroup!==record.metadata.spec.collisionGroup||body.collisionFilterMask!==record.expectedCollisionMask)cpFail('authored collision filter changed');cpBodyAuthority(body,record.metadata.authority,C);}
+    for(const body of s.owned){const record=s.records.get(body);if(!record||!['prepared','detached','attached'].includes(record.status)||(record.status==='attached')!==raw.bodies.includes(body)||body.world&&body.world!==raw||!cpShapeOwnership(s,body))cpFail('owned body membership');if(body.collisionFilterGroup!==record.metadata.spec.collisionGroup||body.collisionFilterMask!==record.expectedCollisionMask)cpFail('authored collision filter changed');cpBodyAuthority(body,record.metadata.authority,C);}
     for(const body of s.impulseLimits){const record=s.records.get(body);if(!s.owned.has(body)||!record||record.metadata.spec.kind!=='dynamic'||body.type!==C.Body.DYNAMIC)cpFail('pending impulse limiter body');}
-    if(!cpShapeOwnership(s,s.ground,C)||!cpEqual({position:s.ground.position.toArray(),quaternion:s.ground.quaternion.toArray()},s.groundPlacement))cpFail('reserved ground source shape/placement');cpBodyAuthority(s.ground,s.groundAuthority,C);
+    if(!cpShapeOwnership(s,s.ground)||!cpEqual({position:s.ground.position.toArray(),quaternion:s.ground.quaternion.toArray()},s.groundPlacement))cpFail('reserved ground source shape/placement');cpBodyAuthority(s.ground,s.groundAuthority,C);
     if(b.axisList.length!==raw.bodies.length||new Set(b.axisList).size!==raw.bodies.length||b.axisList.some(body=>!raw.bodies.includes(body)))cpFail('SAP membership');
     if(n.result!==raw.contacts&&n.result.length||n.frictionResult!==raw.frictionEquations&&n.frictionResult.length||n.currentContactMaterial!==null&&n.currentContactMaterial!==raw.defaultContactMaterial)cpFail('narrowphase state');
     for(const equation of n.contactPointPool)if(!(equation instanceof C.ContactEquation)||equation.minForce!==0||equation.maxForce!==1e6)cpFail('unsupported contact pool');
@@ -1176,7 +1198,7 @@
       const supportRecord=s.records.get(hit.body),engineGround=hit.body===s.ground;
       const projectSupport=s.owned.has(hit.body)&&supportRecord?.status==='attached'&&supportRecord.metadata?.spec?.kind==='static';
       if(!engineGround&&!projectSupport)return false;
-      if(!cpShapeOwnership(s,hit.body,this.C)||!cpRegisteredShape(s,hit.body,supportShape,hit.shapeIndex,this.C))return false;
+      if(!cpShapeOwnership(s,hit.body)||!cpRegisteredShape(s,hit.body,supportShape,hit.shapeIndex))return false;
       const supportSpec=supportRecord?.metadata?.spec;
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
@@ -1184,6 +1206,7 @@
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
       const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
       if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly))return false;
+      try{cpBodyAuthority(hit.body,engineGround?s.groundAuthority:supportRecord.metadata.authority,this.C);}catch{return false;}
       for(const other of this.raw.bodies){
         if(other===body||other===hit.body||other===s.ground)continue;
         const otherRecord=s.records.get(other);
