@@ -11,6 +11,12 @@ const at = (x,y,z=0) => ({x,y,z});
 function simulate(world, frames=120, dt=1/60, before) {
   for(let i=0;i<frames;i++) world.advance(dt,before);
 }
+function narrowConvexWedge(C) {
+  return new C.ConvexPolyhedron(
+    [new C.Vec3(-.2,-.1,-.2),new C.Vec3(.2,-.1,-.2),new C.Vec3(.2,-.1,.2),new C.Vec3(-.2,-.1,.2),new C.Vec3(-.2,.3,-.2),new C.Vec3(.2,.19,-.2),new C.Vec3(.2,.19,.2),new C.Vec3(-.2,.3,.2)],
+    [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]
+  );
+}
 
 test('controller stair probing commits only vertical rise before fixed-step horizontal movement',()=>{
   const world=new World();
@@ -207,6 +213,40 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(exceptional.body.aabbNeedsUpdate,exceptionalDirty,'an exceptional overlap probe restores the AABB dirty state');
   side.collisionFilterGroup=sideGroup;
   exceptional.world.dispose();
+});
+
+test('step-down requires registered provenance for replaced supports and engine-ground additions',()=>{
+  const C=window.CANNON,world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const support=world.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  support.shapes[0]=narrowConvexWedge(C);
+  support.aabbNeedsUpdate=true;world.raw.broadphase.dirty=true;
+  const hit=world.raycast(body,[0,-1,0],.93);
+  assert.ok(hit&&hit.body===support&&hit.shapeIndex===0&&Math.abs(hit.point[1]-.745)<1e-6,'the center ray hits the unregistered replacement wedge');
+  assert.ok(hit.normal[1]>=.5,'the wedge center face is within the walkable normal limit');
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])if(x!==0||z!==0){
+    const sample=world.raycast(body,[0,-1,0],.93,new C.Vec3(x,1.5,z));
+    assert.ok(!sample||sample.body!==support,'the other eight probes miss the narrow replacement wedge');
+  }
+  const original=body.position.y;
+  body.position.y=hit.point[1]+.6;body.aabbNeedsUpdate=true;
+  assert.equal(world.overlaps(body,support),true,'the unsafe snap would overlap the raised wedge by 5.5 cm');
+  body.position.y=original;body.aabbNeedsUpdate=true;
+  assert.equal(world.tryStepDown(body),false,'an owned box cannot substitute an unregistered convex shape');
+  assert.equal(body.position.y,original,'a replacement-shape rejection preserves the controller transform');
+  world.dispose();
+
+  const groundWorld=new World({gravity:0}),groundBody=groundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const ground=groundWorld.raw.bodies[0],shapeRotation=new C.Quaternion();
+  shapeRotation.setFromAxisAngle(new C.Vec3(1,0,0),Math.PI/2);
+  ground.addShape(narrowConvexWedge(C),new C.Vec3(0,0,.5),shapeRotation);
+  ground.aabbNeedsUpdate=true;groundWorld.raw.broadphase.dirty=true;
+  const groundHit=groundWorld.raycast(groundBody,[0,-1,0],.93);
+  assert.ok(groundHit&&groundHit.body===ground&&groundHit.shapeIndex===1&&Math.abs(groundHit.point[1]-.745)<1e-6,'the center ray hits the unregistered shape added to the exact engine ground');
+  const groundOriginal=groundBody.position.y;
+  assert.equal(groundWorld.tryStepDown(groundBody),false,'the engine-ground exception does not accept unregistered appended shapes');
+  assert.equal(groundBody.position.y,groundOriginal,'an appended-ground-shape rejection preserves the controller transform');
+  groundWorld.dispose();
 });
 
 test('navigation path planning locks a dynamic NPC body and routes around a wall without mutating it',()=>{
