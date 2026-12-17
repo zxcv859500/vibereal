@@ -241,6 +241,7 @@ func TestPrefabWAVActionsRetainRuntimeAsset(t *testing.T) {
 	project := prefabCoreProject(t)
 	project.Assets = []Asset{audioAssetFixture("audio_prefab", "문 효과음", projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{128}, 800)))}
 	project.Prefabs[0].Logic.Version = 17
+	project.Prefabs[0].Logic.StateMachines = []LogicStateMachine{}
 	project.Prefabs[0].Logic.Rules[0].Actions = append(project.Prefabs[0].Logic.Rules[0].Actions,
 		LogicAction{Type: "playAudio", AudioAssetID: "audio_prefab", Loop: true})
 	project.promoteVersion()

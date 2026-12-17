@@ -1074,6 +1074,34 @@ func usedInLevel(used map[string]bool, s Scene) {
 	}
 }
 
+func usedInActionBlocks(used map[string]bool, blocks ...[]LogicAction) {
+	rules := make([]LogicRule, len(blocks))
+	for i, actions := range blocks {
+		rules[i].Actions = actions
+	}
+	_ = walkLogicActions(&GameplayLogic{Rules: rules}, func(action LogicAction) error {
+		if action.Type == "playAudio" && action.AudioAssetID != "" {
+			used[action.AudioAssetID] = true
+		}
+		return nil
+	})
+}
+
+func usedInGameUI(used map[string]bool, ui *GameUI) {
+	if ui == nil {
+		return
+	}
+	var blocks [][]LogicAction
+	for _, screen := range ui.Screens {
+		for _, node := range screen.Nodes {
+			if node.OnClick != nil && node.OnClick.Kind == "actions" {
+				blocks = append(blocks, node.OnClick.Actions)
+			}
+		}
+	}
+	usedInActionBlocks(used, blocks...)
+}
+
 func referencedAssets(library []Asset, used map[string]bool) []Asset {
 	// Material images are dependencies of their mesh assets. Resolve the
 	// closure before filtering so runtime copies never lose texture pixels.

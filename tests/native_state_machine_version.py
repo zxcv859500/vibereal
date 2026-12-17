@@ -76,10 +76,14 @@ def main():
         raise AssertionError("Windows project-function validation does not reject WAV actions")
     if 'c[@"projectFunction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"])' not in macos:
         raise AssertionError("macOS project-function validation does not reject WAV actions")
-    if 'c.uiAction||(type!="playAudio"&&type!="stopAudio")' not in windows:
-        raise AssertionError("Windows UI-action validation does not reject WAV actions")
-    if 'c[@"uiAction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"])' not in macos:
-        raise AssertionError("macOS UI-action validation does not reject WAV actions")
+    if 'c.uiAction||type!="stopAudio"' not in windows or '게임 UI 버튼은 한 번 재생하는 effects WAV만 사용할 수 있습니다.' not in windows:
+        raise AssertionError("Windows UI-action validation does not constrain one-shot effects WAVs")
+    if 'c[@"uiAction"] boolValue] && [kind isEqual:@"stopAudio"]' not in macos or '게임 UI 버튼은 한 번 재생하는 effects WAV만 사용할 수 있습니다.' not in macos:
+        raise AssertionError("macOS UI-action validation does not constrain one-shot effects WAVs")
+    if 'provided->uiAction)||(d.at("id")!="stopAudio"&&d.at("id")!="navigate")' not in windows_actions:
+        raise AssertionError("Windows UI action menu does not expose playable effects WAVs")
+    if 'context[@"uiAction"] boolValue] && [@[@"stopAudio",@"navigate"] containsObject:d[@"id"]]' not in mac_actions:
+        raise AssertionError("macOS UI action menu does not expose playable effects WAVs")
     if 'c.event.value("type","")=="update")version=std::max(version,14);' not in windows:
         raise AssertionError("Windows logic normalization does not promote update events to behavior 14")
     if 'type=="setAngularVelocity"?-720:physical?-100:' not in windows or 'type=="setAngularVelocity"?720:physical?100:' not in windows:

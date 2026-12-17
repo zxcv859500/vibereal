@@ -308,6 +308,10 @@
       return declarations[0].filter(function(first){return declarations.every(function(list){return list.some(function(item){return item.name===first.name&&item.type===first.type;});});})
         .map(function(first){return {name:first.name,type:first.type};}).sort(function(a,b){return a.name<b.name?-1:a.name>b.name?1:0;});
     }
+    function buttonActionAudioAssets() {
+      return (options.getProject()?.assets||[]).filter(function(item){return item?.kind==='audio'&&typeof item.id==='string'&&typeof item.name==='string';})
+        .map(function(item){return{id:item.id,name:item.name};}).sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0;});
+    }
     function buttonActionFunctions() {
       var project=options.getProject();
       return (project?.projectFunctions||[]).filter(function(item){
@@ -334,11 +338,12 @@
     function actionDraft(type,variable,value) {
       if(type==='emit')return {type:'emit',name:variable,payload:value};
       if(type==='call')return {type:'call',scope:'project',function:variable,arguments:(value?.arguments||[]).map(function(argument){return{parameter:argument.parameter,value:argument.value};}),...(value?.result?{result:value.result}:{})};
+      if(type==='playAudio')return {type:'playAudio',audioAssetId:variable,bus:'effects'};
       var action={type:type,variable:variable};
       if(type!=='toggle')action.value=value;
       return action;
     }
-    function actionTarget(action) { return action.type==='emit'?action.name:action.type==='call'?action.function:action.variable; }
+    function actionTarget(action) { return action.type==='emit'?action.name:action.type==='call'?action.function:action.type==='playAudio'?action.audioAssetId:action.variable; }
     function actionValue(action) { return action.type==='emit'?action.payload:action.type==='call'?{arguments:action.arguments,result:action.result||''}:action.value; }
     function copyButtonAction(action) { return actionDraft(action.type,actionTarget(action),actionValue(action)); }
     function defaultSignalPayload(type) { return type==='boolean'?false:type==='number'?0:''; }
@@ -647,13 +652,18 @@
       return{parameter:parameter.id,value:actor?{kind:'actor',actor:actor.id}:composite?{kind:'variable',variable:composite.id}:parameter.typeSchema?{kind:'literal',value:defaultCompositeLiteral(window.VibeValueTypes.descriptor(parameter.typeSchema))}:defaultSignalPayload(parameter.type)};
     }); }
     function functionResultVariables(fn) { return actionVariableList('set').filter(function(item){return item.type===fn.returnType;}); }
-    function buttonActionAvailable(type) { return type==='emit'?buttonActionSignals().length>0:type==='call'?buttonActionFunctions().length>0:actionVariableList(type).length>0; }
+    function buttonActionAvailable(type) { return type==='emit'?buttonActionSignals().length>0:type==='call'?buttonActionFunctions().length>0:type==='playAudio'?buttonActionAudioAssets().length>0:actionVariableList(type).length>0; }
     function compatibleButtonActions(click) {
       if(click?.kind!=='actions'||!Array.isArray(click.actions)||click.actions.length<1||click.actions.length>16)return null;
       var editable=[];
       for(var index=0;index<click.actions.length;index++) {
         var action=click.actions[index];
         if(!action)return null;
+        if(action.type==='playAudio') {
+          if(!buttonActionAudioAssets().some(function(item){return item.id===action.audioAssetId;})||action.loop===true||(action.bus!==undefined&&action.bus!=='effects'))return null;
+          editable.push(actionDraft('playAudio',action.audioAssetId));
+          continue;
+        }
         if(action.type==='call') {
           var fn=buttonActionFunctions().find(function(item){return item.id===action.function;});
           if(action.scope!=='project'||!fn||!Array.isArray(action.arguments)||action.arguments.length!==fn.parameters.length)return null;
@@ -800,7 +810,7 @@
           {value:'intent:restart',label:'다시 시작'},{value:'intent:returnToTitle',label:'타이틀로 돌아가기'}];
         var destinations=draft.screens.filter(function(item){return item.role==='pause'&&item.modal;});
         destinations.forEach(function(item){actions.push({value:'screen:'+item.id,label:'화면 열기: '+item.name});});
-        var buttonActionKinds=[{type:'set',label:'변수 설정'},{type:'add',label:'숫자 더하기'},{type:'toggle',label:'불리언 반전'},{type:'emit',label:'신호 보내기'},{type:'call',label:'프로젝트 함수 호출'}];
+        var buttonActionKinds=[{type:'set',label:'변수 설정'},{type:'add',label:'숫자 더하기'},{type:'toggle',label:'불리언 반전'},{type:'emit',label:'신호 보내기'},{type:'call',label:'프로젝트 함수 호출'},{type:'playAudio',label:'WAV 효과음 재생'}];
         if(currentButtonActions?.length>1)actions.push({value:'variable:sequence',label:'행동 목록 ('+currentButtonActions.length+')'});
         else buttonActionKinds.forEach(function(item){if(buttonActionAvailable(item.type)||currentButtonAction?.type===item.type)actions.push({value:'variable:'+item.type,label:item.label});});
         if(currentAction.indexOf('screen:')===0&&!destinations.some(function(item){return 'screen:'+item.id===currentAction;})) {
@@ -828,6 +838,11 @@
                 if(!defaultFunction)throw new Error('프로젝트 공용 함수에 boolean·number·string 인자만 사용할 수 있습니다.');
                 setButtonActions([actionDraft('call',defaultFunction.id,{arguments:defaultFunctionArguments(defaultFunction),result:''})]);return;
               }
+              if(type==='playAudio') {
+                var defaultAudio=buttonActionAudioAssets()[0];
+                if(!defaultAudio)throw new Error('먼저 프로젝트 메뉴에서 WAV 오디오 에셋을 가져오세요.');
+                setButtonActions([actionDraft('playAudio',defaultAudio.id)]);return;
+              }
               var available=actionVariableList(type),defaultVariable=available[0];
               if(!defaultVariable)throw new Error('이 화면에서 사용할 수 있는 게임 변수가 없습니다. 적용 레벨마다 같은 게임 변수가 선언되어야 합니다.');
               var initial=type==='toggle'?undefined:type==='add'?1:defaultVariable.initial;
@@ -842,6 +857,7 @@
           }
           currentButtonActions.forEach(function(currentAction,index){
             var signalEntries=buttonActionSignals(),currentSignal=currentAction.type==='emit'?signalEntries.find(function(item){return item.name===currentAction.name;}):null;
+            var audioEntries=buttonActionAudioAssets();
             var variableEntries=currentAction.type==='emit'?[]:actionVariableList(currentAction.type),currentVariable=currentAction.type==='emit'?null:variableEntries.find(function(item){return item.id===currentAction.variable;});
             var typeEntries=buttonActionKinds.filter(function(item){return buttonActionAvailable(item.type);}).map(function(item){return{value:item.type,label:item.label};});
             appendProperty(fields,'동작 '+(index+1),selectControl(currentAction.type,typeEntries,function(type){
@@ -853,6 +869,9 @@
                 var fn=buttonActionFunctions()[0];if(fn)replaceAction(index,'call',fn.id,{arguments:defaultFunctionArguments(fn),result:''});
                 return;
               }
+              if(type==='playAudio') {
+                var audio=buttonActionAudioAssets()[0];if(audio)replaceAction(index,'playAudio',audio.id);return;
+              }
               var available=actionVariableList(type),defaultVariable=available[0];
               if(defaultVariable)replaceAction(index,type,defaultVariable.id,type==='toggle'?undefined:type==='add'?1:defaultVariable.initial);
             }),true);
@@ -861,6 +880,11 @@
                 var signal=signalEntries.find(function(item){return item.name===value;});
                 if(signal)replaceAction(index,'emit',signal.name,defaultSignalPayload(signal.type));
               }),true);
+            } else if(currentAction.type==='playAudio') {
+              appendProperty(fields,'WAV 효과음',selectControl(currentAction.audioAssetId,audioEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.id+')'};}),function(value){
+                if(audioEntries.some(function(item){return item.id===value;}))replaceAction(index,'playAudio',value);
+              }),true);
+              appendProperty(fields,'재생 방식',element('p','버튼을 누를 때 effects 버스로 한 번 재생합니다.','field-note'),true);
             } else if(currentAction.type==='call') {
               var functionEntries=buttonActionFunctions(),currentFunction=functionEntries.find(function(item){return item.id===currentAction.function;});
               appendProperty(fields,'프로젝트 함수',selectControl(currentAction.function,functionEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.parameters.length+'개 인자)'};}),function(value){
@@ -916,6 +940,10 @@
           var addActionButton=element('button','행동 추가 (최대 16개)','inline-action');addActionButton.type='button';addActionButton.disabled=currentButtonActions.length>=16||!addableKinds.length||saving||importing;
           addActionButton.addEventListener('click',function(){
             var type=addActionType.value;
+            if(type==='playAudio') {
+              var audio=buttonActionAudioAssets()[0];if(!audio)return;
+              setButtonActions(currentButtonActions.concat([actionDraft('playAudio',audio.id)]));return;
+            }
             if(type==='emit') {
               var signal=buttonActionSignals()[0];if(!signal)return;
               setButtonActions(currentButtonActions.concat([actionDraft('emit',signal.name,defaultSignalPayload(signal.type))]));return;
@@ -928,7 +956,7 @@
             setButtonActions(currentButtonActions.concat([actionDraft(type,defaultVariable.id,type==='toggle'?undefined:type==='add'?1:defaultVariable.initial)]));
           });
           appendProperty(fields,'추가할 행동',addActionType,true);appendProperty(fields,'',addActionButton,true);
-          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수, 동일 descriptor의 복합 game/명시적 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수, 기본 연산 및 모든 적용 레벨에 공통으로 있는 액터의 속성 읽기를 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
+          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. WAV 효과음은 버튼을 누를 때 effects 버스로 한 번 재생하며, 반복·음악 버스·전체 정지는 지원하지 않습니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수, 동일 descriptor의 복합 game/명시적 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수, 기본 연산 및 모든 적용 레벨에 공통으로 있는 액터의 속성 읽기를 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
         }
       }
       if(selected.type==='image') {

@@ -1,0 +1,5 @@
+--- FAIL: TestPrefabWAVActionsRetainRuntimeAsset (0.00s)
+    audio_wav_test.go:251: valid prefab WAV action rejected: json: error calling MarshalJSON for type *studioapp.GameplayLogic: 행동 형식 9에는 signals·functions·stateMachines 배열이 필요합니다.
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	14.499s
+FAIL

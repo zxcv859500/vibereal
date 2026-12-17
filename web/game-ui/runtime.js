@@ -237,7 +237,7 @@
       else if(!displayed||command.viewportRevision!==viewport?.revision||command.viewportRevision!==displayed.viewportRevision||displayed.phase!==phase)reason='staleDisplay';
       else if(command.kind==='intent')action={kind:'intent',intent:command.intent};
       else {
-        currentSnapshot=world.snapshot();const before=hit(displayed.projections,command.x,command.y),now=hit(project(currentSnapshot),command.x,command.y);
+        currentSnapshot=typeof world.preview==='function'?world.preview():world.snapshot();const before=hit(displayed.projections,command.x,command.y),now=hit(project(currentSnapshot),command.x,command.y);
         if([before,now].some(h=>h.kind!=='activate'||h.screenId!==command.screenId||h.nodeId!==command.nodeId))reason='notAnActiveButton';
         else action=ui.screens.find(s=>s.id===command.screenId)?.nodes.find(n=>n.id===command.nodeId)?.onClick;
         if(!reason&&!action)reason='noAction';
@@ -252,7 +252,7 @@
         }
         else {
           world.dispatch(copy(action.actions),{levelId:data.levelId,screenId:command.screenId,nodeId:command.nodeId});
-          const portal=world.snapshot().portal;
+          const portal=typeof world.pendingPortal==='function'?world.pendingPortal():typeof world.preview==='function'?world.preview().portal:world.snapshot().portal;
           if(portal){transition={intent:'portal',seq:processedSeq+1,portal:copy(portal)};status='transition';release();}
         }
       }catch(error){failure=errorMessage(error);status='failed';release();}

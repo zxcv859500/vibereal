@@ -7,6 +7,11 @@ const {chromium}=require('playwright');
 const instanceFile=process.env.VIBEREAL_INSTANCE;
 if(!instanceFile)throw new Error('Set VIBEREAL_INSTANCE to the test app instance.json.');
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../internal/studio/testdata/game-ui-v1.json'),'utf8'));
+function tinyWAV(){
+  const bytes=Buffer.alloc(52);bytes.write('RIFF',0);bytes.writeUInt32LE(44,4);bytes.write('WAVEfmt ',8);bytes.writeUInt32LE(16,16);bytes.writeUInt16LE(1,20);
+  bytes.writeUInt16LE(1,22);bytes.writeUInt32LE(8000,24);bytes.writeUInt32LE(8000,28);bytes.writeUInt16LE(1,32);bytes.writeUInt16LE(8,34);
+  bytes.write('data',36);bytes.writeUInt32LE(8,40);bytes.fill(128,44);return bytes.toString('base64');
+}
 
 async function main(){
   const {url}=JSON.parse(fs.readFileSync(instanceFile,'utf8'));
@@ -111,6 +116,7 @@ async function main(){
       const project=await(await fetch('/api/project')).json();
       return project.game.version===13&&project.game.ui?.screens[0]?.name==='새 타이틀'
         &&project.game.ui.screens[0].nodes.find(node=>node.id==='title_text')?.text==='모험의 시작'
+        &&project.game.ui.screens[0].nodes.find(node=>node.id==='new_game')?.onClick?.intent==='newGame'
         &&project.game.ui.images?.some(image=>image.name==='logo')
         &&project.game.ui.screens[0].nodes.some(node=>node.type==='image');
     },null,{timeout:15000});
@@ -312,7 +318,7 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').fill('선택됨');
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').dispatchEvent('change');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'실행 범위'}).locator('p').textContent(),
-      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수, 동일 descriptor의 복합 game/명시적 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수, 기본 연산 및 모든 적용 레벨에 공통으로 있는 액터의 속성 읽기를 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
+      '저장 후 HTML 게임에서 실행됩니다. WAV 효과음은 버튼을 누를 때 effects 버스로 한 번 재생하며, 반복·음악 버스·전체 정지는 지원하지 않습니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 프로젝트 함수 인자는 직접 값, 같은 타입 game 변수, 화면에 명시된 모든 레벨에서 같은 ID·타입으로 선언된 level 변수, 동일 descriptor의 복합 game/명시적 level 변수 또는 boolean·number·string 수식으로 만들 수 있습니다. levels를 비워 모든 레벨에 적용하면 level 변수를 사용할 수 없습니다. 수식은 적용 레벨에 공통 선언된 game 변수와, 명시된 levels에 공통 선언된 level 변수, 기본 연산 및 모든 적용 레벨에 공통으로 있는 액터의 속성 읽기를 사용합니다. actor 인자는 화면의 모든 적용 레벨에 존재하고 요구 기능을 갖춘 액터로 지정합니다. 반환값은 같은 타입 game 변수에 저장하거나 버릴 수 있습니다. 지원하지 않는 기존 수식은 보존하고 편집을 잠시 닫습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -735,8 +741,33 @@ async function main(){
       const project=await(await fetch('/api/project')).json(),node=project.game.ui?.screens.find(item=>item.id==='title')?.nodes.find(item=>item.id==='title_text');
       return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.align==='left'&&node?.translations?.en==='A new adventure'&&node?.translations?.ar==='مرحبا بالمغامرين';
     },null,{timeout:15000});
+    await page.evaluate(async({audioWav,source})=>{
+      const current=await(await fetch('/api/project')).json(),game=structuredClone(source);
+      game.version=23;game.componentTypes=[];game.assets=[{id:'audio_click',name:'Click',kind:'audio',audioWav}];game.ui.version=2;
+      const screen=game.ui.screens.find(item=>item.id==='title'),button=screen.nodes.find(node=>node.id==='start');
+      button.id='new_game';button.onClick={kind:'intent',intent:'newGame'};
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
+      if(!response.ok)throw new Error('Could not seed the project WAV: '+response.status+' '+await response.text());
+    },{audioWav:tinyWAV(),source:fixture});
+    await page.reload({waitUntil:'domcontentloaded'});await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
+    await page.locator('#project-menu-button').click();await page.locator('[data-action="game-ui"]').click();await page.locator('#game-ui-dialog[open]').waitFor();
+    await page.locator('#game-ui-node').selectOption('new_game');
+    const clickAction=page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select');
+    assert.equal(await clickAction.locator('option[value="variable:playAudio"]').count(),1,'a project WAV should enable a one-shot effects action');
+    await clickAction.selectOption('variable:playAudio');
+    const audioSelector=page.locator('#game-ui-node-fields select').filter({has:page.locator('option[value="audio_click"]')});
+    assert.equal(await audioSelector.count(),1,'the selected WAV should have one dedicated selector');
+    await audioSelector.selectOption('audio_click');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async()=>{
+      const project=await(await fetch('/api/project')).json(),button=project.game.ui?.screens.find(item=>item.id==='title')?.nodes.find(item=>item.id==='new_game');
+      return button?.onClick?.kind==='actions'&&button.onClick.actions[0]?.type==='playAudio'&&button.onClick.actions[0]?.audioAssetId==='audio_click'&&button.onClick.actions[0]?.bus==='effects';
+    },null,{timeout:15000});
+    await page.locator('#project-menu-button').click();await page.locator('[data-action="audio-assets"]').click();
+    assert.equal(await page.locator('.audio-asset-row').filter({hasText:'Click'}).getByRole('button',{name:/사용 중/}).isDisabled(),true,'a Game UI button must protect its referenced WAV from deletion');
+    await page.locator('#audio-assets-dialog .dialog-foot button[data-close]').click();
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: contextual Game UI AI help navigation and Browser Studio authoring, undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, composite array/map/record literals, variables and nested descriptor-matched get results including the maximum descriptor-depth literal-key path, literal-only functions without matching variables, nested typed expressions with scoped actor-property reads, capability-filtered actor arguments, invalid-scope preservation, and UI6 translation preview.\n');
+    process.stdout.write('PASS: contextual Game UI AI help navigation and Browser Studio authoring, one-shot effects WAV button action, WAV reference deletion protection, undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal/project-function actions, composite array/map/record literals, variables and nested descriptor-matched get results including the maximum descriptor-depth literal-key path, literal-only functions without matching variables, nested typed expressions with scoped actor-property reads, capability-filtered actor arguments, invalid-scope preservation, and UI6 translation preview.\n');
   }finally{await browser.close();}
 }
 

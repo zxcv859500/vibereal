@@ -44,6 +44,7 @@ Contexts contexts(const Json &state,const Json &screen){
     }
     for(const auto &l:all){if(!ids.empty()&&!ids.count(l.at("id")))continue;
         Context c;c.uiAction=true;c.uiExplicitLevels=!ids.empty();c.uiSourceLevels=sources;c.catalog=data.at("catalog");c.event=Json::object();c.levelId=l.at("id");
+        for(const auto &asset:data.value("audioAssets",Json::array()))if(asset.value("kind","")=="audio"){c.audioAssets.push_back(asset.value("id",""));c.audioAssetOptions.push_back(asset);}
         c.variables=Json::array();for(const auto &v:l.at("logic").at("variables"))if(c.uiExplicitLevels||v.at("scope")=="game")c.variables.push_back(v);
         c.signals=c.uiExplicitLevels?l.at("logic").at("signals"):Json::array();c.functions=c.uiExplicitLevels?l.at("logic").at("functions"):Json::array();c.objects=c.uiExplicitLevels?l.at("scene").at("objects"):Json::array();
         c.projectFunctions=data.at("projectFunctions");c.prefabs=data.at("prefabs");c.levels=Json::array();

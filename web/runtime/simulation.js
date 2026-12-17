@@ -42,13 +42,41 @@
     if(['visit','gameState','arrivalGateId'].some(k=>Object.hasOwn(options.source,k))||['visit','generationHistory'].some(k=>Object.hasOwn(options.context,k)))cpFail('후보 원본에 방문/도착 overlay를 넣을 수 없습니다.');
     cpHash(options.contentHash);cpHash(options.catalogHash);
   }
+  function uiAudioValidationCopy(actions,assets){
+    const normalized=JSON.parse(JSON.stringify(actions));
+    const known=new Set((Array.isArray(assets)?assets:[]).filter(asset=>asset?.kind==='audio'&&typeof asset.id==='string').map(asset=>asset.id));
+    function visit(items){
+      if(!Array.isArray(items))return;
+      for(let index=0;index<items.length;index++){
+        const action=items[index];
+        if(action?.type==='playAudio'){
+          const allowed=['type','audioAssetId','loop','bus'];
+          if(Object.keys(action).some(key=>!allowed.includes(key))||typeof action.audioAssetId!=='string'||!known.has(action.audioAssetId))throw new Error('게임 UI 효과음은 프로젝트에 있는 WAV 에셋이어야 합니다.');
+          if(Object.hasOwn(action,'loop')&&typeof action.loop!=='boolean'||action.loop===true||Object.hasOwn(action,'bus')&&action.bus!=='effects')throw new Error('게임 UI 버튼은 한 번 재생하는 effects WAV만 사용할 수 있습니다.');
+          items[index]={type:'message',text:'Game UI WAV validation'};continue;
+        }
+        if(action?.type==='stopAudio')throw new Error('게임 UI 버튼에서는 전체 오디오를 정지할 수 없습니다.');
+        visit(action?.then);visit(action?.else);visit(action?.actions);
+      }
+    }
+    visit(normalized);return normalized;
+  }
+  function restoreUIAudioActions(original,checked){
+    if(!Array.isArray(original)||!Array.isArray(checked))return checked;
+    for(let index=0;index<original.length;index++){
+      const sourceAction=original[index];
+      if(sourceAction?.type==='playAudio')checked[index]=JSON.parse(JSON.stringify(sourceAction));
+      else {restoreUIAudioActions(sourceAction?.then,checked[index]?.then);restoreUIAudioActions(sourceAction?.else,checked[index]?.else);restoreUIAudioActions(sourceAction?.actions,checked[index]?.actions);}
+    }
+    return checked;
+  }
   function validateCheckpointActions(options,actions){
     cpFields(options,['source','context'],['projectFunctions']);const {source,context,projectFunctions=[]}=options;
     if(!source||!context||!Array.isArray(actions)||actions.length<1||actions.length>16)cpFail('UI 행동 원본을 확인하세요.');
-    const containsWorldAudio=items=>Array.isArray(items)&&items.some(action=>['playAudio','stopAudio'].includes(action?.type)||containsWorldAudio(action?.then)||containsWorldAudio(action?.else)||containsWorldAudio(action?.actions));
-    if(containsWorldAudio(actions))cpFail('게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.');
-    const logic={version:7,variables:source.logic?.variables||[],signals:source.logic?.signals||[],functions:source.logic?.functions||[],rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions,once:false}]};
-    return globalThis.VibeComponents.runtimeLogic(logic,source.objects,projectFunctions,context.prototypes,context.programs===undefined?null:{programs:new Map(context.programs.map(p=>[p.id,p]))}).logic.rules[0].actions;
+    const audioChecked=uiAudioValidationCopy(actions,source.assets);
+    const logic={version:7,variables:source.logic?.variables||[],signals:source.logic?.signals||[],functions:source.logic?.functions||[],rules:[{id:'ui',name:'ui',event:{type:'start'},conditions:[],actions:audioChecked,once:false}]};
+    const checked=globalThis.VibeComponents.runtimeLogic(logic,source.objects,projectFunctions,context.prototypes,context.programs===undefined?null:{programs:new Map(context.programs.map(p=>[p.id,p]))}).logic.rules[0].actions;
+    return restoreUIAudioActions(actions,checked);
   }
   function prepareCheckpoint(options){
     cpSource(options);const codec=globalThis.VibeCheckpointCodec;
@@ -1315,6 +1343,7 @@
         if(!Array.isArray(sourceActions)||!Array.isArray(checkedActions))return;
         for(let index=0;index<sourceActions.length;index++){
           const sourceAction=sourceActions[index],checkedAction=checkedActions[index];
+          if(sourceAction?.type==='playAudio'){checkedActions[index]=JSON.parse(JSON.stringify(sourceAction));continue;}
           if(sourceAction?.type==='call'&&sourceAction.scope==='project'){
             const fn=functions.get(sourceAction.function);
             for(const parameter of fn?.parameters||[]){
@@ -1343,8 +1372,7 @@
     function validateActions(actions){
       if(disposed)throw new Error('종료한 실행 세계의 행동을 검증할 수 없습니다.');
       if(!Array.isArray(actions)||actions.length<1||actions.length>16)throw new Error('UI 행동은 1~16개여야 합니다.');
-      const containsWorldAudio=items=>Array.isArray(items)&&items.some(action=>['playAudio','stopAudio'].includes(action?.type)||containsWorldAudio(action?.then)||containsWorldAudio(action?.else)||containsWorldAudio(action?.actions));
-      if(containsWorldAudio(actions))throw new Error('게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.');
+      const audioChecked=uiAudioValidationCopy(actions,source.assets);
       // Validate the UI entry independently of the world's legacy dialect.
       // Its shared declarations remain unchanged; this never promotes world
       // rules (v1/v2 retain their literal and terminal-action semantics).
@@ -1357,12 +1385,12 @@
       // function bodies against this synthetic v7 logic can hide their typed
       // variables and reject an otherwise valid world.
       const uiProjectFunctions=uiActionFunctionSignatures(projectFunctions,true);
-      const logic={version:7,variables:uiVariables,signals:source.logic?.signals||[],functions:uiActionFunctionSignatures(source.logic?.functions),rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions:uiActionValidationCopy(actions),once:false}]};
+      const logic={version:7,variables:uiVariables,signals:source.logic?.signals||[],functions:uiActionFunctionSignatures(source.logic?.functions),rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions:uiActionValidationCopy(audioChecked),once:false}]};
       const schema=globalThis.VibeComponents;
       const checked=lifecycle
         ?schema.runtimeLogic(logic,source.objects,uiProjectFunctions,context.prototypes,lifecycle.programs===undefined?null:{programs:new Map(lifecycle.programs.map(p=>[p.id,p]))}).logic
         :schema.logic(logic,source.objects,uiProjectFunctions,{projectVersion:17,componentTypes:[]});
-      return restoreUICompositeArguments(actions,checked.rules[0].actions);
+      return restoreUIAudioActions(actions,restoreUICompositeArguments(audioChecked,checked.rules[0].actions));
     }
     function guard(fn){return function(...args){if(privateReady)cpFail('비공개 후보는 소비한 뒤 실행하세요.');if(capturing)cpFail('캡처 도중 세계를 변경할 수 없습니다.');operationDepth++;try{return fn(...args);}finally{operationDepth--;}};}
     function checkCheckpointInput(value){
@@ -1499,7 +1527,7 @@
     }
     if(!restored&&!execution.deferStart)start();
     }catch(error){dispose();throw error;}
-    const api={input:guard(input),advance:guard(advance),snapshot:guard(snapshot),preview,start:guard(start),isStarted:()=>started,dispatch:guard(dispatch),validateActions,bindUIActions:guard(bindUIActions),executionOrigins,dispose:guard(dispose),captureCheckpoint,checkCheckpointInput,checkpointInputBaseline:()=>({jump:lastJump,interact:lastInteract}),captureProgressVisit:guard(function(){
+    const api={input:guard(input),advance:guard(advance),snapshot:guard(snapshot),pendingPortal:()=>portal===null?null:cpCopy(portal),preview,start:guard(start),isStarted:()=>started,dispatch:guard(dispatch),validateActions,bindUIActions:guard(bindUIActions),executionOrigins,dispose:guard(dispose),captureCheckpoint,checkCheckpointInput,checkpointInputBaseline:()=>({jump:lastJump,interact:lastInteract}),captureProgressVisit:guard(function(){
       if(portal!==null)throw new Error('레벨 이동 중에는 현재 진행을 저장할 수 없습니다.');
       const frame=preview();
       return {hidden:[...hidden],...(modePreset.countdown?{remaining:timer}:{}),...(frame.logic?{logic:frame.logic}:{}),...(lifecycle?{

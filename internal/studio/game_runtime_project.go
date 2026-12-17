@@ -46,6 +46,7 @@ func marshalGameRuntimeProject(project GameProject) ([]byte, error) {
 	for _, level := range project.Levels {
 		usedInLevel(used, level.Scene)
 	}
+	usedInGameUI(used, project.UI)
 	for _, prefab := range project.Prefabs {
 		usedInLevel(used, Scene{Logic: prefab.Logic})
 	}

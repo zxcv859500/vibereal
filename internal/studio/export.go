@@ -376,6 +376,7 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 		}
 		usedInLevel(used, level.Scene)
 	}
+	usedInGameUI(used, p.UI)
 	var runtimeLevelsFile *os.File
 	var runtimeLevelsFilePath string
 	var savegameBasisFile *os.File
