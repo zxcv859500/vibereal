@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r12_resolved_pending_r13_exact_head_review",
-  "recorded_at_utc": "2026-12-17T05:09:42Z",
+  "status": "r13_findings_pending_resolution_r14_review",
+  "recorded_at_utc": "2026-12-17T05:14:01Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -641,6 +641,31 @@
         "provenance_comment_id": 7795862511,
         "observation_source": "GitHub connector read after R12 resolution comment #7795862511; Actions were not started or rerun.",
         "historical": true
+      },
+      {
+        "round": "R13 review-head exact-head snapshot",
+        "observed_at_utc": "2026-12-17T05:14:01Z",
+        "head_sha": "db59e3bcbbcc96f0ca886ff2c41f0d022eef5948",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49981496273,
+          "name": "Cloud native QA",
+          "run_number": 603,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 42,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_ids": [
+          7795931331,
+          7795940330
+        ],
+        "observation_source": "GitHub connector read after R13 code/evidence comments; Actions were not started or rerun.",
+        "historical": true
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -926,6 +951,25 @@
       "resolution_status": "resolved_at_exact_head_b45196a; pending exact-head R13 review",
       "resolution_commit": "b45196a6d533d46b366888638c359cf7fbd822b1",
       "resolution_comment_id": 7795862511
+    },
+    {
+      "round": 13,
+      "head_sha": "db59e3bcbbcc96f0ca886ff2c41f0d022eef5948",
+      "code_review": {
+        "comment_id": 7795931331,
+        "reviewed_head_sha": "db59e3bcbbcc96f0ca886ff2c41f0d022eef5948",
+        "findings": 0,
+        "finding": "No actionable code findings."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7795940330,
+        "reviewed_head_sha": "db59e3bcbbcc96f0ca886ff2c41f0d022eef5948",
+        "findings": 1,
+        "finding": "The R12 verification_history entry for #7795751747 appeared twice."
+      },
+      "resolution_status": "duplicate evidence-ledger entry being removed; exact-head R14 re-review pending",
+      "resolution_commit": null,
+      "resolution_comment_id": null
     }
   ],
   "merge": null,
@@ -939,9 +983,9 @@
     "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
     "tests/physics.test.cjs": "152fc33c51e98ba915bf4929aa4b14f8c3a96db9f9def477ad2a1f842caebe0c",
     "web/manual.html": "2957b10472e19d22f6e488ef21a650053dd48d9f1d6ef9649ab1bc54c5ca6071",
-    "docs/ROADMAP.ko.md": "c6f54a844fc092fc55c32018c58c2bf639635c68478c42471a7224ef0006ee81",
-    "docs/REMAINING-WORK.ko.md": "40b2003945e58d6df8e0e7ddc3c12230d65f9ea436c3b43727bb88e4797020cb",
-    "docs/CLOUD-HANDOFF.ko.md": "208e38ce03816cf555f0c40bf6a9b94987f5ec79c8ec9c5efb404d4830b67435"
+    "docs/ROADMAP.ko.md": "df0b5c121e2e5ae852ebd80319d05f8563d5b27a87e98b6632337fde386e6018",
+    "docs/REMAINING-WORK.ko.md": "26aeba147cb22077fc6e0b0cd9efff68e2304dd1a2b8fa8cb44631d58581add9",
+    "docs/CLOUD-HANDOFF.ko.md": "78c40c651932d9b1be34bb74824ea88de8dcb08c2aa2f6aa712771c915f05cfa"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1080,9 +1124,9 @@
       "finding_comment_id": 7795751747
     },
     {
-      "attempt": "R12 evidence review found the filtered R11 test verification entry pointed at the full-suite 86/86 log.",
-      "result": "Reran the exact filtered command and preserved its 1/1 output at target-tests-r11-focused.log; the full-suite 86/86 record continues to point at target-tests-r11-geometry-authority.log.",
-      "finding_comment_id": 7795751747
+      "attempt": "R13 evidence review found the R12 filtered-test log correction was recorded twice in verification_history.",
+      "result": "Removed the duplicate R12 entry while retaining its single finding/resolution provenance; the distinct focused 1/1 and full 86/86 test logs remain unchanged.",
+      "finding_comment_id": 7795940330
     }
   ]
 }
