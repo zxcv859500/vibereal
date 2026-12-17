@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r5_findings_fixed_pending_r6",
-  "recorded_at_utc": "2026-12-17T03:23:15Z",
+  "status": "r6_code_finding_fixed_pending_exact_head_reviews",
+  "recorded_at_utc": "2026-12-17T03:32:00Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -20,12 +20,12 @@
     "support_kind": "static only",
     "minimum_walkable_normal_y": 0.5,
     "activation": "only after a grounded controller loses its support during horizontal movement; jump takeoff disables snapping",
-    "safety": "Limits automatic step-down to owned BOX, PLANE, SPHERE, CYLINDER, authored affine BOX, or the exact engine-owned ground body; that ground may use its external convex-poly shape. A 3x3 world-AABB ray sample compares heights only on the center hit body and exact shape. Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, and other unowned convex-poly support are rejected; other overlapping colliders remain checked.",
+    "safety": "Limits automatic step-down to owned BOX, PLANE, SPHERE, CYLINDER, authored affine BOX, or the exact engine-owned ground body; that ground may use its external convex-poly shape. A 3x3 world-AABB ray sample compares heights only on the center hit body and exact shape. Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, and every unowned non-ground support body (including primitive shapes) are rejected; other owned overlapping colliders remain checked.",
     "landing": "corrects vertical position only and keeps immediate next-frame jump available",
     "maximum_landing_surface_height_variation_m": 0.001,
     "landing_variation_measurement": "Nine vertical rays at world-AABB min/mid/max X and Z; compare samples on the center hit body and exact shape.",
     "supported_landing_shapes": "Owned BOX, PLANE, SPHERE, CYLINDER, affine BOX, plus only the exact engine-owned ground body, after the same nine-point check.",
-    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, and any unowned convex-poly body other than the engine ground; these retain normal collision/fall behavior without automatic step-down."
+    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, and every unowned external body other than the engine ground; these retain normal collision/fall behavior without automatic step-down."
   },
   "verification": [
     {
@@ -412,6 +412,19 @@
         "50e4037c77f0acdb20040d57dec6efdd4534924c"
       ],
       "resolution_comment_id": 7793896152
+    },
+    {
+      "round": 6,
+      "code_review": {
+        "comment_id": 7794005505,
+        "reviewed_head_sha": "c39de19f1be08f8b23817150035f490b680c279a",
+        "findings": 1,
+        "finding": "The primitive whitelist accepted unowned raw Box/Plane/Sphere/Cylinder bodies; an unowned raw Plane was reproduced as an accepted step support."
+      },
+      "plan_evidence_review": null,
+      "code_resolution_commit": "21b93447be4a8e99a4d33c51a745506cb537c4e0",
+      "code_resolution": "Requires the step support to be owned by the project runtime or be the exact engine ground body; adds an unowned external Box regression while retaining arbitrary external ConvexPoly rejection.",
+      "resolution_status": "fixed_pending_exact_head_code_and_evidence_rereview"
     }
   ],
   "merge": null,
@@ -420,14 +433,14 @@
     "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
   ],
   "source_sha256": {
-    "web/physics.js": "7155219f7874b49c397d9b84034c6b63fef937969482bef3728b0333be5cf6fd",
+    "web/physics.js": "db6d11f01ab5e92c66e160e08e9314008c38d62c338f6f4e5c06cb158e8fe2b3",
     "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
     "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
-    "tests/physics.test.cjs": "7fcdf5829b9de56271a2abb614c5607dc1b08adbf00d67bc2de8ffbfb0b65820",
-    "web/manual.html": "732999dac3914f1147971cedae8f49d715b37e992f042ac9ef81ba3df22e358b",
-    "docs/ROADMAP.ko.md": "e4fee13a7879e989a6636f2bd93317c269ab72a872c00df496fe5b043343033b",
-    "docs/REMAINING-WORK.ko.md": "1cc83779230730ab3e127910572eb8bdf1a70558cc377cd243f83646ad137470",
-    "docs/CLOUD-HANDOFF.ko.md": "23c9f42eeb52bc2d6acd7286f78a8a412d5f633320ef64532c6fa0d7eeb7b497"
+    "tests/physics.test.cjs": "030042b1c3516d80a09f4a7b74dc2002245889558e5890e31f07428d9ec270ea",
+    "web/manual.html": "9e70b330db6f2cd6f0f23c654732bf668518ef4bb5ee9db45619b76d4a891f74",
+    "docs/ROADMAP.ko.md": "14d0fd356c3f5c2cf0973fa6ea184bedf840215bcb1238ceff669fe18a51afab",
+    "docs/REMAINING-WORK.ko.md": "f90828228e3f877374edb371829d36866626dc3be19b9a669ebcaaa6bd00d2c1",
+    "docs/CLOUD-HANDOFF.ko.md": "6e8dfd39f28cc0aa6b4d6991cf3253ebc867b9181814d5008eb54fd524b8cdce"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -436,7 +449,7 @@
     "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r4-sampling-rejected.log": "bafb60922ac36ead372a60ade485a866512c86e955e2c6182985cc4400035e13",
     "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r5-clearance-rejected.log": "82a9ce07167d80e3b13c2e93735ea3ac66ccb6b50f04a5465801106123c010b7",
     "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r5-support-whitelist-rejected.log": "74e1cd67c6212eaed92923a63b1171313cee4427620eca920a50c62ee2a218de",
-    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "bee6a2881db1c22e9287c55367533418e3014cbd4f395a1a3ead284ff066a7d8"
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "acd78a15ed5ec8b4ecd10c347f62536b320aba1358dbf31078b65afe66c1d40c"
   },
   "regression_coverage": [
     "Static step-down at 0.30 m and rejection at 0.31 m.",
@@ -453,7 +466,8 @@
     "Adjacent stair transitions remain supported because samples on other shapes/bodies are left to the existing overlap checks.",
     "A static Trimesh with a localized raised triangle between the nine sample rays is rejected as an unsupported automatic landing shape; all nine rays hit only the flat plane.",
     "An unowned arbitrary ConvexPolyhedron support is rejected; only the exact engine ground body receives the external convex-poly exception.",
-    "The exact engine-owned external convex-poly ground retains adjacent stair descent after the 3x3 height check."
+    "The exact engine-owned external convex-poly ground retains adjacent stair descent after the 3x3 height check.",
+    "An unowned external primitive Box support is rejected rather than treated as a project collider."
   ],
   "verification_history": [
     {
@@ -474,6 +488,11 @@
     {
       "attempt": "Scope audit after the R5 Trimesh fix found the unowned external convex-poly exception also covered arbitrary external ConvexPolyhedron bodies.",
       "result": "Restricted the exception to body === world.ground and added a regression rejecting an unowned custom convex-poly support. The existing engine-ground adjacent-stair case still passes.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+    },
+    {
+      "attempt": "R6 independent code review at c39de19 found that the primitive whitelist also accepted unowned raw Box/Plane/Sphere/Cylinder bodies, despite the intended engine-ground-only external exception.",
+      "result": "The step-down path now requires a project-owned collider or the exact engine ground body. An external raw Box regression rejects the unowned primitive support, and the 85/85 target test suite passes.",
       "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
     }
   ]
