@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "task": "PHYS-03 bounded-motion kinematic Trimesh step-down support",
   "repository": "zxcv859500/vibereal",
-  "checkedAtUtc": "2026-12-17T12:26:17Z",
+  "checkedAtUtc": "2026-12-17T12:27:25Z",
   "base": {
     "ref": "main",
     "sha": "7efb1a200140074d8cfc9f863a1bc0293b5559f6"
@@ -104,10 +104,17 @@
   "gitHub": {
     "pullRequest": 336,
     "url": "https://github.com/zxcv859500/vibereal/pull/336",
-    "headShaBeforeProgressMetadataCommit": "d19fb9f9e97bf2abb187be79571523cf06f6c173",
-    "workflowRuns": "not polled in this snapshot",
+    "observedHeadSha": "34fdb6e2f8dfaf5929b05bfea07ab3666257883e",
+    "observedAtUtc": "2026-12-17T12:26:20Z",
+    "state": "open",
+    "pullRequestWorkflowRuns": [],
+    "combinedStatusContexts": [],
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "conversationComments": 0,
     "localResultsAreGitHubChecks": false,
-    "actionsStartedOrRerun": false
+    "actionsStartedOrRerun": false,
+    "note": "Timestamped snapshot; final merge-time state must be queried again for the final reviewed head."
   },
   "notVerified": [
     "Full Node/Docker regression",
