@@ -112,6 +112,20 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(meshBumpBody.position.y,meshBumpOriginal,'a localized-mesh rejection restores the controller transform');
   meshBumpWorld.dispose();
 
+  const externalPolyWorld=new World({gravity:0});
+  const externalPolyBody=externalPolyWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const externalPoly=new window.CANNON.Body({mass:0});
+  externalPoly.addShape(new window.CANNON.ConvexPolyhedron(
+    [new window.CANNON.Vec3(-.5,-.1,-.5),new window.CANNON.Vec3(.5,-.1,-.5),new window.CANNON.Vec3(.5,-.1,.5),new window.CANNON.Vec3(-.5,-.1,.5),new window.CANNON.Vec3(-.5,.1,-.5),new window.CANNON.Vec3(.5,.1,-.5),new window.CANNON.Vec3(.5,.1,.5),new window.CANNON.Vec3(-.5,.1,.5)],
+    [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]
+  ));
+  externalPoly.position.set(0,.5,0);
+  externalPolyWorld.raw.addBody(externalPoly);
+  const externalPolyOriginal=externalPolyBody.position.y;
+  assert.equal(externalPolyWorld.tryStepDown(externalPolyBody),false,'an unowned arbitrary convex-poly support is not mistaken for the engine ground');
+  assert.equal(externalPolyBody.position.y,externalPolyOriginal,'an unsupported external convex-poly rejection restores the controller transform');
+  externalPolyWorld.dispose();
+
   const blocked=make(.3),blockedOriginal=blocked.body.position.y;
   blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');

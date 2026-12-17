@@ -1170,8 +1170,8 @@
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
-      const externalPoly=!supportRecord&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
-      if(!supportShape||(!primitive&&!affineBox&&!externalPoly))return false;
+      const engineGroundPoly=hit.body===s.ground&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
+      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly))return false;
       const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
       let lowestSupport=hit.point[1],highestSupport=hit.point[1];
       for(let xIndex=0;xIndex<3;xIndex++)for(let zIndex=0;zIndex<3;zIndex++){
