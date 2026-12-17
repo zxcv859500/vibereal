@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r2_findings_fixed_pending_r3",
-  "recorded_at_utc": "2026-12-17T02:21:09Z",
+  "status": "r3_findings_fixed_pending_r4",
+  "recorded_at_utc": "2026-12-17T02:31:42Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -56,7 +56,7 @@
   "pull_request": {
     "number": 326,
     "url": "https://github.com/zxcv859500/vibereal/pull/326",
-    "state": "open at the R2 snapshot; later state must be refreshed before merge",
+    "state": "open at the R3 snapshot; later state must be refreshed before merge",
     "opened_at": "2026-12-17T02:02:02Z",
     "snapshots": [
       {
@@ -93,6 +93,27 @@
         "submitted_reviews": 0,
         "inline_threads": 0,
         "provenance_comment_id": 7792653710,
+        "historical": true
+      },
+      {
+        "round": "R3 historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T02:30:40Z",
+        "head_sha": "6340eb346904b5bd7fc4bd1e1bc76d5c3c3b4596",
+        "workflow_run": {
+          "id": 49958589868,
+          "name": "Cloud native QA",
+          "run_number": 573,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 8,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_ids": [
+          7792775647,
+          7792776729
+        ],
         "historical": true
       }
     ],
@@ -133,7 +154,26 @@
         "findings": 1,
         "finding": "Add exact R2 head/run/comment/review snapshot to summary and Cloud handoff."
       },
-      "resolution": "Current revision derives foot offset from a refreshed AABB lower bound, adds an offset multipart regression, and records the exact R2 snapshot in summary and handoff. Exact-head R3 code/evidence re-review requested."
+      "resolution": "Current revision derives foot offset from a refreshed AABB lower bound, adds an offset multipart regression, and records the exact R2 snapshot in summary and handoff. Exact-head R3 code/evidence re-review requested.",
+      "resolution_commit": "6340eb346904b5bd7fc4bd1e1bc76d5c3c3b4596",
+      "resolution_comment_id": 7792726628
+    },
+    {
+      "round": 3,
+      "head_sha": "6340eb346904b5bd7fc4bd1e1bc76d5c3c3b4596",
+      "code_review": {
+        "comment_id": 7792776729,
+        "findings": 1,
+        "finding": "Check non-ray-hit shapes on a compound static support before committing a step-down."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7792775647,
+        "findings": 1,
+        "finding": "Add R2 resolution commit and comment references to the review ledger."
+      },
+      "resolution_commit": "cbc7b7746588711a57649a3ea95b3a11d876feb8",
+      "resolution_comment_id": null,
+      "resolution": "Raycast retains the source shape index; overlap checks ignore only the hit support shape and still reject sibling-shape penetration. Added a compound-support regression. R2 resolution commit/comment are now linked in this summary. Exact-head R4 re-review follows."
     }
   ],
   "merge": null,
@@ -142,17 +182,17 @@
     "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
   ],
   "source_sha256": {
-    "web/physics.js": "1b864f5d30e0eb34f50210f59a0cdd46bc4b8109cc8ae587184badb476a8b20a",
+    "web/physics.js": "a1224206d122e1cddfa28b44433fc7f0ba9a8c5a3fbebf6c55e587970b1b07d5",
     "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
     "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
-    "tests/physics.test.cjs": "6fea6c98855c9f70df9e2e6a53464b50564fcf6cb75c07db71419f8d0ca516ae",
+    "tests/physics.test.cjs": "93a07fbb4eef8626e0f95c5601bd1a45d9641c48abbe2432de38b3f4f2accfed",
     "web/manual.html": "eddbd449f325e61098385a2b4a3e650214de1db6a7b62f80525a382f02522961",
-    "docs/ROADMAP.ko.md": "913bba26866da43844995af5c0994d96723f489f0ab264faa3e9c01c14da6f73",
-    "docs/REMAINING-WORK.ko.md": "52d6389ceef406ab5311f0fb87508cb0aebfb504d3e8c41855e2a795e724b7d5",
-    "docs/CLOUD-HANDOFF.ko.md": "888a5d377234b2cd69cffd76359b8b88d13cbe099f8f68fd9b0e7f8314f2a815"
+    "docs/ROADMAP.ko.md": "42fe8c1b5dccc19d316c61aa8a21cfe759f1fcd22e18d7dd7702dafdb7dd4eb6",
+    "docs/REMAINING-WORK.ko.md": "62636e26a72d29ad3a00085ae98b646dbf845c641134ac492ac8326edef74981",
+    "docs/CLOUD-HANDOFF.ko.md": "dd894eed7c35a234f5bb32af581001015ba47a31347d9c8c1fc6765014db3159"
   },
   "log_sha256": {
-    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "e516767889beab7404d1bdf8b2809329c848d2afe3d99a9302abf4611d5f9cd0",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "26f46661f5f179f1080cf50f1512f9ac28b178ddd76a59150bdf038a2aef611a",
     "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log": "bc03e96d3d12eb56d53aefd3582f7273151b8f2d55cf81f57e7ed89214664dd7",
     "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log": "4e92ef31218d6ad925dd02b605143cbe819272fc9ded490a097744efadc79366",
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "759c12020cea18a3baf36c08ff12639ad6dbba34d7dc7a6c28567c0100bd2242"
@@ -164,6 +204,7 @@
     "Overlapping destination is rejected; overlap-check exceptions restore position and AABB state.",
     "Walking down adjacent static steps remains near support; a wide horizontal gap produces natural falling.",
     "Jump remains available immediately after snapping down; moving-slope behavior remains covered by the existing regression.",
-    "Vertically offset multipart collider parts retain the base controller foot position for landing."
+    "Vertically offset multipart collider parts retain the base controller foot position for landing.",
+    "When the hit support is a compound collider, the ray-hit support shape is tolerated while a protruding sibling shape blocks the landing."
   ]
 }
