@@ -230,6 +230,15 @@ h2 i { color: #515c47; }
 .project-recovery-item-actions .button { min-height: 30px; padding: 0 9px; font-size: 11px; }
 .project-recovery-empty { padding: 15px 10px; border: 1px dashed #cfd6c5; border-radius: 7px; color: var(--muted); text-align: center; font-size: 12px; }
 .project-recovery-limits { border-top: 1px solid var(--line); padding-top: 10px; }
+.project-levels-dialog { width: min(760px,calc(100vw - 30px)); }
+.project-levels-dialog .dialog-content { max-height: min(72dvh,720px); overflow: auto; }
+.project-level-item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 9px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: #fbfcf7; }
+.project-level-item-main { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; }
+.project-level-item-main input { min-width: 0; width: 100%; padding: 7px 9px; border: 1px solid #cfd6c5; border-radius: 6px; font: inherit; }
+.project-level-item-main small { color: var(--muted); font-size: 10px; }
+.project-level-item-actions { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.project-level-item-actions .button { min-height: 30px; padding: 0 9px; font-size: 11px; }
+@media (max-width: 650px) { .project-level-item { grid-template-columns: 1fr; } .project-level-item-actions { justify-content: flex-start; } }
 @media (max-width: 540px) { .project-checkpoint-form { grid-template-columns: 1fr; } .project-checkpoint-form .button { width: 100%; } .project-recovery-item { grid-template-columns: 1fr; } .project-recovery-item-actions { justify-content: flex-end; } }
 .dialog-foot { justify-content: flex-end; padding: 11px 16px; border-top: 1px solid var(--line); }
 #settings-form .dialog-foot { flex-wrap: wrap; }

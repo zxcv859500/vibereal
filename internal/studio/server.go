@@ -260,6 +260,7 @@ func (a *studio) routes() http.Handler {
 		reply(w, 200, map[string]any{"components": browserComponentCatalog()})
 	})
 	a.projectRecoveryRoutes(mux)
+	a.browserProjectLevelRoutes(mux)
 	mux.HandleFunc("PUT /api/project", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Scene          *Scene       `json:"scene"`

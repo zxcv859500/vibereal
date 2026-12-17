@@ -17,6 +17,7 @@
     <div id="project-menu" class="popup-menu" role="menu" hidden>
       <button role="menuitem" data-action="new"><i data-icon="file-plus"></i>새 프로젝트</button>
       <button role="menuitem" data-action="open"><i data-icon="folder"></i>프로젝트 열기</button>
+      <button role="menuitem" data-action="manage-levels" hidden><i data-icon="layers"></i>레벨 관리</button>
       <button role="menuitem" data-action="camera-settings"><i data-icon="scene"></i>게임 기본 카메라 시점</button>
       <button role="menuitem" data-action="game-ui" hidden><i data-icon="screen"></i>게임 화면 편집</button>
       <button role="menuitem" data-action="quest-data" hidden><i data-icon="list"></i>퀘스트·보상 데이터</button>
@@ -218,6 +219,19 @@
     <p class="field-note project-recovery-limits">자동 세대는 5분 간격으로 최대 5개·128 MiB까지 보관합니다. 이름 있는 지점은 최대 10개·256 MiB이며 이름은 80자까지입니다. 복구할 때 읽을 수 있는 현재 저장본은 자동 세대로 보관한 뒤 교체합니다. 이 기록은 앱 데이터 폴더에 저장되며 설정과 자격 증명은 포함하지 않습니다.</p>
   </div>
   <div class="dialog-foot"><button type="button" class="button neutral" data-close>닫기</button></div>
+</dialog>
+<dialog id="project-levels-dialog" class="dialog project-levels-dialog" aria-labelledby="project-levels-title">
+  <div class="dialog-heading"><h2 id="project-levels-title"><i data-icon="layers"></i>레벨 관리</h2><button id="project-levels-close" type="button" class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <div class="dialog-content">
+    <p class="field-note">현재 레벨이나 목록의 레벨을 복제해 새 레벨을 만듭니다. 이름을 바꾸고 게임 시작 레벨을 지정할 수 있습니다. 삭제하면 해당 레벨로 향하는 관문 연결을 해제합니다. 게임 UI나 행동이 해당 레벨을 필수로 참조하면 삭제가 거부됩니다.</p>
+    <form id="project-level-duplicate-form" class="project-checkpoint-form">
+      <label class="field" for="project-level-new-name"><span>현재 레벨 복제 이름</span><input id="project-level-new-name" maxlength="80" autocomplete="off" required></label>
+      <button id="project-level-duplicate" type="submit" class="button neutral">레벨 복제</button>
+    </form>
+    <p id="project-levels-status" class="field-note" role="status"></p>
+    <div id="project-levels-list" class="project-recovery-list" role="list" aria-label="프로젝트 레벨"></div>
+  </div>
+  <div class="dialog-foot"><button id="project-levels-done" type="button" class="button play-button">완료</button></div>
 </dialog>
 <dialog id="game-ui-dialog" class="dialog game-ui-dialog" aria-labelledby="game-ui-title">
   <div class="dialog-heading"><h2 id="game-ui-title"><i data-icon="screen"></i>게임 화면 편집</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>

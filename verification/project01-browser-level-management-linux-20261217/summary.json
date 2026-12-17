@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "feature": "PROJECT-01 Browser Studio multilevel project management",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feature/project01-browser-level-management",
+  "base_commit": "a656a10062ba9495a5b2c6ddfe29412e3fd90789",
+  "status": "implemented; R1 findings fixed and reverified on Cloud Linux; independent re-review pending",
+  "behavior": {
+    "operations": [
+      "Duplicate the current or any listed level with a chosen name.",
+      "Open an existing level, rename it, and choose the game's starting level.",
+      "Delete a level with confirmation; incoming gate destinations are repaired by the existing Go project edit operation.",
+      "Persist mutations through the existing Browser Studio project save and revision flow."
+    ],
+    "validation": "The Go route checks browser compatibility, validates the request project, applies the existing transactional GameProject.editLevel behavior, validates the result, and only returns a portable project within the existing size limit.",
+    "known_limits": [
+      "Browser Studio still rejects projects containing data outside its supported portable-project contract.",
+      "Deleting a level that remains required by Game UI or behavior references is rejected by project validation; remove those references first.",
+      "Level-operation undo/redo stores full portable-project snapshots in the existing browser edit history; project snapshots are bounded to 64 MiB and the history to 80 entries. Older history is trimmed when the byte bound is reached."
+    ]
+  },
+  "verification": {
+    "environment": {
+      "provider": "Codex Cloud Linux",
+      "architecture": "amd64",
+      "go": "go1.26.11",
+      "node": "v24.22.3",
+      "chromium": "/usr/bin/chromium"
+    },
+    "commands": [
+      {
+        "command": "GOCACHE=/dev/shm/vibereal-project-levels-go-cache GOTMPDIR=/dev/shm/vibereal-project-levels-go-tmp go test -p 1 -count=1 ./internal/studio -run '^TestBrowserProjectLevelRouteMutationsAndPortalRepair$'",
+        "result": "passed"
+      },
+      {
+        "command": "GOCACHE=/dev/shm/vibereal-project-levels-go-cache GOTMPDIR=/dev/shm/vibereal-project-levels-go-tmp go test -p 1 -race -count=1 ./internal/studio -run '^TestBrowserProjectLevelRouteMutationsAndPortalRepair$'",
+        "result": "passed"
+      },
+      {
+        "command": "GOCACHE=/dev/shm/vibereal-project-levels-go-cache GOTMPDIR=/dev/shm/vibereal-project-levels-go-tmp go vet -p 1 ./internal/studio",
+        "result": "passed"
+      },
+      {
+        "command": "node --check web/editor.js && node --check tests/browser.cjs",
+        "result": "passed"
+      },
+      {
+        "command": "GOCACHE=/dev/shm/vibereal-project-levels-go-cache GOTMPDIR=/dev/shm/vibereal-project-levels-go-tmp go build -o /dev/shm/vibereal-project01-levels-r2/editor .",
+        "result": "passed; app binary built from the reviewed worktree"
+      },
+      {
+        "command": "mkdir -m 700 -p /dev/shm/vibereal-project01-levels-r2/data && TMPDIR=/dev/shm/vibereal-project-levels-browser-tmp /dev/shm/vibereal-project01-levels-r2/editor --serve --data-dir=/dev/shm/vibereal-project01-levels-r2/data --port=0",
+        "result": "starts the app and writes /dev/shm/vibereal-project01-levels-r2/data/instance.json when ready; keep this server running in a terminal"
+      },
+      {
+        "command": "TMPDIR=/dev/shm/vibereal-project-levels-browser-tmp VIBEREAL_BROWSER_PROJECT_LEVELS_ONLY=1 VIBEREAL_CHROME=/usr/bin/chromium VIBEREAL_INSTANCE=/dev/shm/vibereal-project01-levels-r2/data/instance.json node tests/browser.cjs",
+        "result": "passed in Chromium: duplicate, rename, set start, delete with inbound gate repair, undo and redo both the delete/portal repair and a prior scene edit, save and reload"
+      },
+      {
+        "command": "git diff --check",
+        "result": "passed"
+      }
+    ],
+    "not_run": [
+      "Full Go test suite and full Node suite",
+      "Docker full CI run",
+      "macOS and Windows native build, GUI, file-picker, and APFS/NTFS filesystem acceptance",
+      "Physical GPU, device, and packaged application acceptance"
+    ],
+    "github_actions_started_or_rerun": false,
+    "local_results_are_github_checks": false
+  },
+  "source_sha256": {
+    "internal/studio/server.go": "1062db69664006134f7683da180132f04b4159cea9871b35447b22627ef4a258",
+    "internal/studio/browser_project_levels.go": "0cd57b74c1ea825c0ab9271bad43c8c088e4ec9d08e15a11bc5d070b70aa5310",
+    "internal/studio/browser_project_levels_test.go": "b2c1973ad00ba295573376f6014fd7f9f690119a9e6e50c348882a7bde69b6e1",
+      "tests/browser.cjs": "f5f041d5d571f95a55e89ffa1748dd1ca94cb1efcc07e28657d7e68be0ed4096",
+    "web/editor.css": "3f0efda101e559c0c98b6d442032baead0f1b4b577dd6ace6d7304158fbe9f56",
+    "web/editor.js": "9fe8750685753e0de1854a0d4611c36fd88563e9a69931244c93eddfa2c391b1",
+    "web/index.html": "e0c898b056020fcb6f6847bf795c47840a071a69fef3fc871869c37e26650261",
+    "web/manual.html": "00cf65b3f5596cf20148e4974dad0570b365b144d2b2849e9237256ac0f4e6e0"
+  },
+  "private_raw_log_archive": {
+    "provider": "private current Cloud workspace outside the repository; not a durable remote backup",
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/project01-browser-level-management/raw-logs.tar.zst",
+    "archive_bytes": 3627,
+    "archive_sha256": "6093387a467b209583877d98e9720bb9fb343137364a942494a9e9429833544f",
+    "archive_mode": "0600",
+    "parent_directory_mode": "0700",
+    "raw_log_count": 25,
+    "raw_log_bytes": 21470,
+    "manifest_bytes": 2103,
+    "archive_member_count": 26,
+    "archive_member_bytes": 23573,
+    "manifest": "raw-logs.SHA256",
+    "restore_command": "mkdir -m 700 -p build/verification/project01-browser-level-management-linux-20261217 && tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/project01-browser-level-management/raw-logs.tar.zst -C build/verification/project01-browser-level-management-linux-20261217 && cd build/verification/project01-browser-level-management-linux-20261217 && sha256sum -c raw-logs.SHA256",
+    "archive_integrity_check": "zstd -t passed",
+    "restore_verified": true,
+    "relative_names_sizes_modes_and_sha256_matched": true,
+    "original_logs_kept_outside_repository": true
+  },
+  "review_r2_private_raw_log_archive": {
+    "provider": "private current Cloud workspace outside the repository; not a durable remote backup",
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/project01-browser-level-management/review-r2/raw-logs.tar.zst",
+    "archive_bytes": 1044,
+    "archive_sha256": "4703b01e1abd2a1ba2f284b29b7dc93fec9ade1078d542e8aca46d524584cf6f",
+    "archive_mode": "0600",
+    "parent_directory_mode": "0700",
+    "raw_log_count": 13,
+    "raw_log_bytes": 490,
+    "manifest_bytes": 1137,
+    "archive_member_count": 14,
+    "archive_member_bytes": 1627,
+    "manifest": "raw-logs.SHA256",
+    "restore_command": "mkdir -m 700 -p build/verification/project01-browser-level-management-linux-20261217/review-r2 && tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/project01-browser-level-management/review-r2/raw-logs.tar.zst -C build/verification/project01-browser-level-management-linux-20261217/review-r2 && cd build/verification/project01-browser-level-management-linux-20261217/review-r2 && sha256sum -c raw-logs.SHA256",
+    "archive_integrity_check": "zstd -t passed",
+    "restore_verified": true,
+    "relative_names_sizes_modes_and_sha256_matched": true,
+    "original_logs_kept_outside_repository": true
+  },
+  "review_r1_resolution": {
+    "code": "Level mutations now add full project snapshots to the browser undo/redo history; the browser regression verifies undo/redo of level deletion, incoming gate repair, and a prior scene edit.",
+    "evidence": "The app build, server startup, instance path, and browser test command are copyable; raw log and manifest byte counts are separated; native file-picker and filesystem acceptance are listed as unverified."
+  }
+}

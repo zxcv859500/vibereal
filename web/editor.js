@@ -77,13 +77,14 @@
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
   let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
-  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;
+  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false, levelManagementBusy = false;
   let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
   let projectImageImportTarget = null, projectImageSaving = false;
   let gameUIEditor = null;
   let draggedObjectId = null;
   let objectClipboard = null;
   const undoStack = [], redoStack = [];
+  const maxEditHistoryCount = 80, maxProjectHistoryBytes = 64 * 1024 * 1024;
   const objectDragType = "application/x-vibereal-object-id";
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const currentObject = () => scene?.objects.find((object) => object.id === selectedId);
@@ -385,8 +386,19 @@
       button.disabled = false;
     }
   }
-  function snapshot(projectGameData = null, projectUIState = null) {
-    return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData, projectUIState};
+  function snapshot(projectGameData = null, projectUIState = null, projectState = null) {
+    return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData, projectUIState, projectState, projectStateBytes: 0};
+  }
+  function pushHistory(stack, entry) {
+    if (entry.projectState) entry.projectStateBytes = new Blob([JSON.stringify(entry.projectState)]).size;
+    stack.push(entry);
+    while (stack.length > maxEditHistoryCount) stack.shift();
+    let projectBytes = stack.reduce((total, item) => total + (item.projectStateBytes || 0), 0);
+    while (projectBytes > maxProjectHistoryBytes) {
+      const oldestProjectState = stack.findIndex(item => item.projectState);
+      if (oldestProjectState < 0) break;
+      for (const item of stack.splice(0, oldestProjectState + 1)) projectBytes -= item.projectStateBytes || 0;
+    }
   }
   function validateCandidate(next, sourceProject = browserProject) {
     // Format 12 custom scenes can run with zero controllers. Promote older
@@ -413,8 +425,7 @@
   function apply(next, selection = selectedId, record = true, selectionSet = selectedIds, persist = true, projectGameData = null, projectUIState = null) {
     const checked = validateCandidate(next);
     if (record) {
-      undoStack.push(snapshot(projectGameData,projectUIState));
-      if (undoStack.length > 80) undoStack.shift();
+      pushHistory(undoStack,snapshot(projectGameData,projectUIState));
       redoStack.length = 0;
     }
     if (!browserProject && checked.objects.some(object=>object.components?.light)) browserProject=projectForAuthoredLights(checked);
@@ -1005,7 +1016,13 @@
     if (!from.length || mode !== "edit") return;
     const old = from.pop();
     const currentUIState=old.projectUIState?projectUIState(browserProject):null;
-    to.push(snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null,currentUIState));
+    pushHistory(to,snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null,currentUIState,old.projectState ? projectSnapshot() : null));
+    if (old.projectState) {
+      browserProject = copy(old.projectState);
+      const restoredScene = validateCandidate(sceneFromProject(browserProject),browserProject);
+      apply(restoredScene,old.selectedId,false,old.selectedIds);
+      return;
+    }
     if (old.projectGameData) browserProject = window.VibeQuestData.restoreProjectGameData(browserProject,old.projectGameData);
     if (old.projectUIState) browserProject = restoreProjectUIState(browserProject,old.projectUIState);
     if (browserProject && Array.isArray(old.scene?.assets)) browserProject.assets = copy(old.scene.assets);
@@ -1467,6 +1484,7 @@
     $("undo").disabled = !undoStack.length || mode !== "edit";
     $("redo").disabled = !redoStack.length || mode !== "edit";
     renderLevelControl();
+    updateLevelManagementMenu();
     updateQuestDataMenu();
     updateAudioAssetMenu();
     updateProjectCameraMenu();
@@ -1493,7 +1511,104 @@
     select.value = browserProject.activeLevelId;
     select.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || conflict;
   }
-  function openBrowserProject(project, persist = true) {
+  function updateLevelManagementMenu() {
+    const button = $("project-menu").querySelector('[data-action="manage-levels"]');
+    if (!button) return;
+    button.hidden = !browserProject?.levels?.length;
+    button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || audioAssetsSaving || gameUISaving || levelManagementBusy || conflict;
+  }
+  function renderLevelManagement() {
+    const list = $("project-levels-list");
+    $("project-level-new-name").disabled = levelManagementBusy;
+    $("project-level-duplicate").disabled = levelManagementBusy;
+    list.replaceChildren();
+    if (!browserProject?.levels?.length) {
+      list.append(el("p", "휴대용 프로젝트를 먼저 여세요.", "project-recovery-empty"));
+      return;
+    }
+    for (const level of browserProject.levels) {
+      const item = el("div", null, "project-level-item");
+      item.setAttribute("role", "listitem");
+      const main = el("div", null, "project-level-item-main");
+      const name = el("input");
+      name.type = "text";
+      name.maxLength = 80;
+      name.value = level.scene.name;
+      name.setAttribute("aria-label", level.scene.name + " 레벨 이름");
+      const badges = [];
+      if (level.id === browserProject.activeLevelId) badges.push("편집 중");
+      if (level.id === browserProject.startLevelId) badges.push("게임 시작");
+      main.append(name, el("small", badges.join(" · ") || "일반 레벨"));
+      const actions = el("div", null, "project-level-item-actions");
+      const button = (label, action, disabled, handler) => {
+        const control = el("button", label, "button neutral");
+        control.type = "button";
+        control.dataset.action = action;
+        control.disabled = disabled || levelManagementBusy;
+        control.setAttribute("aria-label", level.scene.name + " 레벨 " + label);
+        control.addEventListener("click", handler);
+        actions.append(control);
+        return control;
+      };
+      button("열기", "open", mode !== "edit" || pending || previewBusy || conflict, () => {
+        $("project-levels-dialog").close();
+        switchBrowserLevel(level.id).catch(error => notice("레벨을 열 수 없습니다. " + error.message));
+      });
+      const rename = button("이름 저장", "rename", name.value.trim() === level.scene.name, () => performProjectLevelOperation("levelRename", level.id, name.value));
+      name.addEventListener("input", () => { rename.disabled = levelManagementBusy || name.value.trim() === level.scene.name; });
+      button("시작 레벨", "start", level.id === browserProject.startLevelId, () => performProjectLevelOperation("levelStart", level.id));
+      const duplicateName = [...level.scene.name].slice(0, 76).join("") + " 복사본";
+      button("복제", "duplicate", false, () => performProjectLevelOperation("levelDuplicate", level.id, duplicateName));
+      button("삭제", "delete", browserProject.levels.length <= 1, () => {
+        if (window.confirm("‘" + level.scene.name + "’ 레벨을 삭제할까요? 해당 레벨로 향하는 관문 연결은 해제됩니다."))
+          performProjectLevelOperation("levelDelete", level.id);
+      });
+      item.append(main, actions);
+      list.append(item);
+    }
+  }
+  function openProjectLevelManager() {
+    if (!browserProject?.levels?.length || mode !== "edit" || pending || previewBusy || conflict || levelManagementBusy) return;
+    const active = projectLevel(browserProject);
+    $("project-level-new-name").value = [...(active?.scene.name || "새 레벨")].slice(0, 76).join("") + " 복사본";
+    $("project-levels-status").textContent = "";
+    renderLevelManagement();
+    $("project-levels-dialog").showModal();
+  }
+  async function performProjectLevelOperation(type, levelId, name = "") {
+    if (!browserProject || levelManagementBusy) return;
+    if (type === "levelRename" && !name.trim()) {
+      $("project-levels-status").textContent = "레벨 이름을 입력하세요.";
+      return;
+    }
+    levelManagementBusy = true;
+    updateLevelManagementMenu();
+    renderLevelManagement();
+    $("project-levels-status").textContent = "레벨 변경을 저장하고 있습니다…";
+    try {
+      clearTimeout(saveTimer);
+      await flushSave();
+      if (conflict || needsSave) throw new Error("대기 중인 프로젝트 저장을 먼저 해결하세요.");
+      const baseRevision = revision;
+      const result = await backend("/api/project/levels", "POST", {game: projectSnapshot(), type, levelId, name});
+      if (revision !== baseRevision) throw new Error("프로젝트가 변경되었습니다. 다시 시도하세요.");
+      const undoPoint = snapshot(null,null,projectSnapshot());
+      pushHistory(undoStack,undoPoint);
+      redoStack.length = 0;
+      openBrowserProject(result.game,true,true);
+      $("project-levels-status").textContent = result.message || "레벨을 변경했습니다.";
+      renderLevelManagement();
+      notice(result.message || "레벨을 변경했습니다.");
+    } catch (error) {
+      $("project-levels-status").textContent = error.message;
+      notice("레벨을 변경하지 못했습니다. " + error.message);
+    } finally {
+      levelManagementBusy = false;
+      updateLevelManagementMenu();
+      renderLevelManagement();
+    }
+  }
+  function openBrowserProject(project, persist = true, preserveHistory = false) {
     if (!browserProjectSupported(project)) throw new Error("이 프로젝트에는 브라우저에서 아직 편집할 수 없는 데이터가 있습니다. 데스크톱 앱에서 여세요.");
     const nextProject = copy(project);
     const nextScene = validateCandidate(sceneFromProject(nextProject),nextProject);
@@ -1503,8 +1618,10 @@
     scene = nextScene;
     selectedId = null;
     selectedIds = [];
-    undoStack.length = 0;
-    redoStack.length = 0;
+    if (!preserveHistory) {
+      undoStack.length = 0;
+      redoStack.length = 0;
+    }
     conversation = [];
     revision++;
     setEngineScene(scene);
@@ -2826,6 +2943,7 @@
       toggleMenu(false);
       if (button.dataset.action === "new") $("new-dialog").showModal();
       if (button.dataset.action === "open") $("project-file").click();
+      if (button.dataset.action === "manage-levels") openProjectLevelManager();
       if (button.dataset.action === "camera-settings") openProjectCameraDialog();
       if (button.dataset.action === "game-ui") openGameUIDialog();
       if (button.dataset.action === "quest-data") openQuestDataDialog();
@@ -2847,6 +2965,16 @@
     $("project-image-file").addEventListener("change",()=>importPBRTexture($("project-image-file").files[0]));
     $("audio-assets-dialog").addEventListener("close",stopAudioAssetPreview);
     $("project-checkpoint-form").addEventListener("submit",createProjectCheckpoint);
+    $("project-level-duplicate-form").addEventListener("submit",event => {
+      event.preventDefault();
+      const active = projectLevel(browserProject);
+      if (!active) return;
+      const name = $("project-level-new-name").value;
+      if (!name.trim()) { $("project-level-new-name").reportValidity(); return; }
+      performProjectLevelOperation("levelDuplicate", active.id, name);
+    });
+    $("project-levels-close").addEventListener("click",() => $("project-levels-dialog").close());
+    $("project-levels-done").addEventListener("click",() => $("project-levels-dialog").close());
     $("project-camera-apply").addEventListener("click",saveProjectCameraMode);
     $("level-select").addEventListener("change",() => {
       switchBrowserLevel($("level-select").value).catch(error => {
