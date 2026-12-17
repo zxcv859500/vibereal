@@ -711,6 +711,22 @@ test('controller descends supported steps up to 0.30 m without dropping between 
   assert.ok(maxGap<.08,'controller stayed close to each support instead of free-falling between steps: '+maxGap+' at '+maxGapAt);
 });
 
+test('controller falls naturally across a wide horizontal gap',()=>{
+  const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:.5,y:.9});
+  const upper=entity('upper',{render:{shape:'box'},collider:{...collider,size:[2,.2,4],offset:[0,0,0]}},{y:.8});
+  const lower=entity('lower',{render:{shape:'box'},collider:{...collider,size:[2,.2,4],offset:[0,0,0]}},{x:-4,y:.5});
+  const runtime=sim(scene([hero,upper,lower]));
+  let gapSamples=0,minGapFoot=Infinity;
+  for(let frame=0;frame<120;frame++){
+    runtime.input({keys:['KeyA'],jump:0});runtime.advance(1/120);
+    const foot=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    if(foot[0]>-2.1&&foot[0]<-1.9){gapSamples++;minGapFoot=Math.min(minGapFoot,foot[1]);}
+  }
+  runtime.dispose();
+  assert.ok(gapSamples>0,'the controller crossed the open gap');
+  assert.ok(minGapFoot<.85,'the controller began falling while unsupported in the gap: '+minGapFoot);
+});
+
 test('controller can jump on the first frame after snapping down a static step',()=>{
   const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:2,y:.9});
   const platform=entity('platform',{render:{shape:'box'},collider:{...collider,size:[3,.2,4],offset:[0,0,0]}},{x:1.5,y:.8});

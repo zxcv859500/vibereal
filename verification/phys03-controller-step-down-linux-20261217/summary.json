@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "pre_pull_request",
-  "recorded_at_utc": "2026-12-17T01:59:18Z",
+  "status": "r1_findings_fixed_pending_r2",
+  "recorded_at_utc": "2026-12-17T02:12:42Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -23,15 +23,11 @@
     "safety": "rejects drops above 0.30 m, non-walkable faces, dynamic/kinematic supports, and destinations overlapping other colliders",
     "landing": "corrects vertical position only and keeps immediate next-frame jump available"
   },
-  "baseline_reproduction": {
-    "outcome": "The new stair-descent regression failed before the implementation; the maximum measured gap was 0.5628112758329896 m at x=-1.251659564704029.",
-    "persisted_raw_log": false
-  },
   "verification": [
     {
       "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
       "exit_code": 0,
-      "result": "84 tests passed, 0 failed",
+      "result": "85 tests passed, 0 failed",
       "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
     },
     {
@@ -57,26 +53,69 @@
     "github_actions_started_or_rerun": false,
     "local_results_claimed_as_github_checks": false
   },
-  "pull_request": null,
-  "review_rounds": [],
+  "pull_request": {
+    "number": 326,
+    "url": "https://github.com/zxcv859500/vibereal/pull/326",
+    "state": "open",
+    "opened_at": "2026-12-17T02:02:02Z",
+    "initial_reviewed_head_sha": "37bc5ec5e2114d7c3503112264ca6e1a477105c7",
+    "initial_snapshot_at": "2026-12-17T02:10:47Z",
+    "workflow_run": {
+      "id": 49955774479,
+      "name": "Cloud native QA",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "note": "Snapshot describes the PR at the original R1 review head; do not treat it as the current workflow state after later commits."
+  },
+  "review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "37bc5ec5e2114d7c3503112264ca6e1a477105c7",
+      "code_review": {
+        "comment_id": 7792431132,
+        "findings": 1,
+        "finding": "Restore controller transform/AABB on overlap-check exceptions."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7792432418,
+        "findings": 2,
+        "findings_summary": [
+          "PR metadata snapshot missing from summary.",
+          "Pre-fix measurement had no retained raw output.",
+          "Direct tests missing for dynamic support, steep surface, and horizontal gap behavior."
+        ]
+      },
+      "resolution": "Implemented in the next PR revision: transactional rollback; dynamic/steep/gap regression coverage; summary now records the PR and removes the unsupported baseline measurement."
+    }
+  ],
   "merge": null,
   "branch_cleanup": "pending",
   "platform_limitations": [
     "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
   ],
   "source_sha256": {
-    "web/physics.js": "d45d2d3263377786e2e26f48a2b71302c367013bd444a4ca30edc3a2f0acb9da",
+    "web/physics.js": "82d2a50cfcaaf3fa7a3691ef9b6e0843f7c81ec83977579a870ae3e5d49312f0",
     "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
-    "tests/behavior.test.cjs": "0c031680eaeb3474a034d35dce779201ed4235e7c8ac7d6cf99a681655ca83c2",
-    "tests/physics.test.cjs": "cea88ee6727c8e6c0a0f26b5a85d1fd91bc8a79a0996e406300a137ac14319c9",
+    "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
+    "tests/physics.test.cjs": "e69c97729a61595148487a3665343e21c909aa387dbbc79ff9708b987ec765f3",
     "web/manual.html": "eddbd449f325e61098385a2b4a3e650214de1db6a7b62f80525a382f02522961",
-    "docs/ROADMAP.ko.md": "1c88c518f27904927d38d63aa98e9eb212b9d7a7ef0f4733667385aa6861c480",
-    "docs/REMAINING-WORK.ko.md": "7d4eed379cbc1ac591c324988c17e879bf02721582a0c55159b728aa58fec2c3"
+    "docs/ROADMAP.ko.md": "228c5a992704413aad15cb09a9ac454844bf8df16774664c0c66f544a1e59106",
+    "docs/REMAINING-WORK.ko.md": "a0906ce2c567d093738fb4850056baf33c420ed6f9550bc6fbc9d8b3f1eb3974"
   },
   "log_sha256": {
-    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "cdc328b7c1f8df7304050f5e0bd7f8424311208a14bda8f619344226560c46ed",
-    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-  }
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "46e452d171fa83eb10bf886adc3795071c1c83d546f0be036db7b39621e7951f",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax.log": "bc03e96d3d12eb56d53aefd3582f7273151b8f2d55cf81f57e7ed89214664dd7",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax.log": "4e92ef31218d6ad925dd02b605143cbe819272fc9ded490a097744efadc79366",
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "759c12020cea18a3baf36c08ff12639ad6dbba34d7dc7a6c28567c0100bd2242"
+  },
+  "regression_coverage": [
+    "Static step-down at 0.30 m and rejection at 0.31 m.",
+    "Dynamic and kinematic landing supports are rejected.",
+    "A 61-degree static surface is rejected.",
+    "Overlapping destination is rejected; overlap-check exceptions restore position and AABB state.",
+    "Walking down adjacent static steps remains near support; a wide horizontal gap produces natural falling.",
+    "Jump remains available immediately after snapping down; moving-slope behavior remains covered by the existing regression."
+  ]
 }

@@ -52,11 +52,33 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(moving.body.position.y,movingOriginal,'a moving-support rejection preserves the body transform');
   moving.world.dispose();
 
+  const dynamicSupport=make(.3,'dynamic'),dynamicOriginal=dynamicSupport.body.position.y;
+  assert.equal(dynamicSupport.world.tryStepDown(dynamicSupport.body),false,'automatic stair snap does not teleport onto a dynamic support');
+  assert.equal(dynamicSupport.body.position.y,dynamicOriginal,'a dynamic-support rejection preserves the body transform');
+  dynamicSupport.world.dispose();
+
+  const steepWorld=new World({gravity:0});
+  const steepBody=steepWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const ramp=steepWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  ramp.quaternion.setFromAxisAngle(new window.CANNON.Vec3(0,0,1),61*Math.PI/180);ramp.aabbNeedsUpdate=true;
+  assert.equal(steepWorld.tryStepDown(steepBody),false,'a surface steeper than 60 degrees is not a landing');
+  assert.equal(steepBody.position.y,1.5,'a steep-surface rejection preserves the body transform');
+  steepWorld.dispose();
+
   const blocked=make(.3),blockedOriginal=blocked.body.position.y;
   blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');
   assert.equal(blocked.body.position.y,blockedOriginal,'a blocked snap preserves the body transform');
   blocked.world.dispose();
+
+  const exceptional=make(.3),side=exceptional.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
+  const exceptionalOriginal=exceptional.body.position.y,exceptionalDirty=exceptional.body.aabbNeedsUpdate,sideGroup=side.collisionFilterGroup;
+  side.collisionFilterGroup=3;
+  assert.throws(()=>exceptional.world.tryStepDown(exceptional.body),/충돌 필터/,'an invalid external filter fails the overlap probe');
+  assert.equal(exceptional.body.position.y,exceptionalOriginal,'an exceptional overlap probe restores the controller position');
+  assert.equal(exceptional.body.aabbNeedsUpdate,exceptionalDirty,'an exceptional overlap probe restores the AABB dirty state');
+  side.collisionFilterGroup=sideGroup;
+  exceptional.world.dispose();
 });
 
 test('navigation path planning locks a dynamic NPC body and routes around a wall without mutating it',()=>{

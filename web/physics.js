@@ -1155,17 +1155,20 @@
       if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
       const foot=original.y-halfHeight,drop=foot-hit.point[1];
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
-      body.position.y=hit.point[1]+halfHeight;body.aabbNeedsUpdate=true;
-      let blocked=false;
-      for(const other of s.owned){
-        if(other===body||other===hit.body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
-        if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
-        if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
-        if(this.overlaps(body,other)){blocked=true;break;}
+      let committed=false;
+      try{
+        body.position.y=hit.point[1]+halfHeight;body.aabbNeedsUpdate=true;
+        for(const other of s.owned){
+          if(other===body||other===hit.body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
+          if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
+          if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
+          if(this.overlaps(body,other))return false;
+        }
+        this.raw.broadphase.dirty=true;s.revision++;committed=true;
+        return true;
+      }finally{
+        if(!committed){body.position.copy(original);body.aabbNeedsUpdate=dirty;}
       }
-      if(blocked){body.position.copy(original);body.aabbNeedsUpdate=dirty;return false;}
-      this.raw.broadphase.dirty=true;s.revision++;
-      return true;
     }
 
     tryStepUp(body, displacement, heading) {
