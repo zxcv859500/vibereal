@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 bounded-motion kinematic step-down",
-  "captured_at_utc": "2026-12-17T10:16:42Z",
+  "captured_at_utc": "2026-12-17T10:19:06Z",
   "base_commit": "c0298ecdf6dd37ede49e92f72dad642430ee6254",
   "branch": "feature/phys03-kinematic-step-down-linux",
   "scope": {
@@ -175,6 +175,17 @@
         "inline_threads": 0,
         "manual_actions_started_rerun_or_cancelled": false,
         "polled_or_waited": false
+      },
+      {
+        "head_sha": "261a843ded767ac93a460f57e503e70e0d29e8d2",
+        "captured_at_utc": "2026-12-17T10:19:06Z",
+        "workflow_runs": [],
+        "combined_status_contexts": 0,
+        "conversation_comments": 11,
+        "formal_reviews": 0,
+        "inline_threads": 0,
+        "manual_actions_started_rerun_or_cancelled": false,
+        "polled_or_waited": false
       }
     ]
   },
@@ -194,7 +205,8 @@
     "Full Docker regression was not run",
     "GitHub Actions run #625 failed on original head in unchanged Windows native source; downstream platform jobs were skipped",
     "No GitHub workflow/status success is claimed; local Linux results remain separate",
-    "GitHub Actions run #627 was queued on previous head 24e3e98 at 10:05:21Z and run #628 was pending on head 73f2cc7 at 10:11:32Z; neither was awaited or manually altered"
+    "GitHub Actions run #627 was queued on previous head 24e3e98 at 10:05:21Z and run #628 was pending on head 73f2cc7 at 10:11:32Z; neither was awaited or manually altered",
+    "At 10:19:06Z, exact PR head 261a843 had no associated pull_request workflow run or combined status contexts; no Actions run was started or awaited"
   ],
   "review": {
     "pr": {
@@ -269,9 +281,24 @@
             "r2_code_resolution": 7802552058,
             "r2_evidence_resolution": 7802550798
           }
+        },
+        {
+          "captured_at_utc": "2026-12-17T10:19:06Z",
+          "head_sha": "261a843ded767ac93a460f57e503e70e0d29e8d2",
+          "workflow_runs": [],
+          "combined_status_contexts": 0,
+          "conversation_comments": 11,
+          "formal_reviews": 0,
+          "inline_threads": 0,
+          "manual_actions_started_rerun_or_cancelled": false,
+          "polled_or_waited": false,
+          "comment_ids": {
+            "r3_code_resolution": 7802739451,
+            "r3_evidence_resolution": 7802737583
+          }
         }
       ],
-      "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
+      "head_sha": "261a843ded767ac93a460f57e503e70e0d29e8d2",
       "review_comment_ids": {
         "r1_code_finding": 7801972507,
         "r1_evidence_finding": 7801974193,
@@ -283,7 +310,9 @@
         "r2_code_resolution": 7802552058,
         "r2_evidence_resolution": 7802550798,
         "r3_code_finding_checkpoint": 7802588454,
-        "r3_evidence_finding_summary": 7802619593
+        "r3_evidence_finding_summary": 7802619593,
+        "r3_code_resolution": 7802739451,
+        "r3_evidence_resolution": 7802737583
       },
       "body_test_count": "96/96"
     },
@@ -305,10 +334,10 @@
         },
         {
           "round": 3,
-          "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
-          "status": "fixed locally; push and R4 re-review pending",
+          "head_sha": "261a843ded767ac93a460f57e503e70e0d29e8d2",
+          "status": "fixed at 261a843ded767ac93a460f57e503e70e0d29e8d2; R4 re-review pending",
           "finding": "A checkpoint taken between logical steps omitted the pending kinematic step-down unsafe marker, allowing restore to clear the teleport guard.",
-          "resolution": "Checkpoint ABI 3 records pendingStepDownUnsafe per body and restore maps it to the next logical step. Added after-phase reset capture/restore/step-down regression and retained ABI 1/2 compatibility."
+          "resolution": "Checkpoint ABI 3 records pendingStepDownUnsafe per body and restore maps it to the next logical step. Added after-phase reset capture/restore/step-down regression and retained ABI 1/2 compatibility. Resolution was posted as PR Conversation comment #7802739451."
         }
       ]
     },
@@ -333,10 +362,10 @@
         },
         {
           "round": 3,
-          "head_sha": "73f2cc734a1201cd2b9b89803c065a360af6378c",
-          "status": "fixed locally; push and R4 re-review pending",
+          "head_sha": "261a843ded767ac93a460f57e503e70e0d29e8d2",
+          "status": "fixed at 261a843ded767ac93a460f57e503e70e0d29e8d2; R4 re-review pending",
           "finding": "The history described 94/94 as the current combined run although R2 had 95/95.",
-          "resolution": "The run history now distinguishes R1 94/94, R2 95/95, and current R3 96/96; refreshed source hashes and archived the new raw test log with restore verification."
+          "resolution": "The run history now distinguishes R1 94/94, R2 95/95, and current R3 96/96; refreshed source hashes and archived the new raw test log with restore verification. Resolution and exact-head snapshot were posted as PR Conversation comment #7802737583."
         }
       ]
     }
