@@ -3,7 +3,7 @@
   "task": "PHYS-03 safe step-down onto registered planar ramps up to 15 degrees",
   "repository": "zxcv859500/vibereal",
   "baseCommit": "c7b092e53d0e4df473446ad999a0560a5aa4a7ca",
-  "status": "feature implementation complete; independent PR reviews and merge pending",
+  "status": "merged",
   "behavior": {
     "rampAngleLimitDegrees": 15,
     "enforcement": "registered coplanar support normal must be at least cos(15 degrees); full 3x3 controller-footprint sampling remains required",
@@ -152,5 +152,52 @@
     "mainCleanupReference": "PR #333; original cleanup summary at verification/log-archive-cleanup-20261217/summary.json",
     "mainArchiveRestoreRecheck": "All 2,190 original archive entries (135,338,954 bytes) were streamed to payload/<original repository relative path>, individually checked for size, mode and SHA-256 against the Git manifest, then removed one at a time to fit workspace capacity."
   },
-  "prFilePolicy": "Commit this JSON summary and reviewed plan/merge metadata only. Raw TAP/logs stay private and ignored under build/verification; stage named summaries only and inspect git status, git diff --cached --name-only, and git check-ignore --no-index before PR creation."
+  "prFilePolicy": "Commit this JSON summary and reviewed plan/merge metadata only. Raw TAP/logs stay private and ignored under build/verification; stage named summaries only and inspect git status, git diff --cached --name-only, and git check-ignore --no-index before PR creation.",
+  "pullRequest": {
+    "number": 335,
+    "url": "https://github.com/zxcv859500/vibereal/pull/335",
+    "reviewedHead": "2cb58e94dc213b01faf35493ebc61e2abdb01f96",
+    "mergeMethod": "squash",
+    "mergedAt": "2026-12-17T11:44:46Z",
+    "mergeSha": "27126f80be19b22d516efd91feab3362c5472e65"
+  },
+  "reviews": {
+    "code": {
+      "r1Head": "a4d16721afb1f5bcb9489fc52a922e105bf1001b",
+      "r1": "no actionable findings",
+      "r1Comment": "https://github.com/zxcv859500/vibereal/pull/335#issuecomment-7804783725",
+      "r2Head": "2cb58e94dc213b01faf35493ebc61e2abdb01f96",
+      "r2": "no actionable findings",
+      "r2Comment": "https://github.com/zxcv859500/vibereal/pull/335#issuecomment-7804817271"
+    },
+    "evidence": {
+      "r1Head": "a4d16721afb1f5bcb9489fc52a922e105bf1001b",
+      "finding": "Roadmap verification link omitted ../ relative to docs/",
+      "resolution": "Changed to ../verification/phys03-step-down-walkable-ramps/summary.json and verified target exists.",
+      "r1ResolutionComment": "https://github.com/zxcv859500/vibereal/pull/335#issuecomment-7804806348",
+      "r2Head": "2cb58e94dc213b01faf35493ebc61e2abdb01f96",
+      "r2": "no actionable findings",
+      "r2Comment": "https://github.com/zxcv859500/vibereal/pull/335#issuecomment-7804841588"
+    }
+  },
+  "githubSnapshot": {
+    "reviewedHead": "2cb58e94dc213b01faf35493ebc61e2abdb01f96",
+    "reviewedHeadWorkflowRuns": [],
+    "reviewedHeadCombinedStatuses": [],
+    "formalReviews": 0,
+    "unresolvedInlineThreads": 0,
+    "separateConversationReviewComments": 4,
+    "mergeSha": "27126f80be19b22d516efd91feab3362c5472e65",
+    "mergeShaWorkflowRuns": [],
+    "mergeShaCombinedStatuses": [],
+    "actionsStartedRerunCancelledOrAwaited": false,
+    "localResultsClaimedAsGithubChecks": false
+  },
+  "branchCleanup": {
+    "localBranch": "feat/phys03-step-down-walkable-ramps",
+    "localDeleted": true,
+    "remoteDeleted": true,
+    "verifiedByGitLsRemote": true,
+    "gitHistoryRewritten": false
+  }
 }
