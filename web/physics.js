@@ -76,9 +76,9 @@
   function cpAuthority(body,C){return cpFreeze({constants:cpConstantValues(body),inertia:body.inertia.toArray(),invInertia:body.invInertia.toArray(),geometry:body.shapes.map((shape,index)=>({shape:cpGeometry(shape,C),offset:body.shapeOffsets[index].toArray(),orientation:body.shapeOrientations[index].toArray()}))});}
   function cpInertiaBasis(body){return {position:body.position.toArray(),quaternion:body.quaternion.toArray()};}
   function cpMetadata(body,C,spec,half,fixedRotation,matrix){return cpFreeze({spec:cpSpec(spec),half:[half.x,half.y,half.z],fixedRotation,shapeMatrix:matrix?matrix.slice():null,inertiaBasis:cpInertiaBasis(body),authority:cpAuthority(body,C)});}
-  function cpRegisterShape(s,body,shape,C,ordinal){const owner={body,ordinal};s.shapeOwners.set(shape,owner);if(shape instanceof C.Box)s.shapeOwners.set(shape.convexPolyhedronRepresentation,owner);}
+  function cpRegisterShape(s,body,shape,C,ordinal){const owner={body,ordinal,convexRepresentation:shape instanceof C.Box?shape.convexPolyhedronRepresentation:null};s.shapeOwners.set(shape,owner);if(owner.convexRepresentation)s.shapeOwners.set(owner.convexRepresentation,owner);}
   function cpRegisterBodyShapes(s,body,C){for(let i=0;i<body.shapes.length;i++)cpRegisterShape(s,body,body.shapes[i],C,i);}
-  function cpRegisteredShape(s,body,shape,ordinal){const owner=s.shapeOwners.get(shape);return owner?.body===body&&owner.ordinal===ordinal;}
+  function cpRegisteredShape(s,body,shape,ordinal){const owner=s.shapeOwners.get(shape);return owner?.body===body&&owner.ordinal===ordinal&&(!owner.convexRepresentation||shape.convexPolyhedronRepresentation===owner.convexRepresentation&&s.shapeOwners.get(owner.convexRepresentation)===owner);}
   function cpShapeOwnership(s,body){
     if(body.shapes.length<1||body.shapes.length>MAX_COLLIDER_SHAPES||body.shapeOffsets.length!==body.shapes.length||body.shapeOrientations.length!==body.shapes.length)return false;
     return body.shapes.every((shape,ordinal)=>cpRegisteredShape(s,body,shape,ordinal));

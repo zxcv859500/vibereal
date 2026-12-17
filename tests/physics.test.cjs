@@ -236,6 +236,24 @@ test('step-down requires registered provenance for replaced supports and engine-
   assert.equal(body.position.y,original,'a replacement-shape rejection preserves the controller transform');
   world.dispose();
 
+  const aliasWorld=new World({gravity:0}),aliasBody=aliasWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const aliasSupport=aliasWorld.add({...dynamic,kind:'static'},at(0,.5),{x:1,y:.1,z:1});
+  aliasSupport.shapes[0].convexPolyhedronRepresentation=narrowConvexWedge(C);
+  aliasSupport.aabbNeedsUpdate=true;aliasWorld.raw.broadphase.dirty=true;
+  const aliasHit=aliasWorld.raycast(aliasBody,[0,-1,0],.93);
+  assert.ok(aliasHit&&aliasHit.body===aliasSupport&&aliasHit.shapeIndex===0&&Math.abs(aliasHit.point[1]-.745)<1e-6,'the center ray hits an unregistered replacement of the registered Box convex proxy');
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])if(x!==0||z!==0){
+    const sample=aliasWorld.raycast(aliasBody,[0,-1,0],.93,new C.Vec3(x,1.5,z));
+    assert.ok(!sample||sample.body!==aliasSupport,'the other eight probes miss the replacement Box proxy');
+  }
+  const aliasOriginal=aliasBody.position.y;
+  aliasBody.position.y=aliasHit.point[1]+.6;aliasBody.aabbNeedsUpdate=true;
+  assert.equal(aliasWorld.overlaps(aliasBody,aliasSupport),true,'the unsafe Box-proxy snap overlaps the wedge by 5.5 cm');
+  aliasBody.position.y=aliasOriginal;aliasBody.aabbNeedsUpdate=true;
+  assert.equal(aliasWorld.tryStepDown(aliasBody),false,'a registered Box cannot swap in an unregistered convex proxy');
+  assert.equal(aliasBody.position.y,aliasOriginal,'a Box-proxy rejection preserves the controller transform');
+  aliasWorld.dispose();
+
   const groundWorld=new World({gravity:0}),groundBody=groundWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
   const ground=groundWorld.raw.bodies[0],shapeRotation=new C.Quaternion();
   shapeRotation.setFromAxisAngle(new C.Vec3(1,0,0),Math.PI/2);
