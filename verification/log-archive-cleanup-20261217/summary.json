@@ -641,6 +641,76 @@
         "The current follow-up archive remains in the private current Cloud task workspace, not remote durable storage.",
         "Run #633 was pending at the pre-merge snapshot; no GitHub Actions success is claimed."
       ]
+    },
+    {
+      "pullRequest": 338,
+      "url": "https://github.com/zxcv859500/vibereal/pull/338",
+      "mergedAt": "2026-12-17T14:12:34Z",
+      "mergeMethod": "squash",
+      "mergedHead": "313ab4635ff7c061b0a28361b568cb6f7bf01bb9",
+      "mergeCommit": "02bc0a7a74c044011d101569477ea9bf716978a2",
+      "review": {
+        "code": {
+          "head": "313ab4635ff7c061b0a28361b568cb6f7bf01bb9",
+          "result": "no actionable findings",
+          "comment": 7808681507
+        },
+        "evidence": {
+          "head": "313ab4635ff7c061b0a28361b568cb6f7bf01bb9",
+          "result": "no actionable findings",
+          "comment": 7808638071
+        },
+        "resolvedFindings": [
+          "Ignore output extensions at task roots as well as logs/ paths.",
+          "Archive and remove two nested .pprof files and update final bundle totals.",
+          "Record package_release.py required out-of-tree output exception.",
+          "Reconcile pre-.pprof historical counts and remove duplicate JSON key."
+        ]
+      },
+      "localVerification": {
+        "jsonParseAndUniqueKeys": "PASS for summary.json, late-generated-output-addendum.json, and manifest.json",
+        "gitDiffCheck": "PASS",
+        "ignorePolicy": "PASS: 51 generated-output paths ignored in supplemental probe; 5 summary, command, or product paths remained trackable; prior 48 probes also passed.",
+        "trackedRawOutputs": 0,
+        "verificationWorktreeRawOutputs": 0,
+        "verificationBundles": "PASS: 35 bundles; 3,644 raw members / 116,532,769 bytes removed; 3,063 retained files plus 1 directory entry; zero raw members remain; retained hashes match.",
+        "privateRestore": "PASS: primary archive restore previously compared all 2,190 direct paths with zero hash/size/mode mismatches; generated-text and nested-pprof addenda restored with recorded paths, sizes, modes, and SHA-256.",
+        "privateArchiveIntegrity": "PASS: zstd -t on all 12 private .tar.zst files in the archive directory.",
+        "productTests": "Not run; this was a verification-output cleanup and documentation change."
+      },
+      "githubSnapshotBeforeMerge": {
+        "head": "313ab4635ff7c061b0a28361b568cb6f7bf01bb9",
+        "workflowRun": {
+          "number": 644,
+          "id": 50072061551,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combinedStatusContexts": 0,
+        "submittedReviews": 0,
+        "unresolvedInlineThreads": 0,
+        "actionsStartedOrRerun": false,
+        "localEvidenceClaimedAsGithubStatus": false
+      },
+      "archiveCleanup": {
+        "baselineDirectRawFilesBackedUpAndRemoved": 2155,
+        "baselineDirectRawBytesBackedUpAndRemoved": 114584671,
+        "baselineLogFiles": 2126,
+        "baselineLogBytes": 114340086,
+        "nestedRawBundleMembersBackedUpAndRemoved": 3644,
+        "nestedRawBundleBytes": 116532769,
+        "lateGeneratedTextOutputBytes": 427,
+        "gitHistoryRewritten": false
+      },
+      "branchCleanup": {
+        "localBranchDeleted": true,
+        "remoteBranchDeleted": true,
+        "mainFastForwardedToMergeCommit": true
+      },
+      "limitations": [
+        "Private backups are in /workspace/.private-vibereal-verification-archive-20261217, outside the repository but only in this private Cloud task workspace, not durable remote storage. GitHub release-asset upload previously returned HTTP 401.",
+        "Workflow run #644 was pending at the pre-merge snapshot. No Actions success or GitHub status check is claimed."
+      ]
     }
   ],
   "lateGeneratedTextOutputCleanup": {
