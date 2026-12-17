@@ -92,6 +92,13 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.ok(shallowBody.position.y<1.5,'the controller snaps down onto the shallow static landing');
   shallowWorld.dispose();
 
+  const curvedWorld=new World({gravity:0});
+  const curvedBody=curvedWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  curvedWorld.add({...dynamic,kind:'static',shape:'sphere'},at(0,.25),{x:.5,y:.5,z:.5});
+  assert.equal(curvedWorld.tryStepDown(curvedBody),false,'a curved support whose footprint changes height by more than one millimeter cannot be ignored');
+  assert.equal(curvedBody.position.y,1.5,'a curved-support rejection preserves the controller transform');
+  curvedWorld.dispose();
+
   const blocked=make(.3),blockedOriginal=blocked.body.position.y;
   blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');

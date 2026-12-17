@@ -5,7 +5,7 @@
   const STEP = 1 / 120;
   const MAX_FRAME_TIME = 0.15;
   const CONTROLLER_STEP_HEIGHT = 0.3;
-  const CONTROLLER_STEP_DOWN_MAX_SLOPE_RISE = 0.001;
+  const CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION = 0.001;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -886,15 +886,16 @@
       s.revision++;return enabled;
     }
 
-    raycast(source,direction,distance) {
+    raycast(source,direction,distance,origin=null) {
       const s=state(this),record=owned(this,source,false);
       if(record.status!=='attached'||source.world!==this.raw||!this.raw.bodies.includes(source))fail('광선 원점은 월드에 등록된 활성 본체여야 합니다.');
       if(!Array.isArray(direction)||direction.length!==3||direction.some(value=>!Number.isFinite(value))||!Number.isFinite(distance)||distance<.05||distance>64)fail('광선 방향·거리는 유한한 XYZ와 0.05~64 범위여야 합니다.');
       if(source.collisionFilterGroup!==record.metadata.spec.collisionGroup||source.collisionFilterMask!==record.expectedCollisionMask)fail('광선 원점의 충돌 필터가 제작값과 다릅니다.');
+      if(origin!==null&&(!origin||![origin.x,origin.y,origin.z].every(Number.isFinite)))fail('광선 시작 좌표는 유한한 XYZ여야 합니다.');
       const length=Math.hypot(...direction);
       if(!Number.isFinite(length)||length<1e-9)fail('광선 방향 벡터가 0입니다.');
       if(source.collisionFilterMask===0)return null;
-      const from=source.position.clone(),to=from.clone(),scale=distance/length;
+      const from=(origin??source.position).clone(),to=from.clone(),scale=distance/length;
       to.x+=direction[0]*scale;to.y+=direction[1]*scale;to.z+=direction[2]*scale;
       const ray=new this.C.Ray(from,to),options={mode:this.C.Ray.ALL,skipBackfaces:true,collisionFilterGroup:source.collisionFilterGroup,collisionFilterMask:source.collisionFilterMask};
       let closest=null;
@@ -1164,9 +1165,17 @@
       if(!Number.isFinite(footOffset)||footOffset<.05||footOffset>64)return false;
       const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));
       if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
-      const halfWidth=(body.aabb.upperBound.x-body.aabb.lowerBound.x)*.5,halfDepth=(body.aabb.upperBound.z-body.aabb.lowerBound.z)*.5;
-      const slopeRise=2*(Math.abs(hit.normal[0])*halfWidth+Math.abs(hit.normal[2])*halfDepth)/hit.normal[1];
-      if(!Number.isFinite(slopeRise)||slopeRise>CONTROLLER_STEP_DOWN_MAX_SLOPE_RISE)return false;
+      const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
+      let lowestSupport=hit.point[1],highestSupport=hit.point[1];
+      for(let xIndex=0;xIndex<3;xIndex++)for(let zIndex=0;zIndex<3;zIndex++){
+        if(xIndex===1&&zIndex===1)continue;
+        const x=minX+(maxX-minX)*xIndex*.5,z=minZ+(maxZ-minZ)*zIndex*.5;
+        const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
+        if(!sample||sample.body!==hit.body||sample.shapeIndex!==hit.shapeIndex)continue;
+        if(sample.body.type!==this.C.Body.STATIC||sample.normal[1]<.5)return false;
+        lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
+      }
+      if(highestSupport-lowestSupport>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION)return false;
       const foot=original.y-footOffset,drop=foot-hit.point[1];
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
       const supportShape=s.owned.has(hit.body)?hit.body.shapes[hit.shapeIndex]:null;
