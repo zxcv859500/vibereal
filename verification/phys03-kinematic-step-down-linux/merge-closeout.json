@@ -1,0 +1,115 @@
+{
+  "task": "PHYS-03 bounded-motion kinematic step-down",
+  "pr": {
+    "number": 332,
+    "url": "https://github.com/zxcv859500/vibereal/pull/332",
+    "title": "feat: step down onto slow kinematic platforms",
+    "base_sha": "c0298ecdf6dd37ede49e92f72dad642430ee6254",
+    "reviewed_head_sha": "fadd8a5751d656635a1fecfb8deaef1a8d2015f1",
+    "merge_commit_sha": "b30a39a47ff9267520419f84cd0115b33d2858b3",
+    "merged_at_utc": "2026-12-17T10:23:43Z",
+    "merge_method": "squash"
+  },
+  "verification": {
+    "environment": "Cloud Linux",
+    "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+    "tests": 96,
+    "passed": 96,
+    "failed": 0,
+    "skipped": 0,
+    "node_check": [
+      "web/physics.js",
+      "web/runtime/simulation.js",
+      "tests/physics.test.cjs",
+      "tests/behavior.test.cjs"
+    ],
+    "node_check_passed": true,
+    "git_diff_check_passed": true,
+    "source_sha256": {
+      "web/physics.js": "8fc6275260e47378ed7a70b0b227225748cf3fe88ae01d55d747812b7d909862",
+      "web/runtime/simulation.js": "9567111a804f542ae4e00a373cc80a6e21b82a6e85ab8a14865284c236c19445",
+      "tests/physics.test.cjs": "f0711956f123ba825710b3f9ed5786388fe9e633ba7f1e5b9bb9fbdb70aab5b0",
+      "tests/behavior.test.cjs": "0c12cf90124d67238a6a22fd7a288ed9c441f9fd5063f5ce3c3ad5039a7d63a8"
+    },
+    "full_node_suite": "not run",
+    "full_docker_regression": "not run"
+  },
+  "raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-step-down-linux/r3-checkpoint-tests.tar.zst",
+    "archive_sha256": "0fa8259916fe21e940cb282bdb789ef6babe0073077b366f5493bf83cdf528fb",
+    "archive_bytes": 4804,
+    "archive_mode": "0600",
+    "private_directory_mode": "0700",
+    "payload_path": "build/verification/phys03-kinematic-step-down-linux/r3-checkpoint-tests.log",
+    "payload_size_bytes": 12168,
+    "payload_sha256": "d7e2673961b28e5befb47e96a19bc636c28071ce3822c88fdd94aad0e0027622",
+    "restore_verified": true,
+    "worktree_copy_removed": true,
+    "durability": "Private archive remains outside the repository in the current Cloud workspace and is not a remote durable backup."
+  },
+  "reviews": {
+    "code": {
+      "r1": "fixed and re-reviewed",
+      "r2": "fixed and re-reviewed",
+      "r3": "fixed in reviewed head; R4 found no actionable issues",
+      "final_comment_id": 7802793129
+    },
+    "evidence": {
+      "r1": "fixed and re-reviewed",
+      "r2": "fixed and re-reviewed",
+      "r3": "fixed and re-reviewed",
+      "r4": "timestamped status correction posted and re-reviewed",
+      "r5": "no actionable findings",
+      "final_comment_id": 7802833860
+    },
+    "unresolved_inline_threads": 0,
+    "formal_submitted_reviews": 0,
+    "conversation_comment_ids": [
+      7801972507,
+      7801974193,
+      7802117614,
+      7802220744,
+      7802222311,
+      7802378967,
+      7802380660,
+      7802550798,
+      7802552058,
+      7802588454,
+      7802619593,
+      7802737583,
+      7802739451,
+      7802768155,
+      7802791921,
+      7802793129,
+      7802796968,
+      7802833860
+    ]
+  },
+  "github_workflow": {
+    "pr_head_run_at_premerge": {
+      "number": 630,
+      "id": 50030197319,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combined_status_contexts_at_premerge": 0,
+    "merge_commit_pull_request_runs": [],
+    "merge_commit_push_runs": [],
+    "merge_commit_combined_status_contexts": 0,
+    "manual_actions_started_rerun_cancelled": false,
+    "waited_for_run": false,
+    "local_results_are_github_checks": false
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "main_at_merge_commit": true,
+    "working_tree_clean_at_closeout": true,
+    "tracked_raw_log_jsonl_tap_count": 0
+  },
+  "platform_limits": [
+    "Mac/Windows native build and GUI/GPU/device/package acceptance remain unverified",
+    "Full Node suite and full Docker regression remain unverified",
+    "The prior #625 failure is in unchanged native/desktop/windows/main.cpp and prevented downstream Mac/Linux/Windows platform jobs; #630 was in progress at premerge and was not awaited"
+  ]
+}

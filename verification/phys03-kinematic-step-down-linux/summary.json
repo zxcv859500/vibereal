@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 bounded-motion kinematic step-down",
-  "captured_at_utc": "2026-12-17T10:19:06Z",
+  "captured_at_utc": "2026-12-17T10:24:44Z",
   "base_commit": "c0298ecdf6dd37ede49e92f72dad642430ee6254",
   "branch": "feature/phys03-kinematic-step-down-linux",
   "scope": {
@@ -186,6 +186,22 @@
         "inline_threads": 0,
         "manual_actions_started_rerun_or_cancelled": false,
         "polled_or_waited": false
+      },
+      {
+        "head_sha": "fadd8a5751d656635a1fecfb8deaef1a8d2015f1",
+        "captured_at_utc": "2026-12-17T10:21:27Z",
+        "workflow_run": {
+          "id": 50030197319,
+          "number": 630,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 14,
+        "formal_reviews": 0,
+        "inline_threads": 0,
+        "manual_actions_started_rerun_or_cancelled": false,
+        "polled_or_waited": false
       }
     ]
   },
@@ -212,7 +228,7 @@
     "pr": {
       "number": 332,
       "url": "https://github.com/zxcv859500/vibereal/pull/332",
-      "state": "open",
+      "state": "merged",
       "mergeable": true,
       "base_sha": "c0298ecdf6dd37ede49e92f72dad642430ee6254",
       "snapshots": [
@@ -296,9 +312,29 @@
             "r3_code_resolution": 7802739451,
             "r3_evidence_resolution": 7802737583
           }
+        },
+        {
+          "captured_at_utc": "2026-12-17T10:21:27Z",
+          "head_sha": "fadd8a5751d656635a1fecfb8deaef1a8d2015f1",
+          "workflow_run": {
+            "id": 50030197319,
+            "number": 630,
+            "status": "in_progress",
+            "conclusion": null
+          },
+          "combined_status_contexts": 0,
+          "conversation_comments": 14,
+          "formal_reviews": 0,
+          "inline_threads": 0,
+          "manual_actions_started_rerun_or_cancelled": false,
+          "polled_or_waited": false,
+          "comment_ids": {
+            "stale_snapshot_correction": 7802791921,
+            "refreshed_snapshot": 7802796968
+          }
         }
       ],
-      "head_sha": "261a843ded767ac93a460f57e503e70e0d29e8d2",
+      "head_sha": "fadd8a5751d656635a1fecfb8deaef1a8d2015f1",
       "review_comment_ids": {
         "r1_code_finding": 7801972507,
         "r1_evidence_finding": 7801974193,
@@ -312,9 +348,16 @@
         "r3_code_finding_checkpoint": 7802588454,
         "r3_evidence_finding_summary": 7802619593,
         "r3_code_resolution": 7802739451,
-        "r3_evidence_resolution": 7802737583
+        "r3_evidence_resolution": 7802737583,
+        "r4_code_no_findings": 7802793129,
+        "r4_evidence_finding": 7802791921,
+        "r4_evidence_resolution": 7802796968,
+        "r5_evidence_no_findings": 7802833860,
+        "premerge_snapshot_comment": 7802768155
       },
-      "body_test_count": "96/96"
+      "body_test_count": "96/96",
+      "merged_at_utc": "2026-12-17T10:23:43Z",
+      "merge_commit_sha": "b30a39a47ff9267520419f84cd0115b33d2858b3"
     },
     "independent_code_review": {
       "reviewer": "/root/phys03_compound_code_review",
@@ -338,6 +381,13 @@
           "status": "fixed at 261a843ded767ac93a460f57e503e70e0d29e8d2; R4 re-review pending",
           "finding": "A checkpoint taken between logical steps omitted the pending kinematic step-down unsafe marker, allowing restore to clear the teleport guard.",
           "resolution": "Checkpoint ABI 3 records pendingStepDownUnsafe per body and restore maps it to the next logical step. Added after-phase reset capture/restore/step-down regression and retained ABI 1/2 compatibility. Resolution was posted as PR Conversation comment #7802739451."
+        },
+        {
+          "round": 4,
+          "head_sha": "fadd8a5751d656635a1fecfb8deaef1a8d2015f1",
+          "status": "no actionable findings",
+          "comment_id": 7802793129,
+          "finding": null
         }
       ]
     },
@@ -366,8 +416,57 @@
           "status": "fixed at 261a843ded767ac93a460f57e503e70e0d29e8d2; R4 re-review pending",
           "finding": "The history described 94/94 as the current combined run although R2 had 95/95.",
           "resolution": "The run history now distinguishes R1 94/94, R2 95/95, and current R3 96/96; refreshed source hashes and archived the new raw test log with restore verification. Resolution and exact-head snapshot were posted as PR Conversation comment #7802737583."
+        },
+        {
+          "round": 4,
+          "head_sha": "fadd8a5751d656635a1fecfb8deaef1a8d2015f1",
+          "status": "finding resolved by timestamped snapshot comment 7802796968",
+          "finding": "The earlier exact-head snapshot comment did not include run #630, which became visible for the same head.",
+          "resolution": "Posted the refreshed 10:21:27Z snapshot: run #630 in_progress, combined status contexts 0, formal reviews 0, inline threads 0."
+        },
+        {
+          "round": 5,
+          "head_sha": "fadd8a5751d656635a1fecfb8deaef1a8d2015f1",
+          "status": "no actionable findings",
+          "comment_id": 7802833860,
+          "finding": null
         }
       ]
     }
+  },
+  "merge": {
+    "pr_number": 332,
+    "url": "https://github.com/zxcv859500/vibereal/pull/332",
+    "merged_at_utc": "2026-12-17T10:23:43Z",
+    "reviewed_head_sha": "fadd8a5751d656635a1fecfb8deaef1a8d2015f1",
+    "merge_commit_sha": "b30a39a47ff9267520419f84cd0115b33d2858b3",
+    "method": "squash",
+    "merge_commit_pull_request_workflow_runs": [],
+    "merge_commit_push_workflow_runs": [],
+    "merge_commit_combined_status_contexts": 0,
+    "premerge_head_workflow_run": {
+      "id": 50030197319,
+      "number": 630,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "premerge_combined_status_contexts": 0,
+    "manual_actions_started_rerun_or_cancelled": false,
+    "actions_waited_for": false,
+    "formal_reviews": 0,
+    "inline_review_threads": 0,
+    "unresolved_inline_threads": 0,
+    "conversation_comments_at_final_premerge_read": 18,
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_at_merge_commit": true,
+    "working_tree_clean": true,
+    "tracked_raw_log_jsonl_tap_files_after_merge": 0,
+    "limitations": [
+      "Full Node suite and full Docker regression not run",
+      "Mac/Windows native build and GUI/GPU/device/package acceptance not run",
+      "run #625 failed in unchanged Windows native helper code before downstream platform jobs; run #630 was in progress before merge and was not awaited",
+      "Private raw-output archives are outside the repository in the current Cloud workspace, not a remote durable backup"
+    ]
   }
 }
