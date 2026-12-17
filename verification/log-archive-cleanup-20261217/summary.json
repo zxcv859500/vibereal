@@ -306,7 +306,7 @@
     "productArchivePreserved": "internal/gamebundle/assets/macos-universal.zip"
   },
   "localVerification": {
-    "checkedAt": "2026-12-17T08:48:34Z",
+    "checkedAt": "2026-12-17T08:52:00Z",
     "commands": [
       "node --test tests/qa04-benchmark.test.cjs",
       "node --check tools/qa04-benchmark.cjs",
@@ -350,6 +350,10 @@
       {
         "path": "docs/QA04-BENCHMARK.ko.md",
         "sha256": "c9ebae5c616ffa061ae23cdbbd4a02ba302099909c87ec955fec43cd9fbcff5f"
+      },
+      {
+        "path": "docs/CLOUD-MIGRATION.ko.md",
+        "sha256": "59914c5f3da226fc5006fa04e22c809c6e094aebe58a2e02f42509f7fed63667"
       }
     ],
     "githubActions": "Not manually started or rerun; local evidence is not a GitHub status check."
