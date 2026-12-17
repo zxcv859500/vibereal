@@ -538,6 +538,7 @@ void refreshIndex() {
         return text;
     };
     query = lower(query);
+    const bool preserveCurrentExpansion = !outlinerInitialized || outlinerQuery.empty();
     std::set<std::string> expandedIDs = outlinerExpandedIDs;
     if (outlinerInitialized && outlinerQuery.empty()) {
         auto collectExpanded = [&](auto &&self, HTREEITEM item) -> void {
@@ -593,7 +594,10 @@ void refreshIndex() {
         expandedIDs.insert("@world");
         for (size_t index = 0; index < nodes.size(); ++index)
             if (!visibleChildren[index].empty()) expandedIDs.insert(nodes[index].id);
-    } else if (!query.empty()) {
+    }
+    // Save the current tree state before temporary search expansions are added.
+    if (preserveCurrentExpansion) outlinerExpandedIDs = expandedIDs;
+    if (outlinerInitialized && !query.empty()) {
         expandedIDs.insert("@world");
         for (const auto &id : matchingIDs) {
             auto found = indexByID.find(id);
@@ -2751,6 +2755,8 @@ void checkSession(HWND window, const std::string &packet) {
         closeForm();
         const Json savedScene = scene;
         const std::string savedSelection = selected;
+        const auto savedExpandedIDs = outlinerExpandedIDs;
+        outlinerExpandedIDs.insert("__world");
         Json child = scene.at("objects").at(0);
         child["id"] = "qa_outliner_child";
         child["name"] = "Outliner QA Child";
@@ -2814,6 +2820,7 @@ void checkSession(HWND window, const std::string &packet) {
         }
         scene = savedScene;
         selected = savedSelection;
+        outlinerExpandedIDs = savedExpandedIDs;
         refreshIndex();
         SetWindowTextW(searchActors, L"플레이어");
         refreshIndex();

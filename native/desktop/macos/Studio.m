@@ -457,6 +457,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
 - (void)refreshOutliner {
     NSString *query =
         [_filter.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    BOOL preserveCurrentExpansion = !_outlinerInitialized || !_outlinerQuery.length;
     NSMutableSet<NSString *> *expandedIDs = [_expandedOutlinerIDs mutableCopy] ?: [NSMutableSet set];
     if (_outlinerInitialized && !_outlinerQuery.length) {
         for (NSInteger row = 0; row < _tree.numberOfRows; row++) {
@@ -569,7 +570,10 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         };
         expandAll(_visibleObjects);
         expandAll = nil;
-    } else if (normalizedQuery.length) {
+    }
+    // Capture the user's expansion state before adding temporary search paths.
+    if (preserveCurrentExpansion) _expandedOutlinerIDs = [expandedIDs mutableCopy];
+    if (_outlinerInitialized && normalizedQuery.length) {
         [expandedIDs addObject:@"@world"];
         for (NSString *identifier in matchingIDs) {
             NSNumber *nodeIndex = indexes[identifier];
@@ -981,12 +985,16 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         NSString *actor = _scene[@"objects"][0][@"id"];
         NSDictionary *savedScene = _scene;
         NSString *savedSelection = _selection;
-        _scene = [savedScene mutableCopy];
-        _scene[@"objects"] = @[
+        NSSet<NSString *> *savedExpandedIDs = [_expandedOutlinerIDs copy] ?: [NSSet set];
+        if (!_expandedOutlinerIDs) _expandedOutlinerIDs = [NSMutableSet set];
+        [_expandedOutlinerIDs addObject:@"__world"];
+        NSMutableDictionary *fixtureScene = [savedScene mutableCopy];
+        fixtureScene[@"objects"] = @[
             @{@"id" : @"__world", @"name" : @"시험 루트", @"type" : @"rock"},
             @{@"id" : @"qa-child", @"name" : @"시험 자식", @"type" : @"rock", @"parentId" : @"__world"},
             @{@"id" : @"qa-match", @"name" : @"계층 검색 대상", @"type" : @"entity", @"parentId" : @"qa-child"}
         ];
+        _scene = fixtureScene;
         _selection = @"";
         _filter.stringValue = @"";
         [self refreshOutliner];
@@ -1017,6 +1025,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         }
         _scene = savedScene;
         _selection = savedSelection;
+        _expandedOutlinerIDs = [savedExpandedIDs mutableCopy];
         _filter.stringValue = @"";
         [self refreshOutliner];
         [self select:actor];

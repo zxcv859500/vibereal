@@ -1,6 +1,6 @@
 {
   "task": "EDIT-02 native hierarchy outliner Linux source slice",
-  "status": "implementation complete; independent PR review pending",
+  "status": "R2 expansion-state review finding corrected; independent re-review pending",
   "date": "2026-12-17",
   "branch": "feature/edit02-native-hierarchy-outliner-linux",
   "base_commit": "a9545bf7c33204379509b400eb792d278d4b2753",
@@ -8,7 +8,7 @@
     {
       "command": "python3 -B tests/native_scene_hierarchy.py",
       "result": "PASS",
-      "details": "C++17 topology tests compile with -Wall -Wextra -Werror -pedantic-errors and pass; all 23 native outliner source-wiring assertions pass, including AppKit selection callback and valid-ID world-sentinel collision fixtures."
+      "details": "C++17 topology tests compile with -Wall -Wextra -Werror -pedantic-errors and pass; all 29 native outliner source-wiring assertions pass, including saving collapsed/expanded state before temporary search ancestor expansions and both-platform smoke fixtures."
     },
     {
       "command": "node --test tests/hierarchy.test.cjs",
@@ -47,20 +47,20 @@
     "docs/REMAINING-WORK.ko.md": "9939ec2c4b47b677b609cb94a8c86ec7966c872dd01da55c9889642fe843828d",
     "docs/ROADMAP.ko.md": "55a0fc6c602e201ca12be48061b01de2e1530b31f9e4fc7aa4f7b4abdaed3557",
     "native/desktop/macos/LevelWorkspace.m": "7a2863bfb2ea7899e6ec545c17e83bd1942c92eef90951a06adb6f29d28a7a76",
-    "native/desktop/macos/Studio.m": "579c73e959ace5c09e4dd24382bf360bfbf51556a928a4ee206a60de5cfb1606",
+    "native/desktop/macos/Studio.m": "38651f5e033778509d1e3d98378ffe4524028ad2cb5bfe7d6bd99b331420c0d9",
     "native/desktop/macos/StudioInternal.h": "b17b40e95765a73f1d289cc9d380a066bb97df55d3a30bdfc35bf871a1f4e787",
     "native/desktop/shared/scene_hierarchy.hpp": "e5d5b0d53b3e7273cba0efd44db05e1d87080bdbe372d7003989adad1a7fa76d",
-    "native/desktop/windows/main.cpp": "c668624d9bab690320a9f151eefd26b1601f5e08c914419340785e6f5c8f25f7",
+    "native/desktop/windows/main.cpp": "a32d46cdd49c04fcb817d639a927bfb02d668ddcc692289a8e8dd9a874f0de65",
     "tests/native_scene_hierarchy.cpp": "fc08e2e3445ec7152311f12ab0d323d46ac58df46491dee1208c17e5651d6697",
-    "tests/native_scene_hierarchy.py": "48d57953cf6be084a521bfb5e176000def056cfb638fa852b6a7214a39be4865"
+    "tests/native_scene_hierarchy.py": "8249f6d568e3974aade9cce6c7f06b255653365073417a82bf261ddd462b5c8e"
   },
   "private_raw_output_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst",
-    "sha256": "3c8385c367333a02eefa209c6f8bf2fee33b784d4f4f8ebcb730064f8336d10f",
-    "archive_bytes": 2678,
-    "contents": "10 stdout/stderr logs and raw-output-manifest.json; raw logs total 19803 bytes",
+    "sha256": "736f1619a3089fd50bb2720e565cdce7a2edab51b7066ea9a2924281434041b0",
+    "archive_bytes": 2833,
+    "contents": "10 stdout/stderr logs and raw-output-manifest.json; raw logs total 19803 bytes (includes one failed invocation before test execution, recorded separately).",
     "restore_command": "mkdir -m 700 /workspace/edit02-native-hierarchy-outliner-linux-restore && tar -I zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/edit02-native-hierarchy-outliner-linux-20261217.tar.zst -C /workspace/edit02-native-hierarchy-outliner-linux-restore",
-    "restore_result": "zstd integrity passed; all 10 log files were restored and their SHA-256 values and bytes matched the private manifest and source files."
+    "restore_result": "zstd integrity passed; all 10 logs restored and each file byte count, SHA-256, and 0600 permissions matched the private manifest. Restore-check directory removed afterward."
   },
   "log_cleanup_regression_check": {
     "cleanup_pr": 327,
@@ -74,5 +74,14 @@
     "This Cloud Linux host has no xcrun/AppKit SDK, Windows MinGW cross compiler, or Wine runtime; macOS/Windows native GUI translation-unit builds, GUI session smoke runs, GPU/device acceptance, and package integration were not run.",
     "The full Docker regression suite was not run; focused Linux tests cover the shared C++ topology and source wiring only."
   ],
-  "github_actions": "No Actions workflow was started, rerun, or awaited. These are local Cloud Linux results, not GitHub status checks."
+  "github_actions": "No Actions workflow was started, rerun, or awaited. These are local Cloud Linux results, not GitHub status checks.",
+  "review_rounds": [
+    {
+      "round": "R2",
+      "reviewed_head": "1969553d67e6a689420edb1ceb8e72aae69c79d3",
+      "finding": "When a user collapsed a previously expanded parent and then searched for a descendant, forced search expansion was not written back to the persistent expansion snapshot; clearing search therefore reopened the parent.",
+      "resolution": "macOS and Windows now snapshot the current visible expansion state before adding temporary match-path expansions. Native session smoke fixtures seed an expanded valid-ID row, collapse it, search its descendant, clear search, and assert it remains collapsed.",
+      "re_review": "pending on the updated PR head"
+    }
+  ]
 }
