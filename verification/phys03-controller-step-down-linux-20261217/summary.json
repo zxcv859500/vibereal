@@ -3,7 +3,7 @@
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
   "status": "r4_findings_resolved_pending_r5",
-  "recorded_at_utc": "2026-12-17T02:57:50Z",
+  "recorded_at_utc": "2026-12-17T02:59:37Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -230,6 +230,25 @@
         "submitted_reviews": 0,
         "inline_threads": 0,
         "observation_source": "GitHub connector read at 2026-12-17T02:57:09Z after R4 evidence-resolution comment #7793392379."
+      },
+      {
+        "round": "R5 review-head pre-review snapshot",
+        "observed_at_utc": "2026-12-17T02:58:49Z",
+        "head_sha": "1361fa45fccb49b90503f3d708bcdf9b0948ffb7",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49963668304,
+          "name": "Cloud native QA",
+          "run_number": 580,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 14,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T02:58:49Z after R4 code/evidence resolution comments."
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -339,9 +358,9 @@
     "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
     "tests/physics.test.cjs": "ae95f4597d6ceaac8931b80d07a1e04ef726f3b87790a9eda886a0a4f3112678",
     "web/manual.html": "c2b9c8b59d892dfdbee068811cfaea877f05cedec911f17469fc45e378d69be1",
-    "docs/ROADMAP.ko.md": "a20e74ed6cfaa9d68a372d207fdaf314a759e9b4b045a867d695718245643cd6",
+    "docs/ROADMAP.ko.md": "ae16cb59e45a59e4e28ebe26ecfe8637e76cf25f1fecae9990717e23bf8cd192",
     "docs/REMAINING-WORK.ko.md": "923ed2565a5baf09a1c1b95881c378e4dc3d7f8b7e27c99b17a517d9b4d39cea",
-    "docs/CLOUD-HANDOFF.ko.md": "223eead7cd499d0edc022ef4c675f5b02c5d51cac6d70a771d9eb45726f2fc45"
+    "docs/CLOUD-HANDOFF.ko.md": "be6b14f2d02a75e0cc4a12f3b56b25020937e926fd5665abf84465d6fbcad2ae"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
