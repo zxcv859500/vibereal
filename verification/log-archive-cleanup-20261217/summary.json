@@ -125,7 +125,6 @@
     "directRawPathsRemainingInGitIndex": 0,
     "rawMembersRemainingInSanitizedBundles": 0,
     "sanitizedBundleAuditScope": "This was the initial post-cleanup scan before .pprof was classified as raw output; evidence review later found two nested profiles. The final post-follow-up scan also found zero raw members after removing all 3,644; see lateGeneratedTextOutputCleanup.postCleanupBranchAudit.",
-    "sanitizedBundleAuditScope": "This was the initial post-cleanup scan before .pprof was classified as raw output; evidence review later found two nested profiles. The final post-follow-up scan also found zero raw members after removing all 3,644; see lateGeneratedTextOutputCleanup.postCleanupBranchAudit.",
     "gitignoreGeneratedOutputChecks": "PASS: generated .log/.log.gz, JSONL, TAP, stdout/stderr, log .txt and verification archives are ignored; build/verification is ignored; summaries and command/environment metadata remain addable; product ZIP remains tracked.",
     "qa04FocusedTests": "PASS: 8/8 tests",
     "diffCheck": "PASS",
