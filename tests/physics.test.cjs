@@ -248,6 +248,39 @@ test('controller step-down follows a shallow authored box ramp without embedding
   steepWorld.dispose();
 });
 
+test('controller step-down follows one coplanar ramp spanning compound box parts',()=>{
+  const C=window.CANNON,make=(partOffset=[3,0,0],extraParts=[])=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(1.5,1.7),{x:.25,y:.6,z:.25},true);
+    const support=world.add({...dynamic,kind:'static',parts:[{shape:'box',size:[3,.2,4],offset:partOffset},...extraParts]},at(0,.65),{x:1.5,y:.1,z:2});
+    support.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),5*Math.PI/180);support.aabbNeedsUpdate=true;
+    return {world,body,support};
+  };
+  const safe=make(),{world,body,support}=safe;
+  const original=body.position.y,footOffset=body.position.y-body.aabb.lowerBound.y,heights=[],indices=new Set();
+  for(const x of [1.25,1.5,1.75])for(const z of [-.25,0,.25]){
+    const sample=world.raycast(body,[0,-1,0],.93,new C.Vec3(x,body.position.y,z));
+    assert.ok(sample&&sample.body===support,'all nine footprint rays find the same registered compound body');
+    indices.add(sample.shapeIndex);heights.push(sample.point[1]);
+  }
+  assert.equal(indices.size,2,'the full footprint spans the two separate Box shapes');
+  const highest=Math.max(...heights),spread=highest-Math.min(...heights);
+  assert.ok(spread>.04&&spread<.05,'the combined plane stays inside the 5 cm footprint limit');
+  assert.equal(world.tryStepDown(body),true,'coplanar registered Box parts form one safe shallow ramp');
+  assert.ok(Math.abs(body.position.y-(highest+footOffset))<1e-6,'landing uses the highest sample across both parts');
+  assert.equal(world.overlaps(body,support,[support.shapes[0],support.shapes[1]]),false,'both verified ramp faces are ignored while every other shape remains overlap-tested');
+  world.dispose();
+
+  const misaligned=make([3,.02,0]),misalignedOriginal=misaligned.body.position.y;
+  assert.equal(misaligned.world.tryStepDown(misaligned.body),false,'parallel Box parts on different planes cannot be combined into one ramp');
+  assert.equal(misaligned.body.position.y,misalignedOriginal,'a non-coplanar support restores the controller transform');
+  misaligned.world.dispose();
+
+  const blocked=make([3,0,0],[{shape:'box',size:[.1,.1,.1],offset:[1.625,.25,.125]}]),blockedOriginal=blocked.body.position.y;
+  assert.equal(blocked.world.tryStepDown(blocked.body),false,'an unprobed compound obstruction still blocks the landing overlap check');
+  assert.equal(blocked.body.position.y,blockedOriginal,'an obstructed compound landing restores the controller transform');
+  blocked.world.dispose();
+});
+
 test('step-down requires registered provenance for replaced supports and engine-ground additions',()=>{
   const C=window.CANNON,world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);

@@ -481,6 +481,27 @@ test('player walks off a raised platform and stays grounded on a shallow static 
   }
 });
 
+test('player walks off a raised platform and stays grounded across a shallow compound Box ramp',()=>{
+  const hero=controller();hero.x=-1.2;hero.y=.4;
+  const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});
+  const ramp=entity('ramp',{collider:{...collider,size:[3,.2,4],offset:[0,0,0],parts:[{shape:'box',size:[3,.2,4],offset:[3,0,0]}]}},{x:-1.9,y:.05,rotation:[0,0,5]});
+  const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
+  VibePhysics.World.prototype.tryStepDown=function(body){
+    const before=body.position.y,x=body.position.x,result=original.call(this,body);
+    attempts.push({x,before,after:body.position.y,result});return result;
+  };
+  try{
+    runtime=sim(scene([hero,upper,ramp]));runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
+    const snapshot=runtime.snapshot(),pose=snapshot.poses.find(value=>value.id==='hero').p;
+    assert.equal(attempts[0]?.result,true,'losing upper-platform support reaches the real afterPhysics compound step-down path');
+    assert.ok(attempts[0].x>-.6&&attempts[0].after<attempts[0].before-.05,'horizontal movement lowers the player to the shallow compound ramp');
+    assert.ok(pose[0]>-.3,'the player continues walking after landing');
+    assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next runtime snapshot still reports grounded');
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;
+  }
+});
+
 test('controller can jump while moving uphill on a supported slope',()=>{
   const angle=15*Math.PI/180,rampY=4*Math.sin(angle)-.1*Math.cos(angle);
   const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:-5});

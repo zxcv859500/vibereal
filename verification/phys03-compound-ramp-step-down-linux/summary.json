@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "task": "PHYS-03 step-down across coplanar compound Box supports",
+  "phase": "R3 code/evidence re-reviews clean at 770; final closeout re-review pending",
+  "branch": "feature/phys03-compound-ramp-step-down-linux",
+  "baseCommit": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
+  "pullRequest": {
+    "number": 331,
+    "url": "https://github.com/zxcv859500/vibereal/pull/331",
+    "createdAt": "2026-12-17T09:14:57Z",
+    "baseSha": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
+    "openedHeadSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
+    "reviewSnapshot": {
+      "observedAt": "2026-12-17T09:17:00Z",
+      "headSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
+      "state": "open",
+      "mergeable": true,
+      "workflowRun": {
+        "runNumber": 621,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0
+    },
+    "lastReviewedHeadSha": "47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
+    "postFixReviewSnapshot": {
+      "observedAt": "2026-12-17T09:20Z",
+      "headSha": "47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
+      "state": "open",
+      "mergeable": true,
+      "workflowRun": {
+        "runNumber": 622,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "topLevelReviewComments": 4
+    },
+    "latestObservedSnapshot": {
+      "observedAt": "2026-12-17T09:21Z",
+      "headSha": "770a7c5860c2f1a863451b1296d735ae45721a66",
+      "state": "open",
+      "mergeable": true,
+      "workflowRun": {
+        "runNumber": 623,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "topLevelReviewComments": 4
+    }
+  },
+  "scope": {
+    "included": [
+      "Allow the 3x3 step-down footprint to span multiple registered Box parts on one static project-owned body when all nine samples share one coplanar support plane.",
+      "Land at the highest sampled height; ignore only verified sampled support shapes during overlap checks and continue blocking on other compound shapes.",
+      "Reject noncoplanar, incomplete, changed-provenance, unsupported, or obstructed samples and restore the original controller transform."
+    ],
+    "limits": [
+      "Only static project-owned support bodies with registered Box parts are eligible for compound sampling.",
+      "All nine foot samples must hit the same plane with at most 0.05 m height spread; this is sampled support, not a continuous-footprint proof.",
+      "Mac/Windows native builds, GUI/GPU/device acceptance, and packaged application acceptance are outside this Cloud Linux run."
+    ]
+  },
+  "localVerification": {
+    "environment": "Cloud Linux",
+    "focusedCommand": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+    "focusedResult": {
+      "tests": 90,
+      "passed": 90,
+      "failed": 0
+    },
+    "fullCommand": "node --test tests/*.test.cjs",
+    "fullResult": {
+      "tests": 870,
+      "passed": 863,
+      "failed": 7,
+      "skipped": 0
+    },
+    "fullFailureBaseline": {
+      "baseCommit": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
+      "command": "node --test tests/game-ui-execution-context.test.cjs tests/gameplay-roles.test.cjs tests/native-component-types-editor.test.cjs tests/project-functions.test.cjs tests/quest-data.test.cjs tests/runtime_mesh_catalog.test.cjs tests/simulation.test.cjs",
+      "result": {
+        "tests": 76,
+        "passed": 69,
+        "failed": 7
+      },
+      "sameSevenFailuresReproduced": true,
+      "privateRawLog": {
+        "path": "/tmp/vibereal-main-baseline-node-tests.log",
+        "mode": "0600",
+        "bytes": 73751,
+        "sha256": "4a774b900564739f9608c368d69a36d8079a895e42a5bc0ee7b228b55c6c6e54"
+      },
+      "failedTests": [
+        "UI project calls accept descriptor-matching composite variables and literals without composite expressions",
+        "authoring catalog accepts stored project formats 17 through 27 and rejects the next format",
+        "manual gives the platform-specific menu path and initial value budget",
+        "desktop HTTP and standalone worker transports send separate scene/library contexts",
+        "browser project menu persists quest data with revision protection and keeps a repairable draft on rejection",
+        "native player keeps OPAQUE base-color and supports normal and packed metal-rough maps",
+        "project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons"
+      ]
+    },
+    "syntax": "PASS: node --check web/physics.js tests/physics.test.cjs tests/behavior.test.cjs",
+    "diffCheck": "PASS: git diff --check"
+  },
+  "rawOutputs": {
+    "path": "build/verification/phys03-compound-ramp-step-down/",
+    "files": [
+      {
+        "path": "build/verification/phys03-compound-ramp-step-down/focused-tests.log",
+        "bytes": 11560,
+        "mode": "0600",
+        "sha256": "401734eb775c5b1141fa4eca8ddab1cfd880a8f12e4f4e7b4a9d0b23e1d0f177",
+        "ignoredByGit": true
+      },
+      {
+        "path": "build/verification/phys03-compound-ramp-step-down/node-tests.log",
+        "bytes": 161953,
+        "mode": "0600",
+        "sha256": "3e7f7be64d7be395b36dc8e8307b5639b4096189453b1abd99a48e3e91c1a152",
+        "ignoredByGit": true
+      }
+    ],
+    "gitIgnored": true,
+    "gitTracked": false
+  },
+  "githubActions": "At the 2026-12-17T09:17Z snapshot, PR run #621 was in_progress and combined status had zero contexts. Actions were not manually started or rerun, and local Linux results are not GitHub checks.",
+  "merge": null,
+  "sourceSha256": {
+    "web/physics.js": "e1d9f68a9d301f84ddca637a9ea26ad181eef227d014bf1d984de2eea6e16486",
+    "tests/physics.test.cjs": "db2f69de5bd0ed6466df4f180005b56c8a045315aa621b2d262d4ce3e0c93576",
+    "tests/behavior.test.cjs": "1143a553bd4e522f1493b6170bb3a873057eacd6a5887e3eb3b31addfd86b5d1",
+    "docs/REMAINING-WORK.ko.md": "8a962506bd6a7ebefcfc3de441e3f6d6043b2516d4d3ed89a66af189ba5e9684",
+    "docs/ROADMAP.ko.md": "9becf82e8ab01461c0288f71c8bf633b56079420c662a1d23ea5de688712a923"
+  },
+  "trackedRawOutputsAfterCleanup": 0,
+  "reviewHistory": [
+    {
+      "review": "code R1",
+      "headSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
+      "finding": "P2: the compound runtime test had replaced the existing single-Box runtime regression.",
+      "resolution": "Restored the original single-Box end-to-end case and added a separate compound-Box case.",
+      "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801261964",
+      "reReview": "no remaining findings at 47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
+      "reReviewComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801265016"
+    },
+    {
+      "review": "evidence R1",
+      "headSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
+      "finding": "P2: summary and progress notes still said PR preparation although PR #331 was open.",
+      "resolution": "Added PR URL, exact opened head, and timestamped run/status/review snapshot; refreshed tests, hashes, and docs.",
+      "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801275485",
+      "reReview": "no remaining findings at 47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
+      "reReviewComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801278435"
+    },
+    {
+      "review": "code R3",
+      "headSha": "770a7c5860c2f1a863451b1296d735ae45721a66",
+      "finding": "None; code and tests are unchanged from the clean code R2 head.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801336902"
+    },
+    {
+      "review": "evidence R3",
+      "headSha": "770a7c5860c2f1a863451b1296d735ae45721a66",
+      "finding": "None; summary/doc closeout and all listed hashes and test results reconcile.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801340069"
+    }
+  ]
+}
