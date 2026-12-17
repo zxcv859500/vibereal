@@ -13,8 +13,11 @@
     ]
   },
   "changed_files": [
-    "web/physics.js",
-    "tests/physics.test.cjs"
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/physics.test.cjs",
+    "verification/phys03-kinematic-sphere-step-down-linux/summary.json",
+    "web/physics.js"
   ],
   "source_hashes_sha256": {
     "web/physics.js": "5e8ed70755c18f72d229e9cf4c125c2ee78069953fd68a1b4f1d5a0925fb301d",
@@ -58,5 +61,12 @@
     "restore": "Run `tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-sphere-step-down-linux-raw.tar.zst -C <private-directory>`, then `cd <private-directory>/phys03-kinematic-sphere-step-down-linux && sha256sum -c manifest.sha256`.",
     "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup."
   },
-  "git_status": "Implementation and regression changes are tracked; raw TAP logs and the compressed archive are outside the repository."
+  "git_status": "Implementation and regression changes are tracked; raw TAP logs and the compressed archive are outside the repository.",
+  "implementation_commit": "3b13a1ae159496d0bc4679f9297a2461bcb151c8",
+  "pull_request": {
+    "number": 339,
+    "url": "https://github.com/zxcv859500/vibereal/pull/339",
+    "reviewed_head_sha": "3b13a1ae159496d0bc4679f9297a2461bcb151c8",
+    "state": "open; independent code and evidence reviews requested"
+  }
 }
