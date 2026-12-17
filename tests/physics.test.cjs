@@ -512,6 +512,41 @@ test('controller steps down above the exact highest point of an offset static sp
   world.dispose();
 });
 
+test('controller steps down onto a registered Capsule only when its full convex footprint is walkable',()=>{
+  const make=(kind='static',controllerHalf=.05,capsuleHalf={x:.8,y:.4,z:.8})=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:controllerHalf,y:.6,z:controllerHalf},true);
+    const support=world.add({kind,shape:'capsule',mass:0,friction:.5,bounce:0},at(.01,.25),capsuleHalf);
+    return {world,body,support};
+  };
+  const safe=make(),{world,body,support}=safe,centerHit=world.raycast(body,[0,-1,0],1.2);
+  assert.ok(centerHit&&centerHit.body===support&&centerHit.point[1]<.65,'the center ray is below the offset capsule apex');
+  assert.equal(world.tryStepDown(body),true,'a complete low-slope capsule facet footprint accepts a step-down');
+  assert.ok(Math.abs(body.position.y-(.65+.6+1e-4))<1e-6,'landing clears the exact highest point between the 3x3 probes');
+  assert.equal(world.overlaps(body,support),false,'the controller remains outside the capsule after landing');
+  world.dispose();
+
+  const moving=make('kinematic'),{world:movingWorld,body:movingBody,support:movingSupport}=moving;
+  const fixedStep=window.VibePhysics.fixedStep,angle=.02,targetQuaternion=new window.CANNON.Quaternion(0,0,Math.sin(angle/2),Math.cos(angle/2)).toArray();
+  let accepted=false;
+  movingWorld.advance(fixedStep,()=>movingWorld.driveKinematic(movingSupport,movingSupport.position.toArray(),targetQuaternion),()=>{accepted=movingWorld.tryStepDown(movingBody);});
+  assert.equal(accepted,true,'a bounded rotating kinematic capsule remains an eligible support');
+  assert.ok(Math.abs(movingBody.position.y-(.25+.4*Math.cos(angle)+.6+1e-4))<1e-6,'the moving landing uses the rotated convex top envelope');
+  assert.equal(movingWorld.overlaps(movingBody,movingSupport),false,'the moving landing clears the rotated capsule');
+  movingWorld.dispose();
+
+  const steep=make('static',.05,{x:.4,y:.4,z:.4}),steepOriginal=steep.body.position.clone();
+  assert.equal(steep.world.tryStepDown(steep.body),false,'capsule facets steeper than the 15-degree walkable limit are rejected');
+  assert.deepEqual(steep.body.position.toArray(),steepOriginal.toArray(),'a steep capsule rejection preserves the controller transform');
+  steep.world.dispose();
+
+  const fast=make('kinematic'),fastOriginal=fast.body.position.clone(),fastAngle=.08,fastQuaternion=new window.CANNON.Quaternion(0,0,Math.sin(fastAngle/2),Math.cos(fastAngle/2)).toArray();
+  let fastAccepted=true;
+  fast.world.advance(fixedStep,()=>fast.world.driveKinematic(fast.support,fast.support.position.toArray(),fastQuaternion),()=>{fastAccepted=fast.world.tryStepDown(fast.body);});
+  assert.equal(fastAccepted,false,'capsule rotation that moves a footprint contact over 2.5 cm in a fixed step is rejected');
+  assert.deepEqual(fast.body.position.toArray(),fastOriginal.toArray(),'an over-fast capsule rotation preserves the controller transform');
+  fast.world.dispose();
+});
+
 test('controller rejects a kinematic reset even after a no-op drive, then accepts the stationary support',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);

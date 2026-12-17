@@ -1,0 +1,93 @@
+{
+  "task": "PHYS-03 safe step-down onto registered convex Capsule supports",
+  "recorded_at_utc": "2026-12-17T15:05:00Z",
+  "base_commit": "4da73aee5784937914c9d00900ef5e5a3716840b",
+  "baseline_source_hashes_sha256": {
+    "web/physics.js": "8c625ac44cde126e4f7fe2842a45ae861414124665ae3bf31d3299e2c826d849",
+    "tests/physics.test.cjs": "044cea0b49481ce559160f6bd69ae9bf816a60aa979a979392820be4ad688a7e"
+  },
+  "baseline_reproduction": {
+    "scenario": "A static registered low-slope Capsule has its upper apex between the 3x3 controller probes. The old path rejects this unsupported convex shape; a center-ray landing is 0.0020710678 m below the exact top and overlaps the support.",
+    "result_before_fix": {
+      "try_step_down_accepted": false,
+      "controller_y_after_rejection": 1.5,
+      "center_ray_height": 0.6479289321881346,
+      "highest_3x3_sample_height": 0.6479289321881346,
+      "exact_capsule_apex_height": 0.65,
+      "center_ray_landing_overlaps_support": true
+    },
+    "reproduction": "Private archive payload baseline-repro.json records all nine rays, the base commit, the unsupported result and overlap check."
+  },
+  "scope": {
+    "behavior": "Registered static and bounded-motion kinematic Capsule shapes are evaluated from their actual convex-polyhedron faces over the complete controller world-XZ AABB. Every projected top-face intersection must be walkable and cover the footprint exactly without overlap; exact face-plane extrema set the landing height.",
+    "landing": "Land 0.0001 m above the exact highest point. For kinematic supports, check contact travel at all clipped face vertices as well as the existing nine ray contacts.",
+    "rejections": [
+      "A footprint hole, uncovered region, or overlapping projected convex faces.",
+      "Any top face over the footprint steeper than the 15-degree walkable normal limit.",
+      "Capsule top variation above 0.15 m, unregistered or changed geometry, or unsupported convex data.",
+      "Any kinematic contact point moving more than 0.025 m in one fixed step."
+    ]
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/physics.test.cjs",
+    "verification/phys03-capsule-step-down-linux/summary.json",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "8b8e46778018a1e076852fd04fc584f9cfd4239bd79c1cc2f84bff7ac002b475",
+    "tests/physics.test.cjs": "01c03f35a4df5eefcef2f7a1f1b912ce40f4be87f28353ac31d08b11413ac498"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test --test-name-pattern='controller steps down onto a registered Capsule' tests/physics.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped."
+      },
+      {
+        "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+        "result": "104/104 passed; 0 failed, 0 skipped."
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && git diff --check",
+        "result": "All checks passed."
+      },
+      {
+        "command": "zstd -t <private archive> && restore payloads && compare SHA-256, size, and mode against manifest.sha256",
+        "result": "Archive integrity passed; all 3 restored raw-output files matched the manifest, including path, size, SHA-256, and 0600 mode."
+      }
+    ],
+    "not_run_or_not_verified": [
+      "Full npm test suite and full Docker regression.",
+      "macOS/Windows native builds, GUI, GPU, packaged player, and physical-device acceptance.",
+      "GitHub Actions were not manually started, rerun, cancelled, or awaited. Local results are not GitHub checks."
+    ]
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-raw.tar.zst",
+    "archive_sha256": "62531d57828f97227bc857df033d7427464961f2b236f3caac41da5ff3bf292e",
+    "archive_size_bytes": 5911,
+    "archive_mode": "0600; parent directory mode 0700",
+    "manifest_sha256": "5228e1ef9c3960d09fb4a00d7aed25fdcb7e1e1af53a7d2abf69359d3c651cd6",
+    "payloads": [
+      {
+        "relative_path": "build/verification/phys03-capsule-step-down-linux/baseline-repro.json",
+        "bytes": 1724,
+        "sha256": "08a539dc25b4e3b71632e08db1ed58d3903977b54697683f8c9ff6b6353345a9"
+      },
+      {
+        "relative_path": "build/verification/phys03-capsule-step-down-linux/capsule-target.tap",
+        "bytes": 227,
+        "sha256": "4e8aca91d1817dca00b5f2aaf76a53e62f595e7940b9c5ff4027ad7e9f8f0b95"
+      },
+      {
+        "relative_path": "build/verification/phys03-capsule-step-down-linux/physics-behavior.tap",
+        "bytes": 15005,
+        "sha256": "261eb1b730917575b0aae3e9484ca63f864b17867a358d0bcc3d001667a0e5d1"
+      }
+    ],
+    "restore": "Run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-raw.tar.zst -C <private-directory>`, then from <private-directory> run `sha256sum -c manifest.sha256`.",
+    "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup."
+  }
+}
