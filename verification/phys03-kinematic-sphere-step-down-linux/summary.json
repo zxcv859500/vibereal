@@ -66,7 +66,24 @@
   "pull_request": {
     "number": 339,
     "url": "https://github.com/zxcv859500/vibereal/pull/339",
-    "reviewed_head_sha": "3b13a1ae159496d0bc4679f9297a2461bcb151c8",
-    "state": "open; independent code and evidence reviews requested"
+    "state": "open; independent code and evidence reviews requested",
+    "implementation_commit": "3b13a1ae159496d0bc4679f9297a2461bcb151c8",
+    "head_sha_at_snapshot": "f9c10aec068b242b93cdbaed8c902fb34abc702b",
+    "snapshot_at_utc": "2026-12-17T14:41:45Z",
+    "workflow_runs": [
+      {
+        "id": 50078461619,
+        "run_number": 646,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "submitted_review_count": 0,
+    "inline_review_thread_count": 0,
+    "conversation_comment_count": 0,
+    "state_at_snapshot": "open"
   }
 }
