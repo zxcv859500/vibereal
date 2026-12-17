@@ -459,6 +459,46 @@ test('controller steps down onto a bounded-motion kinematic mesh ramp only when 
   fast.world.dispose();
 });
 
+test('controller steps down onto a nearly flat bounded-motion kinematic sphere only when its full footprint is safe',()=>{
+  const make=()=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.05,y:.6,z:.05},true);
+    const support=world.add({kind:'kinematic',shape:'box',mass:1,friction:.5,bounce:0,parts:[{shape:'sphere',size:[20,20,20],offset:[0,-9.8,0]}]},at(0,.45),{x:.1,y:.1,z:.1});
+    return {world,body,support};
+  };
+  const safe=make(),{world,body,support}=safe,fixedStep=window.VibePhysics.fixedStep;
+  const targetPosition=[.5*fixedStep,.45,0],targetQuaternion=new window.CANNON.Quaternion(0,Math.sin(.2*fixedStep/2),0,Math.cos(.2*fixedStep/2)).toArray();
+  let accepted=false;
+  world.advance(fixedStep,()=>world.driveKinematic(support,targetPosition,targetQuaternion),()=>{accepted=world.tryStepDown(body);});
+  const footOffset=.6;
+  assert.equal(accepted,true,'bounded translation and yaw rotation preserve the complete nearly-flat sphere footprint');
+  assert.ok(Math.abs(body.position.y-(.65+footOffset+1e-4))<1e-6,'the controller clears the exact highest point across the footprint');
+  assert.equal(world.overlaps(body,support),false,'the controller remains outside the spherical support after landing');
+  world.dispose();
+
+  const steepCurveWorld=new World({gravity:0}),steepCurveBody=steepCurveWorld.add({...dynamic,mass:7},at(0,1.5),{x:.05,y:.6,z:.05},true);
+  const steepCurve=steepCurveWorld.add({kind:'kinematic',shape:'sphere',mass:1,friction:.5,bounce:0},at(0,-1.85),{x:2.5,y:2.5,z:2.5});
+  const steepOriginal=steepCurveBody.position.clone();
+  assert.equal(steepCurveWorld.tryStepDown(steepCurveBody),false,'curvature above the one-millimetre footprint bound is rejected');
+  assert.deepEqual(steepCurveBody.position.toArray(),steepOriginal.toArray(),'a curved-support rejection preserves the controller transform');
+  steepCurveWorld.dispose();
+
+  const fast=make(),fastOriginal=fast.body.position.clone();
+  let fastAccepted=true;
+  fast.world.advance(fixedStep,()=>fast.world.driveKinematic(fast.support,[3.01*fixedStep,.45,0],[0,0,0,1]),()=>{fastAccepted=fast.world.tryStepDown(fast.body);});
+  assert.equal(fastAccepted,false,'translation beyond the 2.5 cm per-step contact travel bound is rejected');
+  assert.deepEqual(fast.body.position.toArray(),fastOriginal.toArray(),'a fast-support rejection preserves the controller transform');
+  fast.world.dispose();
+
+  const fastRotationWorld=new World({gravity:0}),fastRotationBody=fastRotationWorld.add({...dynamic,mass:7},at(0,1.5),{x:.05,y:.6,z:.05},true);
+  const fastRotationSupport=fastRotationWorld.add({kind:'kinematic',shape:'sphere',mass:1,friction:.5,bounce:0},at(0,-19.35),{x:20,y:20,z:20});
+  const fastRotationOriginal=fastRotationBody.position.clone(),rotation=.2*fixedStep;
+  let rotationAccepted=true;
+  fastRotationWorld.advance(fixedStep,()=>fastRotationWorld.driveKinematic(fastRotationSupport,[0,-19.35,0],new window.CANNON.Quaternion(Math.sin(rotation/2),0,0,Math.cos(rotation/2)).toArray()),()=>{rotationAccepted=fastRotationWorld.tryStepDown(fastRotationBody);});
+  assert.equal(rotationAccepted,false,'rotation that moves a footprint contact point beyond the travel bound is rejected');
+  assert.deepEqual(fastRotationBody.position.toArray(),fastRotationOriginal.toArray(),'a fast-rotation rejection preserves the controller transform');
+  fastRotationWorld.dispose();
+});
+
 test('controller rejects a kinematic reset even after a no-op drive, then accepts the stationary support',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);

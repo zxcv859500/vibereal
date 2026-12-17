@@ -1,0 +1,89 @@
+{
+  "task": "PHYS-03 safe step-down onto bounded-motion kinematic sphere",
+  "recorded_at_utc": "2026-12-17T14:36:42Z",
+  "base_commit": "21354a3eec6b9c5ad010ec163c040a7fa4006912",
+  "scope": {
+    "behavior": "A fixed-rotation controller may step down onto a registered kinematic Sphere shape only when all nine footprint rays hit that same shape, every contact point stays within the existing 0.025 m per fixed-step motion bound, the complete world-XZ AABB is inside the sphere's upper cap, and the exact cap-height range across the footprint is no more than 0.001 m.",
+    "landing": "The controller is positioned above the exact highest spherical surface point under its footprint with 0.0001 m clearance; the existing 0.30 m maximum drop and overlap checks still apply.",
+    "rejections": [
+      "A footprint that misses the registered sphere or crosses another shape.",
+      "Curvature producing more than 1 mm height difference over the controller footprint.",
+      "Translation or rotation causing any of the nine sampled sphere contact points to travel more than 2.5 cm in one fixed step.",
+      "Unregistered, mutated, dynamic, or otherwise unsupported geometry."
+    ]
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/physics.test.cjs",
+    "verification/phys03-kinematic-sphere-step-down-linux/summary.json",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "5e8ed70755c18f72d229e9cf4c125c2ee78069953fd68a1b4f1d5a0925fb301d",
+    "tests/physics.test.cjs": "3659e7f5759114e2cb45eea4211a0f648ae4cf3a1e4a65cc3a1dbdcf932258b4"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test --test-name-pattern='controller steps down onto a nearly flat bounded-motion kinematic sphere' tests/physics.test.cjs",
+        "result": "1/1 passed on the final focused fixture; the same regression also passed in the complete 102-test run."
+      },
+      {
+        "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+        "result": "102/102 passed; 0 failed; 0 skipped."
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && git diff --check",
+        "result": "All checks passed."
+      },
+      {
+        "command": "zstd -t <private archive> && tar --zstd -xf <private archive> -C <private restore directory> && (cd <restored task directory> && sha256sum -c manifest.sha256)",
+        "result": "Archive integrity passed; all 6 restored TAP files matched their SHA-256 manifest."
+      }
+    ],
+    "corrected_test_fixture_attempts": [
+      "An early compound-support fixture placed its sphere below the controller ray range; the sphere was repositioned as an offset component and the intended safe landing then passed.",
+      "An early rotation-rejection fixture rotated an offset support around its near-surface body origin and did not exceed the contact travel cap; the rejection case was changed to a centered large sphere where the sampled contact point's angular travel exceeds the cap."
+    ],
+    "not_run_or_not_verified": [
+      "Full npm test suite and full Docker regression.",
+      "macOS/Windows native builds, GUI, GPU, packaged player, and physical-device acceptance.",
+      "GitHub Actions workflow and status checks; no Actions run was started or rerun, and local results are not GitHub checks."
+    ]
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-sphere-step-down-linux-raw.tar.zst",
+    "archive_sha256": "cbefe67a3f424d4eabfc5becec7d5fca003a3b9f3b0889978f1d81224bf5fa80",
+    "archive_mode": "0600; parent directory mode 0700",
+    "manifest_path_inside_archive": "phys03-kinematic-sphere-step-down-linux/manifest.sha256",
+    "manifest_sha256": "eb1bf88c1b7424b01b5814b82e884391d2252a266d4361333b3d364d4e5e9dae",
+    "restore": "Run `tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-sphere-step-down-linux-raw.tar.zst -C <private-directory>`, then `cd <private-directory>/phys03-kinematic-sphere-step-down-linux && sha256sum -c manifest.sha256`.",
+    "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup."
+  },
+  "git_status": "Implementation and regression changes are tracked; raw TAP logs and the compressed archive are outside the repository.",
+  "implementation_commit": "3b13a1ae159496d0bc4679f9297a2461bcb151c8",
+  "pull_request": {
+    "number": 339,
+    "url": "https://github.com/zxcv859500/vibereal/pull/339",
+    "state": "open; independent code and evidence reviews requested",
+    "implementation_commit": "3b13a1ae159496d0bc4679f9297a2461bcb151c8",
+    "head_sha_at_snapshot": "f9c10aec068b242b93cdbaed8c902fb34abc702b",
+    "snapshot_at_utc": "2026-12-17T14:41:45Z",
+    "workflow_runs": [
+      {
+        "id": 50078461619,
+        "run_number": 646,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": 0,
+    "submitted_review_count": 0,
+    "inline_review_thread_count": 0,
+    "conversation_comment_count": 0,
+    "state_at_snapshot": "open"
+  }
+}
