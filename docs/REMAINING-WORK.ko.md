@@ -1,5 +1,8 @@
 # Vibereal Studio 남은 구현과 검증
 
+**2026-12-17 01:29Z · PR #325 R1 snapshot and documentation correction:** PR #325 was open at reviewed source head `122c32da10aa40433ecff5b511055f6e449f26a4`; workflow #569 was `in_progress`, combined status contexts 0, Conversation comments 2, submitted reviews 0, inline threads 0 at 01:29:34Z. Code R1 found no actionable issue ([comment #7791695464](https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791695464)). Plan/evidence R1 found that the earlier 01:24 note still described PR creation/review as future work ([finding #7791706254](https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791706254)); this dated snapshot records the actual state, and the same evidence reviewer will verify the correction. Run #569 is not awaited or rerun. The dated snapshot is historical for head `122c32d`; it does not claim the workflow's present state after later commits.
+
+
 **2026-12-17 01:24Z · RENDER-03 Windows build repair:** PR #324’s final run #568 completed failure in `package-release` because Windows `native/desktop/windows/viewport.cpp` referenced `shadowMatrix`/`shadowParams` before their declaration. The same four compiler errors reproduced on current main with LLVM-MinGW; a branch fix now passes x64 and ARM64 translation-unit syntax and object compilation. This resolves only the cross-compile blocker after the feature PR is reviewed/merged. Complete Windows editor link, GUI, D3D11/GPU, and device acceptance remain external; the PR is not yet open at this snapshot. [근거](verification/windows-viewport-shadow-scope-linux-20261217/summary.json).
 
 

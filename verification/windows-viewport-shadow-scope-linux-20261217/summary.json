@@ -2,7 +2,7 @@
   "feature": "Windows D3D11 viewport shadow constant scope compile repair",
   "branch": "fix/windows-shadow-viewport-compile-20261217",
   "baseCommit": "a2669b8e6e4d33d7cbafbdfc5e53850845416d86",
-  "state": "implemented and quota-free translation-unit cross-compilation verified; feature PR not yet opened at this evidence snapshot",
+  "state": "PR #325 open; Code R1 is clean; Plan/Evidence R1 documentation snapshot finding is fixed in the following docs-only commit and awaits same-reviewer re-review.",
   "failure": {
     "workflowRunNumber": 568,
     "workflowRunId": 49947385488,
@@ -62,9 +62,9 @@
   "localResultsAreGitHubChecks": false,
   "sourceFileSha256": {
     "native/desktop/windows/viewport.cpp": "b0ba9be698f60b887fd145c2fbbb1336e10beaf491c586d0da869b751fc6bd7e",
-    "docs/CLOUD-HANDOFF.ko.md": "3831f6d725eeb0937c3dcdea181a7698fb690c8da669916d8031db9afb596f9d",
-    "docs/REMAINING-WORK.ko.md": "b0bc31ae5a0c81eb87e535ff5e9a795020825ac37ec0e2ad5852f1014cbf202c",
-    "docs/ROADMAP.ko.md": "f30a30faa84fc10a453b358e16f9d16099a2a8252b1ea50e9032ad8496552779"
+    "docs/CLOUD-HANDOFF.ko.md": "09d14d69e7070c680bc25b13dbd07b64b48dc03ace619f63ce8400cbb675ae3e",
+    "docs/REMAINING-WORK.ko.md": "0ad9767a3d6312907cf9f09bc06f79a49979582389baa7c31486e5facce4d1ad",
+    "docs/ROADMAP.ko.md": "6d4933691a3dc36e71c8279aed7b71f8a11808e1bf3424ba9fddda3a4eaa4d91"
   },
   "logSha256": {
     "verification/windows-viewport-shadow-scope-linux-20261217/logs/aarch64-compiler-version.log": "b3865fbae5ee1dc125387a7b18f8a58732a47a9bce4571bb3428f446a64b1819",
@@ -76,5 +76,66 @@
     "verification/windows-viewport-shadow-scope-linux-20261217/logs/x86_64-compiler-version.log": "ce823cd5654172a147ddd431f34833e37e75e084444987e5bdcd636776cbef72",
     "verification/windows-viewport-shadow-scope-linux-20261217/logs/x86_64-viewport-codegen.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/windows-viewport-shadow-scope-linux-20261217/logs/x86_64-viewport-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pullRequest": {
+    "number": 325,
+    "url": "https://github.com/zxcv859500/vibereal/pull/325",
+    "state": "open",
+    "reviewedHeadBeforeDocsResolution": "122c32da10aa40433ecff5b511055f6e449f26a4",
+    "baseSha": "a2669b8e6e4d33d7cbafbdfc5e53850845416d86",
+    "createdAt": "2026-12-17T01:26:50Z"
+  },
+  "reviewRounds": [
+    {
+      "round": 1,
+      "reviewedHead": "122c32da10aa40433ecff5b511055f6e449f26a4",
+      "code": {
+        "result": "No actionable findings: capture scope/order, existing shadow update order, OpenGL path, and stated compile limits checked.",
+        "commentId": 7791695464,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791695464"
+      },
+      "planEvidence": {
+        "finding": "P2: pre-PR handoff/roadmap/summary did not record that PR #325 was open or the exact-head workflow status.",
+        "commentId": 7791706254,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/325#issuecomment-7791706254",
+        "resolutionStatus": "Fixed with a dated exact-head/status entry in docs and this summary; same reviewer re-review requested after push."
+      }
+    }
+  ],
+  "githubSnapshots": [
+    {
+      "observedAt": "2026-12-17T01:29:34Z",
+      "prNumber": 325,
+      "state": "open",
+      "headSha": "122c32da10aa40433ecff5b511055f6e449f26a4",
+      "run": {
+        "number": 569,
+        "id": 49950671650,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "conversationComments": 2,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Historical snapshot at this exact head; not the workflow state after subsequent documentation-only commits."
+    }
+  ],
+  "latestGitHubSnapshot": {
+    "observedAt": "2026-12-17T01:29:34Z",
+    "prNumber": 325,
+    "state": "open",
+    "headSha": "122c32da10aa40433ecff5b511055f6e449f26a4",
+    "run": {
+      "number": 569,
+      "id": 49950671650,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "conversationComments": 2,
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "note": "Historical snapshot at this exact head; not the workflow state after subsequent documentation-only commits."
   }
 }
