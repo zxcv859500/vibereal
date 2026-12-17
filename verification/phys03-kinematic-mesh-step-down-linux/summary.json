@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "task": "PHYS-03 bounded-motion kinematic Trimesh step-down support",
+  "repository": "zxcv859500/vibereal",
+  "checkedAtUtc": "2026-12-17T12:21:27Z",
+  "base": {
+    "ref": "main",
+    "sha": "7efb1a200140074d8cfc9f863a1bc0293b5559f6"
+  },
+  "featureBranch": "feat/phys03-kinematic-mesh-step-down",
+  "status": "implementation-and-targeted-verification-complete; PR preparation",
+  "userScenario": "A controller walks off a raised platform and safely steps down onto a translating kinematic mesh deck.",
+  "scope": {
+    "meshCollider": "A model-backed mesh collider may be static or kinematic; dynamic mesh and compound mesh remain rejected.",
+    "safeStepDown": "Registered source Trimesh only; same walkable planar triangles must cover the full projected foot footprint without gaps or overlaps; maximum slope 15 degrees, footprint height variation 0.15 m, drop 0.30 m, and every sampled support contact point travels at most 0.025 m per fixed tick.",
+    "preservedGuards": [
+      "source geometry authority and registration checks",
+      "same-plane triangle coverage",
+      "landing obstacle overlap check",
+      "transactional rejection when bounds fail"
+    ]
+  },
+  "verification": [
+    {
+      "command": "node --test tests/physics.test.cjs",
+      "result": "PASS",
+      "passed": 42
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/runtime_behavior_format.test.cjs",
+      "result": "PASS",
+      "passed": 76
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-phys03-kinematic-mesh-tests go test ./internal/studio -run '^TestMeshColliderRequiresModelAllowsKinematicAndCatalogsOnlyForCollider$' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-phys03-kinematic-mesh-tests go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/simulation.js && node --check web/scene/components.js",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-phys03-kinematic-mesh-tests go test ./internal/studio",
+      "result": "FAIL",
+      "durationSeconds": 149.931,
+      "failedCases": [
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestExpressionsAIApplyAndReferenceSchema",
+        "TestExpressionsProviderRequestAndValidatedRetry",
+        "TestFunctionsProviderSchemaAndValidatedRetry",
+        "TestGenericGameplayRecipeExamplesRoundTrip",
+        "TestJobProgressPipeValidatesAndStreamsEvents",
+        "TestJobProgressDoesNotHideOBJParserErrors",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource",
+        "TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker",
+        "TestProjectFunctionsProviderThemeOnlyPreservesLibrary",
+        "TestComponentCatalogDefaultsAreAcceptedByRuntime",
+        "TestPropertiesProviderGrammarAndValidatedSharedUpgrade",
+        "TestSavegameWorldCheckpointActualCompiledGoja",
+        "TestTimelineGoAndRuntimeCapabilityContract",
+        "TestTimelineSchemasAndMockProviderUpgrade"
+      ],
+      "interpretation": "Cause not established; this full package run is not counted as a pass."
+    }
+  ],
+  "privateRawOutputArchive": {
+    "storage": "outside repository, mode-0700 private directory in current Cloud task workspace; not a remote durable copy",
+    "directory": "/workspace/.private-vibereal-verification-archive-20261217",
+    "archive": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-mesh-step-down-linux-20261217.tar.zst",
+    "archiveBytes": 23102,
+    "archiveMode": "0600",
+    "archiveSha256": "be808e458d930059c5b9039036e1dbcbf9133006a2669d04d783ba96e6fa3513",
+    "manifest": "/workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-mesh-step-down-linux-20261217.manifest.json",
+    "manifestSha256": "3611180437fa94022a4d289059a55a9cac8e3f412e76e4b4a3afab9e7a0f2986",
+    "rawFiles": 13,
+    "rawBytes": 148803,
+    "restoreCommand": "mkdir -m 700 /workspace/restore-phys03-kinematic-mesh && zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-kinematic-mesh-step-down-linux-20261217.tar.zst | tar -xpf - -C /workspace/restore-phys03-kinematic-mesh",
+    "restoreVerified": true,
+    "restoreChecks": "All 13 restored relative paths, byte counts, modes, and SHA-256 values matched the manifest; restored copies were removed."
+  },
+  "sourceSha256": {
+    "docs/ROADMAP.ko.md": "b515a42cf2e70868b1cf9339829cc0c11f82486bfd1b26ee7a9b172d121f2441",
+    "internal/studio/ai.go": "17d930b91c3dde1d7a6f64ee866a917d2a7b4bdb1a0e6316dbbd9ebc59bdc45b",
+    "internal/studio/behavior.go": "a13b0a5994d12731f43605750ecbc958ea08962ef74e587b20cbe565536bdf31",
+    "internal/studio/behavior_catalog.go": "b43a641922f33d1f92c5b96a0ed23de225e1408e0f9d011fa990ef2f2897cdb2",
+    "internal/studio/collider_shapes_test.go": "5fb30ce82e252a3ce1bbbfdd2d3d38e38d7bd74799a92e0687026d93a900469a",
+    "tests/behavior.test.cjs": "2ae06380a012895d6a00192ebe6fdea63705eadd75750abd14820ba7d18884c6",
+    "tests/physics.test.cjs": "6eb3ac3c2619dd2e5595bb5026066adee08ee48f09bdc4bad43814149ae543f8",
+    "tests/runtime_behavior_format.test.cjs": "f9b7e9fa90f5a39656a1797bf2c9a4bf67da47845bd1947feec9a36df292bd52",
+    "web/manual.html": "4aa3ae507b17e15cfa4f7a8590413d72d594836d1f9e2f4f1b4246186310fd50",
+    "web/physics.js": "ae4c2360414c1dab09573599f7b591223b780f2baf03e2e76816094124272b24",
+    "web/runtime/simulation.js": "1c7892b1490c1d016804578105d5e4734968a4a4d0952b9145a6f2bb721a4fa5",
+    "web/scene/components.js": "138a9568f778f42daa674ab4ab9af079b7bd8770c4d506b75d2463cc3f11164b",
+    "docs/REMAINING-WORK.ko.md": "e64045b6bd093a2b2bb7cd90947c3f3f2a38352ddc39618c60bee3280a6404f8"
+  },
+  "gitHub": {
+    "pullRequest": null,
+    "workflowRuns": "not applicable before PR creation",
+    "localResultsAreGitHubChecks": false,
+    "actionsStartedOrRerun": false
+  },
+  "notVerified": [
+    "Full Node/Docker regression",
+    "macOS/Windows native build and GUI",
+    "GPU/device/package acceptance",
+    "full Go studio package is currently failing as recorded above"
+  ]
+}

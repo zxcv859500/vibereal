@@ -546,6 +546,32 @@ test('player walks off a raised platform onto a static mesh deck and stays groun
   }
 });
 
+test('player walks off a raised platform onto a bounded kinematic mesh deck and stays grounded',()=>{
+  const hero=controller();hero.x=-1.2;hero.y=.4;
+  const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});
+  const ramp=entity('ramp',{collider:{...collider,kind:'kinematic',shape:'mesh',size:[6,.2,4],offset:[0,0,0]}},{x:.5,y:.2,assetId:'walkable-ramp'});
+  const project=scene([hero,upper,ramp],[],[
+    rule('move-ramp',{type:'start'},[{type:'tweenMove',target:'ramp',value:[.8,.3,0],seconds:1,easing:'linear'}])
+  ]);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+  project.assets=[{id:'walkable-ramp',name:'walkable deck',model:{name:'walkable deck',vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]}}];
+  const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
+  VibePhysics.World.prototype.tryStepDown=function(body){
+    const before=body.position.y,result=original.call(this,body);
+    attempts.push({before,after:body.position.y,result});return result;
+  };
+  try{
+    runtime=sim(project);runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
+    const snapshot=runtime.snapshot(),heroPose=snapshot.poses.find(pose=>pose.id==='hero').p,rampPose=snapshot.poses.find(pose=>pose.id==='ramp');
+    assert.equal(attempts[0]?.result,true,'the real afterPhysics path accepts a complete bounded kinematic mesh footprint: '+JSON.stringify({attempts,heroPose,rampPose}));
+    assert.ok(attempts[0].after<attempts[0].before,'the controller lowers from the upper platform onto the mesh deck');
+    assert.ok(heroPose[0]>-.3,'horizontal movement continues after the mesh landing');
+    assert.ok(rampPose.p[0]>.5&&rampPose.p[1]>.2,'the registered kinematic mesh continues to move during the user flow');
+    assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next fixed step restores grounded state on the moving mesh deck');
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;
+  }
+});
+
 test('player steps down onto a slow kinematic platform and keeps moving with it',()=>{
   const hero=controller();hero.x=-1.2;hero.y=.4;
   const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});

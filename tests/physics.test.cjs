@@ -426,6 +426,39 @@ test('controller step-down follows only a bounded-motion registered ramp at or b
   rotating.world.dispose();
 });
 
+test('controller steps down onto a bounded-motion kinematic mesh ramp only when its full footprint is safe',()=>{
+  const make=(angle=15)=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const slope=Math.tan(angle*Math.PI/180),mesh={vertices:[-1,-1,-1,1,1,-1,1,1,1,-1,-1,1],indices:[0,2,1,0,3,2]};
+    const support=world.add({kind:'kinematic',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,slope*2,2],mesh},at(0,.65),{x:1,y:slope,z:1});
+    return {world,body,support};
+  };
+  const safe=make(),{world,body,support}=safe,footOffset=body.position.y-body.aabb.lowerBound.y;
+  support.velocity.set(2.5,.4,0);support.angularVelocity.set(0,0,.3);
+  const heights=[];
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25]){
+    const sample=world.raycast(body,[0,-1,0],.93,new window.CANNON.Vec3(x,body.position.y,z));
+    assert.ok(sample&&sample.body===support,'the full controller footprint sees the registered moving mesh');
+    heights.push(sample.point[1]);
+  }
+  const original=body.position.y,highest=Math.max(...heights),spread=highest-Math.min(...heights);
+  assert.ok(spread>.13&&spread<.14,'the kinematic mesh changes height by about 13.4 cm across the footprint: '+spread);
+  assert.equal(world.tryStepDown(body),true,'a bounded kinematic mesh with a complete walkable plane accepts step-down');
+  assert.ok(Math.abs(body.position.y-(highest+footOffset+1e-4))<1e-6,'the controller clears the complete mesh footprint at its highest point');
+  assert.ok(body.position.y<original,'the accepted ramp landing lowers the controller');
+  world.dispose();
+
+  const tooSteep=make(16),tooSteepOriginal=tooSteep.body.position.clone();
+  assert.equal(tooSteep.world.tryStepDown(tooSteep.body),false,'a kinematic mesh ramp above 15 degrees is rejected');
+  assert.deepEqual(tooSteep.body.position.toArray(),tooSteepOriginal.toArray(),'an over-limit mesh ramp preserves the controller transform');
+  tooSteep.world.dispose();
+
+  const fast=make(),fastOriginal=fast.body.position.clone();fast.support.velocity.x=3.01;
+  assert.equal(fast.world.tryStepDown(fast.body),false,'a kinematic mesh moving over 2.5 cm per fixed step is rejected');
+  assert.deepEqual(fast.body.position.toArray(),fastOriginal.toArray(),'an unsafe moving-mesh landing preserves the controller transform');
+  fast.world.dispose();
+});
+
 test('controller rejects a kinematic reset even after a no-op drive, then accepts the stationary support',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
