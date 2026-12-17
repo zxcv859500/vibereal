@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "PHYS-03 step-down across coplanar compound Box supports",
-  "phase": "R3 code/evidence re-reviews clean at 770; final closeout re-review pending",
+  "phase": "merged and branch cleanup complete",
   "branch": "feature/phys03-compound-ramp-step-down-linux",
   "baseCommit": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
   "pullRequest": {
@@ -54,6 +54,21 @@
       "submittedReviews": 0,
       "inlineReviewThreads": 0,
       "topLevelReviewComments": 4
+    },
+    "preMergeSnapshot": {
+      "observedAt": "2026-12-17T09:25Z",
+      "headSha": "0e819fd9f5a1c861932d4ebfae4e5f424a07529b",
+      "state": "open",
+      "mergeable": true,
+      "workflowRun": {
+        "runNumber": 624,
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "topLevelReviewComments": 8
     }
   },
   "scope": {
@@ -133,13 +148,38 @@
     "gitTracked": false
   },
   "githubActions": "At the 2026-12-17T09:17Z snapshot, PR run #621 was in_progress and combined status had zero contexts. Actions were not manually started or rerun, and local Linux results are not GitHub checks.",
-  "merge": null,
+  "merge": {
+    "method": "squash",
+    "reviewedHeadSha": "0e819fd9f5a1c861932d4ebfae4e5f424a07529b",
+    "mergeCommitSha": "8c856de799a9fc6d1697c083151d54e7b7c52ae2",
+    "mergedAt": "2026-12-17T09:26:21Z",
+    "preMergeWorkflowRun": {
+      "runNumber": 624,
+      "status": "pending",
+      "conclusion": null
+    },
+    "mergeCommitWorkflowRuns": {
+      "pull_request": 0,
+      "push": 0
+    },
+    "mergeCommitCombinedStatusContexts": 0,
+    "manualActionsStartedOrRerun": false,
+    "verificationSummary": {
+      "focusedTests": "90/90",
+      "fullNode": "863/870",
+      "sameSevenFailuresOnBase": true
+    },
+    "branchCleanup": {
+      "localFeatureBranchDeleted": true,
+      "remoteFeatureBranchDeleted": true
+    }
+  },
   "sourceSha256": {
     "web/physics.js": "e1d9f68a9d301f84ddca637a9ea26ad181eef227d014bf1d984de2eea6e16486",
     "tests/physics.test.cjs": "db2f69de5bd0ed6466df4f180005b56c8a045315aa621b2d262d4ce3e0c93576",
     "tests/behavior.test.cjs": "1143a553bd4e522f1493b6170bb3a873057eacd6a5887e3eb3b31addfd86b5d1",
-    "docs/REMAINING-WORK.ko.md": "8a962506bd6a7ebefcfc3de441e3f6d6043b2516d4d3ed89a66af189ba5e9684",
-    "docs/ROADMAP.ko.md": "9becf82e8ab01461c0288f71c8bf633b56079420c662a1d23ea5de688712a923"
+    "docs/REMAINING-WORK.ko.md": "1c2e5c1bcbdde0d7ecd07c10f729ef1112c99a50049553ab6547e9f378da4baa",
+    "docs/ROADMAP.ko.md": "d4073d98f666efa00b40c4d2e863f66fd6de5375a1728de8ff045c2995e407f4"
   },
   "trackedRawOutputsAfterCleanup": 0,
   "reviewHistory": [
@@ -172,6 +212,18 @@
       "headSha": "770a7c5860c2f1a863451b1296d735ae45721a66",
       "finding": "None; summary/doc closeout and all listed hashes and test results reconcile.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801340069"
+    },
+    {
+      "review": "code R4",
+      "headSha": "0e819fd9f5a1c861932d4ebfae4e5f424a07529b",
+      "finding": "None; no code/test changes since the clean R2 review.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801379512"
+    },
+    {
+      "review": "evidence R4",
+      "headSha": "0e819fd9f5a1c861932d4ebfae4e5f424a07529b",
+      "finding": "None; PR snapshot, review links, test outputs, hashes and docs reconcile.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801391458"
     }
   ]
 }
