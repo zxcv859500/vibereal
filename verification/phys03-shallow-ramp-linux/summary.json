@@ -2,7 +2,7 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Walk down shallow authored static box ramps",
-  "status": "implemented_quota_free_linux_verification",
+  "status": "merged_quota_free_linux_verification",
   "base": {
     "ref": "main",
     "sha": "bfde5de2b199e851e098cf0b52a211a0f92d169e"
@@ -54,8 +54,8 @@
     "tests/behavior.test.cjs": "cff170523a2981e4d9edcfe33e1ac21ad3f3a66c1293067dfd3ec636dc6ce0c8",
     "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
     "web/manual.html": "4dfeb57eb487581d90882b137b11336d28d86e48ddd0c9d6967e17ad53257fd0",
-    "docs/REMAINING-WORK.ko.md": "ad7347f3144a494c56cd8452243e3d842a7f3f8d75e233d0832324c60d28aa14",
-    "docs/ROADMAP.ko.md": "c519de3a725cfd6ccb1e9ef251b2200fc1bf2a3d7e60b390dcde94fc7fbc61cb"
+    "docs/REMAINING-WORK.ko.md": "9ea4a454e6eca88226d7a35cc796831686898f99706f2b645fd0870638b42add",
+    "docs/ROADMAP.ko.md": "564d299922ef5834da8c0b4ac9e52629f63e98aa6301d694ec3956e9bf45ee80"
   },
   "not_run_or_not_verified": [
     "full Docker regression",
@@ -65,6 +65,40 @@
   ],
   "automation": {
     "github_actions_started_or_rerun": false,
+    "local_results_claimed_as_github_checks": false
+  },
+  "merge": {
+    "pull_request": 329,
+    "reviewed_head_sha": "d249ab7b07cb18427acb44c93a25ad222d4543de",
+    "method": "squash",
+    "merge_commit_sha": "6bbaffb2e19c948a2175e0da32ddabc5c20bae17",
+    "merged_at": "2026-12-17T08:15:24Z",
+    "review_comments": {
+      "r1_initial_code_no_findings": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799718637",
+      "r1_runtime_integration_finding_resolved_in_r2": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799720067",
+      "r2_code_no_findings": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799572812",
+      "r2_evidence_findings_resolved_in_r3": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799614752",
+      "r3_evidence_no_findings": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799698290"
+    },
+    "final_unresolved_review_threads": 0,
+    "final_submitted_reviews": 0,
+    "branch_cleanup": {
+      "local_feature_branch_deleted": true,
+      "remote_feature_branch_deleted": true
+    }
+  },
+  "github_workflow_observation": {
+    "pr_run_number": 617,
+    "run_id": 50007906446,
+    "head_sha": "d249ab7b07cb18427acb44c93a25ad222d4543de",
+    "status_at_merge": "in_progress",
+    "conclusion": null,
+    "combined_status_contexts": 0,
+    "merge_commit_runs": [],
+    "merge_commit_status_contexts": 0,
+    "manually_started": false,
+    "rerun": false,
+    "waited": false,
     "local_results_claimed_as_github_checks": false
   }
 }

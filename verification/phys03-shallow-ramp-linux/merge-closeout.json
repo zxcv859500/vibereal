@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "repository": "zxcv859500/vibereal",
+  "feature": "PHYS-03 shallow authored static box ramp step-down",
+  "pull_request": {
+    "number": 329,
+    "url": "https://github.com/zxcv859500/vibereal/pull/329",
+    "base_sha": "bfde5de2b199e851e098cf0b52a211a0f92d169e",
+    "reviewed_head_sha": "d249ab7b07cb18427acb44c93a25ad222d4543de",
+    "state": "merged",
+    "merge_method": "squash",
+    "merge_commit_sha": "6bbaffb2e19c948a2175e0da32ddabc5c20bae17",
+    "merged_at": "2026-12-17T08:15:24Z"
+  },
+  "review": {
+    "r1_initial_code_no_findings": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799718637",
+    "r1_runtime_integration_finding_resolved_in_r2": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799720067",
+    "r2_code_no_findings": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799572812",
+    "r2_evidence_findings_resolved_in_r3": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799614752",
+    "r3_evidence_no_findings": "https://github.com/zxcv859500/vibereal/pull/329#issuecomment-7799698290",
+    "final_threads_unresolved": 0,
+    "final_submitted_reviews": 0
+  },
+  "quota_free_linux_verification": {
+    "integration_regression": "PASS 1/1",
+    "behavior_and_physics": "PASS 88/88",
+    "node_syntax_checks": "PASS",
+    "git_diff_check": "PASS",
+    "runs_on_github_actions_runner": false,
+    "full_docker_regression": "not run"
+  },
+  "github_workflow_observation": {
+    "pr_run_id": 50007906446,
+    "pr_run_number": 617,
+    "pr_head_sha": "d249ab7b07cb18427acb44c93a25ad222d4543de",
+    "state_at_merge_and_post_merge_read": "in_progress",
+    "conclusion": null,
+    "combined_status_contexts": 0,
+    "merge_commit_runs": [],
+    "merge_commit_combined_status_contexts": 0,
+    "manually_started": false,
+    "rerun": false,
+    "waited_for_completion": false,
+    "local_results_claimed_as_github_checks": false
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_at_merge_commit_before_closeout": true
+  },
+  "private_raw_output": {
+    "archive": "/workspace/.private-vibereal-verification-archive-20261217/phys03-shallow-ramp-linux.tar.zst",
+    "sha256": "b3546ab4a435fb6e4e6e618f90e86ce45fae85d0c03cc2bfc884b0f8cb4049be",
+    "bytes": 6368,
+    "private_directory_mode": "0700",
+    "archive_mode": "0600",
+    "restored_raw_logs_sha256_verified": 7
+  },
+  "not_verified_or_external_acceptance": [
+    "macOS AppKit runtime, GPU and device acceptance",
+    "Windows Win32 runtime, GPU and device acceptance",
+    "full Docker regression",
+    "arbitrary Trimesh, Heightfield and user convex-poly step-down (unsupported by design)"
+  ]
+}
