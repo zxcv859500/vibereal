@@ -3,7 +3,7 @@
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
   "status": "r3_findings_fixed_pending_r4",
-  "recorded_at_utc": "2026-12-17T02:33:05Z",
+  "recorded_at_utc": "2026-12-17T02:33:44Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -133,6 +133,24 @@
         "inline_threads": 0,
         "provenance_comment_id": 7792928241,
         "historical": true
+      },
+      {
+        "round": "post-R3-resolution summary-sync historical snapshot",
+        "observed_at_utc": "2026-12-17T02:33:25Z",
+        "head_sha": "0e800598207a8451de3e40d3e534972c7b9f5d3c",
+        "workflow_run": {
+          "id": 49960251454,
+          "name": "Cloud native QA",
+          "run_number": 575,
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 9,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "provenance_comment_id": 7792928241,
+        "historical": true
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -207,7 +225,7 @@
     "web/manual.html": "eddbd449f325e61098385a2b4a3e650214de1db6a7b62f80525a382f02522961",
     "docs/ROADMAP.ko.md": "42fe8c1b5dccc19d316c61aa8a21cfe759f1fcd22e18d7dd7702dafdb7dd4eb6",
     "docs/REMAINING-WORK.ko.md": "62636e26a72d29ad3a00085ae98b646dbf845c641134ac492ac8326edef74981",
-    "docs/CLOUD-HANDOFF.ko.md": "c12465aa75339da0c71a1f42de53671a6d825489280852a97f3584f5dc232869"
+    "docs/CLOUD-HANDOFF.ko.md": "3e6467052a74720220064e7074477a0c7f47a2d1d0b7c5be94d51bbeb188de48"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log": "26f46661f5f179f1080cf50f1512f9ac28b178ddd76a59150bdf038a2aef611a",

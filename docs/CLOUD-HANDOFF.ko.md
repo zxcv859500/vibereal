@@ -1,5 +1,8 @@
 # Cloud 개발 재개 확인 및 남은 실패
 
+**2026-12-17 02:33:25Z · PR #326 after R3-resolution summary sync (historical):** PR #326 was open at head `0e800598207a8451de3e40d3e534972c7b9f5d3c`; pull_request run #575 was `pending`, combined status contexts 0, Conversation comments 9, submitted reviews 0, inline threads 0. The previous snapshot at `c825ca2` records R3's exact resolution comment and code commit. This snapshot is historical; Actions were not started, rerun, or awaited. Code/evidence R4 reviews are next at the synchronized head. [summary](verification/phys03-controller-step-down-linux-20261217/summary.json) · [PR #326](https://github.com/zxcv859500/vibereal/pull/326).
+
+
 **2026-12-17 02:32:41Z · PR #326 post-R3-resolution snapshot (historical):** PR #326 was open at head `c825ca2b0c0f8677393f5133f9738ebef58cbbe6`; pull_request run #574 was `pending`, combined status contexts 0, Conversation comments 9, submitted reviews 0, inline threads 0. R3's code finding is fixed in `cbc7b7746588711a57649a3ea95b3a11d876feb8`; its exact-shape compound-support regression passes. The R3 resolution is separately recorded in PR comment [#7792928241](https://github.com/zxcv859500/vibereal/pull/326#issuecomment-7792928241). This snapshot is historical and does not predict later Actions status or comment counts. Actions were not started, rerun, or awaited; local results are not GitHub checks. Exact-head R4 code/evidence reviews follow. [summary](verification/phys03-controller-step-down-linux-20261217/summary.json) · [PR #326](https://github.com/zxcv859500/vibereal/pull/326).
 
 
