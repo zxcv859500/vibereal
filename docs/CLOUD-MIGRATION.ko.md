@@ -75,6 +75,17 @@ zstd -dc /workspace/.private-vibereal-verification-archive-20261217/vibereal-ver
   | tar -xpf - -C /workspace/restore-vibereal-worktree-logs
 ```
 
+`main@750c28c6ecfae7c9cdbe38383fc55ecf79360b58`에서 PR #332 검증 후 추가 생성된 무시 대상 원본 로그 2개(173,513바이트)를 별도 비공개 아카이브 `/workspace/.private-vibereal-verification-archive-20261217/phys03-compound-ramp-step-down-worktree-logs-20261217.tar.zst`로 보존했다. 아카이브는 42,920바이트, SHA-256 `d41bdb452963b6fc57e108661ac8254610a4b8c87e2b963f3031eff2321a7e80`, 권한 `0600`이고 상위 보관 디렉터리는 `0700`이다. 새 빈 디렉터리에 복원하여 두 파일의 원래 상대 경로·크기·권한·SHA-256을 대조한 뒤 작업 트리 원본을 제거했다. 파일별 해시, 명령, 결과와 복원 절차는 [후속 정리 기록](../verification/log-archive-cleanup-20261217/phys03-compound-ramp-step-down-addendum.json)에 있다.
+
+```sh
+zstd -t /workspace/.private-vibereal-verification-archive-20261217/phys03-compound-ramp-step-down-worktree-logs-20261217.tar.zst
+mkdir -m 700 /workspace/restore-vibereal-compound-ramp-logs
+zstd -dc /workspace/.private-vibereal-verification-archive-20261217/phys03-compound-ramp-step-down-worktree-logs-20261217.tar.zst \
+  | tar -xpf - -C /workspace/restore-vibereal-compound-ramp-logs
+```
+
+최신 main의 추적 원시 출력은 0개였고, 이 추가 로그도 복원 검증 후 제거했다. 기존 PHYS-03 실행에서 별도 보존한 로그 5개(53,727바이트)와 앞선 재감사 로그 20개(2,963바이트)를 합치면 후속 작업 트리 정리는 27개(230,203바이트)다. 최초 정리의 추적 파일 2,155개(114,584,671바이트)와는 별도 집계한다. 최초 35개 번들의 보관 원본에는 중첩 원시 출력 3,642개(116,485,500바이트)가 있으며 저장소의 정제본에는 남아 있지 않다. 모든 결과와 집계는 [최신 정리 요약](../verification/log-archive-cleanup-20261217/summary.json)에 기록한다. 이 추가 백업은 현재 Cloud 작업 공간 밖의 원격 저장소가 아니므로, 해당 환경을 폐기하기 전에 다른 비공개 보관소로 복사해야 한다.
+
 이 대화는 로컬 정리 담당이며 Cloud 실행 도구를 제공하지 않는다. 사용자는 별도 Linux Cloud 작업에서 `main@e68d8e8` 체크아웃과 공통 코드 개발·검사 재개가 가능하다고 보고했다. [Cloud 인계 기록](CLOUD-HANDOFF.ko.md)에 통과 범위와 남은 실패를 구분한다. 원격 소스·보관본 및 보충 감사 자료를 최종 검증한 뒤 로컬 프로젝트 파일을 제거한다. 실제 삭제 완료 여부는 비공개 보관 release ID `465639751`의 후속 제거 기록을 따른다.
 
 새 환경에서는 루트 `AGENTS.md`와 이 파일을 읽고 저장소 루트에서 의존성·테스트를 확인하며 개발한다. 기존 QA 기록의 `/Users/...` 절대경로와 이전 개발 경로는 과거 실행 근거이므로 고치지 않는다. 새 검증 스크립트와 결과 메타데이터에는 저장소 루트를 사용한다.
