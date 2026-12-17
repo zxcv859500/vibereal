@@ -72,6 +72,26 @@ test('controller step-down snaps only to nearby static walkable support',()=>{
   assert.equal(steepBody.position.y,1.5,'a steep-surface rejection preserves the body transform');
   steepWorld.dispose();
 
+  const slopeWorld=new World({gravity:0});
+  const slopeBody=slopeWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const slope=slopeWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  slope.quaternion.setFromAxisAngle(new window.CANNON.Vec3(0,0,1),Math.PI/4);slope.aabbNeedsUpdate=true;
+  assert.ok(slopeWorld.raycast(slopeBody,[0,-1,0],.92).normal[1]<.8,'the regression probes a 45-degree surface');
+  assert.equal(slopeWorld.tryStepDown(slopeBody),false,'a sloped support cannot bury the far side of the horizontal controller');
+  assert.equal(slopeBody.position.y,1.5,'a sloped-support rejection preserves the body transform');
+  slopeWorld.dispose();
+
+  const shallowWorld=new World({gravity:0});
+  const shallowBody=shallowWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const shallow=shallowWorld.add({...dynamic,kind:'static'},at(0,.65),{x:3,y:.1,z:3});
+  shallow.quaternion.setFromAxisAngle(new window.CANNON.Vec3(0,0,1),.1*Math.PI/180);shallow.aabbNeedsUpdate=true;
+  const shallowNormal=shallowWorld.raycast(shallowBody,[0,-1,0],.92).normal;
+  const shallowRise=(Math.abs(shallowNormal[0])*.5+Math.abs(shallowNormal[2])*.5)/shallowNormal[1];
+  assert.ok(shallowRise<=.001,'the accepted ramp varies by at most one millimeter across the controller width');
+  assert.equal(shallowWorld.tryStepDown(shallowBody),true,'a surface within the one-millimeter support tolerance remains walkable');
+  assert.ok(shallowBody.position.y<1.5,'the controller snaps down onto the shallow static landing');
+  shallowWorld.dispose();
+
   const blocked=make(.3),blockedOriginal=blocked.body.position.y;
   blocked.world.add({...dynamic,kind:'static'},at(0,1.3),{x:.2,y:.5,z:.2});
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'a side obstacle prevents the vertical snap');

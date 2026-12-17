@@ -5,6 +5,7 @@
   const STEP = 1 / 120;
   const MAX_FRAME_TIME = 0.15;
   const CONTROLLER_STEP_HEIGHT = 0.3;
+  const CONTROLLER_STEP_DOWN_MAX_SLOPE_RISE = 0.001;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -1163,6 +1164,9 @@
       if(!Number.isFinite(footOffset)||footOffset<.05||footOffset>64)return false;
       const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));
       if(!hit||hit.body.type!==this.C.Body.STATIC||hit.normal[1]<.5)return false;
+      const halfWidth=(body.aabb.upperBound.x-body.aabb.lowerBound.x)*.5,halfDepth=(body.aabb.upperBound.z-body.aabb.lowerBound.z)*.5;
+      const slopeRise=2*(Math.abs(hit.normal[0])*halfWidth+Math.abs(hit.normal[2])*halfDepth)/hit.normal[1];
+      if(!Number.isFinite(slopeRise)||slopeRise>CONTROLLER_STEP_DOWN_MAX_SLOPE_RISE)return false;
       const foot=original.y-footOffset,drop=foot-hit.point[1];
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
       const supportShape=s.owned.has(hit.body)?hit.body.shapes[hit.shapeIndex]:null;
