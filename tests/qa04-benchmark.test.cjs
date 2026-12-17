@@ -20,9 +20,10 @@ const root = path.resolve(__dirname, '..');
 const profilePath = path.join(root, 'benchmarks/qa04/collect-exit-v1.json');
 const profile = JSON.parse(fs.readFileSync(profilePath, 'utf8'));
 
-test('QA-04 session output defaults to the ignored build directory', () => {
-  assert.equal(defaultSessionOutput(), path.join(root, 'build/qa04-sessions.jsonl'));
-  assert.equal(spawnSync('git', ['check-ignore', '--no-index', 'build/qa04-sessions.jsonl'], { cwd: root }).status, 0);
+test('QA-04 session output defaults to the ignored verification directory', () => {
+  const relativeOutput = 'build/verification/qa04-benchmark/sessions.jsonl';
+  assert.equal(defaultSessionOutput(), path.join(root, relativeOutput));
+  assert.equal(spawnSync('git', ['check-ignore', '--no-index', relativeOutput], { cwd: root }).status, 0);
 });
 
 function runInteractiveCapture(outputPath) {
@@ -112,7 +113,8 @@ test('QA-04 creator sessions summarize success, editing, time and errors by scen
 });
 
 test('QA-04 creator-task checker limits edits to the target position and hashes config and instructions separately', () => {
-  const tempDir = fs.mkdtempSync(path.join(root, 'build/qa04-creator-task-'));
+  fs.mkdirSync(path.join(root, 'build/verification'), { recursive: true });
+  const tempDir = fs.mkdtempSync(path.join(root, 'build/verification/qa04-creator-task-'));
   try {
     const task = JSON.parse(fs.readFileSync(path.join(root, 'benchmarks/qa04/creator-task-v1.json'), 'utf8'));
     const {value:starterProject} = readProjectDocument(path.join(root, task.starterProject), 'QA-04 Browser Studio starter');
@@ -157,7 +159,8 @@ test('QA-04 creator-task checker reads the portable starter archive and rejects 
 });
 
 test('QA-04 session CLI records the fixed task locally and summarizes help-free success', async () => {
-  const tempDir = fs.mkdtempSync(path.join(root, 'build/qa04-session-cli-'));
+  fs.mkdirSync(path.join(root, 'build/verification'), { recursive: true });
+  const tempDir = fs.mkdtempSync(path.join(root, 'build/verification/qa04-session-cli-'));
   try {
     const sessionPath = path.join(tempDir, 'sessions.jsonl');
     const capture = await runInteractiveCapture(sessionPath);

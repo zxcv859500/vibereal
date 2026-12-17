@@ -9,7 +9,8 @@
     "fileMode": "0600",
     "bytes": 27187893,
     "sha256": "6f296509cedbdd94d8a59e1f4169b86174bba9e9e266aa2517ad341f97203e96",
-    "remoteReleaseAsset": "not uploaded; uploads.github.com returned HTTP 401 for the available GH_TOKEN; the empty draft release was removed"
+    "remoteReleaseAsset": "not uploaded; uploads.github.com returned HTTP 401 for the available GH_TOKEN; the empty draft release was removed",
+    "restore": "zstd -dc <archive> | tar -xpf - -C <new-empty-directory>; restored files are under payload/<original-repository-relative-path>. Verify ARCHIVE-MANIFEST.json SHA-256 entries before copying."
   },
   "directEntries": [
     {
@@ -40773,6 +40774,22 @@
       "bytes": 1465,
       "sha256": "37de8956af3c1077903efeca2efd5b801cd7c4d58cb9d28e5f4c86702b2c3654",
       "mode": "0600"
+    },
+    {
+      "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+      "member": "race/diagnostic-profiles-v2/19783.top.txt",
+      "bytes": 2350,
+      "sha256": "59c3eeb9d926e027c69d44b48831f077a424335f52d5f7184c4f7678316b2357",
+      "mode": "0644",
+      "kind": "raw-test-output"
+    },
+    {
+      "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+      "member": "race/diagnostic-profiles-v2/19797.top.txt",
+      "bytes": 2335,
+      "sha256": "7f2856ed49d9a1e79f630d346178a6a452dd266e1fb5b3cf30a648e42548ca92",
+      "mode": "0644",
+      "kind": "raw-test-output"
     }
   ],
   "sanitizedBundles": [
@@ -40864,15 +40881,35 @@
       "path": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
       "originalBytes": 91422,
       "originalSha256": "ac05d18dca9c1019fe4325bd24893c15af1519a0d3737bc4f620ae28ac30b33a",
-      "sanitizedBytes": 83202,
-      "sanitizedSha256": "fd0c60ab2def818a322aa753cea136a4bf555bbdae577fae1102d26970650dbe",
+      "sanitizedBytes": 81226,
+      "sanitizedSha256": "4544a789aed5e532f672ae4ff74943ac3ced72ccfed9ed81c726bc2024192acb",
       "originalArchiveEntryCount": 29,
-      "removedRawFileCount": 11,
-      "removedRawFileBytes": 82444,
-      "retainedNonRawFileCount": 18,
+      "removedRawFileCount": 13,
+      "removedRawFileBytes": 87129,
+      "retainedNonRawFileCount": 16,
       "retainedDirectoryEntryCount": 0,
       "retainedNonRawFileSha256Match": true,
-      "entryCountsReconcile": true
+      "entryCountsReconcile": true,
+      "previousSanitizedBytes": 83202,
+      "previousSanitizedSha256": "fd0c60ab2def818a322aa753cea136a4bf555bbdae577fae1102d26970650dbe",
+      "additionalRemovedMembers": [
+        {
+          "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+          "member": "race/diagnostic-profiles-v2/19783.top.txt",
+          "bytes": 2350,
+          "sha256": "59c3eeb9d926e027c69d44b48831f077a424335f52d5f7184c4f7678316b2357",
+          "mode": "0644",
+          "kind": "raw-test-output"
+        },
+        {
+          "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+          "member": "race/diagnostic-profiles-v2/19797.top.txt",
+          "bytes": 2335,
+          "sha256": "7f2856ed49d9a1e79f630d346178a6a452dd266e1fb5b3cf30a648e42548ca92",
+          "mode": "0644",
+          "kind": "raw-test-output"
+        }
+      ]
     },
     {
       "path": "docs/verification/docker-linux-ci-qa02-20261205/rerun-evidence.tar.gz",
@@ -41271,14 +41308,14 @@
   "bundleSanitization": {
     "bundleCount": 35,
     "originalArchiveEntryCount": 6708,
-    "removedRawFileCount": 3640,
-    "removedRawFileBytes": 116480815,
-    "retainedNonRawFileCount": 3067,
+    "removedRawFileCount": 3642,
+    "removedRawFileBytes": 116485500,
+    "retainedNonRawFileCount": 3065,
     "retainedDirectoryEntryCount": 1,
     "retainedNonRawFilesSha256Match": true,
     "allEntryCountsReconcile": true,
-    "sanitizedBundleBytes": 11891265,
-    "compressedBytesReclaimed": 8863018
+    "sanitizedBundleBytes": 11889289,
+    "compressedBytesReclaimed": 8864994
   },
   "postCleanup": {
     "remainingDirectRawTrackedPaths": 0,
@@ -41286,5 +41323,217 @@
     "remainingRawMembersInSanitizedBundles": 0,
     "directRawOutputsRemovedCount": 2155,
     "directRawOutputsRemovedBytes": 114584671
+  },
+  "latestMainAudit": {
+    "sourceCommit": "54dd160598f3105e72f502386d7e0608f0f8961a",
+    "checkedAt": "2026-12-17T08:48:34Z",
+    "trackedRawOutputs": {
+      "count": 0,
+      "bytes": 0
+    },
+    "worktreeRawLogsBeforeRemoval": {
+      "count": 20,
+      "bytes": 2963,
+      "byExtension": {
+        ".log": 20
+      },
+      "archive": {
+        "path": "/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-worktree-logs-20261217.tar.zst",
+        "bytes": 3321,
+        "sha256": "6df9c9f45d9c2a292c9a202f38e1c81cf4e8a7fb705b74a1c579867a3b26fb99",
+        "fileMode": "0600",
+        "directoryMode": "0700",
+        "restoreVerified": true,
+        "restoredFiles": 20,
+        "allFileSha256Match": true
+      },
+      "files": [
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214/server.log",
+          "bytes": 57,
+          "sha256": "2095c6e29feeaac2f36067965114ae8479285163a0fd50e26222d9c17020078f",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r1/server.log",
+          "bytes": 57,
+          "sha256": "017f69d600d135b17494999caa52441e69b82601df582af07331794e6c12aaf8",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r2/go-test.log",
+          "bytes": 288,
+          "sha256": "044855fba05ed8724c782a89446477f229ae259ade0ef2809d29fefac592f52d",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r3/browser-test.log",
+          "bytes": 138,
+          "sha256": "df5894c9737a29e8479db13925115d4f694f1f2306fc480ac155a49cd0e07e9f",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r3/diff-check.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r3/go-race.log",
+          "bytes": 51,
+          "sha256": "e176f16da2e054acfd2ea694091fdcea50f647cd01d8006c011569f41636b7b6",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r3/go-test.log",
+          "bytes": 51,
+          "sha256": "0c248ac19c36fabbd64261d3ef1a362bab0877346a9e13579e02b58b249e6355",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r3/go-vet.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r3/node-check.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r3/server.log",
+          "bytes": 57,
+          "sha256": "d311db577ce5457077c21eb382d2c0134c368fc5262f81ee0e91642ed63e67ab",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r4/browser-test.log",
+          "bytes": 138,
+          "sha256": "df5894c9737a29e8479db13925115d4f694f1f2306fc480ac155a49cd0e07e9f",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r4/diff-check.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r4/go-race.log",
+          "bytes": 51,
+          "sha256": "2131ad9be439376cde4fed046d09e3d152a765ffa11fda447e18f1cb541b8eb0",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r4/go-test.log",
+          "bytes": 51,
+          "sha256": "0f906f6e218a865fa16795675d5e495cec1897906dfdca7b3acc4b35c37ddcdc",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r4/go-vet.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r4/node-check.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r4/node-doc-test.log",
+          "bytes": 539,
+          "sha256": "7327b0c0fecbd43c1b7916050c7c6c0af344530dfa2bb85f2ea57f4edfdec3bd",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa-project03-browser-recovery-linux-20261214-r4/server.log",
+          "bytes": 57,
+          "sha256": "761ad1dc677d21f9065785cf55b7473aa5ea38d35ba2c61edae7154c8b7f5630",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa04-node-test-r2.log",
+          "bytes": 722,
+          "sha256": "4f01bd5bf74c1b610718cda176552a9c92b604840e6f20184ad0b0850bdfe3fa",
+          "mode": "0600"
+        },
+        {
+          "path": "build/qa04-node-test.log",
+          "bytes": 706,
+          "sha256": "f1b2c4115f2c9e2c075dd9ca496c2d4815c7800c6876db5bb72b9efb3cfffe91",
+          "mode": "0600"
+        }
+      ]
+    },
+    "worktreeRawLogsAfterRemoval": {
+      "count": 0,
+      "bytes": 0
+    },
+    "verificationBundles": {
+      "count": 35,
+      "tarGz": 33,
+      "zip": 2,
+      "rawOutputMembers": 0,
+      "rawOutputMembersRemaining": 0,
+      "rawTextOutputMembersRemoved": [
+        {
+          "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+          "member": "race/diagnostic-profiles-v2/19783.top.txt",
+          "bytes": 2350,
+          "sha256": "59c3eeb9d926e027c69d44b48831f077a424335f52d5f7184c4f7678316b2357",
+          "mode": "0644",
+          "kind": "raw-test-output"
+        },
+        {
+          "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+          "member": "race/diagnostic-profiles-v2/19797.top.txt",
+          "bytes": 2335,
+          "sha256": "7f2856ed49d9a1e79f630d346178a6a452dd266e1fb5b3cf30a648e42548ca92",
+          "mode": "0644",
+          "kind": "raw-test-output"
+        }
+      ],
+      "retainedMembersRevalidated": 16,
+      "retainedMemberHashesMatchOriginal": true,
+      "compressedBytes": 11889289,
+      "trackedRawExtensionFiles": 0,
+      "worktreeRawExtensionFiles": 0,
+      "rawOutputMembersInBundles": 0
+    },
+    "productArchive": "internal/gamebundle/assets/macos-universal.zip preserved",
+    "history": "preserved; earlier commits retain original paths",
+    "sanitizedBundleChanges": [
+      {
+        "path": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+        "sourceBundleSha256": "ac05d18dca9c1019fe4325bd24893c15af1519a0d3737bc4f620ae28ac30b33a",
+        "previousSanitizedBundleSha256": "fd0c60ab2def818a322aa753cea136a4bf555bbdae577fae1102d26970650dbe",
+        "currentSanitizedBundleSha256": "4544a789aed5e532f672ae4ff74943ac3ced72ccfed9ed81c726bc2024192acb",
+        "removedMembers": [
+          {
+            "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+            "member": "race/diagnostic-profiles-v2/19783.top.txt",
+            "bytes": 2350,
+            "sha256": "59c3eeb9d926e027c69d44b48831f077a424335f52d5f7184c4f7678316b2357",
+            "mode": "0644",
+            "kind": "raw-test-output"
+          },
+          {
+            "container": "docs/verification/cloud-recovery-20261202/targeted-evidence.tar.gz",
+            "member": "race/diagnostic-profiles-v2/19797.top.txt",
+            "bytes": 2335,
+            "sha256": "7f2856ed49d9a1e79f630d346178a6a452dd266e1fb5b3cf30a648e42548ca92",
+            "mode": "0644",
+            "kind": "raw-test-output"
+          }
+        ],
+        "retainedMemberCount": 16,
+        "retainedMemberHashesMatchOriginal": true
+      }
+    ]
   }
 }

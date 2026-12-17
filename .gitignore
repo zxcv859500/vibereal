@@ -2,6 +2,10 @@
 /build/*
 !/build/qa-prefab-workshop/
 !/build/qa-prefab-workshop/**
+# Generated verification sessions, captures and test output stay outside Git.
+/build/verification/
+# Legacy QA-04 session output remains ignored for older command examples.
+/build/qa04-sessions.jsonl
 /release/
 /.qa/
 
@@ -13,7 +17,7 @@ node_modules/
 .env
 .env.*
 
-# Verification stdout/stderr and generated test output stay outside Git.
+# Raw verification output stays outside Git; commit only reviewed summaries and metadata.
 *.log
 *.log.gz
 *.tap

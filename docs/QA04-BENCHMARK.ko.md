@@ -7,8 +7,8 @@ QA-04 도구는 지정한 프로젝트·레벨·입력 경로를 반복 재생�
 루트에서 Node.js 20 이상으로 실행한다. 새로운 의존성이나 네트워크 연결은 필요하지 않다.
 
 ```sh
-npm run qa04:benchmark -- --runs 20 --warmups 3 --output build/qa04-baseline.json
-npm run qa04:benchmark -- --runs 20 --warmups 3 --compare build/qa04-baseline.json --output build/qa04-followup.json
+npm run qa04:benchmark -- --runs 20 --warmups 3 --output build/verification/qa04-benchmark/baseline.json
+npm run qa04:benchmark -- --runs 20 --warmups 3 --compare build/verification/qa04-benchmark/baseline.json --output build/verification/qa04-benchmark/followup.json
 ```
 
 기본 측정은 20회이며 p95 비교에는 최소 20회가 필요하다. 비교는 하드웨어 서명(CPU 모델·코어 수·메모리·OS 계열·Node 주 버전), 프로젝트 SHA-256, 경로 프로필 SHA-256이 모두 같을 때만 실행한다. 공유 Linux 실행기의 지연 변동을 고려해 기준 p95보다 시뮬레이션 초기화·경로 지연 50%와 5ms, 샘플링 RSS 20%와 16 MiB를 허용한다. 비교 실패는 명령의 실패 종료 코드로 표시된다. 하드웨어·프로젝트·경로가 다르면 먼저 해당 조합의 기준 보고서를 만든다. 이는 같은 장치에서의 회귀 예산이며 Mac·Windows·GPU 간 비교나 엔진 간 우위를 뜻하지 않는다.
@@ -25,10 +25,10 @@ RSS는 Node 프로세스 전체에서 경로 중 12 frame마다 읽은 표본의
 
 ```sh
 npm run qa04:capture-session
-npm run qa04:summarize-sessions -- --input build/qa04-sessions.jsonl --output build/qa04-study-summary.json
+npm run qa04:summarize-sessions -- --input build/verification/qa04-benchmark/sessions.jsonl --output build/verification/qa04-benchmark/study-summary.json
 ```
 
-세션 경로를 생략하면 `build/qa04-sessions.jsonl`에 추가한다. 이 경로는 `.gitignore` 대상이다. 원시 JSONL과 명령 로그는 Git에 커밋하지 않고 요약 JSON, 실행 명령, 범위와 해시를 PR에 기록한다.
+세션 경로를 생략하면 `build/verification/qa04-benchmark/sessions.jsonl`에 추가한다. 벤치마크 보고서, 참가자 입력, 원시 JSONL은 모두 이 무시 경로 아래에 둔다. 원본 세션과 stdout/stderr는 Git에 커밋하지 않는다. PR에는 `verification/<작업>/summary.json`, `commands.txt`, `environment.txt`, `source-hashes.txt`처럼 요약·실행 메타데이터만 명시적으로 추가하고, 스테이징된 파일 목록과 `git check-ignore --no-index` 결과를 확인한다.
 
 각 세션은 참가자 이름 대신 `P01` 같은 가명 코드를 사용하고, 기기는 `Mac/OS 버전`처럼 일반 라벨로 기록한다. 이름·이메일·기기 일련번호·프로젝트 본문은 입력하지 않는다. JSONL 파일은 지정한 로컬 경로에만 기록되며 도구는 세션을 전송하지 않는다. 요약은 시나리오·기기·빌드 조합별 표본 수, 완수율, 도움 없이 완수한 비율, 성공 세션 완료 시간, 전체 경과 시간·수동 수정·오류의 중앙값을 계산한다. 서로 다른 기기나 빌드를 한 그룹으로 합치지 않는다.
 
