@@ -1,7 +1,0 @@
-GitHub PR #305 head 853003baf4300ec4fbd7346e339eb87c37adbeda
-Workflow run #442 / 49603757289: completed, overall success.
-Check whether this push changes native QA inputs: success.
-QA change-guard unit tests: 7 passed; qa_change_guard.py reported run_native=false, reason=verified documentation-only synchronize, before=7bf5ad6e4e30e25d7f4a7868bf07d8ea84a19f4a, head=853003baf4300ec4fbd7346e339eb87c37adbeda.
-Skipped: Build current native package and verify Mac CPU paths; Actual Windows x64 host and savegame checks; Linux full regression against the same native package.
-Combined status contexts: 0. No manual workflow start or rerun.
-This is a curated excerpt of the fetched job log, not the full raw log.

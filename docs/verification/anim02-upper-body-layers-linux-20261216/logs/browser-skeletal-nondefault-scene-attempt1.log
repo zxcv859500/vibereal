@@ -1,4 +1,0 @@
-$ VIBEREAL_INSTANCE=/dev/shm/vibereal-anim02-r3-app/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs
-exit_code: 1
-locator.waitFor: Timeout 20000ms exceeded while waiting for #stage canvas.
-A diagnostic page probe showed the new Browser validator had a JavaScript declaration collision (`Identifier 'pending' has already been declared`), so the app bootstrap failed. Renamed the scene traversal stack to `pendingSceneNodes`; the corrected Browser/standalone test passed on the same data directory.

@@ -1,1 +1,0 @@
-PASS: node --check web/editor.js; web/scene/components.js; tests/browser-audio-assets.cjs; tests/audio-assets.test.cjs; tests/html-audio.test.cjs; git diff --check

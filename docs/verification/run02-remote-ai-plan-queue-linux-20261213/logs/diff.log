@@ -1,4 +1,0 @@
-command: git diff --cached --check origin/main
-checked: complete staged PR diff, including summary, docs, and archived workflow artifact
-exit: 0
-result: PASS; no whitespace diagnostics

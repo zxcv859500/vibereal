@@ -1,8 +1,0 @@
-Runner: Cloud Linux x86_64
-Base commit: 7feadc7ab71cee4b63c3875c0f87e11598c380f1
-Go: go1.26.11 linux/amd64
-Node: v24.22.3
-npm: 11.19.1
-Chromium: 156.0.8078.79 (Debian GNU/Linux 13)
-Playwright: 1.65.2
-Execution: quota-free Cloud Linux; browser test used a fresh /dev/shm/vibereal-export-cancel-verification-final-20261213 data directory; GitHub Actions was not started or retried.

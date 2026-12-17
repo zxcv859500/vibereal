@@ -1,9 +1,0 @@
-Exploratory browser checks before the final passing run. These were local test iterations, not GitHub Actions.
-
-1. Fixture expectation mismatch: the root-motion fixture has no upperBodyRoot, so its active movement action is Walk::rootMotionExtracted rather than Walk::rootMotionExtracted::lowerBody. The test now asserts the full extracted clip.
-
-2. Product issue found: standalone HTML rejected authoringProjectVersion 33 with "HTML 작성 프로젝트 버전을 확인하세요." web/runtime/levels.js now accepts 33; tests/levels.test.cjs verifies format-33 authoring forwarding.
-
-3. Browser sample assertion could observe the selected Idle action before the next skeletal sample. Added an explicit sample-count wait for the legacy reopen playback.
-
-4. An exploratory standalone Attack-state action assertion timed out; no root-motion conclusion was drawn from it. The final standalone root-motion assertion is scoped to idle/move playback and verifies the extracted root joint does not receive duplicate Z translation. Attack transition is not claimed by this Browser run.

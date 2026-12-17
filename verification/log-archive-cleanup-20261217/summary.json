@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "task": "archive and remove tracked raw verification logs/output",
+  "sourceCommit": "b9aed072c361fca2bedaf928ad2670bcb8dfac3a",
+  "rawTrackedFiles": {
+    "count": 2152,
+    "bytes": 114583296,
+    "byExtension": {
+      ".jsonl": 6,
+      ".log": 2126,
+      ".log.gz": 8,
+      ".tap": 2,
+      ".txt": 10
+    }
+  },
+  "rawLogs": {
+    "log": 2126,
+    "logGz": 8,
+    "jsonl": 6,
+    "tap": 2,
+    "generatedTxt": 10
+  },
+  "verificationBundles": {
+    "count": 35,
+    "tarGz": 33,
+    "zip": 2,
+    "originalBytes": 20754283,
+    "nestedRawMemberCount": 3640,
+    "nestedRawMemberBytes": 116480815,
+    "retainedNonRawMemberCount": 3067,
+    "retainedMemberHashesMatch": true,
+    "sanitizedBytes": 11891265,
+    "compressedBundleBytesReclaimed": 8863018,
+    "remainingRawOutputMembers": 0
+  },
+  "privateBackup": {
+    "storage": "private-current-cloud-task-workspace",
+    "path": "/workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst",
+    "directoryMode": "0700",
+    "fileMode": "0600",
+    "bytes": 23838419,
+    "sha256": "2f027704e96f35d01e060dc909bd8e625d20dff0b6a0d4c90f2c53859b1c92ee",
+    "remoteReleaseAsset": "not uploaded; uploads.github.com returned HTTP 401 for the available GH_TOKEN; the empty draft release was removed"
+  },
+  "backupVerification": {
+    "zstdTest": "PASS",
+    "restoreTest": "PASS",
+    "restoredEntries": 2187,
+    "restoredBytes": 135337579,
+    "allEntrySha256Match": true,
+    "nestedMemberHashesRecorded": 3640,
+    "postCleanupRestoreTest": "PASS",
+    "nestedRawMemberSha256Match": true,
+    "restoredNestedRawMembers": 3640,
+    "restoredNestedRawBytes": 116480815
+  },
+  "commands": [
+    "zstd -t /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst",
+    "zstd -dc /workspace/.private-vibereal-verification-archive-20261217/vibereal-verification-raw-20261217.tar.zst | tar -xpf - -C <new-empty-directory>",
+    "node --test tests/qa04-benchmark.test.cjs",
+    "git check-ignore --no-index <generated-log-output-path>",
+    "git diff --check"
+  ],
+  "unverified": [
+    "No GitHub status check was created or claimed.",
+    "The backup is outside the repository but remains in the current private Cloud task workspace; remote release-asset retention is unavailable with the current GitHub token.",
+    "Git history was not rewritten; deleted paths remain available from earlier commits."
+  ],
+  "postCleanup": {
+    "stagedDirectDeletions": 2152,
+    "directRawFilesRemainingInWorkingTree": 0,
+    "directRawPathsRemainingInGitIndex": 0,
+    "rawMembersRemainingInSanitizedBundles": 0,
+    "gitignoreGeneratedOutputChecks": "PASS: log, compressed log, JSONL, TAP, verification log TXT, stdout/stderr, archive, and QA-04 build default were ignored; commands/environment/hash summaries remain addable",
+    "qa04FocusedTests": "PASS: 8/8 tests",
+    "diffCheck": "PASS"
+  },
+  "scriptOutputPolicyReviewed": {
+    "qa04Benchmark": "Report defaults to stdout; optional file output can use ignored build/qa04-*.json.",
+    "qa04CaptureSession": "Defaults to build/qa04-sessions.jsonl, which is ignored.",
+    "packageRelease": "Requires explicit --output and documentation directs it outside the source tree; generated logs stay under that output/logs directory."
+  },
+  "preserved": {
+    "summaryAndCommandReports": "kept in Git as JSON/Markdown/text reports",
+    "bundleNonRawEntries": 3067,
+    "bundleNonRawSha256": "all retained regular members matched their original bytes",
+    "productArchive": "internal/gamebundle/assets/macos-universal.zip was not included or modified",
+    "gitHistory": "not rewritten; prior commits still contain the original paths"
+  }
+}

@@ -1,7 +1,0 @@
-=== RUN   TestRUN02MeasureConcurrentDynamicHTMLExportWorkingSet
-    export_memory_linux_test.go:196: fixture=maximum-structure-dynamic-actors rss baseline=35180544 peak=420487168 delta=385306624 bytes_per_project=192653312 reservation=334139712 heap_objects_baseline=11441160 heap_objects_peak=317301120 heap_objects_delta=305859960 heap_alloc_after=140984416 total_alloc=7688827520 fixture_bytes=10441866
-    export_memory_linux_test.go:201: observed concurrent export RSS delta 385306624 exceeded estimated reservation 334139712
---- FAIL: TestRUN02MeasureConcurrentDynamicHTMLExportWorkingSet (8.30s)
-FAIL
-FAIL	vibereal.studio/editor/internal/studio	8.321s
-FAIL

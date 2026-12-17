@@ -1,5 +1,0 @@
-docs/verification/render02-packaged-player-base-color-linux-20261215/logs/windows-runtime-resource-check.cpp: In function ‘void check(State*, const Plan*, const std::vector<Part>&, const std::vector<Buffer>&, const std::vector<Buffer>&, const std::vector<Texture>&, const std::vector<int>&)’:
-docs/verification/render02-packaged-player-base-color-linux-20261215/logs/windows-runtime-resource-check.cpp:12:78: error: unused parameter ‘glTextures’ [-Werror=unused-parameter]
-   12 |            const std::vector<Texture> &textureViews, const std::vector<int> &glTextures) {
-      |                                                      ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~
-cc1plus: all warnings being treated as errors

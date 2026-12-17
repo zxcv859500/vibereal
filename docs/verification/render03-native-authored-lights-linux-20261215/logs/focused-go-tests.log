@@ -1,3 +1,0 @@
-$ go test ./internal/enginewire ./internal/studio -run 'TestRuntimePrepareCarriesNativeAuthoredLightsAndRejectsShadowRequest|TestRuntimePrepareAuthoredLightsAreStrictAndShadowless|TestNativeRuntimeLightCatalogRejectsShadowAndKeepsAuthoredValues|TestAuthoredLightProjectFormatPromotionAndNativeExportBoundary' -count=1
-ok  	vibereal.studio/editor/internal/enginewire	0.107s
-ok  	vibereal.studio/editor/internal/studio	0.160s

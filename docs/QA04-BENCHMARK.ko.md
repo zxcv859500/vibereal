@@ -24,9 +24,11 @@ RSS는 Node 프로세스 전체에서 경로 중 12 frame마다 읽은 표본의
 고정 과업은 600초를 넘긴 세션을 거부한다. 시간 초과 실패는 600초와 `completed=false`로 기록한다. 결과 검증 JSON은 과업 설정과 참가자 안내문을 별도 `taskConfigSha256`·`taskInstructionsSha256` 값으로 식별한다.
 
 ```sh
-npm run qa04:capture-session -- --output build/qa04-sessions.jsonl
+npm run qa04:capture-session
 npm run qa04:summarize-sessions -- --input build/qa04-sessions.jsonl --output build/qa04-study-summary.json
 ```
+
+세션 경로를 생략하면 `build/qa04-sessions.jsonl`에 추가한다. 이 경로는 `.gitignore` 대상이다. 원시 JSONL과 명령 로그는 Git에 커밋하지 않고 요약 JSON, 실행 명령, 범위와 해시를 PR에 기록한다.
 
 각 세션은 참가자 이름 대신 `P01` 같은 가명 코드를 사용하고, 기기는 `Mac/OS 버전`처럼 일반 라벨로 기록한다. 이름·이메일·기기 일련번호·프로젝트 본문은 입력하지 않는다. JSONL 파일은 지정한 로컬 경로에만 기록되며 도구는 세션을 전송하지 않는다. 요약은 시나리오·기기·빌드 조합별 표본 수, 완수율, 도움 없이 완수한 비율, 성공 세션 완료 시간, 전체 경과 시간·수동 수정·오류의 중앙값을 계산한다. 서로 다른 기기나 빌드를 한 그룹으로 합치지 않는다.
 

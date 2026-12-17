@@ -1,5 +1,0 @@
-go version go1.26.11 linux/amd64
-Linux 6.18.64 x86_64
-HEAD de77dc838bd1c0254727356977ce4e735bd92050
-PARENT 59b1cd5c58a931d6126ff826415b5c5123133bbc
-SUBJECT fix: release HTML export source graphs before streaming

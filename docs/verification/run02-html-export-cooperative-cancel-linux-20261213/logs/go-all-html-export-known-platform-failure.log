@@ -1,8 +1,0 @@
---- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource (0.38s)
-    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64 (0.17s)
-        prefab_export_test.go:78: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
-    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-arm64 (0.14s)
-        prefab_export_test.go:78: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
-FAIL
-FAIL	vibereal.studio/editor/internal/studio	1.367s
-FAIL

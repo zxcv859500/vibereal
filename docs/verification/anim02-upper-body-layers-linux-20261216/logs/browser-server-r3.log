@@ -1,3 +1,0 @@
-$ TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go run . --serve --data-dir /dev/shm/vibereal-anim02-r3-app --port 0
-ready: http://127.0.0.1:45425/launch/L3XKLUWES2MIBCALMHUI5XECRF
-The Browser test exited 0. The server was then stopped with SIGINT; it is not left running.

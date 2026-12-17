@@ -1,2 +1,0 @@
-{"argv": ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3", "-B", "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/verify_release.py", "--root", "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy", "--version", "1.18.1", "--build", "20"], "cwd": "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy"}
-FAIL /Users/runner/work/_temp/vibereal-native-qa/package/source-copy/release: checksum file list does not match expected artifacts

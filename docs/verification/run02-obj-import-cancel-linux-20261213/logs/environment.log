@@ -1,7 +1,0 @@
-Runner: Cloud Linux x86_64 (kernel 6.18.64)
-Base commit: a70e460f8d1b8141cea42b086959267a55c0fa91
-Go: go1.26.11 linux/amd64
-Node: v24.22.3
-npm: 11.19.1
-Chromium: /usr/bin/chromium (Playwright runtime-jobs suite)
-Execution: local quota-free Cloud runner; GitHub Actions was not started or retried.

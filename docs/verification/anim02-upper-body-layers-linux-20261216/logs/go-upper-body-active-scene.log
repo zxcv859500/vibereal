@@ -1,3 +1,0 @@
-$ TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run ^TestUpperBodyAnimationLayerPromotesRoundTripsAndValidatesSkeletonTracks$ -count=1
-ok  	vibereal.studio/editor/internal/studio	0.028s
-exit_code: 0

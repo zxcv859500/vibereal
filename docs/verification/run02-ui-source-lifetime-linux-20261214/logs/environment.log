@@ -1,7 +1,0 @@
-capturedAt=2026-12-14T16:31:03Z
-OS=Linux x86_64 (Cloud execution environment)
-Go=go1.26.11 linux/amd64
-cgroupMemoryMaxBytes=17179869184
-workflow=quota-free local Cloud Linux; Actions not manually started or retried
-storage=overlay had 388 MiB free and /dev/shm had 714 MiB free after task-specific Go caches were removed with no Go/compile/link processes running; Go build/test commands use a GOCACHE and TMPDIR=/dev/shm when overlay space is constrained
-historicalArtifacts=preserved; no old verification copy or archive was deleted

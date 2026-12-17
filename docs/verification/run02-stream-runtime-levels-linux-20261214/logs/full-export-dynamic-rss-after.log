@@ -1,5 +1,0 @@
-=== RUN   TestRUN02MeasureConcurrentDynamicHTMLExportWorkingSet
-    export_memory_linux_test.go:196: fixture=maximum-structure-dynamic-actors rss baseline=36458496 peak=322260992 delta=285802496 bytes_per_project=142901248 reservation=334139712 heap_objects_baseline=11438808 heap_objects_peak=290638680 heap_objects_delta=279199872 heap_alloc_after=125946152 total_alloc=7690023632 fixture_bytes=10441866
---- PASS: TestRUN02MeasureConcurrentDynamicHTMLExportWorkingSet (8.65s)
-PASS
-ok  	vibereal.studio/editor/internal/studio	8.668s

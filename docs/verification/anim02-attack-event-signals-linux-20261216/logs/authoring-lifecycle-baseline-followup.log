@@ -1,9 +1,0 @@
-$ TMPDIR=/dev/shm/vibereal-anim03-tmp GOCACHE=/dev/shm/vibereal-go-cache go test ./internal/studio -run ^TestAuthoringLifecycleStateCatalogAndUsage$ -count=1
-exit_code=1
-FAIL TestAuthoringLifecycleStateCatalogAndUsage (0.02s)
-authoring_lifecycle_test.go:345: assertion requires state.ComponentCatalog.Expressions.Version == 5; observed value is 6
-Base comparison:
-internal/studio/authoring_lifecycle_test.go: main_sha256=7839169e4c1dd4d60badeac4b9094d63d3c68f1133eea02320448e1bc1bf2b2e worktree_sha256=7839169e4c1dd4d60badeac4b9094d63d3c68f1133eea02320448e1bc1bf2b2e unchanged=True
-internal/studio/expressions.go: main_sha256=04930182a6e3c5786c3bc187d0d43b84e870b559ac1f904882e6f6e544eb40c7 worktree_sha256=04930182a6e3c5786c3bc187d0d43b84e870b559ac1f904882e6f6e544eb40c7 unchanged=True
-
-The raw test output included the full desktop state JSON and was inspected transiently; this compact diagnostic preserves the relevant assertion and base comparison. The raw output from the earlier full package run was not retained.

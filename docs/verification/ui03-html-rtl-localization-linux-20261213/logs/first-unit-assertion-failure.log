@@ -1,5 +1,0 @@
-$ node --test tests/game-ui-layout.test.cjs tests/game-ui-player.test.cjs
-Initial result: 34/35 passed. The new HTML DOM renderer test expected text-align=start but received center.
-Cause: the shared UI button fixture defaults to align=center, while the new assertion was meant to exercise authored align=left.
-Correction: set the fixture button's align to left before rendering. The corrected targeted run passed 35/35, and the full Game UI suite passed 93/93.
-This was a test expectation/setup mismatch; no product behavior was changed in response.

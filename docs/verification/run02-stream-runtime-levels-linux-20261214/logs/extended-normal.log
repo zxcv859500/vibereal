@@ -1,8 +1,0 @@
---- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary (0.03s)
-    --- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary/openai (0.02s)
-        project_functions_ai_test.go:296: theme-only plan changed scene/library scope 1 <nil>
-    --- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary/ollama (0.02s)
-        project_functions_ai_test.go:296: theme-only plan changed scene/library scope 1 <nil>
-FAIL
-FAIL	vibereal.studio/editor/internal/studio	3.417s
-FAIL

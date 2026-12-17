@@ -13,6 +13,7 @@ const { stdin, stdout } = require('node:process');
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PROFILE = path.join(REPO_ROOT, 'benchmarks/qa04/collect-exit-v1.json');
 const DEFAULT_PROJECT = path.join(REPO_ROOT, 'examples/Generic-Collect.vibereal.json');
+const DEFAULT_SESSION_OUTPUT = path.join(REPO_ROOT, 'build/qa04-sessions.jsonl');
 const CREATOR_TASK = path.join(REPO_ROOT, 'benchmarks/qa04/creator-task-v1.json');
 const MAX_RUNS = 500;
 const MIN_COMPARABLE_RUNS = 20;
@@ -630,7 +631,7 @@ function writeOutput(value, outputPath) {
 }
 
 async function captureSession(outputPath) {
-  if (!outputPath) throw new Error('capture-session에는 --output 기록.jsonl 경로가 필요합니다.');
+  outputPath ||= DEFAULT_SESSION_OUTPUT;
   const rl = createInterface({ input: stdin, output: stdout });
   const ask = async (label, fallback = '') => (await rl.question(`${label}${fallback ? ` (${fallback})` : ''}: `)).trim() || fallback;
   const askYesNo = async (label) => {
@@ -722,7 +723,7 @@ function usage() {
     'QA-04 로컬 벤치마크 및 제작 과업 평가',
     '  npm run qa04:benchmark -- [--project FILE] [--profile FILE] [--runs N] [--warmups N] [--output FILE] [--compare BASELINE.json]',
     '  npm run qa04:verify-creator-output -- --project submitted.vibereal',
-    '  npm run qa04:capture-session -- --output sessions.jsonl',
+    '  npm run qa04:capture-session -- [--output build/qa04-sessions.jsonl]',
     '  npm run qa04:summarize-sessions -- --input sessions.jsonl [--output summary.json]'
   ].join('\n');
 }
@@ -754,7 +755,7 @@ async function main(argv = process.argv.slice(2)) {
     if (!report.passed) process.exitCode = 1;
     return;
   }
-  if (command === 'capture-session') return captureSession(options.output);
+  if (command === 'capture-session') return captureSession(options.output || DEFAULT_SESSION_OUTPUT);
   if (command === 'summarize-sessions') {
     if (!options.input) throw new Error('summarize-sessions에는 --input sessions.jsonl 경로가 필요합니다.');
     const summary = summarizeSessions(readSessionFile(path.resolve(options.input)));
@@ -771,4 +772,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { canonicalizeBrowserSavedProject, compareReports, loadProject, readProjectDocument, runBenchmark, summarizeSessions, validateProfile, validateSession, verifyCreatorOutput };
+module.exports = { canonicalizeBrowserSavedProject, compareReports, defaultSessionOutput: () => DEFAULT_SESSION_OUTPUT, loadProject, readProjectDocument, runBenchmark, summarizeSessions, validateProfile, validateSession, verifyCreatorOutput };

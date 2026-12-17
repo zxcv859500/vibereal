@@ -9,6 +9,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const {
   canonicalizeBrowserSavedProject,
   compareReports,
+  defaultSessionOutput,
   runBenchmark,
   readProjectDocument,
   summarizeSessions,
@@ -18,6 +19,11 @@ const {
 const root = path.resolve(__dirname, '..');
 const profilePath = path.join(root, 'benchmarks/qa04/collect-exit-v1.json');
 const profile = JSON.parse(fs.readFileSync(profilePath, 'utf8'));
+
+test('QA-04 session output defaults to the ignored build directory', () => {
+  assert.equal(defaultSessionOutput(), path.join(root, 'build/qa04-sessions.jsonl'));
+  assert.equal(spawnSync('git', ['check-ignore', '--no-index', 'build/qa04-sessions.jsonl'], { cwd: root }).status, 0);
+});
 
 function runInteractiveCapture(outputPath) {
   return new Promise((resolve, reject) => {

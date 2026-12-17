@@ -1,9 +1,0 @@
-AssertionError [ERR_ASSERTION]: the contextual help should explain descriptor matching
-    at main (/workspace/vibereal/tests/browser-game-ui-authoring.cjs:26:12) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: 'Game UI AI 함수 인자',
-  expected: /descriptor/,
-  operator: 'match',
-  diff: 'simple'
-}

@@ -1,1 +1,0 @@
-Browser WAV authoring passed: v23 project open/save, import, preview, rename, stable-ID replacement, level-start play action with music bus and loop, duplicate prevention, action undo/redo, referenced deletion protection, bundle round trip, and asset-aware undo/redo.

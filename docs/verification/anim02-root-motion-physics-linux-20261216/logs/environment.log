@@ -1,9 +1,0 @@
-recorded_at=2026-12-16T13:34:24Z
-os= Linux 2c35f601ae56 6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026 x86_64 GNU/Linux
-go= go version go1.26.11 linux/amd64
-node= v24.22.3
-chromium= Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
-workspace=/workspace/vibereal
-temp_and_go_cache=/dev/shm (overlay filesystem was kept clear of temporary build data)
-network=Cloud policy reported unrestricted and enforced
-CI=No GitHub Actions run was started or rerun; checks below are local Cloud Linux results only.

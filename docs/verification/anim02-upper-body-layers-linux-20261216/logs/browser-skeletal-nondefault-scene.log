@@ -1,3 +1,0 @@
-$ VIBEREAL_INSTANCE=/dev/shm/vibereal-anim02-r3-app/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-anim03-tmp node tests/browser-skeletal-assets.cjs
-exit_code: 0
-PASS: glTF import, format-31 attack events, format-32 upper-body authoring, locomotion/attack layering in Browser Studio and standalone HTML.
