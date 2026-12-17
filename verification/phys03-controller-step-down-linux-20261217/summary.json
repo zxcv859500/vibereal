@@ -2,8 +2,8 @@
   "schema_version": 1,
   "unit": "PHYS-03",
   "feature": "Controller step-down assistance for descending static stairs",
-  "status": "r8_shape_provenance_fix_pending_r9_review",
-  "recorded_at_utc": "2026-12-17T04:10:10Z",
+  "status": "r9_box_proxy_identity_fix_pending_r10_review",
+  "recorded_at_utc": "2026-12-17T04:21:21Z",
   "base": {
     "ref": "main",
     "sha": "fcc2e3439aaf8710a0552e3b97145a07648790ba"
@@ -20,12 +20,12 @@
     "support_kind": "static only",
     "minimum_walkable_normal_y": 0.5,
     "activation": "only after a grounded controller loses its support during horizontal movement; jump takeoff disables snapping",
-    "safety": "Limits automatic step-down to attached project-owned static supports or the exact engine-owned ground. The hit shape and every shape on its body must match the registered shape object and original ordinal; raw shape replacement or append is rejected. A 3x3 world-AABB ray sample compares heights only on the center hit body and exact shape. Sphere/cylinder curved supports require all nine rays to hit that same body and shape; any missed/mismatched probe rejects the landing. Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, stale destroyed/detached records, and every unowned non-ground body are rejected; unexpected raw world bodies also stop automatic snapping.",
+    "safety": "Limits automatic step-down to attached project-owned static supports or the exact engine-owned ground. Every support shape must match its registered object and original ordinal; Box supports must also retain the exact registered convex proxy object. Raw shape replacement, append, or Box-proxy substitution is rejected. A 3x3 world-AABB ray sample compares heights only on the center hit body and exact shape. Sphere/cylinder curved supports require all nine rays to hit that same body and shape; any missed/mismatched probe rejects the landing. Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, stale destroyed/detached records, and every unowned non-ground body are rejected; unexpected raw world bodies also stop automatic snapping.",
     "landing": "corrects vertical position only and keeps immediate next-frame jump available",
     "maximum_landing_surface_height_variation_m": 0.001,
     "landing_variation_measurement": "Nine vertical rays at world-AABB min/mid/max X and Z; compare samples on the center hit body and exact shape.",
-    "supported_landing_shapes": "Owned BOX, PLANE, SPHERE, CYLINDER, affine BOX, plus only the exact engine-owned ground body; every shape on the support body must remain registered at its original ordinal. All use the same nine-point height check, and curved SPHERE/CYLINDER require all nine samples to hit the center support shape.",
-    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, unregistered raw shape replacement or append (including added shapes on the exact engine ground), stale destroyed/detached support records, every unowned external body other than the engine ground, and sphere/cylinder curved supports not covered by all nine probes; these retain normal collision/fall behavior without automatic step-down."
+    "supported_landing_shapes": "Owned BOX, PLANE, SPHERE, CYLINDER, affine BOX, plus only the exact engine-owned ground body; every shape on the support body must remain registered at its original ordinal, including the original convex proxy for BOX shapes. All use the same nine-point height check, and curved SPHERE/CYLINDER require all nine samples to hit the center support shape.",
+    "unsupported_landing_shapes": "Arbitrary Trimesh, Heightfield, authored arbitrary convex-poly, unregistered raw shape replacement or append (including added shapes on the exact engine ground), replacement of a registered Box convex proxy, stale destroyed/detached support records, every unowned external body other than the engine ground, and sphere/cylinder curved supports not covered by all nine probes; these retain normal collision/fall behavior without automatic step-down."
   },
   "verification": [
     {
@@ -75,6 +75,30 @@
       "exit_code": 0,
       "result": "passed",
       "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r8.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "exit_code": 0,
+      "result": "86 tests passed, 0 failed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r9-box-proxy.log"
+    },
+    {
+      "command": "node --check web/physics.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r9.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "exit_code": 0,
+      "result": "syntax check passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r9.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r9.log"
     }
   ],
   "automation": {
@@ -360,6 +384,27 @@
         "inline_threads": 0,
         "observation_source": "GitHub connector read at 2026-12-17T04:10:10Z after the R8 code-fix push and before its resolution comment and evidence/documentation synchronization.",
         "historical": true
+      },
+      {
+        "round": "R9 Box-proxy code-fix head historical exact-head snapshot",
+        "observed_at_utc": "2026-12-17T04:21:21Z",
+        "head_sha": "6bb15bb611e68659f0531c01cbf54dcf1baf9a30",
+        "pr_state": "open",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 49974993590,
+          "name": "Cloud native QA",
+          "run_number": 594,
+          "status": "pending",
+          "conclusion": null,
+          "event": "pull_request"
+        },
+        "combined_status_contexts": 0,
+        "conversation_comments": 29,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "observation_source": "GitHub connector read at 2026-12-17T04:21:21Z after the R9 Box-proxy fix push and before the R9 resolution comment and evidence synchronization.",
+        "historical": true
       }
     ],
     "note": "Snapshots preserve observed state only; never imply they are current after a later head or comment."
@@ -533,7 +578,8 @@
       "code_resolution_commit": "6794381dfd52dc70a7bb3b911abaec89ecce125e",
       "code_resolution": "For SPHERE and CYLINDER support shapes, rejects step-down if any of the eight non-center probes misses the exact center-hit body/shape. Adds a small off-apex sphere reproduction verifying the center hit at y=.78, missed off-center probes, a 2 cm overlaps result at the unsafe placement, safe rejection and transform preservation. Adjacent stair sampling for box supports remains unchanged.",
       "evidence_resolution": "PR description, manual, Roadmap summary and PHYS-03 row, Remaining Work, handoff, and summary now state that curved sphere/cylinder supports require full 3x3 same-body/same-shape probe coverage; the continuous-footprint limitation remains explicit.",
-      "resolution_status": "fixed_pending_exact_head_r8_code_and_evidence_review"
+      "resolution_status": "fixed_pending_exact_head_r8_code_and_evidence_review",
+      "resolution_comment_id": 7794488939
     },
     {
       "round": 8,
@@ -551,7 +597,27 @@
       },
       "resolution_commit": "d09bf97b0ba3a1c5b57d420a504b1c2a8dd5f2a0",
       "resolution": "Checks that the hit shape and all shapes on the support body are registered to the same body at their original ordinals. Regressions cover an unsafe narrow convex wedge replacing an owned box and an unregistered convex shape appended to the exact engine ground; both reject without moving the controller. The focused Linux suite passes 86/86.",
-      "resolution_status": "fixed_pending_exact_head_r9_code_and_evidence_review"
+      "resolution_status": "resolved_at_exact_head_5e75b0a; later Box-proxy finding and evidence-link omission fixed at 6bb15bb",
+      "resolution_comment_id": 7794888080
+    },
+    {
+      "round": 9,
+      "code_review": {
+        "comment_id": 7794939711,
+        "reviewed_head_sha": "5e75b0a9bee2ea1bff4f5c0bfb3d924b17f454ee",
+        "findings": 1,
+        "finding": "Replacing the registered Box convexPolyhedronRepresentation with an unregistered wedge still passes because raycast maps the proxy to the registered Box identity."
+      },
+      "plan_evidence_review": {
+        "comment_id": 7794975362,
+        "reviewed_head_sha": "5e75b0a9bee2ea1bff4f5c0bfb3d924b17f454ee",
+        "findings": 1,
+        "finding": "R8 resolution comment #7794888080 was missing from summary.json and docs/CLOUD-HANDOFF.ko.md."
+      },
+      "resolution_commit": "6bb15bb611e68659f0531c01cbf54dcf1baf9a30",
+      "resolution": "Shape registration now pins the original Box convex proxy object and verifies it remains unchanged. A regression reproduces the center-only proxy-wedge hit and 5.5 cm overlap, then confirms safe rejection and transform preservation. The R8 resolution comment is added to summary and handoff with d09bf97 snapshot retained as historical. Target tests pass 86/86.",
+      "resolution_status": "fixed_pending_exact_head_r10_code_and_evidence_review",
+      "evidence_resolution": "Added R8 resolution comment #7794888080 to this review ledger and the Cloud handoff, preserving the historical d09bf97 snapshot."
     }
   ],
   "merge": null,
@@ -560,14 +626,14 @@
     "Verified on Cloud Linux only. macOS/Windows GUI, GPU, device, and packaged-game acceptance remain unverified."
   ],
   "source_sha256": {
-    "web/physics.js": "5739f8e023d10b2fb10b4cf0f296949223e8f4dd03baa23ba25db4cdb89d0995",
+    "web/physics.js": "c3ed6d831edf1967e3845e6de59e8133037707f2d85c24bc53e387bc333a7191",
     "web/runtime/simulation.js": "c912f86044e93586b14b404dbe06858f503af048e1ff42f47e6d9cc31ca0ddf3",
     "tests/behavior.test.cjs": "9a1848ebf0f09be8dcf5f3fc4b270db84fca3b6e0c096804b2c3cf8844e0f1c5",
-    "tests/physics.test.cjs": "b9c73b383e9de66785092dddcb241026f644cd7d4985eb1b21d35e722731e559",
+    "tests/physics.test.cjs": "bc25fa7cace4cccd2672cd45b8babe9acc29fa412879041bbdf52bc5b1d9481c",
     "web/manual.html": "6142c8e58c0edc5c48cdf94359179e6c47f5c8a9882a05b6b22d30b224e79ed5",
-    "docs/ROADMAP.ko.md": "2bcb68b0b471804acddcfa53e4126772ce51f7dab9f0ce75a5ac2f2263951912",
-    "docs/REMAINING-WORK.ko.md": "d08c518585bb03a2bc05c0db03031ec4dbffdc7f4801ccf2335fad56ae82f67d",
-    "docs/CLOUD-HANDOFF.ko.md": "7e5aec20a35cd49c4e5e1b6125ae2bbbf70e0d9e15ff3eec719c997e0901f50f"
+    "docs/ROADMAP.ko.md": "973c794728b4052f581f75b5d532879e964cd46137fa6b669689381392f7cac6",
+    "docs/REMAINING-WORK.ko.md": "7b0fc2499090ac3d8e77b8703be5c8b6a11d97bd0958b54bb5b58b719f6ec4eb",
+    "docs/CLOUD-HANDOFF.ko.md": "126e6933765edcf4d58db96a7517697b8053be2d9aa2355a19c9dd6b75d7407b"
   },
   "log_sha256": {
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -581,7 +647,11 @@
     "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r8.log": "8b07c985b1270cc0af3579b4f9697baa3ce0b2451503441cb67ec1c1a354e920",
     "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r8.log": "f67792c70df11cb7dbc1ac7cbac90da8dfd8782c4a9badbaa1ddb05a0ae82e89",
     "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r8.log": "9783e98677846f3b2ab0556b2a173bf205249612fcbab028769b45cf911538ca",
-    "verification/phys03-controller-step-down-linux-20261217/logs/regression-authoring-api-failure-r8.log": "13cc15ce59c7965f20b8041e11cc3a50ae02dc7d0bd87ccc09746edc2d270ec4"
+    "verification/phys03-controller-step-down-linux-20261217/logs/regression-authoring-api-failure-r8.log": "13cc15ce59c7965f20b8041e11cc3a50ae02dc7d0bd87ccc09746edc2d270ec4",
+    "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r9-box-proxy.log": "7665146bcfa6a24d7830f88ba8eec20d20068aeb6adf795ff3531e79284cdabb",
+    "verification/phys03-controller-step-down-linux-20261217/logs/physics-syntax-r9.log": "8b07c985b1270cc0af3579b4f9697baa3ce0b2451503441cb67ec1c1a354e920",
+    "verification/phys03-controller-step-down-linux-20261217/logs/simulation-syntax-r9.log": "f67792c70df11cb7dbc1ac7cbac90da8dfd8782c4a9badbaa1ddb05a0ae82e89",
+    "verification/phys03-controller-step-down-linux-20261217/logs/diff-check-r9.log": "9783e98677846f3b2ab0556b2a173bf205249612fcbab028769b45cf911538ca"
   },
   "regression_coverage": [
     "Static step-down at 0.30 m and rejection at 0.31 m.",
@@ -604,7 +674,8 @@
     "Unexpected unowned raw bodies in the world inventory conservatively prevent automatic step-down.",
     "A detached raw body re-added as an unrelated obstacle causes safe step-down rejection before overlap checks.",
     "A small off-apex owned sphere with only its center probe hitting is rejected; the regression records the unsafe 2 cm penetration and confirms transform preservation.",
-    "Raw replacement of an owned box with a narrow unregistered ConvexPolyhedron is rejected; the center ray hits at y=.745, other footprint probes miss, and the unsafe candidate overlaps by 5.5 cm. Appending an unregistered ConvexPolyhedron to the exact engine ground is also rejected, with controller transform preserved."
+    "Raw replacement of an owned box with a narrow unregistered ConvexPolyhedron is rejected; the center ray hits at y=.745, other footprint probes miss, and the unsafe candidate overlaps by 5.5 cm. Appending an unregistered ConvexPolyhedron to the exact engine ground is also rejected, with controller transform preserved.",
+    "Replacing the internal convex proxy of an otherwise registered Box with an unregistered narrow wedge is rejected; the center ray hits at y=.745, other footprint probes miss, and the unsafe candidate overlaps by 5.5 cm. The engine-ground unregistered append remains rejected."
   ],
   "verification_history": [
     {
@@ -645,19 +716,29 @@
     {
       "attempt": "R7 code review reproduced a small off-apex sphere whose only successful footprint ray was the center ray, leaving a 2 cm overlap after snapping.",
       "result": "Sphere/cylinder supports now require all nine sample rays to hit the exact center support body and shape. Added an overlap-confirmed regression; adjacent box-stair transitions are unchanged. Target tests pass 85/85.",
-      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log"
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests.log",
+      "resolution_comment_id": 7794488939
     },
     {
       "attempt": "R8 code re-review found that an affine-box source record and exact-ground exception accepted raw unregistered ConvexPolyhedron replacement/append shapes.",
       "result": "Validate hit-shape ownership by body and ordinal and require the complete support body shape list to retain registered identities. Added narrow wedge replacement and engine-ground append regressions. Target Node tests pass 86/86; both JS syntax checks and diff check pass.",
       "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r8-provenance.log",
       "finding_comment_id": 7794622528,
-      "resolution_commit": "d09bf97b0ba3a1c5b57d420a504b1c2a8dd5f2a0"
+      "resolution_commit": "d09bf97b0ba3a1c5b57d420a504b1c2a8dd5f2a0",
+      "resolution_comment_id": 7794888080
     },
     {
       "attempt": "Initial R8 regression draft called the public overlap API with the engine ground body, which that project-body-only API rejects.",
       "result": "Corrected the test harness by removing the unsupported ground overlap assertion; retained center-ray identification of the appended unregistered shape and safe tryStepDown rejection with transform preservation. This was not a product failure. The initial output is retained here; the final suite passes 86/86.",
       "log": "verification/phys03-controller-step-down-linux-20261217/logs/regression-authoring-api-failure-r8.log"
+    },
+    {
+      "attempt": "R9 code review found a Box convex-proxy replacement bypass; evidence review also found R8 resolution comment #7794888080 missing from the summary and handoff.",
+      "result": "Registration captures the exact Box convex proxy identity and checks it together with body/ordinal ownership. Added an overlapping proxy-wedge regression. Added R8 resolution comment #7794888080 to the review ledger and Cloud handoff while preserving the historical d09bf97 snapshot. Local tests pass 86/86, syntax/diff checks pass.",
+      "log": "verification/phys03-controller-step-down-linux-20261217/logs/target-tests-r9-box-proxy.log",
+      "code_finding_comment_id": 7794939711,
+      "evidence_finding_comment_id": 7794975362,
+      "resolution_commit": "6bb15bb611e68659f0531c01cbf54dcf1baf9a30"
     }
   ]
 }
