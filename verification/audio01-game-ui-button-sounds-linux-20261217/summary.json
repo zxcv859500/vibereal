@@ -69,9 +69,9 @@
   "diagnosticNote": "An initial targeted test run exposed an invalid prefab WAV fixture: behavior version 17 omitted the required stateMachines array. The fixture was corrected and the final targeted suite passed. The initial failure is preserved in logs/go-targeted-initial-fixture-failure.log.",
   "sourceFileSha256": {
     "docs/ASSET-02-AUDIO-WAV.ko.md": "0e696f987841d8f5955ad638db5fe74953383e817d08fe301bfd7029ad9eab28",
-    "docs/CLOUD-HANDOFF.ko.md": "f99ee084684215b34e8869e99c1594b987539c3f9d24d5d667c8edaef32d49b2",
-    "docs/REMAINING-WORK.ko.md": "c94eddfb30e9ff719fdb032d33c93aeb86bcce161def515819f324e209b2e7db",
-    "docs/ROADMAP.ko.md": "eab0d60284747852ed0ac22cbfe38157203fb720a636a36fd3f0f47e84ee0018",
+    "docs/CLOUD-HANDOFF.ko.md": "e6e571a054c36e5e5444a1f6a69c68f06df5263c1ef9c79d5429f3c733cd9457",
+    "docs/REMAINING-WORK.ko.md": "ace9697a9e6bfe0b37e3343d35d46a7e74546e395cce886ec70b4dc11143a32f",
+    "docs/ROADMAP.ko.md": "7ec83b5a4b682d08635f518be1683177f7b7475ee4f98355dbc417ea155604b2",
     "internal/studio/assets.go": "7b0ffe65d12fee662783b1c38f111e33d60515df0d22687eb0746d9ccba98117",
     "internal/studio/audio_wav_test.go": "1744a39c7b3811a634a1f34fcf79c453bdd091e2cef7dce3c2b83fbce376a62a",
     "internal/studio/export.go": "772f5fcf802d65a7255f10b08263730a3b89d2cba424fdc468fe4665297105e6",
@@ -158,28 +158,39 @@
         "finding": "P2: pushed summary and current AUDIO-01 row still pointed at 71baaad/run #565 rather than 5449ea6/run #566; the shared working-tree correction was uncommitted.",
         "commentId": 7791106188,
         "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7791106188",
-        "resolutionStatus": "updated in docs and pushed-summary candidate for head d835382; prior #565 failure and #566/#567 snapshots retained; exact-head re-review pending"
+        "resolutionStatus": "fixed in d835382 and 4023354; R3 found no actionable findings",
+        "resolutionCommentId": 7791252017,
+        "resolutionCommentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7791252017"
+      }
+    },
+    {
+      "round": 3,
+      "reviewedHead": "4023354fc4a064e808f7762a4f29af2efa6a7038",
+      "code": {
+        "result": "No code changes followed Code R2 at 5449ea6; no additional code review required."
+      },
+      "planEvidence": {
+        "reviewer": "audio01_evidence_review_r1",
+        "finding": null,
+        "result": "No actionable findings; exact history/current snapshot, local-vs-GitHub distinction, platform limits, and all 35 source/13 log hashes verified.",
+        "commentId": 7791314695,
+        "commentUrl": "https://github.com/zxcv859500/vibereal/pull/324#issuecomment-7791314695"
       }
     }
   ],
   "latestGitHubSnapshot": {
-    "observedAt": "2026-12-17T01:02:25Z",
+    "observedAt": "2026-12-17T01:10:53Z",
     "prNumber": 324,
-    "state": "open",
-    "mergeable": true,
-    "headSha": "d8353827176b4b01edfa3d3aae1cbadab97a398f",
-    "baseSha": "92248c568b57143f6201c7d4e3eee5bf958e35ae",
-    "conversationComments": 6,
-    "submittedReviews": 0,
-    "inlineReviewThreads": 0,
-    "combinedStatusContexts": 0,
-    "workflowRun": {
-      "id": 49946897867,
-      "number": 567,
-      "event": "pull_request",
-      "status": "in_progress",
-      "conclusion": null,
-      "manuallyStartedOrRerun": false
+    "state": "closed",
+    "merged": true,
+    "headSha": "4023354fc4a064e808f7762a4f29af2efa6a7038",
+    "mergeCommitSha": "e365bd305f5d181f7d9c56eb082dff2320f14f55",
+    "mergedAt": "2026-12-17T01:10:12Z",
+    "mergeCommitPullRequestRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0,
+    "lastPreMergePullRequestRun": {
+      "number": 568,
+      "status": "in_progress"
     },
     "localResultsAreGitHubChecks": false
   },
@@ -271,6 +282,44 @@
         "conclusion": null
       },
       "manuallyStartedOrRerun": false
+    },
+    {
+      "observedAt": "2026-12-17T01:09:41Z",
+      "headSha": "4023354fc4a064e808f7762a4f29af2efa6a7038",
+      "prState": "open",
+      "mergeable": true,
+      "conversationComments": 8,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "combinedStatusContexts": 0,
+      "run": {
+        "number": 568,
+        "id": 49947385488,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "manuallyStartedOrRerun": false
     }
-  ]
+  ],
+  "mergeCloseout": {
+    "prNumber": 324,
+    "prUrl": "https://github.com/zxcv859500/vibereal/pull/324",
+    "title": "AUDIO-01: Add Game UI one-shot WAV effects",
+    "reviewedHead": "4023354fc4a064e808f7762a4f29af2efa6a7038",
+    "mergeMethod": "squash",
+    "mergeCommitSha": "e365bd305f5d181f7d9c56eb082dff2320f14f55",
+    "mergedAt": "2026-12-17T01:10:12Z",
+    "preMergePullRequestRun": {
+      "number": 568,
+      "id": 49947385488,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "preMergeCombinedStatusContexts": 0,
+    "mergeCommitPullRequestRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0,
+    "actionsManuallyStartedOrRerun": false,
+    "localAndRemoteFeatureBranchDeleted": true,
+    "localMainSyncedToMergeCommit": true
+  }
 }
