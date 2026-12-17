@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down onto registered convex Capsule supports",
-  "recorded_at_utc": "2026-12-17T15:25:33Z",
+  "recorded_at_utc": "2026-12-17T15:44:47Z",
   "base_commit": "4da73aee5784937914c9d00900ef5e5a3716840b",
   "baseline_source_hashes_sha256": {
     "web/physics.js": "8c625ac44cde126e4f7fe2842a45ae861414124665ae3bf31d3299e2c826d849",
@@ -88,7 +88,7 @@
       }
     ],
     "restore": "Run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-raw.tar.zst -C <private-directory>`, then from <private-directory> run `sha256sum -c manifest.sha256`.",
-    "durability_limit": "The private archive is outside the repository in this Cloud workspace; it is not a durable remote backup.",
+    "durability_limit": "Both archives are private to this Cloud workspace; neither has a durable remote copy.",
     "additional_archive": {
       "archive_path": "/workspace/.private-vibereal-verification-archive-20261217/phys03-capsule-step-down-linux-review-r2-raw.tar.zst",
       "archive_sha256": "87e3491f84f37a772fe1eb39e66882a33df6a12febbce31803881d2b01aad70d",
@@ -147,7 +147,24 @@
       "formal_review_submissions": 0,
       "inline_review_threads": 0,
       "conversation_comments": 1,
-      "actions_policy": "No workflow was started, rerun, cancelled, or awaited; local verification is not a GitHub check."
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #651 was automatically queued; this is GitHub state, not a local verification result."
+    },
+    {
+      "observed_at_utc": "2026-12-17T15:41:27Z",
+      "pr_number": 341,
+      "state": "open",
+      "head_sha": "d9ea42a3d0d2c9e96720e17152894eabe497a4f3",
+      "pull_request_workflow_run": {
+        "run_number": 652,
+        "id": 50091426422,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 4,
+      "actions_policy": "No Actions workflow was manually started, rerun, cancelled, or awaited. Run #652 was automatically in progress; this is GitHub state, not a local verification result."
     }
   ],
   "review_rounds": [
@@ -156,14 +173,28 @@
       "head_sha": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
       "finding": "Progress/roadmap still said PR creation remained after PR #341 was open; add a timestamped head/run snapshot.",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7810838407",
-      "status": "Fix in progress; re-review required on updated head."
+      "status": "Fixed by the timestamped PR #341-open update; the Evidence R2 reviewer confirmed that historical snapshot and wording are accurate."
     },
     {
       "review": "code R1",
       "head_sha": "519f477171a1ae3c2629e0b0ba7aa73ae313d870",
       "finding": "Endpoint instantaneous velocity can be cancelled by translation despite >2.5 cm actual per-step contact displacement.",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7810877323",
-      "status": "Changed to a conservative full-step translation-plus-rotation arc bound and added an adversarial Capsule regression; re-review required on updated head."
+      "status": "Fixed with a conservative full-step translation-plus-rotation arc bound; Code R2 found no remaining actionable code findings at d9ea42a."
+    },
+    {
+      "review": "code R2",
+      "head_sha": "d9ea42a3d0d2c9e96720e17152894eabe497a4f3",
+      "finding": "No remaining actionable code findings; the whole-step travel bound is conservative and guards the R1 cancellation scenario.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811429953",
+      "status": "Clean at this head; source/test files unchanged since this review."
+    },
+    {
+      "review": "plan/evidence R2",
+      "head_sha": "d9ea42a3d0d2c9e96720e17152894eabe497a4f3",
+      "finding": "The snapshot actions_policy said no workflow started while recording automatically queued run #651; qualify that no workflow was manually started/rerun/cancelled/awaited and distinguish automatic runs.",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/341#issuecomment-7811413235",
+      "status": "The summary policy and PR description now distinguish automatic runs from manual Actions operations; plan/evidence re-review requested on the next head."
     }
   ]
 }
