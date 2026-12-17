@@ -60,7 +60,7 @@
     "not_run_or_not_verified": [
       "Full npm test suite and full Docker regression.",
       "macOS/Windows native builds, GUI, GPU, packaged player, and physical-device acceptance.",
-      "GitHub Actions; no workflow was started or rerun, and local results are not GitHub checks."
+      "GitHub Actions were not manually started or rerun. GitHub automatically queued run #648 for the historical implementation head 354f466fc18af6343ae9fb67731ff8fad839ca82 and run #649 for head 8c36b73dd8478ba1dc405b5bc3dba2f23fbceb7c; these workflow observations are recorded separately below. Local results are not GitHub checks."
     ]
   },
   "private_raw_outputs": {
@@ -95,6 +95,28 @@
     "submitted_review_count": 0,
     "inline_review_thread_count": 0,
     "conversation_comment_count": 0,
-    "state_at_snapshot": "open"
+    "state_at_snapshot": "open",
+    "latest_observation": {
+      "snapshot_at_utc": "2026-12-17T14:58:27Z",
+      "head_sha": "8c36b73dd8478ba1dc405b5bc3dba2f23fbceb7c",
+      "state": "open",
+      "workflow_runs": [
+        {
+          "id": 50081407179,
+          "run_number": 649,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null,
+          "automatically_queued": true
+        }
+      ],
+      "combined_status_context_count": 0,
+      "submitted_review_count": 0,
+      "inline_review_thread_count": 0,
+      "conversation_comment_count": 0,
+      "actions_manually_started_or_rerun": false,
+      "local_results_are_github_checks": false
+    }
   }
 }
