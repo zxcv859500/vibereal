@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "PHYS-03 step-down across coplanar compound Box supports",
-  "phase": "R1 review fixes complete; code/evidence re-review pending",
+  "phase": "evidence closeout; final exact-head re-review pending",
   "branch": "feature/phys03-compound-ramp-step-down-linux",
   "baseCommit": "bd6b3e5d32abd93b672f26f3734beff637390f6a",
   "pullRequest": {
@@ -23,6 +23,22 @@
       "combinedStatusContexts": 0,
       "submittedReviews": 0,
       "inlineReviewThreads": 0
+    },
+    "lastReviewedHeadSha": "47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
+    "postFixReviewSnapshot": {
+      "observedAt": "2026-12-17T09:20Z",
+      "headSha": "47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
+      "state": "open",
+      "mergeable": true,
+      "workflowRun": {
+        "runNumber": 622,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "topLevelReviewComments": 4
     }
   },
   "scope": {
@@ -107,8 +123,8 @@
     "web/physics.js": "e1d9f68a9d301f84ddca637a9ea26ad181eef227d014bf1d984de2eea6e16486",
     "tests/physics.test.cjs": "db2f69de5bd0ed6466df4f180005b56c8a045315aa621b2d262d4ce3e0c93576",
     "tests/behavior.test.cjs": "1143a553bd4e522f1493b6170bb3a873057eacd6a5887e3eb3b31addfd86b5d1",
-    "docs/REMAINING-WORK.ko.md": "42d26f7f4ae6551e5cc3f3db6a05bac0d7d2a30fff47e213c6c1d7f695e14ab8",
-    "docs/ROADMAP.ko.md": "88f22114ee0d69e2aed27f1584b90db01bb2050a7facbd916a35bb7d4aa4c150"
+    "docs/REMAINING-WORK.ko.md": "d4749629f929dfef429554ca9c83d5a8ecd56c2f59b700faaec48708a58ae5b6",
+    "docs/ROADMAP.ko.md": "c602f1a1d3ab244aa1ab0aeca0b32d4beab7a2f264dff693cba9ebd742785ef9"
   },
   "trackedRawOutputsAfterCleanup": 0,
   "reviewHistory": [
@@ -116,15 +132,19 @@
       "review": "code R1",
       "headSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
       "finding": "P2: the compound runtime test had replaced the existing single-Box runtime regression.",
-      "resolution": "Restored the original single-Box end-to-end case and added a separate compound-Box case; focused suite passes 90/90.",
-      "reReview": "pending on updated head"
+      "resolution": "Restored the original single-Box end-to-end case and added a separate compound-Box case.",
+      "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801261964",
+      "reReview": "no remaining findings at 47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
+      "reReviewComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801265016"
     },
     {
       "review": "evidence R1",
       "headSha": "ce773cb36a3368ccba2cb9967f9633c6facade3b",
       "finding": "P2: summary and progress notes still said PR preparation although PR #331 was open.",
-      "resolution": "Updated the summary and both progress documents with PR #331, exact opened head, and timestamped run/status/review snapshot.",
-      "reReview": "pending on updated head"
+      "resolution": "Added PR URL, exact opened head, and timestamped run/status/review snapshot; refreshed tests, hashes, and docs.",
+      "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801275485",
+      "reReview": "no remaining findings at 47e141a1f6bedd5b55eab26a4a1b81fea92fdffc",
+      "reReviewComment": "https://github.com/zxcv859500/vibereal/pull/331#issuecomment-7801278435"
     }
   ]
 }
