@@ -502,6 +502,29 @@ test('player walks off a raised platform and stays grounded across a shallow com
   }
 });
 
+test('player walks off a raised platform onto a static mesh deck and stays grounded',()=>{
+  const hero=controller();hero.x=-1.2;hero.y=.4;
+  const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});
+  const deck=entity('deck',{collider:{...collider,shape:'mesh',size:[6,.2,4],offset:[0,0,0]}},{x:.5,y:.2,assetId:'walkable-deck'});
+  const project=scene([hero,upper,deck]);
+  project.assets=[{id:'walkable-deck',name:'flat deck',model:{name:'flat deck',vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]}}];
+  const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
+  VibePhysics.World.prototype.tryStepDown=function(body){
+    const before=body.position.y,x=body.position.x,result=original.call(this,body);
+    attempts.push({x,before,after:body.position.y,result});return result;
+  };
+  try{
+    runtime=sim(project);runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
+    const snapshot=runtime.snapshot(),pose=snapshot.poses.find(value=>value.id==='hero').p;
+    assert.equal(attempts[0]?.result,true,'the real afterPhysics path accepts the registered mesh deck');
+    assert.ok(attempts[0].x>-.6&&attempts[0].after<attempts[0].before-.1,'the player descends from the upper platform to the deck');
+    assert.ok(pose[0]>-.3,'horizontal input continues after the mesh landing');
+    assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next runtime snapshot still reports grounded on the deck');
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;
+  }
+});
+
 test('player steps down onto a slow kinematic platform and keeps moving with it',()=>{
   const hero=controller();hero.x=-1.2;hero.y=.4;
   const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});

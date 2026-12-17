@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "feature": "PHYS-03 registered static Trimesh step-down",
+  "date": "2026-12-17",
+  "status": "PR open at recorded review snapshots; independent review in progress; snapshots are historical and keyed by head SHA",
+  "verification": {
+    "environment": "Cloud Linux, local quota-free execution",
+    "commands": [
+      "node --check web/physics.js",
+      "node --check tests/physics.test.cjs",
+      "node --check tests/behavior.test.cjs",
+      "git diff --check",
+      "node --test tests/physics.test.cjs tests/behavior.test.cjs"
+    ],
+    "result": {
+      "tests": 98,
+      "passed": 98,
+      "failed": 0,
+      "skipped": 0
+    },
+    "scenarios": [
+      "flat deck triangles sharing a seam",
+      "walkable shallow planar mesh ramp",
+      "yaw-affine transformed flat mesh",
+      "small internal hole missed by all nine ray samples",
+      "partial footprint coverage",
+      "noncoplanar neighboring facets",
+      "ramp variation above 5 cm",
+      "wall triangles in the same support mesh",
+      "candidate face cap above 512",
+      "captured mesh geometry mutation rejection",
+      "runtime walk-off, mesh landing, continued movement, and grounded snapshot"
+    ],
+    "source_sha256": {
+      "web/physics.js": "c26b0b8aa184fd86e9c3a382587284517ef07263df44e233401f21f56b0bf5a5",
+      "tests/physics.test.cjs": "b64a951ae9ee80d6ccfaab35dd8be4a62a8640664ed83dfe6d4cc37284bfe3ae",
+      "tests/behavior.test.cjs": "8149fb52e539da3192672b7fbd0abc07a91e9471c23d0f663d5fa65da57caa79"
+    },
+    "gitHub_status_check": false,
+    "actions_started_or_rerun": false
+  },
+  "support_contract": {
+    "source": "registered, provenance-checked static Trimesh only",
+    "coverage": "the controller world-AABB XZ rectangle must be fully covered by non-overlapping, upward-facing triangles on the same plane",
+    "max_projected_footprint_faces": 512,
+    "max_footprint_height_variation_m": 0.05,
+    "max_drop_m": 0.3,
+    "mesh_obstructions": "only coplanar support-plane triangles are ignored during the final mesh overlap check; all other triangles remain collision-tested",
+    "landing_clearance_m": 0.0001,
+    "unsupported": [
+      "holes, incomplete footprints, overlapping or noncoplanar support facets",
+      "curved or steep terrain",
+      "Heightfield and user ConvexPolyhedron supports",
+      "kinematic and dynamic mesh supports",
+      "more than 512 projected footprint-intersecting triangles"
+    ]
+  },
+  "private_raw_log_archive": {
+    "provider": "current Cloud workspace filesystem; not a durable remote backup",
+    "archive_path_outside_repository": "/workspace/.private-vibereal-verification-archive-20261217/phys03-static-mesh-step-down-linux-node-tests-final-20261217.tar.zst",
+    "archive_bytes": 4714,
+    "archive_sha256": "7fe973dc82f01a2f03241c6b4e05272266e96071507e1380b1e8cea5cef7bbca",
+    "archive_mode": "0600",
+    "parent_directory_mode": "0700",
+    "member": "node-tests.tap",
+    "member_bytes": 13662,
+    "member_sha256": "599e6174ecc895d8193b580b9063aa10091f6ba5cf149b623d6782c4017fcd7b",
+    "restore_command": "mkdir -m 700 -p build/verification/phys03-static-mesh-step-down-linux && tar --zstd -xf /workspace/.private-vibereal-verification-archive-20261217/phys03-static-mesh-step-down-linux-node-tests-final-20261217.tar.zst -C build/verification/phys03-static-mesh-step-down-linux",
+    "restore_verified": true,
+    "original_worktree_log_removed_after_restore_check": true
+  },
+  "limits": [
+    "Linux CPU physics and simulation tests only",
+    "No GitHub status check was published or inferred from the local run",
+    "macOS and Windows native builds, GUI/GPU/device/package acceptance, and full Docker regression remain unverified"
+  ],
+  "pull_request_snapshots": [
+    {
+      "number": 334,
+      "url": "https://github.com/zxcv859500/vibereal/pull/334",
+      "head_branch": "feat/phys03-static-mesh-step-down",
+      "head_sha": "300bdc5f365b3fcd2cdee990f89f6804a62eef58",
+      "base_branch": "main",
+      "base_sha": "b42b74ec9db4d3e56305b142e6f894b33630d952",
+      "state": "open",
+      "mergeable": true,
+      "draft": false,
+      "created_at": "2026-12-17T11:05:52Z",
+      "read_at": "2026-12-17T11:07:21Z",
+      "pull_request_workflow_runs": 0,
+      "push_workflow_runs": 0,
+      "combined_status_contexts": 0,
+      "submitted_reviews": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0,
+      "actions_manually_started_or_rerun": false
+    },
+    {
+      "number": 334,
+      "url": "https://github.com/zxcv859500/vibereal/pull/334",
+      "head_branch": "feat/phys03-static-mesh-step-down",
+      "head_sha": "e76ddd25d1a169219f9b1baeaf8ad2b46837d928",
+      "base_branch": "main",
+      "base_sha": "b42b74ec9db4d3e56305b142e6f894b33630d952",
+      "state": "open",
+      "mergeable": true,
+      "draft": false,
+      "created_at": "2026-12-17T11:05:52Z",
+      "read_at": "2026-12-17T11:09:45Z",
+      "pull_request_workflow_runs": 0,
+      "push_workflow_runs": 0,
+      "combined_status_contexts": 0,
+      "submitted_reviews": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0,
+      "actions_manually_started_or_rerun": false
+    },
+    {
+      "number": 334,
+      "url": "https://github.com/zxcv859500/vibereal/pull/334",
+      "head_branch": "feat/phys03-static-mesh-step-down",
+      "head_sha": "fd7267b753911f23b4720261ddb9105ebf0def56",
+      "base_branch": "main",
+      "base_sha": "b42b74ec9db4d3e56305b142e6f894b33630d952",
+      "state": "open",
+      "mergeable": true,
+      "draft": false,
+      "created_at": "2026-12-17T11:05:52Z",
+      "read_at": "2026-12-17T11:11:00Z",
+      "pull_request_workflow_runs": 0,
+      "push_workflow_runs": 0,
+      "combined_status_contexts": 0,
+      "submitted_reviews": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0,
+      "actions_manually_started_or_rerun": false
+    }
+  ]
+}

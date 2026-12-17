@@ -8,6 +8,8 @@
   const CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION = 0.001;
   const CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION = 0.05;
   const CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL = 0.025;
+  const CONTROLLER_STEP_DOWN_MESH_MAX_CANDIDATES = 512;
+  const CONTROLLER_STEP_DOWN_MESH_CLEARANCE = 1e-4;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -590,6 +592,8 @@
       let cache=trimeshPrisms.get(mesh);
       if(!cache){cache=new Map();trimeshPrisms.set(mesh,cache);}
       for(const triangle of candidates){
+        // Step-down overlap checks omit only triangles already proven to be the support plane.
+        if(this.stepDownIgnoredTrimeshTriangles?.get(mesh)?.has(triangle))continue;
         let prism=cache.get(triangle);
         if(!prism){
           const a=new C.Vec3(),b=new C.Vec3(),c=new C.Vec3(),normal=new C.Vec3();
@@ -679,6 +683,100 @@
     return Math.hypot(...normal)>=1e-18;
   }
 
+  function polygonArea2D(points) {
+    let area=0;
+    for(let index=0;index<points.length;index++){
+      const current=points[index],next=points[(index+1)%points.length];area+=current[0]*next[1]-next[0]*current[1];
+    }
+    return Math.abs(area)*.5;
+  }
+  function clipPolygonCoordinate(points,axis,bound,keepGreater) {
+    if(!points.length)return [];
+    const result=[],inside=point=>keepGreater?point[axis]>=bound-1e-12:point[axis]<=bound+1e-12;
+    let previous=points[points.length-1],previousInside=inside(previous);
+    for(const current of points){
+      const currentInside=inside(current);
+      if(currentInside!==previousInside){
+        const denominator=current[axis]-previous[axis];
+        if(Math.abs(denominator)>1e-18){const fraction=(bound-previous[axis])/denominator;result.push([previous[0]+(current[0]-previous[0])*fraction,previous[1]+(current[1]-previous[1])*fraction]);}
+      }
+      if(currentInside)result.push(current);
+      previous=current;previousInside=currentInside;
+    }
+    return result;
+  }
+  function clipPolygonToRectangle(points,minX,maxX,minZ,maxZ) {
+    let clipped=clipPolygonCoordinate(points,0,minX,true);clipped=clipPolygonCoordinate(clipped,0,maxX,false);
+    clipped=clipPolygonCoordinate(clipped,1,minZ,true);return clipPolygonCoordinate(clipped,1,maxZ,false);
+  }
+  function intersectConvexPolygons(subject,clip) {
+    let result=subject;
+    let winding=0;for(let index=0;index<clip.length;index++){const a=clip[index],b=clip[(index+1)%clip.length];winding+=a[0]*b[1]-b[0]*a[1];}
+    const sign=winding>=0?1:-1;
+    for(let edge=0;edge<clip.length&&result.length;edge++){
+      const a=clip[edge],b=clip[(edge+1)%clip.length],side=point=>sign*((b[0]-a[0])*(point[1]-a[1])-(b[1]-a[1])*(point[0]-a[0]));
+      const next=[],inside=value=>value>=-1e-12;let previous=result[result.length-1],previousSide=side(previous),previousInside=inside(previousSide);
+      for(const current of result){
+        const currentSide=side(current),currentInside=inside(currentSide);
+        if(currentInside!==previousInside){const denominator=previousSide-currentSide;if(Math.abs(denominator)>1e-18){const fraction=previousSide/denominator;next.push([previous[0]+(current[0]-previous[0])*fraction,previous[1]+(current[1]-previous[1])*fraction]);}}
+        if(currentInside)next.push(current);
+        previous=current;previousSide=currentSide;previousInside=currentInside;
+      }
+      result=next;
+    }
+    return result;
+  }
+  function meshCoversStepDownFootprint(C,body,shapeIndex,hit,minX,maxX,minZ,maxZ) {
+    const shape=body.shapes[shapeIndex],width=maxX-minX,depth=maxZ-minZ,footprintArea=width*depth;
+    if(!(shape instanceof C.Trimesh)||!Number.isFinite(footprintArea)||footprintArea<=1e-12||shape.indices.length%3!==0)return null;
+    const planeNormal=hit.normal,normalLength=Math.hypot(...planeNormal);
+    if(!Number.isFinite(normalLength)||normalLength<1e-9)return null;
+    const normal=planeNormal.map(value=>value/normalLength),planePoint=hit.point,position=body.position.clone(),offset=new C.Vec3();
+    body.quaternion.vmult(body.shapeOffsets[shapeIndex],offset);position.vadd(offset,position);
+    const orientation=body.quaternion.mult(body.shapeOrientations[shapeIndex]),vertices=[new C.Vec3(),new C.Vec3(),new C.Vec3()],coverage=[],supportPlaneFaces=new Set();
+    const planeTolerance=1e-6,areaTolerance=Math.max(1e-10,footprintArea*1e-8),overlapTolerance=Math.max(1e-12,footprintArea*1e-12);
+    let totalArea=0,candidateCount=0;
+    try{
+      for(let index=0;index<shape.indices.length/3;index++){
+        shape.getTriangleVertices(index,...vertices);
+        const points=vertices.map(vertex=>{const world=new C.Vec3();orientation.vmult(vertex,world);position.vadd(world,world);return world.toArray();});
+        if(!nondegenerateTriangle(points))continue;
+        const lowerX=Math.min(...points.map(point=>point[0])),upperX=Math.max(...points.map(point=>point[0]));
+        const lowerZ=Math.min(...points.map(point=>point[2])),upperZ=Math.max(...points.map(point=>point[2]));
+        if(upperX<=minX+1e-12||lowerX>=maxX-1e-12||upperZ<=minZ+1e-12||lowerZ>=maxZ-1e-12)continue;
+        const polygon=clipPolygonToRectangle(points.map(point=>[point[0],point[2]]),minX,maxX,minZ,maxZ),area=polygonArea2D(polygon);
+        if(area<=areaTolerance*1e-4)continue;
+        if(++candidateCount>CONTROLLER_STEP_DOWN_MESH_MAX_CANDIDATES)return null;
+        const distances=points.map(point=>(point[0]-planePoint[0])*normal[0]+(point[1]-planePoint[1])*normal[1]+(point[2]-planePoint[2])*normal[2]);
+        // A triangle that rises above the ray's plane inside the footprint may
+        // be a localized bump between the nine controller probes.
+        if(Math.max(...distances)>planeTolerance)return null;
+        const edgeA=points[1].map((value,axis)=>value-points[0][axis]),edgeB=points[2].map((value,axis)=>value-points[0][axis]);
+        const faceNormal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],faceLength=Math.hypot(...faceNormal);
+        if(faceLength<1e-18)continue;
+        const planeDot=(faceNormal[0]*normal[0]+faceNormal[1]*normal[1]+faceNormal[2]*normal[2])/faceLength;
+        if(Math.max(...distances.map(Math.abs))<=planeTolerance&&Math.abs(planeDot)>=1-1e-6)supportPlaneFaces.add(index);
+        const upward=faceNormal[1]/faceLength>=.5;
+        if(!upward||Math.max(...distances.map(Math.abs))>planeTolerance)continue;
+        if(planeDot<1-1e-6)continue;
+        const bounds={minX:Math.min(...polygon.map(point=>point[0])),maxX:Math.max(...polygon.map(point=>point[0])),minZ:Math.min(...polygon.map(point=>point[1])),maxZ:Math.max(...polygon.map(point=>point[1]))};
+        coverage.push({polygon,area,triangle:index,...bounds});totalArea+=area;
+      }
+    }catch{return null;}
+    if(!coverage.length||Math.abs(totalArea-footprintArea)>areaTolerance)return null;
+    coverage.sort((a,b)=>a.minX-b.minX||a.minZ-b.minZ);
+    const active=[];
+    for(const current of coverage){
+      for(let index=active.length-1;index>=0;index--)if(active[index].maxX<current.minX-1e-12)active.splice(index,1);
+      for(const previous of active){
+        if(previous.maxZ<current.minZ-1e-12||current.maxZ<previous.minZ-1e-12)continue;
+        if(polygonArea2D(intersectConvexPolygons(previous.polygon,current.polygon))>overlapTolerance)return null;
+      }
+      active.push(current);
+    }
+    return supportPlaneFaces;
+  }
+
   function trianglesOverlap(a,b) {
     const subtract=(left,right)=>[left[0]-right[0],left[1]-right[1],left[2]-right[2]];
     const cross=(left,right)=>[left[1]*right[2]-left[2]*right[1],left[2]*right[0]-left[0]*right[2],left[0]*right[1]-left[1]*right[0]];
@@ -702,7 +800,7 @@
     return true;
   }
 
-  function trimeshesOverlap(C,bodyA,indexA,bodyB,indexB) {
+  function trimeshesOverlap(C,bodyA,indexA,bodyB,indexB,ignoredTriangles=null) {
     const meshA=bodyA.shapes[indexA],meshB=bodyB.shapes[indexB];
     const pose=(body,index)=>{
       const position=body.position.clone(),offset=new C.Vec3();body.quaternion.vmult(body.shapeOffsets[index],offset);position.vadd(offset,position);
@@ -714,6 +812,7 @@
     const toMeshB=(point,target)=>{point.vsub(poseB.position,target);poseB.inverse.vmult(target,target);};
     const candidates=[],seenA=new Set(),triangleIndexB=trimeshOverlapIndex(C,meshB);if(!triangleIndexB)return false;
     for(let triangleA=0;triangleA<meshA.indices.length/3;triangleA++){
+      if(ignoredTriangles?.get(meshA)?.has(triangleA))continue;
       meshA.getTriangleVertices(triangleA,...verticesA);
       const sourcePoints=verticesA.map(vertex=>vertex.toArray());if(!nondegenerateTriangle(sourcePoints))continue;
       const key=triangleSurfaceKey(sourcePoints);if(seenA.has(key))continue;seenA.add(key);
@@ -726,6 +825,7 @@
       const lower=[0,1,2].map(axis=>Math.min(localA[0][axis],localA[1][axis],localA[2][axis])-padding),upper=[0,1,2].map(axis=>Math.max(localA[0][axis],localA[1][axis],localA[2][axis])+padding);
       candidates.length=0;queryTrimeshOverlapIndex(triangleIndexB,lower,upper,candidates,planeAxis,Math.min(...planeProjections),Math.max(...planeProjections));
       for(const triangleB of candidates){
+        if(ignoredTriangles?.get(meshB)?.has(triangleB))continue;
         meshB.getTriangleVertices(triangleB,...verticesB);
         if(trianglesOverlap(localA,verticesB.map(vertex=>vertex.toArray())))return true;
       }
@@ -950,13 +1050,15 @@
       return closest;
     }
 
-    overlaps(first,second,ignoredSecondShape=null) {
+    overlaps(first,second,ignoredSecondShape=null,ignoredSecondMeshTriangles=null) {
       const s=state(this,false),a=owned(this,first,false),b=owned(this,second,false);
       if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 완료한 뒤 겹침을 조회하세요.');
       if(a.status!=='attached'||b.status!=='attached'||first.world!==this.raw||second.world!==this.raw||
          !this.raw.bodies.includes(first)||!this.raw.bodies.includes(second))fail('겹침 대상은 월드에 등록된 활성 본체여야 합니다.');
       const ignoredSecondShapes=ignoredSecondShape===null?null:new Set(Array.isArray(ignoredSecondShape)?ignoredSecondShape:[ignoredSecondShape]);
       if(ignoredSecondShapes&&Array.from(ignoredSecondShapes).some(shape=>!second.shapes.includes(shape)))fail('제외할 겹침 형상이 대상 본체에 없습니다.');
+      if(ignoredSecondMeshTriangles!==null&&(!(ignoredSecondMeshTriangles instanceof Map)||Array.from(ignoredSecondMeshTriangles).some(([mesh,indices])=>
+        !second.shapes.includes(mesh)||mesh.type!==this.C.Shape.types.TRIMESH||!(indices instanceof Set)||Array.from(indices).some(index=>!Number.isInteger(index)||index<0||index>=mesh.indices.length/3))))fail('제외할 메시 지원면을 확인하세요.');
       if(first.collisionFilterGroup!==a.metadata.spec.collisionGroup||first.collisionFilterMask!==a.expectedCollisionMask||
          second.collisionFilterGroup!==b.metadata.spec.collisionGroup||second.collisionFilterMask!==b.expectedCollisionMask)fail('외부에서 변경된 충돌 필터입니다.');
       if(first===second)return first.collisionFilterMask!==0;
@@ -965,8 +1067,10 @@
          (second.collisionFilterGroup&first.collisionFilterMask)===0)return false;
       if(first.position.distanceTo(second.position)>first.boundingRadius+second.boundingRadius)return false;
       for(let i=0;i<first.shapes.length;i++)if(first.shapes[i].type===this.C.Shape.types.TRIMESH)
-        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&!ignoredSecondShapes?.has(second.shapes[j])&&trimeshesOverlap(this.C,first,i,second,j))return true;
+        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&!ignoredSecondShapes?.has(second.shapes[j])&&trimeshesOverlap(this.C,first,i,second,j,ignoredSecondMeshTriangles))return true;
       if(!s.overlapNarrowphase)s.overlapNarrowphase=new this.C.Narrowphase(this.raw);
+      const previousIgnoredTriangles=s.overlapNarrowphase.stepDownIgnoredTrimeshTriangles;
+      if(ignoredSecondMeshTriangles)s.overlapNarrowphase.stepDownIgnoredTrimeshTriangles=ignoredSecondMeshTriangles;
       try{
         s.overlapNarrowphase.getContacts([first],[second],this.raw,s.overlapContacts,[],s.overlapFriction,[]);
         return s.overlapContacts.some(contact=>{
@@ -976,6 +1080,8 @@
           return true;
         });
       }finally{
+        if(previousIgnoredTriangles===undefined)delete s.overlapNarrowphase.stepDownIgnoredTrimeshTriangles;
+        else s.overlapNarrowphase.stepDownIgnoredTrimeshTriangles=previousIgnoredTriangles;
         s.overlapContacts.length=0;s.overlapFriction.length=0;
         s.overlapNarrowphase.result=s.overlapContacts;s.overlapNarrowphase.frictionResult=s.overlapFriction;
         s.overlapNarrowphase.contactPointPool=[];s.overlapNarrowphase.frictionEquationPool=[];s.overlapNarrowphase.currentContactMaterial=null;
@@ -1230,15 +1336,19 @@
       const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
       const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
-      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly))return false;
+      const meshSupport=!kinematicSupport&&supportShape?.type===this.C.Shape.types.TRIMESH&&sourceShape==='mesh';
+      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly&&!meshSupport))return false;
       try{cpBodyAuthority(hit.body,engineGround?s.groundAuthority:supportRecord.metadata.authority,this.C);}catch{return false;}
       const registeredRampShape=index=>{
         const shape=hit.body.shapes[index];
         if(!shape||!cpRegisteredShape(s,hit.body,shape,index))return null;
         if(engineGround)return shape.type===this.C.Shape.types.CONVEXPOLYHEDRON?shape:null;
         const registeredSource=index===0?supportSpec.shape:supportSpec.parts?.[index-1]?.shape;
+        if(meshSupport)return index===hit.shapeIndex&&registeredSource==='mesh'&&shape.type===this.C.Shape.types.TRIMESH?shape:null;
         return registeredSource==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type)?shape:null;
       };
+      const meshSupportPlaneFaces=meshSupport?meshCoversStepDownFootprint(this.C,hit.body,hit.shapeIndex,hit,body.aabb.lowerBound.x,body.aabb.upperBound.x,body.aabb.lowerBound.z,body.aabb.upperBound.z):null;
+      if(meshSupport&&!meshSupportPlaneFaces)return false;
       const firstRampShape=registeredRampShape(hit.shapeIndex);
       let rampCoverage=Boolean(firstRampShape),rampSampleCount=1,rampLowest=hit.point[1],rampHighest=hit.point[1],rampSamePlane=true,alternateShapeSeen=false;
       const rampSupportShapes=new Set(firstRampShape?[firstRampShape]:[]);
@@ -1284,17 +1394,18 @@
       const compoundRamp=shallowPlanarRamp||compoundFlatPlane;
       if(alternateShapeSeen&&!compoundRamp)return false;
       if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp)return false;
-      const landingHeight=compoundRamp?rampHighest:hit.point[1];
+      const landingHeight=compoundRamp||meshSupport?rampHighest:hit.point[1];
       const foot=original.y-footOffset,drop=foot-landingHeight;
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
       let committed=false;
       try{
-        body.position.y=landingHeight+footOffset;body.aabbNeedsUpdate=true;
+        body.position.y=landingHeight+footOffset+(meshSupport?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
+        const ignoredMeshTriangles=meshSupport?new Map([[supportShape,meshSupportPlaneFaces]]):null;
         for(const other of s.owned){
           if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
           if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
           if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
-          if(this.overlaps(body,other,other===hit.body?(compoundRamp?Array.from(rampSupportShapes):supportShape):null))return false;
+          if(this.overlaps(body,other,other===hit.body?(meshSupport?null:compoundRamp?Array.from(rampSupportShapes):supportShape):null,other===hit.body?ignoredMeshTriangles:null))return false;
         }
         this.raw.broadphase.dirty=true;s.revision++;committed=true;
         return true;

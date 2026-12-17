@@ -249,6 +249,79 @@ test('controller step-down follows a shallow authored box ramp without embedding
   steepWorld.dispose();
 });
 
+test('controller steps down to a static mesh only when one walkable plane covers its full footprint',()=>{
+  const flat={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]};
+  const make=(mesh,size=[2,.2,2],supportY=.65)=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const support=world.add({kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size,mesh},at(0,supportY),{x:size[0]/2,y:size[1]/2,z:size[2]/2});
+    return {world,body,support};
+  };
+
+  const flatDeck=make(flat),flatFoot=flatDeck.body.position.y-flatDeck.body.aabb.lowerBound.y;
+  assert.equal(flatDeck.world.tryStepDown(flatDeck.body),true,'two coplanar triangles form a complete mesh landing across their seam');
+  assert.ok(Math.abs(flatDeck.body.position.y-(.65+flatFoot+1e-4))<1e-6,'the mesh landing keeps a small clearance above the plane');
+  flatDeck.world.dispose();
+
+  const ramp={vertices:[-1,-1,-1,1,1,-1,1,1,1,-1,-1,1],indices:[0,2,1,0,3,2]},shallow=make(ramp,[2,.175,2]);
+  const rampFoot=shallow.body.position.y-shallow.body.aabb.lowerBound.y,initial=shallow.body.position.y;
+  assert.equal(shallow.world.tryStepDown(shallow.body),true,'a shallow planar mesh ramp spans the footprint across its triangle seam');
+  assert.ok(shallow.body.position.y<initial-.1,'the player descends to the highest point under the complete footprint');
+  assert.ok(rampFoot>.5,'the test controller has a positive foot offset');
+  shallow.world.dispose();
+
+  const affineWorld=new World({gravity:0}),affineBody=affineWorld.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+  const affineMatrix=window.VibeTransforms.local({x:0,y:0,z:0,scale:1,rotation:[0,30,0],scale3:[1,1,1]});
+  affineWorld.addAffine({kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[4,.2,4],mesh:flat},at(0,.65),{x:2,y:.1,z:2},affineMatrix);
+  assert.equal(affineWorld.tryStepDown(affineBody),true,'world-space coverage handles an affine-yaw-rotated mesh deck');
+  affineWorld.dispose();
+
+  const axes=[-1,-.25,.05,.15,.25,1],vertices=[],indices=[];
+  for(const z of axes)for(const x of axes)vertices.push(x,0,z);
+  const vertex=(x,z)=>z*axes.length+x;
+  for(let z=0;z<axes.length-1;z++)for(let x=0;x<axes.length-1;x++){
+    if(x===2&&z===2)continue;
+    const a=vertex(x,z),b=vertex(x+1,z),c=vertex(x+1,z+1),d=vertex(x,z+1);indices.push(a,c,b,a,d,c);
+  }
+  const gap=make({vertices,indices}),original=gap.body.position.clone(),dirty=gap.body.aabbNeedsUpdate;
+  for(const x of [-.25,0,.25])for(const z of [-.25,0,.25])assert.ok(gap.world.raycast(gap.body,[0,-1,0],.93,new window.CANNON.Vec3(x,1.5,z)),'the small mesh hole is between the nine existing probes');
+  assert.equal(gap.world.tryStepDown(gap.body),false,'a mesh hole between all nine rays cannot be accepted as full support');
+  assert.deepEqual(gap.body.position.toArray(),original.toArray(),'a coverage rejection restores the controller transform');
+  assert.equal(gap.body.aabbNeedsUpdate,dirty,'a coverage rejection restores the AABB dirty state');
+  gap.world.dispose();
+
+  const partial=make(flat,[.4,.2,2]),partialOriginal=partial.body.position.clone();
+  assert.equal(partial.world.tryStepDown(partial.body),false,'a mesh edge that covers only part of the foot is rejected');
+  assert.deepEqual(partial.body.position.toArray(),partialOriginal.toArray(),'partial coverage leaves the controller unchanged');
+  partial.world.dispose();
+
+  const splitPlane={vertices:[-1,0,-1,0,0,-1,0,0,1,-1,0,1,0,1,-1,1,1,-1,1,1,1,0,1,1],indices:[0,2,1,0,3,2,4,6,5,4,7,6]},noncoplanar=make(splitPlane,[2,.02,2]),splitOriginal=noncoplanar.body.position.clone();
+  assert.equal(noncoplanar.world.tryStepDown(noncoplanar.body),false,'neighboring mesh facets at different heights do not combine into one landing plane');
+  assert.deepEqual(noncoplanar.body.position.toArray(),splitOriginal.toArray(),'a noncoplanar mesh rejection restores the controller');
+  noncoplanar.world.dispose();
+
+  const steep=make(ramp,[2,.4,2]),steepOriginal=steep.body.position.clone();
+  assert.equal(steep.world.tryStepDown(steep.body),false,'a mesh ramp whose footprint variation exceeds five centimeters remains unsupported');
+  assert.deepEqual(steep.body.position.toArray(),steepOriginal.toArray(),'a steep mesh ramp rejection is transactional');
+  steep.world.dispose();
+
+  const obstruction={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1,.2,0,-.5,.2,1,-.5,.2,1,.5,.2,0,.5],indices:[0,2,1,0,3,2,4,5,6,4,6,7]},blocked=make(obstruction,[2,1,2],1.15),blockedOriginal=blocked.body.position.clone();
+  assert.equal(blocked.world.tryStepDown(blocked.body),false,'a wall in the same mesh remains part of the landing clearance check');
+  assert.deepEqual(blocked.body.position.toArray(),blockedOriginal.toArray(),'an obstructed mesh landing is transactional');
+  blocked.world.dispose();
+
+  const duplicated={vertices:[-1,0,-1,1,0,-1,-1,0,1],indices:Array.from({length:513},()=>[0,1,2]).flat()},bounded=make(duplicated),boundedOriginal=bounded.body.position.clone(),started=performance.now();
+  assert.equal(bounded.world.tryStepDown(bounded.body),false,'more than 512 footprint-intersecting faces are conservatively rejected');
+  assert.ok(performance.now()-started<2000,'mesh coverage work stays bounded for repeated overlapping faces');
+  assert.deepEqual(bounded.body.position.toArray(),boundedOriginal.toArray(),'a mesh budget rejection preserves controller state');
+  bounded.world.dispose();
+
+  const mutated=make(flat),mutatedOriginal=mutated.body.position.clone();
+  mutated.support.shapes[0].vertices[0]+=.01;
+  assert.equal(mutated.world.tryStepDown(mutated.body),false,'mutated mesh geometry fails its captured source authority check');
+  assert.deepEqual(mutated.body.position.toArray(),mutatedOriginal.toArray(),'mutated mesh rejection preserves controller state');
+  mutated.world.dispose();
+});
+
 test('controller step-down follows one coplanar ramp spanning compound box parts',()=>{
   const C=window.CANNON,make=(partOffset=[3,0,0],extraParts=[])=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(1.5,1.7),{x:.25,y:.6,z:.25},true);
