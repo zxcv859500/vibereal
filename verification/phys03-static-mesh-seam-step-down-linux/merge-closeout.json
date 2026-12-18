@@ -1,0 +1,98 @@
+{
+  "task": "PHYS-03 static Trimesh and mixed Box/Trimesh step-down seams",
+  "pr_number": 343,
+  "pr_url": "https://github.com/zxcv859500/vibereal/pull/343",
+  "state": "merged",
+  "merged_at_utc": "2026-12-18T01:25:20Z",
+  "merge_method": "squash",
+  "reviewed_head_sha": "32ba7c192a715e9254fdc7ea7185e39b04d7437a",
+  "merge_commit_sha": "7af4de4e5080a161c3b408c6b282a29ddf43ddce",
+  "code_review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "63d431c03b6fc755be03f779ce7b95e46106e732",
+      "findings": 2,
+      "result": "Runtime body-count assertion could include the upper Box; wall fixture was non-coplanar and could reject before obstruction test. Both fixed and re-reviewed clean.",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/343#issuecomment-7826847781"
+    },
+    {
+      "round": 2,
+      "head_sha": "32ba7c192a715e9254fdc7ea7185e39b04d7437a",
+      "findings": 0,
+      "result": "No remaining actionable code findings.",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/343#issuecomment-7826823556"
+    }
+  ],
+  "evidence_review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "63d431c03b6fc755be03f779ce7b95e46106e732",
+      "findings": 2,
+      "result": "Fixed the broken roadmap relative link and refreshed status timestamp after PR creation; re-reviewed clean.",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/343#issuecomment-7826848641"
+    },
+    {
+      "round": 2,
+      "head_sha": "32ba7c192a715e9254fdc7ea7185e39b04d7437a",
+      "findings": 0,
+      "result": "Source hashes, archive/manifest, restored paths, verification counts and platform limits match.",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/343#issuecomment-7826824370"
+    }
+  ],
+  "github_state_at_merge": {
+    "head_pull_request_workflow_run": {
+      "run_number": 661,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "head_combined_status_contexts": 0,
+    "formal_review_submissions": 0,
+    "unresolved_inline_review_threads": 0,
+    "conversation_review_comments": 2,
+    "merge_commit_pull_request_workflow_runs": [],
+    "merge_commit_push_workflow_runs": [],
+    "merge_commit_combined_status_contexts": 0,
+    "actions_policy": "Run #661 was automatic and remained in progress at merge. No workflow was manually started, rerun, cancelled, or awaited. Local verification is not a GitHub status check."
+  },
+  "local_linux_verification": [
+    {
+      "command": "node --test tests/physics.test.cjs",
+      "result": "47/47 passed; 0 failed, 0 skipped."
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "61/61 passed; 0 failed, 0 skipped."
+    },
+    {
+      "command": "node --test --test-name-pattern='controller step-down crosses complete seams between registered static Box and Trimesh colliders' tests/physics.test.cjs",
+      "result": "1/1 passed; covers mesh/mesh, mesh/Box, Box/mesh; gap, overlap, non-coplanar, changed-source and aligned same-mesh wall obstruction cases."
+    },
+    {
+      "command": "node --test --test-name-pattern='player walks off a raised platform and keeps moving across a static Trimesh seam' tests/behavior.test.cjs",
+      "result": "1/1 passed; verifies both lower Trimesh bodies separately, continued movement and grounded state."
+    },
+    {
+      "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+      "result": "Passed."
+    },
+    {
+      "command": "zstd -t; extract into private empty root; sha256sum -c manifest.sha256",
+      "result": "Archive integrity passed; four TAP outputs restored to original build/verification paths with matching hashes."
+    }
+  ],
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-static-mesh-seam-step-down/phys03-static-mesh-seam-step-down-raw.tar.zst",
+    "archive_size_bytes": 5608,
+    "archive_sha256": "cad6e58ce3bb7bd2c2d46ff8a877aecccb489918ea68e0b486113f6b16b4b956",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-static-mesh-seam-step-down/manifest.sha256",
+    "manifest_sha256": "3a1c8a23b91180b5cb7b432f87730c0468eac01810d2af1a653d051892c85bf2",
+    "payload_count": 4,
+    "payload_bytes": 18873,
+    "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+  },
+  "not_run_or_not_verified": [
+    "Full npm and Docker regression suites.",
+    "macOS/Windows native builds, GUI, GPU, packaged-player and physical-device acceptance."
+  ],
+  "branch_cleanup": "Local and remote feat/phys03-static-mesh-seam-step-down branches deleted; local main fast-forwarded to the merge commit."
+}

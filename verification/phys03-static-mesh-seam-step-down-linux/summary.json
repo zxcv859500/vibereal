@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down across touching static Trimesh and mixed Trimesh/Box colliders",
-  "recorded_at_utc": "2026-12-18T01:12:29Z",
+  "recorded_at_utc": "2026-12-18T01:26:19Z",
   "base_commit": "c6275527c9b19c89414ff5b1d5c99b4c65a83a05",
   "branch": "feat/phys03-static-mesh-seam-step-down",
   "scope": {
@@ -76,5 +76,6 @@
     "payload_bytes": 18873,
     "restore": "Verify the archive SHA-256, extract the .tar.zst into an empty private directory with tar --use-compress-program=unzstd -xf <archive> -C <restore-root>, then from <restore-root> run sha256sum -c <private-manifest>. The archive paths recreate build/verification/phys03-static-mesh-seam-step-down/{physics,physics-target,behavior,behavior-target}.tap.",
     "durability_limit": "Private to this Cloud workspace; no durable remote copy."
-  }
+  },
+  "source_snapshot_commit": "32ba7c192a715e9254fdc7ea7185e39b04d7437a"
 }
