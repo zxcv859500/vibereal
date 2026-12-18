@@ -1,0 +1,78 @@
+{
+  "task": "PHYS-03 safe step-down across touching static Trimesh and mixed Trimesh/Box colliders",
+  "recorded_at_utc": "2026-12-18T01:12:29Z",
+  "base_commit": "c6275527c9b19c89414ff5b1d5c99b4c65a83a05",
+  "branch": "feat/phys03-static-mesh-seam-step-down",
+  "scope": {
+    "behavior": "When a controller footprint spans separately registered static Trimesh bodies or a static Trimesh and Box, allow a step-down only when registered source-authoritative support faces are on one walkable plane and exactly cover the projected world-XZ footprint without gaps or area overlap.",
+    "bounds": "Preserve existing drop, slope, collision-filter, and body-authority checks. During clearance, ignore only the verified support faces/triangles; unrelated faces of the same mesh remain obstacles.",
+    "rejections": [
+      "A footprint gap between ray samples, projected support area uncovered, or overlapping top faces.",
+      "Non-coplanar supports, changed source mesh geometry, or an unprobed wall in a supporting mesh.",
+      "Dynamic/unregistered supports or support geometry that fails source-authority checks."
+    ],
+    "user_flow": "Walk off a raised platform onto a lower pair of adjacent Trimesh bodies, continue horizontal movement across their seam, and remain grounded on the next fixed step. Unit coverage also exercises Trimesh/Box and Box/Trimesh seams."
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/behavior.test.cjs",
+    "tests/physics.test.cjs",
+    "verification/phys03-static-mesh-seam-step-down-linux/summary.json",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "e406a633e4e5fa27f6779472c29de9c04665ee5a7360b5618b45c31c2ce41aff",
+    "tests/physics.test.cjs": "d69b3ee2e07251e4cc17e5a1b7eef1765a54383c7a8355ee0d9252b4f72144fa",
+    "tests/behavior.test.cjs": "741c33a14a2b82d3324af76e04cb27caeb34b6d36a1a8595432d3a5b77d4f57f",
+    "docs/ROADMAP.ko.md": "f500ee13b7f1b333dea8261dad46a3e6db8b1630f48e8d286ddba6e5614364b3",
+    "docs/REMAINING-WORK.ko.md": "376919fefa038a5c0bb04f6233ceb3dee6ec9d5544de4f3e0c14614dbd4cce33"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/physics.test.cjs",
+        "result": "47/47 passed; 0 failed, 0 skipped. Covers mesh/mesh, mesh/box and box/mesh seams, plus gap, overlap, non-coplanar, changed-source and same-mesh obstruction rejection."
+      },
+      {
+        "command": "node --test tests/behavior.test.cjs",
+        "result": "61/61 passed; 0 failed, 0 skipped. Includes the runtime walk-off, landing across two independent Trimesh bodies, continued movement and grounded-state flow."
+      },
+      {
+        "command": "node --test --test-name-pattern='controller step-down crosses complete seams between registered static Box and Trimesh colliders' tests/physics.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped."
+      },
+      {
+        "command": "node --test --test-name-pattern='player walks off a raised platform and keeps moving across a static Trimesh seam' tests/behavior.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped."
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All syntax and whitespace checks passed."
+      },
+      {
+        "command": "zstd -t <private archive>; extract into an empty private restore root; (cd <restore-root> && sha256sum -c manifest.sha256)",
+        "result": "Archive integrity passed; all four raw TAP files restored under their original build/verification/... paths and matched their SHA-256 manifest."
+      }
+    ],
+    "not_run_or_not_verified": [
+      "Full npm and Docker regression suites.",
+      "macOS/Windows native builds, GUI, GPU, packaged-player and physical-device acceptance.",
+      "GitHub Actions were not manually started, rerun, cancelled, or awaited; local results are not GitHub status checks."
+    ],
+    "iteration_notes": [
+      "Early fixture setup placed the seam away from the intended footprint; fixture positions were corrected before the final focused and full test runs."
+    ]
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-static-mesh-seam-step-down/phys03-static-mesh-seam-step-down-raw.tar.zst",
+    "archive_size_bytes": 5458,
+    "archive_sha256": "ca7ec2b513b4e334afc2e01e2a844116c53c22cde4715f2966b5f76d2c26b42a",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-static-mesh-seam-step-down/manifest.sha256",
+    "manifest_sha256": "219b5a491b522bb0cb56740df73745c0cc1b133db4351202a75f8d564364ba83",
+    "payload_count": 4,
+    "payload_bytes": 16194,
+    "restore": "Verify the archive SHA-256, extract the .tar.zst into an empty private directory with tar --use-compress-program=unzstd -xf <archive> -C <restore-root>, then from <restore-root> run sha256sum -c <private-manifest>. The archive paths recreate build/verification/phys03-static-mesh-seam-step-down/{physics,physics-target,behavior,behavior-target}.tap.",
+    "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+  }
+}
