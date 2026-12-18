@@ -502,9 +502,13 @@ test('controller step-down crosses complete seams between registered static Box 
   assert.deepEqual(offset.body.position.toArray(),offsetOriginal.toArray(),'a non-coplanar mesh rejection preserves the controller transform');offset.world.dispose();
 
   const wallMesh={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1,-.84,0,-.5,-.84,1,-.5,-.84,1,.5,-.84,0,.5],indices:[0,2,1,0,3,2,4,5,6,4,6,7]};
-  const blocked=make('mesh','mesh',.04,.04,.65,wallMesh),blockedOriginal=blocked.body.position.clone();assertSeamRays(blocked);
+  const blocked=make('mesh','mesh',.04,.04,.75,wallMesh),blockedOriginal=blocked.body.position.clone();assertSeamRays(blocked);
   assert.equal(blocked.world.tryStepDown(blocked.body),false,'an unprobed wall in the same mesh remains a landing obstruction');
-  assert.deepEqual(blocked.body.position.toArray(),blockedOriginal.toArray(),'a mesh wall obstruction restores the controller transform');blocked.world.dispose();
+  assert.deepEqual(blocked.body.position.toArray(),blockedOriginal.toArray(),'a mesh wall obstruction restores the controller transform');
+  const footOffset=blockedOriginal.y-blocked.body.aabb.lowerBound.y;
+  blocked.body.position.y=.65+footOffset+1e-4;blocked.body.computeAABB();
+  assert.equal(blocked.world.overlaps(blocked.body,blocked.right),true,'the non-supporting wall triangle overlaps the controller at the intended landing height');
+  blocked.world.dispose();
 
   const mutated=make('mesh','mesh'),mutatedOriginal=mutated.body.position.clone();
   mutated.right.shapes[0].vertices[0]+=.01;mutated.right.shapes[0].updateBoundingSphereRadius();mutated.right.updateBoundingRadius();

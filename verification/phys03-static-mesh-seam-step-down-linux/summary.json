@@ -23,20 +23,20 @@
   ],
   "source_hashes_sha256": {
     "web/physics.js": "e406a633e4e5fa27f6779472c29de9c04665ee5a7360b5618b45c31c2ce41aff",
-    "tests/physics.test.cjs": "d69b3ee2e07251e4cc17e5a1b7eef1765a54383c7a8355ee0d9252b4f72144fa",
-    "tests/behavior.test.cjs": "741c33a14a2b82d3324af76e04cb27caeb34b6d36a1a8595432d3a5b77d4f57f",
-    "docs/ROADMAP.ko.md": "fafe58b26701ba5dd51ffdcb4b458eea736cc203c477ffb89480312a56d703ab",
-    "docs/REMAINING-WORK.ko.md": "e066f1c3f962c6d7d839d2ca3ef0d0f78a4e1737127eb4c13616a9b9d660926c"
+    "tests/physics.test.cjs": "7799446daefbabd1595a53c92766f085356a80a4a3a0f0412249704258a8b973",
+    "tests/behavior.test.cjs": "4ad6900acd1a5edf5a7dc714459f8adb652bfa2112acdb207116cc8584144340",
+    "docs/ROADMAP.ko.md": "239a12dd0846bfc04b70d7aadc3446f8abbf5b524543e62a6da543163e413581",
+    "docs/REMAINING-WORK.ko.md": "e81f0792086976fbb29931e39a6450ae2caad9dde850ec8040f65d99a1c54abe"
   },
   "verification": {
     "passed": [
       {
         "command": "node --test tests/physics.test.cjs",
-        "result": "47/47 passed; 0 failed, 0 skipped. Covers mesh/mesh, mesh/box and box/mesh seams, plus gap, overlap, non-coplanar, changed-source and same-mesh obstruction rejection."
+        "result": "47/47 passed; 0 failed, 0 skipped. Covers mesh/mesh, mesh/box and box/mesh seams, plus gap, overlap, non-coplanar, changed-source and same-mesh obstruction rejection; the wall fixture also asserts overlap at target landing height."
       },
       {
         "command": "node --test tests/behavior.test.cjs",
-        "result": "61/61 passed; 0 failed, 0 skipped. Includes the runtime walk-off, landing across two independent Trimesh bodies, continued movement and grounded-state flow."
+        "result": "61/61 passed; 0 failed, 0 skipped. Includes the runtime walk-off, landing across two independent Trimesh bodies (asserted separately from the raised Box), continued movement and grounded-state flow."
       },
       {
         "command": "node --test --test-name-pattern='controller step-down crosses complete seams between registered static Box and Trimesh colliders' tests/physics.test.cjs",
@@ -61,17 +61,19 @@
       "GitHub Actions were not manually started, rerun, cancelled, or awaited; local results are not GitHub status checks."
     ],
     "iteration_notes": [
-      "Early fixture setup placed the seam away from the intended footprint; fixture positions were corrected before the final focused and full test runs."
+      "Evidence R1 fixed the roadmap summary link to point from docs/ to ../verification/ and refreshed the PR-status timestamp after creation.",
+      "Code R1 tightened the runtime assertion to count only independent Trimesh support bodies, excluding the raised Box platform; behavior regression passed 61/61.",
+      "Code R1 aligned the same-mesh wall fixture to the shared landing plane and asserted the wall overlaps the controller at landing height; physics regression passed 47/47."
     ]
   },
   "private_raw_outputs": {
     "archive_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-static-mesh-seam-step-down/phys03-static-mesh-seam-step-down-raw.tar.zst",
-    "archive_size_bytes": 5458,
-    "archive_sha256": "ca7ec2b513b4e334afc2e01e2a844116c53c22cde4715f2966b5f76d2c26b42a",
+    "archive_size_bytes": 5608,
+    "archive_sha256": "cad6e58ce3bb7bd2c2d46ff8a877aecccb489918ea68e0b486113f6b16b4b956",
     "manifest_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-static-mesh-seam-step-down/manifest.sha256",
-    "manifest_sha256": "219b5a491b522bb0cb56740df73745c0cc1b133db4351202a75f8d564364ba83",
+    "manifest_sha256": "3a1c8a23b91180b5cb7b432f87730c0468eac01810d2af1a653d051892c85bf2",
     "payload_count": 4,
-    "payload_bytes": 16194,
+    "payload_bytes": 18873,
     "restore": "Verify the archive SHA-256, extract the .tar.zst into an empty private directory with tar --use-compress-program=unzstd -xf <archive> -C <restore-root>, then from <restore-root> run sha256sum -c <private-manifest>. The archive paths recreate build/verification/phys03-static-mesh-seam-step-down/{physics,physics-target,behavior,behavior-target}.tap.",
     "durability_limit": "Private to this Cloud workspace; no durable remote copy."
   }

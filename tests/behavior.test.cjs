@@ -513,18 +513,19 @@ test('player walks off a raised platform and keeps moving across a static Trimes
   const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
   VibePhysics.World.prototype.tryStepDown=function(body){
     body.computeAABB();
-    const supportBodies=new Set();
+    const supportBodies=new Set(),meshSupportBodies=new Set();
     for(const x of [body.aabb.lowerBound.x,body.position.x,body.aabb.upperBound.x])for(const z of [body.aabb.lowerBound.z,body.position.z,body.aabb.upperBound.z]){
-      const hit=this.raycast(body,[0,-1,0],1.2,new CANNON.Vec3(x,body.position.y,z));if(hit)supportBodies.add(hit.body);
+      const hit=this.raycast(body,[0,-1,0],1.2,new CANNON.Vec3(x,body.position.y,z));
+      if(hit){supportBodies.add(hit.body);if(hit.body.shapes.some(shape=>shape.type===CANNON.Shape.types.TRIMESH))meshSupportBodies.add(hit.body);}
     }
     const before=body.position.y,x=body.position.x,result=original.call(this,body);
-    attempts.push({x,before,after:body.position.y,result,supportBodyCount:supportBodies.size});return result;
+    attempts.push({x,before,after:body.position.y,result,supportBodyCount:supportBodies.size,meshSupportBodyCount:meshSupportBodies.size});return result;
   };
   try{
     runtime=sim(project);runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
     const snapshot=runtime.snapshot(),pose=snapshot.poses.find(value=>value.id==='hero').p,landing=attempts.find(value=>value.result);
     assert.ok(landing,'the runtime afterPhysics path accepts the adjacent Trimesh landing seam: '+JSON.stringify(attempts));
-    assert.ok(landing.supportBodyCount>=2,'the accepted runtime landing raycasts hit both independent mesh bodies: '+JSON.stringify(landing));
+    assert.equal(landing.meshSupportBodyCount,2,'the accepted runtime landing raycasts hit both independent lower Trimesh bodies, excluding the raised platform: '+JSON.stringify(landing));
     assert.ok(landing.after<landing.before-.1,'the controller descends onto the joined mesh plane');
     assert.ok(pose[0]>landing.x+.1,'horizontal input continues after landing across the mesh seam');
     assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next fixed step remains grounded on the mesh colliders');
