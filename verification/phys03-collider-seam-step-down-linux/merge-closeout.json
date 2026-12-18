@@ -1,0 +1,96 @@
+{
+  "task": "PHYS-03 adjoining static Box step-down seam",
+  "pr_number": 342,
+  "pr_url": "https://github.com/zxcv859500/vibereal/pull/342",
+  "state": "merged",
+  "merged_at_utc": "2026-12-18T00:59:18Z",
+  "merge_method": "squash",
+  "reviewed_head_sha": "9b524cb05709b3f3b435c8aad2d7912d6050b07e",
+  "merge_commit_sha": "b7e976b52442574c6e684a4dc1e99d76a3c7c178",
+  "code_review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "cfafd5e492ea73bbc7d3142d17628876258bb88c",
+      "result": "No actionable findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/342#issuecomment-7826317825"
+    },
+    {
+      "round": 2,
+      "head_sha": "9b524cb05709b3f3b435c8aad2d7912d6050b07e",
+      "result": "No actionable findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/342#issuecomment-7826342272"
+    }
+  ],
+  "evidence_review_rounds": [
+    {
+      "round": 1,
+      "head_sha": "cfafd5e492ea73bbc7d3142d17628876258bb88c",
+      "findings": 3,
+      "result": "All findings fixed and re-reviewed without further findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/342#issuecomment-7826321118"
+    },
+    {
+      "round": 2,
+      "head_sha": "9b524cb05709b3f3b435c8aad2d7912d6050b07e",
+      "findings": 0,
+      "result": "No actionable findings; archive, restoration, hashes, documentation, and test counts verified",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/342#issuecomment-7826343366"
+    }
+  ],
+  "github_state_at_merge": {
+    "head_pull_request_workflow_run": {
+      "run_number": 658,
+      "id": 50196959044,
+      "status": "pending",
+      "conclusion": null
+    },
+    "head_combined_status_contexts": 0,
+    "formal_review_submissions": 0,
+    "unresolved_inline_review_threads": 0,
+    "conversation_review_comments": 4,
+    "merge_commit_pull_request_workflow_runs": [],
+    "merge_commit_push_workflow_runs": [],
+    "merge_commit_combined_status_contexts": 0,
+    "actions_policy": "Run #658 was automatic. No workflow was manually started, rerun, cancelled, or awaited. Local verification is not a GitHub status check."
+  },
+  "local_linux_verification": [
+    {
+      "command": "node --test tests/physics.test.cjs",
+      "result": "46/46 passed"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "60/60 passed"
+    },
+    {
+      "command": "node --test --test-name-pattern='controller step-down crosses a complete coplanar seam between registered static boxes' tests/physics.test.cjs",
+      "result": "1/1 passed; includes flat and 15-degree support, gap/overlap/non-coplanar and dynamic/kinematic/sphere/unregistered rejection cases"
+    },
+    {
+      "command": "node --test --test-name-pattern='player walks off a raised platform and lands across a seam' tests/behavior.test.cjs",
+      "result": "1/1 passed"
+    },
+    {
+      "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+      "result": "Passed"
+    },
+    {
+      "command": "zstd -t; restore to empty private directory; sha256sum -c manifest.sha256",
+      "result": "Archive integrity passed; five TAP outputs restored under original build/verification paths with matching hashes"
+    }
+  ],
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst",
+    "archive_size_bytes": 6332,
+    "archive_sha256": "3e349ea633181f2d591c87335cf7bc1acb07e6cbac4df27d41ba2225bec665f2",
+    "manifest_sha256": "be7e057f4575d13ded60ae3cbc1f4436d7a3cc749c47b6d52d8f95e7ffa0a9c9",
+    "payload_count": 5,
+    "payload_bytes": 24636,
+    "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+  },
+  "not_run_or_not_verified": [
+    "Full npm and Docker regression suites.",
+    "macOS/Windows native builds, GUI, GPU, packaged-player, and physical-device acceptance."
+  ],
+  "branch_cleanup": "Local and remote feature branch deleted; local main fast-forwarded to merge commit."
+}

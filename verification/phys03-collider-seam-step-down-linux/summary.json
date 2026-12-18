@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down across adjoining static Box colliders",
-  "recorded_at_utc": "2026-12-18T00:56:48Z",
+  "recorded_at_utc": "2026-12-18T01:00:11Z",
   "base_commit": "43144a71c0f0a5a94116f8757c5b3cf5e0b03f50",
   "branch": "feat/phys03-coplanar-collider-seam-step-down",
   "scope": {
@@ -26,7 +26,7 @@
     "tests/physics.test.cjs": "7019a3a6796066b4a5b88cf92f2c5ab710fa220264b204353100c3bb50c92fef",
     "tests/behavior.test.cjs": "469152b3788c80a71c9e014376d7c5a374eda8142dea289c90244c6d8611225e",
     "docs/ROADMAP.ko.md": "ab8df2cb9355e18d4caa1517e971b1bc71bf67aebcde1a5d8d2a1d8669b9eecd",
-    "docs/REMAINING-WORK.ko.md": "3c44cf0b787626783363c087bf4ddb723b614e7f5843bba64add58bd5df57a5e"
+    "docs/REMAINING-WORK.ko.md": "5c93ec89079379871be411102048fd9dd3b8ecaa864cc140a66f4d47f2473556"
   },
   "verification": {
     "passed": [
@@ -120,6 +120,19 @@
       "inline_review_threads": 0,
       "conversation_comments": 0,
       "actions_policy": "Run #656 was automatically queued. No Actions workflow was manually started, rerun, cancelled, or awaited."
+    },
+    {
+      "observed_at_utc": "2026-12-18T01:00:11Z",
+      "pr_number": 342,
+      "state": "closed",
+      "merged": true,
+      "head_sha": "9b524cb05709b3f3b435c8aad2d7912d6050b07e",
+      "merge_commit_sha": "b7e976b52442574c6e684a4dc1e99d76a3c7c178",
+      "merged_at_utc": "2026-12-18T00:59:18Z",
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 4,
+      "actions_policy": "Automatic run #658 was pending at the pre-merge check; no workflow was manually started, rerun, cancelled, or awaited. The merge SHA has no pull_request/push runs or combined statuses."
     }
   ],
   "independent_review_rounds": [
@@ -133,7 +146,17 @@
         "Cross-body dynamic, kinematic, non-Box, and unregistered support rejection cases lacked targeted regressions; added assertions that the ray samples actually hit both bodies, then added those rejection cases."
       ],
       "fixes_verified_on_current_worktree": true,
-      "re_review": "Pending on the new PR head."
+      "re_review": "No actionable findings on head 9b524cb05709b3f3b435c8aad2d7912d6050b07e; recorded in round 2."
+    },
+    {
+      "round": 2,
+      "reviewed_head_sha": "9b524cb05709b3f3b435c8aad2d7912d6050b07e",
+      "code_review": "No actionable findings; review comment https://github.com/zxcv859500/vibereal/pull/342#issuecomment-7826342272",
+      "evidence_review_findings": [],
+      "evidence_review": "No actionable findings; archive restored and five payload hashes verified; review comment https://github.com/zxcv859500/vibereal/pull/342#issuecomment-7826343366",
+      "merged_at_utc": "2026-12-18T00:59:18Z",
+      "merge_commit_sha": "b7e976b52442574c6e684a4dc1e99d76a3c7c178"
     }
-  ]
+  ],
+  "post_merge_closeout_file": "verification/phys03-collider-seam-step-down-linux/merge-closeout.json"
 }
