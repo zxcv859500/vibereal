@@ -710,6 +710,60 @@
     let clipped=clipPolygonCoordinate(points,0,minX,true);clipped=clipPolygonCoordinate(clipped,0,maxX,false);
     clipped=clipPolygonCoordinate(clipped,1,minZ,true);return clipPolygonCoordinate(clipped,1,maxZ,false);
   }
+  function registeredBoxCoversStepDownFootprint(C,supports,hit,minX,maxX,minZ,maxZ) {
+    const width=maxX-minX,depth=maxZ-minZ,footprintArea=width*depth;
+    if(!Number.isFinite(footprintArea)||footprintArea<=1e-12||supports.length<2)return null;
+    const normal=hit.normal,normalLength=Math.hypot(...normal);
+    if(!Number.isFinite(normalLength)||normalLength<1e-9)return null;
+    const planeNormal=normal.map(value=>value/normalLength),planePoint=hit.point;
+    const planeTolerance=1e-6,areaTolerance=Math.max(1e-10,footprintArea*1e-8),overlapTolerance=Math.max(1e-12,footprintArea*1e-12);
+    const coverage=[];let totalArea=0,lowest=Infinity,highest=-Infinity,candidateCount=0;
+    try{
+      for(const {body,shapeIndex} of supports){
+        const shape=body.shapes[shapeIndex],convex=shape?.type===C.Shape.types.BOX?shape.convexPolyhedronRepresentation:shape;
+        if(!(convex instanceof C.ConvexPolyhedron)||!Array.isArray(convex.vertices)||!Array.isArray(convex.faces)||
+           convex.vertices.length<4||convex.vertices.length>64||convex.faces.length<4||convex.faces.length>66)return null;
+        const position=body.position.clone(),offset=new C.Vec3();body.quaternion.vmult(body.shapeOffsets[shapeIndex],offset);position.vadd(offset,position);
+        const orientation=body.quaternion.mult(body.shapeOrientations[shapeIndex]);
+        const vertices=convex.vertices.map(vertex=>{
+          if(!vertex||![vertex.x,vertex.y,vertex.z].every(Number.isFinite))throw new Error('invalid box support vertex');
+          const world=new C.Vec3();orientation.vmult(vertex,world);position.vadd(world,world);return world.toArray();
+        });
+        for(const face of convex.faces){
+          if(!Array.isArray(face)||face.length<3||face.length>64||face.some(index=>!Number.isInteger(index)||index<0||index>=vertices.length))return null;
+          const first=vertices[face[0]],second=vertices[face[1]],third=vertices[face[2]],edgeA=second.map((value,axis)=>value-first[axis]),edgeB=third.map((value,axis)=>value-first[axis]);
+          const faceNormal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],faceLength=Math.hypot(...faceNormal);
+          if(!Number.isFinite(faceLength)||faceLength<1e-12)continue;
+          const unit=faceNormal.map(value=>value/faceLength);
+          if(unit[1]<CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6)continue;
+          const points=face.map(index=>vertices[index]);
+          if(points.some(point=>Math.abs((point[0]-planePoint[0])*planeNormal[0]+(point[1]-planePoint[1])*planeNormal[1]+(point[2]-planePoint[2])*planeNormal[2])>planeTolerance))continue;
+          const polygon=clipPolygonToRectangle(points.map(point=>[point[0],point[2]]),minX,maxX,minZ,maxZ),area=polygonArea2D(polygon);
+          if(area<=areaTolerance*1e-4)continue;
+          if(++candidateCount>512)return null;
+          for(const [x,z] of polygon){
+            const y=planePoint[1]-(planeNormal[0]*(x-planePoint[0])+planeNormal[2]*(z-planePoint[2]))/planeNormal[1];
+            if(!Number.isFinite(y))return null;
+            lowest=Math.min(lowest,y);highest=Math.max(highest,y);
+          }
+          const bounds={minX:Math.min(...polygon.map(point=>point[0])),maxX:Math.max(...polygon.map(point=>point[0])),minZ:Math.min(...polygon.map(point=>point[1])),maxZ:Math.max(...polygon.map(point=>point[1]))};
+          coverage.push({polygon,area,...bounds});totalArea+=area;
+        }
+      }
+    }catch{return null;}
+    if(!coverage.length||Math.abs(totalArea-footprintArea)>areaTolerance||!Number.isFinite(lowest)||!Number.isFinite(highest)||highest-lowest>CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION)return null;
+    coverage.sort((a,b)=>a.minX-b.minX||a.minZ-b.minZ);
+    const active=[];
+    for(const current of coverage){
+      for(let index=active.length-1;index>=0;index--)if(active[index].maxX<current.minX-1e-12)active.splice(index,1);
+      for(const previous of active){
+        if(previous.maxZ<current.minZ-1e-12||current.maxZ<previous.minZ-1e-12)continue;
+        if(polygonArea2D(intersectConvexPolygons(previous.polygon,current.polygon))>overlapTolerance)return null;
+      }
+      active.push(current);
+    }
+    return {highest,lowest};
+  }
   function intersectConvexPolygons(subject,clip) {
     let result=subject;
     let winding=0;for(let index=0;index<clip.length;index++){const a=clip[index],b=clip[(index+1)%clip.length];winding+=a[0]*b[1]-b[0]*a[1];}
@@ -1435,8 +1489,24 @@
       const meshSupportPlaneFaces=meshSupport?meshCoversStepDownFootprint(this.C,hit.body,hit.shapeIndex,hit,body.aabb.lowerBound.x,body.aabb.upperBound.x,body.aabb.lowerBound.z,body.aabb.upperBound.z):null;
       if(meshSupport&&!meshSupportPlaneFaces)return false;
       const firstRampShape=registeredRampShape(hit.shapeIndex);
-      let rampCoverage=Boolean(firstRampShape),rampSampleCount=1,rampLowest=hit.point[1],rampHighest=hit.point[1],rampSamePlane=true,alternateShapeSeen=false;
-      const rampSupportShapes=new Set(firstRampShape?[firstRampShape]:[]);
+      let rampCoverage=Boolean(firstRampShape),rampSampleCount=1,rampLowest=hit.point[1],rampHighest=hit.point[1],rampSamePlane=true,alternateShapeSeen=false,crossBodyRamp=false;
+      const rampSupportBodies=new Map(firstRampShape?[[hit.body,new Set([firstRampShape])]]:[]);
+      const rememberRampShape=(supportBody,shape)=>{
+        let shapes=rampSupportBodies.get(supportBody);
+        if(!shapes){shapes=new Set();rampSupportBodies.set(supportBody,shapes);}
+        shapes.add(shape);
+      };
+      const crossBodyRampShape=(supportBody,index)=>{
+        const shape=supportBody.shapes[index],owner=s.records.get(supportBody),spec=owner?.metadata?.spec;
+        if(!s.owned.has(supportBody)||owner?.status!=='attached'||supportBody.world!==this.raw||
+           supportBody.type!==this.C.Body.STATIC||spec?.kind!=='static'||!shape||
+           supportBody.collisionFilterGroup!==spec.collisionGroup||supportBody.collisionFilterMask!==owner.expectedCollisionMask||
+           !cpShapeOwnership(s,supportBody)||!cpRegisteredShape(s,supportBody,shape,index))return null;
+        const source=index===0?spec.shape:spec.parts?.[index-1]?.shape;
+        if(source!=='box'||![this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type))return null;
+        try{cpBodyAuthority(supportBody,owner.metadata.authority,this.C);}catch{return null;}
+        return shape;
+      };
       const recordRampSample=sample=>{
         rampSampleCount++;rampLowest=Math.min(rampLowest,sample.point[1]);rampHighest=Math.max(rampHighest,sample.point[1]);
         if(Math.hypot(sample.normal[0]-hit.normal[0],sample.normal[1]-hit.normal[1],sample.normal[2]-hit.normal[2])>1e-6)rampSamePlane=false;
@@ -1453,25 +1523,38 @@
         if(xIndex===1&&zIndex===1)continue;
         const x=minX+(maxX-minX)*xIndex*.5,z=minZ+(maxZ-minZ)*zIndex*.5;
         const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
-        if(!sample||sample.body!==hit.body){rampCoverage=false;if(curvedSupport)return false;continue;}
+        if(!sample){rampCoverage=false;if(curvedSupport)return false;continue;}
+        if(sample.body!==hit.body){
+          const baseIsRegisteredBox=sourceShape==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(supportShape.type);
+          const crossShape=baseIsRegisteredBox&&hit.body.type===this.C.Body.STATIC&&sample.body.type===this.C.Body.STATIC&&
+            sample.normal[1]>=CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6?crossBodyRampShape(sample.body,sample.shapeIndex):null;
+          if(!crossShape)return false;
+          alternateShapeSeen=true;crossBodyRamp=true;rememberRampShape(sample.body,crossShape);recordRampSample(sample);
+          lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
+          continue;
+        }
         if(kinematicSupport&&!kinematicTravelWithinLimit(sample.point))return false;
         if(sample.shapeIndex!==hit.shapeIndex){
           alternateShapeSeen=true;
           const shape=registeredRampShape(sample.shapeIndex);
           if(!shape){rampCoverage=false;if(curvedSupport)return false;continue;}
           if(sample.body.type!==hit.body.type||sample.normal[1]<.5){rampCoverage=false;continue;}
-          rampSupportShapes.add(shape);recordRampSample(sample);continue;
+          rememberRampShape(hit.body,shape);recordRampSample(sample);continue;
         }
         if(sample.body.type!==hit.body.type||sample.normal[1]<.5)return false;
         lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
         const rampShape=registeredRampShape(sample.shapeIndex);
         if(!rampShape)rampCoverage=false;
-        else rampSupportShapes.add(rampShape);
+        else rememberRampShape(hit.body,rampShape);
         if(rampShape||sphereFootprint||capsuleFootprint)recordRampSample(sample);
       }
+      const crossBodyRampFootprint=crossBodyRamp?registeredBoxCoversStepDownFootprint(this.C,
+        Array.from(rampSupportBodies,([supportBody,shapes])=>Array.from(shapes,shape=>({body:supportBody,shapeIndex:supportBody.shapes.indexOf(shape)}))).flat(),
+        hit,minX,maxX,minZ,maxZ):null;
+      if(crossBodyRamp&&!crossBodyRampFootprint)return false;
       if(kinematicSupport&&((!rampCoverage&&!sphereFootprint&&!capsuleFootprint)||rampSampleCount!==9))return false;
-      const variation=highestSupport-lowestSupport;
-      const rampVariation=rampHighest-rampLowest;
+      const variation=crossBodyRampFootprint?crossBodyRampFootprint.highest-crossBodyRampFootprint.lowest:highestSupport-lowestSupport;
+      const rampVariation=crossBodyRampFootprint?crossBodyRampFootprint.highest-crossBodyRampFootprint.lowest:rampHighest-rampLowest;
       // A complete footprint on one registered coplanar box surface can span compound parts; landing on its high edge prevents clipping.
       const completeRampPlane=rampCoverage&&rampSampleCount===9&&rampSamePlane&&hit.normal[1]>=CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION;
       const shallowPlanarRamp=completeRampPlane&&rampVariation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION;
@@ -1482,6 +1565,7 @@
       let landingHeight=hit.point[1];
       if(sphereFootprint)landingHeight=sphereFootprint.highest;
       else if(capsuleFootprint)landingHeight=capsuleFootprint.highest;
+      else if(crossBodyRampFootprint)landingHeight=crossBodyRampFootprint.highest;
       else if(compoundRamp||meshSupport)landingHeight=rampHighest;
       const foot=original.y-footOffset,drop=foot-landingHeight;
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
@@ -1493,7 +1577,9 @@
           if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
           if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
           if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
-          if(this.overlaps(body,other,other===hit.body?(meshSupport?null:compoundRamp?Array.from(rampSupportShapes):supportShape):null,other===hit.body?ignoredMeshTriangles:null))return false;
+          const ignoredShapes=meshSupport&&other===hit.body?null:
+            crossBodyRamp||compoundRamp?Array.from(rampSupportBodies.get(other)||[]):other===hit.body?supportShape:null;
+          if(this.overlaps(body,other,ignoredShapes,other===hit.body?ignoredMeshTriangles:null))return false;
         }
         this.raw.broadphase.dirty=true;s.revision++;committed=true;
         return true;

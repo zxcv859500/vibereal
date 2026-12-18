@@ -1,0 +1,139 @@
+{
+  "task": "PHYS-03 safe step-down across adjoining static Box colliders",
+  "recorded_at_utc": "2026-12-18T00:56:48Z",
+  "base_commit": "43144a71c0f0a5a94116f8757c5b3cf5e0b03f50",
+  "branch": "feat/phys03-coplanar-collider-seam-step-down",
+  "scope": {
+    "behavior": "When the controller footprint spans separately registered static Box or affine Box collider bodies, accept step-down only if the sampled supports lie on one coplanar walkable plane and their projected top-face polygons exactly cover the controller's world-XZ footprint without gaps or area overlap.",
+    "bounds": "Keep the existing 0.30 m maximum drop, 15-degree maximum slope, and 0.15 m maximum footprint height range. Every support body and shape must remain registered and source-authoritative. The clearance check ignores only the verified top support shapes; other colliders remain obstacles.",
+    "rejections": [
+      "A gap between ray samples or any projected footprint area not covered by support faces.",
+      "Overlapping projected support faces, non-coplanar supports, or excessive slope/height variation.",
+      "Dynamic or independently moving supports, unregistered bodies, and non-Box source shapes on the cross-body path."
+    ],
+    "user_flow": "In the runtime integration fixture, walk off a raised platform, land across the seam between two independent lower Box colliders, continue walking, and remain grounded on the next fixed step."
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/behavior.test.cjs",
+    "tests/physics.test.cjs",
+    "verification/phys03-collider-seam-step-down-linux/summary.json",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "33a9e8166f50821be1ee81e9968f6b5db88098eb467d100c42f67334e0566a01",
+    "tests/physics.test.cjs": "7019a3a6796066b4a5b88cf92f2c5ab710fa220264b204353100c3bb50c92fef",
+    "tests/behavior.test.cjs": "469152b3788c80a71c9e014376d7c5a374eda8142dea289c90244c6d8611225e",
+    "docs/ROADMAP.ko.md": "ab8df2cb9355e18d4caa1517e971b1bc71bf67aebcde1a5d8d2a1d8669b9eecd",
+    "docs/REMAINING-WORK.ko.md": "3c44cf0b787626783363c087bf4ddb723b614e7f5843bba64add58bd5df57a5e"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/physics.test.cjs",
+        "result": "46/46 passed; 0 failed, 0 skipped. Includes acceptance plus gap-between-samples, overlapping-face, and offset-plane rejection cases."
+      },
+      {
+        "command": "node --test tests/behavior.test.cjs",
+        "result": "60/60 passed; 0 failed, 0 skipped. Includes the real runtime walk-off, landing across two Box bodies, continued movement, and grounded-state flow."
+      },
+      {
+        "command": "node --test --test-name-pattern='player walks off a raised platform and lands across a seam' tests/behavior.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped."
+      },
+      {
+        "command": "node --test --test-name-pattern='controller step-down crosses a complete coplanar seam between registered static boxes' tests/physics.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped. Also asserts the sampled primary and cross-body colliders and rejects dynamic, kinematic, sphere, and replaced/unregistered support shapes; retains gap, overlap, non-coplanar, and 15° boundary cases."
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All syntax and whitespace checks passed."
+      },
+      {
+        "command": "zstd -t <private archive>; extract to an empty private restore root; (cd <restore-root> && sha256sum -c manifest.sha256)",
+        "result": "Archive integrity passed; all five raw TAP outputs restored under their original build/verification/... relative paths and matched the manifest SHA-256 hashes."
+      }
+    ],
+    "iteration_notes": [
+      "An initial unit assertion treated a touching support contact as penetration; the test was corrected to exclude only the verified support shape, matching the overlap API's contact semantics.",
+      "An initial runtime end-position threshold exceeded the movement observed after landing; the regression now measures continued movement relative to the landing position.",
+      "The exact 15-degree ramp initially fell below the slope threshold by floating-point roundoff; the cross-body check now uses the same 1e-6 tolerance as existing ramp validation, and 15 degrees passes while 16 degrees remains rejected.",
+      "Independent evidence review found a restore path prefix mismatch, duplicate empty TAP manifest entries and an incorrect output count, plus missing cross-body rejection regressions. The archive now stores original build/verification/... paths; the manifest has exactly five outputs; dynamic, kinematic, sphere, and replaced/unregistered cross-body rejection paths are asserted and the target physics suite passes."
+    ],
+    "not_run_or_not_verified": [
+      "Full npm and Docker regression suites.",
+      "macOS/Windows native builds, GUI, GPU, packaged-player, and physical-device acceptance.",
+      "GitHub Actions were not manually started, rerun, cancelled, or awaited. Local results are not GitHub checks."
+    ]
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst",
+    "archive_sha256": "3e349ea633181f2d591c87335cf7bc1acb07e6cbac4df27d41ba2225bec665f2",
+    "archive_size_bytes": 6332,
+    "archive_mode": "0600; parent directories mode 0700",
+    "manifest_sha256": "be7e057f4575d13ded60ae3cbc1f4436d7a3cc749c47b6d52d8f95e7ffa0a9c9",
+    "payloads": [
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/behavior-seam.tap",
+        "bytes": 440,
+        "sha256": "24fc093271002c7f54bc0f0b653a78852b774fbc0491bf99e1288df07091e970"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/behavior.tap",
+        "bytes": 7582,
+        "sha256": "50cfe664b4bcd5f2dd01ce2e77449d5b1af974748479de39e346f891d139483b"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics-ramp-limit-failed.tap",
+        "bytes": 8654,
+        "sha256": "48eca7f965a819f51429359775c8ce596536b66b256492dc636ae6df1c68e0ae"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics-target.tap",
+        "bytes": 219,
+        "sha256": "90f4f4ee4c15fd6f1c2cdeaa920c41f23c4c902ff28e78bf29a2f3c00a624547"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics.tap",
+        "bytes": 7741,
+        "sha256": "f2fa7942b66cf2a7b5f8df2128ac20114ff161b80bdbcfd6fab393a17d221f8b"
+      }
+    ],
+    "restore": "Create an empty private restore root, then run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst -C <restore-root>`; from that directory run `(cd <restore-root> && sha256sum -c manifest.sha256)`. The archive stores the original `build/verification/...` paths directly.",
+    "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+  },
+  "pull_request_observations": [
+    {
+      "observed_at_utc": "2026-12-18T00:48:30Z",
+      "pr_number": 342,
+      "state": "open",
+      "head_sha": "df1a46c10692849dd0baf6d3152a11792d426595",
+      "pull_request_workflow_run": {
+        "run_number": 656,
+        "id": 50195039497,
+        "status": "queued",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0,
+      "actions_policy": "Run #656 was automatically queued. No Actions workflow was manually started, rerun, cancelled, or awaited."
+    }
+  ],
+  "independent_review_rounds": [
+    {
+      "round": 1,
+      "reviewed_head_sha": "cfafd5e492ea73bbc7d3142d17628876258bb88c",
+      "code_review": "No actionable findings.",
+      "evidence_review_findings": [
+        "Restore extraction placed payload/build/... instead of build/...; corrected archive layout and restore command.",
+        "Manifest duplicated two TAP paths with empty hashes and claimed three outputs although five were stored; removed duplicates and reconciled count.",
+        "Cross-body dynamic, kinematic, non-Box, and unregistered support rejection cases lacked targeted regressions; added assertions that the ray samples actually hit both bodies, then added those rejection cases."
+      ],
+      "fixes_verified_on_current_worktree": true,
+      "re_review": "Pending on the new PR head."
+    }
+  ]
+}

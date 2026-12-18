@@ -382,6 +382,83 @@ test('controller step-down follows one coplanar ramp spanning compound box parts
   blocked.world.dispose();
 });
 
+test('controller step-down crosses a complete coplanar seam between registered static boxes',()=>{
+  const make=(leftEdge=.04,rightEdge=.04,rightY=.5,options={})=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const left=world.add({...dynamic,kind:'static'},at(leftEdge-1,.5),{x:1,y:.15,z:1});
+    const right=world.add({...dynamic,kind:options.kind??'static',shape:options.shape??'box'},at(rightEdge+1,options.centerY??rightY),options.half??{x:1,y:.15,z:1});
+    return {world,body,left,right};
+  };
+  const safe=make(),{world,body,left,right}=safe;
+  const assertCrossBodySamples=(fixture,support)=>{
+    const center=fixture.world.raycast(fixture.body,[0,-1,0],1,new window.CANNON.Vec3(0,fixture.body.position.y,0));
+    const farSide=fixture.world.raycast(fixture.body,[0,-1,0],1,new window.CANNON.Vec3(.25,fixture.body.position.y,0));
+    assert.equal(center?.body,fixture.left,'the center ray uses the registered Box as the primary support');
+    assert.equal(farSide?.body,support,'a footprint sample reaches the separate collider under test');
+  };
+  assertCrossBodySamples(safe,right);
+  assert.equal(world.tryStepDown(body),true,'two registered static Box bodies that meet on one plane form a safe landing');
+  assert.ok(Math.abs(body.position.y-1.25)<1e-6,'the controller lands on the highest point of the verified combined plane');
+  assert.equal(world.overlaps(body,left,left.shapes[0]),false,'the left verified support face is the only ignored contact');
+  assert.equal(world.overlaps(body,right,right.shapes[0]),false,'the right verified support face is the only ignored contact');
+  world.dispose();
+
+  const gap=make(-.08,0),gapOriginal=gap.body.position.y;
+  assert.equal(gap.world.tryStepDown(gap.body),false,'the exact projected footprint check rejects a gap between the nine ray samples');
+  assert.equal(gap.body.position.y,gapOriginal,'a gap rejection restores the controller transform');
+  gap.world.dispose();
+
+  const overlap=make(.04,-.04),overlapOriginal=overlap.body.position.y;
+  assert.equal(overlap.world.tryStepDown(overlap.body),false,'overlapping coplanar support polygons are not double-counted as one landing');
+  assert.equal(overlap.body.position.y,overlapOriginal,'an overlapping support rejection restores the controller transform');
+  overlap.world.dispose();
+
+  const offset=make(-.04,-.04,.51),offsetOriginal=offset.body.position.y;
+  assert.equal(offset.world.tryStepDown(offset.body),false,'supports on offset planes cannot be joined into one landing');
+  assert.equal(offset.body.position.y,offsetOriginal,'a non-coplanar rejection restores the controller transform');
+  offset.world.dispose();
+
+  const makeRamp=angle=>{
+    const C=window.CANNON,radians=angle*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians),world=new World({gravity:0});
+    const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const left=world.add({...dynamic,kind:'static'},at(-c,.5-s),{x:1,y:.15,z:1});
+    const right=world.add({...dynamic,kind:'static'},at(c,.5+s),{x:1,y:.15,z:1});
+    for(const support of [left,right]){support.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),radians);support.aabbNeedsUpdate=true;}
+    return {world,body,left,right,c,s};
+  };
+  const ramp=makeRamp(15),rampPlane=-ramp.s*(-ramp.c)+ramp.c*(.5-ramp.s)+.15,rampHighest=(rampPlane+ramp.s*.25)/ramp.c;
+  assert.equal(ramp.world.tryStepDown(ramp.body),true,'separate Box bodies can form one exact 15-degree walkable plane');
+  assert.ok(Math.abs(ramp.body.position.y-(rampHighest+.6))<1e-6,'the ramp landing uses the highest point of the entire footprint');
+  ramp.world.dispose();
+
+  const tooSteep=makeRamp(16),tooSteepOriginal=tooSteep.body.position.y;
+  assert.equal(tooSteep.world.tryStepDown(tooSteep.body),false,'a joined Box plane above the 15-degree limit remains unsupported');
+  assert.equal(tooSteep.body.position.y,tooSteepOriginal,'a steep cross-body ramp rejection restores the controller transform');
+  tooSteep.world.dispose();
+
+  for(const kind of ['dynamic','kinematic']){
+    const moving=make(.04,.04,.5,{kind}),movingOriginal=moving.body.position.clone();
+    assertCrossBodySamples(moving,moving.right);
+    assert.equal(moving.world.tryStepDown(moving.body),false,`${kind} colliders cannot be combined with a static Box across a seam`);
+    assert.deepEqual(moving.body.position.toArray(),movingOriginal.toArray(),`${kind} cross-body rejection restores the controller transform`);
+    moving.world.dispose();
+  }
+
+  const curved=make(.04,.04,.5,{shape:'sphere',centerY:-4.35,half:{x:5,y:5,z:5}}),curvedOriginal=curved.body.position.clone();
+  assertCrossBodySamples(curved,curved.right);
+  assert.equal(curved.world.tryStepDown(curved.body),false,'a Box and curved sphere cannot be combined into one planar cross-body landing');
+  assert.deepEqual(curved.body.position.toArray(),curvedOriginal.toArray(),'a non-Box cross-body rejection restores the controller transform');
+  curved.world.dispose();
+
+  const unregistered=make(),unregisteredOriginal=unregistered.body.position.clone();
+  unregistered.right.shapes[0]=new window.CANNON.Box(new window.CANNON.Vec3(1,.15,1));
+  unregistered.right.computeAABB();unregistered.right.aabbNeedsUpdate=false;unregistered.world.raw.broadphase.dirty=true;
+  assertCrossBodySamples(unregistered,unregistered.right);
+  assert.equal(unregistered.world.tryStepDown(unregistered.body),false,'a replaced, unregistered Box shape cannot join a registered support across a seam');
+  assert.deepEqual(unregistered.body.position.toArray(),unregisteredOriginal.toArray(),'an unregistered cross-body rejection restores the controller transform');
+  unregistered.world.dispose();
+});
+
 test('controller step-down follows only a bounded-motion registered ramp at or below 15 degrees',()=>{
   const C=window.CANNON,make=(angle=15)=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
