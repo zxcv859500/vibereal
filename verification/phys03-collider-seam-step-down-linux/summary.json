@@ -1,0 +1,116 @@
+{
+  "task": "PHYS-03 safe step-down across adjoining static Box colliders",
+  "recorded_at_utc": "2026-12-18T00:43:02Z",
+  "base_commit": "43144a71c0f0a5a94116f8757c5b3cf5e0b03f50",
+  "branch": "feat/phys03-coplanar-collider-seam-step-down",
+  "scope": {
+    "behavior": "When the controller footprint spans separately registered static Box or affine Box collider bodies, accept step-down only if the sampled supports lie on one coplanar walkable plane and their projected top-face polygons exactly cover the controller's world-XZ footprint without gaps or area overlap.",
+    "bounds": "Keep the existing 0.30 m maximum drop, 15-degree maximum slope, and 0.15 m maximum footprint height range. Every support body and shape must remain registered and source-authoritative. The clearance check ignores only the verified top support shapes; other colliders remain obstacles.",
+    "rejections": [
+      "A gap between ray samples or any projected footprint area not covered by support faces.",
+      "Overlapping projected support faces, non-coplanar supports, or excessive slope/height variation.",
+      "Dynamic or independently moving supports, unregistered bodies, and non-Box source shapes on the cross-body path."
+    ],
+    "user_flow": "In the runtime integration fixture, walk off a raised platform, land across the seam between two independent lower Box colliders, continue walking, and remain grounded on the next fixed step."
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/behavior.test.cjs",
+    "tests/physics.test.cjs",
+    "verification/phys03-collider-seam-step-down-linux/summary.json",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "33a9e8166f50821be1ee81e9968f6b5db88098eb467d100c42f67334e0566a01",
+    "tests/physics.test.cjs": "c66a79b5f2136953b62b7aaceec76e98a923b6f900eafa1aaa7385137634a6e7",
+    "tests/behavior.test.cjs": "469152b3788c80a71c9e014376d7c5a374eda8142dea289c90244c6d8611225e",
+    "docs/ROADMAP.ko.md": "ab8df2cb9355e18d4caa1517e971b1bc71bf67aebcde1a5d8d2a1d8669b9eecd",
+    "docs/REMAINING-WORK.ko.md": "39fef08ee03d8c53560dcb995a6c1dbfffba2512b25c9170ef301e583867bd73"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/physics.test.cjs",
+        "result": "46/46 passed; 0 failed, 0 skipped. Includes acceptance plus gap-between-samples, overlapping-face, and offset-plane rejection cases."
+      },
+      {
+        "command": "node --test tests/behavior.test.cjs",
+        "result": "60/60 passed; 0 failed, 0 skipped. Includes the real runtime walk-off, landing across two Box bodies, continued movement, and grounded-state flow."
+      },
+      {
+        "command": "node --test --test-name-pattern='player walks off a raised platform and lands across a seam' tests/behavior.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped."
+      },
+      {
+        "command": "node --test --test-name-pattern='controller step-down crosses a complete coplanar seam' tests/physics.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped. Covers flat support, a 15-degree shared ramp, and rejection just above 15 degrees, plus gap, overlap, and non-coplanar cases."
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All syntax and whitespace checks passed."
+      },
+      {
+        "command": "zstd -t <private archive>; extract to a separate private directory; sha256sum -c manifest.sha256",
+        "result": "Archive integrity passed and all three raw TAP outputs restored with matching SHA-256 hashes."
+      }
+    ],
+    "iteration_notes": [
+      "An initial unit assertion treated a touching support contact as penetration; the test was corrected to exclude only the verified support shape, matching the overlap API's contact semantics.",
+      "An initial runtime end-position threshold exceeded the movement observed after landing; the regression now measures continued movement relative to the landing position.",
+      "The exact 15-degree ramp initially fell below the slope threshold by floating-point roundoff; the cross-body check now uses the same 1e-6 tolerance as existing ramp validation, and 15 degrees passes while 16 degrees remains rejected."
+    ],
+    "not_run_or_not_verified": [
+      "Full npm and Docker regression suites.",
+      "macOS/Windows native builds, GUI, GPU, packaged-player, and physical-device acceptance.",
+      "GitHub Actions were not manually started, rerun, cancelled, or awaited. Local results are not GitHub checks."
+    ]
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst",
+    "archive_sha256": "fa588b5965ae53968e69a119576273277e73d866157fe50afb81540fb890a748",
+    "archive_size_bytes": 6376,
+    "archive_mode": "0600; parent directories mode 0700",
+    "manifest_sha256": "27f98437de7ca1d8e81027c2e5f104d7787900bba86d9e8306868264e0f7c8c1",
+    "payloads": [
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics.tap",
+        "bytes": 7741,
+        "sha256": "67eedc68dae155abf197dd5ba3bc8ee0182d555f82ddb82868d00810843fbb49"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/behavior.tap",
+        "bytes": 7576,
+        "sha256": "a299da95d6b71ade86b8fb890700596d62d63cac64f7db6a7ab63abceca7441a"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/behavior-seam.tap",
+        "bytes": 440,
+        "sha256": "98a90115ac550edcdb30e9ad3345c435bc0ea033e0e819aaa798990e3f31fed4"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics-target.tap",
+        "bytes": 219,
+        "sha256": "5259db6f70b4a26dad07a0c8c912ddf74b6fd2d7c0ff1f1718d504a77e185c54"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics-ramp-limit-failed.tap",
+        "bytes": 8654,
+        "sha256": "48eca7f965a819f51429359775c8ce596536b66b256492dc636ae6df1c68e0ae"
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics-target.tap",
+        "bytes": 0,
+        "sha256": ""
+      },
+      {
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics-ramp-limit-failed.tap",
+        "bytes": 0,
+        "sha256": ""
+      }
+    ],
+    "restore": "Run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst -C <private-directory>`, then from that directory run `sha256sum -c manifest.sha256`.",
+    "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+  },
+  "pull_request": null
+}

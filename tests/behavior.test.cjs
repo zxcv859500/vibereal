@@ -481,6 +481,28 @@ test('player walks off a raised platform and stays grounded on a shallow static 
   }
 });
 
+test('player walks off a raised platform and lands across a seam between static Box colliders',()=>{
+  const hero=controller();hero.x=-1.2;hero.y=.4;
+  const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});
+  const left=entity('left-lower',{collider:{...collider,size:[4,.2,4],offset:[0,0,0]}},{x:-2.25,y:.05});
+  const right=entity('right-lower',{collider:{...collider,size:[4,.2,4],offset:[0,0,0]}},{x:1.75,y:.05});
+  const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
+  VibePhysics.World.prototype.tryStepDown=function(body){
+    const before=body.position.y,x=body.position.x,result=original.call(this,body);
+    attempts.push({x,before,after:body.position.y,result});return result;
+  };
+  try{
+    runtime=sim(scene([hero,upper,left,right]));runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
+    const snapshot=runtime.snapshot(),pose=snapshot.poses.find(value=>value.id==='hero').p,landing=attempts.find(value=>value.result);
+    assert.ok(landing,'the real afterPhysics path accepts two independently registered colliders meeting at the lower landing seam: '+JSON.stringify(attempts));
+    assert.ok(landing.after<landing.before-.1,'the controller steps down onto the combined support plane');
+    assert.ok(pose[0]>landing.x+.1,'horizontal input continues after crossing the support seam: '+JSON.stringify({landing,pose}));
+    assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next fixed step reports grounded on the adjoining colliders');
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;
+  }
+});
+
 test('player walks off a raised platform and stays grounded on a complete 15-degree ramp',()=>{
   const hero=controller();hero.x=-1.2;hero.y=1.1;
   const upper=entity('upper',{collider:{...collider,size:[1.5,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.9});

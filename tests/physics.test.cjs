@@ -382,6 +382,54 @@ test('controller step-down follows one coplanar ramp spanning compound box parts
   blocked.world.dispose();
 });
 
+test('controller step-down crosses a complete coplanar seam between registered static boxes',()=>{
+  const make=(leftEdge=-.04,rightEdge=-.04,rightY=.5)=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const left=world.add({...dynamic,kind:'static'},at(leftEdge-1,.5),{x:1,y:.15,z:1});
+    const right=world.add({...dynamic,kind:'static'},at(rightEdge+1,rightY),{x:1,y:.15,z:1});
+    return {world,body,left,right};
+  };
+  const safe=make(),{world,body,left,right}=safe;
+  assert.equal(world.tryStepDown(body),true,'two registered static Box bodies that meet on one plane form a safe landing');
+  assert.ok(Math.abs(body.position.y-1.25)<1e-6,'the controller lands on the highest point of the verified combined plane');
+  assert.equal(world.overlaps(body,left,left.shapes[0]),false,'the left verified support face is the only ignored contact');
+  assert.equal(world.overlaps(body,right,right.shapes[0]),false,'the right verified support face is the only ignored contact');
+  world.dispose();
+
+  const gap=make(-.08,0),gapOriginal=gap.body.position.y;
+  assert.equal(gap.world.tryStepDown(gap.body),false,'the exact projected footprint check rejects a gap between the nine ray samples');
+  assert.equal(gap.body.position.y,gapOriginal,'a gap rejection restores the controller transform');
+  gap.world.dispose();
+
+  const overlap=make(.04,-.04),overlapOriginal=overlap.body.position.y;
+  assert.equal(overlap.world.tryStepDown(overlap.body),false,'overlapping coplanar support polygons are not double-counted as one landing');
+  assert.equal(overlap.body.position.y,overlapOriginal,'an overlapping support rejection restores the controller transform');
+  overlap.world.dispose();
+
+  const offset=make(-.04,-.04,.51),offsetOriginal=offset.body.position.y;
+  assert.equal(offset.world.tryStepDown(offset.body),false,'supports on offset planes cannot be joined into one landing');
+  assert.equal(offset.body.position.y,offsetOriginal,'a non-coplanar rejection restores the controller transform');
+  offset.world.dispose();
+
+  const makeRamp=angle=>{
+    const C=window.CANNON,radians=angle*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians),world=new World({gravity:0});
+    const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const left=world.add({...dynamic,kind:'static'},at(-c,.5-s),{x:1,y:.15,z:1});
+    const right=world.add({...dynamic,kind:'static'},at(c,.5+s),{x:1,y:.15,z:1});
+    for(const support of [left,right]){support.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),radians);support.aabbNeedsUpdate=true;}
+    return {world,body,left,right,c,s};
+  };
+  const ramp=makeRamp(15),rampPlane=-ramp.s*(-ramp.c)+ramp.c*(.5-ramp.s)+.15,rampHighest=(rampPlane+ramp.s*.25)/ramp.c;
+  assert.equal(ramp.world.tryStepDown(ramp.body),true,'separate Box bodies can form one exact 15-degree walkable plane');
+  assert.ok(Math.abs(ramp.body.position.y-(rampHighest+.6))<1e-6,'the ramp landing uses the highest point of the entire footprint');
+  ramp.world.dispose();
+
+  const tooSteep=makeRamp(16),tooSteepOriginal=tooSteep.body.position.y;
+  assert.equal(tooSteep.world.tryStepDown(tooSteep.body),false,'a joined Box plane above the 15-degree limit remains unsupported');
+  assert.equal(tooSteep.body.position.y,tooSteepOriginal,'a steep cross-body ramp rejection restores the controller transform');
+  tooSteep.world.dispose();
+});
+
 test('controller step-down follows only a bounded-motion registered ramp at or below 15 degrees',()=>{
   const C=window.CANNON,make=(angle=15)=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
