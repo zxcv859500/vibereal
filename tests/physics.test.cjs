@@ -459,6 +459,64 @@ test('controller step-down crosses a complete coplanar seam between registered s
   unregistered.world.dispose();
 });
 
+test('controller step-down crosses complete seams between registered static Box and Trimesh colliders',()=>{
+  const flat={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]};
+  const make=(leftType='mesh',rightType='mesh',leftEdge=.04,rightEdge=.04,rightY=.65,rightMesh=flat)=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
+    const addSupport=(type,edge,top,mesh=flat,oppositeSide=false)=>{
+      const centerX=edge+(oppositeSide?1:-1);
+      return type==='mesh'
+        ?world.add({kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,.2,2],mesh},at(centerX,top),{x:1,y:.1,z:1})
+        :world.add({...dynamic,kind:'static'},at(centerX,top-.15),{x:1,y:.15,z:1});
+    };
+    const left=addSupport(leftType,leftEdge,.65),right=addSupport(rightType,rightEdge,rightY,rightMesh,true);
+    return {world,body,left,right};
+  };
+  const assertSeamRays=fixture=>{
+    const center=fixture.world.raycast(fixture.body,[0,-1,0],1,new window.CANNON.Vec3(0,1.5,0));
+    const farSide=fixture.world.raycast(fixture.body,[0,-1,0],1,new window.CANNON.Vec3(.25,1.5,0));
+    assert.equal(center?.body,fixture.left,'the center ray reaches the first registered collider');
+    assert.equal(farSide?.body,fixture.right,'a footprint ray reaches the second registered collider');
+  };
+
+  for(const [leftType,rightType] of [['mesh','mesh'],['mesh','box'],['box','mesh']]){
+    const safe=make(leftType,rightType);assertSeamRays(safe);
+    const footOffset=safe.body.position.y-safe.body.aabb.lowerBound.y;
+    assert.equal(safe.world.tryStepDown(safe.body),true,`${leftType}/${rightType} static surfaces combine across the seam`);
+    assert.ok(Math.abs(safe.body.position.y-(.65+footOffset+1e-4))<1e-6,'mesh seams retain the small clearance above their landing plane');
+    assert.equal(safe.world.overlaps(safe.body,safe.left,safe.left.shapes[0]),false,'the first verified support surface is ignored');
+    assert.equal(safe.world.overlaps(safe.body,safe.right,safe.right.shapes[0]),false,'the second verified support surface is ignored');
+    safe.world.dispose();
+  }
+
+  const gap=make('mesh','mesh',.12,.13),gapOriginal=gap.body.position.clone();assertSeamRays(gap);
+  assert.equal(gap.world.tryStepDown(gap.body),false,'a narrow mesh gap between ray samples is rejected by polygon coverage');
+  assert.deepEqual(gap.body.position.toArray(),gapOriginal.toArray(),'a mesh gap rejection preserves the controller transform');gap.world.dispose();
+
+  const overlap=make('mesh','mesh',.12,.1),overlapOriginal=overlap.body.position.clone();assertSeamRays(overlap);
+  assert.equal(overlap.world.tryStepDown(overlap.body),false,'overlapping static mesh top faces cannot be counted twice');
+  assert.deepEqual(overlap.body.position.toArray(),overlapOriginal.toArray(),'an overlapping mesh rejection preserves the controller transform');overlap.world.dispose();
+
+  const offset=make('mesh','mesh',.04,.04,.66),offsetOriginal=offset.body.position.clone();assertSeamRays(offset);
+  assert.equal(offset.world.tryStepDown(offset.body),false,'non-coplanar mesh bodies cannot form one landing plane');
+  assert.deepEqual(offset.body.position.toArray(),offsetOriginal.toArray(),'a non-coplanar mesh rejection preserves the controller transform');offset.world.dispose();
+
+  const wallMesh={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1,-.84,0,-.5,-.84,1,-.5,-.84,1,.5,-.84,0,.5],indices:[0,2,1,0,3,2,4,5,6,4,6,7]};
+  const blocked=make('mesh','mesh',.04,.04,.75,wallMesh),blockedOriginal=blocked.body.position.clone();assertSeamRays(blocked);
+  assert.equal(blocked.world.tryStepDown(blocked.body),false,'an unprobed wall in the same mesh remains a landing obstruction');
+  assert.deepEqual(blocked.body.position.toArray(),blockedOriginal.toArray(),'a mesh wall obstruction restores the controller transform');
+  const footOffset=blockedOriginal.y-blocked.body.aabb.lowerBound.y;
+  blocked.body.position.y=.65+footOffset+1e-4;blocked.body.computeAABB();
+  assert.equal(blocked.world.overlaps(blocked.body,blocked.right),true,'the non-supporting wall triangle overlaps the controller at the intended landing height');
+  blocked.world.dispose();
+
+  const mutated=make('mesh','mesh'),mutatedOriginal=mutated.body.position.clone();
+  mutated.right.shapes[0].vertices[0]+=.01;mutated.right.shapes[0].updateBoundingSphereRadius();mutated.right.updateBoundingRadius();
+  mutated.right.aabbNeedsUpdate=true;mutated.world.raw.broadphase.dirty=true;
+  assert.equal(mutated.world.tryStepDown(mutated.body),false,'changed mesh source geometry invalidates cross-body support authority');
+  assert.deepEqual(mutated.body.position.toArray(),mutatedOriginal.toArray(),'a cross-body source-authority rejection is transactional');mutated.world.dispose();
+});
+
 test('controller step-down follows only a bounded-motion registered ramp at or below 15 degrees',()=>{
   const C=window.CANNON,make=(angle=15)=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);

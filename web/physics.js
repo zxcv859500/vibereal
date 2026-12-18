@@ -710,17 +710,52 @@
     let clipped=clipPolygonCoordinate(points,0,minX,true);clipped=clipPolygonCoordinate(clipped,0,maxX,false);
     clipped=clipPolygonCoordinate(clipped,1,minZ,true);return clipPolygonCoordinate(clipped,1,maxZ,false);
   }
-  function registeredBoxCoversStepDownFootprint(C,supports,hit,minX,maxX,minZ,maxZ) {
+  function registeredStaticSupportsCoverStepDownFootprint(C,supports,hit,minX,maxX,minZ,maxZ) {
     const width=maxX-minX,depth=maxZ-minZ,footprintArea=width*depth;
     if(!Number.isFinite(footprintArea)||footprintArea<=1e-12||supports.length<2)return null;
     const normal=hit.normal,normalLength=Math.hypot(...normal);
     if(!Number.isFinite(normalLength)||normalLength<1e-9)return null;
     const planeNormal=normal.map(value=>value/normalLength),planePoint=hit.point;
     const planeTolerance=1e-6,areaTolerance=Math.max(1e-10,footprintArea*1e-8),overlapTolerance=Math.max(1e-12,footprintArea*1e-12);
-    const coverage=[];let totalArea=0,lowest=Infinity,highest=-Infinity,candidateCount=0;
+    const coverage=[],meshFacesByShape=new Map();let totalArea=0,lowest=Infinity,highest=-Infinity,candidateCount=0;
     try{
       for(const {body,shapeIndex} of supports){
-        const shape=body.shapes[shapeIndex],convex=shape?.type===C.Shape.types.BOX?shape.convexPolyhedronRepresentation:shape;
+        const shape=body.shapes[shapeIndex];
+        if(shape?.type===C.Shape.types.TRIMESH){
+          const faces=new Set();meshFacesByShape.set(shape,faces);
+          const vertices=[new C.Vec3(),new C.Vec3(),new C.Vec3()],position=body.position.clone(),offset=new C.Vec3();
+          body.quaternion.vmult(body.shapeOffsets[shapeIndex],offset);position.vadd(offset,position);
+          const orientation=body.quaternion.mult(body.shapeOrientations[shapeIndex]);
+          for(let triangle=0;triangle<shape.indices.length/3;triangle++){
+            shape.getTriangleVertices(triangle,...vertices);
+            const points=vertices.map(vertex=>{const world=new C.Vec3();orientation.vmult(vertex,world);position.vadd(world,world);return world.toArray();});
+            if(!nondegenerateTriangle(points))continue;
+            const lowerX=Math.min(...points.map(point=>point[0])),upperX=Math.max(...points.map(point=>point[0]));
+            const lowerZ=Math.min(...points.map(point=>point[2])),upperZ=Math.max(...points.map(point=>point[2]));
+            if(upperX<=minX+1e-12||lowerX>=maxX-1e-12||upperZ<=minZ+1e-12||lowerZ>=maxZ-1e-12)continue;
+            const polygon=clipPolygonToRectangle(points.map(point=>[point[0],point[2]]),minX,maxX,minZ,maxZ),area=polygonArea2D(polygon);
+            if(area<=areaTolerance*1e-4)continue;
+            if(++candidateCount>512)return null;
+            const distances=points.map(point=>(point[0]-planePoint[0])*planeNormal[0]+(point[1]-planePoint[1])*planeNormal[1]+(point[2]-planePoint[2])*planeNormal[2]);
+            if(Math.max(...distances)>planeTolerance)return null;
+            const edgeA=points[1].map((value,axis)=>value-points[0][axis]),edgeB=points[2].map((value,axis)=>value-points[0][axis]);
+            const faceNormal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],faceLength=Math.hypot(...faceNormal);
+            if(faceLength<1e-18)continue;
+            const planeDot=(faceNormal[0]*planeNormal[0]+faceNormal[1]*planeNormal[1]+faceNormal[2]*planeNormal[2])/faceLength;
+            if(Math.max(...distances.map(Math.abs))<=planeTolerance&&Math.abs(planeDot)>=1-1e-6)faces.add(triangle);
+            if(faceNormal[1]/faceLength<CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6||
+               Math.max(...distances.map(Math.abs))>planeTolerance||planeDot<1-1e-6)continue;
+            for(const [x,z] of polygon){
+              const y=planePoint[1]-(planeNormal[0]*(x-planePoint[0])+planeNormal[2]*(z-planePoint[2]))/planeNormal[1];
+              if(!Number.isFinite(y))return null;
+              lowest=Math.min(lowest,y);highest=Math.max(highest,y);
+            }
+            const bounds={minX:Math.min(...polygon.map(point=>point[0])),maxX:Math.max(...polygon.map(point=>point[0])),minZ:Math.min(...polygon.map(point=>point[1])),maxZ:Math.max(...polygon.map(point=>point[1]))};
+            coverage.push({polygon,area,...bounds});totalArea+=area;
+          }
+          continue;
+        }
+        const convex=shape?.type===C.Shape.types.BOX?shape.convexPolyhedronRepresentation:shape;
         if(!(convex instanceof C.ConvexPolyhedron)||!Array.isArray(convex.vertices)||!Array.isArray(convex.faces)||
            convex.vertices.length<4||convex.vertices.length>64||convex.faces.length<4||convex.faces.length>66)return null;
         const position=body.position.clone(),offset=new C.Vec3();body.quaternion.vmult(body.shapeOffsets[shapeIndex],offset);position.vadd(offset,position);
@@ -762,7 +797,7 @@
       }
       active.push(current);
     }
-    return {highest,lowest};
+    return {highest,lowest,meshFacesByShape};
   }
   function intersectConvexPolygons(subject,clip) {
     let result=subject;
@@ -1487,7 +1522,6 @@
         return registeredSource==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type)?shape:null;
       };
       const meshSupportPlaneFaces=meshSupport?meshCoversStepDownFootprint(this.C,hit.body,hit.shapeIndex,hit,body.aabb.lowerBound.x,body.aabb.upperBound.x,body.aabb.lowerBound.z,body.aabb.upperBound.z):null;
-      if(meshSupport&&!meshSupportPlaneFaces)return false;
       const firstRampShape=registeredRampShape(hit.shapeIndex);
       let rampCoverage=Boolean(firstRampShape),rampSampleCount=1,rampLowest=hit.point[1],rampHighest=hit.point[1],rampSamePlane=true,alternateShapeSeen=false,crossBodyRamp=false;
       const rampSupportBodies=new Map(firstRampShape?[[hit.body,new Set([firstRampShape])]]:[]);
@@ -1503,7 +1537,9 @@
            supportBody.collisionFilterGroup!==spec.collisionGroup||supportBody.collisionFilterMask!==owner.expectedCollisionMask||
            !cpShapeOwnership(s,supportBody)||!cpRegisteredShape(s,supportBody,shape,index))return null;
         const source=index===0?spec.shape:spec.parts?.[index-1]?.shape;
-        if(source!=='box'||![this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type))return null;
+        const box=source==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type);
+        const mesh=source==='mesh'&&shape.type===this.C.Shape.types.TRIMESH;
+        if(!box&&!mesh)return null;
         try{cpBodyAuthority(supportBody,owner.metadata.authority,this.C);}catch{return null;}
         return shape;
       };
@@ -1525,8 +1561,9 @@
         const sample=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE),new this.C.Vec3(x,original.y,z));
         if(!sample){rampCoverage=false;if(curvedSupport)return false;continue;}
         if(sample.body!==hit.body){
-          const baseIsRegisteredBox=sourceShape==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(supportShape.type);
-          const crossShape=baseIsRegisteredBox&&hit.body.type===this.C.Body.STATIC&&sample.body.type===this.C.Body.STATIC&&
+          const baseIsRegisteredSupport=(sourceShape==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(supportShape.type))||
+            (sourceShape==='mesh'&&supportShape.type===this.C.Shape.types.TRIMESH);
+          const crossShape=baseIsRegisteredSupport&&hit.body.type===this.C.Body.STATIC&&sample.body.type===this.C.Body.STATIC&&
             sample.normal[1]>=CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6?crossBodyRampShape(sample.body,sample.shapeIndex):null;
           if(!crossShape)return false;
           alternateShapeSeen=true;crossBodyRamp=true;rememberRampShape(sample.body,crossShape);recordRampSample(sample);
@@ -1548,10 +1585,11 @@
         else rememberRampShape(hit.body,rampShape);
         if(rampShape||sphereFootprint||capsuleFootprint)recordRampSample(sample);
       }
-      const crossBodyRampFootprint=crossBodyRamp?registeredBoxCoversStepDownFootprint(this.C,
+      const crossBodyRampFootprint=crossBodyRamp?registeredStaticSupportsCoverStepDownFootprint(this.C,
         Array.from(rampSupportBodies,([supportBody,shapes])=>Array.from(shapes,shape=>({body:supportBody,shapeIndex:supportBody.shapes.indexOf(shape)}))).flat(),
         hit,minX,maxX,minZ,maxZ):null;
       if(crossBodyRamp&&!crossBodyRampFootprint)return false;
+      if(meshSupport&&!crossBodyRamp&&!meshSupportPlaneFaces)return false;
       if(kinematicSupport&&((!rampCoverage&&!sphereFootprint&&!capsuleFootprint)||rampSampleCount!==9))return false;
       const variation=crossBodyRampFootprint?crossBodyRampFootprint.highest-crossBodyRampFootprint.lowest:highestSupport-lowestSupport;
       const rampVariation=crossBodyRampFootprint?crossBodyRampFootprint.highest-crossBodyRampFootprint.lowest:rampHighest-rampLowest;
@@ -1571,15 +1609,21 @@
       if(drop<=1e-4||drop>CONTROLLER_STEP_HEIGHT+.001)return false;
       let committed=false;
       try{
-        body.position.y=landingHeight+footOffset+((meshSupport||sphereFootprint||capsuleFootprint)?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
-        const ignoredMeshTriangles=meshSupport?new Map([[supportShape,meshSupportPlaneFaces]]):null;
+        const crossBodyMeshFaces=crossBodyRampFootprint?.meshFacesByShape;
+        const crossBodyMeshSupport=Boolean(crossBodyMeshFaces?.size);
+        const meshLanding=meshSupport||crossBodyMeshSupport;
+        body.position.y=landingHeight+footOffset+((meshLanding||sphereFootprint||capsuleFootprint)?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
+        const ignoredMeshTriangles=crossBodyRamp?crossBodyMeshFaces:
+          meshSupport?new Map([[supportShape,meshSupportPlaneFaces]]):null;
         for(const other of s.owned){
           if(other===body||s.records.get(other)?.status!=='attached'||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
           if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
           if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
-          const ignoredShapes=meshSupport&&other===hit.body?null:
-            crossBodyRamp||compoundRamp?Array.from(rampSupportBodies.get(other)||[]):other===hit.body?supportShape:null;
-          if(this.overlaps(body,other,ignoredShapes,other===hit.body?ignoredMeshTriangles:null))return false;
+          const supportShapes=Array.from(rampSupportBodies.get(other)||[]);
+          const ignoredShapes=meshSupport&&other===hit.body&&!crossBodyRamp?null:
+            crossBodyRamp||compoundRamp?supportShapes.filter(shape=>shape.type!==this.C.Shape.types.TRIMESH):other===hit.body?supportShape:null;
+          const bodyMeshTriangles=ignoredMeshTriangles?new Map(Array.from(ignoredMeshTriangles).filter(([mesh])=>other.shapes.includes(mesh))):null;
+          if(this.overlaps(body,other,ignoredShapes,bodyMeshTriangles?.size?bodyMeshTriangles:null))return false;
         }
         this.raw.broadphase.dirty=true;s.revision++;committed=true;
         return true;
