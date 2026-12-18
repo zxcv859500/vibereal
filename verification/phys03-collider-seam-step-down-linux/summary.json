@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down across adjoining static Box colliders",
-  "recorded_at_utc": "2026-12-18T00:43:02Z",
+  "recorded_at_utc": "2026-12-18T00:48:30Z",
   "base_commit": "43144a71c0f0a5a94116f8757c5b3cf5e0b03f50",
   "branch": "feat/phys03-coplanar-collider-seam-step-down",
   "scope": {
@@ -112,5 +112,23 @@
     "restore": "Run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst -C <private-directory>`, then from that directory run `sha256sum -c manifest.sha256`.",
     "durability_limit": "Private to this Cloud workspace; no durable remote copy."
   },
-  "pull_request": null
+  "pull_request_observations": [
+    {
+      "observed_at_utc": "2026-12-18T00:48:30Z",
+      "pr_number": 342,
+      "state": "open",
+      "head_sha": "df1a46c10692849dd0baf6d3152a11792d426595",
+      "pull_request_workflow_run": {
+        "run_number": 656,
+        "id": 50195039497,
+        "status": "queued",
+        "conclusion": null
+      },
+      "combined_status_contexts": 0,
+      "formal_review_submissions": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0,
+      "actions_policy": "Run #656 was automatically queued. No Actions workflow was manually started, rerun, cancelled, or awaited."
+    }
+  ]
 }
