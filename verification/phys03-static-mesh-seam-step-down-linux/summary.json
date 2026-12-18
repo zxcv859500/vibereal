@@ -25,8 +25,8 @@
     "web/physics.js": "e406a633e4e5fa27f6779472c29de9c04665ee5a7360b5618b45c31c2ce41aff",
     "tests/physics.test.cjs": "d69b3ee2e07251e4cc17e5a1b7eef1765a54383c7a8355ee0d9252b4f72144fa",
     "tests/behavior.test.cjs": "741c33a14a2b82d3324af76e04cb27caeb34b6d36a1a8595432d3a5b77d4f57f",
-    "docs/ROADMAP.ko.md": "f500ee13b7f1b333dea8261dad46a3e6db8b1630f48e8d286ddba6e5614364b3",
-    "docs/REMAINING-WORK.ko.md": "376919fefa038a5c0bb04f6233ceb3dee6ec9d5544de4f3e0c14614dbd4cce33"
+    "docs/ROADMAP.ko.md": "fafe58b26701ba5dd51ffdcb4b458eea736cc203c477ffb89480312a56d703ab",
+    "docs/REMAINING-WORK.ko.md": "e066f1c3f962c6d7d839d2ca3ef0d0f78a4e1737127eb4c13616a9b9d660926c"
   },
   "verification": {
     "passed": [
