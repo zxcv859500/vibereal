@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down across adjoining static Box colliders",
-  "recorded_at_utc": "2026-12-18T00:48:30Z",
+  "recorded_at_utc": "2026-12-18T00:56:48Z",
   "base_commit": "43144a71c0f0a5a94116f8757c5b3cf5e0b03f50",
   "branch": "feat/phys03-coplanar-collider-seam-step-down",
   "scope": {
@@ -23,10 +23,10 @@
   ],
   "source_hashes_sha256": {
     "web/physics.js": "33a9e8166f50821be1ee81e9968f6b5db88098eb467d100c42f67334e0566a01",
-    "tests/physics.test.cjs": "c66a79b5f2136953b62b7aaceec76e98a923b6f900eafa1aaa7385137634a6e7",
+    "tests/physics.test.cjs": "7019a3a6796066b4a5b88cf92f2c5ab710fa220264b204353100c3bb50c92fef",
     "tests/behavior.test.cjs": "469152b3788c80a71c9e014376d7c5a374eda8142dea289c90244c6d8611225e",
     "docs/ROADMAP.ko.md": "ab8df2cb9355e18d4caa1517e971b1bc71bf67aebcde1a5d8d2a1d8669b9eecd",
-    "docs/REMAINING-WORK.ko.md": "39fef08ee03d8c53560dcb995a6c1dbfffba2512b25c9170ef301e583867bd73"
+    "docs/REMAINING-WORK.ko.md": "3c44cf0b787626783363c087bf4ddb723b614e7f5843bba64add58bd5df57a5e"
   },
   "verification": {
     "passed": [
@@ -43,22 +43,23 @@
         "result": "1/1 passed; 0 failed, 0 skipped."
       },
       {
-        "command": "node --test --test-name-pattern='controller step-down crosses a complete coplanar seam' tests/physics.test.cjs",
-        "result": "1/1 passed; 0 failed, 0 skipped. Covers flat support, a 15-degree shared ramp, and rejection just above 15 degrees, plus gap, overlap, and non-coplanar cases."
+        "command": "node --test --test-name-pattern='controller step-down crosses a complete coplanar seam between registered static boxes' tests/physics.test.cjs",
+        "result": "1/1 passed; 0 failed, 0 skipped. Also asserts the sampled primary and cross-body colliders and rejects dynamic, kinematic, sphere, and replaced/unregistered support shapes; retains gap, overlap, non-coplanar, and 15° boundary cases."
       },
       {
         "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
         "result": "All syntax and whitespace checks passed."
       },
       {
-        "command": "zstd -t <private archive>; extract to a separate private directory; sha256sum -c manifest.sha256",
-        "result": "Archive integrity passed and all three raw TAP outputs restored with matching SHA-256 hashes."
+        "command": "zstd -t <private archive>; extract to an empty private restore root; (cd <restore-root> && sha256sum -c manifest.sha256)",
+        "result": "Archive integrity passed; all five raw TAP outputs restored under their original build/verification/... relative paths and matched the manifest SHA-256 hashes."
       }
     ],
     "iteration_notes": [
       "An initial unit assertion treated a touching support contact as penetration; the test was corrected to exclude only the verified support shape, matching the overlap API's contact semantics.",
       "An initial runtime end-position threshold exceeded the movement observed after landing; the regression now measures continued movement relative to the landing position.",
-      "The exact 15-degree ramp initially fell below the slope threshold by floating-point roundoff; the cross-body check now uses the same 1e-6 tolerance as existing ramp validation, and 15 degrees passes while 16 degrees remains rejected."
+      "The exact 15-degree ramp initially fell below the slope threshold by floating-point roundoff; the cross-body check now uses the same 1e-6 tolerance as existing ramp validation, and 15 degrees passes while 16 degrees remains rejected.",
+      "Independent evidence review found a restore path prefix mismatch, duplicate empty TAP manifest entries and an incorrect output count, plus missing cross-body rejection regressions. The archive now stores original build/verification/... paths; the manifest has exactly five outputs; dynamic, kinematic, sphere, and replaced/unregistered cross-body rejection paths are asserted and the target physics suite passes."
     ],
     "not_run_or_not_verified": [
       "Full npm and Docker regression suites.",
@@ -68,30 +69,20 @@
   },
   "private_raw_outputs": {
     "archive_path": "/workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst",
-    "archive_sha256": "fa588b5965ae53968e69a119576273277e73d866157fe50afb81540fb890a748",
-    "archive_size_bytes": 6376,
+    "archive_sha256": "3e349ea633181f2d591c87335cf7bc1acb07e6cbac4df27d41ba2225bec665f2",
+    "archive_size_bytes": 6332,
     "archive_mode": "0600; parent directories mode 0700",
-    "manifest_sha256": "27f98437de7ca1d8e81027c2e5f104d7787900bba86d9e8306868264e0f7c8c1",
+    "manifest_sha256": "be7e057f4575d13ded60ae3cbc1f4436d7a3cc749c47b6d52d8f95e7ffa0a9c9",
     "payloads": [
-      {
-        "relative_path": "build/verification/phys03-collider-seam-step-down/physics.tap",
-        "bytes": 7741,
-        "sha256": "67eedc68dae155abf197dd5ba3bc8ee0182d555f82ddb82868d00810843fbb49"
-      },
-      {
-        "relative_path": "build/verification/phys03-collider-seam-step-down/behavior.tap",
-        "bytes": 7576,
-        "sha256": "a299da95d6b71ade86b8fb890700596d62d63cac64f7db6a7ab63abceca7441a"
-      },
       {
         "relative_path": "build/verification/phys03-collider-seam-step-down/behavior-seam.tap",
         "bytes": 440,
-        "sha256": "98a90115ac550edcdb30e9ad3345c435bc0ea033e0e819aaa798990e3f31fed4"
+        "sha256": "24fc093271002c7f54bc0f0b653a78852b774fbc0491bf99e1288df07091e970"
       },
       {
-        "relative_path": "build/verification/phys03-collider-seam-step-down/physics-target.tap",
-        "bytes": 219,
-        "sha256": "5259db6f70b4a26dad07a0c8c912ddf74b6fd2d7c0ff1f1718d504a77e185c54"
+        "relative_path": "build/verification/phys03-collider-seam-step-down/behavior.tap",
+        "bytes": 7582,
+        "sha256": "50cfe664b4bcd5f2dd01ce2e77449d5b1af974748479de39e346f891d139483b"
       },
       {
         "relative_path": "build/verification/phys03-collider-seam-step-down/physics-ramp-limit-failed.tap",
@@ -100,16 +91,16 @@
       },
       {
         "relative_path": "build/verification/phys03-collider-seam-step-down/physics-target.tap",
-        "bytes": 0,
-        "sha256": ""
+        "bytes": 219,
+        "sha256": "90f4f4ee4c15fd6f1c2cdeaa920c41f23c4c902ff28e78bf29a2f3c00a624547"
       },
       {
-        "relative_path": "build/verification/phys03-collider-seam-step-down/physics-ramp-limit-failed.tap",
-        "bytes": 0,
-        "sha256": ""
+        "relative_path": "build/verification/phys03-collider-seam-step-down/physics.tap",
+        "bytes": 7741,
+        "sha256": "f2fa7942b66cf2a7b5f8df2128ac20114ff161b80bdbcfd6fab393a17d221f8b"
       }
     ],
-    "restore": "Run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst -C <private-directory>`, then from that directory run `sha256sum -c manifest.sha256`.",
+    "restore": "Create an empty private restore root, then run `tar --zstd -xpf /workspace/.private-vibereal-verification-archive-20261218/phys03-collider-seam-step-down/phys03-collider-seam-step-down-raw.tar.zst -C <restore-root>`; from that directory run `(cd <restore-root> && sha256sum -c manifest.sha256)`. The archive stores the original `build/verification/...` paths directly.",
     "durability_limit": "Private to this Cloud workspace; no durable remote copy."
   },
   "pull_request_observations": [
@@ -129,6 +120,20 @@
       "inline_review_threads": 0,
       "conversation_comments": 0,
       "actions_policy": "Run #656 was automatically queued. No Actions workflow was manually started, rerun, cancelled, or awaited."
+    }
+  ],
+  "independent_review_rounds": [
+    {
+      "round": 1,
+      "reviewed_head_sha": "cfafd5e492ea73bbc7d3142d17628876258bb88c",
+      "code_review": "No actionable findings.",
+      "evidence_review_findings": [
+        "Restore extraction placed payload/build/... instead of build/...; corrected archive layout and restore command.",
+        "Manifest duplicated two TAP paths with empty hashes and claimed three outputs although five were stored; removed duplicates and reconciled count.",
+        "Cross-body dynamic, kinematic, non-Box, and unregistered support rejection cases lacked targeted regressions; added assertions that the ray samples actually hit both bodies, then added those rejection cases."
+      ],
+      "fixes_verified_on_current_worktree": true,
+      "re_review": "Pending on the new PR head."
     }
   ]
 }
