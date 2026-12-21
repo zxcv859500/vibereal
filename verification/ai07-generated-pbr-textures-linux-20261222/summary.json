@@ -99,8 +99,8 @@
     "web/editor.js": "7fe2a27270ff51420f28e35dbc149eef0bc0971818199d3959e369b52f6eda43",
     "web/index.html": "1d71bdd123b85bd490d26032ed915860e5631146ea6ce6ff01cf91846085a001",
     "web/manual.html": "bc0c6b0da03dcb11539eb73ff104822e75cc5ec7683241105c76d488e03e05fc",
-    "docs/ROADMAP.ko.md": "562da4d166b5077015360a4d576a20c70ccf375dfd2c4e59c5b45fa4f5ed92cf",
-    "docs/REMAINING-WORK.ko.md": "08f790afb8452be3bf4453df4df8d4e9e4e6b218ba522722495e812cb9a7dcf2"
+    "docs/ROADMAP.ko.md": "d8675d664e7ef3bbf6691561fac77d99b727a16ee2c2896f66c1f83e195754bc",
+    "docs/REMAINING-WORK.ko.md": "58b40a57ee687885e68ce6c4e4fdd39ab0e0a27f5ac2b9955e97a6f7969fc2fe"
   },
   "privateArchive": {
     "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz",
@@ -122,7 +122,8 @@
         "A response for a prompt edited during generation could be saved under the new prompt."
       ],
       "resolution": "Non-official endpoint URLs are omitted; prompt/target snapshot is checked before preview, prompt edits invalidate completed previews, and a browser delayed-response regression covers both paths. R1 tests are archived separately.",
-      "reReview": "pending"
+      "reReview": "requested for head f7c92ce492e2e614206fe8879620a6529a6177e7",
+      "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922539265"
     },
     {
       "round": "Evidence/Plan R1",
@@ -130,7 +131,8 @@
       "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922356126",
       "finding": "The summary/docs omitted the PR creation snapshot and the roadmap still listed texture generation as the next feature.",
       "resolution": "Added the PR #359 creation snapshot and updated the current roadmap row; the snapshot records run #720 queued, 0 combined contexts, 0 comments/reviews/threads.",
-      "reReview": "pending"
+      "reReview": "requested for head f7c92ce492e2e614206fe8879620a6529a6177e7",
+      "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922543597"
     }
   ],
   "githubActions": {
@@ -161,7 +163,27 @@
     "manualStart": false,
     "manualRerun": false,
     "manualCancel": false,
-    "localResultsAreGitHubChecks": false
+    "localResultsAreGitHubChecks": false,
+    "revisedSnapshot": {
+      "observedAt": "2026-12-21T18:34:45Z",
+      "headSha": "f7c92ce492e2e614206fe8879620a6529a6177e7",
+      "run": {
+        "id": 50870332316,
+        "number": 721,
+        "event": "pull_request",
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "topLevelComments": [
+        7922356126,
+        7922372490,
+        7922539265,
+        7922543597
+      ],
+      "submittedReviews": 0,
+      "inlineThreads": 0
+    }
   },
   "reviewArchives": [
     {
