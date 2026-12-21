@@ -67,6 +67,8 @@ test('browser asset validation preserves tags and format-36 provenance metadata'
   const uppercaseScheme={...source,assets:[{...source.assets[0],sourceUrl:'HTTPS://example.org/rock.obj'}]};
   const canonicalScheme=VibeEngine.validate(uppercaseScheme,[],{projectVersion:36,prefabs:[],componentTypes:[]});
   assert.equal(canonicalScheme.assets[0].sourceUrl,'https://example.org/rock.obj','the browser validator matches Go scheme normalization');
+  const preservedAuthority={...source,assets:[{...source.assets[0],sourceUrl:'HTTPS://EXAMPLE.org:443/rock.obj'}]};
+  assert.equal(VibeEngine.validate(preservedAuthority,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://EXAMPLE.org:443/rock.obj','the browser validator preserves Go authority spelling and explicit default ports');
   const encodedPath={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/models/rock%20file.obj'}]};
   assert.equal(VibeEngine.validate(encodedPath,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://example.org/models/rock%20file.obj');
   assert.throws(()=>VibeEngine.validate(source,[],{projectVersion:35,prefabs:[],componentTypes:[]}),/프로젝트 형식 36/);

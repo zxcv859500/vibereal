@@ -22,6 +22,10 @@ func TestProjectAssetProvenanceNormalizeAndValidate(t *testing.T) {
 	if err != nil || encodedPath.SourceURL != "https://example.org/models/rock%20file.obj" {
 		t.Fatalf("provenance URL path was not serialized canonically: got=%+v err=%v", encodedPath, err)
 	}
+	preservedAuthority, err := normalizeProjectAssetProvenance(projectAssetProvenance{SourceURL: "HTTPS://EXAMPLE.org:443/rock.obj"})
+	if err != nil || preservedAuthority.SourceURL != "https://EXAMPLE.org:443/rock.obj" {
+		t.Fatalf("provenance URL authority was not preserved: got=%+v err=%v", preservedAuthority, err)
+	}
 	for name, value := range map[string]projectAssetProvenance{
 		"relative URL":       {SourceURL: "/asset/model.obj"},
 		"unsupported scheme": {SourceURL: "file:///tmp/model.obj"},
