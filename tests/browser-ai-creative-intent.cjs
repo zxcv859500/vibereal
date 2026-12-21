@@ -247,10 +247,6 @@ async function main(){
     lightScene.name='조명 포함 단일 장면';
     lightScene.objects.push({id:'intent-race-light',name:'전환 광원',type:'entity',x:0,y:1,z:0,scale:1,
       components:{render:{shape:'box'},light:{kind:'point',color:'#fff3d6',intensity:3,distance:20,angle:.65,penumbra:.2,decay:2,castShadow:false,shadowResolution:512}}});
-    const lightProject={version:28,name:lightScene.name,startLevelId:'level-1',activeLevelId:'level-1',assets:[],levels:[{id:'level-1',scene:lightScene}],
-      projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
-    const lightSceneBundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:lightProject,headers:{'content-type':'application/json'}});
-    assert.equal(lightSceneBundle.status(),200,`the authored-light single-scene bundle must be created: ${await lightSceneBundle.text()}`);
     let releaseLightSave;
     let observeLightSave;
     const pendingLightSave=new Promise(resolve=>{observeLightSave=resolve;});
@@ -264,10 +260,7 @@ async function main(){
       }
       await route.continue();
     });
-    const openLightFile=page.waitForResponse(response=>response.url().endsWith('/api/project/unbundle'));
-    await page.locator('#project-file').setInputFiles({name:'single-scene-with-light.vibereal',mimeType:'application/zip',buffer:await lightSceneBundle.body()});
-    const openLightResponse=await openLightFile;
-    assert.equal(openLightResponse.status(),200,'the authored-light single-scene bundle must open');
+    await page.locator('#project-file').setInputFiles({name:'single-scene-with-light.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(lightScene))});
     const lightSaveRequest=await pendingLightSave;
     assert.equal(lightSaveRequest.game?.name,'조명 포함 단일 장면','an authored-light scene should promote to a project before saving');
     await page.waitForFunction(()=>document.querySelector('#ai-context-summary')?.textContent.includes('조명 포함 단일 장면'));

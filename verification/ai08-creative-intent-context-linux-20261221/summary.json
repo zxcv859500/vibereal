@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "AI-08 visible scene, selection, Game UI and persistent creator intent context",
-  "status": "implemented; R9 quota-free Linux scoped checks passed; independent re-review pending",
+  "status": "implemented; R10 quota-free Linux scoped checks passed; independent re-review pending",
   "baseCommit": "0ad59fef54d6bc098b32f4fbb8ed1d0da87366b7",
   "scope": {
     "entryPoint": "Browser Studio AI request composer",
@@ -27,7 +27,7 @@
     },
     {
       "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ai08-runner-r9/instance.json TMPDIR=/dev/shm/vibereal-ai08-playwright-tmp npm run test:browser:ai-creative-intent",
-      "result": "passed; intent/history persistence after start-level switching, adding/deleting project levels, and an ordinary object-name edit followed by a completed save and reload; isolation for same-name/same-level-ID projects with different scene contents and differently named projects; an in-flight project A save followed by opening project B does not leak intent to B and retains A's captured token for reopening A; opening a single-scene file clears the prior project intent; a light-bearing single-scene file is promoted to a project only after the new intent identity is initialized and cannot restore the previous project intent after autosave/reload; multi-level read-only project payload, Game UI selection, multi-selection, one-request opt-in/reset",
+      "result": "passed; covers the light-bearing single-scene JSON import through the apply/autosave branch, holding the PUT while verifying prior intent is cleared and that reload cannot restore it; also covers intent/history persistence after start-level switching, adding/deleting project levels and ordinary edits, same-name/same-level-ID projects with different scene content, the in-flight A-to-B save race and A token restoration, multi-level project context, Game UI selection, multi-selection, and one-request opt-in/reset",
       "rawOutput": "browser-ai-context.log"
     },
     {
@@ -65,17 +65,17 @@
     "web/index.html": "352ea65105d8d2bd09fa849857d18aae0666f080ae94a27b13ca3f2b4117bfae",
     "web/editor.css": "cfbfc70d1a0458b653bdeb2ef2e5e75d8ef63ca2226eee4232afd0b424947a48",
     "web/manual.html": "8f6da2d5961dcc7ee695dde83f7000c2b53480e927040c1a1b28758502cfe071",
-    "tests/browser-ai-creative-intent.cjs": "f88eefdaf660ac0054d07f4c876d2043c87b4c8711eeb274d21c23a02b120294",
+    "tests/browser-ai-creative-intent.cjs": "1fb7671480cd47682fecc97e1db799ed42d2679c69c622b1a7745dc2f9d7bbc4",
     "tests/native-component-types-editor.test.cjs": "1f8019e09a6892119b369ad97a6c79620b17e669ac444142c121cfaf371458e4",
     "package.json": "0fc391c8d86b4d91dd30bfa93b04b83bc10c9891aea26e91be5ac8ebf98376a8"
   },
   "privateArchive": {
-    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r9/ai08-creative-intent-context-linux-20261221-r9.tar.gz",
-    "sha256": "9531ebbe30fe953560261aba6946c4bd7b3410903ef152fb0c5421dd7b31f842",
-    "bytes": 943,
+    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r10/ai08-creative-intent-context-linux-20261221-r10.tar.gz",
+    "sha256": "fa91c0882cea7f6fd312cba1eb9b013ba6af3aeda7198ede48810988dc14e7ca",
+    "bytes": 930,
     "mode": "0o600",
     "files": 6,
-    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r9/ai08-creative-intent-context-linux-20261221-r9.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r10/ai08-creative-intent-context-linux-20261221-r10.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
     "verified": "Restored to a new empty tmpfs directory and all six original output hashes passed."
   },
   "platformLimits": [
