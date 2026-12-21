@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 runtime step-down and jump across a moving affine Box/Trimesh ramp seam",
-  "recorded_at_utc": "2026-12-21T23:41:42Z",
+  "recorded_at_utc": "2026-12-21T23:54:15Z",
   "base_commit": "a39d92e7b4be30422dbf196b7cabfcf5cb30dbc4",
   "branch": "feat/phys03-moving-mixed-ramp-runtime",
   "scope": {
@@ -19,12 +19,12 @@
     "verification/phys03-moving-mixed-ramp-linux-20261221/summary.json"
   ],
   "source_hashes_sha256": {
-    "web/physics.js": "71c2ecd08d509a29bf5e97818ee81e5a7233fbdf6636129cf12b1f72a1692431",
-    "tests/physics.test.cjs": "8ae289eee252bc6297fb1e5ac0423734cdcc75043f2d4479f079a8a8110dcc60",
+    "web/physics.js": "90563f1963519ce430dcab04b47a93697b440ac68bfe01bcbb3de9c9d361ed5c",
+    "tests/physics.test.cjs": "fde46ac8b5adfbe9ecba3ca2ac678284b1966075cb205eec458e5e8682816e8b",
     "tests/behavior.test.cjs": "6df180ffbf756747cadf262242ce5b961e5b8f22ba57ce404c9a641a405c40c9",
     "web/manual.html": "399f1bab0db1bc7c2e77f218375c9ae7b544189767d5dd9ccd2777ba096aabe7",
     "docs/REMAINING-WORK.ko.md": "43a42b337eee511f2a1b41ca698358386e427d9d5c1ebe14530405a4f67babb5",
-    "docs/ROADMAP.ko.md": "94d38b917eea7420ac6104234a7a922fec72756f518eb909803a2ce19afe7852"
+    "docs/ROADMAP.ko.md": "38e98764c4741a945d9926ffab5351bfccc04af3cdf23610eb7b58b06a73bfde"
   },
   "verification": {
     "passed": [
@@ -35,17 +35,26 @@
       },
       {
         "command": "node --test tests/physics.test.cjs",
-        "result": "53/53 passed, 0 failed, 0 skipped, including the previously grounded kinematic support fallback for upward and tangential velocity.",
-        "log": "private archive physics.log"
+        "result": "54/54 passed, 0 failed, 0 skipped; includes the precision regression for a valid local seam and a real 1 cm gap despite unrelated distant mesh vertices.",
+        "log": "review_round_2_archive physics.log"
       },
       {
         "command": "node --test tests/behavior.test.cjs",
         "result": "66/66 passed, 0 failed, 0 skipped.",
-        "log": "private archive behavior.log"
+        "log": "review_round_2_archive behavior.log"
       },
       {
         "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
         "result": "All syntax and whitespace checks passed."
+      },
+      {
+        "command": "node --test --test-name-pattern='mixed ramp seam precision' tests/physics.test.cjs",
+        "result": "1/1 passed; a complete Box/Trimesh seam is accepted and the 1 cm local gap is rejected even with unused ±1e6 mesh vertices.",
+        "log": "review_round_2_archive physics-focused.log"
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && git diff --check",
+        "result": "All code syntax and whitespace checks passed after the R1 precision fix."
       }
     ],
     "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-linux/raw-output.tar.gz",
@@ -60,6 +69,41 @@
       "Full npm and Docker suites.",
       "macOS/Windows native build, GUI/GPU, packaged-player, mixed-DPI and physical-device acceptance.",
       "GitHub Actions; local Linux results are not GitHub checks."
-    ]
-  }
+    ],
+    "review_round_2_archive": {
+      "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-r2/raw-output.tar.gz",
+      "private_archive_sha256": "d440a2b17169195b2426c14502e48f6dfc8a95c770033b70ab7901a778feff78",
+      "private_archive_size_bytes": 5627,
+      "private_archive_mode": "0600",
+      "private_archive_directory_mode": "0700",
+      "raw_logs": 3,
+      "manifest": "manifest.sha256 records original worktree-relative paths for the focused physics, full physics, and full behavior outputs.",
+      "restore": "Extract raw-output.tar.gz into an empty mode-0700 directory, then run sha256sum -c against manifest.sha256 from that directory. Restore at /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-r2-restore passed all three entries.",
+      "verified_manifest_entries": 3
+    },
+    "raw_logs_total_across_review_rounds": 8
+  },
+  "review_findings": [
+    {
+      "round": "R1",
+      "head": "63074a28566f7b8078ce228896495e5268b04751",
+      "reviewer": "evidence",
+      "finding": "ROADMAP still said PR creation/reviews were next after PR #364 opened.",
+      "resolution": "Updated the dated entry with PR #364 and marked the initial head/run snapshot historical; evidence R2 then requested correcting the timestamp and avoiding a current-head implication, which this entry now does. Separate PR comments #7930723495 and #7930727264 contain the resolution and SHA correction."
+    },
+    {
+      "round": "R1",
+      "head": "63074a28566f7b8078ce228896495e5268b04751",
+      "reviewer": "code",
+      "finding": "The maximum Float32 ULP across every vertex in a Trimesh could let distant vertices inflate the local mixed-seam gap/overlap tolerance.",
+      "resolution": "Precision now comes only from candidate triangles intersecting the controller footprint and fails closed above 0.1 mm. A focused physics regression covers unused ±1e6 vertices, a complete local seam, and a 1 cm gap. Re-review requested."
+    },
+    {
+      "round": "R2",
+      "head": "8fbfdeb35ca22290a55fe8e31dbbc433d24c12b5",
+      "reviewer": "evidence",
+      "finding": "The roadmap correction was timestamped before PR creation and labeled the historical 63074… head as current.",
+      "resolution": "The updated 23:54Z entry labels 63074… as the initial post-creation snapshot and records the later R1 findings and current candidate head snapshot. Re-review requested."
+    }
+  ]
 }
