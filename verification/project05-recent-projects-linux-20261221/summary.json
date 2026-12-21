@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "PROJECT-05 recent project files and folders with active save locations",
-  "status": "implementation and quota-free Linux verification complete; independent PR review in progress",
+  "status": "merged after independent code and evidence review",
   "baseCommit": "dfb30a89c68f1b2ba0fec3dfa5146aaead5a6c67",
   "scope": {
     "entryPoint": "macOS Project menu and Windows File menu: open, recent projects, save, and Save As",
@@ -77,6 +77,24 @@
   "githubActions": {
     "manualStart": false,
     "manualRerun": false,
-    "localResultsAreGitHubChecks": false
+    "localResultsAreGitHubChecks": false,
+    "latestObservation": {
+      "runNumber": 736,
+      "runId": 50905748743,
+      "head": "1e61fb403dcf84455136a75b00a095dbc3c8ba25",
+      "observedAt": "2026-12-21T21:57:15Z",
+      "status": "in_progress",
+      "combinedStatusContextsOnMergeCommit": 0,
+      "manualStart": false,
+      "manualRerun": false,
+      "waitedForCompletion": false
+    }
+  },
+  "pullRequest": {
+    "number": 361,
+    "reviewHead": "1e61fb403dcf84455136a75b00a095dbc3c8ba25",
+    "mergeCommit": "82e9cbb557aab29d75928e9a16a04ff98f52c0f9",
+    "mergedAt": "2026-12-21T21:49:02Z",
+    "mergeCloseout": "verification/project05-recent-projects-linux-20261221/merge-closeout.json"
   }
 }

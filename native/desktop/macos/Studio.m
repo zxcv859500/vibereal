@@ -225,7 +225,7 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
         ],
         @[
             @"프로젝트", @[ @"새 프로젝트…", @"newProject:", @"n" ],
-            @[ @"프로젝트 이름 변경…", @"renameProject:", @"" ], @[ @"프로젝트 열기…", @"openProject:", @"o" ], @[ @"프로젝트 저장", @"saveProject:", @"s" ], @[ @"다른 이름으로 저장…", @"saveProjectAs:", @"" ],
+            @[ @"프로젝트 이름 변경…", @"renameProject:", @"" ], @[ @"프로젝트 열기…", @"openProject:", @"o" ], @[ @"프로젝트 저장", @"saveProject:", @"s" ], @[ @"다른 이름으로 저장…", @"saveProjectAs:", @"" ], @[ @"프로젝트 복제…", @"duplicateProject:", @"" ], @[ @"프로젝트 보관 파일 만들기…", @"archiveProject:", @"" ],
             @[ @"프로젝트 폴더 열기…", @"openProjectDirectory:", @"" ], @[ @"프로젝트 폴더로 저장…", @"saveProjectDirectory:", @"" ],
             @[ @"게임 배포 설정…", @"showReleaseSettings:", @"" ],
             @[ @"세이브게임 설정…", @"showSaveSettings:", @"" ],
@@ -1252,7 +1252,7 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
 }
 - (void)picker:(NSString *)type save:(BOOL)save {
     if (![self allowGameAction:type]) return;
-    if (([type isEqual:@"obj"] || [type isEqual:@"open"] || [type isEqual:@"openDirectory"] || [type isEqual:@"assetImport"]) && _playing)
+    if (([type isEqual:@"obj"] || [type isEqual:@"open"] || [type isEqual:@"openDirectory"] || [type isEqual:@"assetImport"] || [type isEqual:@"duplicateProject"] || [type isEqual:@"archiveProject"]) && _playing)
         return;
     if ([type isEqual:@"obj"] && !_selection.length) {
         [self status:@"모델을 교체할 오브젝트를 선택하세요."];
@@ -1269,15 +1269,22 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
         panel.canCreateDirectories = YES;
         panel.prompt = save ? @"폴더에 저장" : @"프로젝트 열기";
     } else {
-        panel.allowedFileTypes = [type isEqual:@"assetImport"]
+        panel.allowedFileTypes = ([type isEqual:@"archiveProject"] || [type isEqual:@"duplicateProject"])
+                                     ? @[ @"vibereal" ]
+                                     : [type isEqual:@"assetImport"]
                                      ? @[ @"png", @"wav", @"obj", @"gltf", @"glb" ]
                                      : [type isEqual:@"obj"] ? @[ @"obj" ]
                                      : [type isEqual:@"export"] ? @[ @"html" ] : @[ @"vibereal", @"json" ];
     }
-    if (save && !folder)
-        panel.nameFieldStringValue =
-            [NSString stringWithFormat:@"%@.%@", _projectName.length ? _projectName : @"Vibereal",
-                                       [type isEqual:@"export"] ? @"html" : @"vibereal"];
+    if (save && !folder) {
+        NSString *baseName = _projectName.length ? _projectName : @"Vibereal";
+        if ([type isEqual:@"duplicateProject"]) baseName = [baseName stringByAppendingString:@" 복사본"];
+        if ([type isEqual:@"archiveProject"]) baseName = [baseName stringByAppendingString:@" 보관본"];
+        panel.nameFieldStringValue = [NSString stringWithFormat:@"%@.%@", baseName,
+                                      [type isEqual:@"export"] ? @"html" : @"vibereal"];
+        if ([type isEqual:@"duplicateProject"]) panel.prompt = @"복제본 만들기";
+        if ([type isEqual:@"archiveProject"]) panel.prompt = @"보관 파일 만들기";
+    }
     [panel beginSheetModalForWindow:_window
                   completionHandler:^(NSModalResponse result) {
                     if (result != NSModalResponseOK || !panel.URL || ![self allowGameAction:type]) return;
@@ -1310,6 +1317,12 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
 }
 - (void)saveProjectAs:(id)sender {
     [self picker:@"save" save:YES];
+}
+- (void)duplicateProject:(id)sender {
+    [self picker:@"duplicateProject" save:YES];
+}
+- (void)archiveProject:(id)sender {
+    [self picker:@"archiveProject" save:YES];
 }
 - (void)openRecentProject:(NSMenuItem *)item {
     NSDictionary *project = [item.representedObject isKindOfClass:NSDictionary.class] ? item.representedObject : nil;
