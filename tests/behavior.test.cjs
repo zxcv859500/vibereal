@@ -1187,3 +1187,27 @@ test('impulse preserves legacy bodies and accepts collision-guaranteed function 
   s.logic.functions[0].parameters[0]={id:'target',name:'Target',type:'actor',requires:['controller']};
   assert.throws(validate13,/조작 컴포넌트/);
 });
+
+test('controller follows downward kinematic support motion while grounded',()=>{
+  function ride(motion){
+    const offset=motion==='pitch'?{y:.4,z:2.5}:{y:1.4};
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},offset);
+    const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[6,.2,6],offset:[0,0,0]}},{y:motion==='pitch'?.3:1.3});
+    const actions=motion==='pitch'?
+      [{type:'wait',seconds:.05},{type:'tweenRotate',target:'platform',value:[10,0,0],seconds:.5,easing:'linear'}]:
+      [{type:'wait',seconds:.05},{type:'tweenMove',target:'platform',value:[0,.8,0],seconds:.5,easing:'linear'}];
+    const project=scene([hero,platform],[],[rule('move-support',{type:'start'},actions)]);
+    project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const runtime=sim(project);runtime.input({keys:[],jump:0});step(runtime,.55);
+    const snapshot=runtime.snapshot(),pose=snapshot.poses.find(value=>value.id==='hero').p;
+    const supportY=snapshot.poses.find(value=>value.id==='platform').p[1];
+    const grounded=snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded;
+    runtime.dispose();return {pose,supportY,grounded};
+  }
+  for(const motion of ['translate','pitch']){
+    const result=ride(motion);
+    assert.equal(result.grounded,true,motion+' support keeps the controller grounded');
+    if(motion==='translate')assert.ok(Math.abs(result.pose[1]-result.supportY-.1)<.02,'controller stays at its authored height above the descending lift: '+JSON.stringify(result));
+    else assert.ok(result.pose[1]<.25,'controller descends with the downward pitching contact point: '+JSON.stringify(result));
+  }
+});

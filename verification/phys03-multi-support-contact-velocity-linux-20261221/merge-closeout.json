@@ -1,0 +1,32 @@
+{
+  "task": "PHYS-03 average controller velocity across distinct moving support bodies",
+  "recorded_at_utc": "2026-12-21T11:18:41Z",
+  "pull_request": 349,
+  "url": "https://github.com/zxcv859500/vibereal/pull/349",
+  "final_reviewed_head": "dd564347fe6def5cf65ae1d4f3422536cbaf9841",
+  "merge_commit": "e2108a3f4451fe8962a3351e086a05ad30be3f9b",
+  "merge_method": "squash",
+  "review": {
+    "code_final": "https://github.com/zxcv859500/vibereal/pull/349#issuecomment-7910301156",
+    "evidence_final": "https://github.com/zxcv859500/vibereal/pull/349#issuecomment-7910304448",
+    "result": "Both independent reviews found no actionable findings at the exact reviewed head."
+  },
+  "github_actions": {
+    "reviewed_head_run_687": "in_progress",
+    "reviewed_head_combined_status_contexts": 0,
+    "merge_sha_push_workflow_runs": 0,
+    "merge_sha_pull_request_workflow_runs": 0,
+    "merge_sha_combined_status_contexts": 0,
+    "manual_start_rerun_cancel_or_wait": false,
+    "note": "Local Linux results are not GitHub checks."
+  },
+  "branches": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_fast_forwarded_to_merge_commit": true
+  },
+  "not_verified": [
+    "Full npm and Docker regression suites.",
+    "macOS and Windows native builds, GUI/GPU, packaged-player, and physical-device acceptance."
+  ]
+}

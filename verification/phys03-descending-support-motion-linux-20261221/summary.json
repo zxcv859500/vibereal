@@ -1,0 +1,59 @@
+{
+  "task": "PHYS-03 preserve controller support while registered kinematic supports move down",
+  "recorded_at_utc": "2026-12-21T11:35:07Z",
+  "base_commit": "e2108a3f4451fe8962a3351e086a05ad30be3f9b",
+  "branch": "feat/phys03-moving-ramp-support-seam",
+  "scope": {
+    "behavior": "A controller that was grounded can inherit downward vertical velocity from a descending kinematic support contact, with fixed-step gravity compensated. If narrowphase contact briefly disappears, a downward ray may recover velocity only from an owned, attached, registered kinematic support within the existing 4 cm support tolerance, with a walkable normal and downward contact-point motion.",
+    "jump_behavior": "Jump takeoff clears the grounded state before support re-evaluation, so the near-support fallback is unavailable after takeoff; the existing jump velocity inheritance remains in place.",
+    "reason": "A grounded controller could lose a kinematic lift or downward-pitching platform when its support point moved down before the next contact update. Baseline simulation dropped grounded state and left the controller above the support's expected ride height.",
+    "integration": "The behavior regression runs the actual simulation with both a descending elevator and a downward-pitching kinematic platform and checks grounded state and resulting controller height."
+  },
+  "changed_files": [
+    "web/physics.js",
+    "web/runtime/simulation.js",
+    "tests/behavior.test.cjs",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "verification/phys03-multi-support-contact-velocity-linux-20261221/merge-closeout.json",
+    "verification/phys03-descending-support-motion-linux-20261221/summary.json"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "19456bb18b573d67a7217eb06d328fee0a0c83fc2f17485f220f96e9e57db09d",
+    "web/runtime/simulation.js": "232954e2472864f8f404e496d6869a5300887d0e2cc4e303f7c7c7189f143ace",
+    "tests/behavior.test.cjs": "269dff911caa50c001388694fb90ea8a05fad70bfd8258f59c7f17f1d36f1486"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+        "result": "112/112 passed, 0 failed, 0 skipped. Includes downward lift and downward-pitch support ride regressions.",
+        "log": "private archive physics-behavior.tap"
+      },
+      {
+        "command": "node --check web/physics.js && node --check web/runtime/simulation.js && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All syntax and whitespace checks passed.",
+        "log": "private archive syntax.log"
+      },
+      {
+        "command": "sha256sum <archive>; extract into a separate restore directory; (cd <restore-payload-root> && sha256sum -c manifest.sha256)",
+        "result": "Archive SHA-256 matched; physics-behavior.tap and syntax.log restored at their original build/verification relative paths with both payload SHA-256 checks passing.",
+        "archive_sha256": "4b8fd1c171f657534d30c6fea496621e77f13dae904a437aaeeba2de8d4258cb",
+        "archive_bytes": 5346,
+        "payload_sha256": {
+          "physics-behavior.tap": "8ec51c96df2185cdd4ec98a731299566defa3bd6e48ba12a8704dd44ebd81267",
+          "syntax.log": "fd6801b42c8c466fdeb38c15b6d51b7b3e64954aacf6675468995df8e58b9308"
+        },
+        "restore_root": "/workspace/restore-vibereal-phys03-descending-support-motion-20261221/build/verification/phys03-descending-support-motion-linux-20261221"
+      }
+    ],
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-descending-support-motion/phys03-descending-support-motion-raw.tar.gz",
+    "manifest": "physics-behavior.tap and syntax.log are covered by manifest.sha256 inside the private archive.",
+    "raw_worktree_output_removed_after_restore_check": true,
+    "not_run_or_not_verified": [
+      "Full npm and Docker regression suites.",
+      "macOS/Windows native builds, GUI/GPU, packaged-player, and physical-device acceptance.",
+      "GitHub Actions; local Linux results are not GitHub checks."
+    ]
+  }
+}
