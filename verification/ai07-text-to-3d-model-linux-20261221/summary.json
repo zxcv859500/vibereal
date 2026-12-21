@@ -1,6 +1,6 @@
 {
   "task": "AI-07 text-to-3D model asset generation",
-  "timestamp": "2026-12-21T17:15:54Z",
+  "timestamp": "2026-12-21T17:17:08Z",
   "baseCommit": "8497a3d00f8eef7ce50d39838c7d119b5868f610",
   "branch": "feat/ai07-text-to-3d-model",
   "implementation": {
@@ -142,6 +142,22 @@
         ],
         "submittedReviews": 0,
         "inlineReviewThreads": 0
+      },
+      {
+        "observedAt": "2026-12-21T17:16:40Z",
+        "headSha": "961032f51739ca8fa54a1cf79812280474cc1260",
+        "state": "open",
+        "mergeable": true,
+        "workflowRuns": [],
+        "combinedStatusContexts": 0,
+        "topLevelComments": [
+          7920280192,
+          7920357844,
+          7920381971
+        ],
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "changeScope": "Documentation and verification chronology only; product source unchanged."
       }
     ],
     "review": {
@@ -151,8 +167,9 @@
         "conversationComment": 7920357844
       },
       "evidenceR1": {
-        "result": "stale opening-snapshot chronology finding; tracked files now distinguish the opening and later observations",
+        "result": "the opening snapshot is now labeled historical and the later exact-head/run observation is recorded with links to the separate Conversation comments",
         "conversationComment": 7920381971,
+        "resolutionHead": "961032f51739ca8fa54a1cf79812280474cc1260",
         "reReview": "pending"
       }
     },
