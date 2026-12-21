@@ -31,20 +31,22 @@ std::wstring fold(std::wstring text) {
         return text;
     if (text.size() <= size_t(std::numeric_limits<int>::max())) {
         const int length = int(text.size());
-        const int mappedLength = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_LOWERCASE,
+        // Invariant uppercase is the Windows caseless-search key; unlike
+        // context-sensitive lowercase, it folds both Greek sigma forms to Σ.
+        const int mappedLength = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE,
                                                text.data(), length, nullptr, 0,
                                                nullptr, nullptr, 0);
         if (mappedLength > 0) {
             std::wstring mapped(size_t(mappedLength), L'\0');
-            if (LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_LOWERCASE,
+            if (LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE,
                               text.data(), length, mapped.data(), mappedLength,
                               nullptr, nullptr, 0) > 0)
                 return mapped;
         }
     }
-    // Keep a deterministic fallback for malformed or oversized input.
+    // Keep a deterministic ASCII fallback for malformed or oversized input.
     std::transform(text.begin(), text.end(), text.begin(), [](wchar_t ch) {
-        return ch >= L'A' && ch <= L'Z' ? wchar_t(ch + (L'a' - L'A')) : ch;
+        return ch >= L'a' && ch <= L'z' ? wchar_t(ch - (L'a' - L'A')) : ch;
     });
     return text;
 }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "feature": "ASSET-05 desktop asset tags and search slice",
-  "recordedAt": "2026-12-21T08:32:29Z",
+  "recordedAt": "2026-12-21T08:41:26Z",
   "baseCommit": "05488d531bba02c2ff1a17c9005ce4e3d5ffd559",
-  "sourcePatchSHA256": "b566c69249193ccf58a8ca5535933af078f1b59e61d473d269925201559a6e10",
+  "sourcePatchSHA256": "3ffb74d810eacbf34a7eca90665ce450a8f6ab2eb4139521844fd982ad0e4af7",
   "implemented": [
     "Project format 35 persists normalized asset tags and native macOS/Windows editors can set or clear them with project revision checks.",
     "Native asset search matches name, kind, bundle folder, and tags.",
@@ -44,7 +44,7 @@
     "linuxGo": "targeted tests, race tests, and go vet passed",
     "browserNode": "format-boundary tests passed; full suite has 6 failures recorded above",
     "macOSNativeBuildAndGUI": "not run; this Linux environment has no Apple SDK or xcrun",
-    "windowsNativeBuildAndGUI": "Windows editor x64 and ARM64 cross-compilation passed on Linux with LLVM-MinGW 20261117; Windows GUI/GPU/device acceptance not run.",
+    "windowsNativeBuildAndGUI": "Windows editor x64 and ARM64 cross-compilation passed on Linux with LLVM-MinGW 20261117 after the switch-scope and Unicode search fixes; Windows GUI/GPU/device acceptance not run.",
     "gpuAndRealDeviceAcceptance": "not run"
   },
   "privateRawEvidence": {
@@ -143,9 +143,64 @@
       "sha256": "e3bb5b5c1df681f760dcf43d2dd821bdb987cba7097d73fd70fc30f9d28f12e7",
       "manifestPath": "/workspace/.private-vibereal-verification-archive-20261221/pr345-actions/logs.SHA256",
       "manifestSHA256": "3ac5f5f09a11fca8902ea6324a39232b69b03283e93071a8d7b96f9dec3471df",
-      "restoreAndPerFileSHA256Check": "passed"
+      "restoreAndPerFileSHA256Check": "passed",
+      "restoreCommand": "mkdir -m 700 -p /dev/shm/pr345-r4-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/pr345-actions/pr345-actions-evidence-r3.tar.gz -C /dev/shm/pr345-r4-restore && (cd /dev/shm/pr345-r4-restore && sha256sum -c logs.SHA256)"
     },
     "actionsManuallyStartedOrRerun": false,
     "localResultsAreGitHubChecks": false
+  },
+  "run667Snapshot": {
+    "head": "564014b08039bbadec31a94de205f9ef55f7dd8c",
+    "workflowRun": 50761095564,
+    "runNumber": 667,
+    "name": "Cloud native QA",
+    "status": "in_progress",
+    "combinedStatusContexts": 0,
+    "observedDuring": "Evidence review R4 exact-head snapshot; historical for the then-current head."
+  },
+  "unicodeCasefoldReviewR3": {
+    "reviewedHead": "564014b08039bbadec31a94de205f9ef55f7dd8c",
+    "finding": "Go strings.ToLower and Windows lowercase search keys do not equate Greek final sigma ς with sigma σ; tags ΟΣ and ος could both be stored and a Windows search for σ could miss ς.",
+    "fix": [
+      "Use golang.org/x/text/cases.Fold plus NFC normalization for project asset tag duplicate keys.",
+      "Use Windows invariant uppercase mapping as the native case-insensitive search key; both Greek sigma forms map to Σ."
+    ],
+    "regressionTest": "TestProjectAssetTagsNormalizeValidateAndRoundTrip now rejects duplicate Greek sigma case-fold equivalents: ΟΣ and ος.",
+    "checks": [
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -run 'TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestProjectAssetTagsNormalizeValidateAndRoundTrip|TestProjectAssetTagEditRevisionUndoAndDeployment|TestProjectBundleRepairsMissingOrCorruptImportedAssets|TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestSavegameContent' -count=1",
+        "result": "passed",
+        "privateLog": "go-focused.log"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -race -p=1 ./internal/studio -run 'TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestProjectAssetTagsNormalizeValidateAndRoundTrip|TestProjectAssetTagEditRevisionUndoAndDeployment|TestProjectBundleRepairsMissingOrCorruptImportedAssets|TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestSavegameContent' -count=1",
+        "result": "passed",
+        "privateLog": "go-focused-race.log"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go vet -p=1 ./internal/studio",
+        "result": "passed",
+        "privateLog": "go-vet.log"
+      },
+      {
+        "command": "LLVM_MINGW_BIN=/dev/shm/llvm-mingw-toolchain/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin TMPDIR=/dev/shm/vibereal-windows-build-tmp python3 -B tools/build_windows_desktop.py --version 1.18.1 --build 20",
+        "result": "passed: x64 and ARM64 PE32+ GUI executables produced",
+        "privateLog": "windows-cross-build.log"
+      }
+    ],
+    "toolchainSHA256": "e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701",
+    "binaries": {
+      "windows-amd64/studio.exe": "a6fb16328a2ddf6e4da441b5c359d7c694b568e2f9ed573e01c00b3a7c489791",
+      "windows-arm64/studio.exe": "32c4935f70378bf26e3b30f7a750a6fa1ab129b7aec669b4db4040eaf73ad2f6"
+    },
+    "privateRawEvidence": {
+      "archivePath": "/workspace/.private-vibereal-verification-archive-20261221/asset05-unicode-r3/asset05-unicode-r3-raw-logs.tar.gz",
+      "archiveSHA256": "7b45cfca0158daa3f5d8d672467d71681389b23be7d3e864cde87e16fb786681",
+      "fileManifestPath": "/workspace/.private-vibereal-verification-archive-20261221/asset05-unicode-r3/logs.SHA256",
+      "fileManifestSHA256": "4b66f6fb7bb45d8fb49ba3d5f9e9baf135543ffe5b699b0adbc35fa99d757a19",
+      "restoreCommand": "mkdir -m 700 -p /dev/shm/asset05-unicode-r3-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/asset05-unicode-r3/asset05-unicode-r3-raw-logs.tar.gz -C /dev/shm/asset05-unicode-r3-restore && (cd /dev/shm/asset05-unicode-r3-restore && sha256sum -c logs.SHA256)",
+      "restoreAndPerFileSHA256Check": "passed",
+      "rawLogsCommittedToGit": false
+    }
   }
 }

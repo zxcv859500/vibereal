@@ -27,14 +27,15 @@ func TestProjectAssetTagsNormalizeValidateAndRoundTrip(t *testing.T) {
 		t.Fatalf("tags were not trimmed and normalized: got=%q err=%v", got, err)
 	}
 	for name, tags := range map[string][]string{
-		"empty":             {""},
-		"duplicate case":    {"Stone", "stone"},
-		"too many":          {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q"},
-		"too long":          {"123456789012345678901234567890123"},
-		"comma":             {"rock, stone"},
-		"newline":           {"rock\nstone"},
-		"control character": {"rock\x7f"},
-		"unicode control":   {"rock\u0085stone"},
+		"empty":                           {""},
+		"duplicate case":                  {"Stone", "stone"},
+		"duplicate Greek sigma case fold": {"ΟΣ", "ος"},
+		"too many":                        {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q"},
+		"too long":                        {"123456789012345678901234567890123"},
+		"comma":                           {"rock, stone"},
+		"newline":                         {"rock\nstone"},
+		"control character":               {"rock\x7f"},
+		"unicode control":                 {"rock\u0085stone"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := normalizeProjectAssetTags(tags); err == nil {

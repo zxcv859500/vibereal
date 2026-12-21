@@ -15,6 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/text/cases"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -335,7 +336,7 @@ func normalizeProjectAssetTags(tags []string) ([]string, error) {
 				return nil, errors.New("에셋 태그에 제어 문자를 사용할 수 없습니다.")
 			}
 		}
-		key := strings.ToLower(tag)
+		key := norm.NFC.String(cases.Fold().String(tag))
 		if _, exists := seen[key]; exists {
 			return nil, errors.New("같은 에셋 태그를 중복 입력할 수 없습니다.")
 		}
