@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down across registered bounded-motion kinematic Box/Trimesh seams",
-  "recorded_at_utc": "2026-12-21T10:34:40Z",
+  "recorded_at_utc": "2026-12-21T10:36:12Z",
   "base_commit": "48fb22ea51e9a8c0c0768fb04488d270d7d57d76",
   "source_snapshot_commit": "3523918941001b1e08bd66ae4efa727aab04a749",
   "branch": "feat/phys03-kinematic-support-seams",
@@ -31,7 +31,7 @@
     "tests/behavior.test.cjs": "ab9212576a8a2b7ac2b110723eb59b1b2112581bdcf5e6fafbd9bcd4a8a2b350",
     "web/manual.html": "46e1ce7459e507d315fe007df752c54a62f8bdbf06a77505e93ffcea58e0c1f8",
     "docs/REMAINING-WORK.ko.md": "b66c6d761124a18725784a2c346ddd1925b2907c9088b559f3ba0fcbefc95277",
-    "docs/ROADMAP.ko.md": "5fabec9f37879f84ac67cfe00038af66b154b32db89bf3db1173872405dd761b"
+    "docs/ROADMAP.ko.md": "fe516677bb6d7993f3f9ac1a94edbff372a21de1495192a64718554a4d669a29"
   },
   "verification": {
     "passed": [
@@ -71,13 +71,31 @@
         "head_sha": "83db0ac1e0949441ff60d1895402a76a80da5157",
         "finding_comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909209238",
         "finding": "Update the roadmap from future tense to the actual open PR/initial run snapshot; remove or retain exact evidence for the unlogged filtered-test claim.",
-        "resolution_status": "fixed locally; commit and exact-head re-review pending"
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909262742",
+        "resolution_status": "fixed at c7b2c8aee6489c2a3b27679b1735825b4a1e6783; exact-head Evidence R2 pending"
       },
       {
         "round": 1,
         "reviewer": "independent code",
         "head_sha": "83db0ac1e0949441ff60d1895402a76a80da5157",
-        "result": "pending"
+        "result": "no actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909263516",
+        "note": "Reviewer inspected code/tests and did not rerun the suite."
+      },
+      {
+        "round": 2,
+        "reviewer": "independent plan/evidence",
+        "head_sha": "c7b2c8aee6489c2a3b27679b1735825b4a1e6783",
+        "result": "no actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909278994"
+      },
+      {
+        "round": 2,
+        "reviewer": "independent code",
+        "head_sha": "c7b2c8aee6489c2a3b27679b1735825b4a1e6783",
+        "result": "no actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909289134",
+        "note": "Only roadmap and verification-summary files changed since code R1; reviewer did not rerun tests."
       }
     ]
   },
@@ -115,6 +133,60 @@
         "submitted_reviews": 0,
         "inline_threads": 0,
         "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited. This is a time-stamped initial head observation."
+      },
+      {
+        "observed_at_utc": "2026-12-21T10:35:26Z",
+        "state": "open",
+        "mergeable": true,
+        "head_sha": "c7b2c8aee6489c2a3b27679b1735825b4a1e6783",
+        "pull_request_run": {
+          "id": 50781599743,
+          "run_number": 677,
+          "name": "Cloud native QA",
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "top_level_comments": 3,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited."
+      },
+      {
+        "observed_at_utc": "2026-12-21T10:36:03Z",
+        "state": "open",
+        "mergeable": true,
+        "head_sha": "c7b2c8aee6489c2a3b27679b1735825b4a1e6783",
+        "pull_request_run": {
+          "id": 50781599743,
+          "run_number": 677,
+          "name": "Cloud native QA",
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "top_level_comments": 4,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited."
+      },
+      {
+        "observed_at_utc": "2026-12-21T10:36:12Z",
+        "state": "open",
+        "mergeable": true,
+        "head_sha": "c7b2c8aee6489c2a3b27679b1735825b4a1e6783",
+        "pull_request_run": {
+          "id": 50781599743,
+          "run_number": 677,
+          "name": "Cloud native QA",
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "top_level_comments": 5,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited."
       }
     ]
   }
