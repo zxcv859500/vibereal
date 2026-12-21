@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 runtime step-down and jump across a moving affine Box/Trimesh ramp seam",
-  "recorded_at_utc": "2026-12-21T23:54:15Z",
+  "recorded_at_utc": "2026-12-21T23:58:02Z",
   "base_commit": "a39d92e7b4be30422dbf196b7cabfcf5cb30dbc4",
   "branch": "feat/phys03-moving-mixed-ramp-runtime",
   "scope": {
@@ -19,12 +19,12 @@
     "verification/phys03-moving-mixed-ramp-linux-20261221/summary.json"
   ],
   "source_hashes_sha256": {
-    "web/physics.js": "90563f1963519ce430dcab04b47a93697b440ac68bfe01bcbb3de9c9d361ed5c",
+    "web/physics.js": "1b1ea913f3442549640c0f77c71a1cc9915f139e8cbd58cd89d3c6803f8d318b",
     "tests/physics.test.cjs": "fde46ac8b5adfbe9ecba3ca2ac678284b1966075cb205eec458e5e8682816e8b",
     "tests/behavior.test.cjs": "6df180ffbf756747cadf262242ce5b961e5b8f22ba57ce404c9a641a405c40c9",
     "web/manual.html": "399f1bab0db1bc7c2e77f218375c9ae7b544189767d5dd9ccd2777ba096aabe7",
     "docs/REMAINING-WORK.ko.md": "43a42b337eee511f2a1b41ca698358386e427d9d5c1ebe14530405a4f67babb5",
-    "docs/ROADMAP.ko.md": "38e98764c4741a945d9926ffab5351bfccc04af3cdf23610eb7b58b06a73bfde"
+    "docs/ROADMAP.ko.md": "01a3490b006f9d93da94a7453d3bf84928741dc2da99e280425f7e22bbfcfaf8"
   },
   "verification": {
     "passed": [
@@ -36,12 +36,12 @@
       {
         "command": "node --test tests/physics.test.cjs",
         "result": "54/54 passed, 0 failed, 0 skipped; includes the precision regression for a valid local seam and a real 1 cm gap despite unrelated distant mesh vertices.",
-        "log": "review_round_2_archive physics.log"
+        "log": "review_round_3_archive physics.log"
       },
       {
         "command": "node --test tests/behavior.test.cjs",
         "result": "66/66 passed, 0 failed, 0 skipped.",
-        "log": "review_round_2_archive behavior.log"
+        "log": "review_round_3_archive behavior.log"
       },
       {
         "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
@@ -50,7 +50,7 @@
       {
         "command": "node --test --test-name-pattern='mixed ramp seam precision' tests/physics.test.cjs",
         "result": "1/1 passed; a complete Box/Trimesh seam is accepted and the 1 cm local gap is rejected even with unused ±1e6 mesh vertices.",
-        "log": "review_round_2_archive physics-focused.log"
+        "log": "review_round_3_archive physics-focused.log"
       },
       {
         "command": "node --check web/physics.js && node --check tests/physics.test.cjs && git diff --check",
@@ -64,7 +64,7 @@
     "private_archive_directory_mode": "0700",
     "raw_logs": 5,
     "manifest": "manifest.sha256 in the private archive directory records original worktree-relative paths and SHA-256 values.",
-    "restore": "Extract raw-output.tar.gz into an empty mode-0700 directory, then run sha256sum -c against manifest.sha256 from that directory. The archive was extracted to /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-restore and all five file hashes matched.",
+    "restore": "Extract raw-output.tar.gz into /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-restore. From that directory run `sha256sum -c /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-linux/manifest.sha256`; all five original-path entries matched.",
     "not_run_or_not_verified": [
       "Full npm and Docker suites.",
       "macOS/Windows native build, GUI/GPU, packaged-player, mixed-DPI and physical-device acceptance.",
@@ -78,10 +78,21 @@
       "private_archive_directory_mode": "0700",
       "raw_logs": 3,
       "manifest": "manifest.sha256 records original worktree-relative paths for the focused physics, full physics, and full behavior outputs.",
-      "restore": "Extract raw-output.tar.gz into an empty mode-0700 directory, then run sha256sum -c against manifest.sha256 from that directory. Restore at /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-r2-restore passed all three entries.",
+      "restore": "Extract raw-output.tar.gz into /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-r2-restore. From that directory run `sha256sum -c /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-r2/manifest.sha256`; all three original-path entries matched.",
       "verified_manifest_entries": 3
     },
-    "raw_logs_total_across_review_rounds": 8
+    "raw_logs_total_across_review_rounds": 11,
+    "review_round_3_archive": {
+      "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-r3/raw-output.tar.gz",
+      "private_archive_sha256": "e36cee933a06ae0e4f5a3a17f71a99ed0e60d16bf6853e49309301e47f40febd",
+      "private_archive_size_bytes": 5617,
+      "private_archive_mode": "0600",
+      "private_archive_directory_mode": "0700",
+      "raw_logs": 3,
+      "manifest": "manifest.sha256 is beside the archive and records the original worktree-relative paths.",
+      "restore": "Extract raw-output.tar.gz into /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-r3-restore. From that directory run `sha256sum -c /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-r3/manifest.sha256`; all three original-path entries matched.",
+      "verified_manifest_entries": 3
+    }
   },
   "review_findings": [
     {
@@ -104,6 +115,20 @@
       "reviewer": "evidence",
       "finding": "The roadmap correction was timestamped before PR creation and labeled the historical 63074… head as current.",
       "resolution": "The updated 23:54Z entry labels 63074… as the initial post-creation snapshot and records the later R1 findings and current candidate head snapshot. Re-review requested."
+    },
+    {
+      "round": "R2",
+      "head": "0a2171807d49cf73a40d4160ad3fb21ebe6e23bb",
+      "reviewer": "code",
+      "finding": "The first local-precision fix added a full mesh scan before the existing 512 candidate cap, doubling unbounded per-tick triangle transforms/clipping.",
+      "resolution": "Removed the prepass; local face precision is now calculated in the already capped coverage loop, and Trimesh supports are handled before convex faces. The precision gap regression and complete 54/54 physics plus 66/66 behavior suites pass. Re-review requested."
+    },
+    {
+      "round": "R2",
+      "head": "0a2171807d49cf73a40d4160ad3fb21ebe6e23bb",
+      "reviewer": "evidence",
+      "finding": "The PR body still said physics 53/53; summary restoration referred to an external manifest without an exact usable path.",
+      "resolution": "Updated the PR body to 54/54 and the summary now gives the absolute `sha256sum -c` manifest path for each restore directory. R3 re-review requested."
     }
   ]
 }
