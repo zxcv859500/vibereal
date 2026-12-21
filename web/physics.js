@@ -710,7 +710,7 @@
     let clipped=clipPolygonCoordinate(points,0,minX,true);clipped=clipPolygonCoordinate(clipped,0,maxX,false);
     clipped=clipPolygonCoordinate(clipped,1,minZ,true);return clipPolygonCoordinate(clipped,1,maxZ,false);
   }
-  function registeredStaticSupportsCoverStepDownFootprint(C,supports,hit,minX,maxX,minZ,maxZ) {
+  function registeredSupportsCoverStepDownFootprint(C,supports,hit,minX,maxX,minZ,maxZ,supportPointTravelWithinLimit) {
     const width=maxX-minX,depth=maxZ-minZ,footprintArea=width*depth;
     if(!Number.isFinite(footprintArea)||footprintArea<=1e-12||supports.length<2)return null;
     const normal=hit.normal,normalLength=Math.hypot(...normal);
@@ -747,7 +747,7 @@
                Math.max(...distances.map(Math.abs))>planeTolerance||planeDot<1-1e-6)continue;
             for(const [x,z] of polygon){
               const y=planePoint[1]-(planeNormal[0]*(x-planePoint[0])+planeNormal[2]*(z-planePoint[2]))/planeNormal[1];
-              if(!Number.isFinite(y))return null;
+              if(!Number.isFinite(y)||!supportPointTravelWithinLimit(body,[x,y,z]))return null;
               lowest=Math.min(lowest,y);highest=Math.max(highest,y);
             }
             const bounds={minX:Math.min(...polygon.map(point=>point[0])),maxX:Math.max(...polygon.map(point=>point[0])),minZ:Math.min(...polygon.map(point=>point[1])),maxZ:Math.max(...polygon.map(point=>point[1]))};
@@ -778,7 +778,7 @@
           if(++candidateCount>512)return null;
           for(const [x,z] of polygon){
             const y=planePoint[1]-(planeNormal[0]*(x-planePoint[0])+planeNormal[2]*(z-planePoint[2]))/planeNormal[1];
-            if(!Number.isFinite(y))return null;
+            if(!Number.isFinite(y)||!supportPointTravelWithinLimit(body,[x,y,z]))return null;
             lowest=Math.min(lowest,y);highest=Math.max(highest,y);
           }
           const bounds={minX:Math.min(...polygon.map(point=>point[0])),maxX:Math.max(...polygon.map(point=>point[0])),minZ:Math.min(...polygon.map(point=>point[1])),maxZ:Math.max(...polygon.map(point=>point[1]))};
@@ -1482,14 +1482,15 @@
       if(!engineGround&&!projectSupport)return false;
       if(!cpShapeOwnership(s,hit.body)||!cpRegisteredShape(s,hit.body,supportShape,hit.shapeIndex))return false;
       const supportSpec=supportRecord?.metadata?.spec;
-      const kinematicTravelWithinLimit=point=>{
-        if(!kinematicSupport)return true;
-        const armX=point[0]-hit.body.position.x,armY=point[1]-hit.body.position.y,armZ=point[2]-hit.body.position.z;
+      const kinematicTravelWithinLimit=(point,supportBody=hit.body)=>{
+        if(supportBody.type!==this.C.Body.KINEMATIC)return true;
+        if(s.kinematicStepDownUnsafeStep.get(supportBody)===activeStep)return false;
+        const armX=point[0]-supportBody.position.x,armY=point[1]-supportBody.position.y,armZ=point[2]-supportBody.position.z;
         // Bound a whole fixed-step material-point path, not its final
         // instantaneous velocity: translation can cancel omega x arm at the
         // endpoint while the point still travels a long arc during the step.
-        const translationTravel=Math.hypot(hit.body.velocity.x,hit.body.velocity.y,hit.body.velocity.z)*STEP;
-        const rotationArcTravel=Math.hypot(hit.body.angularVelocity.x,hit.body.angularVelocity.y,hit.body.angularVelocity.z)*Math.hypot(armX,armY,armZ)*STEP;
+        const translationTravel=Math.hypot(supportBody.velocity.x,supportBody.velocity.y,supportBody.velocity.z)*STEP;
+        const rotationArcTravel=Math.hypot(supportBody.angularVelocity.x,supportBody.angularVelocity.y,supportBody.angularVelocity.z)*Math.hypot(armX,armY,armZ)*STEP;
         const travelBound=translationTravel+rotationArcTravel;
         return Number.isFinite(travelBound)&&travelBound<=CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL;
       };
@@ -1533,9 +1534,11 @@
       const crossBodyRampShape=(supportBody,index)=>{
         const shape=supportBody.shapes[index],owner=s.records.get(supportBody),spec=owner?.metadata?.spec;
         if(!s.owned.has(supportBody)||owner?.status!=='attached'||supportBody.world!==this.raw||
-           supportBody.type!==this.C.Body.STATIC||spec?.kind!=='static'||!shape||
+           ![this.C.Body.STATIC,this.C.Body.KINEMATIC].includes(supportBody.type)||
+           spec?.kind!==(supportBody.type===this.C.Body.STATIC?'static':'kinematic')||!shape||
            supportBody.collisionFilterGroup!==spec.collisionGroup||supportBody.collisionFilterMask!==owner.expectedCollisionMask||
            !cpShapeOwnership(s,supportBody)||!cpRegisteredShape(s,supportBody,shape,index))return null;
+        if(supportBody.type===this.C.Body.KINEMATIC&&s.kinematicStepDownUnsafeStep.get(supportBody)===activeStep)return null;
         const source=index===0?spec.shape:spec.parts?.[index-1]?.shape;
         const box=source==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type);
         const mesh=source==='mesh'&&shape.type===this.C.Shape.types.TRIMESH;
@@ -1563,14 +1566,14 @@
         if(sample.body!==hit.body){
           const baseIsRegisteredSupport=(sourceShape==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(supportShape.type))||
             (sourceShape==='mesh'&&supportShape.type===this.C.Shape.types.TRIMESH);
-          const crossShape=baseIsRegisteredSupport&&hit.body.type===this.C.Body.STATIC&&sample.body.type===this.C.Body.STATIC&&
+          const crossShape=baseIsRegisteredSupport&&
             sample.normal[1]>=CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6?crossBodyRampShape(sample.body,sample.shapeIndex):null;
-          if(!crossShape)return false;
+          if(!crossShape||!kinematicTravelWithinLimit(sample.point,sample.body))return false;
           alternateShapeSeen=true;crossBodyRamp=true;rememberRampShape(sample.body,crossShape);recordRampSample(sample);
           lowestSupport=Math.min(lowestSupport,sample.point[1]);highestSupport=Math.max(highestSupport,sample.point[1]);
           continue;
         }
-        if(kinematicSupport&&!kinematicTravelWithinLimit(sample.point))return false;
+        if(sample.body.type===this.C.Body.KINEMATIC&&!kinematicTravelWithinLimit(sample.point,sample.body))return false;
         if(sample.shapeIndex!==hit.shapeIndex){
           alternateShapeSeen=true;
           const shape=registeredRampShape(sample.shapeIndex);
@@ -1585,9 +1588,9 @@
         else rememberRampShape(hit.body,rampShape);
         if(rampShape||sphereFootprint||capsuleFootprint)recordRampSample(sample);
       }
-      const crossBodyRampFootprint=crossBodyRamp?registeredStaticSupportsCoverStepDownFootprint(this.C,
+      const crossBodyRampFootprint=crossBodyRamp?registeredSupportsCoverStepDownFootprint(this.C,
         Array.from(rampSupportBodies,([supportBody,shapes])=>Array.from(shapes,shape=>({body:supportBody,shapeIndex:supportBody.shapes.indexOf(shape)}))).flat(),
-        hit,minX,maxX,minZ,maxZ):null;
+        hit,minX,maxX,minZ,maxZ,kinematicTravelWithinLimit):null;
       if(crossBodyRamp&&!crossBodyRampFootprint)return false;
       if(meshSupport&&!crossBodyRamp&&!meshSupportPlaneFaces)return false;
       if(kinematicSupport&&((!rampCoverage&&!sphereFootprint&&!capsuleFootprint)||rampSampleCount!==9))return false;

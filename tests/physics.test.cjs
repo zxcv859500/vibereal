@@ -436,13 +436,36 @@ test('controller step-down crosses a complete coplanar seam between registered s
   assert.equal(tooSteep.body.position.y,tooSteepOriginal,'a steep cross-body ramp rejection restores the controller transform');
   tooSteep.world.dispose();
 
-  for(const kind of ['dynamic','kinematic']){
-    const moving=make(.04,.04,.5,{kind}),movingOriginal=moving.body.position.clone();
-    assertCrossBodySamples(moving,moving.right);
-    assert.equal(moving.world.tryStepDown(moving.body),false,`${kind} colliders cannot be combined with a static Box across a seam`);
-    assert.deepEqual(moving.body.position.toArray(),movingOriginal.toArray(),`${kind} cross-body rejection restores the controller transform`);
-    moving.world.dispose();
-  }
+  const dynamicSupport=make(.04,.04,.5,{kind:'dynamic'}),dynamicOriginal=dynamicSupport.body.position.clone();
+  assertCrossBodySamples(dynamicSupport,dynamicSupport.right);
+  assert.equal(dynamicSupport.world.tryStepDown(dynamicSupport.body),false,'dynamic colliders cannot be combined with a static Box across a seam');
+  assert.deepEqual(dynamicSupport.body.position.toArray(),dynamicOriginal.toArray(),'a dynamic cross-body rejection restores the controller transform');
+  dynamicSupport.world.dispose();
+
+  const bounded=make(.04,.04,.5,{kind:'kinematic'}),boundedFoot=bounded.body.position.y-bounded.body.aabb.lowerBound.y;
+  bounded.right.velocity.x=2.5;assertCrossBodySamples(bounded,bounded.right);
+  assert.equal(bounded.world.tryStepDown(bounded.body),true,'a bounded-motion registered kinematic Box can complete a static Box seam');
+  assert.ok(Math.abs(bounded.body.position.y-(.65+boundedFoot))<1e-6,'the mixed seam lands on the verified common plane');
+  assert.equal(bounded.world.overlaps(bounded.body,bounded.right,bounded.right.shapes[0]),false,'the accepted moving support is ignored only for its verified face');
+  bounded.world.dispose();
+
+  const fastSupport=make(.04,.04,.5,{kind:'kinematic'}),fastOriginal=fastSupport.body.position.clone();
+  fastSupport.right.velocity.x=3.01;assertCrossBodySamples(fastSupport,fastSupport.right);
+  assert.equal(fastSupport.world.tryStepDown(fastSupport.body),false,'a cross-body kinematic Box over 2.5 cm per fixed step is rejected');
+  assert.deepEqual(fastSupport.body.position.toArray(),fastOriginal.toArray(),'an unsafe moving seam preserves the controller transform');
+  fastSupport.world.dispose();
+
+  const rotatingSupport=make(.04,.04,.5,{kind:'kinematic'}),rotatingOriginal=rotatingSupport.body.position.clone();
+  rotatingSupport.right.angularVelocity.y=9;assertCrossBodySamples(rotatingSupport,rotatingSupport.right);
+  assert.equal(rotatingSupport.world.tryStepDown(rotatingSupport.body),false,'a cross-body kinematic Box whose footprint arc exceeds 2.5 cm is rejected');
+  assert.deepEqual(rotatingSupport.body.position.toArray(),rotatingOriginal.toArray(),'an over-fast rotating seam preserves the controller transform');
+  rotatingSupport.world.dispose();
+
+  const unsafeSupport=make(.04,.04,.5,{kind:'kinematic'}),unsafeOriginal=unsafeSupport.body.position.clone();
+  unsafeSupport.world.markKinematicStepDownUnsafe(unsafeSupport.right);assertCrossBodySamples(unsafeSupport,unsafeSupport.right);
+  assert.equal(unsafeSupport.world.tryStepDown(unsafeSupport.body),false,'a kinematic support explicitly marked unsafe for the active step cannot join a seam');
+  assert.deepEqual(unsafeSupport.body.position.toArray(),unsafeOriginal.toArray(),'an unsafe-step rejection preserves the controller transform');
+  unsafeSupport.world.dispose();
 
   const curved=make(.04,.04,.5,{shape:'sphere',centerY:-4.35,half:{x:5,y:5,z:5}}),curvedOriginal=curved.body.position.clone();
   assertCrossBodySamples(curved,curved.right);
@@ -461,15 +484,15 @@ test('controller step-down crosses a complete coplanar seam between registered s
 
 test('controller step-down crosses complete seams between registered static Box and Trimesh colliders',()=>{
   const flat={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]};
-  const make=(leftType='mesh',rightType='mesh',leftEdge=.04,rightEdge=.04,rightY=.65,rightMesh=flat)=>{
+  const make=(leftType='mesh',rightType='mesh',leftEdge=.04,rightEdge=.04,rightY=.65,rightMesh=flat,leftKind='static',rightKind='static')=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
-    const addSupport=(type,edge,top,mesh=flat,oppositeSide=false)=>{
+    const addSupport=(type,edge,top,mesh=flat,oppositeSide=false,kind='static')=>{
       const centerX=edge+(oppositeSide?1:-1);
       return type==='mesh'
-        ?world.add({kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,.2,2],mesh},at(centerX,top),{x:1,y:.1,z:1})
-        :world.add({...dynamic,kind:'static'},at(centerX,top-.15),{x:1,y:.15,z:1});
+        ?world.add({kind,shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,.2,2],mesh},at(centerX,top),{x:1,y:.1,z:1})
+        :world.add({...dynamic,kind},at(centerX,top-.15),{x:1,y:.15,z:1});
     };
-    const left=addSupport(leftType,leftEdge,.65),right=addSupport(rightType,rightEdge,rightY,rightMesh,true);
+    const left=addSupport(leftType,leftEdge,.65,flat,false,leftKind),right=addSupport(rightType,rightEdge,rightY,rightMesh,true,rightKind);
     return {world,body,left,right};
   };
   const assertSeamRays=fixture=>{
@@ -488,6 +511,18 @@ test('controller step-down crosses complete seams between registered static Box 
     assert.equal(safe.world.overlaps(safe.body,safe.right,safe.right.shapes[0]),false,'the second verified support surface is ignored');
     safe.world.dispose();
   }
+
+  const movingMesh=make('mesh','mesh',.04,.04,.65,flat,'static','kinematic'),movingMeshFoot=movingMesh.body.position.y-movingMesh.body.aabb.lowerBound.y;
+  movingMesh.right.velocity.x=2.5;assertSeamRays(movingMesh);
+  assert.equal(movingMesh.world.tryStepDown(movingMesh.body),true,'a bounded-motion registered kinematic Trimesh completes a static Trimesh seam');
+  assert.ok(Math.abs(movingMesh.body.position.y-(.65+movingMeshFoot+1e-4))<1e-6,'the moving mesh seam clears the highest common-plane point');
+  movingMesh.world.dispose();
+
+  const fastMesh=make('mesh','mesh',.04,.04,.65,flat,'static','kinematic'),fastMeshOriginal=fastMesh.body.position.clone();
+  fastMesh.right.velocity.x=3.01;assertSeamRays(fastMesh);
+  assert.equal(fastMesh.world.tryStepDown(fastMesh.body),false,'the exact footprint rejects a kinematic mesh whose support points exceed the travel limit');
+  assert.deepEqual(fastMesh.body.position.toArray(),fastMeshOriginal.toArray(),'an over-fast moving mesh seam restores the controller transform');
+  fastMesh.world.dispose();
 
   const gap=make('mesh','mesh',.12,.13),gapOriginal=gap.body.position.clone();assertSeamRays(gap);
   assert.equal(gap.world.tryStepDown(gap.body),false,'a narrow mesh gap between ray samples is rejected by polygon coverage');
