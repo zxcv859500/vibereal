@@ -3,6 +3,7 @@
   "date_utc": "2026-12-21T07:06:05Z",
   "base_commit": "65650d0577f529a7a89d6faa24a9592fce15db19",
   "branch": "feat/asset04-obj-conversion-cache",
+  "head_commit": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
   "implementation": {
     "path": "internal/studio/runAdmittedJobJSON",
     "behavior": "Cache successful derived OBJ mesh responses in Studio process memory. SHA-256 covers converter format version and the complete job request; changed source, name, or options cause a miss. Do not cache failed or non-OBJ jobs.",
@@ -34,7 +35,7 @@
       "result": "PASS"
     },
     {
-      "command": "go test -p=1 ./internal/studio -count=1",
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -count=1",
       "result": "FAIL",
       "scope": "15 top-level test groups failed. Failures include unavailable native template/Windows engine-version resources, provider/schema fixtures, gameplay recipe/runtime contract disagreements, child progress tests, and desktop OBJ source edit. The raw output is in the private archive."
     },
