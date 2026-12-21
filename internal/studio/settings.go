@@ -37,10 +37,12 @@ type SavedSettings struct {
 	NamedProfiles  map[string]map[string]ProviderProfile `json:"namedProfiles,omitempty"`
 	ActiveProfiles map[string]string                     `json:"activeProfiles,omitempty"`
 	SecretRef      string                                `json:"secretRef,omitempty"`
+	SecretRefs     map[string]string                     `json:"secretRefs,omitempty"`
 }
 type PublicSettings struct {
 	Settings
 	HasKey         bool                                  `json:"hasKey"`
+	HasKeys        map[string]bool                       `json:"hasKeys,omitempty"`
 	Profiles       map[string]ProviderProfile            `json:"profiles,omitempty"`
 	NamedProfiles  map[string]map[string]ProviderProfile `json:"namedProfiles,omitempty"`
 	ActiveProfiles map[string]string                     `json:"activeProfiles,omitempty"`
@@ -88,6 +90,13 @@ func loadPreferences(dir string, v vault) (*preferences, error) {
 	p.value.Profiles = normalizeProviderProfiles(p.value.Profiles)
 	p.value.NamedProfiles = normalizeNamedProviderProfiles(p.value.NamedProfiles)
 	p.value.ActiveProfiles = normalizeActiveProviderProfiles(p.value.ActiveProfiles, p.value.NamedProfiles)
+	p.value.SecretRefs = cloneProviderSecretRefs(p.value.SecretRefs)
+	// Older settings stored one OpenAI credential reference. Migrate it in
+	// memory so saving a second provider cannot replace or misroute that key.
+	if p.value.SecretRefs["openai"] == "" && p.value.SecretRef != "" {
+		p.value.SecretRefs["openai"] = p.value.SecretRef
+	}
+	p.value.SecretRef = ""
 	if profile, ok := profileFromSettings(p.value.Settings); ok {
 		if _, exists := p.value.Profiles[p.value.Provider]; !exists {
 			p.value.Profiles[p.value.Provider] = profile
@@ -108,13 +117,53 @@ func (p *preferences) public() PublicSettings {
 	if !isInteractionKey(settings.InteractionKey) {
 		settings.InteractionKey = defaultInteractionKey
 	}
-	return PublicSettings{Settings: settings, HasKey: p.value.SecretRef != "", Profiles: cloneProviderProfiles(p.value.Profiles), NamedProfiles: cloneNamedProviderProfiles(p.value.NamedProfiles), ActiveProfiles: cloneActiveProviderProfiles(p.value.ActiveProfiles)}
+	return PublicSettings{
+		Settings: settings, HasKey: p.secretRef(settings.Provider) != "", HasKeys: p.providerKeyStatus(),
+		Profiles: cloneProviderProfiles(p.value.Profiles), NamedProfiles: cloneNamedProviderProfiles(p.value.NamedProfiles),
+		ActiveProfiles: cloneActiveProviderProfiles(p.value.ActiveProfiles),
+	}
+}
+
+func cloneProviderSecretRefs(refs map[string]string) map[string]string {
+	copy := map[string]string{}
+	for provider, ref := range refs {
+		if providerUsesAPIKey(provider) && ref != "" {
+			copy[provider] = ref
+		}
+	}
+	return copy
+}
+
+func (p *preferences) secretRef(provider string) string {
+	if ref := p.value.SecretRefs[provider]; ref != "" {
+		return ref
+	}
+	// Keep direct in-memory construction and old settings files compatible.
+	if provider == "openai" {
+		return p.value.SecretRef
+	}
+	return ""
+}
+
+func (p *preferences) providerKeyStatus() map[string]bool {
+	return map[string]bool{
+		"openai":  p.secretRef("openai") != "",
+		"mistral": p.secretRef("mistral") != "",
+	}
+}
+
+func providerUsesAPIKey(provider string) bool {
+	return provider == "openai" || provider == "mistral"
+}
+
+func supportedRemoteProvider(provider string) bool {
+	return provider == "openai" || provider == "ollama" || provider == "mistral"
 }
 
 func cloneProviderProfiles(profiles map[string]ProviderProfile) map[string]ProviderProfile {
 	copy := make(map[string]ProviderProfile, len(profiles))
 	for provider, profile := range profiles {
-		if provider == "openai" || provider == "ollama" {
+		if supportedRemoteProvider(provider) {
 			copy[provider] = profile
 		}
 	}
@@ -124,7 +173,7 @@ func cloneProviderProfiles(profiles map[string]ProviderProfile) map[string]Provi
 func normalizeProviderProfiles(profiles map[string]ProviderProfile) map[string]ProviderProfile {
 	normalized := map[string]ProviderProfile{}
 	for provider, profile := range profiles {
-		if provider != "openai" && provider != "ollama" {
+		if !supportedRemoteProvider(provider) {
 			continue
 		}
 		settings, err := normalizeSettings(Settings{
@@ -141,7 +190,7 @@ func normalizeProviderProfiles(profiles map[string]ProviderProfile) map[string]P
 func cloneNamedProviderProfiles(profiles map[string]map[string]ProviderProfile) map[string]map[string]ProviderProfile {
 	copy := make(map[string]map[string]ProviderProfile, len(profiles))
 	for provider, named := range profiles {
-		if provider != "openai" && provider != "ollama" {
+		if !supportedRemoteProvider(provider) {
 			continue
 		}
 		copy[provider] = make(map[string]ProviderProfile, len(named))
@@ -155,7 +204,7 @@ func cloneNamedProviderProfiles(profiles map[string]map[string]ProviderProfile) 
 func cloneActiveProviderProfiles(profiles map[string]string) map[string]string {
 	copy := make(map[string]string, len(profiles))
 	for provider, name := range profiles {
-		if (provider == "openai" || provider == "ollama") && name != "" {
+		if supportedRemoteProvider(provider) && name != "" {
 			copy[provider] = name
 		}
 	}
@@ -176,7 +225,7 @@ func normalizeProfileName(name string) (string, error) {
 func normalizeNamedProviderProfiles(profiles map[string]map[string]ProviderProfile) map[string]map[string]ProviderProfile {
 	normalized := map[string]map[string]ProviderProfile{}
 	for provider, named := range profiles {
-		if provider != "openai" && provider != "ollama" {
+		if !supportedRemoteProvider(provider) {
 			continue
 		}
 		names := make([]string, 0, len(named))
@@ -208,7 +257,7 @@ func normalizeNamedProviderProfiles(profiles map[string]map[string]ProviderProfi
 func normalizeActiveProviderProfiles(active map[string]string, named map[string]map[string]ProviderProfile) map[string]string {
 	normalized := map[string]string{}
 	for provider, rawName := range active {
-		if provider != "openai" && provider != "ollama" {
+		if !supportedRemoteProvider(provider) {
 			continue
 		}
 		name, err := normalizeProfileName(rawName)
@@ -223,7 +272,7 @@ func normalizeActiveProviderProfiles(active map[string]string, named map[string]
 }
 
 func profileFromSettings(settings Settings) (ProviderProfile, bool) {
-	if settings.Provider != "openai" && settings.Provider != "ollama" {
+	if !supportedRemoteProvider(settings.Provider) {
 		return ProviderProfile{}, false
 	}
 	return ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, APIProtocol: settings.APIProtocol, TrustedEndpoint: settings.TrustedEndpoint}, true
@@ -244,16 +293,17 @@ func (p *preferences) forRequest() (Settings, string, error) {
 	if err != nil {
 		return Settings{}, "", err
 	}
-	if settings.Provider != "openai" {
+	if !providerUsesAPIKey(settings.Provider) {
 		return settings, "", nil
 	}
-	if !isOfficialOpenAIEndpoint(settings.Endpoint) && settings.TrustedEndpoint != settings.Endpoint {
-		return Settings{}, "", errors.New("OpenAI 호환 서버 주소로 API 키를 보내려면 해당 주소의 키 전송을 허용하세요.")
+	if !isOfficialProviderEndpoint(settings.Provider, settings.Endpoint) && settings.TrustedEndpoint != settings.Endpoint {
+		return Settings{}, "", errors.New(providerDisplayName(settings.Provider) + " 서버 주소로 API 키를 보내려면 해당 주소의 키 전송을 허용하세요.")
 	}
-	if p.value.SecretRef == "" {
-		return Settings{}, "", errors.New("설정에서 OpenAI API 키를 입력해 주세요.")
+	ref := p.secretRef(settings.Provider)
+	if ref == "" {
+		return Settings{}, "", errors.New("설정에서 " + providerDisplayName(settings.Provider) + " API 키를 입력해 주세요.")
 	}
-	key, err := p.vault.read(p.value.SecretRef)
+	key, err := p.vault.read(ref)
 	if err != nil {
 		return Settings{}, "", errors.New("저장된 키를 열 수 없습니다. 설정에서 키를 다시 저장하세요.")
 	}
@@ -295,6 +345,28 @@ func normalizeSettings(s Settings) (Settings, error) {
 		s.TrustedEndpoint = trustedEndpoint
 		if s.Model == "" {
 			s.Model = "gpt-4o-mini"
+		}
+	case "mistral":
+		// Mistral's documented API supports strict JSON Schema in Chat Completions.
+		s.APIProtocol = "chat_completions"
+		if s.Endpoint == "" {
+			s.Endpoint = "https://api.mistral.ai/v1"
+		}
+		endpoint, err := normalizeOpenAIEndpoint(s.Endpoint)
+		if err != nil {
+			return Settings{}, err
+		}
+		s.Endpoint = endpoint
+		trustedEndpoint := ""
+		if s.TrustedEndpoint != "" {
+			trustedEndpoint, _ = normalizeOpenAIEndpoint(s.TrustedEndpoint)
+		}
+		if isOfficialMistralEndpoint(endpoint) || trustedEndpoint != endpoint {
+			trustedEndpoint = ""
+		}
+		s.TrustedEndpoint = trustedEndpoint
+		if s.Model == "" {
+			s.Model = "mistral-small-latest"
 		}
 	case "ollama":
 		s.APIProtocol = ""
@@ -363,6 +435,35 @@ func isOfficialOpenAIEndpoint(endpoint string) bool {
 	return strings.TrimRight(u.Path, "/") == "/v1" && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" && u.User == nil
 }
 
+func isOfficialMistralEndpoint(endpoint string) bool {
+	u, err := url.Parse(endpoint)
+	if err != nil || !strings.EqualFold(u.Scheme, "https") || !strings.EqualFold(u.Hostname(), "api.mistral.ai") {
+		return false
+	}
+	if port := u.Port(); port != "" && port != "443" {
+		return false
+	}
+	return strings.TrimRight(u.Path, "/") == "/v1" && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" && u.User == nil
+}
+
+func isOfficialProviderEndpoint(provider, endpoint string) bool {
+	switch provider {
+	case "openai":
+		return isOfficialOpenAIEndpoint(endpoint)
+	case "mistral":
+		return isOfficialMistralEndpoint(endpoint)
+	default:
+		return false
+	}
+}
+
+func providerDisplayName(provider string) string {
+	if provider == "mistral" {
+		return "Mistral"
+	}
+	return "OpenAI"
+}
+
 func normalizeAIContextScope(scope string) (string, error) {
 	if scope == "" {
 		return aiContextScopeCurrent, nil
@@ -386,7 +487,7 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 	if err != nil {
 		return PublicSettings{}, err
 	}
-	if profileName != "" && s.Provider != "openai" && s.Provider != "ollama" {
+	if profileName != "" && !supportedRemoteProvider(s.Provider) {
 		return PublicSettings{}, errors.New("원격 AI 공급자를 선택한 뒤 프로필을 저장하세요.")
 	}
 	if profileName != "" {
@@ -397,19 +498,25 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 	if len(c.APIKey) > 4096 || strings.IndexFunc(c.APIKey, unicode.IsControl) >= 0 {
 		return PublicSettings{}, errors.New("API 키 형식을 확인하세요.")
 	}
-	old := p.value.SecretRef
+	secretRefs := cloneProviderSecretRefs(p.value.SecretRefs)
+	old := p.secretRef(s.Provider)
 	ref := old
+	if old != "" {
+		secretRefs[s.Provider] = old
+	}
 	key := strings.TrimSpace(c.APIKey)
 	if c.ClearKey {
+		delete(secretRefs, s.Provider)
 		ref = ""
 	} else if key != "" {
-		if s.Provider != "openai" {
-			return PublicSettings{}, errors.New("OpenAI 연결을 선택한 뒤 키를 입력하세요.")
+		if !providerUsesAPIKey(s.Provider) {
+			return PublicSettings{}, errors.New("API 키를 지원하는 원격 AI 공급자를 선택하세요.")
 		}
 		ref, err = p.vault.save(key)
 		if err != nil {
 			return PublicSettings{}, errors.New("운영체제의 자격 증명 저장소에 키를 저장하지 못했습니다.")
 		}
+		secretRefs[s.Provider] = ref
 	}
 	profiles := cloneProviderProfiles(p.value.Profiles)
 	if profile, ok := profileFromSettings(p.value.Settings); ok {
@@ -429,7 +536,7 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 	} else {
 		delete(activeProfiles, s.Provider)
 	}
-	next := SavedSettings{Settings: s, Profiles: profiles, NamedProfiles: namedProfiles, ActiveProfiles: activeProfiles, SecretRef: ref}
+	next := SavedSettings{Settings: s, Profiles: profiles, NamedProfiles: namedProfiles, ActiveProfiles: activeProfiles, SecretRefs: secretRefs}
 	if err = writeJSONFile(p.file, next); err != nil {
 		if ref != "" && ref != old {
 			_ = p.vault.remove(ref)
@@ -442,7 +549,11 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 			return PublicSettings{}, errors.New("설정은 저장했지만 이전 자격 증명을 제거하지 못했습니다. 운영체제 키 저장소를 확인하세요.")
 		}
 	}
-	return PublicSettings{Settings: s, HasKey: ref != "", Profiles: cloneProviderProfiles(profiles), NamedProfiles: cloneNamedProviderProfiles(namedProfiles), ActiveProfiles: cloneActiveProviderProfiles(activeProfiles)}, nil
+	return PublicSettings{
+		Settings: s, HasKey: ref != "", HasKeys: p.providerKeyStatus(),
+		Profiles: cloneProviderProfiles(profiles), NamedProfiles: cloneNamedProviderProfiles(namedProfiles),
+		ActiveProfiles: cloneActiveProviderProfiles(activeProfiles),
+	}, nil
 }
 
 func (p *preferences) deleteProfile(provider, rawName string) (PublicSettings, error) {
@@ -451,7 +562,7 @@ func (p *preferences) deleteProfile(provider, rawName string) (PublicSettings, e
 	if err != nil {
 		return PublicSettings{}, err
 	}
-	if (provider != "openai" && provider != "ollama") || name == "" {
+	if !supportedRemoteProvider(provider) || name == "" {
 		return PublicSettings{}, errors.New("삭제할 공급자 프로필을 확인하세요.")
 	}
 	p.mu.Lock()
@@ -479,5 +590,9 @@ func (p *preferences) deleteProfile(provider, rawName string) (PublicSettings, e
 	if settings.ContextScope == "" {
 		settings.ContextScope = aiContextScopeCurrent
 	}
-	return PublicSettings{Settings: settings, HasKey: p.value.SecretRef != "", Profiles: cloneProviderProfiles(p.value.Profiles), NamedProfiles: cloneNamedProviderProfiles(namedProfiles), ActiveProfiles: cloneActiveProviderProfiles(activeProfiles)}, nil
+	return PublicSettings{
+		Settings: settings, HasKey: p.secretRef(settings.Provider) != "", HasKeys: p.providerKeyStatus(),
+		Profiles: cloneProviderProfiles(p.value.Profiles), NamedProfiles: cloneNamedProviderProfiles(namedProfiles),
+		ActiveProfiles: cloneActiveProviderProfiles(activeProfiles),
+	}, nil
 }

@@ -494,7 +494,7 @@ func providerStatusHint(path string, status int) string {
 
 func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 	switch s.Provider {
-	case "openai":
+	case "openai", "mistral":
 		var out struct{ ID string }
 		if err := a.call(ctx, "GET", s.Endpoint+"/models/"+url.PathEscape(s.Model), key, nil, &out); err != nil {
 			return err
@@ -592,6 +592,12 @@ func (a *remoteAI) probeStructuredOutput(ctx context.Context, s Settings, key st
 				}
 			}
 		}
+	case "mistral":
+		chatResult, err := a.chatCompletionsJSON(ctx, s, key, "capability_probe", "Return only the JSON object required by the output schema.", "Return {\"ok\":true}.", format, 32)
+		if err != nil {
+			return usage.snapshot(), err
+		}
+		result = chatResult
 	case "ollama":
 		input := map[string]any{
 			"model":    s.Model,
@@ -607,7 +613,7 @@ func (a *remoteAI) probeStructuredOutput(ctx context.Context, s Settings, key st
 		}
 		result = response.Message.Content
 	default:
-		return nil, errors.New("구조화 출력 시험은 OpenAI 또는 Ollama 연결에서 사용할 수 있습니다.")
+		return nil, errors.New("구조화 출력 시험은 OpenAI, Mistral 또는 Ollama 연결에서 사용할 수 있습니다.")
 	}
 	if err := validateStructuredOutputProbe(result); err != nil {
 		return usage.snapshot(), err
@@ -774,6 +780,11 @@ func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r Pla
 					result += c.Text
 				}
 			}
+		}
+	case "mistral":
+		result, err = a.chatCompletionsJSON(ctx, s, key, "scene_edit", instruction, inputText, format, 0)
+		if err != nil {
+			return Plan{}, err
 		}
 	case "ollama":
 		messages := []Turn{{"system", instruction}, {"user", inputText}}

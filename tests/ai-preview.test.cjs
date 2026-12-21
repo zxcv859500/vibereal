@@ -142,6 +142,7 @@ test('provider selection restores its saved model and endpoint profile', () => {
   assert.match(editor, /profile\?\.endpoint \|\| defaultEndpoint\[provider\]/);
   assert.match(editor, /settings\.namedProfiles\?\.\[provider\]/);
   assert.match(editor, /settings\.activeProfiles\?\.\[provider\]/);
+  assert.match(editor, /if \(displayedProvider !== null && displayedProvider !== provider\) \{\s*\$\("api-key"\)\.value = "";\s*\$\("clear-key"\)\.checked = false;\s*\}/);
   assert.match(editor, /profile\?\.apiProtocol \|\| defaultAPIProtocol\[provider\]/);
   assert.match(editor, /apiProtocol: provider === "openai" \? \$\("api-protocol"\)\.value : ""/);
   assert.match(editor, /function selectProviderProfile\(\)/);
@@ -149,6 +150,9 @@ test('provider selection restores its saved model and endpoint profile', () => {
   assert.match(html, /id="profile-name"[^>]*maxlength="40"/);
   assert.match(html, /id="api-protocol"/);
   assert.match(html, /프로필에는 모델·서버 주소와 해당 주소의 키 전송 허용이 저장됩니다/);
+  assert.match(editor, /mistral:"mistral-small-latest"/);
+  assert.match(editor, /mistral: "Mistral"/);
+  assert.match(html, /공급자별 API 키는 그 공급자의 프로필이 함께 사용/);
 });
 
 test('OpenAI-compatible API protocol is configurable across browser and native settings', () => {
@@ -174,26 +178,36 @@ test('OpenAI-compatible API protocol is configurable across browser and native s
   assert.match(ai, /"response_format": map\[string\]any/);
 });
 
-test('custom OpenAI endpoints require target-specific key consent', () => {
+test('custom OpenAI and Mistral endpoints require target-specific key consent', () => {
   const editor = web('editor.js');
   const html = web('index.html');
   const mac = fs.readFileSync(require.resolve('../native/desktop/macos/Studio.m'), 'utf8');
   const windows = fs.readFileSync(require.resolve('../native/desktop/windows/main.cpp'), 'utf8');
   assert.match(editor, /function setEndpointTrust\(trustedEndpoint = ""\)/);
+  assert.match(editor, /mistral:"https:\/\/api\.mistral\.ai\/v1"/);
+  assert.match(editor, /provider === "openai" \|\| provider === "mistral"/);
+  assert.match(editor, /const providerHasKey = provider => settings\.hasKeys\?\.\[provider\]/);
+  assert.match(editor, /이 공급자에 API 키가 저장되어 있습니다/);
   assert.match(editor, /trustedEndpoint: \$\("endpoint-trust"\)\.checked \? endpoint : ""/);
   assert.match(editor, /if \(\$\("endpoint-trust"\)\.checked && endpoint !== \$\("endpoint"\)\.dataset\.authorizedEndpoint\)/);
   assert.match(editor, /OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다/);
   assert.match(html, /id="endpoint-trust" type="checkbox"/);
-  assert.match(html, /이 주소로 OpenAI API 키 전송 허용/);
+  assert.match(html, /value="mistral">Mistral API/);
+  assert.match(html, /이 주소로 공급자 API 키 전송 허용/);
   assert.equal((mac.match(/- \(void\)controlTextDidChange:/g) || []).length, 1);
   assert.match(mac, /if \(notification\.object == _filter\) \{\s*\[self refreshOutliner\];\s*return;/);
+  assert.match(mac, /@"mistral"/);
   assert.match(mac, /notification\.object != _prefControls\[@"endpoint"\]/);
   assert.match(mac, /allowKey\.hidden = !needsTrust/);
   assert.match(mac, /trustedEndpoint/);
-  assert.match(mac, /OpenAI API 키 전송 허용/);
+  assert.match(mac, /_settings\[@"hasKeys"\]\[provider\]/);
+  assert.match(mac, /이 주소로 공급자 API 키 전송 허용/);
   assert.match(windows, /field\("trustEndpoint"\)/);
   assert.match(windows, /providerChanged\(true\);/);
-  assert.match(windows, /visible\(field\("trustEndpoint"\), cloud && !defaultOpenAIEndpoint\)/);
+  assert.match(windows, /\{"local", "openai", "mistral", "ollama"\}/);
+  assert.match(windows, /visible\(field\("trustEndpoint"\), cloud && !defaultKeyEndpoint\)/);
+  assert.match(windows, /saved\.value\("hasKeys", Json::object\(\)\)/);
+  assert.match(windows, /이 공급자의 키 유지/);
   assert.match(windows, /"trustedEndpoint", value\("trustEndpoint"\)/);
 });
 

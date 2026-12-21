@@ -1,0 +1,130 @@
+{
+  "feature": "AI-06 Mistral API provider",
+  "recorded_at_utc": "2026-12-21T13:01:48Z",
+  "state": "Code R2 and Evidence R2 found no remaining actionable issues at head d524743a456aa7363313c8aff601544050142c09; final review-log/documentation update is pending re-review",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feat/ai06-mistral-provider",
+  "base_commit": "c4ad21ca53d80ed611b54c63e2799084176796cb",
+  "worktree_base_commit": "d5808c18",
+  "implemented": [
+    "Mistral uses the official Chat Completions endpoint with strict JSON Schema response_format for edits, staged agent steps, capability probes and playtest plans.",
+    "Mistral model metadata lookup uses GET /models/{model}; token usage is surfaced when returned.",
+    "OpenAI and Mistral credentials use separate OS-vault references; legacy single OpenAI reference migrates without changing provider ownership.",
+    "Custom credential endpoints require exact endpoint-bound consent; remote endpoints require HTTPS and localhost HTTP remains available for development.",
+    "Browser, macOS and Windows settings expose Mistral defaults, provider-specific key presence and endpoint trust controls."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestSettingsLifecycle|TestProviderProfilesPreserveModelAndEndpointAcrossSwitches|TestProviderCredentialsStayIsolatedAcrossOpenAISwitches|TestLegacySingleCredentialReferenceMigratesToOpenAIOnly|TestMistralOfficialAndCustomEndpointCredentialPolicy|TestNamedProviderProfilesPersistSelectAndDelete|TestOpenAIProtocolDefaultsAndRejectsUnknownValues|TestOpenAIEndpointNeedsTargetBoundCredentialConsent|TestOpenAIChatCompletions|TestMistralChatCompletions' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestSettingsLifecycle|TestProviderProfilesPreserveModelAndEndpointAcrossSwitches|TestProviderCredentialsStayIsolatedAcrossOpenAISwitches|TestLegacySingleCredentialReferenceMigratesToOpenAIOnly|TestMistralOfficialAndCustomEndpointCredentialPolicy|TestNamedProviderProfilesPersistSelectAndDelete|TestOpenAIProtocolDefaultsAndRejectsUnknownValues|TestOpenAIEndpointNeedsTargetBoundCredentialConsent|TestOpenAIChatCompletions|TestMistralChatCompletions' -count=1",
+      "result": "passed on final run. Two prior attempts failed only because the shared workspace filesystem ran out of space: the initial compile output was overwritten by the retry; the retry output is archived. The retry after cache cleanup passed."
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "passed, 16/16, including the provider-switch API key/clear-checkbox reset regression added after Code R1."
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "scope": "mock HTTP integration",
+      "result": "model lookup, strict JSON Schema capability probe and usage, single edit, staged agent, playtest planning, bearer auth, and absence of key in URL/body verified"
+    },
+    {
+      "scope": "official Mistral API contract",
+      "result": "checked against https://docs.mistral.ai/api/endpoint/chat/ and https://docs.mistral.ai/api/endpoint/models/"
+    }
+  ],
+  "platform_and_external_limits": [
+    "No Mistral credentials were present; live service/account acceptance was not run.",
+    "Cloud runtime is Linux x86_64 with Docker engine linux/x86_64. No Windows VM, MinGW cross-compiler or Wine is available. macOS and Windows native GUI/build acceptance remains unverified; Node source-wiring checks do not prove native compilation or GUI behavior."
+  ],
+  "source_sha256": {
+    "internal/studio/ai.go": "5cfaaa28e95edc989eba926e92f943c7b98ea7c79c38e89afb0512373a974276",
+    "internal/studio/ai_agent.go": "f8586cccf1eb19182f23fba22a546b78a34e3d628b27a035b9e6f064e58ade20",
+    "internal/studio/ai_chat_completions_test.go": "d670834878721411385cc17374db3de83987072b63126e634928c2243ffcdb14",
+    "internal/studio/playtest.go": "49f2ebf15c0804d08b1455f0003ecfb6f895f1dc3b27fb52a807c43ae3e5736a",
+    "internal/studio/settings.go": "f8197d30b30ae99fd2bccd0e3e9305793889193e952200ecf74b77967e9d854b",
+    "internal/studio/studio_test.go": "4054ad60e33608b167dfdb4eae79578dae648b9e36f500e93c5641b8adc9bd4e",
+    "native/desktop/macos/Studio.m": "b64946d125b79d4c21b2b3d150b259d30a80e3240155c02e0707a8ceef5b0573",
+    "native/desktop/windows/main.cpp": "c5050e3aa595423501b0b80f118b7cf17b8ec0e05ec337e3b9c429e9d887feef",
+    "tests/ai-preview.test.cjs": "40220dca14880b23c006a87ebc88c685341b29d6269bb12b2f614788d2677344",
+    "web/editor.js": "8a6c9973a610412e44b7075c9242b55663b18e133754334d773a6d61cde3a1a6",
+    "web/index.html": "1558700c9ff4bbc547ad9ecc7c6c10d73e01b86ed6ea672b11e79654b81b8b7d",
+    "web/manual.html": "6daffa41e7f54e7caecfe5606d0ceab2dcb58f6e78cbba2be9c767023aae3741",
+    "web/native-help.ko.txt": "e9614400b75e0db3fd99f7e54edce915811a9c9bccf8e717ce13f1095c930654"
+  },
+  "raw_output_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261221/ai06-mistral-provider/raw-output.tar.gz",
+    "sha256": "7cf7251892dc60a154ec57d5690c865459052728656b54b1b6ecb6b6118a36a0",
+    "bytes": 3217,
+    "raw_files": 12,
+    "restore": "mkdir -m 700 -p <restore-root>; tar -xzf /workspace/.private-vibereal-verification-archive-20261221/ai06-mistral-provider/raw-output.tar.gz -C <restore-root>; (cd <restore-root>/ai06-mistral-provider-linux-20261221 && sha256sum -c raw-files.sha256)",
+    "restore_test": "passed to /workspace/restore-ai06-mistral-provider-20261221/ai06-mistral-provider-linux-20261221; all 12 files matched SHA-256"
+  },
+  "review_rounds": [
+    {
+      "round": "Code R1",
+      "reviewed_head": "46de9df987ed633c4df18fbd34266499f6d33d01",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913015170",
+      "finding": "Browser Studio retained a pending API key and clear-key checkbox when switching providers, allowing a key to be stored under or cleared from the wrong provider.",
+      "resolution": "showProvider now clears both controls on provider change; a source-wiring regression assertion was added. Node AI preview tests pass 16/16."
+    },
+    {
+      "round": "Evidence R1",
+      "reviewed_head": "46de9df987ed633c4df18fbd34266499f6d33d01",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913043879",
+      "findings": [
+        "Tracked summary used placeholder test commands instead of the exact -run pattern.",
+        "Two failed race attempts were listed while only one failure output was in the first archive."
+      ],
+      "resolution": "Tracked summary now records exact commands. The supplemental private archive contains both resource-blocked attempt records (one captured terminal readback) and the final passing race output; manifest verification passed."
+    },
+    {
+      "round": "Code R2",
+      "reviewed_head": "d524743a456aa7363313c8aff601544050142c09",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913157777",
+      "result": "no remaining actionable findings; provider switch clears both pending API key and clear-key checkbox."
+    },
+    {
+      "round": "Evidence R2",
+      "reviewed_head": "d524743a456aa7363313c8aff601544050142c09",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913240881",
+      "result": "no remaining actionable findings; exact Go commands, 13 source hashes, both private archive digests/manifests/restores, and stated limits were verified."
+    }
+  ],
+  "review_r1_raw_output_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261221/ai06-mistral-provider/review-r1-output.tar.gz",
+    "sha256": "6302764914ff2504ff576b68d9004ad62bd0cf62867530e1da93e19ff26b40c6",
+    "bytes": 3070,
+    "raw_files": 12,
+    "restore": "mkdir -m 700 -p <restore-root>; tar -xzf /workspace/.private-vibereal-verification-archive-20261221/ai06-mistral-provider/review-r1-output.tar.gz -C <restore-root>; (cd <restore-root>/ai06-mistral-provider-review-r1-linux-20261221 && sha256sum -c raw-files.sha256)",
+    "restore_test": "passed to /workspace/restore-ai06-mistral-provider-review-r1-20261221; all 12 files matched SHA-256",
+    "capture_note": "The first race build output file was overwritten by a later retry before archival. The exact error lines shown by the original terminal readback are preserved as go-race-initial-terminal-readback.txt and labeled in capture-note.txt; the second failed run stdout and final passing stdout are archived separately."
+  },
+  "author_resolution_comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913260259",
+  "exact_head_snapshot": {
+    "head": "d524743a456aa7363313c8aff601544050142c09",
+    "workflow_run": {
+      "id": 50806695743,
+      "run_number": 697,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "note": "Actions was not started, rerun, cancelled, or awaited; local verification is not a GitHub status check.",
+    "source": "Independent Evidence R2 report before the final documentation-update commit."
+  }
+}

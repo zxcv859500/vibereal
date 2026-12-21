@@ -149,8 +149,8 @@ func TestProviderProfilesPreserveModelAndEndpointAcrossSwitches(t *testing.T) {
 	if err != nil || ollama.Profiles["openai"].Model != "gpt-4.1" || ollama.Profiles["openai"].APIProtocol != "chat_completions" || ollama.Profiles["ollama"].Model != "qwen2.5:14b" {
 		t.Fatal("switching provider discarded a profile", err, ollama)
 	}
-	if !ollama.HasKey || len(v) != 1 {
-		t.Fatal("provider switch changed the OpenAI credential", ollama, v)
+	if ollama.HasKey || len(v) != 1 {
+		t.Fatal("Ollama settings exposed another provider's credential", ollama, v)
 	}
 	openAI, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1", APIProtocol: "chat_completions"}})
 	if err != nil || !openAI.HasKey || openAI.Profiles["ollama"].Endpoint != "http://127.0.0.1:11434" {
@@ -170,6 +170,84 @@ func TestProviderProfilesPreserveModelAndEndpointAcrossSwitches(t *testing.T) {
 	}
 }
 
+func TestProviderCredentialsStayIsolatedAcrossOpenAISwitches(t *testing.T) {
+	dir := t.TempDir()
+	vault := memoryVault{}
+	p, err := loadPreferences(dir, vault)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "openai"}, APIKey: "openai-key-A"}); err != nil {
+		t.Fatal("save OpenAI credential", err)
+	}
+	if keys := p.public().HasKeys; !keys["openai"] || keys["mistral"] {
+		t.Fatalf("public settings did not expose per-provider key presence: %v", keys)
+	}
+	mistral, err := p.update(SettingsChange{Settings: Settings{Provider: "mistral"}, APIKey: "mistral-key-B"})
+	if err != nil || !mistral.HasKey || mistral.Endpoint != "https://api.mistral.ai/v1" || mistral.Model != "mistral-small-latest" || mistral.APIProtocol != "chat_completions" {
+		t.Fatalf("Mistral defaults or credential were not saved: settings=%+v err=%v", mistral, err)
+	}
+	if !mistral.HasKeys["openai"] || !mistral.HasKeys["mistral"] {
+		t.Fatalf("switching providers lost provider-specific key status: %v", mistral.HasKeys)
+	}
+	if _, key, err := p.forRequest(); err != nil || key != "mistral-key-B" {
+		t.Fatalf("Mistral request received the wrong key: key=%q err=%v", key, err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "openai"}}); err != nil {
+		t.Fatal("switch back to OpenAI", err)
+	}
+	if _, key, err := p.forRequest(); err != nil || key != "openai-key-A" {
+		t.Fatalf("OpenAI request received the wrong key after switch: key=%q err=%v", key, err)
+	}
+	if cleared, err := p.update(SettingsChange{Settings: Settings{Provider: "mistral"}, ClearKey: true}); err != nil || p.public().HasKey || cleared.HasKeys["mistral"] || !cleared.HasKeys["openai"] {
+		t.Fatalf("clearing Mistral key failed: settings=%+v err=%v", p.public(), err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "openai"}}); err != nil {
+		t.Fatal("switch back after Mistral key removal", err)
+	}
+	if _, key, err := p.forRequest(); err != nil || key != "openai-key-A" || len(vault) != 1 {
+		t.Fatalf("clearing Mistral removed or changed the OpenAI key: key=%q vault=%v err=%v", key, vault, err)
+	}
+	reloaded, err := loadPreferences(dir, vault)
+	if err != nil || reloaded.public().HasKey != true {
+		t.Fatalf("provider credentials did not persist across reload: settings=%+v err=%v", reloaded.public(), err)
+	}
+}
+
+func TestMistralOfficialAndCustomEndpointCredentialPolicy(t *testing.T) {
+	settings, err := normalizeSettings(Settings{Provider: "mistral"})
+	if err != nil || settings.Endpoint != "https://api.mistral.ai/v1" || settings.TrustedEndpoint != "" {
+		t.Fatalf("official Mistral endpoint should be default and pre-authorized: settings=%+v err=%v", settings, err)
+	}
+	for _, endpoint := range []string{"http://api.mistral.ai/v1", "https://user:pass@api.mistral.ai/v1", "https://api.mistral.ai/v1?key=x", "http://remote.example/v1"} {
+		if _, err := normalizeSettings(Settings{Provider: "mistral", Endpoint: endpoint}); err == nil {
+			t.Fatalf("unsafe Mistral endpoint accepted: %q", endpoint)
+		}
+	}
+	local, err := normalizeSettings(Settings{Provider: "mistral", Endpoint: "http://127.0.0.1:8080/v1"})
+	if err != nil || local.TrustedEndpoint != "" {
+		t.Fatalf("loopback endpoint should still require explicit consent: settings=%+v err=%v", local, err)
+	}
+
+	p, err := loadPreferences(t.TempDir(), memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := "https://mistral-proxy.example/v1"
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "mistral", Endpoint: endpoint}, APIKey: "mistral-key-C"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := p.forRequest(); err == nil || !strings.Contains(err.Error(), "키 전송을 허용") {
+		t.Fatalf("untrusted custom Mistral endpoint was allowed to read the key: %v", err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "mistral", Endpoint: endpoint, TrustedEndpoint: endpoint}}); err != nil {
+		t.Fatal("explicit Mistral endpoint consent was rejected", err)
+	}
+	if _, key, err := p.forRequest(); err != nil || key != "mistral-key-C" {
+		t.Fatalf("explicit Mistral endpoint consent did not retrieve its own key: key=%q err=%v", key, err)
+	}
+}
+
 func TestLegacyProviderSettingsSeedItsProfile(t *testing.T) {
 	dir := t.TempDir()
 	legacy := `{"provider":"ollama","model":"legacy-model:7b","endpoint":"http://127.0.0.1:11434"}`
@@ -183,6 +261,33 @@ func TestLegacyProviderSettingsSeedItsProfile(t *testing.T) {
 	profile := loaded.public().Profiles["ollama"]
 	if profile.Model != "legacy-model:7b" || profile.Endpoint != "http://127.0.0.1:11434" {
 		t.Fatal("legacy active provider settings were not exposed as its profile", profile)
+	}
+}
+
+func TestLegacySingleCredentialReferenceMigratesToOpenAIOnly(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"provider":"openai","model":"gpt-4o-mini","secretRef":"legacy-openai-ref"}`), 0600); err != nil {
+		t.Fatal("write legacy credential reference", err)
+	}
+	vault := memoryVault{"legacy-openai-ref": "legacy-openai-key"}
+	p, err := loadPreferences(dir, vault)
+	if err != nil || !p.public().HasKey || !p.public().HasKeys["openai"] || p.public().HasKeys["mistral"] {
+		t.Fatalf("legacy OpenAI key was not exposed for its provider: settings=%+v err=%v", p.public(), err)
+	}
+	if _, key, err := p.forRequest(); err != nil || key != "legacy-openai-key" {
+		t.Fatalf("legacy OpenAI credential did not remain usable: key=%q err=%v", key, err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "mistral"}, APIKey: "mistral-new-key"}); err != nil {
+		t.Fatal("save Mistral credential after legacy migration", err)
+	}
+	if _, key, err := p.forRequest(); err != nil || key != "mistral-new-key" {
+		t.Fatalf("Mistral did not retrieve its own migrated setting: key=%q err=%v", key, err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "openai"}}); err != nil {
+		t.Fatal("restore migrated OpenAI provider", err)
+	}
+	if _, key, err := p.forRequest(); err != nil || key != "legacy-openai-key" {
+		t.Fatalf("Mistral save replaced the old OpenAI credential: key=%q err=%v", key, err)
 	}
 }
 
@@ -210,15 +315,15 @@ func TestNamedProviderProfilesPersistSelectAndDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 	state := reloaded.public()
-	if state.NamedProfiles["ollama"]["로컬 14B"].Endpoint != "http://127.0.0.1:11434" || state.ActiveProfiles["ollama"] != "로컬 14B" || !state.HasKey {
-		t.Fatal("named profiles, active choice or shared credential did not persist", state)
+	if state.NamedProfiles["ollama"]["로컬 14B"].Endpoint != "http://127.0.0.1:11434" || state.ActiveProfiles["ollama"] != "로컬 14B" || state.HasKey {
+		t.Fatal("named profiles, active choice or provider-specific credential state did not persist", state)
 	}
 	publicJSON, err := json.Marshal(state)
 	if err != nil || bytes.Contains(publicJSON, []byte("shared-secret")) || bytes.Contains(publicJSON, []byte("secretRef")) {
 		t.Fatal("public profile settings exposed credential data", err, string(publicJSON))
 	}
 	state, err = reloaded.deleteProfile("ollama", "로컬 14B")
-	if err != nil || len(state.NamedProfiles["ollama"]) != 0 || state.ActiveProfiles["ollama"] != "" || !state.HasKey {
+	if err != nil || len(state.NamedProfiles["ollama"]) != 0 || state.ActiveProfiles["ollama"] != "" || state.HasKey {
 		t.Fatal("deleting the active profile changed other settings or retained its selection", err, state)
 	}
 	if _, err = reloaded.deleteProfile("ollama", "로컬 14B"); err == nil {
