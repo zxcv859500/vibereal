@@ -325,6 +325,9 @@ body.export-active.obj-import-active #toast { bottom: 139px; }
 .ai-animation-dialog .dialog-content { max-height: min(72dvh,700px); overflow-y: auto; }
 .ai-animation-dialog .form-row { display: grid; grid-template-columns: minmax(0,1fr) 130px; gap: 12px; }
 @media (max-width: 540px) { .ai-animation-dialog .form-row { grid-template-columns: minmax(0,1fr); } }
+.ai-model-dialog { width: min(700px,calc(100vw - 30px)); }
+.ai-model-dialog .dialog-content { max-height: min(74dvh,760px); overflow-y: auto; }
+.ai-model-preview { display: block; max-width: 100%; margin: 12px auto; border: 1px solid var(--line); border-radius: 8px; }
 .audio-assets-list { display: grid; gap: 10px; margin: 14px 0; }
 .audio-assets-empty { margin: 0; padding: 16px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; }
 .audio-asset-row { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcf7; }
