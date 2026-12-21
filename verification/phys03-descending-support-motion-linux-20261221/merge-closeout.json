@@ -1,0 +1,41 @@
+{
+  "task": "PHYS-03 preserve grounded controller support on descending kinematic lifts and pitching platforms",
+  "pull_request": 350,
+  "pull_request_url": "https://github.com/zxcv859500/vibereal/pull/350",
+  "reviewed_head_sha": "26bd6ff396530729f1584682be7424663a115736",
+  "merged": true,
+  "merge_method": "squash",
+  "merge_sha": "e6fa75a161db013335ca1e167e029f1d7cecf891",
+  "merged_at_utc": "2026-12-21T11:50:45Z",
+  "independent_review": {
+    "final_code_review": "https://github.com/zxcv859500/vibereal/pull/350#issuecomment-7911061184",
+    "final_evidence_review": "https://github.com/zxcv859500/vibereal/pull/350#issuecomment-7911044738",
+    "result": "Both final R2 reviews found no remaining actionable findings. The R1 stale-AABB finding was fixed and the new forced-contact-loss regression was re-reviewed."
+  },
+  "verification": {
+    "linux_physics_behavior": "113/113 passed",
+    "syntax_and_diff": "Passed",
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-descending-support-motion/phys03-descending-support-motion-raw.tar.gz",
+    "private_archive_sha256": "cfb15241ba574c2bc16d6a2e70481f60b2224ad6ebb62690eba0aacc6a0ca378",
+    "private_archive_restore": "Restored into a separate directory and both payload hashes matched the included manifest."
+  },
+  "workflow_snapshot": {
+    "reviewed_head_run": 690,
+    "reviewed_head_run_status": "in_progress",
+    "reviewed_head_combined_status_contexts": 0,
+    "merge_sha_pull_request_runs": 0,
+    "merge_sha_push_runs": 0,
+    "merge_sha_combined_status_contexts": 0,
+    "actions_manually_started_rerun_cancelled_or_awaited": false,
+    "local_results_are_github_checks": false
+  },
+  "cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_at_merge_sha_before_follow_up": true
+  },
+  "not_run_or_not_verified": [
+    "Full npm and Docker regression suites.",
+    "macOS/Windows native builds, GUI/GPU, packaged-player, and physical-device acceptance."
+  ]
+}

@@ -1211,3 +1211,24 @@ test('controller follows downward kinematic support motion while grounded',()=>{
     else assert.ok(result.pose[1]<.25,'controller descends with the downward pitching contact point: '+JSON.stringify(result));
   }
 });
+
+test('controller stays grounded while walking a translating and pitching kinematic ramp downward',()=>{
+  const angle=10*Math.PI/180,slope=Math.tan(angle),rampStartY=3,spawnY=rampStartY+.1/Math.cos(angle)+.25*slope,
+    hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{y:spawnY});
+  const ramp=entity('ramp',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[10,.2,8],offset:[0,0,0]}},{y:rampStartY,rotation:[0,0,10]});
+  const project=scene([hero,ramp],[],[
+    rule('move-support',{type:'start'},[
+      {type:'tweenMove',target:'ramp',value:[0,1,0],seconds:1,easing:'linear'}
+    ]),
+    rule('rotate-support',{type:'start'},[
+      {type:'tweenRotate',target:'ramp',value:[2,0,12],seconds:1,easing:'linear'}
+    ])
+  ]);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+  const runtime=sim(project);runtime.input({keys:['KeyA'],jump:0});step(runtime,.2);
+  const snapshot=runtime.snapshot(),heroPose=snapshot.poses.find(value=>value.id==='hero').p,
+    rampPose=snapshot.poses.find(value=>value.id==='ramp').p,grounded=snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded;
+  runtime.dispose();
+  assert.equal(grounded,true,'controller stays grounded during concurrent support translation and pitch/roll rotation');
+  assert.ok(heroPose[1]<spawnY-.3,'controller follows the descending support while walking down its ramp: '+JSON.stringify({heroPose,rampPose,spawnY}));
+  assert.ok(rampPose[1]<rampStartY-.35,'the ramp has moved downward during the walk: '+JSON.stringify(rampPose));
+});

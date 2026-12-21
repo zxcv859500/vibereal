@@ -1007,6 +1007,34 @@ test('descending kinematic support fallback refreshes stale controller AABB afte
   world.dispose();
 });
 
+test('descending kinematic support fallback accepts a continuous diagonal ramp from one close corner',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,2),{x:.25,y:.6,z:.25},true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,1),{x:3,y:.1,z:3});
+  support.quaternion.setFromEuler(12*Math.PI/180,0,12*Math.PI/180);support.aabbNeedsUpdate=true;
+  body.computeAABB();
+  const corner=world.raycast(body,[0,-1,0],4,new window.CANNON.Vec3(body.aabb.upperBound.x,body.position.y,body.aabb.lowerBound.z));
+  assert.ok(corner&&corner.body===support,'the high corner sees the registered ramp');
+  body.position.y+=corner.point[1]-body.aabb.lowerBound.y;body.aabbNeedsUpdate=true;
+  support.velocity.y=-1;world.raw.contacts=[];
+  assert.deepEqual(world.supportVelocity(body,true),{x:0,y:-1,z:0},'a continuous support across the footprint remains valid even if only its high corner is close');
+  world.dispose();
+});
+
+test('descending kinematic support fallback ignores an isolated close footprint corner',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,2),{x:.25,y:.6,z:.25},true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(.17,1,-.17),{x:.12,y:.1,z:.12});
+  support.quaternion.setFromEuler(12*Math.PI/180,0,12*Math.PI/180);support.aabbNeedsUpdate=true;
+  body.computeAABB();
+  const corner=world.raycast(body,[0,-1,0],4,new window.CANNON.Vec3(body.aabb.upperBound.x,body.position.y,body.aabb.lowerBound.z));
+  assert.ok(corner&&corner.body===support,'only the high controller corner sees the small registered support');
+  body.position.y+=corner.point[1]-body.aabb.lowerBound.y;body.aabbNeedsUpdate=true;
+  support.velocity.y=-1;world.raw.contacts=[];
+  assert.equal(world.supportVelocity(body,true),null,'an isolated corner cannot keep a controller grounded after it leaves the support footprint');
+  world.dispose();
+});
+
 test('support motion averages contact-point velocity across contacts on one moving body',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,2),half,true);

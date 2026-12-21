@@ -17,7 +17,8 @@
     "docs/REMAINING-WORK.ko.md",
     "docs/ROADMAP.ko.md",
     "verification/phys03-multi-support-contact-velocity-linux-20261221/merge-closeout.json",
-    "verification/phys03-descending-support-motion-linux-20261221/summary.json"
+    "verification/phys03-descending-support-motion-linux-20261221/summary.json",
+    "verification/phys03-descending-support-motion-linux-20261221/merge-closeout.json"
   ],
   "source_hashes_sha256": {
     "web/physics.js": "ae9fac483e384d8a88c69c252a21fb7ec45c283d0a4b27d00d9d53c13ae09b5f",

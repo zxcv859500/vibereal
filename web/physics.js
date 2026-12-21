@@ -1482,19 +1482,39 @@
         body.computeAABB();body.aabbNeedsUpdate=aabbNeedsUpdate;
         const footOffset=body.position.y-body.aabb.lowerBound.y;
         if(Number.isFinite(footOffset)&&footOffset>=.05&&footOffset<=64){
-          const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_SUPPORT_TOLERANCE+CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE));
-          const gap=hit?body.aabb.lowerBound.y-hit.point[1]:NaN,owner=hit&&s.records.get(hit.body);
-          if(hit&&hit.body.type===this.C.Body.KINEMATIC&&hit.normal[1]>=.5&&Number.isFinite(gap)&&
-             gap>=-CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE&&gap<=CONTROLLER_STEP_SUPPORT_TOLERANCE&&
-             s.owned.has(hit.body)&&owner?.status==='attached'&&owner.metadata?.spec?.kind==='kinematic'&&hit.body.world===this.raw&&
-             cpRegisteredShape(s,hit.body,hit.body.shapes[hit.shapeIndex],hit.shapeIndex)){
-            const support=hit.body,armX=hit.point[0]-support.position.x,armY=hit.point[1]-support.position.y,armZ=hit.point[2]-support.position.z,
-              x=support.velocity.x+support.angularVelocity.y*armZ-support.angularVelocity.z*armY,
-              y=support.velocity.y+support.angularVelocity.z*armX-support.angularVelocity.x*armZ,
-              z=support.velocity.z+support.angularVelocity.x*armY-support.angularVelocity.y*armX;
-            const normalSpeed=x*hit.normal[0]+y*hit.normal[1]+z*hit.normal[2];
-            if([x,y,z,normalSpeed].every(Number.isFinite)&&y<-.01&&normalSpeed<-.15)return {x,y,z};
+          const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z,
+            maxDistance=Math.min(64,footOffset+CONTROLLER_STEP_SUPPORT_TOLERANCE+CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE+(maxX-minX+maxZ-minZ)*Math.sqrt(3)),
+            centerX=(minX+maxX)/2,centerZ=(minZ+maxZ)/2,
+            samples=[[centerX,centerZ,true],...[[minX,minZ],[minX,centerZ],[minX,maxZ],[centerX,minZ],[centerX,maxZ],[maxX,minZ],[maxX,centerZ],[maxX,maxZ]]],nearbySupports=new Map();
+          for(const [x,z,center] of samples){
+            const hit=this.raycast(body,[0,-1,0],maxDistance,new this.C.Vec3(x,body.position.y,z));
+            if(!hit||hit.body.type!==this.C.Body.KINEMATIC||hit.normal[1]<.5)continue;
+            const support=hit.body,gap=body.aabb.lowerBound.y-hit.point[1],owner=s.records.get(support);
+            if(!Number.isFinite(gap)||!s.owned.has(support)||owner?.status!=='attached'||owner.metadata?.spec?.kind!=='kinematic'||support.world!==this.raw||
+               !cpRegisteredShape(s,support,support.shapes[hit.shapeIndex],hit.shapeIndex))continue;
+            let aggregate=nearbySupports.get(support);
+            if(!aggregate){aggregate={x:0,y:0,z:0,count:0,coverage:0};nearbySupports.set(support,aggregate);}
+            aggregate.coverage++;
+            if(gap< -CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE||gap>CONTROLLER_STEP_SUPPORT_TOLERANCE)continue;
+            const armX=hit.point[0]-support.position.x,armY=hit.point[1]-support.position.y,armZ=hit.point[2]-support.position.z,
+              vx=support.velocity.x+support.angularVelocity.y*armZ-support.angularVelocity.z*armY,
+              vy=support.velocity.y+support.angularVelocity.z*armX-support.angularVelocity.x*armZ,
+              vz=support.velocity.z+support.angularVelocity.x*armY-support.angularVelocity.y*armX,
+              normalSpeed=vx*hit.normal[0]+vy*hit.normal[1]+vz*hit.normal[2];
+            if(![vx,vy,vz,normalSpeed].every(Number.isFinite)||vy>=-.01||normalSpeed>=-.15)continue;
+            if(center)return {x:vx,y:vy,z:vz};
+            aggregate.x+=vx;aggregate.y+=vy;aggregate.z+=vz;aggregate.count++;
           }
+          let selected=null;
+          for(const aggregate of nearbySupports.values()){
+            // A sloped plane can be close at only one corner while still
+            // spanning the controller footprint. Require several registered
+            // samples on that same body so one isolated corner cannot retain
+            // support past a ledge.
+            if(aggregate.count<1||aggregate.coverage<3)continue;
+            if(!selected||aggregate.count>selected.count)selected=aggregate;
+          }
+          if(selected)return {x:selected.x/selected.count,y:selected.y/selected.count,z:selected.z/selected.count};
         }
       }
       return fallback;
