@@ -235,9 +235,10 @@
 <dialog id="ai-animation-dialog" class="dialog ai-animation-dialog" aria-labelledby="ai-animation-title">
   <div class="dialog-heading"><h2 id="ai-animation-title"><i data-icon="spark"></i>AI 스켈레탈 애니메이션</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
   <div class="dialog-content">
-    <p class="field-note">동작 설명과 관절 이름·계층·기준 위치·회전만 설정한 AI 제공자에게 전송합니다. 메시 정점, 텍스처와 프로젝트 장면은 보내지 않습니다. API 사용 요금이 발생할 수 있으며 생성한 키프레임은 기존 glTF 에셋에 추가됩니다.</p>
+    <p class="field-note">동작 설명과 관절 이름·계층·기준 위치·회전만 설정한 AI 제공자에게 전송합니다. 메시 정점, 텍스처와 프로젝트 장면은 보내지 않습니다. API 사용 요금이 발생할 수 있습니다. 생성 결과의 사용 권리는 자동 판정하지 않으므로 저장 전에 공급자 약관을 확인하고 사용 조건을 기록하세요.</p>
     <label class="field" for="ai-animation-prompt"><span>동작 설명 (최대 2,000자)</span><textarea id="ai-animation-prompt" rows="4" maxlength="2000" placeholder="예: 편안한 대기 동작, 무게 중심을 천천히 옮기며 팔과 머리를 자연스럽게 움직임"></textarea></label>
     <div class="form-row"><label class="field" for="ai-animation-name"><span>클립 이름</span><input id="ai-animation-name" maxlength="80" value="AI 생성 동작"></label><label class="field" for="ai-animation-duration"><span>길이 (초)</span><input id="ai-animation-duration" type="number" min="0.1" max="30" step="0.1" value="2"></label></div>
+    <label class="field" for="ai-animation-license"><span>확인한 사용 조건 (필수)</span><input id="ai-animation-license" type="text" maxlength="128" placeholder="예: 공급자 약관 확인 · 프로젝트 내 사용 허용"></label>
     <p id="ai-animation-status" class="field-note" role="status" hidden></p>
     <p id="ai-animation-error" class="error-note" role="alert" hidden></p>
   </div>

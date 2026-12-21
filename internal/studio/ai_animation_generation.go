@@ -8,8 +8,10 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -43,10 +45,13 @@ type aiAnimationTrack struct {
 }
 
 type aiAnimationGenerationResult struct {
-	Name     string             `json:"name"`
-	Duration float64            `json:"duration"`
-	Tracks   []aiAnimationTrack `json:"tracks"`
-	Model    string             `json:"model"`
+	Name         string             `json:"name"`
+	Duration     float64            `json:"duration"`
+	Tracks       []aiAnimationTrack `json:"tracks"`
+	Model        string             `json:"model"`
+	Creator      string             `json:"creator"`
+	CreationTool string             `json:"creationTool"`
+	SourceURL    string             `json:"sourceUrl"`
 }
 
 func (a *remoteAI) generateAnimation(ctx context.Context, settings Settings, key string, request aiAnimationGenerationRequest) (aiAnimationGenerationResult, error) {
@@ -195,7 +200,61 @@ func (a *remoteAI) generateAnimation(ctx context.Context, settings Settings, key
 			}
 		}
 	}
-	return aiAnimationGenerationResult{Name: name, Duration: request.Duration, Tracks: output.Tracks, Model: settings.Model}, nil
+	creator, creationTool, sourceURL := aiAnimationProvenance(settings)
+	model := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, strings.TrimSpace(settings.Model))
+	if runes := []rune(model); len(runes) > 64 {
+		model = string(runes[:64])
+	}
+	if model != "" {
+		creationTool += " · " + model
+	}
+	return aiAnimationGenerationResult{Name: name, Duration: request.Duration, Tracks: output.Tracks, Model: settings.Model, Creator: creator, CreationTool: creationTool, SourceURL: sourceURL}, nil
+}
+
+func aiAnimationProvenance(settings Settings) (creator, creationTool, sourceURL string) {
+	endpoint, err := url.Parse(settings.Endpoint)
+	if err != nil {
+		return "AI provider", "AI skeletal animation API", ""
+	}
+	endpoint.User = nil
+	endpoint.RawQuery = ""
+	endpoint.ForceQuery = false
+	endpoint.Fragment = ""
+	baseEndpoint := endpoint.String()
+	suffix := ""
+	switch settings.Provider {
+	case "openai":
+		if settings.APIProtocol == "chat_completions" {
+			suffix = "/chat/completions"
+			creationTool = "OpenAI-compatible Chat Completions API"
+		} else {
+			suffix = "/responses"
+			creationTool = "OpenAI Responses API"
+		}
+		creator = "OpenAI"
+		if !isOfficialOpenAIEndpoint(baseEndpoint) {
+			creator = "OpenAI-compatible provider"
+		}
+	case "mistral":
+		suffix = "/chat/completions"
+		creator, creationTool = "Mistral", "Mistral Chat Completions API"
+		if !isOfficialMistralEndpoint(baseEndpoint) {
+			creator, creationTool = "Mistral-compatible provider", "Mistral-compatible Chat Completions API"
+		}
+	case "ollama":
+		suffix = "/api/chat"
+		creator, creationTool = "Ollama", "Ollama Chat API"
+	default:
+		return "AI provider", "AI skeletal animation API", ""
+	}
+	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + suffix
+	endpoint.RawPath = ""
+	return creator, creationTool, endpoint.String()
 }
 
 func (a *studio) generateAnimationRoute(w http.ResponseWriter, r *http.Request) {
