@@ -281,6 +281,7 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 		d.cancelEdit = nil
 	}
 	if kind == "new" || kind == "open" {
+		d.projectFilePath = ""
 		d.folderPath = ""
 		d.folderSnapshot = [32]byte{}
 	}
