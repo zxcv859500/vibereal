@@ -151,9 +151,9 @@
     return `vibereal.ai-creative-intent.v1.${first.toString(16)}.${second.toString(16)}`;
   }
   function creativeIntentProjectIdentity(projectTokenOverride = "", projectOverride = null) {
-    if (!scene) return {key:"",projectToken:""};
-    if (browserProject?.levels?.length) {
-      const project = projectOverride || projectSnapshot();
+    if (!scene && !projectOverride) return {key:"",projectToken:""};
+    const project = projectOverride || (browserProject?.levels?.length ? projectSnapshot() : null);
+    if (project?.levels?.length) {
       const identityProject = {...project};
       delete identityProject.startLevelId;
       delete identityProject.activeLevelId;
@@ -397,7 +397,7 @@
     $("save-state").dataset.error = String(error);
   }
   function queueSave() {
-    const snapshot = {scene, game: projectSnapshot(), replaceProject: replaceProjectOnSave, revision};
+    const snapshot = {scene, game: projectSnapshot(), creativeIntentProjectToken:creativeIntentState.projectToken, replaceProject: replaceProjectOnSave, revision};
     queuedScene = snapshot;
     needsSave = true;
     try { localStorage.setItem("vibereal.project.v1", JSON.stringify(snapshot.game || scene)); } catch { /* Disk save remains available. */ }
@@ -439,8 +439,8 @@
           : {scene: snapshot.scene, baseRevision: diskRevision, ...(snapshot.replaceProject ? {replaceProject:true} : {})};
         const saved = await backend("/api/project", "PUT", body);
         diskRevision = saved.revision || "";
-        if (snapshot.game && creativeIntentState.projectToken)
-          creativeIntentProjectIdentity(creativeIntentState.projectToken,snapshot.game);
+        if (snapshot.game && snapshot.creativeIntentProjectToken)
+          creativeIntentProjectIdentity(snapshot.creativeIntentProjectToken,snapshot.game);
         if (snapshot.revision === revision) {
           replaceProjectOnSave = false;
           needsSave = false;
@@ -840,6 +840,7 @@
     if(diskRevision===null)throw new Error("프로젝트 수정 번호를 확인할 수 없습니다. 앱 연결을 확인하고 새로고침하세요.");
     gameUISaving=true;updateGameUIMenu();
     const before=projectUIState(browserProject);
+    const intentToken=creativeIntentState.projectToken;
     try {
       const updated=copy(browserProject);updated.version=Math.max(updated.version||1,13);updated.ui=copy(ui);
       const checked=validateCandidate(sceneFromProject(updated),updated);
@@ -848,7 +849,7 @@
       diskRevision=saved.revision||diskRevision;
       browserProject=updated;replaceProjectOnSave=true;
       apply(checked,selectedId,true,selectedIds,false,null,before);
-      if (creativeIntentState.projectToken) creativeIntentProjectIdentity(creativeIntentState.projectToken,document);
+      if (intentToken) creativeIntentProjectIdentity(intentToken,document);
       showSave("자동 저장됨");
       notice("게임 화면을 프로젝트에 적용했습니다. 실행 취소로 되돌릴 수 있습니다.");
     } catch(error) {
@@ -939,6 +940,7 @@
     const button = $("quest-data-apply"), errorNode = $("quest-data-error");
     const controls = [...$("quest-data-dialog").querySelectorAll("input,select,textarea,button")];
     errorNode.hidden = true; errorNode.textContent = ""; controls.forEach(control=>control.disabled=true); questDataSaving = true; updateQuestDataMenu();
+    const intentToken = creativeIntentState.projectToken;
     try {
       if (needsSave || queuedScene || saveActive) await flushSave();
       if (conflict || needsSave) throw new Error("먼저 대기 중인 프로젝트 저장을 해결한 뒤 다시 적용하세요.");
@@ -955,7 +957,7 @@
       diskRevision = saved.revision || diskRevision;
       browserProject = updated;
       apply(checked,selectedId,true,selectedIds,false,previousGameData);
-      if (creativeIntentState.projectToken) creativeIntentProjectIdentity(creativeIntentState.projectToken,project);
+      if (intentToken) creativeIntentProjectIdentity(intentToken,project);
       showSave("자동 저장됨");
       $("quest-data-dialog").close();
       notice("퀘스트·보상 데이터를 모든 레벨에 적용했습니다.");
@@ -3303,6 +3305,7 @@
         openBrowserProject(data);
       } else {
         const checked = validateCandidate(data, null);
+        const previousIntentKey = creativeIntentState.key;
         browserProject = null;
         replaceProjectOnSave = true;
         objectClipboard = null;
@@ -3311,6 +3314,9 @@
         selectedId = null;
         selectedIds = [];
         apply(checked,null,false,[]);
+        const nextIntentIdentity = creativeIntentProjectIdentity();
+        if (previousIntentKey && previousIntentKey !== nextIntentIdentity.key) gameUIEditor?.resetContext();
+        loadCreativeIntentForProject(nextIntentIdentity);
       }
       conversation = []; welcome();
       $("object-search").value = ""; renderTree();

@@ -67,6 +67,7 @@ async function main(){
     await page.locator('#project-level-new-name').fill('의도 복사 레벨');
     await page.locator('#project-level-duplicate').click();
     await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels.length===3);
+    await page.waitForFunction(()=>document.querySelectorAll('#project-levels-list .project-level-item').length===3);
     await page.locator('#project-levels-done').click();
     await page.locator('#level-select').selectOption('intent-level-b');
     await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.activeLevelId==='intent-level-b');
@@ -79,7 +80,9 @@ async function main(){
       const game=(await(await fetch('/api/project',{cache:'no-store'})).json()).game;
       return game.levels.length===2&&!game.levels.some(level=>level.id==='intent-level-a');
     });
+    await page.waitForFunction(()=>document.querySelectorAll('#project-levels-list .project-level-item').length===2);
     await page.locator('#project-levels-done').click();
+    await page.waitForFunction(()=>document.querySelector('#save-state')?.textContent.includes('자동 저장됨'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:15000});
     await page.locator('#ai-intent-editor summary').click();
@@ -138,6 +141,7 @@ async function main(){
     await objectName.fill('저장 뒤에도 문맥이 이어지는 오브젝트');
     await objectName.press('Tab');
     await page.waitForFunction(async id=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels.some(level=>level.scene.objects.some(object=>object.id===id&&object.name==='저장 뒤에도 문맥이 이어지는 오브젝트')),objectIDs[0]);
+    await page.waitForFunction(()=>document.querySelector('#save-state')?.textContent.includes('자동 저장됨'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:15000});
     await page.locator('#ai-intent-editor summary').click();
@@ -170,8 +174,73 @@ async function main(){
     await page.locator('#ai-intent-editor summary').click();
     assert.equal(await page.locator('#ai-intent-text').inputValue(),'','differently named projects with the same level IDs must remain isolated');
     assert.equal(await page.locator('#ai-intent-history option').count(),1,'a differently named project must not inherit another project\'s restore history');
+    await page.locator('#ai-intent-text').fill('저장 경합 프로젝트 A의 기록');
+    await page.locator('#ai-intent-save').click();
+    await page.locator('#project-menu-button').click();
+    await page.locator('#project-menu [data-action="manage-levels"]').click();
+    await page.locator('#project-levels-dialog[open]').waitFor();
+    await page.locator('#project-level-new-name').fill('저장 경합 프로젝트 A 보조');
+    await page.locator('#project-level-duplicate').click();
+    await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels.length===2);
+    await page.waitForFunction(()=>document.querySelectorAll('#project-levels-list .project-level-item').length===2);
+    await page.locator('#project-levels-done').click();
+    await page.waitForFunction(()=>document.querySelector('#save-state')?.textContent.includes('자동 저장됨'));
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'저장 경합 프로젝트 A의 기록','adding a level must keep project A\'s intent before the in-flight save check');
+    const projectB=await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project',{cache:'no-store'})).json();
+      const game=JSON.parse(JSON.stringify(current.game));
+      game.name='저장 경합 프로젝트 B';
+      game.levels[0].scene.name='다른 프로젝트의 내용';
+      return game;
+    });
+    const projectBBundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:projectB,headers:{'content-type':'application/json'}});
+    assert.equal(projectBBundle.status(),200,'the second project bundle must be created for the in-flight save check');
+    const projectBPreviewResponse=await page.request.post(new URL('/api/project/unbundle',url).href,{data:await projectBBundle.body(),headers:{'content-type':'application/zip'}});
+    const projectBPreview=await projectBPreviewResponse.json();
+    assert.equal(projectBPreviewResponse.status(),200,'the second project bundle must decode before the race check');
+    assert.equal(projectBPreview.levels.length,projectB.levels.length,'the second project must retain its project-level envelope');
+    let releasePendingPut;
+    let observePendingPut;
+    const pendingPut=new Promise(resolve=>{observePendingPut=resolve;});
+    const saveGate=new Promise(resolve=>{releasePendingPut=resolve;});
+    let blockedPut=false;
+    await page.route('**/api/project',async route=>{
+      if(route.request().method()==='PUT'&&!blockedPut){
+        blockedPut=true;
+        observePendingPut(route.request().postDataJSON().game);
+        await saveGate;
+      }
+      await route.continue();
+    });
+    await page.locator('.object-row[data-id="'+objectIDs[1]+'"]').click();
+    const racedObjectName=page.locator('#inspector-content label').filter({hasText:'이름 ·'}).first().locator('input');
+    await racedObjectName.fill('A 저장 중 프로젝트 전환');
+    await racedObjectName.press('Tab');
+    const projectAInFlight=await pendingPut;
+    const projectABundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:projectAInFlight,headers:{'content-type':'application/json'}});
+    assert.equal(projectABundle.status(),200,'the in-flight project A snapshot must be bundleable');
+    const projectBOpen=page.waitForResponse(response=>response.url().endsWith('/api/project/unbundle'));
+    await page.locator('#project-file').setInputFiles({name:'race-project-b.vibereal',mimeType:'application/zip',buffer:await projectBBundle.body()});
+    const projectBOpenResponse=await projectBOpen;
+    assert.equal(projectBOpenResponse.status(),200,`the second project bundle must open while the first save is in flight: ${await projectBOpenResponse.text()}`);
+    await page.waitForFunction(()=>document.querySelector('#ai-context-summary')?.textContent.includes('저장 경합 프로젝트 B'),null,{timeout:10000}).catch(async error=>{
+      throw new Error(`${error.message}; summary=${await page.locator('#ai-context-summary').textContent()}; toast=${await page.locator('#toast-message').textContent()}`);
+    });
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'','a different project must not load the in-flight project\'s intent');
+    releasePendingPut();
+    await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game?.name==='저장 경합 프로젝트 B');
+    await page.unroute('**/api/project');
+    await page.locator('#project-file').setInputFiles({name:'race-project-a.vibereal',mimeType:'application/zip',buffer:await projectABundle.body()});
+    await page.waitForFunction(()=>document.querySelector('#ai-context-summary')?.textContent.includes('다른 이름의 동일 레벨 프로젝트'));
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'저장 경합 프로젝트 A의 기록','an in-flight save must preserve project A\'s token when project B opens before the response');
+    const singleScene=projectB.levels[0].scene;
+    const singleSceneBundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:singleScene,headers:{'content-type':'application/json'}});
+    assert.equal(singleSceneBundle.status(),200,'the single-scene project bundle must be created for the project-switch check');
+    await page.locator('#project-file').setInputFiles({name:'single-scene-switch.vibereal',mimeType:'application/zip',buffer:await singleSceneBundle.body()});
+    await page.waitForFunction(()=>document.querySelector('#ai-context-summary')?.textContent.includes('다른 프로젝트의 내용'));
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'','opening a single-scene project must not retain the previous project\'s intent');
     assert.deepEqual(errors,[],'the editor must not raise a browser exception');
-    console.log('Browser AI context flow passed: project-scoped local intent, content and level-manager changes, same-name same-ID different-content isolation, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
+    console.log('Browser AI context flow passed: project-scoped local intent, content and level-manager changes, same-name same-ID different-content isolation, in-flight save project switching, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
   }finally{await browser.close();}
 }
 
