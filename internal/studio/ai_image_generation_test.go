@@ -144,12 +144,18 @@ func TestAITextureGenerationAddsMapInstructionsAndMakesEdgesRepeatable(t *testin
 			}
 			if test.mapType == aiTextureMapNormal {
 				for y := 0; y < processed.Bounds().Dy(); y++ {
-					pixel := color.NRGBAModel.Convert(processed.At(0, y)).(color.NRGBA)
-					x, gy, z := float64(pixel.R)/127.5-1, float64(pixel.G)/127.5-1, float64(pixel.B)/127.5-1
-					length := math.Sqrt(x*x + gy*gy + z*z)
-					if length < 0.95 || length > 1.05 {
-						t.Fatalf("normal edge is not normalized at row %d: %v length=%f", y, pixel, length)
+					for x := 0; x < processed.Bounds().Dx(); x++ {
+						pixel := color.NRGBAModel.Convert(processed.At(x, y)).(color.NRGBA)
+						nx, ny, nz := float64(pixel.R)/127.5-1, float64(pixel.G)/127.5-1, float64(pixel.B)/127.5-1
+						length := math.Sqrt(nx*nx + ny*ny + nz*nz)
+						if length < 0.95 || length > 1.05 {
+							t.Fatalf("normal vector is not normalized at (%d,%d): %v length=%f", x, y, pixel, length)
+						}
 					}
+				}
+				flat := normalizeTextureNormal(color.NRGBA{R: 128, G: 128, B: 128, A: 255})
+				if flat.R != 128 || flat.G != 128 || flat.B != 255 {
+					t.Fatalf("degenerate normal vector was not made flat: %v", flat)
 				}
 			}
 		})

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "AI-07 seamless PBR base-color, tangent-space normal, and packed metal/roughness generation",
-  "status": "implementation and R1 findings fixed; quota-free Linux verification passed; latest-head review pending",
+  "status": "implementation and R1/R2 findings fixed; quota-free Linux verification passed; R2 re-review pending",
   "baseCommit": "94a2ae8d87c01109ee1180cb61b5e3f1ca99bea8",
   "scope": {
     "entryPoint": "Browser Studio PBR material inspector for a selected UV mesh",
@@ -15,7 +15,8 @@
     "result": "A generated PNG is saved as a shared project image and assigned to the selected mesh map through the existing save, undo/redo, and portable bundle path.",
     "privacy": "Project scenes, mesh vertices, files, and other assets are not sent. Custom OpenAI-compatible endpoint hosts/paths are omitted from shareable sourceUrl provenance; the official OpenAI generation URL is retained.",
     "limits": "Prompt instructions do not guarantee physically correct normal/metal/roughness content; users should inspect output. No live provider request or native GUI/GPU acceptance was run.",
-    "staleResponse": "A response is discarded if the prompt or material target changes during generation. Editing the prompt invalidates and hides a completed preview; the dialog cannot reopen while a request is still being cancelled."
+    "staleResponse": "A response is discarded if the prompt or material target changes during generation. Editing the prompt invalidates and hides a completed preview; the dialog cannot reopen while a request is still being cancelled.",
+    "normal": "tangent-space RGB is normalized as a unit vector for every output pixel after seam blending; degenerate vectors fall back to the flat normal (128,128,255)"
   },
   "verification": [
     {
@@ -85,6 +86,39 @@
       "command": "R1: git diff --check",
       "result": "passed",
       "rawOutput": "diff-check-r1.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-r2-tmp GOCACHE=/workspace/.gocache go test ./internal/studio -run 'TestAI(ImageGeneration|TextureGeneration)' -count=1",
+      "result": "passed; now asserts every output normal-map texel has unit length within quantization tolerance and a degenerate vector becomes flat",
+      "rawOutput": "go-targeted-r2.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-r2-tmp GOCACHE=/workspace/.gocache go vet ./internal/studio",
+      "result": "passed",
+      "rawOutput": "go-vet-r2.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-r2-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-pbr-textures-r2-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:ai-image-assets (first concurrent attempt)",
+      "result": "failed because the simultaneous browser scenario modified the same temporary server project fixture; this was a test-harness collision, not a product assertion, and is retained alongside the isolated rerun",
+      "rawOutput": "browser-ai-image-assets-r2.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-r2-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-pbr-textures-r2-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material",
+      "result": "passed; existing material authoring, maps, alpha modes, export, rendered pixels, and scene save/reload guard",
+      "rawOutput": "browser-pbr-material-r2.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-r2-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-pbr-textures-r2-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:ai-image-assets (isolated fresh server rerun)",
+      "result": "passed; prompt/map-only requests, stale response invalidation, provenance, portable bundle, replacement, save/undo/redo and all three material map applications",
+      "rawOutput": "browser-ai-image-assets-r2-rerun.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-ai-image-assets.cjs && git diff --check",
+      "result": "passed",
+      "rawOutput": [
+        "js-syntax-r2.log",
+        "diff-check-r2.log"
+      ]
     }
   ],
   "notRun": [
@@ -93,14 +127,14 @@
     "Native macOS/Windows GUI, GPU, packaged-player, and device acceptance"
   ],
   "sourceSha256": {
-    "internal/studio/ai_image_generation.go": "89c10715965366480a2afb28624847bd8023b4786ee0d4c3918edf341106f8da",
-    "internal/studio/ai_image_generation_test.go": "cfb6715ce9122ede08d80afacf22ac4f4ec2a8f95b9563c1d648d44f7068e737",
+    "internal/studio/ai_image_generation.go": "64659cc97d72cb7401d9c69a260a1622e713ebf18fb5c1e08f47ba6c13e85423",
+    "internal/studio/ai_image_generation_test.go": "7d8bccf7aaf6153141e0f3505d3996f665345721751d2cad4bc6bd05945ef3bb",
     "tests/browser-ai-image-assets.cjs": "c57448c0e2544ba18e34beca9d1c94e5b0b3eb8fbb69e4cf6975551a3937710d",
     "web/editor.js": "7fe2a27270ff51420f28e35dbc149eef0bc0971818199d3959e369b52f6eda43",
     "web/index.html": "1d71bdd123b85bd490d26032ed915860e5631146ea6ce6ff01cf91846085a001",
     "web/manual.html": "bc0c6b0da03dcb11539eb73ff104822e75cc5ec7683241105c76d488e03e05fc",
-    "docs/ROADMAP.ko.md": "d8675d664e7ef3bbf6691561fac77d99b727a16ee2c2896f66c1f83e195754bc",
-    "docs/REMAINING-WORK.ko.md": "58b40a57ee687885e68ce6c4e4fdd39ab0e0a27f5ac2b9955e97a6f7969fc2fe"
+    "docs/ROADMAP.ko.md": "290c08a94bae03f5fef0b38e6ca31dbda95e1ca1d0967a80d48d5e4b6e2d4164",
+    "docs/REMAINING-WORK.ko.md": "d3e634c733e7b32b02a6264f6277899841778ef84449f75600fae4020a558e68"
   },
   "privateArchive": {
     "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz",
@@ -110,7 +144,8 @@
     "scope": "private Cloud workspace outside Git; not durable remote storage",
     "files": 10,
     "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
-    "verified": "Restored into a new empty tmpfs directory and SHA-256 checks passed for all 10 files."
+    "verified": "Restored into a new empty tmpfs directory and SHA-256 checks passed for all 10 files.",
+    "note": "Initial verification archive; see reviewArchives for R1/R2 supplements."
   },
   "reviewRounds": [
     {
@@ -133,6 +168,22 @@
       "resolution": "Added the PR #359 creation snapshot and updated the current roadmap row; the snapshot records run #720 queued, 0 combined contexts, 0 comments/reviews/threads.",
       "reReview": "requested for head f7c92ce492e2e614206fe8879620a6529a6177e7",
       "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922543597"
+    },
+    {
+      "round": "Code R2",
+      "head": "9676f732cf179be55fe06fd393f917f9d04a30c8",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922627749",
+      "finding": "Normal vectors were normalized only in the seam blend bands; interior texels could remain non-unit vectors.",
+      "resolution": "After seam blending, normalize every output pixel. Degenerate vectors fall back to flat normal RGB (128,128,255), preserving alpha. The Go regression checks every pixel and the degenerate fallback.",
+      "reReview": "requested for the R2 fix commit; pending"
+    },
+    {
+      "round": "Evidence/Plan R2",
+      "head": "9676f732cf179be55fe06fd393f917f9d04a30c8",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922637455",
+      "finding": "The ROADMAP AI-07 table row still called seamless/normal/packed metal-roughness texture generation the next feature after PRs #353–#358, contrary to active PR #359 and the R1 update.",
+      "resolution": "Updated the row to show implementation and Linux targeted verification complete, PR #359 review fixes in progress, and the actual native/provider acceptance limits. The R2 snapshot remains labeled as the historical 9676 observation.",
+      "reReview": "requested for the R2 fix commit; pending"
     }
   ],
   "githubActions": {
@@ -183,6 +234,25 @@
       ],
       "submittedReviews": 0,
       "inlineThreads": 0
+    },
+    "r2Snapshot": {
+      "observedAt": "2026-12-21T18:37:15Z",
+      "headSha": "9676f732cf179be55fe06fd393f917f9d04a30c8",
+      "state": "open",
+      "mergeable": true,
+      "run": {
+        "id": 50870897693,
+        "number": 722,
+        "event": "pull_request",
+        "headSha": "9676f732cf179be55fe06fd393f917f9d04a30c8",
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "topLevelComments": 5,
+      "submittedReviews": 0,
+      "inlineThreads": 0,
+      "conversationSnapshotComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922637455"
     }
   },
   "reviewArchives": [
@@ -195,6 +265,16 @@
       "files": 8,
       "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r1.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS-r1)",
       "verified": "Restored into a new empty tmpfs directory and SHA-256 checks passed for all 8 files."
+    },
+    {
+      "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r2.tar.gz",
+      "sha256": "630707c05ce1796b239d0df46050e680bfcc45fea4b011de0fc4d437287d7b3e",
+      "bytes": 2349,
+      "mode": "0o600",
+      "scope": "private Cloud workspace outside Git; not durable remote storage",
+      "files": 10,
+      "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r2.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/ai07-pbr-texture-maps-linux-20261222 && sha256sum -c SHA256SUMS-r2)",
+      "verified": "Restored into a new empty tmpfs directory; SHA-256 checks passed for 10 files, including the initial browser fixture collision and isolated successful rerun."
     }
   ]
 }

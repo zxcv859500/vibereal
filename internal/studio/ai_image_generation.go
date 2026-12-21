@@ -125,7 +125,7 @@ func aiTextureMapInstruction(textureMap string) (string, bool) {
 
 // makeTextureEdgesTileable blends the opposing 16-pixel edge bands toward
 // matching pairs. The outermost pixels become identical, so repeat sampling
-// cannot reveal a color seam. Normal maps are renormalized after each blend.
+// cannot reveal a color seam. Every normal-map pixel is normalized afterward.
 func makeTextureEdgesTileable(data []byte, textureMap string) ([]byte, error) {
 	if _, ok := aiTextureMapInstruction(textureMap); !ok {
 		return nil, errors.New("unsupported texture map")
@@ -154,6 +154,13 @@ func makeTextureEdgesTileable(data []byte, textureMap string) ([]byte, error) {
 			top, bottom := canvas.NRGBAAt(x, depth), canvas.NRGBAAt(x, height-1-depth)
 			canvas.SetNRGBA(x, depth, blendTexturePair(top, bottom, weight, textureMap))
 			canvas.SetNRGBA(x, height-1-depth, blendTexturePair(bottom, top, weight, textureMap))
+		}
+	}
+	if textureMap == aiTextureMapNormal {
+		for y := 0; y < height; y++ {
+			for x := 0; x < width; x++ {
+				canvas.SetNRGBA(x, y, normalizeTextureNormal(canvas.NRGBAAt(x, y)))
+			}
 		}
 	}
 	var encoded bytes.Buffer
@@ -185,15 +192,22 @@ func blendTexturePair(source, opposite color.NRGBA, weight float64, textureMap s
 	srgb := textureMap == aiTextureMapBaseColor
 	result := color.NRGBA{R: blend(source.R, opposite.R, srgb), G: blend(source.G, opposite.G, srgb), B: blend(source.B, opposite.B, srgb), A: blend(source.A, opposite.A, false)}
 	if textureMap == aiTextureMapNormal {
-		x, y, z := float64(result.R)/127.5-1, float64(result.G)/127.5-1, float64(result.B)/127.5-1
-		length := math.Sqrt(x*x + y*y + z*z)
-		if length > 0 {
-			result.R = uint8(math.Round((x/length + 1) * 127.5))
-			result.G = uint8(math.Round((y/length + 1) * 127.5))
-			result.B = uint8(math.Round((z/length + 1) * 127.5))
-		}
+		result = normalizeTextureNormal(result)
 	}
 	return result
+}
+
+func normalizeTextureNormal(pixel color.NRGBA) color.NRGBA {
+	x, y, z := float64(pixel.R)/127.5-1, float64(pixel.G)/127.5-1, float64(pixel.B)/127.5-1
+	length := math.Sqrt(x*x + y*y + z*z)
+	if length < 0.05 {
+		pixel.R, pixel.G, pixel.B = 128, 128, 255
+		return pixel
+	}
+	pixel.R = uint8(math.Round((x/length + 1) * 127.5))
+	pixel.G = uint8(math.Round((y/length + 1) * 127.5))
+	pixel.B = uint8(math.Round((z/length + 1) * 127.5))
+	return pixel
 }
 
 func srgbToLinear(value float64) float64 {
