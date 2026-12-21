@@ -11,6 +11,7 @@
   const CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL = 0.025;
   const CONTROLLER_STEP_DOWN_MESH_MAX_CANDIDATES = 512;
   const CONTROLLER_STEP_DOWN_MESH_CLEARANCE = 1e-4;
+  const CONTROLLER_STEP_DOWN_MAX_MESH_PRECISION = 1e-4;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -777,20 +778,39 @@
     const normal=hit.normal,normalLength=Math.hypot(...normal);
     if(!Number.isFinite(normalLength)||normalLength<1e-9)return null;
     const planeNormal=normal.map(value=>value/normalLength),planePoint=hit.point;
-    let meshVertexScale=0;
+    let meshPrecision=0;
     for(const {body,shapeIndex} of supports){
       const shape=body.shapes[shapeIndex];
       if(shape?.type!==C.Shape.types.TRIMESH||!shape.vertices)continue;
-      for(const coordinate of shape.vertices)meshVertexScale=Math.max(meshVertexScale,Math.abs(coordinate));
+      const vertices=[new C.Vec3(),new C.Vec3(),new C.Vec3()],position=body.position.clone(),offset=new C.Vec3();
+      body.quaternion.vmult(body.shapeOffsets[shapeIndex],offset);position.vadd(offset,position);
+      const orientation=body.quaternion.mult(body.shapeOrientations[shapeIndex]);
+      for(let triangle=0;triangle<shape.indices.length/3;triangle++){
+        shape.getTriangleVertices(triangle,...vertices);
+        const points=vertices.map(vertex=>{const world=new C.Vec3();orientation.vmult(vertex,world);position.vadd(world,world);return world.toArray();});
+        if(Math.max(...points.map(point=>point[0]))<=minX+1e-12||Math.min(...points.map(point=>point[0]))>=maxX-1e-12||
+           Math.max(...points.map(point=>point[2]))<=minZ+1e-12||Math.min(...points.map(point=>point[2]))>=maxZ-1e-12)continue;
+        const polygon=clipPolygonToRectangle(points.map(point=>[point[0],point[2]]),minX,maxX,minZ,maxZ),area=polygonArea2D(polygon);
+        if(area<=Math.max(1e-10,footprintArea*1e-8)*1e-4)continue;
+        let faceVertexScale=0;
+        for(const vertex of vertices)faceVertexScale=Math.max(faceVertexScale,Math.abs(vertex.x),Math.abs(vertex.y),Math.abs(vertex.z));
+        const faceUlp=faceVertexScale>0?2**(Math.floor(Math.log2(faceVertexScale))-23):0,
+          facePrecision=Math.max(1e-9,faceUlp*Math.sqrt(3));
+        // A distant vertex elsewhere in the mesh must not widen this seam's
+        // tolerance. If a local candidate face itself has coarse Float32
+        // precision, fail closed instead of allowing a visibly authored gap.
+        if(facePrecision>CONTROLLER_STEP_DOWN_MAX_MESH_PRECISION)return null;
+        meshPrecision=Math.max(meshPrecision,facePrecision);
+      }
     }
     // Cannon stores Trimesh vertices as Float32Array values. A transformed Box
     // edge stays double precision, so a mathematically shared edge can leave a
-    // sub-ULP projected gap after the mesh vertices are quantized. Allow only
-    // that representational area; larger authored gaps and overlaps still fail.
-    const meshVertexUlp=meshVertexScale>0?2**(Math.floor(Math.log2(meshVertexScale))-23):0,
-      projectedPrecision=Math.max(1e-9,meshVertexUlp),planeTolerance=Math.max(1e-6,projectedPrecision*2),
-      areaTolerance=Math.max(1e-10,footprintArea*1e-8,projectedPrecision*(width+depth)),
-      overlapTolerance=Math.max(1e-12,projectedPrecision*(width+depth));
+    // sub-ULP projected gap after the local candidate mesh vertices are
+    // quantized. Allow only that local representational area; larger authored
+    // gaps and overlaps still fail.
+    const planeTolerance=Math.max(1e-6,meshPrecision*2),
+      areaTolerance=Math.max(1e-10,footprintArea*1e-8,meshPrecision*(width+depth)),
+      overlapTolerance=Math.max(1e-12,meshPrecision*(width+depth));
     const coverage=[],meshFacesByShape=new Map();let totalArea=0,lowest=Infinity,highest=-Infinity,candidateCount=0;
     try{
       for(const {body,shapeIndex} of supports){
