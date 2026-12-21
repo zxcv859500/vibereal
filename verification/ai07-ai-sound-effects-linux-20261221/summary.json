@@ -1,6 +1,6 @@
 {
   "task": "AI-07 generated sound-effect WAV asset",
-  "timestamp": "2026-12-21T17:35:35Z",
+  "timestamp": "2026-12-21T17:37:16Z",
   "baseCommit": "d3158cc1742148e3b25a2dd5c317bd5d08464e80",
   "branch": "feat/ai07-generated-sound-effects",
   "implementation": {
@@ -100,7 +100,28 @@
     "tests/browser-ai-audio-assets.cjs": "120153e848b0b3a952612a23cc751cfc745cb8341d63954d452ad664424c13ab"
   },
   "github": {
-    "pr": "not created yet",
-    "actions": "No Actions were started or rerun. Local verification is not a GitHub status check."
+    "pr": 358,
+    "url": "https://github.com/zxcv859500/vibereal/pull/358",
+    "observations": [
+      {
+        "observedAt": "2026-12-21T17:37:16Z",
+        "headSha": "440a645080f64f66be5ca870a6926c9d90b929bb",
+        "state": "open",
+        "mergeable": true,
+        "workflow": {
+          "id": 50859838949,
+          "runNumber": 716,
+          "event": "pull_request",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        "combinedStatusContexts": 0,
+        "topLevelComments": 0,
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "observationScope": "PR creation snapshot for this exact head; later heads require separate review and observation."
+      }
+    ],
+    "actions": "The automatic pull_request run was observed only. No Actions were manually started, rerun, cancelled, or awaited; local Linux results are not GitHub checks."
   }
 }
