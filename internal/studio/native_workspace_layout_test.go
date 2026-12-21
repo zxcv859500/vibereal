@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func requireSourceSection(t *testing.T, source, start, end string, markers ...string) {
+func requireSourceSection(t *testing.T, source, start, end string, markers ...string) string {
 	t.Helper()
 	startAt := strings.Index(source, start)
 	if startAt < 0 {
@@ -22,6 +22,7 @@ func requireSourceSection(t *testing.T, source, start, end string, markers ...st
 			t.Errorf("native source section %q is missing %q", start, marker)
 		}
 	}
+	return section
 }
 
 func requireSourceOrder(t *testing.T, source string, markers ...string) {
@@ -88,8 +89,10 @@ func TestNativeWorkspacePanelLayoutCanResizePersistAndReset(t *testing.T) {
 	requireSourceSection(t, windowsSource, "int WINAPI wWinMain(", "    HRESULT com = CoInitializeEx",
 		"if (game) {", "return runGameWindow(app, show, requested, gameSmoke, iconSource);",
 		"SetProcessDpiAwarenessContext")
-	requireSourceSection(t, windowsSource, "if (game) {", "using SetDpiAwarenessContext",
+	gameBranch := requireSourceSection(t, windowsSource, "if (game) {", "using SetDpiAwarenessContext",
 		"SetProcessDPIAware();", "return runGameWindow(app, show, requested, gameSmoke, iconSource);")
+	requireSourceOrder(t, gameBranch, "SetProcessDPIAware();",
+		"return runGameWindow(app, show, requested, gameSmoke, iconSource);")
 	requireSourceOrder(t, windowsSource, "if (game) {", "return runGameWindow(app, show, requested, gameSmoke, iconSource);",
 		"using SetDpiAwarenessContext", "SetProcessDpiAwarenessContext")
 
