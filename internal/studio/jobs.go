@@ -138,6 +138,7 @@ func (a *studio) closeJobs() {
 	}
 	a.jobs.mu.Unlock()
 	a.jobs.wait.Wait()
+	a.objConversions.clear()
 }
 
 func (a *studio) job(ctx context.Context, request any, result any) error {
@@ -185,6 +186,12 @@ func (a *studio) runAdmittedJobJSON(ctx context.Context, requestJSON []byte, res
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	cacheKey, cacheable := objConversionKey(requestJSON)
+	if cacheable {
+		if cached, ok := a.objConversions.get(cacheKey); ok {
+			return json.Unmarshal(cached, result)
+		}
+	}
 	id := rand.Text()
 	body, err := enginewire.Marshal(enginewire.JobRequest{Version: enginewire.Version, Type: "job", ID: id, Request: requestJSON}, enginewire.MaxJobRequestBytes)
 	if err != nil {
@@ -212,7 +219,13 @@ func (a *studio) runAdmittedJobJSON(ctx context.Context, requestJSON []byte, res
 	if response.Error != "" {
 		return errors.New(response.Error)
 	}
-	return json.Unmarshal(response.Result, result)
+	if err := json.Unmarshal(response.Result, result); err != nil {
+		return err
+	}
+	if cacheable && ctx.Err() == nil {
+		a.objConversions.put(cacheKey, response.Result)
+	}
+	return nil
 }
 
 func (g *jobGroup) acquire(ctx context.Context, slots chan struct{}, priority, size int) (func(), error) {

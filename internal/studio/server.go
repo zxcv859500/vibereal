@@ -40,6 +40,7 @@ type studio struct {
 	htmlExportMu     sync.Mutex
 	htmlExportBytes  int64
 	previewSlots     chan struct{}
+	objConversions   *objConversionCache
 }
 
 func newStudio(host, dir string, files fs.FS) (*studio, error) {
@@ -51,7 +52,7 @@ func newStudio(host, dir string, files fs.FS) (*studio, error) {
 		return nil, errors.New("편집기 리소스를 찾을 수 없습니다.")
 	}
 	engine := enginehost.New(playbackEngineConfig())
-	return &studio{hostEngine: engine, jobSlots: newEngineJobSlots(), previewSlots: make(chan struct{}, 4), host: host, dir: dir, token: rand.Text(), settings: p, ai: newRemote(), files: files}, nil
+	return &studio{hostEngine: engine, jobSlots: newEngineJobSlots(), previewSlots: make(chan struct{}, 4), host: host, dir: dir, token: rand.Text(), settings: p, ai: newRemote(), files: files, objConversions: newObjConversionCache()}, nil
 }
 func reply(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
