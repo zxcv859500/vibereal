@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "AI-07 OpenAI image generation to Browser Studio project assets",
-  "status": "image-generation vertical slice implemented; PR review and merge pending",
+  "status": "image-generation vertical slice merged in PR #353; AI-07 remains incomplete",
   "baseCommit": "09fcc034489cd9145b676aaf9f59f68e02b28da9",
   "scope": {
     "provider": "OpenAI Images API and explicitly trusted OpenAI-compatible endpoint",
@@ -86,8 +86,30 @@
     "verified": "Restored to an empty /dev/shm/ai07-archive-restore directory; all seven raw outputs matched SHA256SUMS. Archive SHA-256 and byte count were checked."
   },
   "githubActions": {
-    "started": false,
-    "rerun": false,
+    "automaticallyStartedByPullRequest": true,
+    "manualStart": false,
+    "manualRerun": false,
+    "headRun": {
+      "id": 50819676519,
+      "number": 699,
+      "event": "pull_request",
+      "lastObservedStatus": "in_progress",
+      "conclusion": null
+    },
+    "headCombinedStatusContexts": [],
+    "mergeCommitRuns": [],
+    "mergeCommitCombinedStatusContexts": [],
     "localResultsAreGitHubChecks": false
+  },
+  "merge": {
+    "pullRequest": 353,
+    "reviewedHead": "2aeb2ec83cec064cef38d44a7fbdb354631decfe",
+    "mergedAt": "2026-12-21T14:19:22Z",
+    "method": "squash",
+    "mergeCommit": "ae6937f6ff10f33ef527e1505bb393d57276384d",
+    "codeReviewComment": "https://github.com/zxcv859500/vibereal/pull/353#issuecomment-7915080984",
+    "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/353#issuecomment-7915055559",
+    "featureBranchDeletedLocally": true,
+    "featureBranchDeletedRemotely": true
   }
 }

@@ -38,8 +38,13 @@ async function main(){
     await page.goto(url,{waitUntil:'domcontentloaded'});
     const seeded=await page.evaluate(async()=>{
       const current=await(await fetch('/api/project',{cache:'no-store'})).json();
-      const scene=window.VibeEngine.starter('grove');delete scene.assets;
-      const game={version:35,name:'AI 이미지 테스트',startLevelId:'level-ai-image',activeLevelId:'level-ai-image',assets:[],levels:[{id:'level-ai-image',scene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
+      const scene=window.VibeEngine.starter('grove'),rock=scene.objects.find(item=>item.type==='rock');delete scene.assets;
+      const mesh={id:'ai-base-color-mesh',name:'AI 기본색 테스트 메시',kind:'mesh',model:{name:'ai-base-color.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,.5,1]}};
+      const noUVMesh={id:'ai-base-color-mesh-no-uv',name:'UV 없는 테스트 메시',kind:'mesh',model:{name:'ai-no-uv.obj',vertices:[-.5,0,0,.5,0,0,0,1,0],indices:[0,1,2]}};
+      const noUVRock={...rock,id:'rock-ai-no-uv',name:'UV 없는 바위',x:3,assetId:noUVMesh.id};
+      rock.assetId=mesh.id;
+      scene.objects.push(noUVRock);
+      const game={version:35,name:'AI 이미지 테스트',startLevelId:'level-ai-image',activeLevelId:'level-ai-image',assets:[mesh,noUVMesh],levels:[{id:'level-ai-image',scene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
       return {ok:response.ok,error:response.ok?'':await response.text()};
     });
@@ -63,11 +68,11 @@ async function main(){
     await page.waitForFunction(()=>['자동 저장됨','자동 저장 실패','다른 창에서 변경됨'].includes(document.querySelector('#save-state').lastElementChild.textContent),null,{timeout:15000});
     await page.waitForFunction(async()=>{
       const game=(await(await fetch('/api/project',{cache:'no-store'})).json()).game;
-      return game.version===36&&game.assets?.length===1&&game.assets[0].name==='푸른 수정';
+      return game.version===36&&game.assets?.some(asset=>asset.kind==='image'&&asset.name==='푸른 수정');
     },null,{timeout:15000});
     const first=await page.evaluate(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game);
-    assert.ok(first?.assets?.length===1,`generated image project was not persisted: ${JSON.stringify(first)}; save=${await page.locator('#save-state').innerText()}; writes=${JSON.stringify(projectWrites)}; toast=${await page.locator('#toast-message').innerText()}`);
-    const image=first.assets[0];
+    assert.equal(first?.assets?.filter(asset=>asset.kind==='image').length,1,`generated image project was not persisted: ${JSON.stringify(first)}; save=${await page.locator('#save-state').innerText()}; writes=${JSON.stringify(projectWrites)}; toast=${await page.locator('#toast-message').innerText()}`);
+    const image=first.assets.find(asset=>asset.kind==='image');
     assert.equal(image.kind,'image');
     assert.equal(image.png,encoded);
     assert.equal(image.license,'OpenAI 사용 조건 확인 · 프로젝트 내 사용 허용');
@@ -81,12 +86,12 @@ async function main(){
     assert.equal(bundle.status(),200,'generated assets must use the ordinary portable project pipeline');
     const unbundled=await page.request.post(new URL('/api/project/unbundle',url).href,{data:await bundle.body(),headers:{'content-type':'application/zip'}});
     assert.equal(unbundled.status(),200,'the generated asset bundle must reopen');
-    const reopened=(await unbundled.json()).assets[0];
+    const reopened=(await unbundled.json()).assets.find(asset=>asset.kind==='image');
     assert.equal(reopened.id,image.id);assert.equal(reopened.license,image.license);assert.equal(reopened.sourceUrl,image.sourceUrl);assert.equal(reopened.png,image.png);
 
     await page.evaluate(async()=>{
       const current=await(await fetch('/api/project',{cache:'no-store'})).json(),game=current.game;
-      game.assets[0].tags.push('reviewed');
+      game.assets.find(asset=>asset.kind==='image').tags.push('reviewed');
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision})});
       if(!response.ok)throw new Error('could not seed preserved image metadata: '+await response.text());
     });
@@ -107,21 +112,73 @@ async function main(){
     await page.locator('#ai-image-save').click();
     await page.waitForFunction(async({id,name})=>{
       const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets;
-      return assets.length===1&&assets[0].id===id&&assets[0].name===name&&assets[0].license==='OpenAI 사용 조건 재확인'&&assets[0].tags.includes('reviewed');
+      const images=assets.filter(asset=>asset.kind==='image');return images.length===1&&images[0].id===id&&images[0].name===name&&images[0].license==='OpenAI 사용 조건 재확인'&&images[0].tags.includes('reviewed');
     },{id:image.id,name:'푸른 수정 밤 버전'},{timeout:15000});
     assert.deepEqual(prompts,['2D game inventory icon, blue crystal','same asset, night palette']);
     await page.locator('#undo').click();
     await page.waitForFunction(async({id})=>{
       const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets;
-      return assets.length===1&&assets[0].id===id&&assets[0].name==='푸른 수정'&&assets[0].license==='OpenAI 사용 조건 확인 · 프로젝트 내 사용 허용'&&assets[0].tags.includes('reviewed');
+      const images=assets.filter(asset=>asset.kind==='image');return images.length===1&&images[0].id===id&&images[0].name==='푸른 수정'&&images[0].license==='OpenAI 사용 조건 확인 · 프로젝트 내 사용 허용'&&images[0].tags.includes('reviewed');
     },{id:image.id},{timeout:15000});
     await page.locator('#redo').click();
     await page.waitForFunction(async({id})=>{
       const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets;
-      return assets.length===1&&assets[0].id===id&&assets[0].name==='푸른 수정 밤 버전'&&assets[0].license==='OpenAI 사용 조건 재확인';
+      const images=assets.filter(asset=>asset.kind==='image');return images.length===1&&images[0].id===id&&images[0].name==='푸른 수정 밤 버전'&&images[0].license==='OpenAI 사용 조건 재확인';
     },{id:image.id},{timeout:15000});
-    assert.deepEqual(errors,[],'the browser editor raised an exception during image generation');
-    console.log('Browser AI image asset flow passed: prompt-only request, privacy/cost notice, preview, required usage terms, provenance, portable bundle round trip, stable-ID replacement, metadata preservation, save, undo, and redo.');
+    const meshObjectID=await page.evaluate(async()=> (await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels[0].scene.objects.find(item=>item.assetId==='ai-base-color-mesh').id);
+    await page.locator('.object-row[data-id="'+meshObjectID+'"]').click();
+    const applyTexture=page.getByRole('button',{name:'AI 기본색 텍스처 생성'});
+    assert.equal(await applyTexture.isEnabled(),true,'AI base-color generation is available for UV meshes');
+    await applyTexture.click();
+    await page.locator('#ai-image-dialog[open]').waitFor();
+    assert.equal(await page.locator('#ai-image-title-text').innerText(),'AI 기본색 텍스처');
+    assert.equal(await page.locator('#ai-image-target').isVisible(),false,'material texture mode does not offer image replacement');
+    assert.match(await page.locator('#ai-image-material-note').innerText(),/seamless 반복 보장은 제공하지 않습니다/,'texture limits are explicit');
+    await page.locator('#ai-image-prompt').fill('flat hand-painted mossy stone surface for a game material');
+    await page.locator('#ai-image-generate').click();
+    await page.locator('#ai-image-preview').waitFor({state:'visible'});
+    await page.locator('#ai-image-name').fill('이끼 낀 돌 기본색');
+    await page.locator('#ai-image-license').fill('OpenAI 사용 조건 확인 · 프로젝트 내 재질 사용 허용');
+    const materialSave=page.waitForResponse(response=>response.url().endsWith('/api/project')&&response.request().method()==='PUT');
+    await page.locator('#ai-image-save').click();
+    const materialSaveResponse=await materialSave;
+    assert.equal(materialSaveResponse.status(),200,'the project must accept the image and material reference atomically');
+    await page.waitForFunction(async()=>{
+      const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets,mesh=assets.find(asset=>asset.id==='ai-base-color-mesh');
+      return Boolean(mesh?.baseColorImageId&&assets.some(asset=>asset.id===mesh.baseColorImageId&&asset.name==='이끼 낀 돌 기본색'));
+    },null,{timeout:15000});
+    const textureState=await page.evaluate(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game);
+    const textureMesh=textureState.assets.find(asset=>asset.id==='ai-base-color-mesh'),texture=textureState.assets.find(asset=>asset.id===textureMesh.baseColorImageId);
+    assert.ok(texture,`generated base-color image is missing from project: ${JSON.stringify(textureMesh)}; assets=${JSON.stringify(textureState.assets.map(asset=>({id:asset.id,kind:asset.kind,name:asset.name})))}`);
+    assert.equal(texture.license,'OpenAI 사용 조건 확인 · 프로젝트 내 재질 사용 허용');
+    assert.equal(texture.creator,'OpenAI');assert.deepEqual(texture.tags,['ai-generated']);
+    assert.deepEqual(prompts,['2D game inventory icon, blue crystal','same asset, night palette','flat hand-painted mossy stone surface for a game material']);
+    await page.locator('#undo').click();
+    await page.waitForFunction(async()=>{
+      const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets,mesh=assets.find(asset=>asset.id==='ai-base-color-mesh');
+      return !mesh?.baseColorImageId&&assets.filter(asset=>asset.kind==='image').length===1;
+    },null,{timeout:15000});
+    await page.locator('#redo').click();
+    await page.waitForFunction(async({imageID})=>{
+      const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets,mesh=assets.find(asset=>asset.id==='ai-base-color-mesh');
+      return mesh?.baseColorImageId===imageID&&assets.some(asset=>asset.id===imageID);
+    },{imageID:texture.id},{timeout:15000});
+    const bundlePayload=JSON.stringify(textureState);
+    const textureBundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:bundlePayload,headers:{'content-type':'application/json'}});
+    assert.equal(textureBundle.status(),200,'generated texture and mesh reference must use ordinary bundle export');
+    const textureUnbundle=await page.request.post(new URL('/api/project/unbundle',url).href,{data:await textureBundle.body(),headers:{'content-type':'application/zip'}});
+    const bundledGame=await textureUnbundle.json(),bundledMesh=bundledGame.assets.find(asset=>asset.id==='ai-base-color-mesh');
+    assert.equal(textureUnbundle.status(),200);assert.ok(bundledMesh.baseColorImageId,`bundle lost material map: ${JSON.stringify(bundledGame.assets.map(asset=>({id:asset.id,kind:asset.kind,name:asset.name,baseColorImageId:asset.baseColorImageId})))}`);
+    const bundledTexture=bundledGame.assets.find(asset=>asset.id===bundledMesh.baseColorImageId);
+    assert.ok(bundledTexture,`bundle lost the referenced image: ${JSON.stringify(bundledGame.assets.map(asset=>({id:asset.id,kind:asset.kind,name:asset.name})))}`);
+    assert.equal(bundledTexture.png,encoded);
+    const noUVObjectID=await page.evaluate(async()=> (await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels[0].scene.objects.find(item=>item.assetId==='ai-base-color-mesh-no-uv').id);
+    await page.locator('.object-row[data-id="'+noUVObjectID+'"]').click();
+    const noUVGeneration=page.getByRole('button',{name:'AI 기본색 텍스처 생성'});
+    assert.equal(await noUVGeneration.isEnabled(),false,'AI base-color assignment is unavailable without mesh UVs');
+    assert.match(await noUVGeneration.getAttribute('title'),/UV 좌표/,'the reason the control is disabled is explained');
+    assert.deepEqual(errors,[],'the browser editor raised an exception during image and material texture generation');
+    console.log('Browser AI image flow passed: prompt-only generation, privacy/cost notice, preview, required usage terms, provenance, portable bundle, stable-ID replacement, metadata preservation, save, undo/redo, and direct base-color material application.');
   }finally{await browser.close();}
 }
 
