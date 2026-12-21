@@ -1,6 +1,6 @@
 {
   "task": "AI-07 text-to-3D model asset generation",
-  "timestamp": "2026-12-21T17:17:08Z",
+  "timestamp": "2026-12-21T17:18:00Z",
   "baseCommit": "8497a3d00f8eef7ce50d39838c7d119b5868f610",
   "branch": "feat/ai07-text-to-3d-model",
   "implementation": {
@@ -158,6 +158,29 @@
         "submittedReviews": 0,
         "inlineReviewThreads": 0,
         "changeScope": "Documentation and verification chronology only; product source unchanged."
+      },
+      {
+        "observedAt": "2026-12-21T17:17:41Z",
+        "headSha": "c29bb2b377babef94f2f38b629db63ff8b58f024",
+        "state": "open",
+        "mergeable": true,
+        "workflow": {
+          "id": 50856095280,
+          "runNumber": 713,
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        },
+        "combinedStatusContexts": 0,
+        "topLevelCommentsBeforeSnapshot": [
+          7920280192,
+          7920357844,
+          7920381971
+        ],
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "conversationSnapshot": 7920438356,
+        "observationScope": "Point-in-time state for this exact head; later PR heads require their own observation."
       }
     ],
     "review": {
@@ -170,6 +193,12 @@
         "result": "the opening snapshot is now labeled historical and the later exact-head/run observation is recorded with links to the separate Conversation comments",
         "conversationComment": 7920381971,
         "resolutionHead": "961032f51739ca8fa54a1cf79812280474cc1260",
+        "reReview": "R1 chronology finding fixed; R2 review of latest evidence observation pending"
+      },
+      "evidenceR2": {
+        "finding": "previous evidence snapshot omitted head c29bb2b and run #713",
+        "resolutionHead": "c29bb2b377babef94f2f38b629db63ff8b58f024",
+        "conversationSnapshot": 7920438356,
         "reReview": "pending"
       }
     },
