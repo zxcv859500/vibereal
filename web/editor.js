@@ -150,18 +150,20 @@
     }
     return `vibereal.ai-creative-intent.v1.${first.toString(16)}.${second.toString(16)}`;
   }
-  function creativeIntentProjectIdentity(projectTokenOverride = "") {
+  function creativeIntentProjectIdentity(projectTokenOverride = "", projectOverride = null) {
     if (!scene) return {key:"",projectToken:""};
     if (browserProject?.levels?.length) {
-      const name = browserProject.name || "";
-      const levelIDs = [...new Set(browserProject.levels.map(level => level?.id).filter(id => typeof id === "string" && id))].sort();
-      const signature = JSON.stringify([name,levelIDs]);
+      const project = projectOverride || projectSnapshot();
+      const identityProject = {...project};
+      delete identityProject.startLevelId;
+      delete identityProject.activeLevelId;
+      const signature = JSON.stringify(identityProject);
       const alias = `vibereal.ai-creative-intent.project-map.v1.${creativeIntentIdentityHash(signature).split(".").slice(-2).join(".")}`;
       try {
         const savedToken = localStorage.getItem(alias);
         const projectToken = projectTokenOverride || (typeof savedToken === "string" && /^[a-z0-9-]{16,80}$/i.test(savedToken) ? savedToken : "") || (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^a-z0-9-]/gi,"");
         localStorage.setItem(alias,projectToken);
-        return {key:creativeIntentIdentityHash(JSON.stringify(["project",name,projectToken])),projectToken};
+        return {key:creativeIntentIdentityHash(JSON.stringify(["project",projectToken])),projectToken};
       } catch {
         return {key:creativeIntentIdentityHash(JSON.stringify(["project-fallback",signature])),projectToken:""};
       }
@@ -437,6 +439,8 @@
           : {scene: snapshot.scene, baseRevision: diskRevision, ...(snapshot.replaceProject ? {replaceProject:true} : {})};
         const saved = await backend("/api/project", "PUT", body);
         diskRevision = saved.revision || "";
+        if (snapshot.game && creativeIntentState.projectToken)
+          creativeIntentProjectIdentity(creativeIntentState.projectToken,snapshot.game);
         if (snapshot.revision === revision) {
           replaceProjectOnSave = false;
           needsSave = false;
@@ -844,6 +848,7 @@
       diskRevision=saved.revision||diskRevision;
       browserProject=updated;replaceProjectOnSave=true;
       apply(checked,selectedId,true,selectedIds,false,null,before);
+      if (creativeIntentState.projectToken) creativeIntentProjectIdentity(creativeIntentState.projectToken,document);
       showSave("자동 저장됨");
       notice("게임 화면을 프로젝트에 적용했습니다. 실행 취소로 되돌릴 수 있습니다.");
     } catch(error) {
@@ -950,6 +955,7 @@
       diskRevision = saved.revision || diskRevision;
       browserProject = updated;
       apply(checked,selectedId,true,selectedIds,false,previousGameData);
+      if (creativeIntentState.projectToken) creativeIntentProjectIdentity(creativeIntentState.projectToken,project);
       showSave("자동 저장됨");
       $("quest-data-dialog").close();
       notice("퀘스트·보상 데이터를 모든 레벨에 적용했습니다.");

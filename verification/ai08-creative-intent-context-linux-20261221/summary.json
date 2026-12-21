@@ -5,8 +5,8 @@
   "baseCommit": "0ad59fef54d6bc098b32f4fbb8ed1d0da87366b7",
   "scope": {
     "entryPoint": "Browser Studio AI request composer",
-    "creatorIntent": "Browser localStorage stores a random project token under a fingerprint of the project name and complete sorted level-ID set. The Browser Studio level manager carries that token across start-level and level add/delete operations. Scene-only mode uses scene name/object IDs. Text is limited to 2,000 Unicode characters with 20 restorable revisions; provider transfer is unchecked by default and opted in for one request only.",
-    "identityLimit": "The current project schema has no unique project ID. Distinct projects with the same name and identical complete level-ID sets cannot be distinguished by browser-local metadata and may share a creator-intent token. Same-named projects with only a partial level-ID overlap are isolated.",
+    "creatorIntent": "Browser localStorage stores a random project token under a fingerprint of the complete serialized project, excluding mutable startLevelId and activeLevelId. Normal saved edits and Browser Studio level-manager operations carry the token to the new project fingerprint. Scene-only mode uses scene name/object IDs. Text is limited to 2,000 Unicode characters with 20 restorable revisions; provider transfer is unchecked by default and opted in for one request only.",
+    "identityLimit": "The current project schema has no unique project ID. Distinct projects with identical serialized contents (apart from start/active level selection) cannot be distinguished by browser-local metadata and may share a creator-intent token.",
     "selection": "Visible current scene selection and selected object IDs are included in the request; server validates IDs against the current scene and limits the selection to 64.",
     "gameUI": "The most recently selected screen and node IDs, names and role are visible and passed as identity context; no layout or image bytes are added by this context.",
     "projectContext": "A saved setting selects current-scene or full-project read-only context. Project scope requires an opened project, is validated against the active scene, and exposes level/asset use context to the plan flow. Agent steps refresh the original project active level (including when browser requests use a synthetic single-scene level ID) while retaining other levels.",
@@ -26,8 +26,8 @@
       "rawOutput": "go-vet.log"
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-ai08-playwright-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ai08-runner-r6-final/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:ai-creative-intent",
-      "result": "passed; local intent persistence/history after start-level switching and Browser Studio level add/delete operations, including deletion of an original and the added level; isolation between same-named projects with partial level-ID overlap and differently named projects sharing a full level-ID layout; multi-level read-only project payload, Game UI selection, multi-selection, and one-request opt-in/reset",
+      "command": "TMPDIR=/dev/shm/vibereal-ai08-playwright-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ai08-runner-r7/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:ai-creative-intent",
+      "result": "passed; intent/history persistence after start-level switching, adding/deleting project levels, and an ordinary object-name edit followed by reload; isolation for same-name/same-level-ID projects with different scene contents and differently named projects; multi-level read-only project payload, Game UI selection, multi-selection, one-request opt-in/reset",
       "rawOutput": "browser-ai-context.log"
     },
     {
@@ -60,27 +60,27 @@
     "internal/studio/ai.go": "590b1621edf077c88a30bbc876240d50af8f3c822bb94dd50cf6225d36d75b0d",
     "internal/studio/ai_agent.go": "c6012bebf5cdbb886ff43766e2300c19285c585807800c37e8618f28b3c836e4",
     "internal/studio/ai_creative_intent_test.go": "1dd547af8327f8dbb4c64183304217f0638694a949f134decbc1321033d05a4c",
-    "web/editor.js": "7acc37880a2b61b940918c60a8b1dc58b331704892bbaf185621d42c3276b64c",
+    "web/editor.js": "15e04d87b66d17d4d5f69f526db050ce47003f4e93816a1549bd30aea3af2756",
     "web/game-ui/designer-dialog.js": "3c91f5c97e2bb5544f2ab5ac81a677ae82fa86f79feef638d580b10c6ecd503f",
     "web/index.html": "352ea65105d8d2bd09fa849857d18aae0666f080ae94a27b13ca3f2b4117bfae",
     "web/editor.css": "cfbfc70d1a0458b653bdeb2ef2e5e75d8ef63ca2226eee4232afd0b424947a48",
     "web/manual.html": "8f6da2d5961dcc7ee695dde83f7000c2b53480e927040c1a1b28758502cfe071",
-    "tests/browser-ai-creative-intent.cjs": "e9b990da65cbf182a8a00e097d14cf3b998c008acfcb938064a483edc4be7c16",
+    "tests/browser-ai-creative-intent.cjs": "29de6f4db6495acc6b2744bce33cd7210b1abfaeb2f0da6948fcb7c64ff7854e",
     "tests/native-component-types-editor.test.cjs": "1f8019e09a6892119b369ad97a6c79620b17e669ac444142c121cfaf371458e4",
     "package.json": "0fc391c8d86b4d91dd30bfa93b04b83bc10c9891aea26e91be5ac8ebf98376a8"
   },
   "privateArchive": {
-    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r6/ai08-creative-intent-context-linux-20261221-r6.tar.gz",
-    "sha256": "efa06e5f07579e7fa1ff427de3aeee8ca19008e27b1e2285b0540ac82eb9f9e1",
-    "bytes": 885,
+    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r7/ai08-creative-intent-context-linux-20261221-r7.tar.gz",
+    "sha256": "d90fa6631b58e55627af7cb6478885d0a4e351daeede97dde740a843795b178c",
+    "bytes": 884,
     "mode": "0o600",
     "files": 6,
-    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r6/ai08-creative-intent-context-linux-20261221-r6.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r7/ai08-creative-intent-context-linux-20261221-r7.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
     "verified": "Restored to a new empty tmpfs directory and all six original output hashes passed."
   },
   "platformLimits": [
     "No live OpenAI/Mistral provider request or billing test was made.",
-    "The existing project schema has no unique project ID; distinct projects with the same name and identical complete level-ID sets cannot be distinguished by browser-local metadata and may share a creator-intent token.",
+    "The existing project schema has no unique project ID; distinct projects with identical serialized contents apart from start/active level selection cannot be distinguished by browser-local metadata and may share a creator-intent token.",
     "Windows UI, macOS UI, Keychain/DPAPI runtime, native GPU/device acceptance and packaged application acceptance remain unverified.",
     "GitHub Actions results are not represented by the local Linux results."
   ]

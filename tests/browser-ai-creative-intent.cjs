@@ -133,20 +133,29 @@ async function main(){
     await page.locator('#ai-intent-editor summary').click();
     assert.equal(await page.locator('#ai-intent-text').inputValue(),'따뜻한 동화 분위기를 유지해 줘','deleting an added level must keep the saved creator intent');
     assert.equal(await page.locator('#ai-intent-history option').count(),4,'adding and deleting project levels must keep the complete restore history');
-    const switched=await page.evaluate(async()=>{
-      const current=await(await fetch('/api/project',{cache:'no-store'})).json();
-      const existing=current.game.levels[0];
-      const added={...existing,id:'intent-level-c',scene:{...existing.scene,name:'공유 ID 프로젝트의 두 번째 레벨'}};
-      const game={...current.game,levels:[...current.game.levels,added]};
-      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
-      return {ok:response.ok,error:response.ok?'':await response.text()};
-    });
-    assert.deepEqual(switched,{ok:true,error:''},'a same-named project that shares one level ID can be saved for the isolation check');
+    await page.locator('.object-row[data-id="'+objectIDs[0]+'"]').click();
+    const objectName=page.locator('#inspector-content label').filter({hasText:'이름 ·'}).first().locator('input');
+    await objectName.fill('저장 뒤에도 문맥이 이어지는 오브젝트');
+    await objectName.press('Tab');
+    await page.waitForFunction(async id=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels.some(level=>level.scene.objects.some(object=>object.id===id&&object.name==='저장 뒤에도 문맥이 이어지는 오브젝트')),objectIDs[0]);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:15000});
     await page.locator('#ai-intent-editor summary').click();
-    assert.equal(await page.locator('#ai-intent-text').inputValue(),'','a same-named project with a partial level-ID overlap must not load another project\'s saved creator intent');
-    assert.equal(await page.locator('#ai-intent-history option').count(),1,'a same-named project with only a partial level-ID overlap must not inherit another project\'s restore history');
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'따뜻한 동화 분위기를 유지해 줘','normal project content edits must keep the same project creator intent');
+    assert.equal(await page.locator('#ai-intent-history option').count(),4,'normal project content edits must keep the complete restore history');
+    const switched=await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project',{cache:'no-store'})).json();
+      const game=JSON.parse(JSON.stringify(current.game));
+      game.levels[0].scene.name='같은 ID를 사용하지만 장면 내용은 다른 프로젝트';
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
+      return {ok:response.ok,error:response.ok?'':await response.text()};
+    });
+    assert.deepEqual(switched,{ok:true,error:''},'a same-named project with the same level IDs and different content can be saved for the isolation check');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:15000});
+    await page.locator('#ai-intent-editor summary').click();
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'','a same-named project with the same level IDs but different content must not load another project\'s saved creator intent');
+    assert.equal(await page.locator('#ai-intent-history option').count(),1,'a same-named project with different content must not inherit another project\'s restore history');
     await page.locator('#ai-intent-text').fill('두 번째 프로젝트의 작업 메모');
     await page.locator('#ai-intent-save').click();
     const renamed=await page.evaluate(async()=>{
@@ -162,7 +171,7 @@ async function main(){
     assert.equal(await page.locator('#ai-intent-text').inputValue(),'','differently named projects with the same level IDs must remain isolated');
     assert.equal(await page.locator('#ai-intent-history option').count(),1,'a differently named project must not inherit another project\'s restore history');
     assert.deepEqual(errors,[],'the editor must not raise a browser exception');
-    console.log('Browser AI context flow passed: project-scoped local intent, start-level and level-membership changes, same-name partial-ID project isolation, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
+    console.log('Browser AI context flow passed: project-scoped local intent, content and level-manager changes, same-name same-ID different-content isolation, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
   }finally{await browser.close();}
 }
 
