@@ -16,7 +16,10 @@ async function main(){
   if(executablePath)config.executablePath=executablePath;
   const browser=await chromium.launch(config);
   try{
-    const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],prompts=[],projectWrites=[];
+    const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],prompts=[],textureRequests=[],projectWrites=[];
+    const generatedEncoded=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;const context=canvas.getContext('2d');context.fillStyle='#4772a1';context.fillRect(0,0,2,2);return canvas.toDataURL('image/png').split(',')[1];});
+    let announceDeferredPrompt,releaseDeferredPrompt;
+    const deferredPromptRequested=new Promise(resolve=>{announceDeferredPrompt=resolve;});
     page.on('pageerror',error=>errors.push(error.message));
     page.on('request',request=>{if(request.url().endsWith('/api/project')&&request.method()==='PUT')projectWrites.push({body:request.postDataJSON()});});
     page.on('response',response=>{if(response.url().endsWith('/api/project')&&response.request().method()==='PUT')projectWrites.push({status:response.status()});});
@@ -28,11 +31,16 @@ async function main(){
       const request=route.request();
       assert.equal(request.method(),'POST');
       const body=request.postDataJSON();
-      assert.deepEqual(Object.keys(body),['prompt'],'generation must send only the explicit image prompt, never project data');
+      assert.deepEqual(Object.keys(body),body.textureMap?['prompt','textureMap']:['prompt'],'generation must send only the explicit prompt and map type, never project data');
       prompts.push(body.prompt);
+      textureRequests.push(body.textureMap||null);
+      if(body.prompt==='stale response candidate'){
+        announceDeferredPrompt();
+        await new Promise(resolve=>{releaseDeferredPrompt=resolve;});
+      }
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
-        png:encoded,model:'gpt-image-1',creator:'OpenAI',creationTool:'OpenAI Images API · gpt-image-1',
-        sourceUrl:'https://api.openai.com/v1/images/generations',width:512,height:512,
+        png:generatedEncoded,model:'gpt-image-1',creator:'OpenAI',creationTool:'OpenAI Images API · gpt-image-1',
+        sourceUrl:'https://api.openai.com/v1/images/generations',width:2,height:2,
       })});
     });
     await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -74,7 +82,7 @@ async function main(){
     assert.equal(first?.assets?.filter(asset=>asset.kind==='image').length,1,`generated image project was not persisted: ${JSON.stringify(first)}; save=${await page.locator('#save-state').innerText()}; writes=${JSON.stringify(projectWrites)}; toast=${await page.locator('#toast-message').innerText()}`);
     const image=first.assets.find(asset=>asset.kind==='image');
     assert.equal(image.kind,'image');
-    assert.equal(image.png,encoded);
+    assert.equal(image.png,generatedEncoded);
     assert.equal(image.license,'OpenAI 사용 조건 확인 · 프로젝트 내 사용 허용');
     assert.equal(image.sourceUrl,'https://api.openai.com/v1/images/generations');
     assert.equal(image.creator,'OpenAI');
@@ -125,6 +133,27 @@ async function main(){
       const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets;
       const images=assets.filter(asset=>asset.kind==='image');return images.length===1&&images[0].id===id&&images[0].name==='푸른 수정 밤 버전'&&images[0].license==='OpenAI 사용 조건 재확인';
     },{id:image.id},{timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="ai-image-assets"]').click();
+    await page.locator('#ai-image-dialog[open]').waitFor();
+    await page.locator('#ai-image-prompt').fill('stale response candidate');
+    await page.locator('#ai-image-generate').click();
+    await deferredPromptRequested;
+    await page.locator('#ai-image-prompt').fill('replacement prompt after request');
+    assert.equal(await page.locator('#ai-image-save').isDisabled(),true,'changing prompt during generation must keep an older result unsaveable');
+    releaseDeferredPrompt();
+    await page.waitForFunction(()=>document.querySelector('#ai-image-error').innerText.includes('이전 결과를 버렸습니다.'));
+    assert.equal(await page.locator('#ai-image-preview').isVisible(),false,'a response for an old prompt must not become a preview');
+    assert.equal(await page.locator('#ai-image-save').isDisabled(),true,'a response for an old prompt must not become saveable');
+    await page.locator('#ai-image-generate').click();
+    await page.locator('#ai-image-preview').waitFor({state:'visible'});
+    assert.equal(await page.locator('#ai-image-save').isEnabled(),true,'the new prompt can produce a fresh saveable result');
+    await page.locator('#ai-image-prompt').fill('edited after preview');
+    assert.equal(await page.locator('#ai-image-preview').isVisible(),false,'editing the prompt after a response must hide its stale preview');
+    assert.equal(await page.locator('#ai-image-save').isDisabled(),true,'editing the prompt after a response must invalidate its save action');
+    await page.locator('#ai-image-dialog [data-close]').first().click();
+    await page.waitForFunction(()=>!document.querySelector('#ai-image-dialog').open);
+    assert.deepEqual(prompts,['2D game inventory icon, blue crystal','same asset, night palette','stale response candidate','replacement prompt after request']);
     const meshObjectID=await page.evaluate(async()=> (await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels[0].scene.objects.find(item=>item.assetId==='ai-base-color-mesh').id);
     await page.locator('.object-row[data-id="'+meshObjectID+'"]').click();
     const applyTexture=page.getByRole('button',{name:'AI 기본색 텍스처 생성'});
@@ -133,7 +162,7 @@ async function main(){
     await page.locator('#ai-image-dialog[open]').waitFor();
     assert.equal(await page.locator('#ai-image-title-text').innerText(),'AI 기본색 텍스처');
     assert.equal(await page.locator('#ai-image-target').isVisible(),false,'material texture mode does not offer image replacement');
-    assert.match(await page.locator('#ai-image-material-note').innerText(),/seamless 반복 보장은 제공하지 않습니다/,'texture limits are explicit');
+    assert.match(await page.locator('#ai-image-material-note').innerText(),/tangent-space RGB/,'normal map channel semantics are explicit');
     await page.locator('#ai-image-prompt').fill('flat hand-painted mossy stone surface for a game material');
     await page.locator('#ai-image-generate').click();
     await page.locator('#ai-image-preview').waitFor({state:'visible'});
@@ -152,7 +181,8 @@ async function main(){
     assert.ok(texture,`generated base-color image is missing from project: ${JSON.stringify(textureMesh)}; assets=${JSON.stringify(textureState.assets.map(asset=>({id:asset.id,kind:asset.kind,name:asset.name})))}`);
     assert.equal(texture.license,'OpenAI 사용 조건 확인 · 프로젝트 내 재질 사용 허용');
     assert.equal(texture.creator,'OpenAI');assert.deepEqual(texture.tags,['ai-generated']);
-    assert.deepEqual(prompts,['2D game inventory icon, blue crystal','same asset, night palette','flat hand-painted mossy stone surface for a game material']);
+    assert.deepEqual(prompts,['2D game inventory icon, blue crystal','same asset, night palette','stale response candidate','replacement prompt after request','flat hand-painted mossy stone surface for a game material']);
+    assert.deepEqual(textureRequests,[null,null,null,null,'baseColor']);
     await page.locator('#undo').click();
     await page.waitForFunction(async()=>{
       const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets,mesh=assets.find(asset=>asset.id==='ai-base-color-mesh');
@@ -171,14 +201,40 @@ async function main(){
     assert.equal(textureUnbundle.status(),200);assert.ok(bundledMesh.baseColorImageId,`bundle lost material map: ${JSON.stringify(bundledGame.assets.map(asset=>({id:asset.id,kind:asset.kind,name:asset.name,baseColorImageId:asset.baseColorImageId})))}`);
     const bundledTexture=bundledGame.assets.find(asset=>asset.id===bundledMesh.baseColorImageId);
     assert.ok(bundledTexture,`bundle lost the referenced image: ${JSON.stringify(bundledGame.assets.map(asset=>({id:asset.id,kind:asset.kind,name:asset.name})))}`);
-    assert.equal(bundledTexture.png,encoded);
+    assert.equal(bundledTexture.png,generatedEncoded);
+    for(const mapCase of [
+      {field:'normalImageId',map:'normal',button:'AI 법선 텍스처 생성',title:'AI 법선 텍스처',name:'AI 법선 맵'},
+      {field:'metalRoughnessImageId',map:'metalRoughness',button:'AI 금속·거칠기 텍스처 생성',title:'AI 금속·거칠기 텍스처',name:'AI packed metal roughness'},
+    ]){
+      await page.getByRole('button',{name:mapCase.button}).click();
+      await page.locator('#ai-image-dialog[open]').waitFor();
+      assert.equal(await page.locator('#ai-image-title-text').innerText(),mapCase.title);
+      await page.locator('#ai-image-prompt').fill('repeatable game material surface');
+      await page.locator('#ai-image-generate').click();
+      await page.locator('#ai-image-preview').waitFor({state:'visible'});
+      await page.locator('#ai-image-name').fill(mapCase.name);
+      await page.locator('#ai-image-license').fill('OpenAI 사용 조건 확인 · 프로젝트 내 재질 사용 허용');
+      const save=page.waitForResponse(response=>response.url().endsWith('/api/project')&&response.request().method()==='PUT',{timeout:15000}).catch(async error=>{
+        throw new Error(`${mapCase.map} save request missing: ${error.message}; dialog=${await page.locator('#ai-image-dialog').evaluate(node=>node.open)}; buttonDisabled=${await page.locator('#ai-image-save').isDisabled()}; formError=${await page.locator('#ai-image-error').innerText()}; toast=${await page.locator('#toast-message').innerText()}; state=${await page.locator('#save-state').innerText()}`);
+      });
+      await page.locator('#ai-image-save').click();
+      assert.equal((await save).status(),200,`${mapCase.map} image and mesh reference must save atomically`);
+      await page.waitForFunction(async({field,name})=>{
+        const assets=(await(await fetch('/api/project',{cache:'no-store'})).json()).game.assets,mesh=assets.find(asset=>asset.id==='ai-base-color-mesh');
+        return Boolean(mesh?.[field]&&assets.some(asset=>asset.id===mesh[field]&&asset.name===name));
+      },{field:mapCase.field,name:mapCase.name},{timeout:15000});
+      assert.equal(textureRequests.at(-1),mapCase.map,`${mapCase.field} must request its corresponding map type`);
+    }
+    assert.deepEqual(prompts,['2D game inventory icon, blue crystal','same asset, night palette','stale response candidate','replacement prompt after request','flat hand-painted mossy stone surface for a game material','repeatable game material surface','repeatable game material surface']);
     const noUVObjectID=await page.evaluate(async()=> (await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels[0].scene.objects.find(item=>item.assetId==='ai-base-color-mesh-no-uv').id);
     await page.locator('.object-row[data-id="'+noUVObjectID+'"]').click();
     const noUVGeneration=page.getByRole('button',{name:'AI 기본색 텍스처 생성'});
     assert.equal(await noUVGeneration.isEnabled(),false,'AI base-color assignment is unavailable without mesh UVs');
     assert.match(await noUVGeneration.getAttribute('title'),/UV 좌표/,'the reason the control is disabled is explained');
+    assert.equal(await page.getByRole('button',{name:'AI 법선 텍스처 생성'}).isDisabled(),true,'normal generation is unavailable without mesh UVs');
+    assert.equal(await page.getByRole('button',{name:'AI 금속·거칠기 텍스처 생성'}).isDisabled(),true,'metal-roughness generation is unavailable without mesh UVs');
     assert.deepEqual(errors,[],'the browser editor raised an exception during image and material texture generation');
-    console.log('Browser AI image flow passed: prompt-only generation, privacy/cost notice, preview, required usage terms, provenance, portable bundle, stable-ID replacement, metadata preservation, save, undo/redo, and direct base-color material application.');
+    console.log('Browser AI image flow passed: prompt/map-only requests, stale-prompt response invalidation, privacy/cost notice, preview, required usage terms, provenance, portable bundle, stable-ID replacement, metadata preservation, save, undo/redo, and direct base-color/normal/packed metal-roughness material application.');
   }finally{await browser.close();}
 }
 
