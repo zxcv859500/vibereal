@@ -3,7 +3,12 @@
   "date_utc": "2026-12-21T07:06:05Z",
   "base_commit": "65650d0577f529a7a89d6faa24a9592fce15db19",
   "branch": "feat/asset04-obj-conversion-cache",
-  "head_commit": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+  "implementation_commit": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+  "review_heads": {
+    "code_r1": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+    "evidence_r1": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+    "evidence_r2": "d42d84bb12d955cd45ec8d5f045e48397522a3d1"
+  },
   "implementation": {
     "path": "internal/studio/runAdmittedJobJSON",
     "behavior": "Cache successful derived OBJ mesh responses in Studio process memory. SHA-256 covers converter format version and the complete job request; changed source, name, or options cause a miss. Do not cache failed or non-OBJ jobs.",
