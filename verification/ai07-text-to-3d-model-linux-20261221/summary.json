@@ -1,6 +1,6 @@
 {
   "task": "AI-07 text-to-3D model asset generation",
-  "timestamp": "2026-12-21T17:09:33Z",
+  "timestamp": "2026-12-21T17:10:32Z",
   "baseCommit": "8497a3d00f8eef7ce50d39838c7d119b5868f610",
   "branch": "feat/ai07-text-to-3d-model",
   "implementation": {
@@ -105,7 +105,22 @@
     "package.json": "7f12598e29d12289c25b0d13688f7350c50adb9ad0523c138d93d6a0544997db"
   },
   "github": {
-    "pr": "Not created at this verification snapshot.",
-    "actions": "No Actions workflow was manually started, rerun, cancelled, or represented as a local check."
+    "pr": 357,
+    "url": "https://github.com/zxcv859500/vibereal/pull/357",
+    "state": "open",
+    "headSha": "7d0d5a6072af25ef469cb485c7f97cd8b3a14728",
+    "baseSha": "8497a3d00f8eef7ce50d39838c7d119b5868f610",
+    "workflow": {
+      "id": 50854685263,
+      "runNumber": 710,
+      "event": "pull_request",
+      "status": "queued",
+      "conclusion": null
+    },
+    "combinedStatusContexts": 0,
+    "conversationComments": 0,
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "actions": "The automatic run was observed as queued; Actions were not manually started, rerun, cancelled, or awaited. Local Linux verification is not a GitHub check."
   }
 }
