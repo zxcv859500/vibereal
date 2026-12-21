@@ -1,7 +1,7 @@
 {
   "task": "PHYS-03 retain controller support while walking a continuously descending and pitching kinematic ramp",
-  "recorded_at_utc": "2026-12-21T12:23:59Z",
-  "phase": "PR #351 R1 code and evidence findings fixed locally; updated head ready for independent re-review",
+  "recorded_at_utc": "2026-12-21T12:25:47Z",
+  "phase": "PR #351 fix and evidence updates pushed; independent code and evidence re-review requested",
   "base_commit": "e6fa75a161db013335ca1e167e029f1d7cecf891",
   "branch": "feat/phys03-descending-moving-ramp-walk",
   "pull_request": {
@@ -108,7 +108,7 @@
       "comment": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7911763933",
       "finding": "A close descending center-ray hit returned before the 3x3 footprint coverage gate, so a small pad under only the center could preserve grounded support.",
       "fix": "Removed the center fast return; center and off-center hits now pass the same three-registered-sample support requirement. Added a centered isolated-pad regression.",
-      "reverification": "Physics 52/52 and behavior 65/65 pass. Both diagonal-continuity and centered-pad tests fail on the base when run using the documented copied-test worktree setup."
+      "reverification": "Physics 52/52 and behavior 65/65 pass. Both diagonal-continuity and centered-pad tests fail on the base using the documented copied-test worktree setup. The fix and corrected evidence were pushed for a new independent review."
     },
     {
       "reviewer": "independent verification evidence review",
@@ -120,7 +120,8 @@
         "The baseline failure command did not explain how to place a PR-only test in the base tree; the exact detached worktree and copy procedure is now recorded and rerun.",
         "The evidence timestamp predated PR creation while claiming PR state; the timestamp and historical PR snapshots are now distinguished."
       ],
-      "reverification": "Reproduced both base failures (0/2) and updated changed-file/timestamp provenance. Request re-review on the pushed summary and source head."
+      "reverification": "Reproduced both base failures (0/2), corrected changed-file and timestamp provenance, and pushed the updates for a new independent review."
     }
-  ]
+  ],
+  "submitted_fix_commit": "21a7253e"
 }
