@@ -81,6 +81,7 @@
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false, levelManagementBusy = false;
   let audioImportTarget = null, audioPreviewURL = null, audioAIPreviewURL = null, audioAssetsSaving = false, audioGenerationAbort = null, audioAIGenerationInput = null, audioAIDraft = null;
   let aiImageTarget = null, aiImageDraft = null, aiImageSaving = false, aiImageAbort = null;
+  let aiAnimationTarget = null, aiAnimationDraft = null, aiAnimationSaving = false, aiAnimationAbort = null;
   let projectImageImportTarget = null, projectImageSaving = false;
   let gameUIEditor = null;
   let draggedObjectId = null;
@@ -126,6 +127,8 @@
     if (project.assets?.some(asset => asset && (asset.roughness !== undefined || asset.metalness !== undefined)))
       project.version = Math.max(project.version || 1, 25);
     if (project.assets?.some(asset => asset?.skeletalGltf)) project.version = Math.max(project.version || 1, 29);
+    if (project.assets?.some(asset => asset?.tags?.includes("ai-generated") || /^AI /.test(asset?.creationTool || "")))
+      project.version = Math.max(project.version || 1, 36);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation))) project.version = Math.max(project.version || 1, 30);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.events?.length))) project.version = Math.max(project.version || 1, 31);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.animation?.upperBodyRoot))) project.version = Math.max(project.version || 1, 32);
@@ -497,6 +500,81 @@
   function updateAIImageMenu() {
     const button = $("project-menu").querySelector('[data-action="ai-image-assets"]');
     if (button) button.disabled = !browserProject || mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || audioAssetsSaving || aiImageSaving || conflict;
+  }
+  function selectedSkeletalAsset() {
+    const objects=scene.objects||[],assets=Array.isArray(scene.assets)?scene.assets:browserProject?.assets;
+    const resolve=object=>{const asset=assets?.find(item=>item.id===object?.assetId);return object&&asset?.skeletalGltf?{object,asset}:null;};
+    return resolve(objects.find(item=>item.id===selectedId))||objects.map(resolve).find(Boolean)||null;
+  }
+  function updateAIAnimationMenu() {
+    const button=$("project-menu").querySelector('[data-action="ai-animation"]');
+    if(button)button.disabled=!browserProject||!selectedSkeletalAsset()||mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||aiAnimationSaving||conflict;
+  }
+  function showAIAnimationError(message="") {
+    const node=$("ai-animation-error");node.textContent=message;node.hidden=!message;
+  }
+  function invalidateAIAnimationDraft() {
+    if(!aiAnimationDraft)return;
+    aiAnimationDraft=null;$("ai-animation-save").disabled=true;$("ai-animation-status").textContent="요청이 바뀌었습니다. 새 동작 설명으로 다시 생성하세요.";
+  }
+  function openAIAnimationDialog() {
+    const target=selectedSkeletalAsset();
+    if(!browserProject||!target||mode!=="edit"||pending||previewBusy||aiAnimationSaving||conflict)return;
+    if(settings.provider==="local"){notice("AI 애니메이션 생성에는 설정에서 OpenAI, Mistral 또는 Ollama 연결이 필요합니다.");return;}
+    aiAnimationTarget={revision,levelID:browserProject.activeLevelId,objectID:target.object.id,assetID:target.asset.id};aiAnimationDraft=null;
+    $("ai-animation-prompt").value="";$("ai-animation-name").value="AI 생성 동작";$("ai-animation-duration").value="2";
+    $("ai-animation-save").disabled=true;$("ai-animation-generate").disabled=false;$("ai-animation-status").textContent=`대상: ${target.object.name} · ${target.asset.name}`;$("ai-animation-status").hidden=false;showAIAnimationError();
+    $("ai-animation-dialog").showModal();$("ai-animation-prompt").focus();
+  }
+  async function generateAIAnimation() {
+    const target=aiAnimationTarget,prompt=$("ai-animation-prompt").value.trim(),name=$("ai-animation-name").value.trim(),duration=Number($("ai-animation-duration").value);
+    if(!target||!prompt||[...prompt].length>2000||!name||[...name].length>80||!Number.isFinite(duration)||duration<.1||duration>30){showAIAnimationError("동작 설명, 고유한 클립 이름과 0.1~30초 길이를 확인하세요.");return;}
+    const current=selectedSkeletalAsset();
+    if(!current||revision!==target.revision||current.object.id!==target.objectID||current.asset.id!==target.assetID){showAIAnimationError("선택된 스켈레탈 에셋이 바뀌었습니다. 다시 열어 주세요.");return;}
+    let joints;
+    try{joints=window.VibeSkeletalAssets.animationRig(JSON.parse(current.asset.skeletalGltf));}
+    catch(error){showAIAnimationError(error.message||"스켈레톤 정보를 읽지 못했습니다.");return;}
+    if(current.asset.animationClips?.some(clip=>clip.name===name)){showAIAnimationError("같은 이름의 애니메이션 클립이 이미 있습니다.");return;}
+    aiAnimationDraft=null;$("ai-animation-save").disabled=true;$("ai-animation-generate").disabled=true;$("ai-animation-prompt").disabled=true;$("ai-animation-name").disabled=true;$("ai-animation-duration").disabled=true;$("ai-animation-status").textContent="키프레임을 생성하는 중입니다. 공급자 요금이 발생할 수 있습니다.";$("ai-animation-status").hidden=false;showAIAnimationError();
+    const controller=new AbortController();aiAnimationAbort=controller;
+    try{
+      const result=await backend("/api/assets/generate-animation","POST",{prompt,name,duration,joints},controller.signal);
+      if(controller.signal.aborted||aiAnimationTarget!==target)return;
+      if(!result||result.name!==name||!Array.isArray(result.tracks)||!result.tracks.length)throw new Error("공급자가 유효한 애니메이션 결과를 반환하지 않았습니다.");
+      aiAnimationDraft=result;$("ai-animation-save").disabled=false;$("ai-animation-status").textContent=`${result.tracks.length}개 관절 track, ${duration}초 클립을 생성했습니다. 저장한 뒤 애니메이션 미리보기 목록에서 선택할 수 있습니다.`;
+    }catch(error){showAIAnimationError(error.name==="AbortError"?"애니메이션 생성을 취소했습니다.":"애니메이션을 생성하지 못했습니다. "+(error.message||""));}
+    finally{if(aiAnimationAbort===controller)aiAnimationAbort=null;if(aiAnimationTarget===target){$("ai-animation-generate").disabled=false;$("ai-animation-prompt").disabled=false;$("ai-animation-name").disabled=false;$("ai-animation-duration").disabled=false;}}
+  }
+  async function saveAIAnimation() {
+    const target=aiAnimationTarget,result=aiAnimationDraft;
+    if(!target||!result||aiAnimationSaving)return;
+    aiAnimationSaving=true;$("ai-animation-save").disabled=true;$("ai-animation-save").textContent="추가 중…";updateAIAnimationMenu();
+    try{
+      if(mode!=="edit"||!browserProject||revision!==target.revision||browserProject.activeLevelId!==target.levelID)throw new Error("애니메이션 생성 중 프로젝트가 바뀌었습니다. 현재 프로젝트에서 다시 생성하세요.");
+      const sourceAssets=Array.isArray(scene.assets)?scene.assets:browserProject.assets;
+      const current=sourceAssets?.find(item=>item.id===target.assetID&&item.skeletalGltf),object=scene.objects?.find(item=>item.id===target.objectID&&item.assetId===target.assetID);
+      if(!current||!object)throw new Error("선택된 스켈레탈 에셋을 찾지 못했습니다.");
+      if(current.animationClips?.some(clip=>clip.name===result.name))throw new Error("같은 이름의 클립이 이미 있습니다. 다른 이름으로 생성하세요.");
+      if((current.animationClips?.length||0)>=32)throw new Error("스켈레탈 에셋에는 애니메이션 클립을 32개까지 저장할 수 있습니다.");
+      if(needsSave||queuedScene||saveActive)await flushSave();
+      if(conflict||needsSave)throw new Error("대기 중인 프로젝트 저장을 먼저 해결하세요.");
+      const updated=copy(scene);if(!Array.isArray(updated.assets))updated.assets=copy(browserProject.assets||[]);
+      const asset=updated.assets.find(item=>item.id===target.assetID);
+      const appended=window.VibeSkeletalAssets.appendGeneratedAnimation(asset.skeletalGltf,result);
+      asset.skeletalGltf=appended.payload;asset.animationClips=[...(asset.animationClips||[]),appended.clip];
+      asset.tags=[...new Set([...(asset.tags||[]),"ai-generated"])];asset.creator=asset.creator||"AI provider";asset.creationTool=`AI skeletal animation · ${result.model||settings.model||settings.provider}`;
+      const previousVersion=browserProject.version;browserProject.version=Math.max(browserProject.version||1,36);
+      try{apply(updated,target.objectID);}catch(error){browserProject.version=previousVersion;throw error;}
+      await flushSave();
+      if(conflict||needsSave)throw new Error("생성한 클립을 앱 저장소에 저장하지 못했습니다. 프로젝트 메뉴에서 파일로 저장한 뒤 다시 확인하세요.");
+      $("ai-animation-dialog").close();notice(`AI 애니메이션 ‘${appended.clip.name}’을 프로젝트에 추가했습니다. 속성의 미리보기 목록에서 재생을 선택할 수 있습니다.`);
+    }catch(error){showAIAnimationError(error.message||"애니메이션 클립을 프로젝트에 추가하지 못했습니다.");}
+    finally{aiAnimationSaving=false;$("ai-animation-save").textContent="프로젝트에 추가";$("ai-animation-save").disabled=!aiAnimationDraft;updateAIAnimationMenu();}
+  }
+  function closeAIAnimationDialog() {
+    if(aiAnimationAbort&&!aiAnimationAbort.signal.aborted)aiAnimationAbort.abort();
+    $("ai-animation-prompt").disabled=false;$("ai-animation-name").disabled=false;$("ai-animation-duration").disabled=false;$("ai-animation-generate").disabled=false;
+    aiAnimationTarget=null;aiAnimationDraft=null;$("ai-animation-status").hidden=true;showAIAnimationError();
   }
   function updateProjectCameraMenu() {
     const button = $("project-menu").querySelector('[data-action="camera-settings"]');
@@ -1560,7 +1638,20 @@
           modelActions.append(el("small",installed.length ? installed.map(id => componentCatalog.find(component => component.id === id).label).join(" · ") : "컴포넌트 없음","component-state"));
         }
         fields.push(modelActions);
-        const materialAsset = item.assetId && (item.type !== "entity" || item.components?.render?.shape === "model")
+      const skeletalAsset = item.assetId && scene.assets?.find(asset => asset.id === item.assetId && asset.skeletalGltf);
+      if (browserProject && skeletalAsset?.animationClips?.length) {
+        const clipChoices=Object.fromEntries(skeletalAsset.animationClips.map(clip=>[clip.name,clip.name+" · "+clip.duration.toFixed(2)+"초"]));
+        fields.push(field("애니메이션 미리보기", "animationClip", skeletalAsset.animationClip || skeletalAsset.animationClips[0].name, {
+          choices:clipChoices, onValue:value=>change(next=>{
+            const asset=next.assets?.find(entry=>entry.id===skeletalAsset.id);
+            if(!asset)throw new Error("애니메이션 미리보기를 바꿀 스켈레탈 에셋을 찾을 수 없습니다.");
+            asset.animationClip=value;
+          })
+        }));
+        const animationNote=el("small","선택한 클립은 Browser Studio 미리보기와 독립 HTML 게임에서 같은 원본 시간으로 반복 재생됩니다.","field-note");
+        animationNote.classList.add("span-two");fields.push(animationNote);
+      }
+      const materialAsset = item.assetId && (item.type !== "entity" || item.components?.render?.shape === "model")
           && scene.assets?.find(asset => asset.id === item.assetId && (!asset.kind || asset.kind === "mesh"));
         if (materialAsset) {
           if (!browserProject) {
@@ -1583,14 +1674,6 @@
               const defaultValue = key === "roughness" ? 0.96 : 0;
               if (value === defaultValue) delete asset[key]; else asset[key] = value;
             });
-            if (materialAsset.animationClips?.length) {
-              const clipChoices=Object.fromEntries(materialAsset.animationClips.map(clip=>[clip.name,clip.name+" · "+clip.duration.toFixed(2)+"초"]));
-              fields.push(field("애니메이션 미리보기", "animationClip", materialAsset.animationClip || materialAsset.animationClips[0].name, {
-                choices:clipChoices, onValue:value=>editMaterial("animationClip",value)
-              }));
-              const animationNote=el("small","선택한 클립은 Browser Studio 미리보기와 독립 HTML 게임에서 같은 원본 시간으로 반복 재생됩니다.","field-note");
-              animationNote.classList.add("span-two");fields.push(animationNote);
-            }
             const roughness = field("표면 거칠기", "roughness", materialAsset.roughness ?? 0.96, {
               type:"number", min:0, max:1, step:0.01, onValue:value=>editMaterial("roughness",value)
             });
@@ -1662,6 +1745,7 @@
     updateQuestDataMenu();
     updateAudioAssetMenu();
     updateAIImageMenu();
+    updateAIAnimationMenu();
     updateProjectCameraMenu();
     updateGameUIMenu();
     renderTree();
@@ -3135,6 +3219,7 @@
       if (button.dataset.action === "game-ui") openGameUIDialog();
       if (button.dataset.action === "quest-data") openQuestDataDialog();
       if (button.dataset.action === "audio-assets") openAudioAssetsDialog();
+      if (button.dataset.action === "ai-animation") openAIAnimationDialog();
       if (button.dataset.action === "ai-image-assets") openAIImageDialog();
       if (button.dataset.action === "project-recovery") openProjectRecoveryDialog();
       if (button.dataset.action === "save") saveFile();
@@ -3160,6 +3245,10 @@
     $("ai-image-generate").addEventListener("click",generateAIImage);
     $("ai-image-save").addEventListener("click",saveAIImage);
     $("ai-image-dialog").addEventListener("close",closeAIImageDialog);
+    $("ai-animation-generate").addEventListener("click",generateAIAnimation);
+    $("ai-animation-save").addEventListener("click",saveAIAnimation);
+    ["ai-animation-prompt","ai-animation-name","ai-animation-duration"].forEach(id=>$(id).addEventListener(id==="ai-animation-duration"?"change":"input",invalidateAIAnimationDraft));
+    $("ai-animation-dialog").addEventListener("close",closeAIAnimationDialog);
     $("project-checkpoint-form").addEventListener("submit",createProjectCheckpoint);
     $("project-level-duplicate-form").addEventListener("submit",event => {
       event.preventDefault();

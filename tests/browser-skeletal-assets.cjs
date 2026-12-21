@@ -66,9 +66,19 @@ async function main(){
   if(executablePath)config.executablePath=executablePath;
   const browser=await chromium.launch(config);
   try{
-    const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true}),errors=[],exportTraffic=[],projectTraffic=[],runtimeInputs=[],runtimeTraffic=[];
+    const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true}),errors=[],exportTraffic=[],projectTraffic=[],runtimeInputs=[],runtimeTraffic=[],animationRequests=[];
+    await page.route('**/api/settings',async route=>{
+      if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({provider:'openai',model:'fixture-animation-model',endpoint:'https://api.openai.com/v1',hasKey:true,hasKeys:{openai:true}})});
+      return route.continue();
+    });
+    await page.route('**/api/assets/generate-animation',async route=>{
+      const body=route.request().postDataJSON();animationRequests.push(body);
+      assert.deepEqual(Object.keys(body),['prompt','name','duration','joints'],'generation sends only a prompt and bounded rig description');
+      assert.ok(body.joints.length>0&&body.joints.length<=256);assert.equal(body.joints.some(joint=>Object.hasOwn(joint,'vertices')||Object.hasOwn(joint,'buffer')),false);
+      await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({name:body.name,duration:body.duration,model:'fixture-animation-model',tracks:[{node:3,path:'translation',times:[0,2],values:[[0,0,0],[0,.4,0]]}]})});
+    });
     page.on('request',request=>{if(new URL(request.url()).pathname==='/api/export'){const body=request.postDataJSON();exportTraffic.push({method:request.method(),jobID:request.headers()['x-vibe-job-id'],version:body?.version,assetVersion:body?.game?.version,assetCount:body?.assets?.length??body?.game?.assets?.length,skeletalAssets:(body?.assets||body?.game?.assets||[]).filter(asset=>asset.skeletalGltf).length});}});
-    page.on('request',request=>{if(new URL(request.url()).pathname==='/api/project'&&request.method()==='PUT'){try{const game=request.postDataJSON()?.game,hero=game?.levels?.[0]?.scene?.objects?.find(object=>object.components?.animation);projectTraffic.push({version:game?.version,upperBodyRoot:hero?.components?.animation?.upperBodyRoot});}catch{projectTraffic.push({parseError:true});}}});
+    page.on('request',request=>{if(new URL(request.url()).pathname==='/api/project'&&request.method()==='PUT'){try{const game=request.postDataJSON()?.game,hero=game?.levels?.[0]?.scene?.objects?.find(object=>object.components?.animation),skeletal=game?.assets?.filter(asset=>asset.skeletalGltf).map(asset=>asset.animationClip);projectTraffic.push({version:game?.version,upperBodyRoot:hero?.components?.animation?.upperBodyRoot,skeletalClips:skeletal});}catch{projectTraffic.push({parseError:true});}}});
     page.on('request',request=>{const pathname=new URL(request.url()).pathname;if(!pathname.startsWith('/api/runtime/'))return;if(pathname==='/api/runtime/start'){try{const body=request.postDataJSON(),actor=body.scene?.objects?.find(object=>object.components?.animation);runtimeTraffic.push({method:request.method(),path:pathname,authoringProjectVersion:body.authoringProjectVersion,animation:actor?.components?.animation});}catch{runtimeTraffic.push({path:pathname,parseError:true});}}else if(pathname==='/api/runtime/input'){try{runtimeInputs.push(request.postDataJSON())}catch{runtimeInputs.push({parseError:true})}}else runtimeTraffic.push({method:request.method(),path:pathname});});
     page.on('response',async response=>{const pathname=new URL(response.url()).pathname;if(pathname==='/api/project'&&response.request().method()==='PUT')projectTraffic.push({status:response.status()});if(pathname.startsWith('/api/runtime/')&&!pathname.endsWith('/events')){const event={path:pathname,status:response.status()};if(response.status()>=400)try{event.error=(await response.json()).error}catch{}runtimeTraffic.push(event)}if(pathname==='/api/export'){const event={status:response.status(),contentType:response.headers()['content-type']};if(response.status()>=400)try{event.error=(await response.text()).slice(0,1000)}catch{}exportTraffic.push(event);}});
     page.on('pageerror',error=>errors.push(error.message));
@@ -132,6 +142,7 @@ async function main(){
     assert.equal(imported.version,29);
     assert.equal(imported.asset.animationClip,'Walk');
     assert.deepEqual(imported.asset.animationClips.map(clip=>clip.name),['Walk','Attack','Idle']);
+    assert.equal(JSON.parse(imported.asset.skeletalGltf).animations.length,3);
     assert.ok(imported.asset.skeletalGltf.includes('data:application/octet-stream;base64,'),'the project stores the binary resource inline');
     assert.equal(JSON.parse(imported.asset.skeletalGltf).scene,0,'a scene-less GLTF source is normalized to a renderable default scene');
     assert.deepEqual(JSON.parse(imported.asset.skeletalGltf).scenes[0].nodes,[0],'scene-less GLTF roots are preserved in the stored playback scene');
@@ -481,7 +492,48 @@ async function main(){
       assert.ok(Math.max(...exportedPlayback.samples)-Math.min(...exportedPlayback.samples)>.5,'the standalone HTML animates the skeletal mesh');
       assert.deepEqual(errors,[],'Browser Studio and exported standalone HTML start without client errors');
     }finally{await gamePage.close();await new Promise(resolve=>server.close(resolve));}
-     console.log('PASS: glTF import, format-31 attack events, format-32 upper-body authoring, and format-33 root motion in Browser Studio and standalone HTML.');
+    const skeletalObjectID=await page.evaluate(async()=>{const game=(await(await fetch('/api/project',{cache:'no-store'})).json()).game,assetIDs=new Set(game.assets.filter(asset=>asset.skeletalGltf).map(asset=>asset.id));return game.levels.find(level=>level.id===game.activeLevelId)?.scene.objects.find(object=>assetIDs.has(object.assetId))?.id||null;});
+    assert.ok(skeletalObjectID,'the final project has an active object linked to the skeletal asset');
+    await page.locator('.object-row[data-id="'+skeletalObjectID+'"]').click();
+    await page.locator('#project-menu-button').click();
+    const aiAnimationMenu=page.locator('[data-action="ai-animation"]');
+    assert.equal(await aiAnimationMenu.isDisabled(),false,'AI animation is available for the selected skeletal asset');
+    await aiAnimationMenu.click();await page.locator('#ai-animation-dialog[open]').waitFor();
+    assert.match(await page.locator('#ai-animation-dialog .field-note').first().innerText(),/메시 정점, 텍스처와 프로젝트 장면은 보내지 않습니다/,'the dialog states the animation privacy boundary');
+    await page.locator('#ai-animation-prompt').fill('천천히 손을 들어 인사하는 동작');
+    await page.locator('#ai-animation-name').fill('Wave');
+    await page.locator('#ai-animation-generate').click();
+    await page.waitForFunction(()=>!document.querySelector('#ai-animation-save').disabled);
+    await page.locator('#ai-animation-save').click();
+    await page.waitForFunction(async()=>{
+      const game=(await(await fetch('/api/project',{cache:'no-store'})).json()).game,asset=game.assets.find(item=>item.skeletalGltf);
+      return game.version===36&&asset?.animationClips?.some(clip=>clip.name==='Wave')&&JSON.parse(asset.skeletalGltf).animations.some(clip=>clip.name==='Wave');
+    },null,{timeout:20000});
+    const generated=await page.evaluate(async()=>({game:(await(await fetch('/api/project',{cache:'no-store'})).json()).game,errors:document.querySelector('#ai-animation-error').textContent}));
+    const generatedAsset=generated.game.assets.find(asset=>asset.skeletalGltf);
+    assert.equal(generated.game.version,36,'AI-generated animation provenance promotes the project to format 36');
+    assert.deepEqual(generatedAsset.animationClips.map(item=>item.name).slice(-1),['Wave']);
+    assert.equal(JSON.parse(generatedAsset.skeletalGltf).animations.at(-1).name,'Wave','generated keyframes are persisted in standard glTF animation data');
+    assert.ok(generatedAsset.tags.includes('ai-generated')&&generatedAsset.creationTool.includes('fixture-animation-model'),'the project records AI generation provenance');
+    const previewClip=page.locator('#inspector-content label.field').filter({hasText:'애니메이션 미리보기'}).locator('select');
+    assert.ok((await previewClip.locator('option').allTextContents()).some(option=>option.includes('Wave')),'the generated clip appears in the existing preview selector');
+    await previewClip.selectOption('Wave');
+    await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('자동 저장됨')&&document.querySelector('#save-state').dataset.error==='false',null,{timeout:20000});
+    await page.waitForFunction(async()=>{const game=(await(await fetch('/api/project',{cache:'no-store'})).json()).game;return game.assets.find(item=>item.skeletalGltf)?.animationClip==='Wave';});
+    generated.game=await page.evaluate(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game);
+    assert.equal(generated.game.assets.find(asset=>asset.skeletalGltf)?.animationClip,'Wave','selected generated preview is saved before bundling');
+    assert.equal(animationRequests.length,1,'AI animation makes one provider request');
+    assert.deepEqual(Object.keys(animationRequests[0]),['prompt','name','duration','joints']);
+    assert.ok(animationRequests[0].joints.length>0&&animationRequests[0].joints.length<=256,'only the bounded requested skeleton joints are sent');
+    const generatedBundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:generated.game,headers:{'content-type':'application/json'} });
+    assert.equal(generatedBundle.status(),200,'generated animation uses the normal project bundler');
+    const generatedUnbundle=await page.request.post(new URL('/api/project/unbundle',url).href,{data:await generatedBundle.body(),headers:{'content-type':'application/zip'} });
+    assert.equal(generatedUnbundle.status(),200,'generated glTF clips survive project bundle round-trip');
+    const generatedUnbundled=(await generatedUnbundle.json()).assets;
+    const generatedRoundTrip=generatedUnbundled.find(asset=>asset.skeletalGltf);
+    assert.equal(generatedRoundTrip?.animationClips.at(-1).name,'Wave');
+    assert.equal(generatedRoundTrip?.animationClip,'Wave','the selected generated preview survives bundle round trip: '+JSON.stringify({input:generated.game.assets.filter(asset=>asset.skeletalGltf).map(asset=>asset.animationClip),output:generatedUnbundled.filter(asset=>asset.skeletalGltf).map(asset=>asset.animationClip)}));
+    console.log('PASS: skeletal GLTF import, AI-generated animation privacy/storage, clip preview selection, and standalone HTML export.');
   }finally{await browser.close();}
 }
 

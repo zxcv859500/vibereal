@@ -1,0 +1,99 @@
+{
+  "task": "AI-07 generated skeletal animation clips",
+  "generatedAt": "2026-12-21T16:14:51Z",
+  "baseCommit": "d7f175495f450ef851f0dcfd90e7a6b15edaa3f0",
+  "featureBranch": "feat/ai07-generated-skeletal-animation",
+  "environment": {
+    "platform": "Cloud Linux",
+    "verificationType": "local quota-free verification; not a GitHub status check",
+    "goCache": "/dev/shm/vibereal-ai-animation-gocache",
+    "browser": "Chromium headless with SwiftShader"
+  },
+  "scope": {
+    "implemented": [
+      "Browser Studio sends only the user prompt, clip name, duration, and bounded joint index/name/parent/rest translation/rest rotation to OpenAI Responses or Chat Completions, Mistral, or Ollama.",
+      "Provider output is validated for target joint, translation/rotation path, key count/order/duration, duplicate tracks, finite bounded values, and normalized quaternions before glTF accessors, buffer views, samplers, channels, and animation are appended.",
+      "Generated clips save into the existing skeletal asset, record AI provenance, remain selectable in the preview field, persist in the project, and survive project bundle round trip.",
+      "The generation dialog supports request cancellation, stale draft invalidation, explicit provider-cost/privacy messaging, and rejects stale project targets or save conflicts."
+    ],
+    "notVerified": [
+      "Live OpenAI, Mistral, or Ollama requests, credentials, model availability, animation quality, billing, and current provider terms.",
+      "macOS/Windows native build, GUI, GPU, packaged player, and physical-device acceptance.",
+      "GitHub Actions or GitHub status checks; no workflow was started or rerun."
+    ]
+  },
+  "commands": [
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go test ./internal/studio -run '^TestAIAnimationGeneration' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go test -race ./internal/studio -run '^TestAIAnimationGeneration' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go build -o /dev/shm/vibereal-ai-animation-studio .",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-animation-studio-r9/instance.json node tests/browser-skeletal-assets.cjs",
+      "result": "PASS: existing skeletal import/playback/export plus privacy-bounded AI generation, project save, provenance, preview clip selection, and bundle round trip"
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/scene/skeletal_assets.js && node --check tests/browser-skeletal-assets.cjs && git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go test ./internal/studio",
+      "result": "FAIL: 15 pre-existing test groups, reproduced unchanged on base d7f175495f450ef851f0dcfd90e7a6b15edaa3f0; failures cover native macOS/Windows release templates, AI/provider retries, prefab/export and authoring fixtures, savegame world checkpoint, and timeline capability contracts"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go test ./internal/studio -run '^(TestNativeReleaseAllTargetsSettingsAndPayload|TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestJobProgressPipeValidatesAndStreamsEvents|TestJobProgressDoesNotHideOBJParserErrors|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineGoAndRuntimeCapabilityContract|TestTimelineSchemasAndMockProviderUpgrade)$' -count=1 (on base d7f175495f450ef851f0dcfd90e7a6b15edaa3f0)",
+      "result": "FAIL: same 15 groups as feature branch; exact failure list is recorded in the private raw output"
+    }
+  ],
+  "testAttempts": [
+    {
+      "test": "Browser skeletal integration",
+      "result": "An expanded assertion exposed that player-shaped skeletal entities had no preview clip selector. The inspector now exposes the selector for every skeletal asset; the final run selects and persists the generated Wave clip and passes."
+    },
+    {
+      "test": "Browser skeletal integration",
+      "result": "An earlier save assertion caught the project format version falling from 36 to 33; AI provenance now keeps format 36 and generation awaits project save completion. The final run passes."
+    },
+    {
+      "test": "Browser skeletal integration",
+      "result": "A player-shaped skeletal object lacked a preview selector, so the selector was added outside the model-only material controls. The round-trip assertion now waits for autosave completion before bundling; the final run verifies the selected Wave clip in the bundle."
+    }
+  ],
+  "sourceHashes": [
+    {"path":"internal/studio/server.go","sha256":"5db31a167c23086a26eebef94d94707bc6cc08bb03ddb9871b3961cb98318769"},
+    {"path":"internal/studio/ai_animation_generation.go","sha256":"5590ace54ca943ea590440a7db8532caa9f22e3b79e56e044896293efc959acb"},
+    {"path":"internal/studio/ai_animation_generation_test.go","sha256":"a40084d9a2bb8be5c536a8d8ae5a81d48acaef638770fcfa55e9336f9f5cd005"},
+    {"path":"web/editor.js","sha256":"8749072f5e67cc3b84781f721b67e1616c87ea61c7dc88a7c52efabc6c507f7b"},
+    {"path":"web/index.html","sha256":"d1a9b6b475262d95fca36f3d33b31baa1fbff4b0b4e94ff18a4107fe1deb5c57"},
+    {"path":"web/editor.css","sha256":"9a6ce47c0c899cf2d643ff0738e79e7c80ecbee19c262ba981f1c7729be34aff"},
+    {"path":"web/scene/skeletal_assets.js","sha256":"f61662bbec8febb627aad5464e3eb946c8434467354a4dd46bbd01a8d7451668"},
+    {"path":"tests/browser-skeletal-assets.cjs","sha256":"c47845d68a95425f9e0c65264c3db9056b3e69170f97c070ea149630839d372c"},
+    {"path":"docs/REMAINING-WORK.ko.md","sha256":"fee9a96ee5e3083948a1cd5217ca887b5be3649e9f65d1ba85a2ce779d5b0632"},
+    {"path":"docs/ROADMAP.ko.md","sha256":"c3bd2caa330115c9b4628ea96f37f391de5dd0701fa34813a9c36f98cf4be3fb"}
+  ],
+  "privateRawLogs": {
+    "archive": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-skeletal-animation-linux-20261222.tar.gz",
+    "archiveSha256": "e2f0d00aa4b2782769944ad5546a5d3480fa772c440c0328cefd1d3cd55dc2b5",
+    "archiveBytes": 3663,
+    "archiveMode": "0600",
+    "manifest": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-skeletal-animation-linux-20261222.raw-sha256.txt",
+    "manifestSha256": "bcf76e3f6b77cc03c64bbb7f27dbd3cf3ffd59f31e2c67d09d31849ac637e23a",
+    "directoryMode": "0700",
+    "rawLogCount": 7,
+    "rawLogBytes": 29784,
+    "restoreProcedure": "mkdir -m 700 <empty-dir>; tar -xzf <archive> -C <empty-dir>; cd <empty-dir>; sha256sum -c <manifest>",
+    "restoreResult": "PASS: all seven raw outputs restored into a separate empty directory and matched their individual SHA-256 values."
+  },
+  "githubActions": "No Actions run was started or rerun; local results are not GitHub checks."
+}
