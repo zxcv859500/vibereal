@@ -14,6 +14,50 @@
     return YES;
 }
 @end
+
+@interface VRWorkspaceResizeHandle : NSView
+@property(nonatomic) BOOL verticalDivider;
+@property(nonatomic, copy) void (^resize)(CGFloat deltaX, CGFloat deltaY, BOOL finished);
+@end
+@implementation VRWorkspaceResizeHandle
+- (BOOL)isFlipped { return YES; }
+- (BOOL)acceptsFirstResponder { return YES; }
+- (BOOL)acceptsFirstMouse:(NSEvent *)event { (void)event; return YES; }
+- (void)mouseDown:(NSEvent *)event {
+    (void)event;
+    [self.window makeFirstResponder:self];
+}
+- (void)keyDown:(NSEvent *)event {
+    CGFloat dx = 0, dy = 0;
+    switch (event.keyCode) {
+        case 123: dx = -10; break;
+        case 124: dx = 10; break;
+        case 125: dy = -10; break;
+        case 126: dy = 10; break;
+        default: [super keyDown:event]; return;
+    }
+    if (_resize) _resize(dx, dy, YES);
+}
+- (void)resetCursorRects {
+    [self addCursorRect:self.bounds cursor:_verticalDivider ? NSCursor.resizeLeftRightCursor : NSCursor.resizeUpDownCursor];
+}
+- (void)drawRect:(NSRect)dirtyRect {
+    (void)dirtyRect;
+    [[NSColor colorWithCalibratedWhite:1 alpha:0.08] setFill];
+    NSRectFill(self.bounds);
+}
+- (void)mouseDragged:(NSEvent *)event {
+    if (_resize) _resize(event.deltaX, event.deltaY, NO);
+}
+- (void)mouseUp:(NSEvent *)event {
+    if (_resize) _resize(event.deltaX, event.deltaY, YES);
+}
+@end
+
+static CGFloat VRClampWorkspaceDimension(CGFloat value, CGFloat minimum, CGFloat maximum) {
+    return MIN(MAX(value, minimum), MAX(minimum, maximum));
+}
+
 @implementation Studio (LevelWorkspace)
 - (VRActionButton *)action:(NSString *)title
                     symbol:(NSString *)symbol
@@ -444,6 +488,32 @@
     _window.titlebarAppearsTransparent = YES;
     [_window center];
     [_window setFrameAutosaveName:@"Vibereal Level Editor"];
+    NSRect restoredFrame = _window.frame;
+    BOOL titleBarVisible = NO;
+    for (NSScreen *screen in NSScreen.screens) {
+        NSRect visibleFrame = screen.visibleFrame;
+        NSRect titleBar = NSMakeRect(NSMinX(restoredFrame), NSMaxY(restoredFrame) - 48,
+                                     NSWidth(restoredFrame), 48);
+        NSRect intersection = NSIntersectionRect(titleBar, visibleFrame);
+        if (intersection.size.width >= 80 && intersection.size.height >= 30) {
+            titleBarVisible = YES;
+            break;
+        }
+    }
+    if (!titleBarVisible) {
+        NSRect visibleFrame = NSScreen.mainScreen.visibleFrame;
+        restoredFrame.size.width = MIN(restoredFrame.size.width, visibleFrame.size.width);
+        restoredFrame.size.height = MIN(restoredFrame.size.height, visibleFrame.size.height);
+        restoredFrame.origin.x = NSMidX(visibleFrame) - restoredFrame.size.width / 2;
+        restoredFrame.origin.y = NSMidY(visibleFrame) - restoredFrame.size.height / 2;
+        [_window setFrame:restoredFrame display:NO];
+    }
+    NSScreen *activeScreen = _window.screen ?: NSScreen.mainScreen;
+    if (activeScreen) {
+        NSRect activeVisibleFrame = activeScreen.visibleFrame;
+        _window.minSize = NSMakeSize(MIN(835, activeVisibleFrame.size.width),
+                                     MIN(550, activeVisibleFrame.size.height));
+    }
     NSView *root = VRPanel(0x14171b);
     _window.contentView = root;
     NSView *toolbar = VRPanel(0x252930), *rail = VRPanel(0x1e2228), *viewport = [self viewportBox],
@@ -469,11 +539,20 @@
         if (pane == _drawer) _drawerHeight = height;
     }
     _dockHeight = [drawerWell.heightAnchor constraintEqualToConstant:110];
-    NSLayoutConstraint *outlinerHeight = [outliner.heightAnchor constraintEqualToAnchor:root.heightAnchor
-                                                                             multiplier:.36];
-    NSLayoutConstraint *rightWidth = [outliner.widthAnchor constraintEqualToAnchor:root.widthAnchor
-                                                                        multiplier:.245];
-    rightWidth.priority = 750;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    CGFloat rightWidthValue = [defaults doubleForKey:@"vibereal.workspace.rightWidth"];
+    CGFloat outlinerHeightValue = [defaults doubleForKey:@"vibereal.workspace.outlinerHeight"];
+    _workspaceConsoleDockHeight = [defaults doubleForKey:@"vibereal.workspace.consoleHeight"];
+    _workspaceDrawerDockHeight = [defaults doubleForKey:@"vibereal.workspace.drawerHeight"];
+    if (_workspaceConsoleDockHeight < 80) _workspaceConsoleDockHeight = 110;
+    if (_workspaceDrawerDockHeight < 100) _workspaceDrawerDockHeight = 136;
+    if (rightWidthValue < 247) rightWidthValue = MIN(385, MAX(247, initial.width * .245));
+    rightWidthValue = VRClampWorkspaceDimension(rightWidthValue, 247, MIN(560, initial.width * .55));
+    if (outlinerHeightValue < 120) outlinerHeightValue = initial.height * .36;
+    outlinerHeightValue = VRClampWorkspaceDimension(outlinerHeightValue, 120, initial.height - 270);
+    _workspaceOutlinerHeight = [outliner.heightAnchor constraintEqualToConstant:outlinerHeightValue];
+    _workspaceRightWidth = [outliner.widthAnchor constraintEqualToConstant:rightWidthValue];
+    _workspaceRightWidth.priority = 750;
     [NSLayoutConstraint activateConstraints:@[
         [toolbar.topAnchor constraintEqualToAnchor:root.topAnchor],
         [toolbar.leadingAnchor constraintEqualToAnchor:root.leadingAnchor],
@@ -493,15 +572,119 @@
         _dockHeight,
         [outliner.trailingAnchor constraintEqualToAnchor:root.trailingAnchor constant:-5],
         [outliner.topAnchor constraintEqualToAnchor:viewport.topAnchor],
-        outlinerHeight,
-        rightWidth,
+        _workspaceOutlinerHeight,
+        _workspaceRightWidth,
         [outliner.widthAnchor constraintGreaterThanOrEqualToConstant:247],
-        [outliner.widthAnchor constraintLessThanOrEqualToConstant:385],
+        [outliner.widthAnchor constraintLessThanOrEqualToConstant:560],
         [details.topAnchor constraintEqualToAnchor:outliner.bottomAnchor constant:5],
         [details.trailingAnchor constraintEqualToAnchor:outliner.trailingAnchor],
         [details.leadingAnchor constraintEqualToAnchor:outliner.leadingAnchor],
         [details.bottomAnchor constraintEqualToAnchor:rail.topAnchor constant:-3]
     ]];
+
+    VRWorkspaceResizeHandle *rightDivider = [VRWorkspaceResizeHandle new];
+    rightDivider.verticalDivider = YES;
+    rightDivider.accessibilityElement = YES;
+    rightDivider.accessibilityRole = NSAccessibilitySplitterRole;
+    rightDivider.accessibilityLabel = @"뷰포트와 오른쪽 패널 크기 조정";
+    __weak Studio *weakSelf = self;
+    rightDivider.resize = ^(CGFloat dx, CGFloat dy, BOOL finished) {
+        [weakSelf resizeWorkspaceHandle:0 deltaX:dx deltaY:dy finished:finished];
+    };
+    VRWorkspaceResizeHandle *inspectorDivider = [VRWorkspaceResizeHandle new];
+    inspectorDivider.accessibilityElement = YES;
+    inspectorDivider.accessibilityRole = NSAccessibilitySplitterRole;
+    inspectorDivider.accessibilityLabel = @"아웃라이너와 디테일 높이 조정";
+    inspectorDivider.resize = ^(CGFloat dx, CGFloat dy, BOOL finished) {
+        [weakSelf resizeWorkspaceHandle:1 deltaX:dx deltaY:dy finished:finished];
+    };
+    VRWorkspaceResizeHandle *dockDivider = [VRWorkspaceResizeHandle new];
+    _workspaceDockDivider = dockDivider;
+    dockDivider.accessibilityElement = YES;
+    dockDivider.accessibilityRole = NSAccessibilitySplitterRole;
+    dockDivider.accessibilityLabel = @"아래 도킹 패널 높이 조정";
+    dockDivider.resize = ^(CGFloat dx, CGFloat dy, BOOL finished) {
+        [weakSelf resizeWorkspaceHandle:2 deltaX:dx deltaY:dy finished:finished];
+    };
+    for (NSView *divider in @[ rightDivider, inspectorDivider, dockDivider ]) {
+        divider.translatesAutoresizingMaskIntoConstraints = NO;
+        [root addSubview:divider positioned:NSWindowAbove relativeTo:nil];
+    }
+    [NSLayoutConstraint activateConstraints:@[
+        [rightDivider.widthAnchor constraintEqualToConstant:8],
+        [rightDivider.centerXAnchor constraintEqualToAnchor:outliner.leadingAnchor constant:-2.5],
+        [rightDivider.topAnchor constraintEqualToAnchor:viewport.topAnchor],
+        [rightDivider.bottomAnchor constraintEqualToAnchor:rail.topAnchor],
+        [inspectorDivider.heightAnchor constraintEqualToConstant:8],
+        [inspectorDivider.centerYAnchor constraintEqualToAnchor:outliner.bottomAnchor constant:2.5],
+        [inspectorDivider.leadingAnchor constraintEqualToAnchor:outliner.leadingAnchor],
+        [inspectorDivider.trailingAnchor constraintEqualToAnchor:outliner.trailingAnchor],
+        [dockDivider.heightAnchor constraintEqualToConstant:8],
+        [dockDivider.centerYAnchor constraintEqualToAnchor:drawerWell.topAnchor constant:-2.5],
+        [dockDivider.leadingAnchor constraintEqualToAnchor:drawerWell.leadingAnchor],
+        [dockDivider.trailingAnchor constraintEqualToAnchor:drawerWell.trailingAnchor]
+    ]];
     [self showDock:1];
+}
+- (void)resizeWorkspaceHandle:(NSInteger)kind deltaX:(CGFloat)dx deltaY:(CGFloat)dy finished:(BOOL)finished {
+    NSView *root = _window.contentView;
+    if (!root) return;
+    if (kind == 0) {
+        _workspaceRightWidth.constant = VRClampWorkspaceDimension(_workspaceRightWidth.constant - dx, 247, MIN(560, root.bounds.size.width * .55));
+    } else if (kind == 1) {
+        CGFloat dock = MAX(_dockHeight.constant, 0);
+        _workspaceOutlinerHeight.constant = VRClampWorkspaceDimension(_workspaceOutlinerHeight.constant - dy, 120,
+                                                                         root.bounds.size.height - 150 - dock);
+    } else if (_dock == 1 || _dock == 2) {
+        CGFloat minimum = _dock == 2 && _assetSource.selectedSegment != 0 ? 184 : _dock == 2 ? 136 : 80;
+        CGFloat maximum = root.bounds.size.height - 44 - 32 - 180;
+        _dockHeight.constant = VRClampWorkspaceDimension(_dockHeight.constant + dy, minimum, maximum);
+        if (_dock == 1) _workspaceConsoleDockHeight = _dockHeight.constant;
+        else _workspaceDrawerDockHeight = _dockHeight.constant;
+        if (_dock == 2) _drawerHeight.constant = _dockHeight.constant;
+    }
+    [root layoutSubtreeIfNeeded];
+    if (!finished) return;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    [defaults setDouble:_workspaceRightWidth.constant forKey:@"vibereal.workspace.rightWidth"];
+    [defaults setDouble:_workspaceOutlinerHeight.constant forKey:@"vibereal.workspace.outlinerHeight"];
+    [defaults setDouble:_workspaceConsoleDockHeight forKey:@"vibereal.workspace.consoleHeight"];
+    [defaults setDouble:_workspaceDrawerDockHeight forKey:@"vibereal.workspace.drawerHeight"];
+}
+- (void)resetWorkspaceLayout:(id)sender {
+    (void)sender;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    for (NSString *key in @[@"vibereal.workspace.rightWidth", @"vibereal.workspace.outlinerHeight",
+                            @"vibereal.workspace.consoleHeight", @"vibereal.workspace.drawerHeight"])
+        [defaults removeObjectForKey:key];
+    NSRect bounds = _window.contentView.bounds;
+    _workspaceRightWidth.constant = MIN(385, MAX(247, bounds.size.width * .245));
+    _workspaceOutlinerHeight.constant = bounds.size.height * .36;
+    _workspaceConsoleDockHeight = 110;
+    _workspaceDrawerDockHeight = 136;
+    if (_dock == 1) _dockHeight.constant = _workspaceConsoleDockHeight;
+    if (_dock == 2) {
+        CGFloat drawerMinimum = _assetSource.selectedSegment != 0 ? 184 : 136;
+        _dockHeight.constant = MAX(_workspaceDrawerDockHeight, drawerMinimum);
+        _drawerHeight.constant = _dockHeight.constant;
+    }
+    [_window.contentView layoutSubtreeIfNeeded];
+}
+- (void)windowDidChangeScreen:(NSNotification *)notification {
+    if (notification.object != _window) return;
+    NSScreen *screen = _window.screen ?: NSScreen.mainScreen;
+    if (!screen) return;
+    NSRect visibleFrame = screen.visibleFrame;
+    _window.minSize = NSMakeSize(MIN(835, visibleFrame.size.width), MIN(550, visibleFrame.size.height));
+    NSRect frame = _window.frame;
+    frame.size.width = MIN(frame.size.width, visibleFrame.size.width);
+    frame.size.height = MIN(frame.size.height, visibleFrame.size.height);
+    NSRect titleBar = NSMakeRect(NSMinX(frame), NSMaxY(frame) - 48, NSWidth(frame), 48);
+    NSRect visibleTitleBar = NSIntersectionRect(titleBar, visibleFrame);
+    if (visibleTitleBar.size.width < 80 || visibleTitleBar.size.height < 30) {
+        frame.origin.x = NSMidX(visibleFrame) - frame.size.width / 2;
+        frame.origin.y = NSMidY(visibleFrame) - frame.size.height / 2;
+    }
+    if (!NSEqualRects(frame, _window.frame)) [_window setFrame:frame display:YES animate:NO];
 }
 @end

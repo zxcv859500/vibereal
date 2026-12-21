@@ -36,6 +36,9 @@
     NSTextField *_count, *_emptyFilter, *_providerLabel;
     NSView *_drawer, *_console;
     NSLayoutConstraint *_dockHeight, *_drawerHeight;
+    NSLayoutConstraint *_workspaceRightWidth, *_workspaceOutlinerHeight;
+    CGFloat _workspaceConsoleDockHeight, _workspaceDrawerDockHeight;
+    NSView *_workspaceDockDivider;
     NSSegmentedControl *_assetSource;
     VRProjectAssets *_projectAssets;
     VRProjectLevels *_levelList;

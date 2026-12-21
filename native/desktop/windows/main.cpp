@@ -36,7 +36,7 @@ using Microsoft::WRL::ComPtr;
 namespace {
 constexpr UINT RefreshLibraryPreview = WM_APP + 2;
 constexpr wchar_t StudioClass[] = L"Vibereal.NativeStudio", ViewClass[] = L"Vibereal.Viewport",
-                  FormClass[] = L"Vibereal.Settings";
+                  FormClass[] = L"Vibereal.Settings", SplitterClass[] = L"Vibereal.Splitter";
 enum ID {
     NewGrove = 101,
     NewDusk,
@@ -121,7 +121,8 @@ enum ID {
     RuntimeVariables,
     ProjectComponentTypes,
     OpenProjectFolder,
-    SaveProjectFolder
+    SaveProjectFolder,
+    ResetWorkspaceLayout
 };
 constexpr UINT_PTR AudioPreviewTimer = 4;
 constexpr int RecentProjectFirst = 30000;
@@ -136,6 +137,9 @@ HFONT font, heading;
 HANDLE privateFont;
 HMENU menu, recentProjectsMenu;
 int dpi = 96;
+int rightPanelWidthDip = 0, outlinerHeightDip = 0;
+int consoleDockHeightDip = 0, contentDockHeightDip = 0, levelsDockHeightDip = 0;
+int currentRightPanelWidthDip = 0, currentOutlinerHeightDip = 0, currentDockHeightDip = 0;
 std::vector<HWND> inspectorLabels, inspectorEdits, inspectorActions;
 std::unique_ptr<Viewport> viewport;
 Transport channel;
@@ -176,6 +180,11 @@ using chrome::Button;
 using chrome::Icon;
 using chrome::Surface;
 enum class Dock { Closed, Console, Content, Levels };
+enum class WorkspaceSplitter { None, Right, Inspector, Dock };
+HWND rightSplitter, inspectorSplitter, dockSplitter;
+WorkspaceSplitter activeSplitter = WorkspaceSplitter::None;
+POINT splitterOrigin{};
+int splitterRightStart = 0, splitterOutlinerStart = 0, splitterDockStart = 0;
 levelui::Browser levels;
 HWND levelSwitcher, levelTab;
 std::string editSelection;
@@ -199,6 +208,9 @@ std::vector<HWND> assetButtons, worldLabels, worldValues;
 HMENU filePopup, editPopup, addPopup, helpPopup;
 RECT toolbarArea{}, outlineArea{}, detailsArea{}, viewArea{}, dockArea{}, railArea{};
 void layout();
+void notice(std::wstring message);
+void refreshRecentProjectsMenu();
+void initFonts();
 bool hasAssetSource(const std::string &id) {
     for (const auto &source : state.value("assetSourceIds", Json::array()))
         if (source.is_string() && source.get<std::string>() == id)
@@ -235,6 +247,53 @@ std::wstring actorKindName(const std::string &kind) {
 }
 int px(int value) {
     return MulDiv(value, dpi, 96);
+}
+std::wstring workspaceSettingsPath() {
+    DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
+    if (!length) return {};
+    std::wstring directory(length, L'\0');
+    DWORD copied = GetEnvironmentVariableW(L"LOCALAPPDATA", directory.data(), length);
+    if (!copied || copied >= length) return {};
+    directory.resize(copied);
+    directory += L"\\Vibereal";
+    CreateDirectoryW(directory.c_str(), nullptr);
+    directory += L"\\Studio";
+    CreateDirectoryW(directory.c_str(), nullptr);
+    return directory + L"\\workspace.ini";
+}
+int readWorkspaceDimension(const wchar_t *key, int fallback) {
+    const auto path = workspaceSettingsPath();
+    return path.empty() ? fallback : int(GetPrivateProfileIntW(L"Workspace", key, fallback, path.c_str()));
+}
+void loadWorkspaceLayout() {
+    rightPanelWidthDip = readWorkspaceDimension(L"RightPanelWidth", 0);
+    outlinerHeightDip = readWorkspaceDimension(L"OutlinerHeight", 0);
+    consoleDockHeightDip = readWorkspaceDimension(L"ConsoleHeight", 0);
+    contentDockHeightDip = readWorkspaceDimension(L"ContentHeight", 0);
+    levelsDockHeightDip = readWorkspaceDimension(L"LevelsHeight", 0);
+}
+void saveWorkspaceDimension(const wchar_t *key, int value) {
+    const auto path = workspaceSettingsPath();
+    if (path.empty()) return;
+    const std::wstring text = std::to_wstring(value);
+    WritePrivateProfileStringW(L"Workspace", key, text.c_str(), path.c_str());
+}
+void saveWorkspaceLayout() {
+    saveWorkspaceDimension(L"RightPanelWidth", rightPanelWidthDip);
+    saveWorkspaceDimension(L"OutlinerHeight", outlinerHeightDip);
+    saveWorkspaceDimension(L"ConsoleHeight", consoleDockHeightDip);
+    saveWorkspaceDimension(L"ContentHeight", contentDockHeightDip);
+    saveWorkspaceDimension(L"LevelsHeight", levelsDockHeightDip);
+}
+void resetWorkspaceLayout() {
+    rightPanelWidthDip = 0;
+    outlinerHeightDip = 0;
+    consoleDockHeightDip = 0;
+    contentDockHeightDip = 0;
+    levelsDockHeightDip = 0;
+    saveWorkspaceLayout();
+    layout();
+    notice(L"패널 배치를 기본값으로 초기화했습니다.");
 }
 std::wstring wide(const std::string &value) {
     if (value.empty())
@@ -313,8 +372,10 @@ HWND panelLabel(const wchar_t *name, Surface surf = Surface::Panel, COLORREF ink
                 bool bold = false) {
     HWND w = label(mainWindow, name);
     chrome::styleText(w, surf, ink);
-    if (bold)
+    if (bold) {
+        SetPropW(w, L"Vibereal.HeadingFont", (HANDLE)1);
         SendMessageW(w, WM_SETFONT, (WPARAM)heading, 0);
+    }
     return w;
 }
 void visible(HWND w, bool yes) {
@@ -1683,23 +1744,47 @@ void layout() {
     GetClientRect(mainWindow, &rc);
     int w = MulDiv(rc.right, 96, dpi), h = MulDiv(rc.bottom, 96, dpi);
     const int gutter = 5, left = 5, rail = 30, top = 79;
-    int rightWidth = std::clamp(w / 4, 252, 350), rx = w - rightWidth - gutter, lw = rx - left - gutter;
+    int rightMaximum = std::max(247, std::min(560, w - 430));
+    int rightWidth = std::clamp(rightPanelWidthDip > 0 ? rightPanelWidthDip : std::clamp(w / 4, 252, 350),
+                                247, rightMaximum);
+    int rx = w - rightWidth - gutter, lw = rx - left - gutter;
     int contentEnd = h - rail - gutter, sidesHeight = contentEnd - top;
-    int dockHeight = dock == Dock::Closed ? 0 : std::clamp(h / 5, 119, 175);
-    if (dock == Dock::Levels || (dock == Dock::Content && (projectSource || prefabSource)))
-        dockHeight = std::clamp(h / 4, 189, 225);
-    if (dock == Dock::Content && projectSource)
-        dockHeight = std::max(dockHeight, 217);
+    int defaultDockHeight = std::clamp(h / 5, 119, 175);
+    int *dockPreference = &consoleDockHeightDip;
+    if (dock == Dock::Levels) {
+        defaultDockHeight = std::clamp(h / 4, 189, 225);
+        dockPreference = &levelsDockHeightDip;
+    } else if (dock == Dock::Content && (projectSource || prefabSource)) {
+        defaultDockHeight = std::clamp(h / 4, 189, 225);
+        dockPreference = &contentDockHeightDip;
+    }
+    if (dock == Dock::Content && projectSource) defaultDockHeight = std::max(defaultDockHeight, 217);
+    int dockMinimum = dock == Dock::Console ? 80 : dock == Dock::Content && !projectSource && !prefabSource ? 100 : 119;
+    int dockMaximum = std::max(dockMinimum, sidesHeight - 180);
+    int dockHeight = dock == Dock::Closed ? 0 : std::clamp(*dockPreference > 0 ? *dockPreference : defaultDockHeight,
+                                                           dockMinimum, dockMaximum);
+    if (dock == Dock::Content && projectSource) dockHeight = std::max(dockHeight, 217);
     int dockY = contentEnd - dockHeight;
     int vpHeight = sidesHeight - dockHeight - (dockHeight ? gutter : 0);
-    const int outHeight = std::clamp(sidesHeight * 42 / 100, 157, std::max(157, sidesHeight - 290)),
+    const int outMaximum = std::max(120, sidesHeight - dockHeight - 150);
+    const int outHeight = std::clamp(outlinerHeightDip > 0 ? outlinerHeightDip : sidesHeight * 42 / 100,
+                                     120, outMaximum),
               detailY = top + outHeight + gutter;
+    currentRightPanelWidthDip = rightWidth;
+    currentOutlinerHeightDip = outHeight;
+    currentDockHeightDip = dockHeight;
     toolbarArea = box(0, 33, w, 40);
     viewArea = box(left, top, lw, vpHeight);
     outlineArea = box(rx, top, rightWidth, outHeight);
     detailsArea = box(rx, detailY, rightWidth, contentEnd - detailY);
     dockArea = box(left, dockY, lw, dockHeight);
     railArea = box(0, h - rail, w, rail);
+    place(rightSplitter, rx - gutter, top, gutter * 2, contentEnd - top);
+    place(inspectorSplitter, rx, top + outHeight - gutter, rightWidth, gutter * 2);
+    place(dockSplitter, left, dockY - gutter, lw, gutter * 2);
+    visible(dockSplitter, dock != Dock::Closed);
+    for (HWND splitter : {rightSplitter, inspectorSplitter, dockSplitter})
+        if (splitter) SetWindowPos(splitter, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 
     place(brand, 41, 2, 148, 29);
     place(navFile, 193, 2, 52, 28);
@@ -1996,7 +2081,7 @@ void refreshRecentProjectsMenu() {
 void makeMenu() {
     menu = CreateMenu();
     auto file = CreatePopupMenu(), templates = CreatePopupMenu(), ed = CreatePopupMenu(),
-         add = CreatePopupMenu(), game = CreatePopupMenu(), help = CreatePopupMenu();
+         add = CreatePopupMenu(), game = CreatePopupMenu(), window = CreatePopupMenu(), help = CreatePopupMenu();
     menuItem(templates, NewGrove, L"솔바람 섬");
     menuItem(templates, NewDusk, L"황혼");
     menuItem(templates, NewFrost, L"서리 등대");
@@ -2046,10 +2131,12 @@ void makeMenu() {
         menuItem(add, AddFirst + i, kindNames[i].c_str());
     menuItem(game, Play, L"플레이 / 다시 시작\tF5");
     menuItem(game, Stop, L"편집으로 돌아가기\tEsc");
+    menuItem(window, ResetWorkspaceLayout, L"패널 배치 초기화");
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)file, L"파일(&F)");
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)ed, L"편집(&E)");
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)add, L"오브젝트 추가(&A)");
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)game, L"플레이(&P)");
+    AppendMenuW(menu, MF_POPUP, (UINT_PTR)window, L"창(&W)");
     menuItem(help, Help, L"사용 설명서");
     menuItem(help, Licenses, L"오픈소스 라이선스");
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)help, L"도움말(&H)");
@@ -2118,6 +2205,15 @@ void createUI() {
     TreeView_SetIndent(list, px(16));
     searchEmpty = panelLabel(L"일치하는 액터가 없습니다.", Surface::Panel, chrome::muted);
     view = widget(mainWindow, ViewClass, L"레벨 뷰포트", WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_TABSTOP);
+    rightSplitter = CreateWindowExW(0, SplitterClass, L"뷰포트와 패널 크기 조정", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                                    0, 0, 1, 1, mainWindow,
+                                    nullptr, instance, (LPVOID)(INT_PTR)WorkspaceSplitter::Right);
+    inspectorSplitter = CreateWindowExW(0, SplitterClass, L"아웃라이너와 디테일 크기 조정",
+                                        WS_CHILD | WS_VISIBLE | WS_TABSTOP, 0, 0, 1, 1, mainWindow,
+                                        nullptr, instance, (LPVOID)(INT_PTR)WorkspaceSplitter::Inspector);
+    dockSplitter = CreateWindowExW(0, SplitterClass, L"아래 패널 크기 조정", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                                   0, 0, 1, 1, mainWindow,
+                                   nullptr, instance, (LPVOID)(INT_PTR)WorkspaceSplitter::Dock);
     detailsTab = panelLabel(L"디테일", Surface::Panel, chrome::text, true);
     inspectorTitle = panelLabel(L"월드 설정", Surface::Panel, chrome::text, true);
     detailsSection = panelLabel(L"트랜스폼", Surface::Panel, chrome::accent);
@@ -2168,6 +2264,7 @@ void createUI() {
     library.preview = widget(mainWindow, L"STATIC", L"", SS_OWNERDRAW, LibraryPreview);
     library.title = widget(mainWindow, L"STATIC", L"", SS_NOPREFIX | SS_CENTERIMAGE | SS_ENDELLIPSIS);
     SendMessageW(library.title, WM_SETFONT, (WPARAM)heading, FALSE);
+    SetPropW(library.title, L"Vibereal.HeadingFont", (HANDLE)1);
     library.summary = command(L"", LibraryBaseColor, Button::Choice);
     library.rename = command(L"이름 변경", LibraryRename, Button::Choice);
     library.tags = command(L"메타데이터…", LibraryTags, Button::Choice);
@@ -2514,6 +2611,9 @@ void handleCommand(int id, int notification) {
             SetFocus(view);
             InvalidateRect(view, nullptr, FALSE);
         }
+        break;
+    case ResetWorkspaceLayout:
+        resetWorkspaceLayout();
         break;
     case Example:
         if (!isPlaying) {
@@ -3083,6 +3183,41 @@ void checkSession(HWND window, const std::string &packet) {
         return;
     }
 }
+BOOL CALLBACK refreshChildFont(HWND child, LPARAM) {
+    HFONT selected = GetPropW(child, L"Vibereal.HeadingFont") ? heading : font;
+    SendMessageW(child, WM_SETFONT, (WPARAM)selected, TRUE);
+    return TRUE;
+}
+void refreshWorkspaceFonts(UINT nextDpi) {
+    if (!nextDpi || nextDpi == UINT(dpi)) return;
+    HFONT oldFont = font, oldHeading = heading;
+    dpi = int(nextDpi);
+    chrome::setup(dpi);
+    initFonts();
+    if (mainWindow) EnumChildWindows(mainWindow, refreshChildFont, 0);
+    if (oldFont) DeleteObject(oldFont);
+    if (oldHeading) DeleteObject(oldHeading);
+}
+void keepWindowOnVisibleDisplay(HWND hwnd) {
+    MONITORINFO monitor{sizeof(monitor)};
+    HMONITOR nearest = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    if (!nearest || !GetMonitorInfoW(nearest, &monitor)) return;
+    RECT frame{};
+    if (!GetWindowRect(hwnd, &frame)) return;
+    RECT caption{frame.left, frame.top, frame.right, std::min(frame.bottom, frame.top + px(40))};
+    RECT visibleCaption{};
+    if (frame.top >= monitor.rcWork.top &&
+        IntersectRect(&visibleCaption, &caption, &monitor.rcWork) &&
+        visibleCaption.right - visibleCaption.left >= px(80) &&
+        visibleCaption.bottom - visibleCaption.top >= px(30)) return;
+    const int areaWidth = monitor.rcWork.right - monitor.rcWork.left;
+    const int areaHeight = monitor.rcWork.bottom - monitor.rcWork.top;
+    const int width = std::min<int>(frame.right - frame.left, areaWidth);
+    const int height = std::min<int>(frame.bottom - frame.top, areaHeight);
+    SetWindowPos(hwnd, nullptr, monitor.rcWork.left + (areaWidth - width) / 2,
+                 monitor.rcWork.top + (areaHeight - height) / 2, width, height,
+                 SWP_NOZORDER | SWP_NOACTIVATE);
+}
 LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_CTLCOLORSTATIC:
@@ -3111,9 +3246,21 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_GETMINMAXINFO: {
         auto m = (MINMAXINFO *)lp;
-        m->ptMinTrackSize = {px(845), px(685)};
+        MONITORINFO monitor{sizeof(monitor)};
+        HMONITOR nearest = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if (nearest && GetMonitorInfoW(nearest, &monitor)) {
+            m->ptMinTrackSize = {std::min(px(845), int(monitor.rcWork.right - monitor.rcWork.left)),
+                                 std::min(px(685), int(monitor.rcWork.bottom - monitor.rcWork.top))};
+        } else {
+            m->ptMinTrackSize = {px(845), px(685)};
+        }
         return 0;
     }
+    case WM_DISPLAYCHANGE:
+    case WM_SETTINGCHANGE:
+        keepWindowOnVisibleDisplay(hwnd);
+        layout();
+        return 0;
     case RefreshLibraryPreview:
         if (dock == Dock::Content && projectSource)
             RedrawWindow(library.preview, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
@@ -3127,6 +3274,22 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             InvalidateRect(view, nullptr, FALSE);
         }
         return 0;
+    case WM_DPICHANGED: {
+        if (activeSplitter != WorkspaceSplitter::None) {
+            activeSplitter = WorkspaceSplitter::None;
+            if (GetCapture()) ReleaseCapture();
+            saveWorkspaceLayout();
+        }
+        const UINT nextDpi = LOWORD(wp);
+        refreshWorkspaceFonts(nextDpi);
+        const RECT *suggested = reinterpret_cast<const RECT *>(lp);
+        if (suggested)
+            SetWindowPos(hwnd, nullptr, suggested->left, suggested->top,
+                         suggested->right - suggested->left, suggested->bottom - suggested->top,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+        layout();
+        return 0;
+    }
     case WM_COMMAND:
         handleCommand(LOWORD(wp), HIWORD(wp));
         return 0;
@@ -3246,7 +3409,7 @@ void initFonts() {
     font = editorFont(family, 13, FW_NORMAL);
     if (!supportsKorean(font)) {
         HRSRC resource = FindResourceW(instance, MAKEINTRESOURCEW(11), RT_RCDATA);
-        if (resource) {
+        if (resource && !privateFont) {
             HGLOBAL blob = LoadResource(instance, resource);
             DWORD count = 0;
             privateFont =
@@ -3268,9 +3431,142 @@ bool composing(HWND w) {
     ImmReleaseContext(w, ctx);
     return len > 0;
 }
+void beginWorkspaceResize(HWND handle, WorkspaceSplitter splitter) {
+    activeSplitter = splitter;
+    GetCursorPos(&splitterOrigin);
+    ScreenToClient(mainWindow, &splitterOrigin);
+    splitterOrigin.x = MulDiv(splitterOrigin.x, 96, dpi);
+    splitterOrigin.y = MulDiv(splitterOrigin.y, 96, dpi);
+    splitterRightStart = currentRightPanelWidthDip;
+    splitterOutlinerStart = currentOutlinerHeightDip;
+    splitterDockStart = currentDockHeightDip;
+    SetCapture(handle);
+}
+void updateWorkspaceResize() {
+    if (activeSplitter == WorkspaceSplitter::None) return;
+    POINT cursor{};
+    GetCursorPos(&cursor);
+    ScreenToClient(mainWindow, &cursor);
+    cursor.x = MulDiv(cursor.x, 96, dpi);
+    cursor.y = MulDiv(cursor.y, 96, dpi);
+    RECT client{};
+    GetClientRect(mainWindow, &client);
+    const int width = MulDiv(client.right, 96, dpi);
+    const int height = MulDiv(client.bottom, 96, dpi);
+    const int deltaX = cursor.x - splitterOrigin.x;
+    const int deltaY = cursor.y - splitterOrigin.y;
+    if (activeSplitter == WorkspaceSplitter::Right) {
+        rightPanelWidthDip = std::clamp(splitterRightStart - deltaX, 247, std::max(247, width - 430));
+    } else if (activeSplitter == WorkspaceSplitter::Inspector) {
+        const int maxHeight = std::max(120, height - 79 - 32 - currentDockHeightDip - 150);
+        outlinerHeightDip = std::clamp(splitterOutlinerStart + deltaY, 120, maxHeight);
+    } else {
+        const int minHeight = dock == Dock::Console ? 80
+                              : dock == Dock::Content && !projectSource && !prefabSource ? 100
+                                                                                           : 119;
+        const int maxHeight = std::max(minHeight, height - 79 - 32 - 180);
+        const int value = std::clamp(splitterDockStart - deltaY, minHeight, maxHeight);
+        if (dock == Dock::Console) consoleDockHeightDip = value;
+        else if (dock == Dock::Content) contentDockHeightDip = value;
+        else if (dock == Dock::Levels) levelsDockHeightDip = value;
+        else return;
+    }
+    layout();
+}
+void nudgeWorkspaceSplitter(WorkspaceSplitter splitter, int deltaX, int deltaY) {
+    RECT client{};
+    GetClientRect(mainWindow, &client);
+    const int width = MulDiv(client.right, 96, dpi);
+    const int height = MulDiv(client.bottom, 96, dpi);
+    if (splitter == WorkspaceSplitter::Right) {
+        rightPanelWidthDip = std::clamp(currentRightPanelWidthDip - deltaX, 247, std::max(247, width - 430));
+    } else if (splitter == WorkspaceSplitter::Inspector) {
+        const int maximum = std::max(120, height - 79 - 32 - currentDockHeightDip - 150);
+        outlinerHeightDip = std::clamp(currentOutlinerHeightDip + deltaY, 120, maximum);
+    } else if (splitter == WorkspaceSplitter::Dock && dock != Dock::Closed) {
+        const int minimum = dock == Dock::Console ? 80
+                           : dock == Dock::Content && !projectSource && !prefabSource ? 100
+                                                                                        : 119;
+        const int maximum = std::max(minimum, height - 79 - 32 - 180);
+        const int value = std::clamp(currentDockHeightDip - deltaY, minimum, maximum);
+        if (dock == Dock::Console) consoleDockHeightDip = value;
+        else if (dock == Dock::Content) contentDockHeightDip = value;
+        else if (dock == Dock::Levels) levelsDockHeightDip = value;
+    } else return;
+    layout();
+    saveWorkspaceLayout();
+}
+LRESULT CALLBACK workspaceSplitterProc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
+    auto kind = static_cast<WorkspaceSplitter>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    switch (message) {
+    case WM_NCCREATE: {
+        auto create = reinterpret_cast<CREATESTRUCTW *>(lp);
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(create->lpCreateParams));
+        kind = static_cast<WorkspaceSplitter>(reinterpret_cast<INT_PTR>(create->lpCreateParams));
+        break;
+    }
+    case WM_SETCURSOR:
+        SetCursor(LoadCursorW(nullptr, kind == WorkspaceSplitter::Right ? IDC_SIZEWE : IDC_SIZENS));
+        return TRUE;
+    case WM_LBUTTONDOWN:
+        if (kind != WorkspaceSplitter::None) {
+            SetFocus(hwnd);
+            beginWorkspaceResize(hwnd, kind);
+        }
+        return 0;
+    case WM_GETDLGCODE:
+        return DLGC_WANTARROWS;
+    case WM_KEYDOWN:
+        if (kind == WorkspaceSplitter::Right && wp == VK_LEFT) nudgeWorkspaceSplitter(kind, -10, 0);
+        else if (kind == WorkspaceSplitter::Right && wp == VK_RIGHT) nudgeWorkspaceSplitter(kind, 10, 0);
+        else if (kind != WorkspaceSplitter::Right && wp == VK_UP) nudgeWorkspaceSplitter(kind, 0, -10);
+        else if (kind != WorkspaceSplitter::Right && wp == VK_DOWN) nudgeWorkspaceSplitter(kind, 0, 10);
+        else return DefWindowProcW(hwnd, message, wp, lp);
+        return 0;
+    case WM_MOUSEMOVE:
+        if (GetCapture() == hwnd && activeSplitter == kind) updateWorkspaceResize();
+        return 0;
+    case WM_LBUTTONUP:
+        if (GetCapture() == hwnd && activeSplitter == kind) {
+            updateWorkspaceResize();
+            activeSplitter = WorkspaceSplitter::None;
+            ReleaseCapture();
+            saveWorkspaceLayout();
+        }
+        return 0;
+    case WM_CAPTURECHANGED:
+        if (activeSplitter == kind) {
+            activeSplitter = WorkspaceSplitter::None;
+            saveWorkspaceLayout();
+        }
+        return 0;
+    case WM_PAINT: {
+        PAINTSTRUCT ps{};
+        HDC dc = BeginPaint(hwnd, &ps);
+        RECT area{};
+        GetClientRect(hwnd, &area);
+        chrome::fill(dc, area, chrome::panel);
+        if (kind == WorkspaceSplitter::Right) {
+            int center = (area.left + area.right) / 2;
+            chrome::line(dc, center, area.top, center, area.bottom, chrome::edge);
+        } else {
+            int center = (area.top + area.bottom) / 2;
+            chrome::line(dc, area.left, center, area.right, center, chrome::edge);
+        }
+        if (GetFocus() == hwnd) {
+            InflateRect(&area, -1, -1);
+            DrawFocusRect(dc, &area);
+        }
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    }
+    return DefWindowProcW(hwnd, message, wp, lp);
+}
 HWND makeMainWindow() {
     for (auto [cls, proc] : std::vector<std::pair<const wchar_t *, WNDPROC>>{
-             {StudioClass, mainProc}, {ViewClass, viewProc}, {FormClass, formProc}}) {
+             {StudioClass, mainProc}, {ViewClass, viewProc}, {FormClass, formProc},
+             {SplitterClass, workspaceSplitterProc}}) {
         WNDCLASSEXW def{};
         def.cbSize = sizeof(def);
         def.style = cls == ViewClass ? CS_OWNDC : CS_DBLCLKS;
@@ -3296,10 +3592,15 @@ HWND makeMainWindow() {
 } // namespace
 int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
     instance = app;
-    SetProcessDPIAware();
+    using SetDpiAwarenessContext = BOOL(WINAPI *)(HANDLE);
+    auto setDpiContext = reinterpret_cast<SetDpiAwarenessContext>(
+        GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
+    if (!setDpiContext || !setDpiContext(reinterpret_cast<HANDLE>(static_cast<INT_PTR>(-4)))) // PER_MONITOR_AWARE_V2
+        SetProcessDPIAware();
     HDC screen = GetDC(nullptr);
     dpi = GetDeviceCaps(screen, LOGPIXELSX);
     ReleaseDC(nullptr, screen);
+    loadWorkspaceLayout();
     int argc = 0;
     bool game = false, gameSmoke = false, iconRequested = false, invalidIconArgument = false;
     bool projectOpenRequested = false, invalidProjectArgument = false;

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "task": "PROJECT-05 duplicate and portable archive",
+  "pr": 362,
+  "url": "https://github.com/zxcv859500/vibereal/pull/362",
+  "state": "merged",
+  "reviewedHead": "a67df47c761b2da833dea9ba9c9d0d9840654a62",
+  "mergeMethod": "squash",
+  "mergeSha": "236718cc2d70be00215824ee32f8431ab484e51c",
+  "mergedAt": "2026-12-21T22:18:00Z",
+  "reviews": {
+    "codeNoFindings": "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928466653",
+    "evidenceNoFindings": "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928473387",
+    "resolvedFindingComments": [
+      "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928255969",
+      "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928370472",
+      "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928401859"
+    ],
+    "formalReviewSubmissions": 0,
+    "unresolvedInlineThreads": 0
+  },
+  "quotaFreeVerification": {
+    "normalTargetTests": "passed",
+    "raceTargetTests": "passed",
+    "goVetInternalStudio": "passed",
+    "diffCheck": "passed",
+    "focusedAliasRegressions": "passed; Linux case-only alias skipped because the temp volume is case-sensitive",
+    "fullPackageSuite": "not run"
+  },
+  "automaticRunSnapshot": {
+    "run": 739,
+    "id": 50912460506,
+    "head": "a67df47c761b2da833dea9ba9c9d0d9840654a62",
+    "observedAt": "2026-12-21T22:16:57Z",
+    "status": "pending",
+    "combinedStatusContexts": 0,
+    "manuallyStartedOrRerun": false,
+    "waitedForCompletion": false,
+    "localResultsRepresentedAsGitHubChecks": false
+  },
+  "privateRawArchive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r3-raw-output.tar.gz",
+    "sha256": "e64551be127a8a760ffd46890d6471bbd41cccf678b7f762afef5d6ad859d44f",
+    "bytes": 1275,
+    "mode": "0600",
+    "freshRestoreVerified": "Restored into new empty /dev/shm/project05-duplicate-archive-r3-restore; all seven payload hashes passed. Archive SHA-256, byte count, and mode were checked."
+  },
+  "unverified": [
+    "AppKit and Win32 native compilation and GUI acceptance",
+    "Finder/Explorer project opening and physical GPU/device acceptance",
+    "Full internal/studio package suite"
+  ],
+  "branches": {
+    "remoteFeatureBranchDeleted": true,
+    "localFeatureBranchDeleted": true,
+    "localMainHead": "236718cc2d70be00215824ee32f8431ab484e51c"
+  },
+  "nextImplementation": "EDIT-04 native panel resizing, saved layout, and reset flow"
+}

@@ -250,7 +250,8 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
             @[ @"선택 액터의 OBJ 교체…", @"importModel:", @"" ]
         ],
         @[
-            @"창", @[ @"콘텐츠 드로어", @"toggleDrawer:", @" " ], @[ @"바이브 콘솔", @"toggleConsole:", @"" ]
+            @"창", @[ @"콘텐츠 드로어", @"toggleDrawer:", @" " ], @[ @"바이브 콘솔", @"toggleConsole:", @"" ],
+            @[ @"패널 배치 초기화", @"resetWorkspaceLayout:", @"" ]
         ],
         @[ @"도움말", @[ @"사용 설명서", @"help:", @"" ], @[ @"오픈소스 라이선스", @"licenses:", @"" ] ]
     ];
@@ -371,12 +372,14 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
 }
 - (void)showDock:(NSInteger)mode {
     _dock = mode;
+    _workspaceDockDivider.hidden = mode == 0;
     _console.hidden = mode != 1;
     _drawer.hidden = mode != 2;
     _consoleTab.selected = mode == 1;
     _drawerTab.selected = mode == 2;
-    _drawerHeight.constant = _assetSource.selectedSegment != 0 ? 184 : 136;
-    _dockHeight.constant = mode == 2 ? _drawerHeight.constant : mode == 1 ? 110 : 0;
+    CGFloat drawerMinimum = _assetSource.selectedSegment != 0 ? 184 : 136;
+    _drawerHeight.constant = MAX(drawerMinimum, _workspaceDrawerDockHeight ?: 136);
+    _dockHeight.constant = mode == 2 ? _drawerHeight.constant : mode == 1 ? MAX(80, _workspaceConsoleDockHeight ?: 110) : 0;
     [self refreshAssetDrawer];
 }
 - (void)toggleDrawer:(id)sender {
@@ -1982,6 +1985,24 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
 }
 - (void)windowDidBecomeKey:(NSNotification *)n {
     [_viewport clearKeys:NO];
+}
+- (void)windowDidResize:(NSNotification *)notification {
+    if (notification.object != _window || !_workspaceRightWidth || !_workspaceOutlinerHeight) return;
+    NSSize size = _window.contentView.bounds.size;
+    _workspaceRightWidth.constant = MIN(MAX(_workspaceRightWidth.constant, 247), MIN(560, size.width * .55));
+    CGFloat dock = MAX(0, _dockHeight.constant);
+    CGFloat maxOutliner = MAX(120, size.height - 150 - dock);
+    _workspaceOutlinerHeight.constant = MIN(MAX(_workspaceOutlinerHeight.constant, 120), maxOutliner);
+    CGFloat maxDock = MAX(80, size.height - 44 - 32 - 180);
+    if (_dock == 1) {
+        _workspaceConsoleDockHeight = MIN(MAX(_workspaceConsoleDockHeight, 80), maxDock);
+        _dockHeight.constant = _workspaceConsoleDockHeight;
+    } else if (_dock == 2) {
+        _workspaceDrawerDockHeight = MIN(MAX(_workspaceDrawerDockHeight, 100), maxDock);
+        _dockHeight.constant = MAX(_workspaceDrawerDockHeight, _assetSource.selectedSegment != 0 ? 184 : 136);
+        _drawerHeight.constant = _dockHeight.constant;
+    }
+    [_window.contentView layoutSubtreeIfNeeded];
 }
 - (void)smoke {
     if (!_viewport.backend) {
