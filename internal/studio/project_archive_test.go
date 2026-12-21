@@ -202,6 +202,58 @@ func TestProjectArchiveTargetRejectsCurrentLocationAndWrongExtension(t *testing.
 	}
 }
 
+func TestProjectArchiveTargetRejectsSymlinkedFolderAlias(t *testing.T) {
+	root := t.TempDir()
+	activeFolder := filepath.Join(root, "Active Project")
+	if err := os.Mkdir(activeFolder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(root, "folder-alias")
+	if err := os.Symlink(activeFolder, alias); err != nil {
+		t.Skipf("symlink creation is unavailable: %v", err)
+	}
+	target := filepath.Join(alias, "archive.vibereal")
+	if path, err := projectArchiveTarget(target, "", activeFolder); err == nil {
+		t.Fatalf("symlink alias to active folder was accepted: %q", path)
+	}
+}
+
+func TestProjectArchiveTargetRejectsActiveFileAlias(t *testing.T) {
+	root := t.TempDir()
+	activeFile := filepath.Join(root, "active.vibereal")
+	if err := os.WriteFile(activeFile, []byte("project"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(root, "active-alias.vibereal")
+	if err := os.Symlink(activeFile, alias); err != nil {
+		t.Skipf("symlink creation is unavailable: %v", err)
+	}
+	if path, err := projectArchiveTarget(alias, activeFile, ""); err == nil {
+		t.Fatalf("symlink alias to active file was accepted: %q", path)
+	}
+}
+
+func TestProjectArchiveTargetRejectsCaseAliasOnCaseInsensitiveVolume(t *testing.T) {
+	root := t.TempDir()
+	activeFolder := filepath.Join(root, "CaseSensitiveProject")
+	if err := os.Mkdir(activeFolder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(root, strings.ToLower(filepath.Base(activeFolder)))
+	activeInfo, err := os.Stat(activeFolder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliasInfo, err := os.Stat(alias)
+	if err != nil || !os.SameFile(activeInfo, aliasInfo) {
+		t.Skip("temporary volume is case-sensitive")
+	}
+	target := filepath.Join(alias, "archive.vibereal")
+	if path, err := projectArchiveTarget(target, "", activeFolder); err == nil {
+		t.Fatalf("case alias to active folder was accepted: %q", path)
+	}
+}
+
 func TestDuplicateProjectNameFitsProjectNameLimit(t *testing.T) {
 	name := duplicateProjectName(strings.Repeat("가", 80))
 	if !validName(name) || len([]rune(name)) != 80 || !strings.HasSuffix(name, duplicateProjectNameSuffix) {

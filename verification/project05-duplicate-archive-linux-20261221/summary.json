@@ -7,12 +7,12 @@
     "duplicate": "Creates a separate .vibereal project named with the 복사본 suffix. If the source has game-save identity, the duplicate receives a new game ID so save slots are independent. The source document and active file/folder location remain unchanged.",
     "archive": "Creates a portable .vibereal archive preserving project contents, name, and game ID. The active file/folder location remains unchanged.",
     "recentItems": "Both outputs are remembered in the private app-local recent list; recent order and location are exposed to native menu state.",
-    "safety": "Only .vibereal destinations are accepted; writing to the current file or anywhere inside the active folder project is rejected; duplicate/archive actions are disabled during play; Windows save pickers only offer .vibereal for these actions."
+    "safety": "Only .vibereal destinations are accepted; writing to the current project file or anywhere within the active folder project is rejected, including symlink/case aliases; duplicate/archive actions are disabled during play; Windows save pickers only offer .vibereal for these actions."
   },
   "verification": [
     {
       "command": "go test ./internal/studio -run 'TestDuplicateProject|TestArchiveProject|TestDesktopProjectDuplicate|TestDesktopProjectArchive|TestDesktopProjectCopy|TestProjectArchive|TestNativeProjectDuplicate|TestRecentProject|TestRecentProjects|TestProjectBundle|TestProjectDirectoryDesktopCommands' -count=1",
-      "result": "passed; duplicate bundle preserves content, appends a copy name, and creates a distinct game ID when configured; archive bundle preserves the original identity and document; active file/folder location and source remain unchanged; rejects the active file and targets inside or nested within the active folder; rejects wrong extension and playing state; recent ordering; Mac/Windows menu and Windows picker filter source wiring",
+      "result": "passed; duplicate bundle preserves content, appends a copy name, and creates a distinct game ID when configured; archive bundle preserves the original identity and document; active file/folder location and source remain unchanged; rejects active file, same-folder, direct/nested folder, symlink alias, and active-file alias targets; rejects wrong extension and playing state; recent ordering; Mac/Windows menu and Windows picker filter source wiring",
       "rawOutput": "targeted-normal.log"
     },
     {
@@ -29,6 +29,11 @@
       "command": "git diff --check",
       "result": "passed",
       "rawOutput": "diff-check.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestProjectArchiveTargetRejects(SymlinkedFolder|ActiveFile|CaseAlias)' -v -count=1",
+      "result": "passed; symlink folder and active-file alias cases passed; case-only alias guard skipped on the case-sensitive Linux temporary volume and is enabled on case-insensitive volumes",
+      "rawOutput": "path-alias-tests.log"
     }
   ],
   "notRun": [
@@ -42,8 +47,8 @@
     "docs/REMAINING-WORK.ko.md": "363bcd61fcb3a4e0d9cd097b28668eebb63734bf664cb75632218bac7667a26c",
     "docs/ROADMAP.ko.md": "56f82a22c301ce5d25832f30f2ba465d176bd1f663269f2d829be33b5db495cb",
     "internal/studio/desktop.go": "9c091d84c747dd3cd79bdf32f6817471d46d4ce83c1296d1bbd720e9705daf35",
-    "internal/studio/project_archive.go": "598a55eaf725412cf8bfda7bd6175e268119ccdf768ccc916ee14f350f4f48de",
-    "internal/studio/project_archive_test.go": "af249cb019f5d5c4a354dcd0a887b1d6d770d8ea81f42746dd13712a58099196",
+    "internal/studio/project_archive.go": "f4163c84fc7ba43ba222e969a3ae8717a6c43ae791b6d995e3e4fef9a13920c0",
+    "internal/studio/project_archive_test.go": "a703af7cd78b01156554cc9c71db31db9a952df954a61a2584578cc2f0b56cbe",
     "native/desktop/macos/Studio.m": "16bed6a938d931446579fd487f21a217fea868e7edc57b03d44eb2134a2f6b25",
     "native/desktop/windows/main.cpp": "fc2bf17ef95428774118d340802ba95ba3bb7b4b9e6430cd5137ff4d87934d8c",
     "verification/project05-recent-projects-linux-20261221/merge-closeout.json": "8dfb7f9a6e3c213b2bc8066594819b7e64b1df2ef246298206cab826fb646e4c",
@@ -52,34 +57,43 @@
     "web/native-help.ko.txt": "c834c4af924ef1d942217d0f320a41f5939306d03c59c2b6c399539977f554ae"
   },
   "privateArchive": {
-    "location": "/workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r2-raw-output.tar.gz",
-    "sha256": "c81124625fbc377e9aabb678d9b8b56ba242a3de6c7e639fe5085b6c18e2886c",
-    "bytes": 946,
+    "location": "/workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r3-raw-output.tar.gz",
+    "sha256": "e64551be127a8a760ffd46890d6471bbd41cccf678b7f762afef5d6ad859d44f",
+    "bytes": 1275,
     "mode": "0600",
-    "scope": "r2 review-fix tests, exit statuses, and verification scope; private Cloud workspace outside the Git repository",
+    "scope": "r3 path-alias review-fix test outputs, exit statuses, and verification scope; private Cloud workspace outside the Git repository",
     "files": [
       "diff-check.log",
       "exit-status.txt",
       "go-vet.log",
+      "path-alias-tests.log",
       "targeted-normal.log",
       "targeted-race.log",
       "verification-scope.txt",
       "SHA256SUMS.txt"
     ],
-    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r2-raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/r2 && sha256sum -c SHA256SUMS.txt)",
-    "verified": "Restored into new empty /dev/shm/project05-duplicate-archive-r2-restore; all six payload hashes passed. Archive SHA-256, byte count, and mode were checked."
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r3-raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/r3 && sha256sum -c SHA256SUMS.txt)",
+    "verified": "Restored into new empty /dev/shm/project05-duplicate-archive-r3-restore; all seven payload hashes passed. Archive SHA-256, byte count, and mode were checked."
   },
   "relatedMerge": "PROJECT-05 recent-project slice PR #361 merged as 82e9cbb557aab29d75928e9a16a04ff98f52c0f9; verification/project05-recent-projects-linux-20261221/merge-closeout.json",
   "reviewFixes": [
     {
       "reviewComment": "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928255969",
-      "finding": "A duplicate/archive output inside the active folder project could create an unknown root entry and break a later project save.",
-      "fix": "Reject the active folder itself and any destination lexically contained in that folder; tests cover direct and nested paths plus allowed external targets."
+      "finding": "A copy/archive output inside the active folder project could create an unknown root entry and break later saves.",
+      "fix": "Reject destinations within the active folder, with regression coverage for direct and nested paths."
     },
     {
-      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928255969",
-      "finding": "Windows duplicate/archive save filter offered .json although the Go command only accepts .vibereal.",
-      "fix": "Use a .vibereal-only Windows file filter for both actions and assert its source wiring."
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928370472",
+      "finding": "Lexical checks could be bypassed by a symlinked parent or a case-only alias on a case-insensitive volume.",
+      "fix": "Resolve existing path prefixes and compare existing directory identity with os.SameFile; tests cover symlink aliases and automatically exercise case aliases on case-insensitive volumes."
+    },
+    {
+      "finding": "An alias to the active project file could bypass the same-path overwrite guard.",
+      "fix": "Compare existing file identity with os.SameFile and add an active-file symlink regression."
+    },
+    {
+      "finding": "Windows duplicate/archive file pickers offered .json although the Go command accepts only .vibereal.",
+      "fix": "Use a .vibereal-only Windows filter for both actions and assert the source wiring."
     }
   ],
   "privateArchives": [
@@ -122,6 +136,25 @@
       ],
       "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r2-raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/r2 && sha256sum -c SHA256SUMS.txt)",
       "verified": "Restored into new empty /dev/shm/project05-duplicate-archive-r2-restore; all six payload hashes passed. Archive SHA-256, byte count, and mode were checked."
+    },
+    {
+      "location": "/workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r3-raw-output.tar.gz",
+      "sha256": "e64551be127a8a760ffd46890d6471bbd41cccf678b7f762afef5d6ad859d44f",
+      "bytes": 1275,
+      "mode": "0600",
+      "scope": "r3 path-alias review-fix test outputs, exit statuses, and verification scope; private Cloud workspace outside the Git repository",
+      "files": [
+        "diff-check.log",
+        "exit-status.txt",
+        "go-vet.log",
+        "path-alias-tests.log",
+        "targeted-normal.log",
+        "targeted-race.log",
+        "verification-scope.txt",
+        "SHA256SUMS.txt"
+      ],
+      "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r3-raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/r3 && sha256sum -c SHA256SUMS.txt)",
+      "verified": "Restored into new empty /dev/shm/project05-duplicate-archive-r3-restore; all seven payload hashes passed. Archive SHA-256, byte count, and mode were checked."
     }
   ]
 }

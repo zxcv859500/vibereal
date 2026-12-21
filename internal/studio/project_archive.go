@@ -3,6 +3,7 @@ package studioapp
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -64,10 +65,9 @@ func projectArchiveTarget(path, activeFilePath, activeFolderPath string) (string
 		return "", err
 	}
 	absolute = filepath.Clean(absolute)
-	key := recentProjectPathKey(absolute)
 	if activeFilePath != "" {
 		activeFile, err := filepath.Abs(activeFilePath)
-		if err == nil && recentProjectPathKey(filepath.Clean(activeFile)) == key {
+		if err == nil && projectPathsSame(absolute, filepath.Clean(activeFile)) {
 			return "", errors.New("현재 프로젝트 파일을 복제본이나 보관 파일로 덮어쓸 수 없습니다.")
 		}
 	}
@@ -80,7 +80,47 @@ func projectArchiveTarget(path, activeFilePath, activeFolderPath string) (string
 	return absolute, nil
 }
 
+func projectPathsSame(left, right string) bool {
+	if recentProjectPathKey(filepath.Clean(left)) == recentProjectPathKey(filepath.Clean(right)) {
+		return true
+	}
+	leftInfo, leftErr := os.Stat(left)
+	rightInfo, rightErr := os.Stat(right)
+	return leftErr == nil && rightErr == nil && os.SameFile(leftInfo, rightInfo)
+}
+
 func projectPathWithin(directory, path string) bool {
+	if projectPathHasPrefix(directory, path) {
+		return true
+	}
+	resolvedDirectory, err := resolveProjectPath(directory)
+	if err != nil {
+		return true
+	}
+	resolvedPath, err := resolveProjectPath(path)
+	if err != nil {
+		return true
+	}
+	if projectPathHasPrefix(resolvedDirectory, resolvedPath) {
+		return true
+	}
+
+	activeInfo, err := os.Stat(resolvedDirectory)
+	if err != nil {
+		return false
+	}
+	for current := filepath.Dir(resolvedPath); ; current = filepath.Dir(current) {
+		if info, err := os.Stat(current); err == nil && os.SameFile(activeInfo, info) {
+			return true
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			return false
+		}
+	}
+}
+
+func projectPathHasPrefix(directory, path string) bool {
 	directory = recentProjectPathKey(filepath.Clean(directory))
 	path = recentProjectPathKey(filepath.Clean(path))
 	if path == directory {
@@ -90,4 +130,31 @@ func projectPathWithin(directory, path string) bool {
 		directory += string(filepath.Separator)
 	}
 	return strings.HasPrefix(path, directory)
+}
+
+func resolveProjectPath(path string) (string, error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	cursor := filepath.Clean(absolute)
+	var missing []string
+	for {
+		resolved, err := filepath.EvalSymlinks(cursor)
+		if err == nil {
+			for index := len(missing) - 1; index >= 0; index-- {
+				resolved = filepath.Join(resolved, missing[index])
+			}
+			return filepath.Clean(resolved), nil
+		}
+		if !os.IsNotExist(err) {
+			return "", err
+		}
+		parent := filepath.Dir(cursor)
+		if parent == cursor {
+			return "", err
+		}
+		missing = append(missing, filepath.Base(cursor))
+		cursor = parent
+	}
 }
