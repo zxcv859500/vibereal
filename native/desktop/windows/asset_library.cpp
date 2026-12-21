@@ -1,11 +1,11 @@
 #include "asset_library.hpp"
 #include "chrome.hpp"
 #include "../shared/mesh_thumbnail.hpp"
+#include "unicode_casefold_table.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <iomanip>
-#include <limits>
 #include <mmsystem.h>
 #include <objidl.h>
 #include <sstream>
@@ -26,29 +26,35 @@ std::wstring wide(const std::string &v) {
     }
     return result;
 }
-std::wstring fold(std::wstring text) {
-    if (text.empty())
-        return text;
-    if (text.size() <= size_t(std::numeric_limits<int>::max())) {
-        const int length = int(text.size());
-        // Invariant uppercase is the Windows caseless-search key; unlike
-        // context-sensitive lowercase, it folds both Greek sigma forms to Σ.
-        const int mappedLength = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE,
-                                               text.data(), length, nullptr, 0,
-                                               nullptr, nullptr, 0);
-        if (mappedLength > 0) {
-            std::wstring mapped(size_t(mappedLength), L'\0');
-            if (LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE,
-                              text.data(), length, mapped.data(), mappedLength,
-                              nullptr, nullptr, 0) > 0)
-                return mapped;
+void appendCodepoint(std::wstring &text, uint32_t codepoint) {
+    if (codepoint <= 0xffff) {
+        text.push_back(static_cast<wchar_t>(codepoint));
+        return;
+    }
+    codepoint -= 0x10000;
+    text.push_back(static_cast<wchar_t>(0xd800 + (codepoint >> 10)));
+    text.push_back(static_cast<wchar_t>(0xdc00 + (codepoint & 0x3ff)));
+}
+std::wstring fold(const std::wstring &text) {
+    std::wstring folded;
+    folded.reserve(text.size());
+    for (size_t i = 0; i < text.size(); ++i) {
+        uint32_t codepoint = static_cast<uint16_t>(text[i]);
+        if (codepoint >= 0xd800 && codepoint <= 0xdbff && i + 1 < text.size()) {
+            const uint32_t low = static_cast<uint16_t>(text[i + 1]);
+            if (low >= 0xdc00 && low <= 0xdfff) {
+                codepoint = 0x10000 + ((codepoint - 0xd800) << 10) + (low - 0xdc00);
+                ++i;
+            }
+        }
+        if (const auto *mapping = unicode_casefold::find(codepoint)) {
+            for (uint8_t part = 0; part < mapping->length; ++part)
+                appendCodepoint(folded, mapping->folded[part]);
+        } else {
+            appendCodepoint(folded, codepoint);
         }
     }
-    // Keep a deterministic ASCII fallback for malformed or oversized input.
-    std::transform(text.begin(), text.end(), text.begin(), [](wchar_t ch) {
-        return ch >= L'a' && ch <= L'z' ? wchar_t(ch - (L'a' - L'A')) : ch;
-    });
-    return text;
+    return folded;
 }
 bool decodeBase64(const std::string &encoded, std::vector<uint8_t> &decoded) {
     if (encoded.empty() || encoded.size() % 4 != 0)

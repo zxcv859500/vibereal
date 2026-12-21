@@ -17,7 +17,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"golang.org/x/text/cases"
 	"golang.org/x/text/unicode/norm"
 
 	"vibereal.studio/editor/internal/gameidentity"
@@ -106,7 +105,7 @@ func projectAssetSourceBundlePath(id, folder string) string {
 }
 
 func foldedProjectAssetPath(value string) string {
-	return norm.NFC.String(cases.Fold().String(norm.NFC.String(value)))
+	return norm.NFC.String(foldUnicodeCaseless(norm.NFC.String(value)))
 }
 
 // Case-insensitive and normalization-insensitive filesystems can merge distinct

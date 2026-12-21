@@ -336,7 +336,7 @@ func normalizeProjectAssetTags(tags []string) ([]string, error) {
 				return nil, errors.New("에셋 태그에 제어 문자를 사용할 수 없습니다.")
 			}
 		}
-		key := norm.NFC.String(cases.Fold().String(tag))
+		key := norm.NFC.String(foldUnicodeCaseless(tag))
 		if _, exists := seen[key]; exists {
 			return nil, errors.New("같은 에셋 태그를 중복 입력할 수 없습니다.")
 		}
@@ -344,6 +344,22 @@ func normalizeProjectAssetTags(tags []string) ([]string, error) {
 		normalized = append(normalized, tag)
 	}
 	return normalized, nil
+}
+
+// x/text's fold table uses the opposite Cherokee case for some inputs. Map
+// both Cherokee cases to the stable uppercase representatives from Unicode's
+// default CaseFolding data so every platform gets the same caseless key.
+func foldUnicodeCaseless(value string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r >= 0xab70 && r <= 0xabbf:
+			return r - 0x97d0
+		case r >= 0x13f8 && r <= 0x13fd:
+			return r - 8
+		default:
+			return r
+		}
+	}, cases.Fold().String(value))
 }
 
 func projectHasPBRMaterialSettings(project GameProject) bool {

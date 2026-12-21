@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
   "feature": "ASSET-05 desktop asset tags and search slice",
-  "recordedAt": "2026-12-21T08:41:26Z",
+  "recordedAt": "2026-12-21T08:57:47Z",
   "baseCommit": "05488d531bba02c2ff1a17c9005ce4e3d5ffd559",
-  "sourcePatchSHA256": "3ffb74d810eacbf34a7eca90665ce450a8f6ab2eb4139521844fd982ad0e4af7",
+  "sourcePatchSHA256": "cf87864ea8a08caf1e2487863375c5029947dc031253c3e28e96ae9b39fb0072",
   "implemented": [
     "Project format 35 persists normalized asset tags and native macOS/Windows editors can set or clear them with project revision checks.",
     "Native asset search matches name, kind, bundle folder, and tags.",
     "Portable bundle manifests preserve tags during OBJ repair; runtime deployment and savegame content projections omit them.",
-    "Go engine wire, engine child, and host accept authoring format 35; fixed protocol fixtures use the current wire version."
+    "Go engine wire, engine child, and host accept authoring format 35; fixed protocol fixtures use the current wire version.",
+    "Windows search and Go tag validation use the same Unicode 15 default full case-fold mapping, including multi-code-point mappings and stable Cherokee representatives."
   ],
   "tests": [
     {
@@ -44,7 +45,7 @@
     "linuxGo": "targeted tests, race tests, and go vet passed",
     "browserNode": "format-boundary tests passed; full suite has 6 failures recorded above",
     "macOSNativeBuildAndGUI": "not run; this Linux environment has no Apple SDK or xcrun",
-    "windowsNativeBuildAndGUI": "Windows editor x64 and ARM64 cross-compilation passed on Linux with LLVM-MinGW 20261117 after the switch-scope and Unicode search fixes; Windows GUI/GPU/device acceptance not run.",
+    "windowsNativeBuildAndGUI": "Windows editor x64 and ARM64 cross-compilation passed on Linux with LLVM-MinGW 20261117 after the switch-scope and full Unicode case-fold fixes; Windows GUI/host/GPU/device acceptance not run.",
     "gpuAndRealDeviceAcceptance": "not run"
   },
   "privateRawEvidence": {
@@ -202,5 +203,88 @@
       "restoreAndPerFileSHA256Check": "passed",
       "rawLogsCommittedToGit": false
     }
+  },
+  "unicodeCasefoldReviewR4": {
+    "reviewedHead": "ff045b562962c7ae402cac05ebb3ffeb0be0f2ca",
+    "finding": "Invariant uppercase did not implement Unicode full case folding for Kelvin sign U+212A or Angstrom sign U+212B, and did not match Go cases.Fold behavior for all Unicode scalars.",
+    "fix": [
+      "Added a pinned generator and checked-in Windows mapping table from golang.org/x/text v0.43.0 cases.Fold (Unicode 15.0.0), canonicalized to the Unicode default case-fold representatives; the table has 1530 mappings and maximum expansion length 3.",
+      "Windows search decodes UTF-16 scalar values and applies the generated table, including supplementary characters and multi-code-point folds.",
+      "Go tag and project-path keys use the same fold helper. It resolves x/text Cherokee fold cycles to the stable uppercase representatives from Unicode 15 CaseFolding data."
+    ],
+    "regressionTests": [
+      "Project asset tags reject case-fold-equivalent K and K.",
+      "Project asset tags reject case-fold-equivalent Å and Å.",
+      "Project asset tags reject case-fold-equivalent Cherokee Ꭰ and ꭰ.",
+      "The existing Greek sigma regression remains covered."
+    ],
+    "unicodeDataComparison": {
+      "sourceURL": "https://www.unicode.org/Public/15.0.0/ucd/CaseFolding.txt",
+      "sourceSHA256": "cdd49e55eae3bbf1f0a3f6580c974a0263cb86a6a08daa10fbf705b4808a56f7",
+      "defaultMappings": 1530,
+      "mismatches": 0
+    },
+    "checks": [
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -run \"TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestProjectAssetTagsNormalizeValidateAndRoundTrip|TestProjectAssetTagEditRevisionUndoAndDeployment|TestProjectBundleRepairsMissingOrCorruptImportedAssets|TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestSavegameContent\" -count=1",
+        "result": "passed",
+        "privateLog": "go-feature-regression.log"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -race -p=1 ./internal/studio -run \"TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestProjectAssetTagsNormalizeValidateAndRoundTrip|TestProjectAssetTagEditRevisionUndoAndDeployment|TestProjectBundleRepairsMissingOrCorruptImportedAssets|TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestSavegameContent\" -count=1",
+        "result": "passed",
+        "privateLog": "go-feature-regression-race.log"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go vet -p=1 ./internal/studio",
+        "result": "passed",
+        "privateLog": "go-vet.log"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost",
+        "result": "passed",
+        "privateLog": "go-engine-wire-child-host.log"
+      },
+      {
+        "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+        "result": "passed: 33 tests",
+        "privateLog": "node-format-boundary.log"
+      },
+      {
+        "command": "Go cases.Fold v0.43.0 plus stable Cherokee canonicalization compared exhaustively with Unicode 15 CaseFolding.txt C/F mappings",
+        "result": "passed: 1530 mappings, 0 mismatches",
+        "privateLog": "unicode-casefold-u15-compare.log"
+      },
+      {
+        "command": "go run ./tools/unicode_casefold",
+        "result": "passed: generated 1530 mappings; maximum expansion 3 code points",
+        "privateLog": "generated mapping count and header are represented by source and comparison logs"
+      },
+      {
+        "command": "LLVM_MINGW_BIN=/dev/shm/llvm-mingw-toolchain/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin TMPDIR=/dev/shm/vibereal-windows-build-tmp python3 -B tools/build_windows_desktop.py --version 1.18.1 --build 20 (from temporary Windows-build worktree with the revised Windows source and table)",
+        "result": "passed: x64 and ARM64 PE32+ GUI executables produced; GUI/host execution not available here",
+        "privateLog": "windows-cross-build.log"
+      },
+      {
+        "command": "git diff --cached --check",
+        "result": "passed"
+      }
+    ],
+    "toolchainSHA256": "e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701",
+    "binaries": {
+      "windows-amd64/studio.exe": "ea4ede72dd273c78641850545715490b6c18b53c7354b8f4ade0fcf777bedca0",
+      "windows-arm64/studio.exe": "c6f1d1624181c51d673454c5e12ae69e9eda7bb7d1a8c3675485e3f52a342c01"
+    },
+    "privateRawEvidence": {
+      "archivePath": "/workspace/.private-vibereal-verification-archive-20261221/asset05-unicode-r4/asset05-unicode-r4-raw-logs.tar.gz",
+      "archiveSHA256": "f45c41f42c802f3050b92960aad0494374958d79171b6851d471250325009fb6",
+      "fileManifestPath": "/workspace/.private-vibereal-verification-archive-20261221/asset05-unicode-r4/logs.SHA256",
+      "fileManifestSHA256": "9b01016c5a2250f93a4ee8358f17f7c3da78c8feac99168bc2cb51261d77d57b",
+      "restoreCommand": "mkdir -m 700 -p /dev/shm/asset05-unicode-r4-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/asset05-unicode-r4/asset05-unicode-r4-raw-logs.tar.gz -C /dev/shm/asset05-unicode-r4-restore && (cd /dev/shm/asset05-unicode-r4-restore && sha256sum -c logs.SHA256)",
+      "restoreAndPerFileSHA256Check": "passed",
+      "rawLogsCommittedToGit": false
+    },
+    "actionsManuallyStartedOrRerun": false,
+    "localResultsAreGitHubChecks": false
   }
 }
