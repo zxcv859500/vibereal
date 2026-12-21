@@ -385,7 +385,7 @@ test('controller step-down follows one coplanar ramp spanning compound box parts
 test('controller step-down crosses a complete coplanar seam between registered static boxes',()=>{
   const make=(leftEdge=.04,rightEdge=.04,rightY=.5,options={})=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
-    const left=world.add({...dynamic,kind:'static'},at(leftEdge-1,.5),{x:1,y:.15,z:1});
+    const left=world.add({...dynamic,kind:options.leftKind??'static'},at(leftEdge-1,.5),options.leftHalf??{x:1,y:.15,z:1});
     const right=world.add({...dynamic,kind:options.kind??'static',shape:options.shape??'box'},at(rightEdge+1,options.centerY??rightY),options.half??{x:1,y:.15,z:1});
     return {world,body,left,right};
   };
@@ -448,6 +448,35 @@ test('controller step-down crosses a complete coplanar seam between registered s
   assert.ok(Math.abs(bounded.body.position.y-(.65+boundedFoot))<1e-6,'the mixed seam lands on the verified common plane');
   assert.equal(bounded.world.overlaps(bounded.body,bounded.right,bounded.right.shapes[0]),false,'the accepted moving support is ignored only for its verified face');
   bounded.world.dispose();
+
+  const sharedMotion=make(.04,.04,.5,{kind:'kinematic',leftKind:'kinematic'});
+  sharedMotion.left.velocity.x=sharedMotion.right.velocity.x=2.5;assertCrossBodySamples(sharedMotion,sharedMotion.right);
+  assert.equal(sharedMotion.world.tryStepDown(sharedMotion.body),true,'two kinematic supports moving together keep their shared seam stable');
+  sharedMotion.world.dispose();
+
+  const diverging=make(.04,.04,.5,{kind:'kinematic',leftKind:'kinematic'}),divergingOriginal=diverging.body.position.clone();
+  diverging.left.velocity.x=-2.88;diverging.right.velocity.x=2.88;assertCrossBodySamples(diverging,diverging.right);
+  assert.equal(diverging.world.tryStepDown(diverging.body),false,'two individually bounded supports are rejected when their shared seam opens by more than 2.5 cm');
+  assert.deepEqual(diverging.body.position.toArray(),divergingOriginal.toArray(),'relative seam motion rejection restores the controller transform');
+  diverging.world.dispose();
+
+  const finiteSeam={leftHalf:{x:1,y:.15,z:.25},half:{x:1,y:.15,z:.25},kind:'kinematic',leftKind:'kinematic'};
+  const sharedAlongSeam=make(.04,.04,.5,finiteSeam);
+  sharedAlongSeam.left.velocity.z=sharedAlongSeam.right.velocity.z=2.5;assertCrossBodySamples(sharedAlongSeam,sharedAlongSeam.right);
+  assert.equal(sharedAlongSeam.world.tryStepDown(sharedAlongSeam.body),true,'finite kinematic supports moving together along their seam retain the footprint');
+  sharedAlongSeam.world.dispose();
+
+  const openingAlongSeam=make(.04,.04,.5,finiteSeam),openingAlongSeamOriginal=openingAlongSeam.body.position.clone();
+  openingAlongSeam.left.velocity.z=-2.88;openingAlongSeam.right.velocity.z=2.88;assertCrossBodySamples(openingAlongSeam,openingAlongSeam.right);
+  assert.equal(openingAlongSeam.world.tryStepDown(openingAlongSeam.body),false,'finite kinematic supports moving apart along their seam cannot leave unsupported footprint ends');
+  assert.deepEqual(openingAlongSeam.body.position.toArray(),openingAlongSeamOriginal.toArray(),'finite seam endpoint separation restores the controller transform');
+  openingAlongSeam.world.dispose();
+
+  const rotatingPair=make(.04,.04,.5,{kind:'kinematic',leftKind:'kinematic'}),rotatingPairOriginal=rotatingPair.body.position.clone();
+  rotatingPair.left.angularVelocity.z=rotatingPair.right.angularVelocity.z=1.8;assertCrossBodySamples(rotatingPair,rotatingPair.right);
+  assert.equal(rotatingPair.world.tryStepDown(rotatingPair.body),false,'individually bounded rotations are rejected when the seam separates during the fixed step');
+  assert.deepEqual(rotatingPair.body.position.toArray(),rotatingPairOriginal.toArray(),'rotational seam separation restores the controller transform');
+  rotatingPair.world.dispose();
 
   const fastSupport=make(.04,.04,.5,{kind:'kinematic'}),fastOriginal=fastSupport.body.position.clone();
   fastSupport.right.velocity.x=3.01;assertCrossBodySamples(fastSupport,fastSupport.right);
@@ -517,6 +546,17 @@ test('controller step-down crosses complete seams between registered static Box 
   assert.equal(movingMesh.world.tryStepDown(movingMesh.body),true,'a bounded-motion registered kinematic Trimesh completes a static Trimesh seam');
   assert.ok(Math.abs(movingMesh.body.position.y-(.65+movingMeshFoot+1e-4))<1e-6,'the moving mesh seam clears the highest common-plane point');
   movingMesh.world.dispose();
+
+  const sharedMovingMeshes=make('mesh','mesh',.04,.04,.65,flat,'kinematic','kinematic');
+  sharedMovingMeshes.left.velocity.x=sharedMovingMeshes.right.velocity.x=2.5;assertSeamRays(sharedMovingMeshes);
+  assert.equal(sharedMovingMeshes.world.tryStepDown(sharedMovingMeshes.body),true,'kinematic Trimesh supports moving together retain their seam');
+  sharedMovingMeshes.world.dispose();
+
+  const divergingMeshes=make('mesh','mesh',.04,.04,.65,flat,'kinematic','kinematic'),divergingMeshesOriginal=divergingMeshes.body.position.clone();
+  divergingMeshes.left.velocity.x=-2.88;divergingMeshes.right.velocity.x=2.88;assertSeamRays(divergingMeshes);
+  assert.equal(divergingMeshes.world.tryStepDown(divergingMeshes.body),false,'individually bounded kinematic Trimesh supports are rejected when their seam opens over 2.5 cm');
+  assert.deepEqual(divergingMeshes.body.position.toArray(),divergingMeshesOriginal.toArray(),'relative Trimesh seam rejection restores the controller transform');
+  divergingMeshes.world.dispose();
 
   const fastMesh=make('mesh','mesh',.04,.04,.65,flat,'static','kinematic'),fastMeshOriginal=fastMesh.body.position.clone();
   fastMesh.right.velocity.x=3.01;assertSeamRays(fastMesh);

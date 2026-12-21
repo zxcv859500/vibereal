@@ -1,0 +1,39 @@
+{
+  "task": "PHYS-03 bounded-motion kinematic Box and Trimesh step-down seams",
+  "recorded_at_utc": "2026-12-21T10:47:27Z",
+  "pull_request": 347,
+  "url": "https://github.com/zxcv859500/vibereal/pull/347",
+  "final_reviewed_head": "7569e7d80411e581d512f0864388a699fa9fc374",
+  "merge_commit": "6cc5dd11cdae3d2f9de16cafb421e9a8212e7f88",
+  "merge_method": "squash",
+  "review": {
+    "code_final": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909289134",
+    "evidence_final": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909543620",
+    "result": "No actionable findings remained. Earlier evidence findings were fixed and independently re-reviewed in separate top-level PR Conversation comments."
+  },
+  "local_verification": {
+    "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+    "result": "109/109 passed, 0 failed, 0 skipped",
+    "syntax_and_diff": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check passed",
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-kinematic-support-seams/phys03-kinematic-support-seams-raw.tar.gz",
+    "archive_sha256": "4804e5b8a58b9014e520aca9005a6b222cc2946b2e63418dac33dd1dffb0eefe",
+    "restore": "Extract the archive into a new private directory, then run sha256sum -c manifest.sha256 from that directory; all three payload hashes matched."
+  },
+  "github_actions": {
+    "reviewed_head_run_684": "pending",
+    "reviewed_head_combined_status_contexts": 0,
+    "merge_sha_workflow_runs": 0,
+    "merge_sha_combined_status_contexts": 0,
+    "manual_start_rerun_cancel_or_wait": false,
+    "note": "Local Linux results are not GitHub checks."
+  },
+  "branches": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_fast_forwarded_to_merge_commit": true
+  },
+  "not_verified": [
+    "Full npm and Docker regression suites.",
+    "macOS and Windows native builds, GUI/GPU, packaged-player, and physical-device acceptance."
+  ]
+}

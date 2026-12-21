@@ -710,6 +710,67 @@
     let clipped=clipPolygonCoordinate(points,0,minX,true);clipped=clipPolygonCoordinate(clipped,0,maxX,false);
     clipped=clipPolygonCoordinate(clipped,1,minZ,true);return clipPolygonCoordinate(clipped,1,maxZ,false);
   }
+  function sharedPolygonBoundarySegment(first,second) {
+    const tolerance=1e-8;
+    for(let firstIndex=0;firstIndex<first.length;firstIndex++){
+      const a=first[firstIndex],b=first[(firstIndex+1)%first.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+      if(length<=tolerance)continue;
+      const ux=dx/length,uz=dz/length;
+      for(let secondIndex=0;secondIndex<second.length;secondIndex++){
+        const c=second[secondIndex],d=second[(secondIndex+1)%second.length],ex=d[0]-c[0],ez=d[1]-c[1],otherLength=Math.hypot(ex,ez);
+        if(otherLength<=tolerance||Math.abs(dx*ez-dz*ex)>tolerance*length*otherLength)continue;
+        const offsetCross=(x,z)=>(x-a[0])*uz-(z-a[1])*ux;
+        if(Math.abs(offsetCross(c[0],c[1]))>tolerance||Math.abs(offsetCross(d[0],d[1]))>tolerance)continue;
+        const projection=(x,z)=>(x-a[0])*ux+(z-a[1])*uz;
+        const low=Math.max(0,Math.min(projection(c[0],c[1]),projection(d[0],d[1])));
+        const high=Math.min(length,Math.max(projection(c[0],c[1]),projection(d[0],d[1])));
+        if(high-low<=tolerance)continue;
+        return [[a[0]+ux*low,a[1]+uz*low],[a[0]+ux*high,a[1]+uz*high]];
+      }
+    }
+    return null;
+  }
+  function kinematicSupportPointDisplacement(C,body,point,time) {
+    if(body.type!==C.Body.KINEMATIC)return [0,0,0];
+    const arm=[point[0]-body.position.x,point[1]-body.position.y,point[2]-body.position.z],
+      omega=[body.angularVelocity.x,body.angularVelocity.y,body.angularVelocity.z],omegaLength=Math.hypot(...omega),
+      translation=[body.velocity.x*time,body.velocity.y*time,body.velocity.z*time];
+    if(!Number.isFinite(omegaLength)||!translation.every(Number.isFinite))return [NaN,NaN,NaN];
+    if(omegaLength<=1e-12)return translation;
+    const axis=omega.map(value=>value/omegaLength),angle=omegaLength*time,cos=Math.cos(angle),sin=Math.sin(angle),
+      axisDotArm=axis.reduce((sum,value,index)=>sum+value*arm[index],0),
+      cross=[axis[1]*arm[2]-axis[2]*arm[1],axis[2]*arm[0]-axis[0]*arm[2],axis[0]*arm[1]-axis[1]*arm[0]];
+    return translation.map((value,index)=>value+arm[index]*cos+cross[index]*sin+axis[index]*axisDotArm*(1-cos)-arm[index]);
+  }
+  function supportsStayJoinedWithinStep(C,firstBody,secondBody,segment,planePoint,planeNormal) {
+    const [first,second]=segment,edge=[];
+    for(const [x,z] of [first,second]){
+      const y=planePoint[1]-(planeNormal[0]*(x-planePoint[0])+planeNormal[2]*(z-planePoint[2]))/planeNormal[1];
+      if(!Number.isFinite(y))return false;
+      edge.push([x,y,z]);
+    }
+    const tangentVector=edge[1].map((value,axis)=>value-edge[0][axis]),edgeLength=Math.hypot(...tangentVector);
+    if(!Number.isFinite(edgeLength)||edgeLength<=1e-8)return false;
+    const samples=32,
+      pointSpeed=(body,point)=>body.type!==C.Body.KINEMATIC?0:Math.hypot(body.velocity.x,body.velocity.y,body.velocity.z)+
+        Math.hypot(body.angularVelocity.x,body.angularVelocity.y,body.angularVelocity.z)*
+          Math.hypot(point[0]-body.position.x,point[1]-body.position.y,point[2]-body.position.z);
+    for(const point of edge){
+      const firstSpeed=pointSpeed(firstBody,point),secondSpeed=pointSpeed(secondBody,point),intervalError=(firstSpeed+secondSpeed)*STEP/(2*samples);
+      if(!Number.isFinite(intervalError))return false;
+      let maximumTravel=0;
+      for(let sample=0;sample<=samples;sample++){
+        const time=STEP*sample/samples,firstDisplacement=kinematicSupportPointDisplacement(C,firstBody,point,time),
+          secondDisplacement=kinematicSupportPointDisplacement(C,secondBody,point,time),
+          relative=firstDisplacement.map((value,axis)=>value-secondDisplacement[axis]),
+          relativeTravel=Math.hypot(...relative);
+        if(!Number.isFinite(relativeTravel))return false;
+        maximumTravel=Math.max(maximumTravel,relativeTravel);
+      }
+      if(maximumTravel+intervalError>CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL+1e-12)return false;
+    }
+    return true;
+  }
   function registeredSupportsCoverStepDownFootprint(C,supports,hit,minX,maxX,minZ,maxZ,supportPointTravelWithinLimit) {
     const width=maxX-minX,depth=maxZ-minZ,footprintArea=width*depth;
     if(!Number.isFinite(footprintArea)||footprintArea<=1e-12||supports.length<2)return null;
@@ -751,7 +812,7 @@
               lowest=Math.min(lowest,y);highest=Math.max(highest,y);
             }
             const bounds={minX:Math.min(...polygon.map(point=>point[0])),maxX:Math.max(...polygon.map(point=>point[0])),minZ:Math.min(...polygon.map(point=>point[1])),maxZ:Math.max(...polygon.map(point=>point[1]))};
-            coverage.push({polygon,area,...bounds});totalArea+=area;
+            coverage.push({body,polygon,area,...bounds});totalArea+=area;
           }
           continue;
         }
@@ -782,7 +843,7 @@
             lowest=Math.min(lowest,y);highest=Math.max(highest,y);
           }
           const bounds={minX:Math.min(...polygon.map(point=>point[0])),maxX:Math.max(...polygon.map(point=>point[0])),minZ:Math.min(...polygon.map(point=>point[1])),maxZ:Math.max(...polygon.map(point=>point[1]))};
-          coverage.push({polygon,area,...bounds});totalArea+=area;
+          coverage.push({body,polygon,area,...bounds});totalArea+=area;
         }
       }
     }catch{return null;}
@@ -794,6 +855,10 @@
       for(const previous of active){
         if(previous.maxZ<current.minZ-1e-12||current.maxZ<previous.minZ-1e-12)continue;
         if(polygonArea2D(intersectConvexPolygons(previous.polygon,current.polygon))>overlapTolerance)return null;
+        if(previous.body!==current.body){
+          const seam=sharedPolygonBoundarySegment(previous.polygon,current.polygon);
+          if(seam&&!supportsStayJoinedWithinStep(C,previous.body,current.body,seam,planePoint,planeNormal))return null;
+        }
       }
       active.push(current);
     }
