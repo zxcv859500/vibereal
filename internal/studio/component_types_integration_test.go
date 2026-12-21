@@ -296,10 +296,10 @@ func TestUserComponentTypesMatchJavaScriptRuntimeValidator(t *testing.T) {
 	}
 	provenanceValue, err := vm.RunString(`(() => {
   if (typeof URL !== 'undefined') throw new Error('test requires the Goja runtime URL global to stay absent');
-  const input={version:12,name:'Goja provenance',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[{id:'hero',type:'entity',name:'hero',x:0,y:0,z:0,scale:1,components:{render:{shape:'player'},controller:{speed:4,jump:7.35}}}],assets:[{id:'rock',name:'rock',model:{name:'triangle',vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]},sourceUrl:'HTTPS://EXAMPLE.org:443/rock.obj'}]};
+  const input={version:12,name:'Goja provenance',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[{id:'hero',type:'entity',name:'hero',x:0,y:0,z:0,scale:1,components:{render:{shape:'player'},controller:{speed:4,jump:7.35}}}],assets:[{id:'rock',name:'rock',model:{name:'triangle',vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]},sourceUrl:'HTTPS://EXAMPLE.org:443/rock.obj?x=%'}]};
   return JSON.stringify(VibeEngine.validate(input,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl);
 })()`)
-	if err != nil || provenanceValue.String() != `"https://EXAMPLE.org:443/rock.obj"` {
+	if err != nil || provenanceValue.String() != `"https://EXAMPLE.org:443/rock.obj?x=%"` {
 		t.Fatalf("Goja validator rejected or rewrote Go-canonical provenance URL: %v %v", provenanceValue, err)
 	}
 	for _, script := range []string{

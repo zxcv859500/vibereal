@@ -26,6 +26,10 @@ func TestProjectAssetProvenanceNormalizeAndValidate(t *testing.T) {
 	if err != nil || preservedAuthority.SourceURL != "https://EXAMPLE.org:443/rock.obj" {
 		t.Fatalf("provenance URL authority was not preserved: got=%+v err=%v", preservedAuthority, err)
 	}
+	rawQueryEscape, err := normalizeProjectAssetProvenance(projectAssetProvenance{SourceURL: "https://example.org/a?x=%"})
+	if err != nil || rawQueryEscape.SourceURL != "https://example.org/a?x=%" {
+		t.Fatalf("provenance raw query was not preserved: got=%+v err=%v", rawQueryEscape, err)
+	}
 	for name, value := range map[string]projectAssetProvenance{
 		"relative URL":       {SourceURL: "/asset/model.obj"},
 		"unsupported scheme": {SourceURL: "file:///tmp/model.obj"},

@@ -277,7 +277,9 @@
         if(!hostname||utf8Bytes>2048)throw new Error('에셋 출처 URL의 호스트 또는 UTF-8 길이를 확인하세요.');
         const normalizedScheme=value.replace(/^(https?):/i,scheme=>scheme.toLowerCase());
         const parts=normalizedScheme.match(/^(https?):\/\/([^/?#]+)([^?#]*)(?:\?([^#]*))?(?:#(.*))?$/i);
-        if(!parts||/[^\x00-\x7f]/.test(parts[2]+parts[3]+(parts[5]||''))||/%(?![0-9a-f]{2})/i.test(normalizedScheme))throw new Error('에셋 출처 URL은 Go 프로젝트 형식의 정규 URL이어야 합니다.');
+        if(!parts||/[^\x00-\x7f]/.test(parts[2]+parts[3]+(parts[5]||'')))throw new Error('에셋 출처 URL은 Go 프로젝트 형식의 정규 URL이어야 합니다.');
+        const [,scheme,rawAuthority,rawPath,rawQuery,rawFragment]=parts;
+        if(/%(?![0-9a-f]{2})/i.test(rawAuthority+rawPath+(rawFragment||'')))throw new Error('에셋 출처 URL은 Go 프로젝트 형식의 정규 URL이어야 합니다.');
         const escapeGoURLComponent=(input,fragment=false)=>{
           let escaped='';
           const allowed=/^[A-Za-z0-9\-._~!$&'()*+,;=:@\[\]\/\?]$/;
@@ -289,7 +291,6 @@
           }
           return escaped;
         };
-        const [,scheme,rawAuthority,rawPath,rawQuery,rawFragment]=parts;
         const serialized=`${scheme.toLowerCase()}://${rawAuthority}${escapeGoURLComponent(rawPath)}${rawQuery===undefined?'':`?${rawQuery}`}${rawFragment===undefined?'':`#${escapeGoURLComponent(rawFragment,true)}`}`;
         if(serialized!==normalizedScheme)throw new Error('에셋 출처 URL은 Go 프로젝트 형식의 정규 URL이어야 합니다.');
         result[field]=normalizedScheme;
