@@ -1,0 +1,73 @@
+{
+  "task": "AI-07 generated skeletal animation clips",
+  "pullRequest": {
+    "number": 356,
+    "url": "https://github.com/zxcv859500/vibereal/pull/356",
+    "state": "merged",
+    "reviewedHead": "2cfecd4eb66594f2285770f63984fce591a840b5",
+    "mergeCommit": "a823e2c26e6c537ee5d8aae8f3a81643a40881bd",
+    "mergedAt": "2026-12-21T16:42:48Z",
+    "method": "squash"
+  },
+  "reviews": {
+    "codeR1": {
+      "commentId": 7918807148,
+      "finding": "Terms confirmation and saved license/source attribution missing",
+      "resolutionHead": "1092aebe5d44ed2e07dad197bfeaeb11ab398b0e",
+      "resolution": "Required user-entered usage terms, provider/model/tool attribution and sanitized source URL persistence; save and bundle round-trip regression passed."
+    },
+    "evidenceR1": {
+      "commentId": 7918804924,
+      "resolution": "Corrected automatic run reporting and made baseline command copyable."
+    },
+    "codeR2": {
+      "finding": "Custom provider hostname/path may disclose private infrastructure or credentials through sourceUrl",
+      "resolutionHead": "5bf17426baf28a5d88db96b42b47658ef6d2752b",
+      "resolutionCommentId": 7919315220,
+      "resolution": "Persist source URL only for exact official OpenAI/Mistral endpoints; custom/compatible endpoints keep provider/tool attribution but omit sourceUrl."
+    },
+    "codeR3": "No actionable findings at 5bf17426baf28a5d88db96b42b47658ef6d2752b.",
+    "finalEvidence": "No remaining findings at 2cfecd4eb66594f2285770f63984fce591a840b5 after recording delayed run observation #50848649375."
+  },
+  "verification": {
+    "passed": [
+      "Focused Go generation tests",
+      "Focused Go generation race tests",
+      "go vet ./internal/studio",
+      "go build",
+      "Chromium skeletal import/generation/privacy/terms/provenance/save/preview/bundle scenario",
+      "JavaScript syntax checks",
+      "git diff --check",
+      "10 source hashes",
+      "7 raw-log restore SHA-256 checks"
+    ],
+    "fullStudioSuite": "15 failing test groups; the same groups reproduced on base d7f175495f450ef851f0dcfd90e7a6b15edaa3f0",
+    "privateArchive": {
+      "path": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-skeletal-animation-linux-20261222.tar.gz",
+      "sha256": "d4f8f4610856ae5f10eb5ced61fa247f883279bf66a3dbaee522a726d7e6f7ee",
+      "manifestPath": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-skeletal-animation-linux-20261222.raw-sha256.txt",
+      "manifestSha256": "af5f05cfb93d2adda55def933780c147ca0a45a5b30c83eee797812a37a9051f",
+      "restoreResult": "PASS; all 7 logs restored into a fresh private directory and passed sha256sum -c."
+    }
+  },
+  "githubActions": {
+    "finalHeadRun": {
+      "id": 50848649375,
+      "runNumber": 709,
+      "status": "pending",
+      "combinedStatusContexts": 0
+    },
+    "mergeCommitRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0,
+    "manualRunOrRerun": false,
+    "waited": false,
+    "localVerificationIsGithubCheck": false
+  },
+  "cleanup": {
+    "localFeatureBranchDeleted": true,
+    "remoteFeatureBranchDeleted": true,
+    "mainSyncedToMergeCommit": true,
+    "mainHead": "a823e2c26e6c537ee5d8aae8f3a81643a40881bd"
+  },
+  "nextFeature": "AI-07 text-prompt 3D model asset generation"
+}

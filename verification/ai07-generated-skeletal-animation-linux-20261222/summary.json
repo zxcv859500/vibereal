@@ -1,6 +1,6 @@
 {
   "task": "AI-07 generated skeletal animation clips",
-  "generatedAt": "2026-12-21T16:40:08Z",
+  "generatedAt": "2026-12-21T16:46:05Z",
   "baseCommit": "d7f175495f450ef851f0dcfd90e7a6b15edaa3f0",
   "featureBranch": "feat/ai07-generated-skeletal-animation",
   "environment": {
@@ -114,11 +114,11 @@
     },
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "501d34f87528089f77d7593fedb3b7738fbf90d1e2dfa295b5cb21a24a71ed6b"
+      "sha256": "729771497a61566a567188bd1bd9323b8fa410f4bcf6a91dde2fed99ed52b738"
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "f4b7e061a10187ea3d13dfe0549120efab4422d64fe5412c1365160a73b33d7c"
+      "sha256": "f947d357a3b723db971c9a2e5695f5ab88da5528295d1026aced9722d8ea88b8"
     }
   ],
   "privateRawLogs": {
@@ -134,5 +134,26 @@
     "restoreProcedure": "mkdir -m 700 <empty-dir>; tar -xzf <archive> -C <empty-dir>; cd <empty-dir>; sha256sum -c <manifest>",
     "restoreResult": "PASS: all seven raw outputs were extracted into a separate empty directory and matched their individual SHA-256 values using sha256sum -c."
   },
-  "githubActions": "Automatic pull_request run #50843777501 for initial head 53ae568104c2c051a6e60d721a4e042d6bdd0af0 was observed in_progress. Run #50846679286 for head 1092aebe5d44ed2e07dad197bfeaeb11ab398b0e was observed pending with 0 combined status contexts. Run #50847588321 for head 5bf17426baf28a5d88db96b42b47658ef6d2752b was observed pending with 0 combined status contexts. No workflow was manually started, rerun, cancelled, or awaited; local results are not GitHub checks. Automatic run #50847812684 for head 1badf73df29d030c6d8a266912f222ceb7c3c7fe was subsequently observed pending with 0 combined status contexts; a prior single read for that head had returned no run/status. Automatic run #50848359424 for head d57284935962fd23e37973adcd4fc37ebcf9bcd3 was subsequently observed pending with 0 combined status contexts; an earlier single exact-head read had returned no run/status."
+  "githubActions": "Automatic pull_request run #50843777501 for initial head 53ae568104c2c051a6e60d721a4e042d6bdd0af0 was observed in_progress. Run #50846679286 for head 1092aebe5d44ed2e07dad197bfeaeb11ab398b0e was observed pending with 0 combined status contexts. Run #50847588321 for head 5bf17426baf28a5d88db96b42b47658ef6d2752b was observed pending with 0 combined status contexts. No workflow was manually started, rerun, cancelled, or awaited; local results are not GitHub checks. Automatic run #50847812684 for head 1badf73df29d030c6d8a266912f222ceb7c3c7fe was subsequently observed pending with 0 combined status contexts; a prior single read for that head had returned no run/status. Automatic run #50848359424 for head d57284935962fd23e37973adcd4fc37ebcf9bcd3 was subsequently observed pending with 0 combined status contexts; an earlier single exact-head read had returned no run/status. At merge, run #50848649375 (run #709) on final PR head 2cfecd4eb66594f2285770f63984fce591a840b5 was pending with 0 combined contexts; merge SHA a823e2c26e6c537ee5d8aae8f3a81643a40881bd had no pull_request run or combined status contexts.",
+  "verifiedHead": "2cfecd4eb66594f2285770f63984fce591a840b5",
+  "merge": {
+    "pullRequest": 356,
+    "mergedAt": "2026-12-21T16:42:48Z",
+    "mergeCommit": "a823e2c26e6c537ee5d8aae8f3a81643a40881bd",
+    "method": "squash",
+    "headWorkflowRun": {
+      "runNumber": 709,
+      "runId": 50848649375,
+      "status": "pending",
+      "combinedStatusContexts": 0
+    },
+    "mergeCommitWorkflowRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0,
+    "manualActionsStarted": false,
+    "manualActionsRerun": false,
+    "manualActionsCancelled": false,
+    "waitedForActions": false,
+    "localAndRemoteFeatureBranchDeleted": true,
+    "mainSyncedToMergeCommit": true
+  }
 }
