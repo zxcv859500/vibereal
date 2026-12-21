@@ -1,0 +1,138 @@
+{
+  "task": "PHYS-03 retain controller support while walking a continuously descending and pitching kinematic ramp",
+  "recorded_at_utc": "2026-12-21T12:28:22Z",
+  "phase": "PR #351 R2 code review is clear; evidence chronology corrected; final evidence re-review pending",
+  "base_commit": "e6fa75a161db013335ca1e167e029f1d7cecf891",
+  "branch": "feat/phys03-descending-moving-ramp-walk",
+  "pull_request": {
+    "number": 351,
+    "url": "https://github.com/zxcv859500/vibereal/pull/351",
+    "title": "PHYS-03 Walk on descending pitching kinematic ramps",
+    "state": "open at last pre-fix snapshot",
+    "created_at_utc": "2026-12-21T12:14:53Z",
+    "last_pre_fix_observation": {
+      "observed_at_utc": "2026-12-21T12:17:28Z",
+      "head_sha": "ee0f2b2013d8818b82814ebcc0ba7a1525541b00",
+      "workflow_run_number": 692,
+      "workflow_event": "pull_request",
+      "workflow_state": "pending",
+      "workflow_conclusion": null,
+      "combined_status_contexts": 0,
+      "formal_reviews": 0,
+      "inline_review_threads": 0,
+      "conversation_comments": 0
+    },
+    "actions_manually_started_rerun_cancelled_or_awaited": false,
+    "local_linux_results_are_github_checks": false
+  },
+  "scope": {
+    "behavior": "When a previously grounded controller temporarily loses narrowphase contact with a descending registered kinematic ramp, supportVelocity probes the controller AABB footprint. Center and off-center samples are evaluated uniformly. A candidate must have a nearby downward-moving point and at least three registered samples on the same support body, so a continuous diagonal plane can carry a controller even when only its high corner is within the 4 cm gap while an isolated center or corner cannot hold the controller past a ledge.",
+    "integration": "An actual runtime regression moves and rotates a shallow ramp concurrently while the controller walks. Physics regressions cover stale-AABB recovery, a continuous diagonal ramp with one close corner, and rejection of isolated center and corner support.",
+    "reason": "The existing support fallback cast only one vertical ray at the controller center. On a sloped support, that ray can be more than 4 cm from the ramp even while the controller footprint remains supported near its high edge; accepting that ray alone also allowed an isolated pad to falsely preserve grounded state."
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/behavior.test.cjs",
+    "tests/physics.test.cjs",
+    "verification/phys03-descending-support-motion-linux-20261221/merge-closeout.json",
+    "verification/phys03-descending-support-motion-linux-20261221/summary.json",
+    "verification/phys03-moving-ramp-walk-linux-20261221/summary.json",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "b4fda8a695a0d1a62528afad9cb5013e9f63a4bbac347b1b9ec38f525f7bd516",
+    "tests/physics.test.cjs": "e6fc3b1c91176561adfeda6f6cc4e93d6e74809207024b6da8e69978bbacf300",
+    "tests/behavior.test.cjs": "d452dffa32c1079986ff53f6c953a1c2b387a9702b0adaf7b3586b5785c21bfb"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/physics.test.cjs",
+        "result": "52/52 passed; 0 failed, 0 skipped.",
+        "private_archive_payload": "build/verification/phys03-moving-ramp-walk-linux-20261221/physics.tap",
+        "sha256": "02f6a4dfd7c3071fa11e8e25a2777487485e5d1e751e613937fb2757f507058c"
+      },
+      {
+        "command": "node --test tests/behavior.test.cjs",
+        "result": "65/65 passed; 0 failed, 0 skipped.",
+        "private_archive_payload": "build/verification/phys03-moving-ramp-walk-linux-20261221/behavior.tap",
+        "sha256": "3b269f32d9c09d97bd3a0d5db29b150b6916dddab91921f03680d90d5502d0da"
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All syntax and whitespace checks passed.",
+        "private_archive_payloads": [
+          "build/verification/phys03-moving-ramp-walk-linux-20261221/physics-syntax.txt",
+          "build/verification/phys03-moving-ramp-walk-linux-20261221/physics-test-syntax.txt",
+          "build/verification/phys03-moving-ramp-walk-linux-20261221/behavior-test-syntax.txt",
+          "build/verification/phys03-moving-ramp-walk-linux-20261221/diff-check.txt"
+        ]
+      },
+      {
+        "command": "On base e6fa75a161db013335ca1e167e029f1d7cecf891, run the diagonal-ramp and centered-isolated-pad physics regressions.",
+        "baseline_setup": [
+          "git worktree add --detach <base-worktree> e6fa75a161db013335ca1e167e029f1d7cecf891",
+          "cp <feature-worktree>/tests/physics.test.cjs <base-worktree>/tests/physics.test.cjs",
+          "(cd <base-worktree> && node --test --test-name-pattern='descending kinematic support fallback accepts a continuous diagonal ramp from one close corner|descending kinematic support fallback ignores a centered isolated footprint hit' tests/physics.test.cjs)"
+        ],
+        "result": "Expected baseline: 0/2 passed and 2/2 failed. The single-ray base incorrectly rejects the continuous diagonal support and incorrectly accepts the isolated centered pad. Both tests pass on the feature implementation.",
+        "private_archive_payload": "build/verification/phys03-moving-ramp-walk-linux-20261221/baseline-single-ray.expected-failure.tap",
+        "sha256": "a325570192b82c89d56c63063b44f1d15784450a7e8bf57a17179d90e51d079e"
+      },
+      {
+        "command": "tar -tzf archive; extract into an empty directory; (cd <restore-root> && sha256sum -c manifest.sha256)",
+        "result": "The archive passed gzip/tar integrity checks. All seven raw outputs and the SHA-256 manifest restored with matching hashes.",
+        "archive_path": "/workspace/.private-vibereal-verification-archive-20261221/phys03-moving-ramp-walk/phys03-moving-ramp-walk-r1-raw.tar.gz",
+        "archive_bytes": 6185,
+        "archive_sha256": "3673664916a188779129abfcce3de2be7dcdbb02154a7d39476411266bed31e6",
+        "manifest_sha256": "8660b9e347fbd414dbe2ee2947296956f089336a4f82b80a5eeff52bec9ed693",
+        "archive_mode": "0600",
+        "archive_directory_mode": "0700",
+        "restore_root": "/workspace/restore-vibereal-phys03-moving-ramp-walk-r1-20261221",
+        "private_archive_payload_count": 7
+      }
+    ],
+    "raw_worktree_output_removed_after_restore_check": true,
+    "not_run_or_not_verified": [
+      "Full npm and Docker regression suites.",
+      "macOS and Windows native builds, GUI/GPU, packaged-player, and physical-device acceptance.",
+      "GitHub Actions; local Linux results are not GitHub checks."
+    ]
+  },
+  "review_rounds": [
+    {
+      "reviewer": "independent code review",
+      "round": "R1",
+      "reviewed_head_sha": "ee0f2b2013d8818b82814ebcc0ba7a1525541b00",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7911763933",
+      "finding": "A close descending center-ray hit returned before the 3x3 footprint coverage gate, so a small pad under only the center could preserve grounded support.",
+      "fix": "Removed the center fast return; center and off-center hits now pass the same three-registered-sample support requirement. Added a centered isolated-pad regression.",
+      "reverification": "Physics 52/52 and behavior 65/65 pass. Both diagonal-continuity and centered-pad tests fail on the base using the documented copied-test worktree setup. The fix and corrected evidence were pushed for a new independent review."
+    },
+    {
+      "reviewer": "independent verification evidence review",
+      "round": "R1",
+      "reviewed_head_sha": "ee0f2b2013d8818b82814ebcc0ba7a1525541b00",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7911786613",
+      "findings": [
+        "Changed-file count omitted the modified PHYS-03 prior summary; it is now 8 and matches the PR diff.",
+        "The baseline failure command did not explain how to place a PR-only test in the base tree; the exact detached worktree and copy procedure is now recorded and rerun.",
+        "The evidence timestamp predated PR creation while claiming PR state; the timestamp and historical PR snapshots are now distinguished."
+      ],
+      "reverification": "Reproduced both base failures (0/2), corrected changed-file and timestamp provenance, and pushed the updates for a new independent review."
+    },
+    {
+      "reviewer": "independent verification evidence review",
+      "round": "R2",
+      "reviewed_head_sha": "4886e3dc2061ba992232fae0d38ec75f2247326f",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7911975302",
+      "findings": [
+        "The review observation said the PR body still had old 51/51, 0/1 and archive details; the current body now gives 52/52, 0/2, and the current R1 archive path and SHA.",
+        "The 12:17:28Z pre-fix snapshot listed two comments that were created at 12:19:10Z and 12:20:04Z; the historical snapshot count is corrected to zero."
+      ],
+      "reverification": "Fetched the current PR body and confirmed the updated test counts, baseline result, archive basename and archive SHA. Corrected the old snapshot comment count based on GitHub comment creation times. Requesting a final evidence re-review on the updated summary head."
+    }
+  ],
+  "submitted_fix_commit": "21a7253e"
+}
