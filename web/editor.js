@@ -82,6 +82,7 @@
   let audioImportTarget = null, audioPreviewURL = null, audioAIPreviewURL = null, audioAssetsSaving = false, audioGenerationAbort = null, audioAIGenerationInput = null, audioAIDraft = null;
   let aiImageTarget = null, aiImageDraft = null, aiImageSaving = false, aiImageAbort = null;
   let aiAnimationTarget = null, aiAnimationDraft = null, aiAnimationSaving = false, aiAnimationAbort = null;
+  let aiModelTarget = null, aiModelDraft = null, aiModelSaving = false, aiModelAbort = null;
   let projectImageImportTarget = null, projectImageSaving = false;
   let gameUIEditor = null;
   let draggedObjectId = null;
@@ -576,6 +577,85 @@
     if(aiAnimationAbort&&!aiAnimationAbort.signal.aborted)aiAnimationAbort.abort();
     $("ai-animation-prompt").disabled=false;$("ai-animation-name").disabled=false;$("ai-animation-duration").disabled=false;$("ai-animation-generate").disabled=false;
     aiAnimationTarget=null;aiAnimationDraft=null;$("ai-animation-status").hidden=true;showAIAnimationError();
+  }
+  function showAIModelError(message="") {
+    const node=$("ai-model-error");node.textContent=message;node.hidden=!message;
+  }
+  function clearAIModelPreview() {
+    const canvas=$("ai-model-preview"),context=canvas.getContext("2d");
+    context.clearRect(0,0,canvas.width,canvas.height);canvas.hidden=true;
+  }
+  function drawAIModelPreview(mesh) {
+    const canvas=$("ai-model-preview"),context=canvas.getContext("2d"),ratio=Math.min(window.devicePixelRatio||1,2),width=520,height=300;
+    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);canvas.style.width="100%";canvas.style.height="auto";canvas.hidden=false;
+    context.setTransform(ratio,0,0,ratio,0,0);context.fillStyle="#111820";context.fillRect(0,0,width,height);
+    const vertices=mesh.vertices,indices=mesh.indices,points=[];
+    for(let i=0;i<vertices.length;i+=3){const x=vertices[i],y=vertices[i+1],z=vertices[i+2];points.push({x:(x-z)*.707,y:(x+z)*.34-y*.88,depth:x+z+y*.25});}
+    const extent=Math.max(...points.map(point=>Math.abs(point.x)),...points.map(point=>Math.abs(point.y)),.1),scale=106/extent;
+    const projected=points.map(point=>({x:width/2+point.x*scale,y:height/2+point.y*scale,depth:point.depth}));
+    const triangles=[];
+    for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2],pa=vertices.slice(a*3,a*3+3),pb=vertices.slice(b*3,b*3+3),pc=vertices.slice(c*3,c*3+3),u=pb.map((value,k)=>value-pa[k]),v=pc.map((value,k)=>value-pa[k]),normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],light=Math.max(.16,Math.abs((normal[0]*.35+normal[1]*.8+normal[2]*.4)/(Math.hypot(...normal)||1)));triangles.push({points:[projected[a],projected[b],projected[c]],depth:(projected[a].depth+projected[b].depth+projected[c].depth)/3,light});}
+    triangles.sort((a,b)=>a.depth-b.depth);
+    for(const triangle of triangles){context.beginPath();triangle.points.forEach((point,index)=>index?context.lineTo(point.x,point.y):context.moveTo(point.x,point.y));context.closePath();const shade=Math.round(62+triangle.light*118);context.fillStyle=`rgb(${Math.round(shade*.77)} ${shade} ${Math.round(shade*1.14)})`;context.fill();context.strokeStyle="rgba(225,241,246,.38)";context.lineWidth=.7;context.stroke();}
+    context.fillStyle="#b7c2ca";context.font="12px system-ui";context.textAlign="center";context.fillText("저폴리 단색 메시 미리보기 · UV/텍스처 없음",width/2,height-14);
+  }
+  function openAIModelDialog(object=currentObject()) {
+    if(!browserProject||!object||object.type==="player"||mode!=="edit"||pending||previewBusy||aiModelSaving||conflict)return;
+    if(settings.provider==="local"){notice("AI 3D 모델 생성에는 설정에서 OpenAI, Mistral 또는 Ollama 연결이 필요합니다.");return;}
+    aiModelTarget={revision,levelID:browserProject.activeLevelId,objectID:object.id};aiModelDraft=null;
+    $("ai-model-prompt").value="";$("ai-model-name").value="AI 생성 모델";$("ai-model-license").value="";
+    $("ai-model-save").disabled=true;$("ai-model-generate").disabled=false;$("ai-model-status").textContent=`대상: ${object.name} · 생성 결과는 확인한 뒤 이 오브젝트에 새 메시 에셋으로 저장됩니다.`;$("ai-model-status").hidden=false;clearAIModelPreview();showAIModelError();
+    $("ai-model-dialog").showModal();$("ai-model-prompt").focus();
+  }
+  function invalidateAIModelDraft() {
+    if(!aiModelDraft)return;
+    aiModelDraft=null;$("ai-model-save").disabled=true;clearAIModelPreview();$("ai-model-status").textContent="설명이 바뀌었습니다. 새 메시를 생성해 미리 본 뒤 저장하세요.";
+  }
+  async function generateAIModel() {
+    const target=aiModelTarget,prompt=$("ai-model-prompt").value.trim();
+    if(!target||!prompt||[...prompt].length>2000){showAIModelError("3D 모델 설명을 1~2,000자로 입력하세요.");return;}
+    if(revision!==target.revision||browserProject?.activeLevelId!==target.levelID||!scene.objects?.some(item=>item.id===target.objectID)){showAIModelError("프로젝트나 대상 오브젝트가 바뀌었습니다. 다시 열어 주세요.");return;}
+    aiModelDraft=null;$("ai-model-save").disabled=true;$("ai-model-generate").disabled=true;$("ai-model-prompt").disabled=true;$("ai-model-status").textContent="저폴리 메시를 생성하는 중입니다. 공급자 요금이 발생할 수 있습니다.";$("ai-model-status").hidden=false;showAIModelError();
+    const controller=new AbortController();aiModelAbort=controller;
+    try{
+      const result=await backend("/api/assets/generate-model","POST",{prompt},controller.signal);
+      if(controller.signal.aborted||aiModelTarget!==target)return;
+      if(!result?.mesh||!Array.isArray(result.mesh.vertices)||!Array.isArray(result.mesh.indices)||result.mesh.vertices.length<12||result.mesh.indices.length<12||!result.creator||!result.creationTool)throw new Error("공급자가 유효한 메시 또는 제공자 정보를 반환하지 않았습니다.");
+      aiModelDraft=result;drawAIModelPreview(result.mesh);$("ai-model-save").disabled=false;$("ai-model-status").textContent=`정점 ${result.mesh.vertices.length/3}개 · 삼각형 ${result.mesh.indices.length/3}개. 미리본 뒤 사용 조건을 기록해 저장하세요.`;
+    }catch(error){if(aiModelTarget===target)showAIModelError(error.name==="AbortError"?"3D 모델 생성을 취소했습니다.":"3D 모델을 생성하지 못했습니다. "+(error.message||""));}
+    finally{if(aiModelAbort===controller)aiModelAbort=null;if(aiModelTarget===target){$("ai-model-generate").disabled=false;$("ai-model-prompt").disabled=false;}}
+  }
+  async function saveAIModel() {
+    const target=aiModelTarget,result=aiModelDraft,license=$("ai-model-license").value.trim(),name=$("ai-model-name").value.trim();
+    if(!target||!result||aiModelSaving)return;
+    if(!name||[...name].length>80||!license||[...license].length>128){showAIModelError("모델 이름은 1~80자, 확인한 사용 조건은 1~128자로 입력하세요.");return;}
+    aiModelSaving=true;$("ai-model-save").disabled=true;$("ai-model-save").textContent="저장 중…";$("ai-model-dialog").querySelectorAll("[data-close]").forEach(button=>button.disabled=true);
+    try{
+      if(mode!=="edit"||!browserProject||revision!==target.revision||browserProject.activeLevelId!==target.levelID)throw new Error("모델 생성 중 프로젝트가 바뀌었습니다. 현재 프로젝트에서 다시 생성하세요.");
+      if(needsSave||queuedScene||saveActive)await flushSave();
+      if(aiModelTarget!==target||revision!==target.revision||browserProject?.activeLevelId!==target.levelID)throw new Error("대상 오브젝트나 프로젝트가 바뀌었습니다. 현재 프로젝트에서 다시 생성하세요.");
+      if(conflict||needsSave)throw new Error("대기 중인 프로젝트 저장을 먼저 해결하세요.");
+      const updated=copy(browserProject),level=projectLevel(updated,target.levelID),object=level?.scene?.objects?.find(item=>item.id===target.objectID);
+      if(!level||!object)throw new Error("모델을 연결할 대상 오브젝트가 프로젝트에 없습니다.");
+      const assetID="mesh_"+crypto.randomUUID().replaceAll("-","");
+      updated.assets||=[];
+      if(updated.assets.some(asset=>asset.id===assetID))throw new Error("새 메시 에셋 ID가 이미 사용 중입니다. 다시 저장하세요.");
+      const model={...result.mesh,name};
+      updated.assets.push({id:assetID,name,kind:"mesh",model,tags:["ai-generated"],license,sourceUrl:result.sourceUrl||"",creator:result.creator,creationTool:result.creationTool});
+      object.assetId=assetID;delete object.model;
+      updated.version=Math.max(updated.version||1,36);
+      const next=sceneFromProject(updated,target.levelID),checked=validateCandidate(next,updated),previousProject=browserProject;
+      browserProject=updated;replaceProjectOnSave=true;
+      try{apply(checked,target.objectID);}catch(error){browserProject=previousProject;throw error;}
+      await flushSave();
+      if(conflict||needsSave)throw new Error("생성한 모델을 앱 저장소에 저장하지 못했습니다. 프로젝트 메뉴에서 파일로 저장한 뒤 다시 확인하세요.");
+      $("ai-model-dialog").close();notice(`AI 모델 ‘${name}’을 새 메시 에셋으로 저장해 ‘${object.name}’에 연결했습니다.`);
+    }catch(error){showAIModelError(error.message||"3D 모델을 프로젝트에 저장하지 못했습니다.");}
+    finally{aiModelSaving=false;$("ai-model-dialog").querySelectorAll("[data-close]").forEach(button=>button.disabled=false);$("ai-model-save").textContent="프로젝트에 저장";$("ai-model-save").disabled=!aiModelDraft;}
+  }
+  function closeAIModelDialog() {
+    if(aiModelAbort&&!aiModelAbort.signal.aborted)aiModelAbort.abort();
+    $("ai-model-prompt").disabled=false;$("ai-model-generate").disabled=false;aiModelTarget=null;aiModelDraft=null;$("ai-model-status").hidden=true;clearAIModelPreview();showAIModelError();
   }
   function updateProjectCameraMenu() {
     const button = $("project-menu").querySelector('[data-action="camera-settings"]');
@@ -1622,6 +1702,7 @@
           modelTarget = {id:item.id, revision};
           $("model-file").click();
         }));
+        if (browserProject && item.type !== "player") modelActions.append(actionButton("AI 3D 모델 생성","spark",() => openAIModelDialog(item)));
         if (modelLabel) modelActions.append(actionButton("기본 모델","undo",() => change((next) => {
           const target = next.objects.find(object => object.id === item.id);
           delete target.model;
@@ -3250,6 +3331,11 @@
     $("ai-animation-save").addEventListener("click",saveAIAnimation);
     ["ai-animation-prompt","ai-animation-name","ai-animation-duration"].forEach(id=>$(id).addEventListener(id==="ai-animation-duration"?"change":"input",invalidateAIAnimationDraft));
     $("ai-animation-dialog").addEventListener("close",closeAIAnimationDialog);
+    $("ai-model-generate").addEventListener("click",generateAIModel);
+    $("ai-model-save").addEventListener("click",saveAIModel);
+    $("ai-model-prompt").addEventListener("input",invalidateAIModelDraft);
+    $("ai-model-dialog").addEventListener("cancel",event=>{if(aiModelSaving)event.preventDefault();});
+    $("ai-model-dialog").addEventListener("close",closeAIModelDialog);
     $("project-checkpoint-form").addEventListener("submit",createProjectCheckpoint);
     $("project-level-duplicate-form").addEventListener("submit",event => {
       event.preventDefault();

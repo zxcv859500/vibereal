@@ -1,0 +1,111 @@
+{
+  "task": "AI-07 text-to-3D model asset generation",
+  "timestamp": "2026-12-21T17:09:33Z",
+  "baseCommit": "8497a3d00f8eef7ce50d39838c7d119b5868f610",
+  "branch": "feat/ai07-text-to-3d-model",
+  "implementation": {
+    "providers": [
+      "OpenAI Responses",
+      "OpenAI-compatible Chat Completions",
+      "Mistral Chat Completions",
+      "Ollama chat"
+    ],
+    "privacy": "The generation request carries only the user-entered prompt. Project, scene, selected object, existing assets, and user-facing asset name are not sent.",
+    "meshContract": {
+      "vertices": "4–256 XYZ points, finite coordinates in [-1, 1]",
+      "triangles": "4–512 indexed triangles",
+      "validation": [
+        "valid and used indices",
+        "no duplicate or zero-area triangles",
+        "each edge occurs twice with opposite winding",
+        "one connected closed surface with nonzero volume"
+      ],
+      "normals": "Computed and normalized from validated triangle winding; inward winding is corrected.",
+      "materials": "Single-color mesh with no UVs or textures."
+    },
+    "saveFlow": "Preview before saving; require user-confirmed terms; append a new mesh asset and link only the selected object, preserving other references to the source asset; preserve provider/model/tool provenance and only an official provider source URL; use ordinary project bundle and undo/redo paths."
+  },
+  "environment": {
+    "os": "Linux cloud workspace",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79",
+    "temporaryDirectory": "/dev/shm/vibereal-ai-model-tmp",
+    "goCache": "/dev/shm/vibereal-gocache"
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-model-tmp GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run '^TestAI' -count=1",
+      "result": "passed",
+      "log": "go-ai-normal.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-model-tmp GOCACHE=/dev/shm/vibereal-gocache go test -race ./internal/studio -run '^TestAIModel' -count=1",
+      "result": "passed",
+      "log": "go-ai-model-race.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-model-tmp GOCACHE=/dev/shm/vibereal-gocache go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet-studio.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-model-tmp GOCACHE=/dev/shm/vibereal-gocache go build -o /dev/shm/vibereal-ai-model-studio .",
+      "result": "passed",
+      "log": "go-build.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-ai-model-assets.cjs && git diff --check",
+      "result": "passed",
+      "log": "js-syntax-diff-check.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-model-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-ai-model-assets.cjs",
+      "result": "passed: prompt-only request, visible preview, required terms, new asset and selected-object link, preserved shared asset, bundle round trip, undo, redo",
+      "log": "browser-ai-model-assets.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-model-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-ai-image-assets.cjs",
+      "result": "passed",
+      "log": "browser-ai-image-assets.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-model-data/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-skeletal-assets.cjs",
+      "result": "passed",
+      "log": "browser-skeletal-assets.log"
+    }
+  ],
+  "initialFailure": {
+    "command": "GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run 'TestAIModel(Generation|Provenance)' -count=1",
+    "result": "The test process could not create its TempDir because the overlay filesystem had 57 MiB available and reported no space left on device. No assertion ran.",
+    "resolution": "Reran with TMPDIR=/dev/shm/vibereal-ai-model-tmp and the shared GOCACHE; the targeted model tests and the later complete TestAI selection passed.",
+    "log": "go-ai-tmp-location-first-attempt.log"
+  },
+  "notVerified": [
+    "Live provider output quality, billing, provider terms, and credentials",
+    "Full go test ./internal/studio suite",
+    "macOS and Windows native GUI, GPU, packaged-player, and device acceptance"
+  ],
+  "privateRawEvidence": {
+    "archive": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-text-to-3d-model-linux-20261221.tar.gz",
+    "archiveSha256": "2541d6cdfd21c1c8644a0171d41167da285a2f8c6ca8dbf51baf0caa01392e78",
+    "manifest": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-model-linux-20261221/manifest.json",
+    "manifestSha256": "c7c8cbf63cfb1960cf474c007e35d0088e0e1193830c8e7e338961bbc97eb94c",
+    "restoreCheck": "Extracted into a fresh /dev/shm directory and compared each of the 9 log lengths and SHA-256 digests with the manifest; 9/9 matched.",
+    "restoreCommand": "tar -xzf <private archive> -C <fresh private directory>; compare each extracted log to manifest.json"
+  },
+  "sourceSha256": {
+    "internal/studio/ai_model_generation.go": "b5a748e386d80e760109e21d3ef7702fc61a4cf88a81b5cae449c4ee20c9797d",
+    "internal/studio/ai_model_generation_test.go": "09b4601ee8d8afd0efaec0da8a3af5893aaf9d60e4e26ffad0882947d428bfed",
+    "internal/studio/server.go": "4bc0d826e3eed3f619d9da12e6fff34392c2a009215f7c0286e7464ddb67e872",
+    "web/editor.js": "3005930257e38f40605179d0521726961992d7269a6dcd499e20605cacfcb546",
+    "web/index.html": "cfb52b2aca29de92f3b1ab200f18a3bda16af5bee296c2636b01b7630ba5c374",
+    "web/editor.css": "c8aab211b54ecb8356df8b46259d37d6cb230d9a7ec02f4314cd3f50bd7a7762",
+    "tests/browser-ai-model-assets.cjs": "dfe5fbfb99288acd1ba1edf7e8aa0948990363d106d2c4e4c360038163430a74",
+    "package.json": "7f12598e29d12289c25b0d13688f7350c50adb9ad0523c138d93d6a0544997db"
+  },
+  "github": {
+    "pr": "Not created at this verification snapshot.",
+    "actions": "No Actions workflow was manually started, rerun, cancelled, or represented as a local check."
+  }
+}
