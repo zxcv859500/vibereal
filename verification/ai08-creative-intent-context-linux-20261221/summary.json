@@ -71,12 +71,12 @@
   },
   "privateArchive": {
     "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r8/ai08-creative-intent-context-linux-20261221-r8.tar.gz",
-    "sha256": "02b2e9ca2f4fc42801fd1c7fb57e084e6ac4cb4afe91e3a4d8a9e7f86ce0ed82",
-    "bytes": 703,
+    "sha256": "22f234142c9c7ad44e84033a2584b06e6ae9e6c27dcf47fb067d6a717d183161",
+    "bytes": 919,
     "mode": "0o600",
-    "files": 5,
+    "files": 6,
     "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r8/ai08-creative-intent-context-linux-20261221-r8.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
-    "verified": "Restored to a new empty tmpfs directory and all five original output hashes passed."
+    "verified": "Restored to a new empty tmpfs directory and all six original output hashes passed."
   },
   "platformLimits": [
     "No live OpenAI/Mistral provider request or billing test was made.",
