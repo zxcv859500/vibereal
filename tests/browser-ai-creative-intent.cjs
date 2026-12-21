@@ -61,12 +61,30 @@ async function main(){
     await page.locator('#project-levels-list [data-action="start"]').nth(1).click();
     await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.startLevelId==='intent-level-b');
     await page.locator('#project-levels-done').click();
+    await page.locator('#project-menu-button').click();
+    await page.locator('#project-menu [data-action="manage-levels"]').click();
+    await page.locator('#project-levels-dialog[open]').waitFor();
+    await page.locator('#project-level-new-name').fill('의도 복사 레벨');
+    await page.locator('#project-level-duplicate').click();
+    await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels.length===3);
+    await page.locator('#project-levels-done').click();
+    await page.locator('#level-select').selectOption('intent-level-b');
+    await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.activeLevelId==='intent-level-b');
+    await page.locator('#project-menu-button').click();
+    await page.locator('#project-menu [data-action="manage-levels"]').click();
+    await page.locator('#project-levels-dialog[open]').waitFor();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#project-levels-list [data-action="delete"]').nth(0).click();
+    await page.waitForFunction(async()=>{
+      const game=(await(await fetch('/api/project',{cache:'no-store'})).json()).game;
+      return game.levels.length===2&&!game.levels.some(level=>level.id==='intent-level-a');
+    });
+    await page.locator('#project-levels-done').click();
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#stage canvas').waitFor({timeout:15000});
     await page.locator('#ai-intent-editor summary').click();
-    assert.equal(await page.locator('#ai-intent-text').inputValue(),'따뜻한 동화 분위기를 유지해 줘','changing the project start level must keep the saved creator intent');
-    assert.equal(await page.locator('#ai-intent-history option').count(),4,'changing the start level must keep the complete restore history');
-
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'따뜻한 동화 분위기를 유지해 줘','changing the start level and deleting a level must keep the saved creator intent');
+    assert.equal(await page.locator('#ai-intent-history option').count(),4,'changing project levels must keep the complete restore history');
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-dialog[open]').waitFor();
@@ -103,6 +121,18 @@ async function main(){
     await page.waitForFunction(()=>document.querySelectorAll('#chat-log .message.assistant').length>=2);
     assert.equal(requests.length,2);
     assert.equal(Object.hasOwn(requests[1],'creativeIntent'),false,'a later request must not inherit the previous opt-in');
+    await page.locator('#project-menu-button').click();
+    await page.locator('#project-menu [data-action="manage-levels"]').click();
+    await page.locator('#project-levels-dialog[open]').waitFor();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#project-levels-list [data-action="delete"]').nth(1).click();
+    await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels.length===1);
+    await page.locator('#project-levels-done').click();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:15000});
+    await page.locator('#ai-intent-editor summary').click();
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'따뜻한 동화 분위기를 유지해 줘','deleting an added level must keep the saved creator intent');
+    assert.equal(await page.locator('#ai-intent-history option').count(),4,'adding and deleting project levels must keep the complete restore history');
     const switched=await page.evaluate(async()=>{
       const current=await(await fetch('/api/project',{cache:'no-store'})).json();
       const game={...current.game,name:'다른 이름의 동일 레벨 프로젝트'};
@@ -115,7 +145,7 @@ async function main(){
     assert.equal(await page.locator('#ai-intent-text').inputValue(),'','projects with different names must not load each other\'s saved creator intent');
     assert.equal(await page.locator('#ai-intent-history option').count(),1,'a different project must not inherit the first project\'s restore history');
     assert.deepEqual(errors,[],'the editor must not raise a browser exception');
-    console.log('Browser AI context flow passed: project-scoped local intent, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
+    console.log('Browser AI context flow passed: project-scoped local intent, start-level and level-membership changes, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
   }finally{await browser.close();}
 }
 

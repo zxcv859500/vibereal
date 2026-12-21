@@ -141,11 +141,7 @@
       project.version = Math.max(project.version || 1, 28);
     return project;
   }
-  function creativeIntentProjectKey() {
-    if (!scene) return "";
-    const identity = browserProject?.levels?.length
-      ? JSON.stringify(["project",browserProject.name || "",browserProject.levels.map(level => level.id).sort()])
-      : JSON.stringify(["scene",scene.name || "",(scene.objects || []).map(object => object.id).sort()]);
+  function creativeIntentIdentityHash(identity) {
     let first = 2166136261, second = 0x9e3779b9;
     for (let i = 0; i < identity.length; i++) {
       const code = identity.charCodeAt(i);
@@ -153,6 +149,26 @@
       second = Math.imul(second ^ (code + i), 2246822519) >>> 0;
     }
     return `vibereal.ai-creative-intent.v1.${first.toString(16)}.${second.toString(16)}`;
+  }
+  function creativeIntentProjectKey() {
+    if (!scene) return "";
+    let identity;
+    if (browserProject?.levels?.length) {
+      const name = browserProject.name || "";
+      const levelIDs = [...new Set(browserProject.levels.map(level => level?.id).filter(id => typeof id === "string" && id))].sort();
+      const aliases = levelIDs.map(id => `vibereal.ai-creative-intent.project-alias.v1.${creativeIntentIdentityHash(JSON.stringify([name,id])).split(".").slice(-2).join(".")}`);
+      try {
+        let token = aliases.map(key => localStorage.getItem(key)).find(value => typeof value === "string" && /^[a-z0-9-]{16,80}$/i.test(value));
+        if (!token) token = (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^a-z0-9-]/gi,"");
+        for (const key of aliases) localStorage.setItem(key,token);
+        identity = JSON.stringify(["project",name,token]);
+      } catch {
+        identity = JSON.stringify(["project-fallback",name,levelIDs]);
+      }
+    } else {
+      identity = JSON.stringify(["scene",scene.name || "",(scene.objects || []).map(object => object.id).sort()]);
+    }
+    return creativeIntentIdentityHash(identity);
   }
   function normalizeCreativeIntentHistory(value) {
     if (!Array.isArray(value)) return [];
