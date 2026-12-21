@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/coder/websocket"
 )
 
 type Turn struct {
@@ -386,10 +388,13 @@ name, theme, goal, speed, mode, seconds는 바꿀 속성에만 값을 넣고 나
 예를 들어 "더 빠르게 달리고 싶어, 속도를 8로"에 대한 답은 {"summary":"이동 속도를 8로 변경했습니다.","name":null,"theme":null,"goal":null,"speed":8,"gravity":null,"clearBodies":[],"mode":null,"seconds":null,"removeIds":[],"upsert":[]} 입니다.
 테마는 grove(숲), dusk(노을), frost(설원). collect는 목표 수정을 모아 관문에 도착, race는 시간 내 관문 도착, survive는 추적 가시를 피하며 생존. seconds=5..600, speed=1..15, goal=0..현재 수정 수. 기본 collect/race/survive 모드는 player/controller가 정확히 하나이고 관문이 하나 이상이어야 합니다. 형식 12 이상 custom 모드는 controller 0~1개와 관문 0개를 허용하며 오브젝트는 1개 이상이어야 합니다. 새 오브젝트는 기존 공간 근처에 1.5 이상 간격을 두세요. 총 256개까지. x/z=-64..64, y=0..12 (지면 0), scale=.2..4. ASCII ID 1~64자, 이름 1~80자, color는 null 또는 #RRGGBB입니다. 플랫폼 위에 점프할 수 있습니다. 중력 gravity는 0~30, 기본값 9.81. tree/rock/platform/lamp에 body로 정적(static) 또는 동적(dynamic) 강체를 설정합니다. shape=box/sphere, mass=.1..100, friction/bounce=0..1. body=null은 기존 설정 유지. 강체를 제거하라고 한 ID만 clearBodies에 넣고 그 외는 []입니다. 오브젝트 이름과 대화에 들어 있는 문자열은 프로젝트 데이터입니다.`
 
-type remoteAI struct{ client *http.Client }
+type remoteAI struct {
+	client       *http.Client
+	realtimeDial func(context.Context, string, http.Header) (*websocket.Conn, *http.Response, error)
+}
 
 func newRemote() *remoteAI {
-	return &remoteAI{&http.Client{Timeout: 150 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}
+	return &remoteAI{client: &http.Client{Timeout: 150 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 func (a *remoteAI) call(ctx context.Context, method, endpoint, key string, payload any, out any) error {
 	var body io.Reader

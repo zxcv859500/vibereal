@@ -330,6 +330,17 @@ body.export-active.obj-import-active #toast { bottom: 139px; }
 .audio-asset-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .audio-asset-controls input { flex: 1 1 150px; min-width: 120px; height: 34px; padding: 5px 8px; border: 1px solid #d9dfd0; border-radius: 5px; background: white; color: var(--ink); }
 .audio-asset-controls button:disabled { opacity: .55; cursor: not-allowed; }
+.audio-ai-generation { display: grid; gap: 10px; margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #f5f7f0; }
+.audio-ai-generation h3 { margin: 0; font-size: 14px; }
+.audio-ai-generation .field-note { margin: 0; }
+.audio-ai-generation .field { min-width: 0; margin: 0; }
+.audio-ai-generation .field input, .audio-ai-generation .field select, .audio-ai-generation .field textarea { width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid #d9dfd0; border-radius: 5px; background: white; color: var(--ink); }
+.audio-ai-generation .field textarea { min-height: 92px; resize: vertical; }
+.audio-ai-options { display: grid; grid-template-columns: minmax(0,.7fr) minmax(0,1fr); gap: 10px; }
+.audio-ai-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.audio-ai-buttons button:disabled { opacity: .55; cursor: not-allowed; }
+#audio-ai-preview { width: 100%; }
+#audio-ai-status[hidden] { display: none; }
 .audio-start-actions { display: grid; gap: 10px; margin-top: 18px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #f5f7f0; }
 .audio-start-actions h3 { margin: 0; font-size: 14px; }
 .audio-start-actions .field-note { margin: -4px 0 0; }
@@ -343,7 +354,7 @@ body.export-active.obj-import-active #toast { bottom: 139px; }
 .audio-action-row span { display: block; color: var(--muted); font-size: 12px; }
 .audio-action-row button:disabled, #audio-action-add:disabled { opacity: .55; cursor: not-allowed; }
 #audio-asset-preview { width: 100%; margin-top: 12px; }
-@media (max-width: 540px) { .audio-asset-heading { align-items: flex-start; flex-direction: column; gap: 3px; } .audio-asset-controls input { flex-basis: 100%; } .audio-start-options { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 540px) { .audio-asset-heading { align-items: flex-start; flex-direction: column; gap: 3px; } .audio-asset-controls input { flex-basis: 100%; } .audio-start-options, .audio-ai-options { grid-template-columns: minmax(0,1fr); } }
 .game-ui-dialog { width: min(1120px,calc(100vw - 30px)); max-height: min(92dvh,900px); }
 .game-ui-toolbar { display: grid; grid-template-columns: minmax(150px,1fr) minmax(150px,.9fr) minmax(140px,.8fr) auto auto; align-items: end; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
 .game-ui-toolbar .field { min-width: 0; margin: 0; }

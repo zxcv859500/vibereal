@@ -1,0 +1,119 @@
+{
+  "task": "AI-07 OpenAI Realtime speech WAV asset generation",
+  "generatedAt": "2026-12-21T15:09:11Z",
+  "baseCommit": "533304d98ecdef8144878b14bd9486409d83d7e4",
+  "environment": {
+    "platform": "Cloud Linux",
+    "verificationType": "local quota-free verification; not a GitHub status check",
+    "goCache": "/dev/shm/asset05-r10-gocache",
+    "browser": "Chromium headless with SwiftShader"
+  },
+  "scope": {
+    "implemented": [
+      "Browser Studio sends only the entered narration text and selected voice to the official OpenAI Realtime endpoint.",
+      "Realtime PCM16 mono 24 kHz chunks are bounded, assembled as RIFF/WAVE, and checked against the shared WAV asset limits.",
+      "Users can preview the output and save it through the existing project asset, metadata, bundle, autosave, undo, and redo paths.",
+      "The saved asset records creator, model/voice tool, source URL, user-confirmed terms, and ai-generated tag; the narration script is not stored.",
+      "Non-OpenAI providers, custom endpoints, missing keys, invalid voices, empty/oversized scripts, malformed PCM, incomplete responses, and provider errors are rejected."
+    ],
+    "not_verified": [
+      "Live OpenAI credentials, Realtime availability, generated speech quality, billing, and current provider terms.",
+      "Full npm or Docker suite, macOS/Windows native builds, GUI/GPU, packaged-player, or physical-device acceptance.",
+      "The source/output hash list below covers changed implementation, tests, and documentation files; it is not a claim that a live provider response was reproduced."
+    ]
+  },
+  "commands": [
+    {
+      "command": "GOCACHE=/dev/shm/asset05-r10-gocache go test ./internal/studio -run '^TestAIAudioGeneration' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/asset05-r10-gocache go test -race ./internal/studio -run '^TestAIAudioGeneration' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/asset05-r10-gocache go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/asset05-r10-gocache go build -o build/verification/ai07-generated-voice-assets-linux-20261221/vibereal-studio .",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-ai-audio-assets.cjs && node --check tests/browser-audio-assets.cjs && git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=build/verification/ai07-generated-voice-assets-linux-20261221/instance-audio-regression.json node tests/browser-ai-audio-assets.cjs",
+      "result": "PASS on final run; verifies request privacy, provider gate, preview, provenance, transcript omission, bundle round trip, undo, and redo"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=build/verification/ai07-generated-voice-assets-linux-20261221/instance-audio-regression.json node tests/browser-audio-assets.cjs",
+      "result": "PASS on a clean instance and two later retries; verifies import, preview, rename, stable-ID replacement, playback action, bundle, undo, and redo"
+    }
+  ],
+  "testAttempts": [
+    {
+      "test": "AI voice browser test",
+      "result": "Two initial harness failures: strict locator matched the hidden status paragraph, then undo was clicked while the modal still covered it. The selector was narrowed and the modal was closed; the final run passed."
+    },
+    {
+      "test": "Existing WAV browser regression",
+      "result": "One comparison failed on a previously reused Studio instance. It passed on a fresh instance and on two later retries against the reused instance; the test's asset round trip and implementation were not changed for that failure."
+    }
+  ],
+  "sourceHashes": [
+    {"path":"go.mod","sha256":"c0685edd00311b3131fb8dd5ed5d4acafb2bcd818838cc95839a4bb63d058e2b"},
+    {"path":"go.sum","sha256":"eff3b0e0dd424b1ad4b880bb02db1c3e04f671c6611ab6e47d75fbee46044d1d"},
+    {"path":"internal/studio/ai.go","sha256":"04e7156b7d557be8b0076cd5a177507f84185cd6e882f0f2c47b38b4d8eee89e"},
+    {"path":"internal/studio/server.go","sha256":"e86c2d7d4c03646adb2ae1dec11f19cfceea7330804c41f02b59b3800bc8897f"},
+    {"path":"internal/studio/ai_audio_generation.go","sha256":"d305219123a0b7db362bcf3efd9584149b314ac4d87544e5f049882048c490aa"},
+    {"path":"internal/studio/ai_audio_generation_test.go","sha256":"86148cc99bf1cdec2877989e6b6a835705367948449cff76307ae390e26ca324"},
+    {"path":"web/editor.js","sha256":"6f014af23d31b2035192a07d7a5abdbfa4825d1ae5913582d2d574c48a03bfa2"},
+    {"path":"web/editor.css","sha256":"163fa4d9f7a83935967f8c566d1d2c970d2715665c82dabd0f9f0789033977d8"},
+    {"path":"web/index.html","sha256":"8bbfbc6555d92da598e2a76a6d2f8b7f77de94deca5e85866207fddaa9d8a63b"},
+    {"path":"tests/browser-ai-audio-assets.cjs","sha256":"dbf8655d0843a38872fd571bfdfb327c50ff023342b347d541dc317bef962ffc"},
+    {"path":"package.json","sha256":"85baf22c76abfb7010f64a2f8cb1a4c7cae6995687240985e8f6bbf786061ee5"},
+    {"path":"docs/PROJECT-ASSET-CONTRACT.ko.md","sha256":"6d9b03f41715f8fe830aeca50dbb15c2f1fbcea70f498f8e4ad99b32d52bf527"},
+    {"path":"docs/ROADMAP.ko.md","sha256":"3f570b805b76ec76efb28cd2dc7009cbbd8efd2398d72bc86b9522dae4dd9465"},
+    {"path":"docs/REMAINING-WORK.ko.md","sha256":"e6c07cb8518f56952dceb8d95a632a5284ee0ca1e3f98f5281308c72a698d7c5"}
+  ],
+  "privateRawLogs": {
+    "archives": [
+      {
+        "path": "/workspace/.private-vibereal-verification-archive-20261221/ai07-generated-voice-assets-linux-20261221.tar.gz",
+        "sha256": "1f9674dba0555f1773c48f2ffae4435c6cff756588447dd2aca8aa0f81848343",
+        "bytes": 2042,
+        "mode": "0600",
+        "logCount": 14,
+        "logBytes": 42636,
+        "sha256Manifest": "/workspace/.private-vibereal-verification-archive-20261221/ai07-generated-voice-assets-linux-20261221.raw-sha256.txt",
+        "restoreResult": "PASS: all 14 raw logs restored at their original build/verification paths and matched individual SHA-256 values."
+      },
+      {
+        "path": "/workspace/.private-vibereal-verification-archive-20261221/ai07-generated-voice-assets-linux-20261221-final.tar.gz",
+        "sha256": "9d18b1e4a99dc99372bae67f2452bd9a059927dd624fcc38d027da2b112b2ad1",
+        "bytes": 573,
+        "mode": "0600",
+        "logCount": 5,
+        "logBytes": 545,
+        "sha256Manifest": "/workspace/.private-vibereal-verification-archive-20261221/ai07-generated-voice-assets-linux-20261221-final.raw-sha256.txt",
+        "restoreResult": "PASS: all five final logs restored at their original build/verification paths and matched individual SHA-256 values."
+      }
+    ],
+    "directoryMode": "0700",
+    "rawLogCount": 19,
+    "rawLogBytes": 43181,
+    "restoreProcedure": "For each archive, create a new empty directory with mode 0700, run tar -xzf <archive> -C <restore-dir>, cd to the restore root, and run sha256sum -c <matching .raw-sha256.txt>.",
+    "restoreResult": "PASS: all 19 initial and final raw logs were restored into separate empty directories and matched individual SHA-256 values."
+  },
+  "upstreamReferences": [
+    "https://developers.openai.com/api/docs/guides/realtime-conversations",
+    "https://developers.openai.com/api/docs/guides/text-to-speech"
+  ],
+  "github": {
+    "actionsStartedOrRerun": false,
+    "localResultsPublishedAsChecks": false,
+    "pullRequest": "not yet opened; independent review and merge are next"
+  }
+}

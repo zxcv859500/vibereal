@@ -3,6 +3,7 @@ module vibereal.studio/editor
 go 1.26.0
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/dop251/goja v0.0.0-20261110204830-f493a2b600d6
 	golang.org/x/text v0.43.0
 )
