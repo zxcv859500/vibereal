@@ -73,6 +73,10 @@ test('browser asset validation preserves tags and format-36 provenance metadata'
   assert.equal(VibeEngine.validate(encodedPath,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://example.org/models/rock%20file.obj');
   const rawQueryEscape={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/a?x=%'}]};
   assert.equal(VibeEngine.validate(rawQueryEscape,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://example.org/a?x=%','the browser validator preserves Go RawQuery semantics');
+  const emptyQuery={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/a?'}]};
+  assert.equal(VibeEngine.validate(emptyQuery,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://example.org/a?','the browser validator preserves Go ForceQuery semantics');
+  const emptyFragment={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/a#'}]};
+  assert.throws(()=>VibeEngine.validate(emptyFragment,[],{projectVersion:36,prefabs:[],componentTypes:[]}),/정규 URL/);
   assert.throws(()=>VibeEngine.validate(source,[],{projectVersion:35,prefabs:[],componentTypes:[]}),/프로젝트 형식 36/);
   const invalidURL={...source,assets:[{...source.assets[0],sourceUrl:'file:///private/rock.obj'}]};
   assert.throws(()=>VibeEngine.validate(invalidURL,[],{projectVersion:36,prefabs:[],componentTypes:[]}),/HTTP 또는 HTTPS/);

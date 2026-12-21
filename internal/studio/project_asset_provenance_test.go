@@ -30,6 +30,14 @@ func TestProjectAssetProvenanceNormalizeAndValidate(t *testing.T) {
 	if err != nil || rawQueryEscape.SourceURL != "https://example.org/a?x=%" {
 		t.Fatalf("provenance raw query was not preserved: got=%+v err=%v", rawQueryEscape, err)
 	}
+	emptyQuery, err := normalizeProjectAssetProvenance(projectAssetProvenance{SourceURL: "https://example.org/a?"})
+	if err != nil || emptyQuery.SourceURL != "https://example.org/a?" {
+		t.Fatalf("provenance empty query marker was not preserved: got=%+v err=%v", emptyQuery, err)
+	}
+	emptyFragment, err := normalizeProjectAssetProvenance(projectAssetProvenance{SourceURL: "https://example.org/a#"})
+	if err != nil || emptyFragment.SourceURL != "https://example.org/a" {
+		t.Fatalf("provenance empty fragment was not omitted: got=%+v err=%v", emptyFragment, err)
+	}
 	for name, value := range map[string]projectAssetProvenance{
 		"relative URL":       {SourceURL: "/asset/model.obj"},
 		"unsupported scheme": {SourceURL: "file:///tmp/model.obj"},

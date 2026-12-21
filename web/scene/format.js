@@ -291,7 +291,7 @@
           }
           return escaped;
         };
-        const serialized=`${scheme.toLowerCase()}://${rawAuthority}${escapeGoURLComponent(rawPath)}${rawQuery===undefined?'':`?${rawQuery}`}${rawFragment===undefined?'':`#${escapeGoURLComponent(rawFragment,true)}`}`;
+        const serialized=`${scheme.toLowerCase()}://${rawAuthority}${escapeGoURLComponent(rawPath)}${rawQuery===undefined?'':`?${rawQuery}`}${rawFragment?`#${escapeGoURLComponent(rawFragment,true)}`:''}`;
         if(serialized!==normalizedScheme)throw new Error('에셋 출처 URL은 Go 프로젝트 형식의 정규 URL이어야 합니다.');
         result[field]=normalizedScheme;
         continue;
