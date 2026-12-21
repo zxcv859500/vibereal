@@ -647,6 +647,66 @@ test('player walks off a raised platform onto a bounded kinematic mesh deck and 
   }
 });
 
+test('player steps onto a moving mixed-collider ramp seam, keeps walking, and inherits its lift on jump',()=>{
+  const angle=15*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle),halfWidth=.25,halfThickness=.025,
+    seam=0,start=seam-2*halfWidth*c,rampHeightAtStart=.95,rampHeightAtSeam=rampHeightAtStart-2*halfWidth*s,meshHalfWidth=2;
+  const hero=controller();hero.x=start-.7;hero.y=1;
+  const upper=entity('upper',{collider:{...collider,size:[2,.05,4],offset:[0,0,0]}},{x:start-1,y:.975});
+  const left=entity('ramp-box',{collider:{...collider,kind:'kinematic',size:[2*halfWidth,.05,4],offset:[0,0,0]}},
+    {x:start+halfWidth*c-halfThickness*s,y:rampHeightAtStart-halfWidth*s-halfThickness*c,rotation:[0,0,-15]});
+  const right=entity('ramp-mesh',{collider:{...collider,kind:'kinematic',shape:'mesh',size:[2*meshHalfWidth,.05,4],offset:[0,0,0]}},
+    {x:seam+meshHalfWidth*c,y:rampHeightAtSeam-meshHalfWidth*s,rotation:[0,0,-15],assetId:'mixed-ramp-mesh'});
+  const project=scene([hero,upper,left,right],[],[
+    rule('lift-box',{type:'timer',seconds:.35},[{type:'tweenMove',target:'ramp-box',value:[left.x,left.y+.2,left.z],seconds:1,easing:'linear'}]),
+    rule('lift-mesh',{type:'timer',seconds:.35},[{type:'tweenMove',target:'ramp-mesh',value:[right.x,right.y+.2,right.z],seconds:1,easing:'linear'}])
+  ]);
+  project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+  project.assets=[{id:'mixed-ramp-mesh',name:'flat ramp half',model:{name:'flat ramp half',
+    vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]}}];
+  const originalStepDown=VibePhysics.World.prototype.tryStepDown,originalSupportVelocity=VibePhysics.World.prototype.supportVelocity,
+    attempts=[],takeoffSupports=[];let captureTakeoff=false,runtime;
+  VibePhysics.World.prototype.tryStepDown=function(body){
+    const footprint=[],minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
+    for(const x of [minX,(minX+maxX)/2,maxX])for(const z of [minZ,(minZ+maxZ)/2,maxZ]){
+      const hit=this.raycast(body,[0,-1,0],2,new CANNON.Vec3(x,body.position.y,z));
+      if(hit)footprint.push({body:hit.body.id,kinematic:hit.body.type===CANNON.Body.KINEMATIC,
+        shape:hit.body.shapes[hit.shapeIndex]?.type});
+    }
+    const before=body.position.y,result=originalStepDown.call(this,body);
+    if(result)attempts.push({x:body.position.x,before,after:body.position.y,footprint});
+    return result;
+  };
+  VibePhysics.World.prototype.supportVelocity=function(body,wasGrounded){
+    const value=originalSupportVelocity.call(this,body,wasGrounded);
+    if(captureTakeoff)takeoffSupports.push(value);
+    return value;
+  };
+  try{
+    runtime=sim(project);runtime.input({keys:['KeyD'],jump:0});step(runtime,.5);
+    const walking=runtime.snapshot(),walkPose=walking.poses.find(pose=>pose.id==='hero').p,
+      boxPose=walking.poses.find(pose=>pose.id==='ramp-box').p,meshPose=walking.poses.find(pose=>pose.id==='ramp-mesh').p;
+    const joinedLanding=attempts.find(value=>{
+      const moving=value.footprint.filter(hit=>hit.kinematic);
+      return new Set(moving.map(hit=>hit.body)).size>=2&&moving.some(hit=>
+        hit.shape===CANNON.Shape.types.BOX||hit.shape===CANNON.Shape.types.CONVEXPOLYHEDRON)&&
+        moving.some(hit=>hit.shape===CANNON.Shape.types.TRIMESH);
+    });
+    assert.ok(joinedLanding,'the real afterPhysics step-down sees both registered moving ramp colliders across the full controller footprint');
+    assert.ok(joinedLanding.after<joinedLanding.before-.05,'the controller descends from the raised deck to the sloped seam');
+    assert.ok(walkPose[0]>seam+.3,'horizontal movement continues across the ramp after landing: '+walkPose);
+    assert.ok(boxPose[1]>left.y+.02&&meshPose[1]>right.y+.02,'both kinematic ramp halves move during the player flow');
+    assert.equal(walking.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the controller remains grounded on the moving ramp seam');
+
+    runtime.input({keys:[],jump:1});captureTakeoff=true;step(runtime,.1);captureTakeoff=false;
+    const jumped=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    const takeoffSupport=takeoffSupports.find(value=>value&&value.y>.1);
+    assert.ok(takeoffSupport,'jump reads upward contact velocity from the moving mixed-collider ramp: '+JSON.stringify(takeoffSupports));
+    assert.ok(jumped[1]>walkPose[1]+.4,'the controller leaves the moving ramp with its jump and support lift: '+walkPose+' -> '+jumped);
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=originalStepDown;VibePhysics.World.prototype.supportVelocity=originalSupportVelocity;
+  }
+});
+
 test('player steps down onto a slow kinematic platform and keeps moving with it',()=>{
   const hero=controller();hero.x=-1.2;hero.y=.4;
   const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});

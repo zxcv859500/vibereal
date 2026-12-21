@@ -777,7 +777,20 @@
     const normal=hit.normal,normalLength=Math.hypot(...normal);
     if(!Number.isFinite(normalLength)||normalLength<1e-9)return null;
     const planeNormal=normal.map(value=>value/normalLength),planePoint=hit.point;
-    const planeTolerance=1e-6,areaTolerance=Math.max(1e-10,footprintArea*1e-8),overlapTolerance=Math.max(1e-12,footprintArea*1e-12);
+    let meshVertexScale=0;
+    for(const {body,shapeIndex} of supports){
+      const shape=body.shapes[shapeIndex];
+      if(shape?.type!==C.Shape.types.TRIMESH||!shape.vertices)continue;
+      for(const coordinate of shape.vertices)meshVertexScale=Math.max(meshVertexScale,Math.abs(coordinate));
+    }
+    // Cannon stores Trimesh vertices as Float32Array values. A transformed Box
+    // edge stays double precision, so a mathematically shared edge can leave a
+    // sub-ULP projected gap after the mesh vertices are quantized. Allow only
+    // that representational area; larger authored gaps and overlaps still fail.
+    const meshVertexUlp=meshVertexScale>0?2**(Math.floor(Math.log2(meshVertexScale))-23):0,
+      projectedPrecision=Math.max(1e-9,meshVertexUlp),planeTolerance=Math.max(1e-6,projectedPrecision*2),
+      areaTolerance=Math.max(1e-10,footprintArea*1e-8,projectedPrecision*(width+depth)),
+      overlapTolerance=Math.max(1e-12,projectedPrecision*(width+depth));
     const coverage=[],meshFacesByShape=new Map();let totalArea=0,lowest=Infinity,highest=-Infinity,candidateCount=0;
     try{
       for(const {body,shapeIndex} of supports){
@@ -1501,7 +1514,10 @@
               vy=support.velocity.y+support.angularVelocity.z*armX-support.angularVelocity.x*armZ,
               vz=support.velocity.z+support.angularVelocity.x*armY-support.angularVelocity.y*armX,
               normalSpeed=vx*hit.normal[0]+vy*hit.normal[1]+vz*hit.normal[2];
-            if(![vx,vy,vz,normalSpeed].every(Number.isFinite)||vy>=-.01||normalSpeed>=-.15)continue;
+            // A previous grounded state plus a continuous, registered footprint
+            // also covers upward and tangential support motion when the tiny
+            // step-down clearance temporarily removes contact equations.
+            if(![vx,vy,vz,normalSpeed].every(Number.isFinite))continue;
             aggregate.x+=vx;aggregate.y+=vy;aggregate.z+=vz;aggregate.count++;
           }
           let selected=null;

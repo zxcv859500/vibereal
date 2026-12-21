@@ -1007,6 +1007,19 @@ test('descending kinematic support fallback refreshes stale controller AABB afte
   world.dispose();
 });
 
+test('nearby grounded kinematic support fallback retains rising and tangential velocity',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.555),half,true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,.5),half);
+  support.velocity.set(1.25,2,-.5);
+  body.position.y=1.53;body.aabbNeedsUpdate=true;world.raw.contacts=[];
+  const hit=world.raycast(body,[0,-1,0],.55);
+  assert.ok(hit&&hit.body===support,'the controller remains inside the verified support tolerance after contact loss');
+  assert.equal(world.supportVelocity(body),null,'proximity alone does not attach an airborne controller');
+  assert.deepEqual(world.supportVelocity(body,true),{x:1.25,y:2,z:-.5},'the previously grounded controller retains the complete point velocity while contact equations are absent');
+  world.dispose();
+});
+
 test('descending kinematic support fallback accepts a continuous diagonal ramp from one close corner',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,2),{x:.25,y:.6,z:.25},true);

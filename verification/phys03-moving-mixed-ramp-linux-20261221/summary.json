@@ -1,0 +1,65 @@
+{
+  "task": "PHYS-03 runtime step-down and jump across a moving affine Box/Trimesh ramp seam",
+  "recorded_at_utc": "2026-12-21T23:41:42Z",
+  "base_commit": "a39d92e7b4be30422dbf196b7cabfcf5cb30dbc4",
+  "branch": "feat/phys03-moving-mixed-ramp-runtime",
+  "scope": {
+    "behavior": "Walk from a raised deck onto a 15-degree kinematic ramp whose seam joins an affine Box and Trimesh. The full controller footprint is validated through the real afterPhysics step-down path, walking continues, and a jump inherits the upward and tangential velocity from the previously grounded moving support.",
+    "mesh_precision": "Cross-body support area coverage allows only the local Float32 Trimesh vertex ULP projected across the footprint perimeter. Authored gaps or overlaps larger than that representation tolerance remain rejected.",
+    "support_velocity": "When contacts temporarily disappear immediately after a safe step-down, a previously grounded controller may recover vertical or tangential kinematic support velocity only from registered support geometry within the existing height tolerance and with at least three footprint samples.",
+    "existing_bounds": "The existing 15-degree ramp normal limit, 0.15 m footprint height variation limit, 0.30 m step-down limit, 0.025 m per-step kinematic travel and relative seam motion limits remain in force."
+  },
+  "changed_files": [
+    "web/physics.js",
+    "tests/physics.test.cjs",
+    "tests/behavior.test.cjs",
+    "web/manual.html",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "verification/phys03-moving-mixed-ramp-linux-20261221/summary.json"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "71c2ecd08d509a29bf5e97818ee81e5a7233fbdf6636129cf12b1f72a1692431",
+    "tests/physics.test.cjs": "8ae289eee252bc6297fb1e5ac0423734cdcc75043f2d4479f079a8a8110dcc60",
+    "tests/behavior.test.cjs": "6df180ffbf756747cadf262242ce5b961e5b8f22ba57ce404c9a641a405c40c9",
+    "web/manual.html": "399f1bab0db1bc7c2e77f218375c9ae7b544189767d5dd9ccd2777ba096aabe7",
+    "docs/REMAINING-WORK.ko.md": "43a42b337eee511f2a1b41ca698358386e427d9d5c1ebe14530405a4f67babb5",
+    "docs/ROADMAP.ko.md": "f6cefed0f5f8c8449e745d5b198e8dad343733ea4e3a028e73e2055192b0bb9a"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test --test-name-pattern='moving mixed-collider ramp seam' tests/behavior.test.cjs",
+        "result": "1/1 passed; the actual runtime step-down joined the affine Box and Trimesh, retained grounding while walking, and inherited upward support velocity on jump.",
+        "log": "private archive behavior-focused.log"
+      },
+      {
+        "command": "node --test tests/physics.test.cjs",
+        "result": "53/53 passed, 0 failed, 0 skipped, including the previously grounded kinematic support fallback for upward and tangential velocity.",
+        "log": "private archive physics.log"
+      },
+      {
+        "command": "node --test tests/behavior.test.cjs",
+        "result": "66/66 passed, 0 failed, 0 skipped.",
+        "log": "private archive behavior.log"
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All syntax and whitespace checks passed."
+      }
+    ],
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-linux/raw-output.tar.gz",
+    "private_archive_sha256": "0f5e2535ecc1959da3beffb5e6620eafd97ba9ea0304916ee7b9821ed36d7359",
+    "private_archive_size_bytes": 6360,
+    "private_archive_mode": "0600",
+    "private_archive_directory_mode": "0700",
+    "raw_logs": 5,
+    "manifest": "manifest.sha256 in the private archive directory records original worktree-relative paths and SHA-256 values.",
+    "restore": "Extract raw-output.tar.gz into an empty mode-0700 directory, then run sha256sum -c against manifest.sha256 from that directory. The archive was extracted to /workspace/.private-vibereal-verification-archive-20261221/phys03-moving-mixed-ramp-restore and all five file hashes matched.",
+    "not_run_or_not_verified": [
+      "Full npm and Docker suites.",
+      "macOS/Windows native build, GUI/GPU, packaged-player, mixed-DPI and physical-device acceptance.",
+      "GitHub Actions; local Linux results are not GitHub checks."
+    ]
+  }
+}
