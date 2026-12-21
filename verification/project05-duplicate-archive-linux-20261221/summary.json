@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "task": "PROJECT-05 independent project duplicate and portable archive",
+  "status": "implementation and quota-free Linux verification complete; independent PR code and evidence review pending",
+  "baseCommit": "82e9cbb557aab29d75928e9a16a04ff98f52c0f9",
+  "scope": {
+    "duplicate": "Creates a separate .vibereal project named with the 복사본 suffix. If the source has game-save identity, the duplicate receives a new game ID so save slots are independent. The source document and active file/folder location remain unchanged.",
+    "archive": "Creates a portable .vibereal archive preserving project contents, name, and game ID. The active file/folder location remains unchanged.",
+    "recentItems": "Both outputs are remembered in the private app-local recent list; recent order and location are exposed to native menu state.",
+    "safety": "Only .vibereal destinations are accepted; writing to the current file or folder path is rejected; duplicate/archive actions are disabled during play."
+  },
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestDuplicateProject|TestArchiveProject|TestDesktopProjectDuplicate|TestDesktopProjectArchive|TestDesktopProjectCopy|TestProjectArchive|TestNativeProjectDuplicate|TestRecentProject|TestRecentProjects|TestProjectBundle|TestProjectDirectoryDesktopCommands' -count=1",
+      "result": "passed; duplicate bundle preserves content, appends a copy name, and creates a distinct game ID when configured; archive bundle preserves the original identity and document; active file/folder location and source remain unchanged; active-path, extension, and playing-state rejection; recent ordering; Mac/Windows menu command source wiring",
+      "rawOutput": "targeted-normal.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestDuplicateProject|TestArchiveProject|TestDesktopProjectDuplicate|TestDesktopProjectArchive|TestDesktopProjectCopy|TestProjectArchive|TestNativeProjectDuplicate|TestRecentProject|TestRecentProjects|TestProjectBundle|TestProjectDirectoryDesktopCommands' -count=1",
+      "result": "passed",
+      "rawOutput": "targeted-race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "rawOutput": "go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "rawOutput": "diff-check.log"
+    }
+  ],
+  "notRun": [
+    "Full go test ./internal/studio -count=1 was not run for this slice; this summary makes no package-wide pass claim.",
+    "macOS AppKit build/Finder acceptance and Windows Win32 build/Explorer acceptance were not run because xcrun, clang++, and LLVM-MinGW are unavailable in Cloud Linux.",
+    "Actions were not manually started or rerun. Local results are not GitHub status checks; the automatic PR run snapshot is recorded in the PR Conversation/body after PR creation."
+  ],
+  "sourceSha256": {
+    "docs/FIRST-GAME.ko.md": "141b921e398a52df5647733aa75389d741dc14f49c21448b2e4092bc74728680",
+    "docs/REMAINING-WORK.ko.md": "363bcd61fcb3a4e0d9cd097b28668eebb63734bf664cb75632218bac7667a26c",
+    "docs/ROADMAP.ko.md": "56f82a22c301ce5d25832f30f2ba465d176bd1f663269f2d829be33b5db495cb",
+    "internal/studio/desktop.go": "9c091d84c747dd3cd79bdf32f6817471d46d4ce83c1296d1bbd720e9705daf35",
+    "internal/studio/project_archive.go": "09a12600ed6b88a94298d1c96a426caf7b00ad06d20ec03023ec709d5547153c",
+    "internal/studio/project_archive_test.go": "9cc26b30e3c690479ba7b65a3f958362eb71fcfebae08a42bbf2269153158dff",
+    "native/desktop/macos/Studio.m": "16bed6a938d931446579fd487f21a217fea868e7edc57b03d44eb2134a2f6b25",
+    "native/desktop/windows/main.cpp": "6e4208dbfa77820b028ee00b09428c4c67ee813406abefd5b27345892491dc6a",
+    "verification/project05-recent-projects-linux-20261221/merge-closeout.json": "8dfb7f9a6e3c213b2bc8066594819b7e64b1df2ef246298206cab826fb646e4c",
+    "verification/project05-recent-projects-linux-20261221/summary.json": "d3e3d0f7ad7b770ec53ab4a9bc8674a0488c4c5821cd983d9f2faa87471f668a",
+    "web/manual.html": "c330c58114b8e167fb5b67d349422d3eb859cc5241265de058bff6db925ba238",
+    "web/native-help.ko.txt": "c834c4af924ef1d942217d0f320a41f5939306d03c59c2b6c399539977f554ae",
+    "docs/CLOUD-HANDOFF.ko.md": "91b4e9b33b7125cfcc5cef1dd69c6bcb183ede434635610f8aab66eee0a31e66"
+  },
+  "privateArchive": {
+    "location": "/workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r1-raw-output.tar.gz",
+    "sha256": "076b7a603f131b51eaae318d2a150bd3cd8e19d1f091ca9d9d25cf1df155de46",
+    "bytes": 1601,
+    "mode": "0600",
+    "scope": "private Cloud workspace outside the Git repository; not durable remote storage",
+    "files": [
+      "diff-check.log",
+      "go-vet.log",
+      "native-toolchain-availability.txt",
+      "source-guard-failure-r1-normal.log",
+      "source-guard-failure-r1-race.log",
+      "source-guard-failure-r2-normal.log",
+      "source-guard-failure-r2-race.log",
+      "targeted-normal.log",
+      "targeted-race.log",
+      "verification-scope.txt",
+      "SHA256SUMS.txt"
+    ],
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r1-raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/r1 && sha256sum -c SHA256SUMS.txt)",
+    "verified": "Restored into new empty /dev/shm/project05-duplicate-archive-r1-restore-final2 and all ten archived file hashes passed. Archive SHA-256, byte count, and mode were checked. Two earlier source-guard assertion failures are included and described in verification-scope.txt."
+  },
+  "relatedMerge": "PROJECT-05 recent-project slice PR #361 merged as 82e9cbb557aab29d75928e9a16a04ff98f52c0f9; verification/project05-recent-projects-linux-20261221/merge-closeout.json"
+}

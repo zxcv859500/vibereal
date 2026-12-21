@@ -1188,6 +1188,35 @@ func (d *desktop) handle(op desktopInput) error {
 			d.notice("프로젝트 폴더는 저장했지만 최근 항목을 기록하지 못했습니다. " + recentErr.Error())
 		}
 		return nil
+	case "duplicateProject", "archiveProject":
+		if d.app.game != nil || d.run != "" || d.wantPlay {
+			return errors.New("플레이를 중지한 뒤 프로젝트 복제나 보관 파일을 만드세요.")
+		}
+		path, err := projectArchiveTarget(op.Path, d.projectFilePath, d.folderPath)
+		if err != nil {
+			return err
+		}
+		var data []byte
+		name := d.project.Name + " 보관본"
+		message := "프로젝트 보관 파일을 만들었습니다."
+		if op.Type == "duplicateProject" {
+			data, name, err = duplicateProjectBundle(d.document)
+			message = "독립 프로젝트 복제본을 만들었습니다. 원본 프로젝트는 그대로 유지됩니다."
+		} else {
+			data, err = archiveProjectBundle(d.document)
+		}
+		if err != nil {
+			return err
+		}
+		if err := writeAtomicFile(path, data); err != nil {
+			return err
+		}
+		_, recentErr := rememberRecentProject(d.app.dir, path, name, false)
+		d.state(message)
+		if recentErr != nil {
+			d.notice("프로젝트 파일은 만들었지만 최근 항목을 기록하지 못했습니다. " + recentErr.Error())
+		}
+		return nil
 	case "play", "playGame":
 		id := d.project.ActiveLevelID
 		if d.playOrigin != "" {

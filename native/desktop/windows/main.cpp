@@ -45,6 +45,8 @@ enum ID {
     Open,
     Save,
     SaveAs,
+    DuplicateProject,
+    ArchiveProject,
     Export,
     Import,
     Quit,
@@ -936,6 +938,7 @@ void applyPacket(Packet packet) {
         notice(active ? L"플레이 중" : L"장면을 편집할 준비가 되었습니다.");
 }
 void chooseFile(const std::string &action) {
+    if ((action == "duplicateProject" || action == "archiveProject") && isPlaying) return;
     const auto issue = gameuisupport::actionIssue(state, action);
     if (!issue.empty()) { notice(wide(issue)); return; }
     if (action == "obj" && selected.empty()) {
@@ -944,7 +947,7 @@ void chooseFile(const std::string &action) {
     }
     std::string target = action == "assetReimport" ? library.selectedID : "";
     if (action == "assetReimport" && target.empty()) return;
-    const bool save = action == "save" || action == "export";
+    const bool save = action == "save" || action == "export" || action == "duplicateProject" || action == "archiveProject";
     ComPtr<IFileDialog> picker;
     if (FAILED(CoCreateInstance(save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog, nullptr,
                                 CLSCTX_INPROC_SERVER, IID_PPV_ARGS(picker.GetAddressOf())))) {
@@ -956,7 +959,7 @@ void chooseFile(const std::string &action) {
         picker->SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
                            (save ? FOS_OVERWRITEPROMPT : FOS_FILEMUSTEXIST));
     COMDLG_FILTERSPEC filter{L"Vibereal 프로젝트 (*.vibereal, *.json)", L"*.vibereal;*.json"};
-    LPCWSTR ext = action == "save" ? L"vibereal" : L"json";
+    LPCWSTR ext = save && action != "export" ? L"vibereal" : action == "export" ? L"html" : L"json";
     if (action == "assetImport" || action == "assetReimport") {
         const auto *selectedAsset = action == "assetReimport" ? AssetLibrary::find(scene, library.selectedID) : nullptr;
         const bool selectedImage = selectedAsset && selectedAsset->value("kind", std::string{}) == "image";
@@ -986,15 +989,20 @@ void chooseFile(const std::string &action) {
     picker->SetTitle(action == "assetReimport" ? (selectedImage ? L"프로젝트 PNG 이미지 다시 연결" : selectedAudio ? L"프로젝트 PCM WAV 오디오 다시 연결" : L"프로젝트 에셋의 모델 다시 연결")
                      : action == "assetImport" ? L"프로젝트 에셋 가져오기"
                      : action == "obj"      ? L"선택한 오브젝트의 OBJ 가져오기"
+                     : action == "duplicateProject" ? L"프로젝트 복제본 만들기"
+                     : action == "archiveProject" ? L"프로젝트 보관 파일 만들기"
                      : action == "export" ? L"게임 내보내기"
                      : save               ? L"프로젝트 저장"
                                           : L"프로젝트 열기");
     if (action == "assetReimport")
         picker->SetOkButtonLabel(L"프로젝트에 복사");
-    if (save)
-        picker->SetFileName(
-            (wide(state.value("projectName",scene.value("name", "Vibereal"))) + (action == "save" ? L".vibereal" : L".html"))
-                .c_str());
+    if (save) {
+        auto name = wide(state.value("projectName",scene.value("name", "Vibereal")));
+        if (action == "duplicateProject") name += L" 복사본";
+        if (action == "archiveProject") name += L" 보관본";
+        name += (action == "export" ? L".html" : L".vibereal");
+        picker->SetFileName(name.c_str());
+    }
     if (FAILED(picker->Show(mainWindow))) return;
     const auto currentIssue = gameuisupport::actionIssue(state, action);
     if (!currentIssue.empty()) { notice(wide(currentIssue)); return; }
@@ -1999,6 +2007,8 @@ void makeMenu() {
     AppendMenuW(file, MF_POPUP, (UINT_PTR)recentProjectsMenu, L"최근 프로젝트");
     menuItem(file, Save, L"프로젝트 저장\tCtrl+S");
     menuItem(file, SaveAs, L"다른 이름으로 저장…");
+    menuItem(file, DuplicateProject, L"프로젝트 복제…");
+    menuItem(file, ArchiveProject, L"프로젝트 보관 파일 만들기…");
     menuItem(file, OpenProjectFolder, L"프로젝트 폴더 열기…");
     menuItem(file, SaveProjectFolder, L"프로젝트 폴더로 저장…");
     menuItem(file, releaseui::Open, L"게임 배포 설정…");
@@ -2522,6 +2532,12 @@ void handleCommand(int id, int notification) {
         break;
     case SaveAs:
         chooseFile("save");
+        break;
+    case DuplicateProject:
+        chooseFile("duplicateProject");
+        break;
+    case ArchiveProject:
+        chooseFile("archiveProject");
         break;
     case OpenProjectFolder:
         chooseProjectFolder(false);

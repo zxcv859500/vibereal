@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "task": "PROJECT-05 recent project locations and active save paths",
+  "pullRequest": {
+    "number": 361,
+    "url": "https://github.com/zxcv859500/vibereal/pull/361",
+    "state": "MERGED",
+    "reviewHead": "1e61fb403dcf84455136a75b00a095dbc3c8ba25",
+    "mergeMethod": "squash",
+    "mergeCommit": "82e9cbb557aab29d75928e9a16a04ff98f52c0f9",
+    "mergedAt": "2026-12-21T21:49:02Z"
+  },
+  "reviews": {
+    "code": "No actionable findings at the final reviewed head; separate PR Conversation comment https://github.com/zxcv859500/vibereal/pull/361#issuecomment-7927701874",
+    "evidence": "R1/R2 flagged stale archive and automatic-run wording. Both were corrected and evidence re-review found no remaining findings in separate PR Conversation comment https://github.com/zxcv859500/vibereal/pull/361#issuecomment-7927638560",
+    "evidenceFindings": [
+      "https://github.com/zxcv859500/vibereal/pull/361#issuecomment-7927542978",
+      "https://github.com/zxcv859500/vibereal/pull/361#issuecomment-7927620713"
+    ],
+    "unresolvedInlineThreads": 0,
+    "submittedReviews": 0
+  },
+  "verification": {
+    "quotaFreeLocal": "The focused normal/race tests, go vet, diff check, R2 private archive hash and fresh restore were completed before merge; details and source hashes are in summary.json.",
+    "platformAcceptance": "AppKit/Win32 builds, Finder/Explorer GUI, native file-association events, GPU/device, and packaged-app acceptance were not run in Cloud Linux.",
+    "automaticActions": {
+      "runNumber": 736,
+      "runId": 50905748743,
+      "head": "1e61fb403dcf84455136a75b00a095dbc3c8ba25",
+      "statusObservedAt": "2026-12-21T21:57:15Z",
+      "status": "in_progress",
+      "combinedStatusContextsOnMergeCommit": 0,
+      "manualStart": false,
+      "manualRerun": false,
+      "waitedForCompletion": false,
+      "localResultsAreGitHubChecks": false
+    }
+  },
+  "cleanup": {
+    "localFeatureBranchDeleted": true,
+    "remoteFeatureBranchDeleted": true,
+    "localMainAtMergeCommit": true
+  },
+  "nextProject05Work": "Duplicate and archive a project without changing the current project location; preserve source identity for archives and assign a new game ID to configured project duplicates."
+}
