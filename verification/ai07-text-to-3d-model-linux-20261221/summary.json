@@ -1,6 +1,6 @@
 {
   "task": "AI-07 text-to-3D model asset generation",
-  "timestamp": "2026-12-21T17:10:32Z",
+  "timestamp": "2026-12-21T17:15:54Z",
   "baseCommit": "8497a3d00f8eef7ce50d39838c7d119b5868f610",
   "branch": "feat/ai07-text-to-3d-model",
   "implementation": {
@@ -107,20 +107,55 @@
   "github": {
     "pr": 357,
     "url": "https://github.com/zxcv859500/vibereal/pull/357",
-    "state": "open",
-    "headSha": "7d0d5a6072af25ef469cb485c7f97cd8b3a14728",
-    "baseSha": "8497a3d00f8eef7ce50d39838c7d119b5868f610",
-    "workflow": {
-      "id": 50854685263,
-      "runNumber": 710,
-      "event": "pull_request",
-      "status": "queued",
-      "conclusion": null
+    "observations": [
+      {
+        "observedAt": "2026-12-21T17:10:32Z",
+        "headSha": "7d0d5a6072af25ef469cb485c7f97cd8b3a14728",
+        "state": "open",
+        "workflow": {
+          "id": 50854685263,
+          "runNumber": 710,
+          "event": "pull_request",
+          "status": "queued",
+          "conclusion": null
+        },
+        "combinedStatusContexts": 0,
+        "commentsBeforeSnapshot": 0,
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0
+      },
+      {
+        "observedAt": "2026-12-21T17:15:10Z",
+        "headSha": "86a93a77148ed14e27880418866cce3b072c05f9",
+        "state": "open",
+        "workflow": {
+          "id": 50854951625,
+          "runNumber": 711,
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        },
+        "combinedStatusContexts": 0,
+        "topLevelComments": [
+          7920280192,
+          7920357844
+        ],
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0
+      }
+    ],
+    "review": {
+      "codeR1": {
+        "headSha": "86a93a77148ed14e27880418866cce3b072c05f9",
+        "result": "no actionable findings",
+        "conversationComment": 7920357844
+      },
+      "evidenceR1": {
+        "result": "stale opening-snapshot chronology finding; tracked files now distinguish the opening and later observations",
+        "conversationComment": 7920381971,
+        "reReview": "pending"
+      }
     },
-    "combinedStatusContexts": 0,
-    "conversationComments": 0,
-    "submittedReviews": 0,
-    "inlineReviewThreads": 0,
-    "actions": "The automatic run was observed as queued; Actions were not manually started, rerun, cancelled, or awaited. Local Linux verification is not a GitHub check."
+    "actions": "Automatic runs were observed only. No Actions were manually started, rerun, cancelled, or awaited; Linux verification is not a GitHub check."
   }
 }
