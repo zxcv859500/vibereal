@@ -1,7 +1,7 @@
 {
   "feature": "AI-06 Mistral API provider",
   "recorded_at_utc": "2026-12-21T13:01:48Z",
-  "state": "implementation and Linux-focused verification complete; Code R1 and Evidence R1 findings fixed locally, follow-up reviews pending",
+  "state": "Code R2 and Evidence R2 found no remaining actionable issues at head d524743a456aa7363313c8aff601544050142c09; final review-log/documentation update is pending re-review",
   "repository": "zxcv859500/vibereal",
   "branch": "feat/ai06-mistral-provider",
   "base_commit": "c4ad21ca53d80ed611b54c63e2799084176796cb",
@@ -91,6 +91,18 @@
         "Two failed race attempts were listed while only one failure output was in the first archive."
       ],
       "resolution": "Tracked summary now records exact commands. The supplemental private archive contains both resource-blocked attempt records (one captured terminal readback) and the final passing race output; manifest verification passed."
+    },
+    {
+      "round": "Code R2",
+      "reviewed_head": "d524743a456aa7363313c8aff601544050142c09",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913157777",
+      "result": "no remaining actionable findings; provider switch clears both pending API key and clear-key checkbox."
+    },
+    {
+      "round": "Evidence R2",
+      "reviewed_head": "d524743a456aa7363313c8aff601544050142c09",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913240881",
+      "result": "no remaining actionable findings; exact Go commands, 13 source hashes, both private archive digests/manifests/restores, and stated limits were verified."
     }
   ],
   "review_r1_raw_output_archive": {
@@ -101,5 +113,18 @@
     "restore": "mkdir -m 700 -p <restore-root>; tar -xzf /workspace/.private-vibereal-verification-archive-20261221/ai06-mistral-provider/review-r1-output.tar.gz -C <restore-root>; (cd <restore-root>/ai06-mistral-provider-review-r1-linux-20261221 && sha256sum -c raw-files.sha256)",
     "restore_test": "passed to /workspace/restore-ai06-mistral-provider-review-r1-20261221; all 12 files matched SHA-256",
     "capture_note": "The first race build output file was overwritten by a later retry before archival. The exact error lines shown by the original terminal readback are preserved as go-race-initial-terminal-readback.txt and labeled in capture-note.txt; the second failed run stdout and final passing stdout are archived separately."
+  },
+  "author_resolution_comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913260259",
+  "exact_head_snapshot": {
+    "head": "d524743a456aa7363313c8aff601544050142c09",
+    "workflow_run": {
+      "id": 50806695743,
+      "run_number": 697,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "note": "Actions was not started, rerun, cancelled, or awaited; local verification is not a GitHub status check.",
+    "source": "Independent Evidence R2 report before the final documentation-update commit."
   }
 }
