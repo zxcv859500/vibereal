@@ -79,7 +79,7 @@
   let settingsTab = "ai";
   let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false, levelManagementBusy = false;
-  let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
+  let audioImportTarget = null, audioPreviewURL = null, audioAIPreviewURL = null, audioAssetsSaving = false, audioGenerationAbort = null, audioAIGenerationInput = null, audioAIDraft = null;
   let aiImageTarget = null, aiImageDraft = null, aiImageSaving = false, aiImageAbort = null;
   let projectImageImportTarget = null, projectImageSaving = false;
   let gameUIEditor = null;
@@ -486,6 +486,13 @@
   function updateAudioAssetMenu() {
     const button = $("project-menu").querySelector('[data-action="audio-assets"]');
     if (button) button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || audioAssetsSaving || conflict;
+  }
+  function supportsAIRealtime() {
+    if (settings.provider !== "openai" || !(settings.hasKeys?.openai ?? settings.hasKey)) return false;
+    try {
+      const endpoint = new URL(settings.endpoint);
+      return endpoint.protocol === "https:" && endpoint.hostname.toLowerCase() === "api.openai.com" && (!endpoint.port || endpoint.port === "443") && endpoint.pathname.replace(/\/+$/, "") === "/v1" && !endpoint.search && !endpoint.hash && !endpoint.username && !endpoint.password;
+    } catch { return false; }
   }
   function updateAIImageMenu() {
     const button = $("project-menu").querySelector('[data-action="ai-image-assets"]');
@@ -982,6 +989,8 @@
     }
     const importButton=$("audio-asset-import");
     importButton.disabled=assets.length>=window.VibeAudioAssets.MAX_ASSETS || mode!=="edit" || pending || audioAssetsSaving || conflict;
+    const aiGenerate=$("audio-ai-generate");
+    if(aiGenerate)aiGenerate.disabled=!supportsAIRealtime()||!browserProject?.levels?.length||assets.length>=window.VibeAudioAssets.MAX_ASSETS||mode!=="edit"||pending||audioAssetsSaving||conflict;
     renderAudioActions();
   }
   function showAudioAssetError(message="") {
@@ -989,12 +998,85 @@
   }
   function openAudioAssetsDialog() {
     if(mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||conflict)return;
-    showAudioAssetError();renderAudioAssets();$("audio-assets-dialog").showModal();
+    showAudioAssetError();resetAIAudioDraft();$("audio-ai-script").value="";$("audio-ai-license").value="";$("audio-ai-name").value="AI 생성 음성";renderAudioAssets();$("audio-assets-dialog").showModal();
   }
   function stopAudioAssetPreview() {
     const preview=$("audio-asset-preview");
     preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;
     if(audioPreviewURL){URL.revokeObjectURL(audioPreviewURL);audioPreviewURL=null;}
+  }
+  function setAIAudioStatus(message="") {
+    const status=$("audio-ai-status");status.textContent=message;status.hidden=!message;
+  }
+  function resetAIAudioDraft(clearInputs=false) {
+    if(audioGenerationAbort&&!audioGenerationAbort.signal.aborted)audioGenerationAbort.abort();
+    audioGenerationAbort=null;audioAIGenerationInput=null;audioAIDraft=null;
+    const preview=$("audio-ai-preview");preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;
+    if(audioAIPreviewURL){URL.revokeObjectURL(audioAIPreviewURL);audioAIPreviewURL=null;}
+    $("audio-ai-save").disabled=true;$("audio-ai-generate").disabled=!supportsAIRealtime()||!browserProject?.levels?.length;
+    if(clearInputs){$("audio-ai-script").value="";$("audio-ai-license").value="";$("audio-ai-name").value="AI 생성 음성";}
+    setAIAudioStatus();
+  }
+  function invalidateAIAudioPreviewIfStale() {
+    const expected=audioAIDraft||audioAIGenerationInput;
+    if(!expected)return;
+    const text=$("audio-ai-script").value.trim(),voice=$("audio-ai-voice").value;
+    if(text===expected.text&&voice===expected.voice)return;
+    resetAIAudioDraft();
+    setAIAudioStatus("대본 또는 목소리가 변경되어 이전 미리 듣기를 지웠습니다. 다시 생성하세요.");
+  }
+  async function generateAIAudioAsset() {
+    const text=$("audio-ai-script").value.trim(),voice=$("audio-ai-voice").value,name=$("audio-ai-name").value.trim(),license=$("audio-ai-license").value.trim();
+    if(!supportsAIRealtime()){setAIAudioStatus("AI 음성 생성에는 공식 OpenAI 제공자와 API 키가 필요합니다.");return;}
+    if(!browserProject?.levels?.length||mode!=="edit"||pending||conflict){setAIAudioStatus("저장 가능한 프로젝트를 연 뒤 음성을 생성하세요.");return;}
+    if(!text||[...text].length>4000){setAIAudioStatus("음성 대본을 1~4,000자로 입력하세요.");return;}
+    if(!name||[...name].length>80){setAIAudioStatus("에셋 이름을 1~80자로 입력하세요.");return;}
+    if(!license||[...license].length>128){setAIAudioStatus("확인한 사용 조건을 1~128자로 입력하세요.");return;}
+    if(projectAudioAssets().filter(asset=>asset?.kind==="audio").length>=window.VibeAudioAssets.MAX_ASSETS){setAIAudioStatus("프로젝트 WAV 오디오는 32개까지 저장할 수 있습니다.");return;}
+    resetAIAudioDraft();
+    audioAIGenerationInput={text,voice};
+    const target={revision,levelID:browserProject.activeLevelId};
+    audioAssetsSaving=true;updateAudioAssetMenu();renderAudioAssets();
+    $("audio-ai-generate").disabled=true;$("audio-ai-save").disabled=true;
+    setAIAudioStatus("OpenAI Realtime에서 음성을 생성 중입니다. 요청 요금이 발생할 수 있습니다. 창을 닫으면 요청을 취소합니다.");
+    audioGenerationAbort=new AbortController();
+    try{
+      const result=await backend("/api/assets/generate-audio","POST",{text,voice},audioGenerationAbort.signal);
+      if(!result||typeof result.audioWav!=="string"||!result.audioWav)throw new Error("WAV 응답이 비어 있습니다.");
+      if($("audio-ai-script").value.trim()!==text||$("audio-ai-voice").value!==voice)throw new Error("대본 또는 목소리가 바뀌었습니다. 현재 입력으로 다시 생성하세요.");
+      const candidate={id:"audio_preview",name,kind:"audio",audioWav:result.audioWav,tags:["ai-generated"],license,sourceUrl:result.sourceUrl,creator:result.creator,creationTool:result.creationTool};
+      window.VibeAudioAssets.validateLibrary([...projectAudioAssets(),candidate]);
+      if(revision!==target.revision||browserProject?.activeLevelId!==target.levelID)throw new Error("음성을 생성하는 동안 프로젝트가 바뀌었습니다. 현재 프로젝트에서 다시 생성하세요.");
+      audioAIDraft={...result,target,name,license,text,voice};audioAIGenerationInput=null;
+      const bytes=window.VibeAudioAssets.bytesFromBase64(result.audioWav);
+      audioAIPreviewURL=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
+      const preview=$("audio-ai-preview");preview.src=audioAIPreviewURL;preview.hidden=false;
+      $("audio-ai-save").disabled=false;
+      setAIAudioStatus(`생성한 ${result.voice} 목소리 WAV를 미리 듣고 저장하세요. 대본은 프로젝트에 저장되지 않습니다.`);
+    }catch(error){setAIAudioStatus(error.name==="AbortError"?"음성 생성 요청을 취소했습니다.":"음성을 생성하지 못했습니다. "+(error.message||""));}
+    finally{audioGenerationAbort=null;audioAssetsSaving=false;updateAudioAssetMenu();renderAudioAssets();}
+  }
+  async function saveAIAudioAsset() {
+    const draft=audioAIDraft,name=$("audio-ai-name").value.trim(),license=$("audio-ai-license").value.trim();
+    if(!draft||audioAssetsSaving)return;
+    if(!name||[...name].length>80){setAIAudioStatus("에셋 이름을 1~80자로 입력하세요.");return;}
+    if(!license||[...license].length>128){setAIAudioStatus("확인한 사용 조건을 1~128자로 입력하세요.");return;}
+    audioAssetsSaving=true;$("audio-ai-save").disabled=true;updateAudioAssetMenu();renderAudioAssets();
+    try{
+      if(mode!=="edit"||!browserProject||revision!==draft.target.revision||browserProject.activeLevelId!==draft.target.levelID)throw new Error("음성을 생성하는 동안 프로젝트가 바뀌었습니다. 현재 프로젝트에서 다시 생성하세요.");
+      if(needsSave||queuedScene||saveActive)await flushSave();
+      if(conflict||needsSave)throw new Error("대기 중인 프로젝트 저장을 해결한 뒤 다시 추가하세요.");
+      const updated=copy(browserProject);if(!Array.isArray(updated.assets))updated.assets=[];
+      const audioCount=updated.assets.filter(asset=>asset?.kind==="audio").length;
+      if(audioCount>=window.VibeAudioAssets.MAX_ASSETS)throw new Error("프로젝트 WAV 오디오는 32개까지 저장할 수 있습니다.");
+      const asset={id:"audio_"+crypto.randomUUID().replaceAll("-",""),name,kind:"audio",audioWav:draft.audioWav,tags:["ai-generated"],license,sourceUrl:draft.sourceUrl,creator:draft.creator,creationTool:draft.creationTool};
+      window.VibeAudioAssets.validateLibrary([...updated.assets,asset]);
+      updated.assets=[...updated.assets,asset];updated.version=Math.max(updated.version||1,36);
+      const checked=validateCandidate(sceneFromProject(updated),updated);
+      browserProject=updated;replaceProjectOnSave=true;apply(checked,selectedId,true,selectedIds);
+      resetAIAudioDraft(true);renderAudioAssets();setAIAudioStatus("AI 생성 WAV를 프로젝트에 추가했습니다.");notice("AI 생성 WAV를 프로젝트 오디오 에셋으로 저장했습니다.");
+    }catch(error){setAIAudioStatus("WAV를 프로젝트에 추가하지 못했습니다. "+(error.message||""));$("audio-ai-save").disabled=false;}
+    finally{audioAssetsSaving=false;updateAudioAssetMenu();renderAudioAssets();}
   }
   async function previewAudioAsset(asset) {
     try {
@@ -3069,7 +3151,11 @@
     $("audio-action-asset").addEventListener("change",renderAudioActions);
     $("audio-action-add").addEventListener("click",addAudioStartAction);
     $("project-image-file").addEventListener("change",()=>importPBRTexture($("project-image-file").files[0]));
-    $("audio-assets-dialog").addEventListener("close",stopAudioAssetPreview);
+    $("audio-assets-dialog").addEventListener("close",()=>{stopAudioAssetPreview();resetAIAudioDraft(true);});
+    $("audio-ai-script").addEventListener("input",invalidateAIAudioPreviewIfStale);
+    $("audio-ai-voice").addEventListener("change",invalidateAIAudioPreviewIfStale);
+    $("audio-ai-generate").addEventListener("click",generateAIAudioAsset);
+    $("audio-ai-save").addEventListener("click",saveAIAudioAsset);
     $("ai-image-target").addEventListener("change",()=>{$("ai-image-save").textContent=$("ai-image-target").value?"기존 이미지 바꾸기":"프로젝트에 추가";});
     $("ai-image-generate").addEventListener("click",generateAIImage);
     $("ai-image-save").addEventListener("click",saveAIImage);

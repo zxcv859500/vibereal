@@ -15,6 +15,7 @@
     "test:browser:authored-lights": "node tests/browser-authored-lights.cjs",
     "test:browser:quest-data": "node tests/browser-quest-data.cjs",
     "test:browser:audio-assets": "node tests/browser-audio-assets.cjs",
+    "test:browser:ai-audio-assets": "node tests/browser-ai-audio-assets.cjs",
     "test:browser:ai-image-assets": "node tests/browser-ai-image-assets.cjs",
     "test:browser:pbr-material": "node tests/browser-pbr-material.cjs",
     "test:browser:project-recovery": "node tests/browser-project-recovery.cjs",
