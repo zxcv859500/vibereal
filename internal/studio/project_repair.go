@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -207,7 +208,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 		if assetName == "" {
 			assetName = "복구한 에셋"
 		}
-		recovered := Asset{ID: entry.ID, Name: assetName, Model: mesh, BundleFolder: assetFolders[entry.ID]}
+		recovered := Asset{ID: entry.ID, Name: assetName, Model: mesh, BundleFolder: assetFolders[entry.ID], Tags: slices.Clone(entry.Tags)}
 		if _, err := indexAssets([]Asset{recovered}); err != nil {
 			diagnostics = append(diagnostics, fmt.Sprintf("%s 복구 결과가 프로젝트 에셋 규칙을 만족하지 않습니다.", entry.Path))
 			continue
@@ -241,7 +242,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 }
 
 func validProjectBundleAsset(asset Asset, entry projectBundleEntry) bool {
-	if asset.ID != entry.ID || projectAssetBundlePath(asset) != entry.Path || asset.validateStructure() != nil {
+	if asset.ID != entry.ID || projectAssetBundlePath(asset) != entry.Path || asset.validateStructure() != nil || !slices.Equal(asset.Tags, entry.Tags) {
 		return false
 	}
 	if entry.Name != "" && asset.Name != entry.Name {

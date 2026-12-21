@@ -61,7 +61,7 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     NSView *_empty;
     NSTextField *_emptyTitle, *_emptyHint, *_meshInfo;
     NSImageView *_preview;
-    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_audioPlay, *_audioStop, *_replaceAndDelete, *_folder, *_remove;
+    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_audioPlay, *_audioStop, *_replaceAndDelete, *_folder, *_tags, *_remove;
     NSStackView *_assetActions;
     NSPopUpButton *_baseColor;
     NSArray *_assets, *_visible, *_sourceIDs;
@@ -95,7 +95,7 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
 
     NSStackView *tools = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
     _search = [NSSearchField new];
-    _search.placeholderString = @"프로젝트 에셋 검색";
+    _search.placeholderString = @"이름·태그·폴더 검색";
     _search.identifier = @"library-search";
     [_search setAccessibilityLabel:@"프로젝트 에셋 검색"];
     _search.font = [NSFont systemFontOfSize:12];
@@ -203,6 +203,9 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
                               action:@selector(moveSelectedToBundleFolder:)];
     _folder.identifier = @"library-storage-folder";
     [_folder setAccessibilityLabel:@"선택한 에셋 파일과 OBJ 원본을 프로젝트 안의 다른 폴더로 이동"];
+    _tags = [VRActionButton button:@"태그 편집…" symbol:@"tag" style:VRSubtleButton target:self action:@selector(editTagsSelected:)];
+    _tags.identifier = @"library-tags";
+    [_tags setAccessibilityLabel:@"선택한 프로젝트 에셋 태그 편집"];
     _assetActions = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
     [_assetActions addArrangedSubview:_usageDetails];
     [_assetActions addArrangedSubview:_deduplicate];
@@ -218,7 +221,7 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [self addSubview:v];
     }
-    for (NSView *v in @[ _preview, _meshInfo, _assetActions, _replaceAndDelete, _folder, _baseColor ]) {
+    for (NSView *v in @[ _preview, _meshInfo, _assetActions, _replaceAndDelete, _folder, _tags, _baseColor ]) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [card addSubview:v];
     }
@@ -255,7 +258,11 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
         [_folder.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
         [_folder.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
         [_folder.heightAnchor constraintEqualToConstant:24],
-        [_folder.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
+        [_folder.bottomAnchor constraintEqualToAnchor:_tags.topAnchor constant:-3],
+        [_tags.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
+        [_tags.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
+        [_tags.heightAnchor constraintEqualToConstant:24],
+        [_tags.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
         [_baseColor.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
         [_baseColor.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
         [_baseColor.heightAnchor constraintEqualToConstant:24],
@@ -296,7 +303,9 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     for (NSDictionary *asset in _assets) {
         if ([asset[@"id"] isEqual:_selectedID])
             known = YES;
-        if (!query.length || [VRString(asset[@"name"]) localizedCaseInsensitiveContainsString:query])
+        NSArray *tags = [asset[@"tags"] isKindOfClass:NSArray.class] ? asset[@"tags"] : @[];
+        NSString *searchable = [NSString stringWithFormat:@"%@ %@ %@ %@", VRString(asset[@"name"]), VRString(asset[@"bundleFolder"]), VRProjectAssetKind(asset), [tags componentsJoinedByString:@" "]];
+        if (!query.length || [searchable localizedCaseInsensitiveContainsString:query])
             [matches addObject:asset];
     }
     if (!known)
@@ -416,6 +425,8 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     _sourceEdit.enabled = enabled && [_sourceIDs containsObject:asset[@"id"]];
     _folder.enabled = enabled && _projectRevision.length > 0;
     _folder.hidden = !_editing;
+    _tags.enabled = enabled && _projectRevision.length > 0;
+    _tags.hidden = !_editing;
     NSString *folder = VRString(asset[@"bundleFolder"]);
     _folder.toolTip = folder.length
         ? [NSString stringWithFormat:@"현재 폴더: %@. 프로젝트 저장 폴더 안에서 이동하며 에셋 ID와 참조는 유지합니다.", folder]
@@ -643,6 +654,34 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
             self.performCommand(@{ @"type" : @"assetStorageFolderSet", @"assetId" : assetID,
                                   @"bundleFolder" : folder.stringValue ?: @"",
                                   @"baseProjectRevision" : revision });
+    }];
+}
+- (void)editTagsSelected:(id)sender {
+    NSDictionary *asset = self.selectedAsset;
+    if (!_editing || !asset || !_projectRevision.length || !self.performCommand)
+        return;
+    NSArray *tags = [asset[@"tags"] isKindOfClass:NSArray.class] ? asset[@"tags"] : @[];
+    NSTextField *entry = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 330, 24)];
+    entry.stringValue = [tags componentsJoinedByString:@", "];
+    entry.placeholderString = @"예: 환경, 돌, 외부 에셋";
+    [entry setAccessibilityLabel:@"쉼표로 구분한 에셋 태그"];
+    NSAlert *sheet = [NSAlert new];
+    sheet.messageText = @"프로젝트 에셋 태그 편집";
+    sheet.informativeText = @"태그는 쉼표로 구분합니다. 태그당 32자, 에셋당 16개까지 입력할 수 있으며 검색란에서 이름·태그·폴더와 함께 찾을 수 있습니다.";
+    sheet.accessoryView = entry;
+    [sheet addButtonWithTitle:@"취소"];
+    [sheet addButtonWithTitle:@"저장"];
+    NSString *assetID = [VRString(asset[@"id"]) copy];
+    NSString *revision = [_projectRevision copy];
+    [sheet beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result != NSAlertSecondButtonReturn || !self.performCommand) return;
+        NSMutableArray *next = [NSMutableArray array];
+        for (NSString *part in [entry.stringValue componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@",\r\n"]]) {
+            NSString *tag = [part stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            if (tag.length) [next addObject:tag];
+        }
+        self.performCommand(@{@"type" : @"assetTagsSet", @"assetId" : assetID,
+                              @"tags" : next, @"baseProjectRevision" : revision});
     }];
 }
 - (void)chooseBaseColor:(id)sender {

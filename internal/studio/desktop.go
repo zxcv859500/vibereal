@@ -26,23 +26,24 @@ type desktopInput struct {
 	Type string
 	SettingsChange
 	Backend, Path, Selection, Prompt, Template, Kind string
-	PlanToken                                        string `json:"planToken"`
-	Preview                                          bool   `json:"preview"`
-	AssetID                                          string `json:"assetId"`
-	ReplacementAssetID                               string `json:"replacementAssetId"`
-	BundleFolder                                     string `json:"bundleFolder"`
-	BaseColorImageID                                 string `json:"baseColorImageId"`
-	NormalImageID                                    string `json:"normalImageId"`
-	MetalRoughnessImageID                            string `json:"metalRoughnessImageId"`
-	SourceText                                       string `json:"sourceText"`
-	GenerationID                                     string `json:"generationId"`
-	GenerationKind                                   string `json:"generationKind"`
-	GenerationName                                   string `json:"generationName"`
-	GenerationRequestID                              string `json:"generationRequestId"`
-	Target                                           string `json:"target"`
-	LevelID                                          string `json:"levelId"`
-	TargetLevelID                                    string `json:"targetLevelId"`
-	TargetActorID                                    string `json:"targetActorId"`
+	PlanToken                                        string   `json:"planToken"`
+	Preview                                          bool     `json:"preview"`
+	AssetID                                          string   `json:"assetId"`
+	ReplacementAssetID                               string   `json:"replacementAssetId"`
+	BundleFolder                                     string   `json:"bundleFolder"`
+	Tags                                             []string `json:"tags"`
+	BaseColorImageID                                 string   `json:"baseColorImageId"`
+	NormalImageID                                    string   `json:"normalImageId"`
+	MetalRoughnessImageID                            string   `json:"metalRoughnessImageId"`
+	SourceText                                       string   `json:"sourceText"`
+	GenerationID                                     string   `json:"generationId"`
+	GenerationKind                                   string   `json:"generationKind"`
+	GenerationName                                   string   `json:"generationName"`
+	GenerationRequestID                              string   `json:"generationRequestId"`
+	Target                                           string   `json:"target"`
+	LevelID                                          string   `json:"levelId"`
+	TargetLevelID                                    string   `json:"targetLevelId"`
+	TargetActorID                                    string   `json:"targetActorId"`
 	Object                                           *Object
 	Logic                                            *GameplayLogic             `json:"logic"`
 	ProjectFunctions                                 json.RawMessage            `json:"projectFunctions"`
@@ -1221,6 +1222,12 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		return d.editObject(op)
 	}
+	if op.Type == "assetTagsSet" {
+		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
+			return errors.New("프로젝트가 변경되었습니다. 최신 에셋 목록에서 다시 시도하세요.")
+		}
+		return d.editObject(op)
+	}
 	if op.Type == "assetDeduplicate" {
 		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
 			return errors.New("프로젝트가 변경되었습니다. 최신 에셋 목록에서 다시 선택하세요.")
@@ -1399,7 +1406,7 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.changeLevel(cmd)
 	case "new", "levelCreate", "obj", "assetImport", "assetReimport":
 		return d.editJob(op)
-	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "assetPBRTextureMapsSet", "assetStorageFolderSet", "logicSet", "convertPlayer", "convertActor":
+	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "assetPBRTextureMapsSet", "assetStorageFolderSet", "assetTagsSet", "logicSet", "convertPlayer", "convertActor":
 		return d.editObject(op)
 	default:
 		return errors.New("지원하지 않는 편집기 작업입니다.")

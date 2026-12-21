@@ -32,7 +32,8 @@ const (
 	gameProjectUpperBodyLayersVersion     = 32
 	gameProjectRootMotionVersion          = 33
 	gameProjectNavigationVersion          = 34
-	gameProjectFormatVersion              = gameProjectNavigationVersion
+	gameProjectAssetTagsVersion           = 35
+	gameProjectFormatVersion              = gameProjectAssetTagsVersion
 	maxAnimationEventMarkers              = 16
 	gameUIVersion                         = 1
 	gameUIActionsVersion                  = 2

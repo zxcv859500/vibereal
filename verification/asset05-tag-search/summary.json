@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "feature": "ASSET-05 desktop asset tags and search slice",
+  "recordedAt": "2026-12-21T07:54:30Z",
+  "baseCommit": "05488d531bba02c2ff1a17c9005ce4e3d5ffd559",
+  "sourcePatchSHA256": "e11e80e8c5fd64c0ddd696a0be828f9460c8f8914d13c3386d4ad6e77f9275a6",
+  "implemented": [
+    "Project format 35 persists normalized asset tags and native macOS/Windows editors can set or clear them with project revision checks.",
+    "Native asset search matches name, kind, bundle folder, and tags.",
+    "Portable bundle manifests preserve tags during OBJ repair; runtime deployment and savegame content projections omit them.",
+    "Go engine wire, engine child, and host accept authoring format 35; fixed protocol fixtures use the current wire version."
+  ],
+  "tests": [
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -run 'TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestProjectAssetTags|TestProjectAssetTagEditRevisionUndoAndDeployment|TestProjectBundleRepairsMissingOrCorruptImportedAssets|TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestSavegameContent' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -race -p=1 ./internal/studio -run 'TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestProjectAssetTags|TestProjectAssetTagEditRevisionUndoAndDeployment|TestProjectBundleRepairsMissingOrCorruptImportedAssets|TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestSavegameContent' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost",
+      "result": "passed"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go vet -p=1 ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+      "result": "passed: 33 tests"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -count=1",
+      "result": "failed: 15 test groups; the tag/playtest regression passed. Failures include missing packaged macOS/Windows native resources, AI/mock-provider expectations, an OBJ source edit case, component catalog expectations, savegame Goja data, and timeline capability contracts. No baseline comparison was run."
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "failed: 882 passed, 6 failed. Failing cases: UI project composite-call rejection; native-component manual text; desktop HTTP/worker context; browser quest-data menu contract; native OPAQUE mesh error; project WAV UI-action rejection. These are outside the changed tag/format-boundary assertions. No baseline comparison was run."
+    }
+  ],
+  "platformCoverage": {
+    "linuxGo": "targeted tests, race tests, and go vet passed",
+    "browserNode": "format-boundary tests passed; full suite has 6 failures recorded above",
+    "macOSNativeBuildAndGUI": "not run; this Linux environment has no Apple SDK or xcrun",
+    "windowsNativeBuildAndGUI": "not run; LLVM-MinGW cross compilers are unavailable",
+    "gpuAndRealDeviceAcceptance": "not run"
+  },
+  "privateRawEvidence": {
+    "archivePath": "/workspace/.private-vibereal-verification-archive-20261221/asset05-tag-search/asset05-tag-search-raw-logs.tar.gz",
+    "archiveSHA256": "2a1cd5fc684675a0f65a873589c51a1b279e49d1b560ad5c57219beb7b78167c",
+    "fileManifestPath": "/workspace/.private-vibereal-verification-archive-20261221/asset05-tag-search/logs.SHA256",
+    "fileManifestSHA256": "40e5daf63cbe5f5c39a8058dfac5065863f40f762ad4239ab417924da5429419",
+    "restoreCommand": "mkdir -m 700 -p /tmp/asset05-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/asset05-tag-search/asset05-tag-search-raw-logs.tar.gz -C /tmp/asset05-restore && (cd /tmp/asset05-restore && sha256sum -c logs.SHA256)",
+    "restoreAndPerFileSHA256Check": "passed",
+    "rawLogsCommittedToGit": false
+  },
+  "githubStatusCheck": false
+}

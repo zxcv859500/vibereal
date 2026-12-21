@@ -142,7 +142,11 @@ void AssetLibrary::refresh(const Json &scene) {
     if (scene.contains("assets"))
         for (const auto &asset : scene.at("assets")) {
             auto name = wide(asset.at("name").get<std::string>());
-            if (!query.empty() && fold(name).find(query) == std::wstring::npos)
+            std::wstring searchable = name + L" " + wide(asset.value("bundleFolder", std::string{})) + L" " + wide(normalizedKind(asset));
+            if (asset.contains("tags") && asset.at("tags").is_array())
+                for (const auto &tag : asset.at("tags"))
+                    if (tag.is_string()) searchable += L" " + wide(tag.get<std::string>());
+            if (!query.empty() && fold(searchable).find(query) == std::wstring::npos)
                 continue;
             visibleIDs.push_back(asset.at("id").get<std::string>());
             SendMessageW(list, LB_ADDSTRING, 0, (LPARAM)name.c_str());

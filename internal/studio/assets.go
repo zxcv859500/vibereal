@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
@@ -33,6 +34,7 @@ type Asset struct {
 	MetalRoughnessImageID string          `json:"metalRoughnessImageId,omitempty"`
 	UVOrigin              string          `json:"uvOrigin,omitempty"`
 	BundleFolder          string          `json:"bundleFolder,omitempty"`
+	Tags                  []string        `json:"tags,omitempty"`
 	Roughness             *float64        `json:"roughness,omitempty"`
 	Metalness             *float64        `json:"metalness,omitempty"`
 	AlphaMode             string          `json:"alphaMode,omitempty"`
@@ -76,12 +78,13 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		MetalRoughnessImageID string          `json:"metalRoughnessImageId,omitempty"`
 		UVOrigin              string          `json:"uvOrigin,omitempty"`
 		BundleFolder          string          `json:"bundleFolder,omitempty"`
+		Tags                  []string        `json:"tags,omitempty"`
 		Roughness             *float64        `json:"roughness,omitempty"`
 		Metalness             *float64        `json:"metalness,omitempty"`
 		AlphaMode             string          `json:"alphaMode,omitempty"`
 		AlphaCutoff           *float64        `json:"alphaCutoff,omitempty"`
 	}
-	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind, BundleFolder: a.BundleFolder}
+	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind, BundleFolder: a.BundleFolder, Tags: a.Tags}
 	switch a.assetKind() {
 	case "mesh":
 		result.Model = &a.Model
@@ -127,6 +130,11 @@ func (a Asset) validateStructure() error {
 	}
 	if err := validateProjectAssetBundleFolder(a.BundleFolder); err != nil {
 		return err
+	}
+	if tags, err := normalizeProjectAssetTags(a.Tags); err != nil {
+		return err
+	} else if !slices.Equal(tags, a.Tags) {
+		return errors.New("에셋 태그는 공백을 정리하고 NFC 형식으로 저장해야 합니다.")
 	}
 	switch a.assetKind() {
 	case "mesh":
@@ -284,6 +292,57 @@ func projectHasAssetBundleFolders(project GameProject) bool {
 		}
 	}
 	return false
+}
+
+func projectHasAssetTags(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if len(asset.Tags) != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func clearAssetTags(assets []Asset) {
+	for i := range assets {
+		assets[i].Tags = nil
+	}
+}
+
+func clearProjectAssetTags(project *GameProject) {
+	project.Assets = slices.Clone(project.Assets)
+	clearAssetTags(project.Assets)
+	for i := range project.Levels {
+		project.Levels[i].Scene.Assets = slices.Clone(project.Levels[i].Scene.Assets)
+		clearAssetTags(project.Levels[i].Scene.Assets)
+	}
+}
+
+func normalizeProjectAssetTags(tags []string) ([]string, error) {
+	const maxTags, maxTagRunes = 16, 32
+	if len(tags) > maxTags {
+		return nil, fmt.Errorf("에셋 태그는 최대 %d개까지 입력할 수 있습니다.", maxTags)
+	}
+	normalized := make([]string, 0, len(tags))
+	seen := make(map[string]struct{}, len(tags))
+	for _, raw := range tags {
+		tag := norm.NFC.String(strings.TrimSpace(raw))
+		if tag == "" || utf8.RuneCountInString(tag) > maxTagRunes || strings.ContainsAny(tag, ",\r\n") {
+			return nil, fmt.Errorf("각 태그는 쉼표 없이 1~%d자로 입력하세요.", maxTagRunes)
+		}
+		for _, r := range tag {
+			if unicode.IsControl(r) {
+				return nil, errors.New("에셋 태그에 제어 문자를 사용할 수 없습니다.")
+			}
+		}
+		key := strings.ToLower(tag)
+		if _, exists := seen[key]; exists {
+			return nil, errors.New("같은 에셋 태그를 중복 입력할 수 없습니다.")
+		}
+		seen[key] = struct{}{}
+		normalized = append(normalized, tag)
+	}
+	return normalized, nil
 }
 
 func projectHasPBRMaterialSettings(project GameProject) bool {
@@ -505,6 +564,7 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		MetalRoughnessImageID string          `json:"metalRoughnessImageId,omitempty"`
 		UVOrigin              string          `json:"uvOrigin,omitempty"`
 		BundleFolder          string          `json:"bundleFolder,omitempty"`
+		Tags                  []string        `json:"tags,omitempty"`
 		Roughness             *float64        `json:"roughness,omitempty"`
 		Metalness             *float64        `json:"metalness,omitempty"`
 		AlphaMode             string          `json:"alphaMode,omitempty"`
@@ -513,7 +573,7 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, SkeletalGLTF: normalizeStoredSkeletalGLTFDefaultScene(wire.SkeletalGLTF), SkeletalCenter: wire.SkeletalCenter, AnimationClips: wire.AnimationClips, AnimationClip: wire.AnimationClip, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, SkeletalGLTF: normalizeStoredSkeletalGLTFDefaultScene(wire.SkeletalGLTF), SkeletalCenter: wire.SkeletalCenter, AnimationClips: wire.AnimationClips, AnimationClip: wire.AnimationClip, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Tags: wire.Tags, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
 	_, audioPresent := fields["audioWav"]
@@ -530,6 +590,9 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	}
 	if rawFolder, present := fields["bundleFolder"]; present && bytes.Equal(bytes.TrimSpace(rawFolder), []byte("null")) {
 		return errors.New("에셋 저장 폴더는 null일 수 없습니다.")
+	}
+	if rawTags, present := fields["tags"]; present && bytes.Equal(bytes.TrimSpace(rawTags), []byte("null")) {
+		return errors.New("에셋 태그는 null일 수 없습니다.")
 	}
 	if uvOriginPresent && wire.UVOrigin == "" {
 		return errors.New("메시 UV 원점에는 빈 문자열을 사용할 수 없습니다.")
@@ -988,6 +1051,16 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 				return "에셋 파일과 OBJ 원본을 프로젝트 기본 폴더로 이동하도록 표시했습니다. 프로젝트를 저장하면 반영됩니다.", nil
 			}
 			return "에셋 파일과 OBJ 원본을 프로젝트 폴더로 이동하도록 표시했습니다. 프로젝트를 저장하면 반영됩니다.", nil
+		case "assetTagsSet":
+			tags, err := normalizeProjectAssetTags(op.Tags)
+			if err != nil {
+				return "", err
+			}
+			if slices.Equal(tags, a.Tags) {
+				return "에셋 태그에 변경 사항이 없습니다.", nil
+			}
+			a.Tags = tags
+			return "에셋 태그를 저장했습니다.", nil
 		case "assetBaseColorSet":
 			if a.assetKind() != "mesh" {
 				return "", errors.New("기본색 이미지를 연결할 정적 메시 에셋을 선택하세요.")

@@ -465,6 +465,7 @@ func (a *studio) gameProjectHTMLToContext(ctx context.Context, p *GameProject, d
 	p.Assets = referencedAssets(p.Assets, used)
 	used = nil
 	clearProjectAssetBundleFolders(p)
+	clearProjectAssetTags(p)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
