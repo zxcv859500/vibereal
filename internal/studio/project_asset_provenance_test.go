@@ -18,6 +18,10 @@ func TestProjectAssetProvenanceNormalizeAndValidate(t *testing.T) {
 	if err != nil || got != want {
 		t.Fatalf("provenance was not trimmed and NFC-normalized: got=%+v err=%v", got, err)
 	}
+	encodedPath, err := normalizeProjectAssetProvenance(projectAssetProvenance{SourceURL: "https://example.org/models/rock file.obj"})
+	if err != nil || encodedPath.SourceURL != "https://example.org/models/rock%20file.obj" {
+		t.Fatalf("provenance URL path was not serialized canonically: got=%+v err=%v", encodedPath, err)
+	}
 	for name, value := range map[string]projectAssetProvenance{
 		"relative URL":       {SourceURL: "/asset/model.obj"},
 		"unsupported scheme": {SourceURL: "file:///tmp/model.obj"},

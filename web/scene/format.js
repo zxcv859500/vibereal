@@ -275,6 +275,15 @@
         let utf8Bytes=0;
         for(const character of value){const code=character.codePointAt(0);utf8Bytes+=code<=0x7f?1:code<=0x7ff?2:code<=0xffff?3:4;}
         if(!hostname||utf8Bytes>2048)throw new Error('에셋 출처 URL의 호스트 또는 UTF-8 길이를 확인하세요.');
+        const normalizedScheme=value.replace(/^(https?):/i,scheme=>scheme.toLowerCase());
+        let parsedURL;
+        try{parsedURL=new URL(normalizedScheme);}catch{throw new Error('에셋 출처 URL은 사용자 정보가 없는 절대 HTTP 또는 HTTPS 주소여야 합니다.');}
+        let serialized=parsedURL.href;
+        const authorityPrefix=normalizedScheme.match(/^https?:\/\/[^/?#]+/i)?.[0]||'';
+        if(!normalizedScheme.slice(authorityPrefix.length).startsWith('/'))serialized=serialized.replace(`${parsedURL.origin}/`,parsedURL.origin);
+        if(serialized!==normalizedScheme)throw new Error('에셋 출처 URL은 Go 프로젝트 형식의 정규 URL이어야 합니다.');
+        result[field]=normalizedScheme;
+        continue;
       }
       result[field]=value;
     }

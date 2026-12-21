@@ -64,9 +64,16 @@ test('browser asset validation preserves tags and format-36 provenance metadata'
   assert.equal(current.assets[0].creationTool,'Blender');
   const reopened=VibeEngine.validate(current,[],{projectVersion:36,prefabs:[],componentTypes:[]});
   assert.deepEqual(reopened.assets[0],current.assets[0],'revalidating an opened project must preserve authoring asset metadata');
+  const uppercaseScheme={...source,assets:[{...source.assets[0],sourceUrl:'HTTPS://example.org/rock.obj'}]};
+  const canonicalScheme=VibeEngine.validate(uppercaseScheme,[],{projectVersion:36,prefabs:[],componentTypes:[]});
+  assert.equal(canonicalScheme.assets[0].sourceUrl,'https://example.org/rock.obj','the browser validator matches Go scheme normalization');
+  const encodedPath={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/models/rock%20file.obj'}]};
+  assert.equal(VibeEngine.validate(encodedPath,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://example.org/models/rock%20file.obj');
   assert.throws(()=>VibeEngine.validate(source,[],{projectVersion:35,prefabs:[],componentTypes:[]}),/프로젝트 형식 36/);
   const invalidURL={...source,assets:[{...source.assets[0],sourceUrl:'file:///private/rock.obj'}]};
   assert.throws(()=>VibeEngine.validate(invalidURL,[],{projectVersion:36,prefabs:[],componentTypes:[]}),/HTTP 또는 HTTPS/);
+  const noncanonicalPath={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/models/rock file.obj'}]};
+  assert.throws(()=>VibeEngine.validate(noncanonicalPath,[],{projectVersion:36,prefabs:[],componentTypes:[]}),/정규 URL/);
   const {license,sourceUrl,creator,creationTool,...tagAsset}=source.assets[0];
   const tagOnly={...source,assets:[tagAsset]};
   const format35=VibeEngine.validate(tagOnly,[],{projectVersion:35,prefabs:[],componentTypes:[]});
