@@ -52,7 +52,7 @@ test('native component type editors reserve the same built-in IDs as browser and
 test('manual gives the platform-specific menu path and initial value budget', () => {
   assert.match(manualSource, /macOS의 프로젝트 메뉴 → 사용자 컴포넌트 정의, Windows의 편집 메뉴 → 사용자 컴포넌트 정의/);
   assert.match(manualSource, /초기 record JSON은 256 KiB까지/);
-  assert.match(manualSource, /형식 17–29 프로젝트에서 사용자 타입 ID <code>light<\/code> 또는 <code>animation<\/code>을 사용 중이면, 이 형식 30 기능을 저장하기 전에/);
+  assert.match(manualSource, /형식 17–29 프로젝트는 두 ID를 가진 기존 사용자 타입을 읽고 저장할 수 있지만, 형식 30 기능을 쓰기 전에 사용자 타입 ID와 사용처를 함께 바꾸세요/);
 });
 
 test('both native editors explain field limits and rejected-save recovery in context', () => {

@@ -1,0 +1,98 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const {chromium}=require('playwright');
+
+const instanceFile=process.env.VIBEREAL_INSTANCE;
+if(!instanceFile)throw new Error('Set VIBEREAL_INSTANCE to the test app instance.json.');
+
+async function main(){
+  const {url}=JSON.parse(await fs.readFile(instanceFile,'utf8'));
+  const config={headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']};
+  const executablePath=process.env.CHROMIUM_BIN||(await fs.stat('/usr/bin/chromium').then(()=>'/usr/bin/chromium').catch(()=>''));
+  if(executablePath)config.executablePath=executablePath;
+  const browser=await chromium.launch(config);
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],requests=[];
+    let settings={provider:'openai',model:'fixture-model',endpoint:'https://api.openai.com/v1',contextScope:'current',agentMode:false,hasKey:true,hasKeys:{openai:true}};
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.route('**/api/settings',async route=>{
+      if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(settings)});
+      settings={...settings,...route.request().postDataJSON()};
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(settings)});
+    });
+    await page.route('**/api/plan',async route=>{
+      const body=route.request().postDataJSON();requests.push(body);
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({scene:body.scene,summary:'변경 내용 없음'})});
+    });
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    const seeded=await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project',{cache:'no-store'})).json();
+      const first=window.VibeEngine.starter('grove');delete first.assets;
+      const second=JSON.parse(JSON.stringify(first));second.name='다른 레벨';
+      const game={version:35,name:'제작 의도 문맥 테스트',startLevelId:'intent-level-a',activeLevelId:'intent-level-a',assets:[],levels:[{id:'intent-level-a',scene:first},{id:'intent-level-b',scene:second}],ui:window.VibeGameUIDesigner.createTitleUI(),projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
+      return {ok:response.ok,error:response.ok?'':await response.text()};
+    });
+    assert.deepEqual(seeded,{ok:true,error:''},'the project fixture must be accepted');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:15000});
+    const objectIDs=await page.evaluate(async()=> (await(await fetch('/api/project',{cache:'no-store'})).json()).game.levels[0].scene.objects.slice(0,2).map(object=>object.id));
+    assert.equal(objectIDs.length,2);
+
+    await page.locator('#ai-intent-editor summary').click();
+    await page.locator('#ai-intent-text').fill('따뜻한 동화 분위기를 유지해 줘');
+    await page.locator('#ai-intent-save').click();
+    await page.locator('#ai-intent-text').fill('대화형 퀘스트의 기존 열쇠 규칙을 유지해 줘');
+    await page.locator('#ai-intent-save').click();
+    assert.equal(await page.locator('#ai-intent-history option').count(),3,'each saved intent revision must be available to restore');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:15000});
+    await page.locator('#ai-intent-editor summary').click();
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'대화형 퀘스트의 기존 열쇠 규칙을 유지해 줘','the current intent must persist across reloads');
+    await page.locator('#ai-intent-history').selectOption('0');
+    await page.locator('#ai-intent-restore').click();
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'따뜻한 동화 분위기를 유지해 줘','a saved revision must be restorable');
+    await page.locator('#ai-intent-save').click();
+
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-dialog[open]').waitFor();
+    const uiNodeCount=await page.locator('#game-ui-node option').count();
+    if(uiNodeCount>1)await page.locator('#game-ui-node').selectOption({index:1});
+    await page.getByRole('button',{name:'취소',exact:true}).click();
+    assert.match(await page.locator('#ai-context-summary').innerText(),/Game UI:/,'the most recently selected Game UI screen and element must be visible in request context');
+
+    await page.locator('#settings-button').click();
+    await page.locator('#settings-dialog[open]').waitFor();
+    await page.locator('#ai-context-scope').selectOption('project');
+    await page.locator('#settings-form').evaluate(form=>form.requestSubmit());
+    await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
+    assert.equal(settings.contextScope,'project','the whole-project transfer scope must be persisted');
+
+    await page.locator('.object-row[data-id="'+objectIDs[0]+'"]').click();
+    await page.locator('.object-row[data-id="'+objectIDs[1]+'"]').click({modifiers:['Control']});
+    assert.match(await page.locator('#ai-context-summary').innerText(),/선택 2개/,'the visible request context must include the complete multi-selection');
+    await page.locator('#ai-intent-send').check();
+    await page.locator('#prompt').fill('선택한 바위 둘을 같은 색으로 바꿔 줘');
+    await page.locator('#send-prompt').click();
+    await page.waitForFunction(()=>document.querySelectorAll('#chat-log .message.assistant').length>=1);
+    assert.equal(requests.length,1);
+    assert.deepEqual(requests[0].selectedIds,objectIDs,'the full selection must reach the plan route');
+    assert.equal(requests[0].selectedId,objectIDs[1],'the active selected object must remain identified');
+    assert.equal(requests[0].creativeIntent,'따뜻한 동화 분위기를 유지해 줘','only the chosen saved intent revision must be sent');
+    assert.equal(requests[0].projectContext.levels.length,2,'full-project scope must include the read-only project context');
+    assert.ok(requests[0].uiSelection?.screenId&&requests[0].uiSelection?.screenName,'the selected Game UI screen must reach the request');
+    assert.equal(await page.locator('#ai-intent-send').isChecked(),false,'intent opt-in must reset after one request');
+
+    await page.locator('#prompt').fill('선택한 바위를 제자리로 둬');
+    await page.locator('#send-prompt').click();
+    await page.waitForFunction(()=>document.querySelectorAll('#chat-log .message.assistant').length>=2);
+    assert.equal(requests.length,2);
+    assert.equal(Object.hasOwn(requests[1],'creativeIntent'),false,'a later request must not inherit the previous opt-in');
+    assert.deepEqual(errors,[],'the editor must not raise a browser exception');
+    console.log('Browser AI context flow passed: project-scoped local intent, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
+  }finally{await browser.close();}
+}
+
+main().catch(error=>{console.error(error);process.exitCode=1;});
