@@ -1478,6 +1478,8 @@
       if(movingCount)return {x:movingX/movingCount,y:movingY/movingCount,z:movingZ/movingCount};
       if(fallback)return fallback;
       if(wasGrounded){
+        const aabbNeedsUpdate=body.aabbNeedsUpdate;
+        body.computeAABB();body.aabbNeedsUpdate=aabbNeedsUpdate;
         const footOffset=body.position.y-body.aabb.lowerBound.y;
         if(Number.isFinite(footOffset)&&footOffset>=.05&&footOffset<=64){
           const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_SUPPORT_TOLERANCE+CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE));

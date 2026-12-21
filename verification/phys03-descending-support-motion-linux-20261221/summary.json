@@ -1,17 +1,18 @@
 {
   "task": "PHYS-03 preserve controller support while registered kinematic supports move down",
-  "recorded_at_utc": "2026-12-21T11:35:07Z",
+  "recorded_at_utc": "2026-12-21T11:46:22Z",
   "base_commit": "e2108a3f4451fe8962a3351e086a05ad30be3f9b",
   "branch": "feat/phys03-moving-ramp-support-seam",
   "scope": {
-    "behavior": "A controller that was grounded can inherit downward vertical velocity from a descending kinematic support contact, with fixed-step gravity compensated. If narrowphase contact briefly disappears, a downward ray may recover velocity only from an owned, attached, registered kinematic support within the existing 4 cm support tolerance, with a walkable normal and downward contact-point motion.",
+    "behavior": "A controller that was grounded can inherit downward vertical velocity from a descending kinematic support contact, with fixed-step gravity compensated. If narrowphase contact briefly disappears, a downward ray may recover velocity only from an owned, attached, registered kinematic support within the existing 4 cm support tolerance, with a walkable normal and downward contact-point motion. The controller AABB is recomputed for current foot-gap measurement while its prior dirty flag is restored after the query.",
     "jump_behavior": "Jump takeoff clears the grounded state before support re-evaluation, so the near-support fallback is unavailable after takeoff; the existing jump velocity inheritance remains in place.",
     "reason": "A grounded controller could lose a kinematic lift or downward-pitching platform when its support point moved down before the next contact update. Baseline simulation dropped grounded state and left the controller above the support's expected ride height.",
-    "integration": "The behavior regression runs the actual simulation with both a descending elevator and a downward-pitching kinematic platform and checks grounded state and resulting controller height."
+    "integration": "Behavior regressions run the actual simulation with both a descending elevator and a downward-pitching kinematic platform and check grounded state and resulting controller height. A physics regression forces missing contacts after a 2.5 cm body displacement while the current support gap is 3 cm, then verifies prior-grounded recovery with a current AABB and no fallback for an airborne controller."
   },
   "changed_files": [
     "web/physics.js",
     "web/runtime/simulation.js",
+    "tests/physics.test.cjs",
     "tests/behavior.test.cjs",
     "docs/REMAINING-WORK.ko.md",
     "docs/ROADMAP.ko.md",
@@ -19,32 +20,33 @@
     "verification/phys03-descending-support-motion-linux-20261221/summary.json"
   ],
   "source_hashes_sha256": {
-    "web/physics.js": "19456bb18b573d67a7217eb06d328fee0a0c83fc2f17485f220f96e9e57db09d",
+    "web/physics.js": "ae9fac483e384d8a88c69c252a21fb7ec45c283d0a4b27d00d9d53c13ae09b5f",
     "web/runtime/simulation.js": "232954e2472864f8f404e496d6869a5300887d0e2cc4e303f7c7c7189f143ace",
+    "tests/physics.test.cjs": "cbeee5e6b4b8d2574c3d6184e3b94e8e5d436ff0c5495c0bba1f1e7de28e3f22",
     "tests/behavior.test.cjs": "269dff911caa50c001388694fb90ea8a05fad70bfd8258f59c7f17f1d36f1486"
   },
   "verification": {
     "passed": [
       {
         "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
-        "result": "112/112 passed, 0 failed, 0 skipped. Includes downward lift and downward-pitch support ride regressions.",
+        "result": "113/113 passed, 0 failed, 0 skipped. Includes descending lift, downward-pitch support ride, and forced-contact-loss/stale-AABB fallback regressions.",
         "log": "private archive physics-behavior.tap"
       },
       {
-        "command": "node --check web/physics.js && node --check web/runtime/simulation.js && node --check tests/behavior.test.cjs && git diff --check",
+        "command": "node --check web/physics.js && node --check web/runtime/simulation.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
         "result": "All syntax and whitespace checks passed.",
         "log": "private archive syntax.log"
       },
       {
         "command": "sha256sum <archive>; extract into a separate restore directory; (cd <restore-payload-root> && sha256sum -c manifest.sha256)",
         "result": "Archive SHA-256 matched; physics-behavior.tap and syntax.log restored at their original build/verification relative paths with both payload SHA-256 checks passing.",
-        "archive_sha256": "4b8fd1c171f657534d30c6fea496621e77f13dae904a437aaeeba2de8d4258cb",
-        "archive_bytes": 5346,
+        "archive_sha256": "cfb15241ba574c2bc16d6a2e70481f60b2224ad6ebb62690eba0aacc6a0ca378",
+        "archive_bytes": 5427,
         "payload_sha256": {
-          "physics-behavior.tap": "8ec51c96df2185cdd4ec98a731299566defa3bd6e48ba12a8704dd44ebd81267",
-          "syntax.log": "fd6801b42c8c466fdeb38c15b6d51b7b3e64954aacf6675468995df8e58b9308"
+          "physics-behavior.tap": "cbd96551518546f9147efcafdda3453a404557d4e46431a8209eeedecdf61eec",
+          "syntax.log": "bc8890f3bc8bc7f76dc714674944b9866643f93db76d7bf089da8390613dda71"
         },
-        "restore_root": "/workspace/restore-vibereal-phys03-descending-support-motion-20261221/build/verification/phys03-descending-support-motion-linux-20261221"
+        "restore_root": "/workspace/restore-vibereal-phys03-descending-support-motion-r2-final2-20261221/build/verification/phys03-descending-support-motion-linux-20261221"
       }
     ],
     "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-descending-support-motion/phys03-descending-support-motion-raw.tar.gz",
