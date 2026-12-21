@@ -12,6 +12,8 @@
 
 # Vibereal Studio 향후 구현 로드맵
 
+**2026-12-22 · AI-07 PBR 생성 텍스처 구현·Linux 표적 검증:** Browser Studio 재질 검사기에 기본색·tangent-space 법선·packed metal/roughness AI 생성 동작을 연결했다. 서버는 유형별 요청 지시를 더하고 PNG의 바깥쪽 최대 16픽셀 띠를 반대편과 선형/채널에 맞춰 혼합해 맞닿는 경계 픽셀을 일치시킨다. 법선 RGB를 다시 단위 벡터로 정규화하며 packed map은 G=roughness, B=metallic을 요청한다. 생성 이미지와 맵 연결은 기존 출처·약관·저장·undo/redo·bundle 경로를 쓴다. Go 표적 정상 검사, Studio vet, AI 이미지/재질 Chromium 회귀, JS syntax와 diff 확인이 통과했다. [검증 요약](verification/ai07-generated-pbr-textures-linux-20261222/summary.json). 이 기록의 구현 검토·PR 절차를 마친 뒤 다음 구현 단위를 고른다.
+
 **2026-12-21 17:17:41Z · AI-07 PR #357 latest recorded head:** exact head `c29bb2b377babef94f2f38b629db63ff8b58f024` was open/mergeable. Its automatic run #713 (`50856095280`) was `pending`, combined status contexts 0개, top-level comments 3개, submitted reviews 0개, inline threads 0개. The dated [PR Conversation snapshot](https://github.com/zxcv859500/vibereal/pull/357#issuecomment-7920438356) records this head/run state. The snapshot is point-in-time for `c29bb2b`; later heads must be recorded with their own SHA/run observation.
 
 **2026-12-21 17:16:40Z · AI-07 evidence-only update:** at head `961032f51739ca8fa54a1cf79812280474cc1260`, PR #357 remained open/mergeable; the exact head had no `pull_request` run and 0 combined status contexts. The three top-level comments then present were snapshot #7920280192, Code R1 #7920357844 and Evidence R1 #7920381971; formal reviews and inline threads remained 0. This docs-only update labels the opening run #710 as historical, records the later #711 observation, and links each separate Conversation comment. Product code is unchanged. No Actions were manually started, rerun, cancelled or awaited.

@@ -952,18 +952,22 @@
   function showAIImageError(message="") {
     const node=$("ai-image-error");node.textContent=message;node.hidden=!message;
   }
+  function aiImageMapLabel(field) {
+    return ({baseColorImageId:"기본색",normalImageId:"법선",metalRoughnessImageId:"금속·거칠기"})[field]||"PBR";
+  }
   function openAIImageDialog(materialTarget = null) {
     if(!browserProject?.levels?.length||mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||aiImageSaving||conflict)return;
     if(settings.provider!=="openai"){notice("AI 이미지 생성을 사용하려면 설정에서 OpenAI 제공자를 선택하세요.");return;}
-    aiImageTarget={revision,levelID:browserProject.activeLevelId,...(materialTarget?{materialAssetID:materialTarget.assetID,mapField:"baseColorImageId"}:{})};aiImageDraft=null;
-    $("ai-image-title-text").textContent=materialTarget?"AI 기본색 텍스처":"AI 이미지 에셋";
-    $("ai-image-prompt").value="";$("ai-image-prompt").placeholder=materialTarget?"예: 게임 재질에 쓸 무광 짙은 청록색 산화 구리 표면, 평면 색상만":"예: 2D 어드벤처 게임용, 투명 배경의 작은 푸른 수정 아이콘";
-    $("ai-image-name").value=materialTarget?"AI 기본색 텍스처":"AI 생성 이미지";$("ai-image-license").value="";
+    const mapField=materialTarget?.mapField||"baseColorImageId",mapLabel=aiImageMapLabel(mapField);
+    aiImageTarget={revision,levelID:browserProject.activeLevelId,...(materialTarget?{materialAssetID:materialTarget.assetID,mapField}:{})};aiImageDraft=null;
+    $("ai-image-title-text").textContent=materialTarget?"AI "+mapLabel+" 텍스처":"AI 이미지 에셋";
+    $("ai-image-prompt").value="";$("ai-image-prompt").placeholder=materialTarget?"예: 게임 재질에 쓸 무광 짙은 청록색 산화 구리 표면":"예: 2D 어드벤처 게임용, 투명 배경의 작은 푸른 수정 아이콘";
+    $("ai-image-name").value=materialTarget?"AI "+mapLabel+" 텍스처":"AI 생성 이미지";$("ai-image-license").value="";
     $("ai-image-target").replaceChildren(new Option("새 이미지로 추가",""));
     for(const asset of projectAudioAssets().filter(value=>value?.kind==="image"))$("ai-image-target").add(new Option(asset.name,asset.id));
     $("ai-image-target").closest("label").hidden=Boolean(materialTarget);
     $("ai-image-material-note").hidden=!materialTarget;
-    $("ai-image-generate").textContent=materialTarget?"기본색 텍스처 생성":"이미지 생성";
+    $("ai-image-generate").textContent=materialTarget?mapLabel+" 텍스처 생성":"이미지 생성";
     const preview=$("ai-image-preview");preview.removeAttribute("src");preview.hidden=true;
     $("ai-image-save").disabled=true;$("ai-image-save").textContent=materialTarget?"재질에 적용":"프로젝트에 추가";showAIImageError();
     $("ai-image-dialog").showModal();$("ai-image-prompt").focus();
@@ -972,11 +976,13 @@
     const prompt=$("ai-image-prompt").value.trim();
     if(!aiImageTarget||!prompt||[...prompt].length>4000){showAIImageError("이미지 설명을 1~4,000자로 입력하세요.");return;}
     aiImageDraft=null;$("ai-image-save").disabled=true;$("ai-image-generate").disabled=true;
-    showAIImageError(aiImageTarget.materialAssetID?"기본색 텍스처 생성 중입니다. 공급자 요금이 발생할 수 있습니다.":"이미지 생성 중입니다. 공급자 요금이 발생할 수 있습니다.");aiImageAbort=new AbortController();
+    const mapLabel=aiImageTarget.materialAssetID?aiImageMapLabel(aiImageTarget.mapField):"";
+    const textureMap=aiImageTarget.materialAssetID?({baseColorImageId:"baseColor",normalImageId:"normal",metalRoughnessImageId:"metalRoughness"})[aiImageTarget.mapField]:undefined;
+    showAIImageError(aiImageTarget.materialAssetID?mapLabel+" 텍스처 생성 중입니다. 공급자 요금이 발생할 수 있습니다.":"이미지 생성 중입니다. 공급자 요금이 발생할 수 있습니다.");aiImageAbort=new AbortController();
     try{
-      const result=await backend("/api/assets/generate-image","POST",{prompt},aiImageAbort.signal);
+      const result=await backend("/api/assets/generate-image","POST",{prompt,...(textureMap?{textureMap}:{})},aiImageAbort.signal);
       aiImageDraft=result;const preview=$("ai-image-preview");preview.src="data:image/png;base64,"+result.png;preview.hidden=false;
-      $("ai-image-save").disabled=false;showAIImageError(aiImageTarget.materialAssetID?"생성한 PNG를 새 프로젝트 이미지로 저장하고 선택한 메시의 기본색 맵에 연결합니다. seamless 반복이나 법선·금속·거칠기 맵은 만들지 않습니다. 사용 조건을 입력해야 적용할 수 있습니다.":"생성 결과를 확인한 뒤 새 PNG를 추가하거나 기존 이미지 ID를 유지해 바꾸세요. 사용 조건을 입력해야 저장할 수 있습니다.");
+      $("ai-image-save").disabled=false;showAIImageError(aiImageTarget.materialAssetID?"생성한 PNG는 반복 경계 처리를 거쳐 새 프로젝트 이미지로 저장하고 선택한 UV 메시의 "+mapLabel+" 맵에 연결합니다. 맵의 시각적·채널 품질을 미리보기에서 확인하고 사용 조건을 기록하세요.":"생성 결과를 확인한 뒤 새 PNG를 추가하거나 기존 이미지 ID를 유지해 바꾸세요. 사용 조건을 입력해야 저장할 수 있습니다.");
     }catch(error){showAIImageError(error.name==="AbortError"?"이미지 생성 요청을 취소했습니다.":"이미지를 생성하지 못했습니다. "+(error.message||""));}
     finally{aiImageAbort=null;$("ai-image-generate").disabled=false;}
   }
@@ -1008,7 +1014,7 @@
       if(conflict||needsSave)throw new Error("대기 중인 프로젝트 저장을 해결한 뒤 다시 추가하세요.");
       const updated=copy(browserProject);if(!Array.isArray(updated.assets))updated.assets=[];
       const material=target.materialAssetID?updated.assets.find(value=>value.id===target.materialAssetID&&(!value.kind||value.kind==="mesh")):null;
-      if(target.materialAssetID&&(!material||!material.model?.texcoords?.length))throw new Error("기본색 텍스처를 적용할 UV 메시를 찾을 수 없습니다. 프로젝트와 메시를 다시 확인하세요.");
+      if(target.materialAssetID&&(!material||!material.model?.texcoords?.length))throw new Error(aiImageMapLabel(target.mapField)+" 텍스처를 적용할 UV 메시를 찾을 수 없습니다. 프로젝트와 메시를 다시 확인하세요.");
       const existing=targetID?updated.assets.find(value=>value.id===targetID):null;
       if(target.materialAssetID&&targetID)throw new Error("재질 텍스처 생성은 새 이미지로 저장해야 합니다.");
       const tags=Array.isArray(existing?.tags)?[...existing.tags]:[];
@@ -1023,7 +1029,7 @@
       updated.version=Math.max(updated.version||1,36);
       const checked=validateCandidate(sceneFromProject(updated),updated);
       browserProject=updated;replaceProjectOnSave=true;apply(checked,selectedId,true,selectedIds);
-      $("ai-image-dialog").close();notice(material?"AI 기본색 텍스처를 프로젝트 이미지로 저장해 선택한 메시 재질에 적용했습니다.":targetID?"PNG를 기존 이미지 에셋에 저장했습니다.":"PNG를 프로젝트 이미지 에셋에 추가했습니다.");
+      $("ai-image-dialog").close();notice(material?"AI "+aiImageMapLabel(target.mapField)+" 텍스처를 프로젝트 이미지로 저장해 선택한 메시 재질에 적용했습니다.":targetID?"PNG를 기존 이미지 에셋에 저장했습니다.":"PNG를 프로젝트 이미지 에셋에 추가했습니다.");
     }catch(error){showAIImageError(error.message||"이미지를 프로젝트에 추가하지 못했습니다.");$("ai-image-save").disabled=false;}
     finally{aiImageSaving=false;$("ai-image-save").textContent=isMaterialTexture?"재질에 적용":$("ai-image-target").value?"기존 이미지 바꾸기":"프로젝트에 추가";updateAIImageMenu();}
   }
@@ -1877,7 +1883,7 @@
             const generateBaseColor = el("button","AI 기본색 텍스처 생성","inline-action");generateBaseColor.type="button";
             generateBaseColor.disabled=projectImageSaving||pending||conflict||!materialAsset.model?.texcoords?.length;
             if(!materialAsset.model?.texcoords?.length)generateBaseColor.title="기본색 텍스처를 적용하려면 메시 UV 좌표가 필요합니다.";
-            generateBaseColor.addEventListener("click",()=>openAIImageDialog({assetID:materialAsset.id}));
+            generateBaseColor.addEventListener("click",()=>openAIImageDialog({assetID:materialAsset.id,mapField:"baseColorImageId"}));
             fields.push(baseColorMap,importBaseColor,generateBaseColor);
             const alphaModes={OPAQUE:"불투명",MASK:"컷아웃",BLEND:"혼합"};
             const alphaMode = field("기본색 알파", "alphaMode", materialAsset.alphaMode || "OPAQUE", {
@@ -1893,14 +1899,22 @@
             });
             const importNormal = el("button","법선 PNG 가져오기","inline-action");importNormal.type="button";importNormal.disabled=projectImageSaving||pending||conflict;
             importNormal.addEventListener("click",()=>requestPBRTextureImport(materialAsset.id,"normalImageId"));
+            const generateNormal = el("button","AI 법선 텍스처 생성","inline-action");generateNormal.type="button";
+            generateNormal.disabled=projectImageSaving||pending||conflict||!materialAsset.model?.texcoords?.length;
+            if(!materialAsset.model?.texcoords?.length)generateNormal.title="법선 텍스처를 적용하려면 메시 UV 좌표가 필요합니다.";
+            generateNormal.addEventListener("click",()=>openAIImageDialog({assetID:materialAsset.id,mapField:"normalImageId"}));
             const metalRoughnessMap = field("금속·거칠기 맵", "metalRoughnessImageId", materialAsset.metalRoughnessImageId || "", {
               choices:imageChoices, required:false, onValue:value=>editTextureMap("metalRoughnessImageId",value)
             });
             const importMetalRoughness = el("button","금속·거칠기 PNG 가져오기","inline-action");importMetalRoughness.type="button";importMetalRoughness.disabled=projectImageSaving||pending||conflict;
             importMetalRoughness.addEventListener("click",()=>requestPBRTextureImport(materialAsset.id,"metalRoughnessImageId"));
+            const generateMetalRoughness = el("button","AI 금속·거칠기 텍스처 생성","inline-action");generateMetalRoughness.type="button";
+            generateMetalRoughness.disabled=projectImageSaving||pending||conflict||!materialAsset.model?.texcoords?.length;
+            if(!materialAsset.model?.texcoords?.length)generateMetalRoughness.title="금속·거칠기 텍스처를 적용하려면 메시 UV 좌표가 필요합니다.";
+            generateMetalRoughness.addEventListener("click",()=>openAIImageDialog({assetID:materialAsset.id,mapField:"metalRoughnessImageId"}));
             const mapNote = el("small", "기본색 PNG는 sRGB로 읽습니다. 알파는 불투명·컷아웃·혼합 모드로 처리하며 컷아웃 기준값은 기본 0.5입니다. packed metal/roughness 맵의 G 채널은 거칠기, B 채널은 금속성입니다. 법선·metal/roughness 데이터는 선형으로 읽습니다. HTML 게임은 모든 맵을 지원하고, 네이티브 플레이어는 OPAQUE 재질만 지원합니다.", "field-note");
             mapNote.classList.add("span-two");
-            fields.push(normalMap, importNormal, metalRoughnessMap, importMetalRoughness, mapNote);
+            fields.push(normalMap, importNormal, generateNormal, metalRoughnessMap, importMetalRoughness, generateMetalRoughness, mapNote);
           }
         }
         if (item.color) actions.append(actionButton("기본색","undo",() => change((next) => { delete next.objects.find((object) => object.id === item.id).color; })));

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "task": "AI-07 seamless PBR base-color, tangent-space normal, and packed metal/roughness generation",
+  "status": "implementation and quota-free Linux focused verification complete; feature PR/review/merge pending",
+  "baseCommit": "94a2ae8d87c01109ee1180cb61b5e3f1ca99bea8",
+  "scope": {
+    "entryPoint": "Browser Studio PBR material inspector for a selected UV mesh",
+    "provider": "configured OpenAI image generation endpoint; client sends only the entered prompt and a map enum; server adds map instructions",
+    "maps": {
+      "baseColor": "sRGB material albedo prompt and edge blend in linear-light color space",
+      "normal": "tangent-space RGB prompt; generated seam bands are normalized as unit vectors",
+      "metalRoughness": "packed map prompt with G=roughness, B=metallic, R unused"
+    },
+    "repeatEdges": "The opposing outer edge bands, up to 16 pixels, are blended pairwise. Opposite boundary pixels match exactly; the middle of each band remains unchanged.",
+    "result": "A generated PNG is saved as a shared project image and assigned to the selected mesh map through the existing save, undo/redo, and portable bundle path.",
+    "privacy": "Project scenes, mesh vertices, files, and other assets are not sent to the provider.",
+    "limits": "Prompt instructions do not guarantee physically correct normal/metal/roughness content; users should inspect output. No live provider request or native GUI/GPU acceptance was run."
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-tmp GOCACHE=/workspace/.gocache go test ./internal/studio -run 'TestAI(ImageGeneration|TextureGeneration)' -count=1",
+      "result": "passed; validates prompt map instructions, invalid map rejection before provider access, PNG limits, equal repeat boundary pixels, and normalized normal-map edges",
+      "rawOutput": "go-targeted-final.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-tmp GOCACHE=/workspace/.gocache go vet ./internal/studio",
+      "result": "passed",
+      "rawOutput": "go-vet-final.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-pbr-textures-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:ai-image-assets",
+      "result": "passed; prompt/map-only requests, privacy note, generated image provenance/terms, direct base-color/normal/packed metal-roughness application, save and undo/redo, bundle round trip, and UV-less controls",
+      "rawOutput": "browser-ai-image-assets-rerun-small-fixture.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai-pbr-textures-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-pbr-textures-data/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:pbr-material",
+      "result": "passed; existing material authoring, maps, alpha modes, export, and rendered pixels",
+      "rawOutput": "browser-pbr-material.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-ai-image-assets.cjs",
+      "result": "passed",
+      "rawOutput": "js-syntax-final.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "rawOutput": "diff-check-final.log"
+    },
+    {
+      "command": "Initial browser attempts using the full-size docs/windows-project-assets.png as the generated response",
+      "result": "failed at the existing decoded-pixel project limit when adding several mock images; replaced only the test mock with a 2x2 PNG and reran successfully. Product limits were unchanged.",
+      "rawOutput": [
+        "browser-ai-image-assets.log",
+        "browser-ai-image-assets-rerun.log"
+      ]
+    }
+  ],
+  "notRun": [
+    "Live OpenAI generation, credentials, billing, provider terms, and model output quality",
+    "Full npm/Docker regression suite",
+    "Native macOS/Windows GUI, GPU, packaged-player, and device acceptance"
+  ],
+  "sourceSha256": {
+    "internal/studio/ai_image_generation.go": "dbb0853ae11c6523fcbec9fdf2b2a53d92ef80fa23de91481c600f2470605174",
+    "internal/studio/ai_image_generation_test.go": "52cd3041a619d1a4980cea9d1384688fe07ef61635442c610c06bf998e251c17",
+    "tests/browser-ai-image-assets.cjs": "b3617a6d8faa8e2a49fa3edf1f0ab811b1b7019c146abfbe2ecaa07e790b29a5",
+    "web/editor.js": "114b20cdfb0065f861030c5249c22b1c22a7e70653e895ec88b2e2064d7a88a1",
+    "web/index.html": "2a5e630d5a313db3e52fa37722d3d1352a6dcb5a9be7b3e6129167b3cd7934c5",
+    "web/manual.html": "bbc59288ed22a647383e57a526e02b32b6664c4cd06139116ee07f4a61173858",
+    "docs/ROADMAP.ko.md": "91970d1e3c86915489dfce985d859368a907fd419d8acadf8eb3ff5d1f23eb99",
+    "docs/REMAINING-WORK.ko.md": "ed1226054367b2524730a795bb3a961d7f49478776d39586f3c57f29b4514c0c"
+  },
+  "privateArchive": {
+    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz",
+    "sha256": "f7bb265b8298385a0888c39403b1f433c5249fda1a1301d65e19cbcf4a9b55f1",
+    "bytes": 1946,
+    "mode": "0o600",
+    "scope": "private Cloud workspace outside the Git repository; not durable remote storage",
+    "files": 10,
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
+    "verified": "Restored into a new empty tmpfs directory; SHA256SUMS reported OK for all 10 files."
+  }
+}
