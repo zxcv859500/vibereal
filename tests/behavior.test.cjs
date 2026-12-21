@@ -775,6 +775,42 @@ test('controller inherits vertical velocity from a moving kinematic platform whe
   assert.ok(moving>stationary+.025,'jump inherits the platform\'s upward velocity: '+stationary+' vs '+moving);
 });
 
+test('controller inherits mean velocity from two adjoining moving supports when jumping',()=>{
+  const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{y:.4});
+  const left=entity('left-platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[2,.2,4],offset:[0,0,0]}},{x:-1,y:.3});
+  const right=entity('right-platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[2,.2,4],offset:[0,0,0]}},{x:1,y:.3});
+  const originalSupport=VibePhysics.World.prototype.supportVelocity,originalDrive=VibePhysics.World.prototype.drive;
+  let injectMotion=false,captureSupport=false,captureDrive=false,supportVelocity=null,driveCommand=null,supportCount=0,runtime;
+  VibePhysics.World.prototype.supportVelocity=function(body){
+    if(injectMotion){
+      const supports=this.raw.bodies.filter(value=>value.type===CANNON.Body.KINEMATIC).sort((a,b)=>a.position.x-b.position.x);
+      supports[0].velocity.x=2;supports[1].velocity.x=.5;injectMotion=false;
+      supportCount=new Set(this.raw.contacts.flatMap(contact=>{
+        if(contact.bi===body&&contact.bj.type===CANNON.Body.KINEMATIC)return [contact.bj];
+        if(contact.bj===body&&contact.bi.type===CANNON.Body.KINEMATIC)return [contact.bi];
+        return [];
+      })).size;
+    }
+    const value=originalSupport.call(this,body);
+    if(captureSupport){captureSupport=false;supportVelocity=value;}
+    return value;
+  };
+  VibePhysics.World.prototype.drive=function(body,vx,vz,dt){
+    if(captureDrive){captureDrive=false;driveCommand={x:vx,z:vz};}
+    return originalDrive.call(this,body,vx,vz,dt);
+  };
+  try{
+    runtime=sim(scene([hero,left,right]));runtime.input({keys:[],jump:0});step(runtime,.4);
+    assert.equal(runtime.snapshot().componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the player is grounded on both adjoining supports before takeoff');
+    injectMotion=true;captureSupport=true;captureDrive=true;runtime.input({keys:[],jump:1});step(runtime,1/60);
+    assert.equal(supportCount,2,'both adjacent kinematic support bodies contribute contacts');
+    assert.ok(supportVelocity&&Math.abs(supportVelocity.x-1.25)<.15,'takeoff support velocity is the contact-weighted mean of both bodies: '+JSON.stringify(supportVelocity));
+    assert.ok(driveCommand&&Math.abs(driveCommand.x-1.25)<.15,'runtime movement drive consumes the same averaged horizontal support velocity: '+JSON.stringify(driveCommand));
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.drive=originalDrive;VibePhysics.World.prototype.supportVelocity=originalSupport;
+  }
+});
+
 test('controller follows a moving kinematic platform while grounded',()=>{
   function carriedDistance(moving){
     const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{y:.4});

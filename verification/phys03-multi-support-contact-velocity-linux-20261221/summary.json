@@ -1,0 +1,56 @@
+{
+  "task": "PHYS-03 average controller support velocity across simultaneous moving support contacts",
+  "recorded_at_utc": "2026-12-21T11:15:38Z",
+  "base_commit": "59fcd21c29497c4e8f0ca14d83e048490a4f75f1",
+  "branch": "feat/phys03-average-moving-seam-support-velocity",
+  "scope": {
+    "behavior": "When a controller has qualifying contacts on multiple non-static support bodies, use the mean velocity across all contact points, weighted by the number of contacts contributed by each body. Keep static-floor fallback only when no moving support contact exists. Return a valid zero mean for opposing moving support contacts.",
+    "reason": "Selecting only the fastest moving body could give an arbitrary lateral command or jump inheritance at an adjoining moving-support seam despite the newly bounded relative movement.",
+    "integration": "The real behavior simulation rests the controller across two adjoining kinematic Boxes, assigns different bounded horizontal velocities at takeoff, and checks both the support result and the drive command consume their contact-weighted mean."
+  },
+  "changed_files": [
+    "web/physics.js",
+    "tests/physics.test.cjs",
+    "tests/behavior.test.cjs",
+    "web/manual.html",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "verification/phys03-multi-support-contact-velocity-linux-20261221/summary.json",
+    "verification/phys03-relative-seam-motion-bounds-linux-20261221/merge-closeout.json"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "03528f3e627747fe2d77ba4a45194ab12d16a3c1ebcbbab9717744d0f6ddb25c",
+    "tests/physics.test.cjs": "82e5cf9c3968b8dd52dd8233f069eec8f32b0be15867219e27440f39d7bb2019",
+    "tests/behavior.test.cjs": "fb63d1a321e8c3b8b1e5c51b7b61fef282be804e277f9e3f9c03fa4d061d945b",
+    "web/manual.html": "f72b036155f3a0574adbf975f6a60d423d839c0cc87ac0b8f234dec5ae61b337",
+    "docs/REMAINING-WORK.ko.md": "0ae2848d0a451bf5bb7095f144d8db09e23cd1f7781827ed636065ea7bb7d85c",
+    "docs/ROADMAP.ko.md": "540851a0f35945783ab9c43e1b245ef8f4a60a593208e51304bd98d177feff92"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+        "result": "111/111 passed, 0 failed, 0 skipped. Covers same-body contact averaging, multi-body moving-support averaging, zero mean from opposing supports, static-floor exclusion, and the real controller jump/drive flow on two adjoining kinematic supports.",
+        "log": "private archive r1-physics-behavior.tap"
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All syntax and whitespace checks passed.",
+        "log": "private archive checks.log"
+      },
+      {
+        "command": "sha256sum <archive>; extract into an empty private directory; (cd <restore-root> && sha256sum -c manifest.sha256)",
+        "result": "Archive SHA-256 matched and both archived payload files restored with matching SHA-256.",
+        "archive_sha256": "1ac6984befbb13d208c13282df45f0daadfd8ea661170a0e8657047376d14a42",
+        "restore_root": "/workspace/.private-vibereal-verification-archive-20261221/phys03-multi-support-contact-velocity-restore"
+      }
+    ],
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-multi-support-contact-velocity/phys03-multi-support-contact-velocity-raw.tar.gz",
+    "manifest": "r1-physics-behavior.tap and checks.log are covered by manifest.sha256 inside the archive.",
+    "not_run_or_not_verified": [
+      "Full npm and Docker regression suites.",
+      "macOS/Windows native builds, GUI/GPU, packaged-player, and physical-device acceptance.",
+      "GitHub Actions; local Linux results are not GitHub checks."
+    ]
+  }
+}

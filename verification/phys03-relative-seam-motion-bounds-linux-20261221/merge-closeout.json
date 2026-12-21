@@ -1,0 +1,42 @@
+{
+  "task": "PHYS-03 relative movement bound across kinematic Box/Trimesh step-down seams",
+  "recorded_at_utc": "2026-12-21T11:08:33Z",
+  "pull_request": 348,
+  "url": "https://github.com/zxcv859500/vibereal/pull/348",
+  "final_reviewed_head": "785b9662f6cd02097d02b29f1c0b73f0b33606d9",
+  "merge_commit": "59fcd21c29497c4e8f0ca14d83e048490a4f75f1",
+  "merge_method": "squash",
+  "review": {
+    "code_final": "https://github.com/zxcv859500/vibereal/pull/348#issuecomment-7910024037",
+    "evidence_final": "https://github.com/zxcv859500/vibereal/pull/348#issuecomment-7910044477",
+    "resolved_finding": "https://github.com/zxcv859500/vibereal/pull/348#issuecomment-7909936872",
+    "resolution_summary": "Full 3D endpoint relative displacement, including seam-parallel motion, is bounded over the fixed step. Finite-depth opposite-motion Box supports are rejected; co-moving supports remain accepted.",
+    "result": "No actionable findings remained at the exact merged head."
+  },
+  "local_verification": {
+    "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+    "result": "109/109 passed, 0 failed, 0 skipped",
+    "syntax_and_diff": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check passed",
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-relative-seam-motion-bounds/phys03-relative-seam-motion-bounds-raw.tar.gz",
+    "archive_sha256": "7378fb79e788cb628f7570eac23ed5fffb3356a8df438c9911ee31f319052d0a",
+    "restore": "The archive was extracted into a new private directory and both payload SHA-256 entries in manifest.sha256 passed."
+  },
+  "github_actions": {
+    "reviewed_head_run_686": "pending",
+    "reviewed_head_combined_status_contexts": 0,
+    "merge_sha_push_workflow_runs": 0,
+    "merge_sha_pull_request_workflow_runs": 0,
+    "merge_sha_combined_status_contexts": 0,
+    "manual_start_rerun_cancel_or_wait": false,
+    "note": "Local Linux results are not GitHub checks."
+  },
+  "branches": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_fast_forwarded_to_merge_commit": true
+  },
+  "not_verified": [
+    "Full npm and Docker regression suites.",
+    "macOS and Windows native builds, GUI/GPU, packaged-player, and physical-device acceptance."
+  ]
+}
