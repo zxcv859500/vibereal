@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down across registered bounded-motion kinematic Box/Trimesh seams",
-  "recorded_at_utc": "2026-12-21T10:43:05Z",
+  "recorded_at_utc": "2026-12-21T10:44:44Z",
   "base_commit": "48fb22ea51e9a8c0c0768fb04488d270d7d57d76",
   "source_snapshot_commit": "3523918941001b1e08bd66ae4efa727aab04a749",
   "branch": "feat/phys03-kinematic-support-seams",
@@ -130,6 +130,15 @@
         "head_sha": "5d70d57e48ea39f92293386f21f49b8741fcaccc",
         "finding_comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909442472",
         "finding": "Update R5 review-history with resolution comment #7909427671 and accurate status.",
+        "resolution_status": "the R5 finding was fixed at 56bab3ea9b5b77b181bc0119ddda3e1c796a0f6b; Evidence R7 found the resolution link/status missing from the summary",
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909462081"
+      },
+      {
+        "round": 7,
+        "reviewer": "independent plan/evidence",
+        "head_sha": "56bab3ea9b5b77b181bc0119ddda3e1c796a0f6b",
+        "finding_comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909472727",
+        "finding": "Update R6 review-history with resolution comment #7909462081 and current status.",
         "resolution_status": "fixed locally; commit and exact-head re-review pending"
       }
     ]
