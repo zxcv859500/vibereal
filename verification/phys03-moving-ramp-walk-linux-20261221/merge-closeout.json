@@ -1,0 +1,49 @@
+{
+  "task": "PHYS-03 retain support while walking a descending and pitching registered kinematic ramp",
+  "pull_request": 351,
+  "pull_request_url": "https://github.com/zxcv859500/vibereal/pull/351",
+  "final_reviewed_head_sha": "fbace9d965edeae99e54ad3da41a110f63195e3c",
+  "merged": true,
+  "merge_method": "squash",
+  "merge_sha": "c4ad21ca53d80ed611b54c63e2799084176796cb",
+  "merged_at_utc": "2026-12-21T12:30:09Z",
+  "changed_files": 8,
+  "independent_review": {
+    "rounds": 3,
+    "final_code_review": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7912004986",
+    "final_evidence_review": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7912025507",
+    "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7912000205",
+    "result": "Final code and evidence R3 reviews found no actionable findings. R1 center-footprint bypass was fixed and re-reviewed; evidence changed-file count, baseline setup, timestamp/comment chronology, PR body, archive details and restore record were corrected and re-reviewed."
+  },
+  "verification": {
+    "physics": "52/52 passed",
+    "behavior": "65/65 passed",
+    "syntax_and_diff": "Passed",
+    "base_regressions": "Both diagonal-ramp continuity and centered isolated-pad tests fail on the base and pass on the feature code (0/2 pass on base).",
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-moving-ramp-walk/phys03-moving-ramp-walk-r1-raw.tar.gz",
+    "private_archive_bytes": 6185,
+    "private_archive_sha256": "3673664916a188779129abfcce3de2be7dcdbb02154a7d39476411266bed31e6",
+    "restore": "All seven raw payloads restored into a separate directory and matched the included SHA-256 manifest.",
+    "summary": "verification/phys03-moving-ramp-walk-linux-20261221/summary.json"
+  },
+  "workflow_snapshot": {
+    "reviewed_head_run": 695,
+    "reviewed_head_run_status": "pending at final pre-merge read",
+    "reviewed_head_run_conclusion": null,
+    "reviewed_head_combined_status_contexts": 0,
+    "merge_sha_pull_request_runs": 0,
+    "merge_sha_push_runs": 0,
+    "merge_sha_combined_status_contexts": 0,
+    "actions_manually_started_rerun_cancelled_or_awaited": false,
+    "local_results_are_github_checks": false
+  },
+  "cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_synced_to_merge_sha_before_follow_up": true
+  },
+  "not_run_or_not_verified": [
+    "Full npm and Docker regression suites.",
+    "macOS/Windows native builds, GUI/GPU, packaged-player and physical-device acceptance."
+  ]
+}

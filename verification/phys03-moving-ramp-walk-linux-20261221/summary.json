@@ -1,14 +1,14 @@
 {
   "task": "PHYS-03 retain controller support while walking a continuously descending and pitching kinematic ramp",
-  "recorded_at_utc": "2026-12-21T12:28:22Z",
-  "phase": "PR #351 R2 code review is clear; evidence chronology corrected; final evidence re-review pending",
+  "recorded_at_utc": "2026-12-21T12:33:11Z",
+  "phase": "PR #351 merged after clean R3 code and evidence reviews; feature branches deleted",
   "base_commit": "e6fa75a161db013335ca1e167e029f1d7cecf891",
   "branch": "feat/phys03-descending-moving-ramp-walk",
   "pull_request": {
     "number": 351,
     "url": "https://github.com/zxcv859500/vibereal/pull/351",
     "title": "PHYS-03 Walk on descending pitching kinematic ramps",
-    "state": "open at last pre-fix snapshot",
+    "state": "closed and merged",
     "created_at_utc": "2026-12-21T12:14:53Z",
     "last_pre_fix_observation": {
       "observed_at_utc": "2026-12-21T12:17:28Z",
@@ -23,7 +23,29 @@
       "conversation_comments": 0
     },
     "actions_manually_started_rerun_cancelled_or_awaited": false,
-    "local_linux_results_are_github_checks": false
+    "local_linux_results_are_github_checks": false,
+    "merged_at_utc": "2026-12-21T12:30:09Z",
+    "reviewed_head_sha": "fbace9d965edeae99e54ad3da41a110f63195e3c",
+    "merge_method": "squash",
+    "merge_sha": "c4ad21ca53d80ed611b54c63e2799084176796cb",
+    "final_code_review": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7912004986",
+    "final_evidence_review": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7912025507",
+    "final_exact_head_workflow_run": {
+      "run_number": 695,
+      "status": "pending",
+      "conclusion": null,
+      "combined_status_contexts": 0
+    },
+    "merge_sha_workflow_runs": {
+      "pull_request": 0,
+      "push": 0,
+      "combined_status_contexts": 0
+    },
+    "cleanup": {
+      "local_feature_branch_deleted": true,
+      "remote_feature_branch_deleted": true,
+      "local_main_synced_to_merge_before_follow_up": true
+    }
   },
   "scope": {
     "behavior": "When a previously grounded controller temporarily loses narrowphase contact with a descending registered kinematic ramp, supportVelocity probes the controller AABB footprint. Center and off-center samples are evaluated uniformly. A candidate must have a nearby downward-moving point and at least three registered samples on the same support body, so a continuous diagonal plane can carry a controller even when only its high corner is within the 4 cm gap while an isolated center or corner cannot hold the controller past a ledge.",
