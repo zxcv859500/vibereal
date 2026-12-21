@@ -377,8 +377,10 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
     _drawer.hidden = mode != 2;
     _consoleTab.selected = mode == 1;
     _drawerTab.selected = mode == 2;
+    BOOL levels = mode == 2 && _assetSource.selectedSegment == 2;
     CGFloat drawerMinimum = _assetSource.selectedSegment != 0 ? 184 : 136;
-    _drawerHeight.constant = MAX(drawerMinimum, _workspaceDrawerDockHeight ?: 136);
+    CGFloat drawerHeight = levels ? (_workspaceLevelsDockHeight ?: 184) : (_workspaceDrawerDockHeight ?: 136);
+    _drawerHeight.constant = MAX(drawerMinimum, drawerHeight);
     _dockHeight.constant = mode == 2 ? _drawerHeight.constant : mode == 1 ? MAX(80, _workspaceConsoleDockHeight ?: 110) : 0;
     [self refreshAssetDrawer];
 }
@@ -1998,8 +2000,11 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
         _workspaceConsoleDockHeight = MIN(MAX(_workspaceConsoleDockHeight, 80), maxDock);
         _dockHeight.constant = _workspaceConsoleDockHeight;
     } else if (_dock == 2) {
-        _workspaceDrawerDockHeight = MIN(MAX(_workspaceDrawerDockHeight, 100), maxDock);
-        _dockHeight.constant = MAX(_workspaceDrawerDockHeight, _assetSource.selectedSegment != 0 ? 184 : 136);
+        BOOL levels = _assetSource.selectedSegment == 2;
+        CGFloat drawerMinimum = _assetSource.selectedSegment != 0 ? 184 : 136;
+        CGFloat *preferred = levels ? &_workspaceLevelsDockHeight : &_workspaceDrawerDockHeight;
+        *preferred = MIN(MAX(*preferred, drawerMinimum), maxDock);
+        _dockHeight.constant = MAX(*preferred, drawerMinimum);
         _drawerHeight.constant = _dockHeight.constant;
     }
     [_window.contentView layoutSubtreeIfNeeded];

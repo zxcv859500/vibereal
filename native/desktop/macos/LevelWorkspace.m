@@ -544,8 +544,10 @@ static CGFloat VRClampWorkspaceDimension(CGFloat value, CGFloat minimum, CGFloat
     CGFloat outlinerHeightValue = [defaults doubleForKey:@"vibereal.workspace.outlinerHeight"];
     _workspaceConsoleDockHeight = [defaults doubleForKey:@"vibereal.workspace.consoleHeight"];
     _workspaceDrawerDockHeight = [defaults doubleForKey:@"vibereal.workspace.drawerHeight"];
+    _workspaceLevelsDockHeight = [defaults doubleForKey:@"vibereal.workspace.levelsHeight"];
     if (_workspaceConsoleDockHeight < 80) _workspaceConsoleDockHeight = 110;
     if (_workspaceDrawerDockHeight < 100) _workspaceDrawerDockHeight = 136;
+    if (_workspaceLevelsDockHeight < 184) _workspaceLevelsDockHeight = 184;
     if (rightWidthValue < 247) rightWidthValue = MIN(385, MAX(247, initial.width * .245));
     rightWidthValue = VRClampWorkspaceDimension(rightWidthValue, 247, MIN(560, initial.width * .55));
     if (outlinerHeightValue < 120) outlinerHeightValue = initial.height * .36;
@@ -636,10 +638,12 @@ static CGFloat VRClampWorkspaceDimension(CGFloat value, CGFloat minimum, CGFloat
         _workspaceOutlinerHeight.constant = VRClampWorkspaceDimension(_workspaceOutlinerHeight.constant - dy, 120,
                                                                          root.bounds.size.height - 150 - dock);
     } else if (_dock == 1 || _dock == 2) {
-        CGFloat minimum = _dock == 2 && _assetSource.selectedSegment != 0 ? 184 : _dock == 2 ? 136 : 80;
+        BOOL levels = _dock == 2 && _assetSource.selectedSegment == 2;
+        CGFloat minimum = _dock == 2 ? (_assetSource.selectedSegment != 0 ? 184 : 136) : 80;
         CGFloat maximum = root.bounds.size.height - 44 - 32 - 180;
         _dockHeight.constant = VRClampWorkspaceDimension(_dockHeight.constant + dy, minimum, maximum);
         if (_dock == 1) _workspaceConsoleDockHeight = _dockHeight.constant;
+        else if (levels) _workspaceLevelsDockHeight = _dockHeight.constant;
         else _workspaceDrawerDockHeight = _dockHeight.constant;
         if (_dock == 2) _drawerHeight.constant = _dockHeight.constant;
     }
@@ -650,22 +654,27 @@ static CGFloat VRClampWorkspaceDimension(CGFloat value, CGFloat minimum, CGFloat
     [defaults setDouble:_workspaceOutlinerHeight.constant forKey:@"vibereal.workspace.outlinerHeight"];
     [defaults setDouble:_workspaceConsoleDockHeight forKey:@"vibereal.workspace.consoleHeight"];
     [defaults setDouble:_workspaceDrawerDockHeight forKey:@"vibereal.workspace.drawerHeight"];
+    [defaults setDouble:_workspaceLevelsDockHeight forKey:@"vibereal.workspace.levelsHeight"];
 }
 - (void)resetWorkspaceLayout:(id)sender {
     (void)sender;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     for (NSString *key in @[@"vibereal.workspace.rightWidth", @"vibereal.workspace.outlinerHeight",
-                            @"vibereal.workspace.consoleHeight", @"vibereal.workspace.drawerHeight"])
+                            @"vibereal.workspace.consoleHeight", @"vibereal.workspace.drawerHeight",
+                            @"vibereal.workspace.levelsHeight"])
         [defaults removeObjectForKey:key];
     NSRect bounds = _window.contentView.bounds;
     _workspaceRightWidth.constant = MIN(385, MAX(247, bounds.size.width * .245));
     _workspaceOutlinerHeight.constant = bounds.size.height * .36;
     _workspaceConsoleDockHeight = 110;
     _workspaceDrawerDockHeight = 136;
+    _workspaceLevelsDockHeight = 184;
     if (_dock == 1) _dockHeight.constant = _workspaceConsoleDockHeight;
     if (_dock == 2) {
+        BOOL levels = _assetSource.selectedSegment == 2;
         CGFloat drawerMinimum = _assetSource.selectedSegment != 0 ? 184 : 136;
-        _dockHeight.constant = MAX(_workspaceDrawerDockHeight, drawerMinimum);
+        CGFloat preferred = levels ? _workspaceLevelsDockHeight : _workspaceDrawerDockHeight;
+        _dockHeight.constant = MAX(preferred, drawerMinimum);
         _drawerHeight.constant = _dockHeight.constant;
     }
     [_window.contentView layoutSubtreeIfNeeded];

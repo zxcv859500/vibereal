@@ -1754,9 +1754,9 @@ void layout() {
     if (dock == Dock::Levels) {
         defaultDockHeight = std::clamp(h / 4, 189, 225);
         dockPreference = &levelsDockHeightDip;
-    } else if (dock == Dock::Content && (projectSource || prefabSource)) {
-        defaultDockHeight = std::clamp(h / 4, 189, 225);
+    } else if (dock == Dock::Content) {
         dockPreference = &contentDockHeightDip;
+        if (projectSource || prefabSource) defaultDockHeight = std::clamp(h / 4, 189, 225);
     }
     if (dock == Dock::Content && projectSource) defaultDockHeight = std::max(defaultDockHeight, 217);
     int dockMinimum = dock == Dock::Console ? 80 : dock == Dock::Content && !projectSource && !prefabSource ? 100 : 119;
@@ -3408,17 +3408,21 @@ void initFonts() {
     const wchar_t *family = L"Malgun Gothic";
     font = editorFont(family, 13, FW_NORMAL);
     if (!supportsKorean(font)) {
-        HRSRC resource = FindResourceW(instance, MAKEINTRESOURCEW(11), RT_RCDATA);
-        if (resource && !privateFont) {
-            HGLOBAL blob = LoadResource(instance, resource);
-            DWORD count = 0;
-            privateFont =
-                AddFontMemResourceEx(LockResource(blob), SizeofResource(instance, resource), nullptr, &count);
-            if (privateFont && count) {
-                DeleteObject(font);
-                family = L"NanumGothic";
-                font = editorFont(family, 13, FW_NORMAL);
+        if (!privateFont) {
+            HRSRC resource = FindResourceW(instance, MAKEINTRESOURCEW(11), RT_RCDATA);
+            if (resource) {
+                HGLOBAL blob = LoadResource(instance, resource);
+                DWORD count = 0;
+                HANDLE loaded = AddFontMemResourceEx(LockResource(blob), SizeofResource(instance, resource),
+                                                      nullptr, &count);
+                if (loaded && count) privateFont = loaded;
+                else if (loaded) RemoveFontMemResourceEx(loaded);
             }
+        }
+        if (privateFont) {
+            DeleteObject(font);
+            family = L"NanumGothic";
+            font = editorFont(family, 13, FW_NORMAL);
         }
     }
     heading = editorFont(family, 14, FW_SEMIBOLD);

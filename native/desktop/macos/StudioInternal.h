@@ -37,7 +37,7 @@
     NSView *_drawer, *_console;
     NSLayoutConstraint *_dockHeight, *_drawerHeight;
     NSLayoutConstraint *_workspaceRightWidth, *_workspaceOutlinerHeight;
-    CGFloat _workspaceConsoleDockHeight, _workspaceDrawerDockHeight;
+    CGFloat _workspaceConsoleDockHeight, _workspaceDrawerDockHeight, _workspaceLevelsDockHeight;
     NSView *_workspaceDockDivider;
     NSSegmentedControl *_assetSource;
     VRProjectAssets *_projectAssets;

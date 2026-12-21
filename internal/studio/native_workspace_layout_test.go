@@ -13,6 +13,7 @@ func TestNativeWorkspacePanelLayoutCanResizePersistAndReset(t *testing.T) {
 		},
 		"../../native/desktop/macos/LevelWorkspace.m": {
 			"VRWorkspaceResizeHandle", "vibereal.workspace.rightWidth", "vibereal.workspace.outlinerHeight",
+			"vibereal.workspace.levelsHeight", "_workspaceLevelsDockHeight",
 			"resizeWorkspaceHandle:", "NSAccessibilitySplitterRole", "acceptsFirstResponder", "case 123:",
 			"titleBarVisible", "windowDidChangeScreen:", "_workspaceDockDivider", "resetWorkspaceLayout:",
 		},
@@ -22,6 +23,7 @@ func TestNativeWorkspacePanelLayoutCanResizePersistAndReset(t *testing.T) {
 		},
 		"../../native/desktop/windows/main.cpp": {
 			"WorkspaceSplitter", "workspaceSettingsPath()", "GetPrivateProfileIntW", "WritePrivateProfileStringW",
+			"dockPreference = &contentDockHeightDip", "if (privateFont)", "NanumGothic",
 			"saveWorkspaceLayout()", "ResetWorkspaceLayout", "WM_DPICHANGED", "SetProcessDpiAwarenessContext",
 			"PER_MONITOR_AWARE_V2", "LOWORD(wp)", "WM_DISPLAYCHANGE", "keepWindowOnVisibleDisplay(hwnd)",
 			"GetMonitorInfoW", "nudgeWorkspaceSplitter", "WS_TABSTOP", "VK_LEFT", "패널 배치 초기화",

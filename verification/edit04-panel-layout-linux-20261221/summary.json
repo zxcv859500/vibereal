@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "EDIT-04 native editor panel layout, persistence, reset, and display resilience",
-  "status": "implemented; targeted Cloud Linux and Windows cross-architecture syntax checks passed; independent PR review pending; native GUI acceptance pending",
+  "status": "implementation review fixes applied; focused Cloud Linux and Windows x64/ARM64 syntax checks passed; R2 independent review pending; native GUI acceptance pending",
   "baseCommit": "236718cc2d70be00215824ee32f8431ab484e51c",
   "scope": {
     "macOS": "Adds accessible mouse and arrow-key splitters for viewport/right panels, outliner/details, and the lower dock; stores per-user panel sizes; restores/clamps window and panel dimensions after screen changes; and resets panel sizes through Window > Reset Panel Layout.",
@@ -54,7 +54,19 @@
   "actions": {
     "manuallyStartedOrRerun": false,
     "localResultsRepresentedAsGitHubChecks": false,
-    "exactHeadRunSnapshot": "To be recorded in a separate PR Conversation comment after PR creation."
+    "exactHeadRunSnapshot": "To be recorded in a separate PR Conversation comment after PR creation.",
+    "reviewRoundOne": {
+      "reviewedHead": "222984c674f03004369ac7775e9b23dabeb63a03",
+      "run": 740,
+      "runId": 50919024949,
+      "observedAt": "2026-12-21T22:53:00Z",
+      "status": "in_progress",
+      "combinedStatusContexts": 0,
+      "manualActionsStartOrRerun": false,
+      "codeReviewComment": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929458377",
+      "codeReviewAddendum": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929482552",
+      "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929457147"
+    }
   },
   "sourceSha256": {
     "docs/CLOUD-HANDOFF.ko.md": "b146f7bf367c9b57a04d7b50a58d5b3fd6a1eeab5779d0c6bd6dcca9b586fae5",
@@ -62,21 +74,47 @@
     "docs/EDIT04-PANEL-LAYOUT.ko.md": "6236c7d303c67571f2076fe30d28616e05fc918bb020983faf0b12014c266ca3",
     "docs/REMAINING-WORK.ko.md": "45edacc0aa992c97b374df8f52dc12e4a214450d74152c1b234b30ca34b26cb0",
     "docs/ROADMAP.ko.md": "cbb3c090492d7aac7ac168bf6421b9e936630bb7fe2f38a51e783fd5311cd964",
-    "internal/studio/native_workspace_layout_test.go": "91da459359b0b7faa871ac07c10e47a13610030583c277e2e8814c71f8c7deba",
-    "native/desktop/macos/LevelWorkspace.m": "c954db577beee2cc424fb5665c38d68fd2534552b3da3b7bf184d4c9c04a641f",
-    "native/desktop/macos/Studio.m": "14743edcf1891f2dc5babcf4690da0b7929b2eb8f9aa7ca4d98883a1775e80c9",
-    "native/desktop/macos/StudioInternal.h": "3c7cd51cdd498388cf37c1d35ea86a5716a43e43fd7a9fb39f9851858e47d99a",
+    "internal/studio/native_workspace_layout_test.go": "a5d1fcb841a827ea8598f54f69f7192327f4439db550da166a6e3740cabd145d",
+    "native/desktop/macos/LevelWorkspace.m": "7d3bdc5245f96b9227b68ad6157ba4c8ee86e52ed05775bffde764e79bb96f6e",
+    "native/desktop/macos/Studio.m": "01ea41e5ae1f4d174f0e97596508597d0a8c16cd4755ebc995c3db36a629928c",
+    "native/desktop/macos/StudioInternal.h": "1a1edd0c223d47acbf3364ec699ecdb26dd4d50c79a815ef5c0fdf94b18b3d95",
     "native/desktop/windows/chrome.cpp": "e35a289e09e1a91ec1b9bb4c435fe7a7410a45fc591f422aa4cf0d65dae1e649",
-    "native/desktop/windows/main.cpp": "1c68870c342a012cf17eddf6a3a9dfb2f16738b36323201fa616e4ce20421d64"
+    "native/desktop/windows/main.cpp": "695a5f1c5c896bb2acac189827098989b692f479cefdeff74756dda67cc23995"
   },
   "privateArchive": {
-    "location": "/workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r1/raw-output.tar.gz",
-    "sha256": "bc63f9bee68df944b9fa351fa19addd9640ca3bd0d88773f796b76efc0e18c96",
-    "bytes": 1707,
+    "location": "/workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r2/raw-output.tar.gz",
+    "sha256": "34ed7da44046d760355c05cdfa83a9347d5941937c9a3ccd86fba69c767ffe32",
+    "bytes": 1500,
     "mode": "0600",
     "directoryMode": "0700",
-    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r1/raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS.txt)",
-    "verified": "Restored into /dev/shm/edit04-panel-layout-r1-final-restore; all 14 recorded payload hashes passed after final source verification. Archive hash, size, and mode were checked.",
-    "scope": "Private Cloud workspace outside the Git repository; raw Go/C++ test output, compiler version, command scope, full-suite cancellation status, and SHA256SUMS."
-  }
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r2/raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS.txt)",
+    "verified": "Restored into /dev/shm/edit04-panel-layout-r2-restore; all 12 payload hashes passed. Archive SHA-256, size, and mode were checked.",
+    "scope": "R1 fix targeted Go normal/race, go vet, Windows fragment and x64/ARM64 syntax output, diff check, and review/test scope record; private Cloud workspace outside Git."
+  },
+  "reviewFixes": [
+    {
+      "finding": "Windows Builtin Content mode read the Console preference while resize handlers wrote Content preference.",
+      "fix": "Route all Dock::Content modes through contentDockHeightDip; preserve responsive default proportions when Builtin is selected."
+    },
+    {
+      "finding": "macOS Content and Levels drawers shared drawerHeight.",
+      "fix": "Persist Levels in a separate user-defaults key and reset it independently; Content and Levels retain separate sizes."
+    },
+    {
+      "finding": "Windows DPI refresh could lose the bundled NanumGothic fallback after privateFont was already registered.",
+      "fix": "Re-select NanumGothic whenever the registered private font is available after the glyph probe, and remove an unsuccessful resource registration."
+    }
+  ],
+  "privateArchives": [
+    {
+      "location": "/workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r1/raw-output.tar.gz",
+      "sha256": "bc63f9bee68df944b9fa351fa19addd9640ca3bd0d88773f796b76efc0e18c96",
+      "bytes": 1707,
+      "mode": "0600",
+      "directoryMode": "0700",
+      "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r1/raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS.txt)",
+      "verified": "Restored into /dev/shm/edit04-panel-layout-r1-final-restore; all 14 recorded payload hashes passed after final source verification. Archive hash, size, and mode were checked.",
+      "scope": "Private Cloud workspace outside the Git repository; raw Go/C++ test output, compiler version, command scope, full-suite cancellation status, and SHA256SUMS."
+    }
+  ]
 }
