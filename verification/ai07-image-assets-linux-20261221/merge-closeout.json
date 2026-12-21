@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "pullRequest": {
+    "number": 353,
+    "url": "https://github.com/zxcv859500/vibereal/pull/353",
+    "state": "merged",
+    "method": "squash",
+    "base": "main",
+    "baseBeforeMerge": "09fcc034489cd9145b676aaf9f59f68e02b28da9",
+    "reviewedHead": "2aeb2ec83cec064cef38d44a7fbdb354631decfe",
+    "mergeCommit": "ae6937f6ff10f33ef527e1505bb393d57276384d",
+    "mergedAt": "2026-12-21T14:19:22Z"
+  },
+  "reviews": [
+    {
+      "kind": "code",
+      "round": 1,
+      "head": "2aeb2ec83cec064cef38d44a7fbdb354631decfe",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/353#issuecomment-7915080984"
+    },
+    {
+      "kind": "evidence-plan",
+      "round": 1,
+      "head": "2aeb2ec83cec064cef38d44a7fbdb354631decfe",
+      "result": "no actionable findings; all 12 source hashes and private archive restore checks verified",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/353#issuecomment-7915055559"
+    }
+  ],
+  "localVerificationSummary": "verification/ai07-image-assets-linux-20261221/summary.json",
+  "githubActions": {
+    "headRunId": 50819676519,
+    "headRunNumber": 699,
+    "lastObservedStatusAtMerge": "in_progress",
+    "headCombinedStatusContexts": [],
+    "mergeCommitPullRequestRuns": [],
+    "mergeCommitCombinedStatusContexts": [],
+    "manuallyStarted": false,
+    "manuallyRerun": false,
+    "localResultsAreGitHubChecks": false
+  },
+  "branchCleanup": {
+    "local": "deleted",
+    "remote": "deleted",
+    "mainSyncedToMergeCommit": true
+  },
+  "limitations": [
+    "full npm and Docker suites not run",
+    "live OpenAI API, credentials, billing, and provider terms not checked",
+    "macOS/Windows native GUI, GPU, package, and device acceptance not checked",
+    "private raw archive resides in the current private Cloud workspace and is not durable remote storage"
+  ]
+}

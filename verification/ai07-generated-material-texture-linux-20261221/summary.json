@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "task": "AI-07 generated PBR base-color texture to a UV mesh material",
+  "status": "implementation and quota-free Linux browser verification complete; PR #354 open with independent review in progress",
+  "baseCommit": "ae6937f6ff10f33ef527e1505bb393d57276384d",
+  "scope": {
+    "entryPoint": "Browser Studio PBR material inspector on a selected mesh with UV coordinates",
+    "provider": "existing OpenAI image generation endpoint; request sends only the user-entered prompt",
+    "result": "validated PNG is saved as a shared project image asset and assigned to mesh baseColorImageId in one project edit",
+    "metadata": "OpenAI creator/source/tool, user-entered usage terms, and ai-generated tag are retained",
+    "limits": "base-color map only; no seamless tiling guarantee and no normal or packed metal/roughness generation",
+    "persistence": "save, undo/redo, and ordinary .vibereal bundle round trip"
+  },
+  "verification": [
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/ai07-generated-texture-data/instance.json npm run test:browser:ai-image-assets",
+      "result": "passed in Chromium; generated-image add/replace and PBR base-color assignment, prompt-only mock request, privacy/cost and usage-term UI, provenance, bundle round trip, undo/redo, and UV-less mesh disabled state",
+      "rawOutput": "browser-flow.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "passed",
+      "rawOutput": "js-editor-syntax.log"
+    },
+    {
+      "command": "node --check tests/browser-ai-image-assets.cjs",
+      "result": "passed",
+      "rawOutput": "js-browser-test-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "rawOutput": "diff-check.log"
+    }
+  ],
+  "notRun": [
+    "Live OpenAI request, credentials, billing, and provider terms acceptance",
+    "Full npm and Docker suites",
+    "macOS/Windows native GUI, GPU, packaged-player, and device acceptance"
+  ],
+  "sourceSha256": {
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "4851bc71c41d1191ad5763a038c0e61cbd4a57675c26c28d3d142853eac23757",
+    "docs/REMAINING-WORK.ko.md": "f84f7f91dd78e654c2f411f9ecb7120895d5f79f6ee1cbe90ddb8236c04d80b4",
+    "docs/ROADMAP.ko.md": "6cf89c0591ec822a0c861bd1f7c4c73a29ce516f27d9a7fe33448c6dbd8c0b1d",
+    "tests/browser-ai-image-assets.cjs": "4514dd6fddf65c66870fcfd087cedbd47854db5fde9038ae4d953a3aeb3c7139",
+    "verification/ai07-image-assets-linux-20261221/summary.json": "8c811db6773fa67b9a18f17699098f1a8f46d987e6ac7bb59d2fc8c8623bc174",
+    "verification/ai07-image-assets-linux-20261221/merge-closeout.json": "1c98a7a72c8f47c61d43ef4bbbee35a78fd7b2afa3e2e10784bad5beb3482662",
+    "web/editor.js": "3a70dbaae657f8cc55f015a1f76e69e3f66c038b13eb8a9a6925fd7a413172a3",
+    "web/index.html": "532d5d0c9dfd63b89c7683d26e40fd99d7ed663c6b1bc4c597c623db00a707b0"
+  },
+  "privateArchive": {
+    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-generated-material-texture-linux-20261221.tar.gz",
+    "sha256": "d95f71c0a9298ee1c39099376c7f8ffae6b517d973185373bcfa25bb3f1380fe",
+    "bytes": 515,
+    "mode": "0600",
+    "scope": "private Cloud workspace outside the Git repository; not durable remote storage",
+    "files": [
+      "browser-flow.log",
+      "diff-check.log",
+      "js-browser-test-syntax.log",
+      "js-editor-syntax.log",
+      "SHA256SUMS"
+    ],
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-generated-material-texture-linux-20261221.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
+    "verified": "Restored to a new empty /dev/shm/ai07-texture-restore-final directory; every archived raw output matched SHA256SUMS. Archive SHA-256, bytes, and mode were checked."
+  },
+  "githubActions": {
+    "pullRequestCreated": true,
+    "pullRequest": {
+      "number": 354,
+      "url": "https://github.com/zxcv859500/vibereal/pull/354",
+      "state": "open",
+      "base": "main",
+      "head": "feat/ai07-generated-material-textures",
+      "headSha": "c536d13ea519c4b41c366553f266d8e86ab7704d"
+    },
+    "headRun": {
+      "id": 50824431946,
+      "number": 700,
+      "name": "Cloud native QA",
+      "event": "pull_request",
+      "headSha": "c536d13ea519c4b41c366553f266d8e86ab7704d",
+      "status": "in_progress",
+      "conclusion": null,
+      "lastObservedAt": "2026-12-21T14:40:41Z"
+    },
+    "headCombinedStatusContexts": [],
+    "manualStart": false,
+    "manualRerun": false,
+    "localResultsAreGitHubChecks": false
+  }
+}
