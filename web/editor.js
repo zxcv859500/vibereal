@@ -72,6 +72,7 @@
   let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;
   let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;
   let settings = {provider: "local", model: "", endpoint: "", hasKey: false, hasKeys: {}};
+  let displayedProvider = null;
   let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
@@ -2445,6 +2446,11 @@
   }
   function showProvider() {
     const provider = $("provider").value;
+    if (displayedProvider !== null && displayedProvider !== provider) {
+      $("api-key").value = "";
+      $("clear-key").checked = false;
+    }
+    displayedProvider = provider;
     const namedProfiles = settings.namedProfiles?.[provider] || {};
     const profileSelect = $("profile-select");
     profileSelect.replaceChildren(new Option("최근 설정", ""));

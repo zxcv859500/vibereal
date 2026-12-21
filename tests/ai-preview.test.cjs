@@ -142,6 +142,7 @@ test('provider selection restores its saved model and endpoint profile', () => {
   assert.match(editor, /profile\?\.endpoint \|\| defaultEndpoint\[provider\]/);
   assert.match(editor, /settings\.namedProfiles\?\.\[provider\]/);
   assert.match(editor, /settings\.activeProfiles\?\.\[provider\]/);
+  assert.match(editor, /if \(displayedProvider !== null && displayedProvider !== provider\) \{\s*\$\("api-key"\)\.value = "";\s*\$\("clear-key"\)\.checked = false;\s*\}/);
   assert.match(editor, /profile\?\.apiProtocol \|\| defaultAPIProtocol\[provider\]/);
   assert.match(editor, /apiProtocol: provider === "openai" \? \$\("api-protocol"\)\.value : ""/);
   assert.match(editor, /function selectProviderProfile\(\)/);
