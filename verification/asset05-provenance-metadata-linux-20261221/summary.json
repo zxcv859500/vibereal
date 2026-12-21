@@ -1,0 +1,97 @@
+{
+  "feature": "ASSET-05 project asset provenance metadata",
+  "date_utc": "2026-12-21T09:33:49Z",
+  "base_commit": "f15d11c4f1f331f57c0e85d99ec7c3949bbf27b8",
+  "branch": "feat/asset05-provenance-metadata",
+  "implementation_commit": "ff4edd8ca970ed9d2f1e6df523c733c315880125",
+  "scope": [
+    "Add license, source URL, creator, and creation tool to project asset authoring metadata and format 36.",
+    "Edit tags and provenance atomically with revision protection and undo/redo in macOS and Windows Studio asset drawers.",
+    "Preserve metadata through project JSON, portable bundle manifest/index, and OBJ-source repair; search the new fields.",
+    "Exclude authoring metadata from runtime deployments and savegame content fingerprints."
+  ],
+  "source_sha256": {
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "d2161a73656b56b3f33f3c431bd27f284f196d20b26b240f0d2b673d52f330f8",
+    "docs/REMAINING-WORK.ko.md": "2337d86b20fa4bfb39d19569795eb897cfe4756aa6e9f521fd0dcc3b841baf85",
+    "docs/ROADMAP.ko.md": "29fac0142f03ff42da6c31f30dba54f926e70460ad87a76208174c6222932b5c",
+    "internal/studio/assets.go": "5603fc5f3462de28510ab8f2a83558a8391308008cbbc76485dbe65655352b08",
+    "internal/studio/desktop.go": "afb0498b00e965a97a72956581406c6423054ccb9190359c121d6ec6668697f3",
+    "internal/studio/desktop_edits.go": "00b329d60f24cd90c47537c0ad1245c100cbedd7ada888c33fb3616a3691ddaf",
+    "internal/studio/desktop_project.go": "16ecb1343024e0171bae11771fe4fc0cf218688b8f53a45c1d58806bf4e7d6a8",
+    "internal/studio/export.go": "37f55207fa48d787f002b3516858e8254c2344aaa0ee19ecc6b12e267750a5b5",
+    "internal/studio/game_release_project.go": "30983948375ebe109897adf289a6e4824aee040ae7a31b028360c10300e44364",
+    "internal/studio/game_ui.go": "70264875a7ab0712ad4bc2d8c26a695ba315a659d5bc1caf716773bd7fed8572",
+    "internal/studio/levels.go": "46970cde6102f5e408ff36472d9555d4fe45b0fa309ab84be05be49496af8e50",
+    "internal/studio/project_asset_provenance_test.go": "474f1b0f03f3eb4147a86a74493e54500754bb95b490d9186061535e3452d9aa",
+    "internal/studio/project_asset_tags_test.go": "5c66b353ad2b192ac46f02838c8abe59269a296c8e9f48ffaac3379b9d75e3db",
+    "internal/studio/project_bundle.go": "b3a2a1f293b626ef749e19b46c9f07893ac39fd8d19ee5e7337a4f42abdf81cc",
+    "internal/studio/project_repair.go": "f26e7b2dee64ddb27eb372a073e095d5abc4cbc13513a4bd78d5afd232d87de6",
+    "internal/studio/runtime_compile.go": "47361a86df2179812c969026063be2b9ca433fe906fef33e616071e7c7631bc1",
+    "internal/studio/savegame_content.go": "935a43e9cfa46c985bf9eafb7fa28d025604df29fa264047f2a19283b89a5d0f",
+    "internal/studio/transforms.go": "eb8cad170a83ccd2a84055cefd76b30d48e6e6bad702db83c30b6c67848ab1f3",
+    "native/desktop/macos/ProjectAssets.m": "40ef47bfefb85a0abe2d1ef038848dd55376e7b6b3be1e5a590bb99dc488a792",
+    "native/desktop/windows/asset_library.cpp": "c76314681edd1d708686641c9fe10237c01bb6f6143f233380f9ec7893044436",
+    "native/desktop/windows/main.cpp": "ac58819843f82949a0ad01aeeb63fb7936c0f6885d1b325cbafd059fb594df9a",
+    "tests/gameplay-roles.test.cjs": "b15316be7b9062b12d64694f5704a68d0dc4eb27df5ed5aa4ae7b59ab985b016",
+    "tests/levels.test.cjs": "df80f74579e97516e5a5937e324e3d3371cdd693db9bcd30ac4e85c411a68435",
+    "tests/native_asset_metadata_source.py": "4bfc6a5d444f9c76c8b824dbc43f16690d2922d411c2317365205dcbc38d017b",
+    "web/runtime/levels.js": "4408654bfa2e9afa4305356935ccd6cc2b8cd28aedc644b2be5ad2fe34a3de0e",
+    "web/scene/components.js": "0ff925e2d2bc5876efed9cb2c43adffd352b479dc02cde02de8526847db98359"
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/asset06-tmp GOTMPDIR=/dev/shm/asset06-gotmp GOCACHE=/dev/shm/asset06-gocache go test ./internal/studio -run 'TestProjectAsset|TestProjectBundle|TestSavegameContent' -count=1",
+      "result": "passed",
+      "log": "private archive raw/focused-normal.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset06-tmp GOTMPDIR=/dev/shm/asset06-gotmp GOCACHE=/dev/shm/asset06-gocache go test -race ./internal/studio -run 'TestProjectAsset|TestProjectBundle|TestSavegameContent' -count=1",
+      "result": "passed",
+      "log": "private archive raw/focused-race.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset06-tmp GOTMPDIR=/dev/shm/asset06-gotmp GOCACHE=/dev/shm/asset06-gocache go vet -p=1 ./internal/studio",
+      "result": "passed",
+      "log": "private archive raw/go-vet.log"
+    },
+    {
+      "command": "python3 tests/native_asset_metadata_source.py",
+      "result": "passed: macOS and Windows source wiring assertions",
+      "log": "private archive raw/native-source.log"
+    },
+    {
+      "command": "node --check web/scene/components.js",
+      "result": "passed",
+      "log": "private archive raw/node-check-components.log"
+    },
+    {
+      "command": "node --check web/runtime/levels.js",
+      "result": "passed",
+      "log": "private archive raw/node-check-levels.log"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+      "result": "passed: 33/33",
+      "log": "private archive raw/web-targeted.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "private archive raw/diff-check.log"
+    }
+  ],
+  "private_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r1/asset05-provenance-r1-raw-logs.tar.gz",
+    "bytes": 2362,
+    "sha256": "4ed2ae5dacc8c85a499f802b24f89416f6b4041b85613d9bf3cee8e3e6a8505a",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r1/MANIFEST.sha256",
+    "manifest_sha256": "d77018902518a967303b8e11829d17be66574e3cd207afaa5eff5e774bcfc810",
+    "raw_log_files": 9,
+    "restore_check": "Extracted to /dev/shm/asset05-provenance-r1-restore; sha256sum -c MANIFEST.sha256 reported all 9 raw files OK.",
+    "restore_command": "mkdir -p /dev/shm/asset05-provenance-r1-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r1/asset05-provenance-r1-raw-logs.tar.gz -C /dev/shm/asset05-provenance-r1-restore && (cd /dev/shm/asset05-provenance-r1-restore && sha256sum -c /workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r1/MANIFEST.sha256)"
+  },
+  "not_verified": [
+    "Full internal/studio package and full repository test suites were not run.",
+    "Native macOS and Windows compilation, GUI interaction, GPU rendering, and device/package acceptance were not available in this Cloud Linux environment."
+  ]
+}
