@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "EDIT-04 native editor panel layout, persistence, reset, and display resilience",
-  "status": "implementation review fixes applied; focused Cloud Linux and Windows x64/ARM64 syntax checks passed; R2 independent review pending; native GUI acceptance pending",
+  "status": "R2 code and evidence findings fixed; R3 focused Cloud Linux and Windows x64/ARM64 syntax checks passed; independent R3 review pending; native GUI acceptance pending",
   "baseCommit": "236718cc2d70be00215824ee32f8431ab484e51c",
   "scope": {
     "macOS": "Adds accessible mouse and arrow-key splitters for viewport/right panels, outliner/details, and the lower dock; stores per-user panel sizes; restores/clamps window and panel dimensions after screen changes; and resets panel sizes through Window > Reset Panel Layout.",
@@ -44,6 +44,41 @@
       "command": "git diff --check",
       "result": "passed",
       "rawOutput": "diff-check.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^TestNativeWorkspacePanelLayoutCanResizePersistAndReset$' -count=1",
+      "result": "passed after adding branch-aware assertions for Windows Content routing, game-vs-Studio DPI awareness, and macOS Content/Levels selection, resize, persistence, and reset",
+      "rawOutput": "edit04-panel-layout-linux-r3/raw-output.tar.gz:targeted-normal.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestNativeWorkspacePanelLayoutCanResizePersistAndReset$' -count=1",
+      "result": "passed for the expanded focused source-contract regression",
+      "rawOutput": "edit04-panel-layout-linux-r3/raw-output.tar.gz:targeted-race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "rawOutput": "edit04-panel-layout-linux-r3/raw-output.tar.gz:go-vet.log"
+    },
+    {
+      "command": "python3 tests/windows_native_compile_fragments.py",
+      "result": "passed; portable Windows geometry and component-type fragments compile",
+      "rawOutput": "edit04-panel-layout-linux-r3/raw-output.tar.gz:windows-fragments.log"
+    },
+    {
+      "command": "LLVM-MinGW x86_64-w64-mingw32-clang++ -std=c++17 -DUNICODE -D_UNICODE -fsyntax-only -I . -I native/desktop/windows native/desktop/windows/main.cpp and chrome.cpp",
+      "result": "passed for both changed Windows translation units",
+      "rawOutput": "edit04-panel-layout-linux-r3/raw-output.tar.gz:x64-main.log,x64-chrome.log"
+    },
+    {
+      "command": "LLVM-MinGW aarch64-w64-mingw32-clang++ -std=c++17 -DUNICODE -D_UNICODE -fsyntax-only -I . -I native/desktop/windows native/desktop/windows/main.cpp and chrome.cpp",
+      "result": "passed for both changed Windows translation units",
+      "rawOutput": "edit04-panel-layout-linux-r3/raw-output.tar.gz:arm64-main.log,arm64-chrome.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "rawOutput": "edit04-panel-layout-linux-r3/raw-output.tar.gz:diff-check.log"
     }
   ],
   "notRun": [
@@ -54,7 +89,7 @@
   "actions": {
     "manuallyStartedOrRerun": false,
     "localResultsRepresentedAsGitHubChecks": false,
-    "exactHeadRunSnapshot": "Exact-head automation snapshots are top-level PR Conversation comments. The post-R1 fix snapshot for head ab4120a8817cd8a17fa7f72ab86541f00141d2cb found no pull_request run and 0 combined status contexts at 2026-12-21T23:00:18Z: https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929580485.",
+    "exactHeadRunSnapshot": "Per-head snapshots are separate PR Conversation comments. The latest prior-head snapshot recorded run #742 for head 5145550349e8b341b9832440dd9d19384075d09e pending at 2026-12-21T23:02:21Z: https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929644461. This R3 commit changes the head; its status is recorded in a separate comment after push. No Actions were started or rerun.",
     "reviewRoundOne": {
       "reviewedHead": "222984c674f03004369ac7775e9b23dabeb63a03",
       "run": 740,
@@ -66,30 +101,48 @@
       "codeReviewComment": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929458377",
       "codeReviewAddendum": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929482552",
       "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929457147"
+    },
+    "reviewRoundTwo": {
+      "reviewedHead": "5145550349e8b341b9832440dd9d19384075d09e",
+      "run": 742,
+      "runId": 50920550015,
+      "observedAt": "2026-12-21T23:02:21Z",
+      "status": "pending",
+      "combinedStatusContexts": 0,
+      "codeReviewComment": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929680394",
+      "codeReviewAddendum": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929744664",
+      "evidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929732635",
+      "findingsFixed": [
+        "Scope Per-Monitor V2 to Studio and preserve the standalone player system-DPI behavior.",
+        "Add branch-aware Windows Content and macOS Content/Levels source regression assertions.",
+        "Scope the source assertion for SetProcessDPIAware to the standalone player dispatch branch."
+      ]
     }
   },
   "sourceSha256": {
     "docs/CLOUD-HANDOFF.ko.md": "b146f7bf367c9b57a04d7b50a58d5b3fd6a1eeab5779d0c6bd6dcca9b586fae5",
     "docs/DESIGN.ko.md": "4fc120e80ff7658578dff7e7d2c6b53f1aab33a86e9478d64bc31aa98cc74ec5",
-    "docs/EDIT04-PANEL-LAYOUT.ko.md": "6236c7d303c67571f2076fe30d28616e05fc918bb020983faf0b12014c266ca3",
+    "docs/EDIT04-PANEL-LAYOUT.ko.md": "206d83d6aea3c77eb9c26231ab9e7bd31257d931cbec411eae4b651094c6f862",
     "docs/REMAINING-WORK.ko.md": "45edacc0aa992c97b374df8f52dc12e4a214450d74152c1b234b30ca34b26cb0",
     "docs/ROADMAP.ko.md": "cbb3c090492d7aac7ac168bf6421b9e936630bb7fe2f38a51e783fd5311cd964",
-    "internal/studio/native_workspace_layout_test.go": "a5d1fcb841a827ea8598f54f69f7192327f4439db550da166a6e3740cabd145d",
+    "internal/studio/native_workspace_layout_test.go": "d8adc0a90901d83f3a7268d330db40a4a6aac734464a467ef5f882401611d3cf",
     "native/desktop/macos/LevelWorkspace.m": "7d3bdc5245f96b9227b68ad6157ba4c8ee86e52ed05775bffde764e79bb96f6e",
     "native/desktop/macos/Studio.m": "01ea41e5ae1f4d174f0e97596508597d0a8c16cd4755ebc995c3db36a629928c",
     "native/desktop/macos/StudioInternal.h": "1a1edd0c223d47acbf3364ec699ecdb26dd4d50c79a815ef5c0fdf94b18b3d95",
     "native/desktop/windows/chrome.cpp": "e35a289e09e1a91ec1b9bb4c435fe7a7410a45fc591f422aa4cf0d65dae1e649",
-    "native/desktop/windows/main.cpp": "695a5f1c5c896bb2acac189827098989b692f479cefdeff74756dda67cc23995"
+    "native/desktop/windows/main.cpp": "ffe9c9db4f16ae829623a7f4df0ea8f7659c137e3d7a8d7751b4f56c1da8e420",
+    "verification/project05-duplicate-archive-linux-20261221/merge-closeout.json": "679e93e493ccf14b3ec30a3589fe80288717ad2acb5cdcfd62a1dc90425db3bc",
+    "verification/project05-duplicate-archive-linux-20261221/summary.json": "bdb2b74e88f6b79e9554fd4bf3627099649590d71ceede5e75fc3f1eef2be2a0"
   },
   "privateArchive": {
-    "location": "/workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r2/raw-output.tar.gz",
-    "sha256": "34ed7da44046d760355c05cdfa83a9347d5941937c9a3ccd86fba69c767ffe32",
-    "bytes": 1500,
+    "location": "/workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r3/raw-output.tar.gz",
+    "sha256": "adaa7ef661cf7b788736445ff49af5a494f92c9802a0154d496a3877627b4bf7",
+    "bytes": 1002,
     "mode": "0600",
     "directoryMode": "0700",
-    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r2/raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS.txt)",
-    "verified": "Restored into /dev/shm/edit04-panel-layout-r2-restore; all 12 payload hashes passed. Archive SHA-256, size, and mode were checked.",
-    "scope": "R1 fix targeted Go normal/race, go vet, Windows fragment and x64/ARM64 syntax output, diff check, and review/test scope record; private Cloud workspace outside Git."
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r3/raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS.txt)",
+    "verified": "Restored into /dev/shm/edit04-panel-layout-r3-restore; all 10 raw output and command-manifest hashes passed. Archive SHA-256, size, and mode were checked.",
+    "scope": "Expanded R3 focused Go normal/race regression, go vet, Windows fragments, x64/ARM64 changed translation-unit syntax checks, and diff check; private Cloud workspace outside Git."
   },
   "reviewFixes": [
     {
@@ -103,6 +156,18 @@
     {
       "finding": "Windows DPI refresh could lose the bundled NanumGothic fallback after privateFont was already registered.",
       "fix": "Re-select NanumGothic whenever the registered private font is available after the glyph probe, and remove an unsuccessful resource registration."
+    },
+    {
+      "finding": "The Studio Per-Monitor V2 process setting also affected the standalone Windows game player, which has no WM_DPICHANGED handler.",
+      "fix": "Parse --game before Studio setup; keep SetProcessDPIAware for the player and apply PMv2 only after player dispatch returns to the Studio path."
+    },
+    {
+      "finding": "The marker-only source regression could pass while Windows Builtin Content or macOS Content/Levels routing regressed.",
+      "fix": "Add source-section assertions covering mode-specific selection, sizing, persistence, and reset, plus ordered DPI dispatch checks."
+    },
+    {
+      "finding": "A broad wWinMain source assertion could mistake Studio’s SetProcessDPIAware fallback for the player-specific call.",
+      "fix": "Scope the SetProcessDPIAware and runGameWindow assertions to the standalone player dispatch branch."
     }
   ],
   "privateArchives": [
@@ -115,6 +180,26 @@
       "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r1/raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS.txt)",
       "verified": "Restored into /dev/shm/edit04-panel-layout-r1-final-restore; all 14 recorded payload hashes passed after final source verification. Archive hash, size, and mode were checked.",
       "scope": "Private Cloud workspace outside the Git repository; raw Go/C++ test output, compiler version, command scope, full-suite cancellation status, and SHA256SUMS."
+    },
+    {
+      "location": "/workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r2/raw-output.tar.gz",
+      "sha256": "34ed7da44046d760355c05cdfa83a9347d5941937c9a3ccd86fba69c767ffe32",
+      "bytes": 1500,
+      "mode": "0600",
+      "directoryMode": "0700",
+      "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r2/raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS.txt)",
+      "verified": "Restored into /dev/shm/edit04-panel-layout-r2-restore; all 12 payload hashes passed. Archive SHA-256, size, and mode were checked.",
+      "scope": "R1 fix targeted Go normal/race, go vet, Windows fragment and x64/ARM64 syntax output, diff check, and review/test scope record; private Cloud workspace outside Git."
+    },
+    {
+      "location": "/workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r3/raw-output.tar.gz",
+      "sha256": "adaa7ef661cf7b788736445ff49af5a494f92c9802a0154d496a3877627b4bf7",
+      "bytes": 1002,
+      "mode": "0600",
+      "directoryMode": "0700",
+      "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/edit04-panel-layout-linux-r3/raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS.txt)",
+      "verified": "Restored into /dev/shm/edit04-panel-layout-r3-restore; all 10 raw output and command-manifest hashes passed. Archive SHA-256, size, and mode were checked.",
+      "scope": "Private Cloud workspace outside Git; expanded focused Go normal/race regression, go vet, Windows fragments, x64/ARM64 changed translation-unit syntax checks, and diff check."
     }
   ]
 }

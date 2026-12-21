@@ -3596,15 +3596,6 @@ HWND makeMainWindow() {
 } // namespace
 int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
     instance = app;
-    using SetDpiAwarenessContext = BOOL(WINAPI *)(HANDLE);
-    auto setDpiContext = reinterpret_cast<SetDpiAwarenessContext>(
-        GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
-    if (!setDpiContext || !setDpiContext(reinterpret_cast<HANDLE>(static_cast<INT_PTR>(-4)))) // PER_MONITOR_AWARE_V2
-        SetProcessDPIAware();
-    HDC screen = GetDC(nullptr);
-    dpi = GetDeviceCaps(screen, LOGPIXELSX);
-    ReleaseDC(nullptr, screen);
-    loadWorkspaceLayout();
     int argc = 0;
     bool game = false, gameSmoke = false, iconRequested = false, invalidIconArgument = false;
     bool projectOpenRequested = false, invalidProjectArgument = false;
@@ -3644,7 +3635,21 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
         const char *error="{\"type\":\"game-icon-error\",\"message\":\"게임 아이콘 경로 인자가 없거나 중복되었습니다.\"}\n";
         fputs(error,stderr);return 1;
     }
-    if (game) return runGameWindow(app, show, requested, gameSmoke, iconSource);
+    if (game) {
+        // Keep the standalone player on its existing system-DPI behavior. It does not
+        // yet handle WM_DPICHANGED, unlike the Studio window below.
+        SetProcessDPIAware();
+        return runGameWindow(app, show, requested, gameSmoke, iconSource);
+    }
+    using SetDpiAwarenessContext = BOOL(WINAPI *)(HANDLE);
+    auto setDpiContext = reinterpret_cast<SetDpiAwarenessContext>(
+        GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
+    if (!setDpiContext || !setDpiContext(reinterpret_cast<HANDLE>(static_cast<INT_PTR>(-4)))) // PER_MONITOR_AWARE_V2
+        SetProcessDPIAware();
+    HDC screen = GetDC(nullptr);
+    dpi = GetDeviceCaps(screen, LOGPIXELSX);
+    ReleaseDC(nullptr, screen);
+    loadWorkspaceLayout();
     HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     INITCOMMONCONTROLSEX ic{sizeof(ic), ICC_STANDARD_CLASSES | ICC_TREEVIEW_CLASSES};
     InitCommonControlsEx(&ic);
