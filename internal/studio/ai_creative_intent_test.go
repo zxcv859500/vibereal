@@ -66,22 +66,49 @@ func TestRemoteAIAgentCarriesCreatorContextIntoOutlineAndEditStep(t *testing.T) 
 			t.Fatal(err)
 		}
 		input, _ := body["input"].(string)
-		for _, want := range append(append([]string(nil), selected...), "agent-creative-intent", screen.Name, node.Name) {
+		for _, want := range []string{"agent-creative-intent", screen.Name, node.Name} {
 			if !strings.Contains(input, want) {
 				t.Fatalf("agent provider call %d omitted request context %q", calls, want)
 			}
 		}
 		if calls == 1 {
-			return projectFunctionAIResponse(t, "openai", aiAgentText(t, aiAgentOutline{Summary: "속도를 바꿉니다.", Steps: aiAgentSteps(project.ActiveLevelID, "속도를 8로 변경하기")})), nil
+			for _, id := range selected {
+				if !strings.Contains(input, id) {
+					t.Fatalf("agent outline omitted selected object %q", id)
+				}
+			}
+			return projectFunctionAIResponse(t, "openai", aiAgentText(t, aiAgentOutline{Summary: "속도를 두 단계로 바꿉니다.", Steps: aiAgentSteps("level-1", "속도를 8로 변경하기", "속도를 9로 최종 조정하기")})), nil
 		}
-		return projectFunctionAIResponse(t, "openai", aiAgentEdit("속도를 8로 변경했습니다.", nil, 8)), nil
+		if calls == 2 {
+			for _, id := range selected {
+				if !strings.Contains(input, id) {
+					t.Fatalf("first edit step omitted selected object %q", id)
+				}
+			}
+			var edit map[string]any
+			if err := json.Unmarshal([]byte(aiAgentEdit("첫 단계에서 선택한 오브젝트를 제거했습니다.", nil, 8)), &edit); err != nil {
+				t.Fatal(err)
+			}
+			edit["removeIds"] = []string{selected[0]}
+			return projectFunctionAIResponse(t, "openai", aiAgentText(t, edit)), nil
+		}
+		selectionContext := "현재 요청에서 선택한 오브젝트 ID(현재 장면에 있는 항목만): "
+		selectionStart := strings.Index(input, selectionContext)
+		if selectionStart < 0 {
+			t.Fatal("second edit step omitted surviving valid selection context")
+		}
+		selectionLine := strings.SplitN(input[selectionStart:], "\n", 2)[0]
+		if strings.Contains(selectionLine, selected[0]) || !strings.Contains(selectionLine, selected[1]) {
+			t.Fatalf("second edit step must omit the removed selection and retain the surviving one: %q", selectionLine)
+		}
+		return projectFunctionAIResponse(t, "openai", aiAgentEdit("두 번째 단계에서 속도를 9로 변경했습니다.", nil, 9)), nil
 	})}}
 	plan, err := remote.plan(context.Background(), Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid", AgentMode: true, ContextScope: aiContextScopeProject}, "", PlanRequest{
 		Prompt: "선택한 대상에 맞춰 속도를 조정해 줘", Scene: scene, SelectedID: selected[0], SelectedIDs: selected,
 		CreativeIntent: "agent-creative-intent", UISelection: uiSelection, ProjectContext: &project,
 		ProjectFunctions: project.ProjectFunctions, ProjectFunctionUsage: mustProjectFunctionUsage(t, project),
 	})
-	if err != nil || calls != 2 || plan.Scene.Speed != 8 {
+	if err != nil || calls != 3 || plan.Scene.Speed != 9 {
 		t.Fatal("agent did not preserve request context through a validated edit", calls, plan.Summary, err)
 	}
 }
@@ -89,6 +116,9 @@ func TestRemoteAIAgentCarriesCreatorContextIntoOutlineAndEditStep(t *testing.T) 
 func aiCreativeIntentProjectWithUI(t *testing.T) GameProject {
 	t.Helper()
 	project := aiProjectContextFixture(t)
+	project.Levels[0].ID = "intent-level-a"
+	project.StartLevelID = "intent-level-a"
+	project.ActiveLevelID = "intent-level-a"
 	uiProject := gameUITestProject(t)
 	project.UI = cloneGameUI(uiProject.UI)
 	active := project.level(project.ActiveLevelID)

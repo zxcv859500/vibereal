@@ -115,10 +115,35 @@ func (a *remoteAI) agentPlan(ctx context.Context, s Settings, key string, r Plan
 		stepRequest.SelectedID = ""
 		stepRequest.SelectedIDs = nil
 		if step.LevelID == originalActiveLevelID {
-			stepRequest.SelectedID = r.SelectedID
-			stepRequest.SelectedIDs = append([]string(nil), r.SelectedIDs...)
+			currentObjectIDs := make(map[string]struct{}, len(currentScene.Objects))
+			for _, object := range currentScene.Objects {
+				currentObjectIDs[object.ID] = struct{}{}
+			}
+			if _, exists := currentObjectIDs[r.SelectedID]; exists {
+				stepRequest.SelectedID = r.SelectedID
+			}
+			for _, id := range r.SelectedIDs {
+				if _, exists := currentObjectIDs[id]; exists {
+					stepRequest.SelectedIDs = append(stepRequest.SelectedIDs, id)
+				}
+			}
 		}
 		stepRequest.Project = &staged
+		stepRequest.ProjectContext = nil
+		if sceneOnly && r.ProjectContext != nil {
+			// Browser scene-only requests still carry a full read-only project
+			// context. Keep that context for later agent steps, but replace its
+			// active scene with the staged scene so request validation does not
+			// compare stale project data against the candidate.
+			contextProject := clonePrefabProject(*r.ProjectContext)
+			contextLevel := contextProject.level(contextProject.ActiveLevelID)
+			if contextLevel == nil {
+				return Plan{}, agentLevelStepFailure(i, len(outline.Steps), level.Scene.Name, fmt.Errorf("전체 프로젝트 문맥에서 활성 레벨 %q를 찾을 수 없습니다", contextProject.ActiveLevelID))
+			}
+			contextLevel.Scene = clonePrefabScene(currentScene)
+			contextLevel.Scene.Assets = nil
+			stepRequest.ProjectContext = &contextProject
+		}
 		stepRequest.ProjectFunctions = functions
 		stepRequest.ProjectFunctionUsage = usage
 		stepRequest.Authoring = staged.authoringContext()

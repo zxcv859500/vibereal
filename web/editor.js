@@ -144,8 +144,8 @@
   function creativeIntentProjectKey() {
     if (!scene) return "";
     const identity = browserProject?.levels?.length
-      ? "project:" + browserProject.levels.map(level => level.id).sort().join("|")
-      : "scene:" + scene.name + ":" + (scene.objects || []).map(object => object.id).sort().join("|");
+      ? JSON.stringify(["project",browserProject.name || "",browserProject.startLevelId || "",browserProject.levels.map(level => level.id).sort()])
+      : JSON.stringify(["scene",scene.name || "",(scene.objects || []).map(object => object.id).sort()]);
     let first = 2166136261, second = 0x9e3779b9;
     for (let i = 0; i < identity.length; i++) {
       const code = identity.charCodeAt(i);

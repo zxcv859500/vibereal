@@ -5,33 +5,35 @@
   "baseCommit": "0ad59fef54d6bc098b32f4fbb8ed1d0da87366b7",
   "scope": {
     "entryPoint": "Browser Studio AI request composer",
-    "creatorIntent": "Project-scoped browser localStorage text, limited to 2,000 Unicode characters with 20 restorable revisions; provider transfer is unchecked by default and opted in for one request only.",
+    "creatorIntent": "Browser localStorage is keyed by project name, start level ID and sorted level IDs (or scene name/object IDs in scene-only mode), limited to 2,000 Unicode characters with 20 restorable revisions; provider transfer is unchecked by default and opted in for one request only.",
+    "identityLimit": "The current project schema has no unique project ID. Two copies with the same project name, start level ID and level IDs therefore share one localStorage key; differing project names are isolated.",
     "selection": "Visible current scene selection and selected object IDs are included in the request; server validates IDs against the current scene and limits the selection to 64.",
     "gameUI": "The most recently selected screen and node IDs, names and role are visible and passed as identity context; no layout or image bytes are added by this context.",
-    "projectContext": "A saved setting selects current-scene or full-project read-only context. Project scope requires an opened multi-level project, is validated against the active scene, and exposes level/asset use context to the plan flow.",
+    "projectContext": "A saved setting selects current-scene or full-project read-only context. Project scope requires an opened project, is validated against the active scene, and exposes level/asset use context to the plan flow. Agent steps refresh the original project active level (including when browser requests use a synthetic single-scene level ID) while retaining other levels.",
+    "agentStaging": "Agent steps filter selected IDs against the current staged scene. A removed object is omitted from later step context; other valid selected objects remain.",
     "persistenceGuard": "Scene-only request paths reject changed project functions or Game UI edits that cannot be persisted by that path.",
     "providerPrivacy": "Creator intent is sent only with the explicit per-request opt-in. The project-scope structured context omits mesh geometry and source image bytes from the provider payload."
   },
   "verification": [
     {
-      "command": "TMPDIR=/dev/shm/vibereal-ai08-go-tmp go test ./internal/studio -run 'Test(AI|RemoteAI|PlanRequest)' -count=1",
-      "result": "passed",
+      "command": "TMPDIR=/dev/shm/vibereal-ai08-go-tmp GOCACHE=/dev/shm/vibereal-ai08-go-cache go test ./internal/studio -run 'Test(AI|RemoteAI|PlanRequest)' -count=1",
+      "result": "passed; includes a two-step browser agent request with an original active level ID other than the synthetic level-1, removes a selected object in step one, and continues with staged full-project context and only the surviving selection",
       "rawOutput": "go-targeted.log"
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-ai08-go-tmp go vet ./internal/studio",
+      "command": "TMPDIR=/dev/shm/vibereal-ai08-go-tmp GOCACHE=/dev/shm/vibereal-ai08-go-cache go vet ./internal/studio",
       "result": "passed",
       "rawOutput": "go-vet.log"
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-ai08-playwright-tmp VIBEREAL_INSTANCE=/tmp/vibereal-ai08-e2e/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:ai-creative-intent",
-      "result": "passed; local intent persistence/history, project-scope setting and payload, Game UI screen/node selection, multi-selection, and one-request opt-in/reset",
+      "result": "passed; local intent persistence/history, project-scope setting and payload, Game UI screen/node selection, multi-selection, one-request opt-in/reset, and isolation between differently named projects sharing level IDs",
       "rawOutput": "browser-ai-context.log"
     },
     {
       "command": "node --check web/editor.js && node --check web/game-ui/designer-dialog.js && node --check tests/browser-ai-creative-intent.cjs && node --check tests/native-component-types-editor.test.cjs",
       "result": "passed",
-      "rawOutput": "diff-check.log"
+      "rawOutput": "js-syntax.log"
     },
     {
       "command": "node --test --test-name-pattern='manual gives the platform-specific menu path and initial value budget' tests/native-component-types-editor.test.cjs",
@@ -56,28 +58,29 @@
   ],
   "sourceSHA256": {
     "internal/studio/ai.go": "590b1621edf077c88a30bbc876240d50af8f3c822bb94dd50cf6225d36d75b0d",
-    "internal/studio/ai_agent.go": "ee9573c172f86d29f7e6a60500ca9b53dc8bdc6a006a18a649c6cb8315f03056",
-    "internal/studio/ai_creative_intent_test.go": "f51779d51be0d0f312eeb8b771fb4dbbf99c8e9ae24367af215f326d6e064ce7",
-    "web/editor.js": "225d5e7cb2a63eee4df9d2261dbfb2e970f1e429fe934562c0ea7f1ff8ae2672",
+    "internal/studio/ai_agent.go": "c6012bebf5cdbb886ff43766e2300c19285c585807800c37e8618f28b3c836e4",
+    "internal/studio/ai_creative_intent_test.go": "1dd547af8327f8dbb4c64183304217f0638694a949f134decbc1321033d05a4c",
+    "web/editor.js": "2bdee1e32bc543624e983ea4cd10920ef957069f2f801a2787d9b9fad3fea60f",
     "web/game-ui/designer-dialog.js": "3c91f5c97e2bb5544f2ab5ac81a677ae82fa86f79feef638d580b10c6ecd503f",
     "web/index.html": "352ea65105d8d2bd09fa849857d18aae0666f080ae94a27b13ca3f2b4117bfae",
     "web/editor.css": "cfbfc70d1a0458b653bdeb2ef2e5e75d8ef63ca2226eee4232afd0b424947a48",
     "web/manual.html": "8f6da2d5961dcc7ee695dde83f7000c2b53480e927040c1a1b28758502cfe071",
-    "tests/browser-ai-creative-intent.cjs": "f3bbff6481b8d8ed3a8cef6847b127ed1d71b72b2b88a7130ed1355e5d5e798f",
+    "tests/browser-ai-creative-intent.cjs": "dc0565b82ab087f5857566ea79352ed6a09ed5808e050771dd00c2d0585945c2",
     "tests/native-component-types-editor.test.cjs": "1f8019e09a6892119b369ad97a6c79620b17e669ac444142c121cfaf371458e4",
     "package.json": "0fc391c8d86b4d91dd30bfa93b04b83bc10c9891aea26e91be5ac8ebf98376a8"
   },
   "privateArchive": {
-    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/ai08-creative-intent-context-linux-20261221.tar.gz",
-    "sha256": "ba2733592957c235ae65368b564c5f91931c7d0f7576d25b95152aac40faf669",
-    "bytes": 828,
+    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r3/ai08-creative-intent-context-linux-20261221-r3.tar.gz",
+    "sha256": "9ce927aff4107815900c6db6ea2a9eb1cd3ff9ed6a5f42fd25a218ae8101391b",
+    "bytes": 856,
     "mode": "0o600",
-    "files": 5,
-    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/ai08-creative-intent-context-linux-20261221.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
-    "verified": "Restored to a new empty tmpfs directory and all five original output hashes passed."
+    "files": 6,
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r3/ai08-creative-intent-context-linux-20261221-r3.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
+    "verified": "Restored to a new empty tmpfs directory and all six original output hashes passed."
   },
   "platformLimits": [
     "No live OpenAI/Mistral provider request or billing test was made.",
+    "The existing project schema has no unique project ID; identical project identity fingerprints share local creator intent.",
     "Windows UI, macOS UI, Keychain/DPAPI runtime, native GPU/device acceptance and packaged application acceptance remain unverified.",
     "GitHub Actions results are not represented by the local Linux results."
   ]

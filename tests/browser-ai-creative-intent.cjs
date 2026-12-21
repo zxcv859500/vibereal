@@ -61,6 +61,7 @@ async function main(){
     const uiNodeCount=await page.locator('#game-ui-node option').count();
     if(uiNodeCount>1)await page.locator('#game-ui-node').selectOption({index:1});
     await page.getByRole('button',{name:'취소',exact:true}).click();
+    await page.waitForFunction(()=>/Game UI:/.test(document.querySelector('#ai-context-summary')?.textContent||''));
     assert.match(await page.locator('#ai-context-summary').innerText(),/Game UI:/,'the most recently selected Game UI screen and element must be visible in request context');
 
     await page.locator('#settings-button').click();
@@ -90,6 +91,17 @@ async function main(){
     await page.waitForFunction(()=>document.querySelectorAll('#chat-log .message.assistant').length>=2);
     assert.equal(requests.length,2);
     assert.equal(Object.hasOwn(requests[1],'creativeIntent'),false,'a later request must not inherit the previous opt-in');
+    const switched=await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project',{cache:'no-store'})).json();
+      const game={...current.game,name:'다른 이름의 동일 레벨 프로젝트'};
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision,replaceProject:true})});
+      return {ok:response.ok,error:response.ok?'':await response.text()};
+    });
+    assert.deepEqual(switched,{ok:true,error:''},'a second project with identical level IDs can be saved for the isolation check');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:15000});
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'','projects with different names must not load each other\'s saved creator intent');
+    assert.equal(await page.locator('#ai-intent-history option').count(),1,'a different project must not inherit the first project\'s restore history');
     assert.deepEqual(errors,[],'the editor must not raise a browser exception');
     console.log('Browser AI context flow passed: project-scoped local intent, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
   }finally{await browser.close();}
