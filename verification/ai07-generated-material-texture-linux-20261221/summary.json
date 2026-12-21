@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "AI-07 generated PBR base-color texture to a UV mesh material",
-  "status": "implementation and quota-free Linux browser verification complete; feature PR review and merge pending",
+  "status": "implementation and quota-free Linux browser verification complete; PR #354 open with independent review in progress",
   "baseCommit": "ae6937f6ff10f33ef527e1505bb393d57276384d",
   "scope": {
     "entryPoint": "Browser Studio PBR material inspector on a selected mesh with UV coordinates",
@@ -65,7 +65,26 @@
     "verified": "Restored to a new empty /dev/shm/ai07-texture-restore-final directory; every archived raw output matched SHA256SUMS. Archive SHA-256, bytes, and mode were checked."
   },
   "githubActions": {
-    "pullRequestCreated": false,
+    "pullRequestCreated": true,
+    "pullRequest": {
+      "number": 354,
+      "url": "https://github.com/zxcv859500/vibereal/pull/354",
+      "state": "open",
+      "base": "main",
+      "head": "feat/ai07-generated-material-textures",
+      "headSha": "c536d13ea519c4b41c366553f266d8e86ab7704d"
+    },
+    "headRun": {
+      "id": 50824431946,
+      "number": 700,
+      "name": "Cloud native QA",
+      "event": "pull_request",
+      "headSha": "c536d13ea519c4b41c366553f266d8e86ab7704d",
+      "status": "in_progress",
+      "conclusion": null,
+      "lastObservedAt": "2026-12-21T14:40:41Z"
+    },
+    "headCombinedStatusContexts": [],
     "manualStart": false,
     "manualRerun": false,
     "localResultsAreGitHubChecks": false
