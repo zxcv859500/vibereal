@@ -3313,10 +3313,11 @@
         redoStack.length = 0;
         selectedId = null;
         selectedIds = [];
-        apply(checked,null,false,[]);
+        apply(checked,null,false,[],false);
         const nextIntentIdentity = creativeIntentProjectIdentity();
         if (previousIntentKey && previousIntentKey !== nextIntentIdentity.key) gameUIEditor?.resetContext();
         loadCreativeIntentForProject(nextIntentIdentity);
+        queueSave();
       }
       conversation = []; welcome();
       $("object-search").value = ""; renderTree();

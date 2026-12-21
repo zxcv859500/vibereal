@@ -239,8 +239,48 @@ async function main(){
     await page.locator('#project-file').setInputFiles({name:'single-scene-switch.vibereal',mimeType:'application/zip',buffer:await singleSceneBundle.body()});
     await page.waitForFunction(()=>document.querySelector('#ai-context-summary')?.textContent.includes('다른 프로젝트의 내용'));
     assert.equal(await page.locator('#ai-intent-text').inputValue(),'','opening a single-scene project must not retain the previous project\'s intent');
+    await page.locator('#project-file').setInputFiles({name:'race-project-a.vibereal',mimeType:'application/zip',buffer:await projectABundle.body()});
+    await page.waitForFunction(()=>document.querySelector('#ai-context-summary')?.textContent.includes('다른 이름의 동일 레벨 프로젝트'));
+    await page.waitForFunction(()=>document.querySelector('#save-state')?.textContent.includes('자동 저장됨'));
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'저장 경합 프로젝트 A의 기록','the original project intent must remain available before opening a light-bearing scene');
+    const lightScene=JSON.parse(JSON.stringify(projectB.levels[0].scene));
+    lightScene.name='조명 포함 단일 장면';
+    lightScene.objects.push({id:'intent-race-light',name:'전환 광원',type:'entity',x:0,y:1,z:0,scale:1,
+      components:{render:{shape:'box'},light:{kind:'point',color:'#fff3d6',intensity:3,distance:20,angle:.65,penumbra:.2,decay:2,castShadow:false,shadowResolution:512}}});
+    const lightProject={version:28,name:lightScene.name,startLevelId:'level-1',activeLevelId:'level-1',assets:[],levels:[{id:'level-1',scene:lightScene}],
+      projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
+    const lightSceneBundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:lightProject,headers:{'content-type':'application/json'}});
+    assert.equal(lightSceneBundle.status(),200,`the authored-light single-scene bundle must be created: ${await lightSceneBundle.text()}`);
+    let releaseLightSave;
+    let observeLightSave;
+    const pendingLightSave=new Promise(resolve=>{observeLightSave=resolve;});
+    const lightSaveGate=new Promise(resolve=>{releaseLightSave=resolve;});
+    let blockedLightPut=false;
+    await page.route('**/api/project',async route=>{
+      if(route.request().method()==='PUT'&&!blockedLightPut){
+        blockedLightPut=true;
+        observeLightSave(route.request().postDataJSON());
+        await lightSaveGate;
+      }
+      await route.continue();
+    });
+    const openLightFile=page.waitForResponse(response=>response.url().endsWith('/api/project/unbundle'));
+    await page.locator('#project-file').setInputFiles({name:'single-scene-with-light.vibereal',mimeType:'application/zip',buffer:await lightSceneBundle.body()});
+    const openLightResponse=await openLightFile;
+    assert.equal(openLightResponse.status(),200,'the authored-light single-scene bundle must open');
+    const lightSaveRequest=await pendingLightSave;
+    assert.equal(lightSaveRequest.game?.name,'조명 포함 단일 장면','an authored-light scene should promote to a project before saving');
+    await page.waitForFunction(()=>document.querySelector('#ai-context-summary')?.textContent.includes('조명 포함 단일 장면'));
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'','a light-bearing single-scene project must clear the previous project intent before its save completes');
+    releaseLightSave();
+    await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game?.name==='조명 포함 단일 장면');
+    await page.unroute('**/api/project');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:15000});
+    await page.locator('#ai-intent-editor summary').click();
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'','saving and reopening a light-bearing single-scene project must not restore another project\'s intent');
     assert.deepEqual(errors,[],'the editor must not raise a browser exception');
-    console.log('Browser AI context flow passed: project-scoped local intent, content and level-manager changes, same-name same-ID different-content isolation, in-flight save project switching, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in.');
+    console.log('Browser AI context flow passed: project-scoped local intent, content and level-manager changes, same-name same-ID different-content isolation, in-flight save project switching, single-scene and light-bearing scene isolation, 20-entry restore history, settings-backed project context, visible and transmitted multi-selection, and one-request intent opt-in/reset.');
   }finally{await browser.close();}
 }
 
