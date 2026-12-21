@@ -22,6 +22,7 @@
       <button role="menuitem" data-action="game-ui" hidden><i data-icon="screen"></i>게임 화면 편집</button>
       <button role="menuitem" data-action="quest-data" hidden><i data-icon="list"></i>퀘스트·보상 데이터</button>
       <button role="menuitem" data-action="audio-assets"><i data-icon="music"></i>WAV 오디오 에셋</button>
+      <button role="menuitem" data-action="ai-image-assets"><i data-icon="spark"></i>AI 이미지 에셋</button>
       <button role="menuitem" data-action="project-recovery"><i data-icon="undo"></i>복구 지점</button>
       <button role="menuitem" data-action="save"><i data-icon="save"></i>프로젝트 파일 저장</button>
     </div>
@@ -200,6 +201,21 @@
     <p id="audio-assets-error" class="error-note" role="alert" hidden></p>
   </div>
   <div class="dialog-foot"><button type="button" class="button neutral" data-close>닫기</button></div>
+</dialog>
+<dialog id="ai-image-dialog" class="dialog ai-image-dialog" aria-labelledby="ai-image-title">
+  <div class="dialog-heading"><h2 id="ai-image-title"><i data-icon="spark"></i>AI 이미지 에셋</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <div class="dialog-content">
+    <p class="field-note">OpenAI 이미지 생성은 설명을 OpenAI 또는 설정한 OpenAI 호환 주소로 보내고 별도 요금이 발생할 수 있습니다. 프로젝트 장면·파일·다른 에셋은 보내지 않습니다. 생성 결과의 사용 권리는 자동 판정하지 않습니다. 저장 전에 공급자 약관을 확인하고 사용 조건을 기록하세요.</p>
+    <label class="field" for="ai-image-prompt"><span>이미지 설명 (최대 4,000자)</span><textarea id="ai-image-prompt" rows="5" maxlength="4000" placeholder="예: 2D 어드벤처 게임용, 투명 배경의 작은 푸른 수정 아이콘"></textarea></label>
+    <p class="field-note">모델: gpt-image-1 · 1024×1024 · medium · PNG. 생성에는 비용이 들 수 있습니다.</p>
+    <button type="button" id="ai-image-generate" class="button neutral">이미지 생성</button>
+    <img id="ai-image-preview" class="ai-image-preview" alt="생성된 PNG 미리보기" hidden>
+    <label class="field" for="ai-image-target"><span>프로젝트 이미지</span><select id="ai-image-target"><option value="">새 이미지로 추가</option></select></label>
+    <label class="field" for="ai-image-name"><span>에셋 이름</span><input id="ai-image-name" type="text" maxlength="80" value="AI 생성 이미지"></label>
+    <label class="field" for="ai-image-license"><span>확인한 사용 조건 (필수)</span><input id="ai-image-license" type="text" maxlength="128" placeholder="예: OpenAI 사용 약관 확인 · 프로젝트 내 사용 허용"></label>
+    <p id="ai-image-error" class="error-note" role="alert" hidden></p>
+  </div>
+  <div class="dialog-foot"><button type="button" class="button neutral" data-close>취소</button><button type="button" id="ai-image-save" class="button play-button" disabled>프로젝트에 추가</button></div>
 </dialog>
 <dialog id="project-camera-dialog" class="dialog" aria-labelledby="project-camera-title">
   <div class="dialog-heading"><h2 id="project-camera-title"><i data-icon="scene"></i>게임 기본 카메라 시점</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
