@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "PROJECT-05 recent project files and folders with active save locations",
-  "status": "implementation and quota-free Linux verification complete; awaiting independent PR review",
+  "status": "implementation and quota-free Linux verification complete; independent PR review in progress",
   "baseCommit": "dfb30a89c68f1b2ba0fec3dfa5146aaead5a6c67",
   "scope": {
     "entryPoint": "macOS Project menu and Windows File menu: open, recent projects, save, and Save As",
@@ -13,23 +13,23 @@
   "verification": [
     {
       "command": "go test ./internal/studio -run 'TestRecentProjects|TestRecentProject|TestProjectBundle|TestProjectDirectoryDesktopCommands' -count=1",
-      "result": "passed; recent item ordering/limit, path whitespace, corrupt and oversized store handling, file and folder save/reopen, Save As source isolation, missing path, state packet, and native source wiring",
-      "rawOutput": "targeted-normal.log"
+      "result": "passed; recent item ordering/limit, whitespace-only and valid path whitespace (including a Unix filename ending in a space), corrupt and oversized store handling, file and folder save/reopen, Save As source isolation, missing path, state packet, and native source wiring",
+      "rawOutput": "targeted-normal.log (latest r2 archive)"
     },
     {
       "command": "go test -race ./internal/studio -run 'TestRecentProjects|TestRecentProject|TestProjectBundle|TestProjectDirectoryDesktopCommands' -count=1",
       "result": "passed",
-      "rawOutput": "targeted-race.log"
+      "rawOutput": "targeted-race.log (latest r2 archive)"
     },
     {
       "command": "go vet ./internal/studio",
       "result": "passed",
-      "rawOutput": "go-vet.log"
+      "rawOutput": "go-vet.log (latest r2 archive)"
     },
     {
       "command": "git diff --check",
       "result": "passed",
-      "rawOutput": "diff-check.log"
+      "rawOutput": "diff-check.log (latest r2 archive)"
     },
     {
       "command": "go test ./internal/studio -count=1",
@@ -46,10 +46,10 @@
     "docs/FIRST-GAME.ko.md": "ca626e6f821c0990a5d3ea5f1cf00c5ce7d4b808a8f58f5518daac11fe7c6ae8",
     "docs/REMAINING-WORK.ko.md": "116d9568879a168563f32019d7af6fff578178f50607f926e2d819e8f2777d0a",
     "docs/ROADMAP.ko.md": "72da5c3cf664be7a9256d0f238290bf7ade5bd79145d60849c9fbd6747383994",
-    "internal/studio/desktop.go": "6263d7f1a549862e1aac6ff4db43a7f4a1088eb09ad346d5a7b777d592be9a20",
+    "internal/studio/desktop.go": "9fb19947d5a1e8e7c5ed550fdea2eae78018482425263d35b250582dfd7053a0",
     "internal/studio/desktop_project.go": "95d39bb0885781a3c93d7c5d0beedcce73698093b740aa9c4205a92044a43f3a",
     "internal/studio/project_recent.go": "08a772d7acb6fbc33d26ef2425c1c6a48b82844b06975bd14ebcb0f1820fd874",
-    "internal/studio/project_recent_test.go": "37223bd3ad86bb256be74a1ccaafeaa4824326d02df308d2adeeb913cc1a42e1",
+    "internal/studio/project_recent_test.go": "eb635a6a0a5e2211620a8305c237cf692a0a968a99d0de0dbc2f18abc1b054d7",
     "native/desktop/macos/Studio.m": "b60e26dba829ec377bca227bbe87eff6151f078ef1eebcaafddade8ecb25c405",
     "native/desktop/macos/StudioInternal.h": "599835e77c4465faaba67fc6d6315463cdf901902b5ecb60e119a7af11cca3a3",
     "native/desktop/windows/main.cpp": "555dd801e02efff1e5381e503b5577c844c95fe6bc8610a648645c91db94996e",
@@ -57,9 +57,9 @@
     "web/native-help.ko.txt": "d87c47ae2b6aff62d49239e047bf3cc0f05193925fd7fe826feb6cd1e6e923bc"
   },
   "privateArchive": {
-    "location": "/workspace/.private-vibereal-verification-archive-20261221/project05-recent-projects-linux-20261221/r1-raw-output.tar.gz",
-    "sha256": "6ee210b04ebd77347a2e17da127134202cb028c4a31dfad0793bd5c87326bd1b",
-    "bytes": 1083,
+    "location": "/workspace/.private-vibereal-verification-archive-20261221/project05-recent-projects-linux-20261221/r2-raw-output.tar.gz",
+    "sha256": "12d340074b5a9c432277b574580b40509fa2978a35b9ddfbec14e5652414fd93",
+    "bytes": 1167,
     "mode": "0600",
     "scope": "private Cloud workspace outside the Git repository; not durable remote storage",
     "files": [
@@ -71,8 +71,8 @@
       "targeted-race.log",
       "SHA256SUMS.txt"
     ],
-    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/project05-recent-projects-linux-20261221/r1-raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/r1 && sha256sum -c SHA256SUMS.txt)",
-    "verified": "Restored to a new empty /dev/shm/project05-r1-restore directory and all archived raw targeted output hashes matched SHA256SUMS.txt. Archive SHA-256, byte count, and mode were checked. The full-package failure is represented by its failure summary, not a captured raw package log."
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/project05-recent-projects-linux-20261221/r2-raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/r2 && sha256sum -c SHA256SUMS.txt)",
+    "verified": "Restored to a new empty /dev/shm/project05-r2-restore directory and all archived file hashes matched SHA256SUMS.txt. Archive SHA-256, byte count, and mode were checked. The full-package failure remains represented by its failure summary, not a captured raw package log. Earlier r1 archive is retained unchanged."
   },
   "githubActions": {
     "manualStart": false,

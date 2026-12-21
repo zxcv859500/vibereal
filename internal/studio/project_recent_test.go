@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -91,6 +92,27 @@ func TestRecentProjectDesktopOpenSaveAndSwitchBetweenFileAndFolder(t *testing.T)
 	}
 	if d.projectFilePath != absoluteCopyPath {
 		t.Fatalf("Save As did not switch the active file path: %q", d.projectFilePath)
+	}
+	if runtime.GOOS != "windows" {
+		spacedPath := filepath.Join(t.TempDir(), "trailing-space.vibereal ")
+		spacedDesktop := projectFunctionDesktop(t, singleLevel(sample()))
+		if err := spacedDesktop.handle(desktopInput{Type: "save", Path: spacedPath}); err != nil {
+			t.Fatal("Save As changed a valid trailing-space path:", err)
+		}
+		absoluteSpacedPath, err := filepath.Abs(spacedPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		absoluteSpacedPath = filepath.Clean(absoluteSpacedPath)
+		if spacedDesktop.projectFilePath != absoluteSpacedPath {
+			t.Fatalf("Save As trimmed a valid filename: got %q, want %q", spacedDesktop.projectFilePath, absoluteSpacedPath)
+		}
+		if _, err := os.Stat(absoluteSpacedPath); err != nil {
+			t.Fatalf("Save As did not create the exact trailing-space path: %v", err)
+		}
+		if _, err := os.Stat(strings.TrimSpace(absoluteSpacedPath)); !os.IsNotExist(err) {
+			t.Fatalf("Save As also created a path with trailing whitespace removed: stat err=%v", err)
+		}
 	}
 	recent := loadRecentProjects(d.app.dir)
 	if len(recent) != 2 || recent[0].Path != absoluteCopyPath || recent[0].Directory || recent[1].Path != absoluteFilePath {

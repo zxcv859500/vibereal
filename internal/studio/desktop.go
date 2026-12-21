@@ -1103,7 +1103,10 @@ func (d *desktop) handle(op desktopInput) error {
 		return nil
 	case "save", "export":
 		if op.Type == "save" {
-			path := strings.TrimSpace(op.Path)
+			path := op.Path
+			if strings.TrimSpace(path) == "" {
+				path = ""
+			}
 			if path == "" {
 				path = d.projectFilePath
 			}
