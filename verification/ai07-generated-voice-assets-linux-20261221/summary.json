@@ -1,6 +1,6 @@
 {
   "task": "AI-07 OpenAI Realtime speech WAV asset generation",
-  "generatedAt": "2026-12-21T15:09:11Z",
+  "generatedAt": "2026-12-21T15:21:00Z",
   "baseCommit": "533304d98ecdef8144878b14bd9486409d83d7e4",
   "environment": {
     "platform": "Cloud Linux",
@@ -50,6 +50,10 @@
     {
       "command": "VIBEREAL_INSTANCE=build/verification/ai07-generated-voice-assets-linux-20261221/instance-audio-regression.json node tests/browser-audio-assets.cjs",
       "result": "PASS on a clean instance and two later retries; verifies import, preview, rename, stable-ID replacement, playback action, bundle, undo, and redo"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=build/verification/ai07-generated-voice-assets-linux-20261221/studio-data/instance.json node tests/browser-ai-audio-assets.cjs",
+      "result": "PASS after R1 fix; changing narration or voice removes the old preview and disables save until regeneration, then verifies bundle, undo, and redo"
     }
   ],
   "testAttempts": [
@@ -60,6 +64,10 @@
     {
       "test": "Existing WAV browser regression",
       "result": "One comparison failed on a previously reused Studio instance. It passed on a fresh instance and on two later retries against the reused instance; the test's asset round trip and implementation were not changed for that failure."
+    },
+    {
+      "test": "AI voice browser R1 regression",
+      "result": "First expanded run reached the new invalidation assertions but failed because the final request count still expected the old single request. The expected count was updated to three explicit generations; the next full browser run passed."
     }
   ],
   "sourceHashes": [
@@ -69,14 +77,14 @@
     {"path":"internal/studio/server.go","sha256":"e86c2d7d4c03646adb2ae1dec11f19cfceea7330804c41f02b59b3800bc8897f"},
     {"path":"internal/studio/ai_audio_generation.go","sha256":"d305219123a0b7db362bcf3efd9584149b314ac4d87544e5f049882048c490aa"},
     {"path":"internal/studio/ai_audio_generation_test.go","sha256":"86148cc99bf1cdec2877989e6b6a835705367948449cff76307ae390e26ca324"},
-    {"path":"web/editor.js","sha256":"6f014af23d31b2035192a07d7a5abdbfa4825d1ae5913582d2d574c48a03bfa2"},
+    {"path":"web/editor.js","sha256":"026a99ac259f9f65eae60ab7a442593370f5452f45c05bf65232603207d1696c"},
     {"path":"web/editor.css","sha256":"163fa4d9f7a83935967f8c566d1d2c970d2715665c82dabd0f9f0789033977d8"},
     {"path":"web/index.html","sha256":"8bbfbc6555d92da598e2a76a6d2f8b7f77de94deca5e85866207fddaa9d8a63b"},
-    {"path":"tests/browser-ai-audio-assets.cjs","sha256":"dbf8655d0843a38872fd571bfdfb327c50ff023342b347d541dc317bef962ffc"},
+    {"path":"tests/browser-ai-audio-assets.cjs","sha256":"966ab482a03f8834542037192bcc7dbad779dc09c23caff10a6fa5a8841005a5"},
     {"path":"package.json","sha256":"85baf22c76abfb7010f64a2f8cb1a4c7cae6995687240985e8f6bbf786061ee5"},
     {"path":"docs/PROJECT-ASSET-CONTRACT.ko.md","sha256":"6d9b03f41715f8fe830aeca50dbb15c2f1fbcea70f498f8e4ad99b32d52bf527"},
-    {"path":"docs/ROADMAP.ko.md","sha256":"3f570b805b76ec76efb28cd2dc7009cbbd8efd2398d72bc86b9522dae4dd9465"},
-    {"path":"docs/REMAINING-WORK.ko.md","sha256":"e6c07cb8518f56952dceb8d95a632a5284ee0ca1e3f98f5281308c72a698d7c5"}
+    {"path":"docs/ROADMAP.ko.md","sha256":"b8591be90fab5a78b1a6efebd2df233c9ae6c3ac32ba266a024eddc2f7470a34"},
+    {"path":"docs/REMAINING-WORK.ko.md","sha256":"af378390581ff75a4476dee9668a697f38d03b0670402da90349f670003e24ae"}
   ],
   "privateRawLogs": {
     "archives": [
@@ -99,13 +107,23 @@
         "logBytes": 545,
         "sha256Manifest": "/workspace/.private-vibereal-verification-archive-20261221/ai07-generated-voice-assets-linux-20261221-final.raw-sha256.txt",
         "restoreResult": "PASS: all five final logs restored at their original build/verification paths and matched individual SHA-256 values."
+      },
+      {
+        "path": "/workspace/.private-vibereal-verification-archive-20261221/ai07-generated-voice-review-r1/ai07-generated-voice-review-r1.tar.gz",
+        "sha256": "50cfd16cabfe5f5dad904443053b3e65957e3e40405a43c25c4f830df15ce727",
+        "bytes": 681,
+        "mode": "0600",
+        "logCount": 8,
+        "logBytes": 513,
+        "sha256Manifest": "/workspace/.private-vibereal-verification-archive-20261221/ai07-generated-voice-review-r1/ai07-generated-voice-review-r1.raw-sha256.txt",
+        "restoreResult": "PASS: all eight build, server, first failing browser, and passing browser retry outputs restored into an empty directory and matched individual SHA-256 values."
       }
     ],
     "directoryMode": "0700",
-    "rawLogCount": 19,
-    "rawLogBytes": 43181,
+    "rawLogCount": 27,
+    "rawLogBytes": 43694,
     "restoreProcedure": "For each archive, create a new empty directory with mode 0700, run tar -xzf <archive> -C <restore-dir>, cd to the restore root, and run sha256sum -c <matching .raw-sha256.txt>.",
-    "restoreResult": "PASS: all 19 initial and final raw logs were restored into separate empty directories and matched individual SHA-256 values."
+    "restoreResult": "PASS: all 19 initial/final logs and eight R1 review outputs (27 total) were restored into separate empty directories and matched individual SHA-256 values."
   },
   "upstreamReferences": [
     "https://developers.openai.com/api/docs/guides/realtime-conversations",
@@ -114,6 +132,14 @@
   "github": {
     "actionsStartedOrRerun": false,
     "localResultsPublishedAsChecks": false,
-    "pullRequest": "not yet opened; independent review and merge are next"
+    "pullRequest": "https://github.com/zxcv859500/vibereal/pull/355; initially opened at head cdefc4f0aaa9eeabbe44df142313d4f4923039c5",
+    "reviewRound1": {
+      "code": "finding fixed: changing script or voice removes the previous WAV preview and disables save until regeneration; expanded Chromium regression passes",
+      "evidencePlan": "finding fixed: summary and roadmap now record PR #355 and the R1 findings",
+      "comments": [
+        "https://github.com/zxcv859500/vibereal/pull/355#issuecomment-7916890577",
+        "https://github.com/zxcv859500/vibereal/pull/355#issuecomment-7916887118"
+      ]
+    }
   }
 }

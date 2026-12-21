@@ -34,10 +34,10 @@ async function main(){
     await page.route('**/api/assets/generate-audio',async route=>{
       const request=route.request();assert.equal(request.method(),'POST');
       const body=request.postDataJSON();assert.deepEqual(Object.keys(body),['text','voice'],'the Realtime request must send only the explicitly entered script and voice');
-      assert.equal(body.text,'문을 열고 바람의 숲으로 출발하세요.');assert.equal(body.voice,'coral');requests.push(body);
+      requests.push(body);
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
-        audioWav:generatedWav.toString('base64'),model:'gpt-realtime-2.1-mini',voice:'coral',creator:'OpenAI',
-        creationTool:'OpenAI Realtime API · gpt-realtime-2.1-mini · coral',sourceUrl:'https://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini',durationMs:1,
+        audioWav:generatedWav.toString('base64'),model:'gpt-realtime-2.1-mini',voice:body.voice,creator:'OpenAI',
+        creationTool:`OpenAI Realtime API · gpt-realtime-2.1-mini · ${body.voice}`,sourceUrl:'https://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini',durationMs:1,
       })});
     });
     await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -61,6 +61,22 @@ async function main(){
     await page.locator('#audio-ai-generate').click();
     await page.locator('#audio-ai-preview').waitFor({state:'visible'});
     assert.equal(await page.locator('#audio-ai-save').isDisabled(),false,'a valid generated WAV can be saved after preview');
+    assert.deepEqual(requests[0],{text:'문을 열고 바람의 숲으로 출발하세요.',voice:'coral'});
+    await page.locator('#audio-ai-script').fill('대본이 바뀌면 이전 음성은 저장할 수 없어야 합니다.');
+    assert.equal(await page.locator('#audio-ai-save').isDisabled(),true,'editing the narration invalidates the old generated audio');
+    assert.equal(await page.locator('#audio-ai-preview').isHidden(),true,'the old preview is removed after the narration changes');
+    await page.locator('#audio-ai-generate').click();
+    await page.locator('#audio-ai-preview').waitFor({state:'visible'});
+    assert.deepEqual(requests[1],{text:'대본이 바뀌면 이전 음성은 저장할 수 없어야 합니다.',voice:'coral'});
+    await page.locator('#audio-ai-voice').selectOption('echo');
+    assert.equal(await page.locator('#audio-ai-save').isDisabled(),true,'changing the selected voice invalidates the prior generated audio');
+    assert.equal(await page.locator('#audio-ai-preview').isHidden(),true,'the prior voice preview is removed after the voice changes');
+    await page.locator('#audio-ai-script').fill('문을 열고 바람의 숲으로 출발하세요.');
+    await page.locator('#audio-ai-voice').selectOption('coral');
+    await page.locator('#audio-ai-generate').click();
+    await page.locator('#audio-ai-preview').waitFor({state:'visible'});
+    assert.equal(requests.length,3,'only the three explicit generation actions reach the endpoint');
+    assert.deepEqual(requests[2],{text:'문을 열고 바람의 숲으로 출발하세요.',voice:'coral'});
     await page.locator('#audio-ai-save').click();
     await page.waitForFunction(()=>['자동 저장됨','자동 저장 실패','다른 창에서 변경됨'].includes(document.querySelector('#save-state').lastElementChild.textContent),null,{timeout:15000});
     await page.waitForFunction(async()=>{
@@ -76,7 +92,7 @@ async function main(){
     assert.equal(asset.creator,'OpenAI');assert.equal(asset.creationTool,'OpenAI Realtime API · gpt-realtime-2.1-mini · coral');
     assert.deepEqual(asset.tags,['ai-generated']);
     assert.equal(JSON.stringify(asset).includes('문을 열고 바람의 숲으로 출발하세요.'),false,'the narration script must not be persisted with the WAV asset');
-    assert.equal(requests.length,1);
+    assert.equal(requests.length,3);
     const bundle=await page.request.post(new URL('/api/project/bundle',url).href,{data:game,headers:{'content-type':'application/json'}});
     assert.equal(bundle.status(),200,'generated WAV should use the regular portable project pipeline');
     const reopened=await page.request.post(new URL('/api/project/unbundle',url).href,{data:await bundle.body(),headers:{'content-type':'application/zip'}});
