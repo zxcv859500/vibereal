@@ -65,14 +65,29 @@ func projectArchiveTarget(path, activeFilePath, activeFolderPath string) (string
 	}
 	absolute = filepath.Clean(absolute)
 	key := recentProjectPathKey(absolute)
-	for _, active := range []string{activeFilePath, activeFolderPath} {
-		if active == "" {
-			continue
+	if activeFilePath != "" {
+		activeFile, err := filepath.Abs(activeFilePath)
+		if err == nil && recentProjectPathKey(filepath.Clean(activeFile)) == key {
+			return "", errors.New("현재 프로젝트 파일을 복제본이나 보관 파일로 덮어쓸 수 없습니다.")
 		}
-		activeAbs, err := filepath.Abs(active)
-		if err == nil && recentProjectPathKey(filepath.Clean(activeAbs)) == key {
-			return "", errors.New("현재 프로젝트 위치에는 복제본이나 보관 파일을 덮어쓸 수 없습니다.")
+	}
+	if activeFolderPath != "" {
+		activeFolder, err := filepath.Abs(activeFolderPath)
+		if err == nil && projectPathWithin(activeFolder, absolute) {
+			return "", errors.New("현재 프로젝트 폴더 안에는 복제본이나 보관 파일을 만들 수 없습니다.")
 		}
 	}
 	return absolute, nil
+}
+
+func projectPathWithin(directory, path string) bool {
+	directory = recentProjectPathKey(filepath.Clean(directory))
+	path = recentProjectPathKey(filepath.Clean(path))
+	if path == directory {
+		return true
+	}
+	if !strings.HasSuffix(directory, string(filepath.Separator)) {
+		directory += string(filepath.Separator)
+	}
+	return strings.HasPrefix(path, directory)
 }

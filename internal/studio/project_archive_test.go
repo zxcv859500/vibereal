@@ -135,6 +135,13 @@ func TestDesktopProjectArchiveKeepsActiveFolderLocation(t *testing.T) {
 	folderPath := filepath.Join(t.TempDir(), "열린 프로젝트 폴더")
 	d.folderPath = folderPath
 	d.folderSnapshot = [32]byte{1}
+	insideArchivePath := filepath.Join(folderPath, "보관본.vibereal")
+	if err := d.handle(desktopInput{Type: "archiveProject", Path: insideArchivePath}); err == nil {
+		t.Fatal("archive inside the active project folder was accepted")
+	}
+	if _, err := os.Stat(insideArchivePath); !os.IsNotExist(err) {
+		t.Fatalf("archive inside the active project folder was written: stat err=%v", err)
+	}
 	archivePath := filepath.Join(t.TempDir(), "폴더 보관본.vibereal")
 	if err := d.handle(desktopInput{Type: "archiveProject", Path: archivePath}); err != nil {
 		t.Fatal("folder project archive failed:", err)
@@ -168,17 +175,27 @@ func TestDesktopProjectCopyCommandsRejectPlayState(t *testing.T) {
 
 func TestProjectArchiveTargetRejectsCurrentLocationAndWrongExtension(t *testing.T) {
 	activeFile := filepath.Join(t.TempDir(), "active.vibereal")
-	activeFolder := filepath.Join(t.TempDir(), "active-project")
+	activeFolder := filepath.Join(t.TempDir(), "active-project.vibereal")
 	for name, input := range map[string]struct {
 		path, activeFile, activeFolder string
 	}{
-		"same active file":   {activeFile, activeFile, ""},
-		"same active folder": {activeFolder + ".vibereal", "", activeFolder + ".vibereal"},
-		"wrong extension":    {filepath.Join(t.TempDir(), "copy.json"), "", ""},
-		"empty":              {"  ", "", ""},
+		"same active file":           {activeFile, activeFile, ""},
+		"same active folder":         {activeFolder, "", activeFolder},
+		"inside active folder":       {filepath.Join(activeFolder, "copy.vibereal"), "", activeFolder},
+		"nested active folder":       {filepath.Join(activeFolder, "nested", "copy.vibereal"), "", activeFolder},
+		"wrong extension":            {filepath.Join(t.TempDir(), "copy.json"), "", ""},
+		"empty":                      {"  ", "", ""},
+		"outside active folder okay": {filepath.Join(filepath.Dir(activeFolder), "external.vibereal"), "", activeFolder},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if path, err := projectArchiveTarget(input.path, input.activeFile, input.activeFolder); err == nil {
+			path, err := projectArchiveTarget(input.path, input.activeFile, input.activeFolder)
+			if name == "outside active folder okay" {
+				if err != nil || path != input.path {
+					t.Fatalf("external target rejected: path=%q err=%v", path, err)
+				}
+				return
+			}
+			if err == nil {
 				t.Fatalf("unsafe archive target was accepted: %q", path)
 			}
 		})
@@ -201,7 +218,7 @@ func TestNativeProjectDuplicateAndArchiveMenusUseHostCommands(t *testing.T) {
 			"duplicateProject:", "archiveProject:", "picker:@\"duplicateProject\"", "picker:@\"archiveProject\"", "[type isEqual:@\"duplicateProject\"] || [type isEqual:@\"archiveProject\"]) && _playing",
 		},
 		"../../native/desktop/windows/main.cpp": {
-			"DuplicateProject", "ArchiveProject", "chooseFile(\"duplicateProject\")", "chooseFile(\"archiveProject\")", "action == \"archiveProject\") && isPlaying",
+			"DuplicateProject", "ArchiveProject", "chooseFile(\"duplicateProject\")", "chooseFile(\"archiveProject\")", "action == \"archiveProject\") && isPlaying", "Vibereal 프로젝트 파일 (*.vibereal)",
 		},
 	}
 	for path, markers := range cases {

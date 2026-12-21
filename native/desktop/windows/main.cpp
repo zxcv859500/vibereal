@@ -959,6 +959,8 @@ void chooseFile(const std::string &action) {
         picker->SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
                            (save ? FOS_OVERWRITEPROMPT : FOS_FILEMUSTEXIST));
     COMDLG_FILTERSPEC filter{L"Vibereal 프로젝트 (*.vibereal, *.json)", L"*.vibereal;*.json"};
+    if (action == "duplicateProject" || action == "archiveProject")
+        filter = {L"Vibereal 프로젝트 파일 (*.vibereal)", L"*.vibereal"};
     LPCWSTR ext = save && action != "export" ? L"vibereal" : action == "export" ? L"html" : L"json";
     if (action == "assetImport" || action == "assetReimport") {
         const auto *selectedAsset = action == "assetReimport" ? AssetLibrary::find(scene, library.selectedID) : nullptr;
