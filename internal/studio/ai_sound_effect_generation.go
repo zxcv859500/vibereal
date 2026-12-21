@@ -7,18 +7,23 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"github.com/coder/websocket"
 )
 
-const aiSoundEffectGenerationMaxPromptRunes = 2000
+const (
+	aiSoundEffectGenerationModel          = "eleven_text_to_sound_v2"
+	aiSoundEffectGenerationEndpoint       = "https://api.elevenlabs.io/v1/sound-generation?output_format=wav_24000"
+	aiSoundEffectGenerationMaxPromptRunes = 2000
+	aiSoundEffectGenerationMaxDuration    = 30
+)
 
 type aiSoundEffectGenerationRequest struct {
-	Description string `json:"description"`
+	Description     string  `json:"description"`
+	DurationSeconds float64 `json:"durationSeconds,omitempty"`
 }
 
 type aiSoundEffectGenerationResult struct {
@@ -30,137 +35,82 @@ type aiSoundEffectGenerationResult struct {
 	DurationMS   uint32 `json:"durationMs"`
 }
 
-// generateSoundEffect sends only the user-authored sound description to the
-// official OpenAI Realtime endpoint. Project and scene data never enter this
-// request. The bounded PCM output is wrapped and validated as a project WAV.
-func (a *remoteAI) generateSoundEffect(ctx context.Context, settings Settings, key, rawDescription string) (aiSoundEffectGenerationResult, error) {
-	if settings.Provider != "openai" || !isOfficialOpenAIEndpoint(settings.Endpoint) {
-		return aiSoundEffectGenerationResult{}, errors.New("AI 효과음 생성은 공식 OpenAI Realtime 연결에서만 사용할 수 있습니다.")
-	}
+type elevenLabsSoundGenerationRequest struct {
+	Text            string   `json:"text"`
+	Loop            bool     `json:"loop"`
+	DurationSeconds *float64 `json:"duration_seconds,omitempty"`
+	PromptInfluence float64  `json:"prompt_influence"`
+	ModelID         string   `json:"model_id"`
+}
+
+// generateSoundEffect sends only the user's description to ElevenLabs' official
+// text-to-sound-effects API. The returned WAV is bounded and validated with
+// the same project audio contract used by imported assets.
+func (a *remoteAI) generateSoundEffect(ctx context.Context, key, rawDescription string, durationSeconds float64) (aiSoundEffectGenerationResult, error) {
 	description := strings.TrimSpace(rawDescription)
 	if description == "" || utf8.RuneCountInString(description) > aiSoundEffectGenerationMaxPromptRunes {
 		return aiSoundEffectGenerationResult{}, fmt.Errorf("효과음 설명을 1~%d자로 입력하세요.", aiSoundEffectGenerationMaxPromptRunes)
 	}
 	if strings.TrimSpace(key) == "" {
-		return aiSoundEffectGenerationResult{}, errors.New("설정에서 OpenAI API 키를 입력해 주세요.")
+		return aiSoundEffectGenerationResult{}, errors.New("AI 효과음 설정에서 ElevenLabs API 키를 저장해 주세요.")
 	}
-	endpoint, err := aiAudioRealtimeEndpoint(settings.Endpoint)
+	if durationSeconds != 0 && (durationSeconds < 0.5 || durationSeconds > aiSoundEffectGenerationMaxDuration) {
+		return aiSoundEffectGenerationResult{}, fmt.Errorf("효과음 길이는 0.5~%d초 또는 자동으로 설정하세요.", aiSoundEffectGenerationMaxDuration)
+	}
+	var duration *float64
+	if durationSeconds != 0 {
+		duration = &durationSeconds
+	}
+	payload, err := json.Marshal(elevenLabsSoundGenerationRequest{
+		Text: description, Loop: false, DurationSeconds: duration, PromptInfluence: 0.3, ModelID: aiSoundEffectGenerationModel,
+	})
 	if err != nil {
-		return aiSoundEffectGenerationResult{}, err
+		return aiSoundEffectGenerationResult{}, errors.New("효과음 요청을 만들지 못했습니다.")
 	}
 	generationContext, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
-	header := http.Header{"Authorization": []string{"Bearer " + key}}
-	dial := a.realtimeDial
-	if dial == nil {
-		dial = func(ctx context.Context, endpoint string, header http.Header) (*websocket.Conn, *http.Response, error) {
-			return websocket.Dial(ctx, endpoint, &websocket.DialOptions{HTTPHeader: header})
-		}
-	}
-	conn, response, err := dial(generationContext, endpoint, header)
+	request, err := http.NewRequestWithContext(generationContext, http.MethodPost, aiSoundEffectGenerationEndpoint, bytes.NewReader(payload))
 	if err != nil {
-		if response != nil && response.StatusCode >= 400 {
-			return aiSoundEffectGenerationResult{}, fmt.Errorf("OpenAI Realtime 서버가 연결을 거부했습니다 (HTTP %d). %s", response.StatusCode, providerStatusHint("/v1/realtime", response.StatusCode))
-		}
+		return aiSoundEffectGenerationResult{}, errors.New("ElevenLabs 효과음 주소를 확인하지 못했습니다.")
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "audio/wav")
+	request.Header.Set("xi-api-key", key)
+	client := a.client
+	if client == nil {
+		client = newRemote().client
+	}
+	response, err := client.Do(request)
+	if err != nil {
 		if generationContext.Err() != nil {
 			return aiSoundEffectGenerationResult{}, errors.New("AI 효과음 요청이 시간 초과 또는 취소되었습니다.")
 		}
-		return aiSoundEffectGenerationResult{}, errors.New("OpenAI Realtime 효과음 서버에 연결할 수 없습니다.")
+		return aiSoundEffectGenerationResult{}, errors.New("ElevenLabs 효과음 서버에 연결할 수 없습니다.")
 	}
-	defer conn.Close(websocket.StatusNormalClosure, "sound effect generation complete")
-	conn.SetReadLimit(1 << 20)
+	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return aiSoundEffectGenerationResult{}, fmt.Errorf("ElevenLabs 효과음 생성이 실패했습니다 (HTTP %d). %s", response.StatusCode, providerStatusHint("/v1/sound-generation", response.StatusCode))
+	}
+	wav, err := io.ReadAll(io.LimitReader(response.Body, maxProjectAssetWAVFileBytes+1))
+	if err != nil {
+		return aiSoundEffectGenerationResult{}, errors.New("ElevenLabs 효과음 응답을 읽지 못했습니다.")
+	}
+	if len(wav) > maxProjectAssetWAVFileBytes {
+		return aiSoundEffectGenerationResult{}, errors.New("생성한 효과음이 프로젝트 WAV 8 MiB 제한을 넘었습니다.")
+	}
+	info, err := inspectProjectWAV(wav)
+	if err != nil || info.DurationMS > aiSoundEffectGenerationMaxDuration*1000 {
+		return aiSoundEffectGenerationResult{}, errors.New("ElevenLabs WAV가 프로젝트 PCM 오디오 형식이나 30초 길이 제한과 맞지 않습니다.")
+	}
+	return aiSoundEffectGenerationResult{
+		AudioWAV: base64Audio(wav), Model: aiSoundEffectGenerationModel,
+		Creator: "ElevenLabs", CreationTool: "ElevenLabs Sound Generation API · " + aiSoundEffectGenerationModel,
+		SourceURL: aiSoundEffectGenerationEndpoint, DurationMS: info.DurationMS,
+	}, nil
+}
 
-	if err := waitAIRealtimeEvent(generationContext, conn, "session.created"); err != nil {
-		return aiSoundEffectGenerationResult{}, err
-	}
-	if err := writeAIRealtimeEvent(generationContext, conn, map[string]any{
-		"type": "session.update",
-		"session": map[string]any{
-			"type":              "realtime",
-			"model":             aiAudioGenerationModel,
-			"output_modalities": []string{"audio"},
-			"instructions":      "Generate only one game sound effect matching the user's description. Do not speak, narrate, sing, or add music. Output the sound effect only.",
-			"audio": map[string]any{"output": map[string]any{
-				"format": map[string]any{"type": "audio/pcm", "rate": aiAudioGenerationSampleRate},
-				"voice":  "marin",
-			}},
-		},
-	}); err != nil {
-		return aiSoundEffectGenerationResult{}, err
-	}
-	if err := waitAIRealtimeEvent(generationContext, conn, "session.updated"); err != nil {
-		return aiSoundEffectGenerationResult{}, err
-	}
-	if err := writeAIRealtimeEvent(generationContext, conn, map[string]any{
-		"type": "conversation.item.create",
-		"item": map[string]any{
-			"type": "message", "role": "user",
-			"content": []map[string]string{{"type": "input_text", "text": description}},
-		},
-	}); err != nil {
-		return aiSoundEffectGenerationResult{}, err
-	}
-	if err := writeAIRealtimeEvent(generationContext, conn, map[string]any{
-		"type": "response.create", "response": map[string]any{"output_modalities": []string{"audio"}},
-	}); err != nil {
-		return aiSoundEffectGenerationResult{}, err
-	}
-	var pcm bytes.Buffer
-	for {
-		_, raw, err := conn.Read(generationContext)
-		if err != nil {
-			if generationContext.Err() != nil {
-				return aiSoundEffectGenerationResult{}, errors.New("AI 효과음 요청이 시간 초과 또는 취소되었습니다.")
-			}
-			return aiSoundEffectGenerationResult{}, errors.New("OpenAI Realtime 효과음 응답을 끝까지 받지 못했습니다.")
-		}
-		var event struct {
-			Type  string `json:"type"`
-			Delta string `json:"delta"`
-			Error struct {
-				Message string `json:"message"`
-			} `json:"error"`
-			Response struct {
-				Status string `json:"status"`
-			} `json:"response"`
-		}
-		if err := json.Unmarshal(raw, &event); err != nil {
-			return aiSoundEffectGenerationResult{}, errors.New("OpenAI Realtime 효과음 응답 형식을 읽지 못했습니다.")
-		}
-		switch event.Type {
-		case "error":
-			return aiSoundEffectGenerationResult{}, safeAIRealtimeError(event.Error.Message)
-		case "response.output_audio.delta":
-			chunk, err := base64.StdEncoding.Strict().DecodeString(event.Delta)
-			if err != nil || len(chunk) == 0 || len(chunk)%2 != 0 {
-				return aiSoundEffectGenerationResult{}, errors.New("OpenAI Realtime이 유효한 PCM16 효과음을 반환하지 않았습니다.")
-			}
-			if pcm.Len()+len(chunk) > aiAudioGenerationMaxResponsePCM {
-				return aiSoundEffectGenerationResult{}, errors.New("생성한 효과음이 WAV 8 MiB 제한을 넘었습니다.")
-			}
-			_, _ = pcm.Write(chunk)
-		case "response.done":
-			if event.Response.Status != "completed" {
-				return aiSoundEffectGenerationResult{}, errors.New("OpenAI Realtime이 효과음 생성을 완료하지 못했습니다.")
-			}
-			if pcm.Len() == 0 {
-				return aiSoundEffectGenerationResult{}, errors.New("OpenAI Realtime이 효과음을 반환하지 않았습니다.")
-			}
-			wav, err := pcm16MonoWAV(pcm.Bytes(), aiAudioGenerationSampleRate)
-			if err != nil {
-				return aiSoundEffectGenerationResult{}, err
-			}
-			info, err := inspectProjectWAV(wav)
-			if err != nil {
-				return aiSoundEffectGenerationResult{}, errors.New("생성한 WAV가 프로젝트 PCM 오디오 제한과 맞지 않습니다.")
-			}
-			return aiSoundEffectGenerationResult{
-				AudioWAV: base64.StdEncoding.EncodeToString(wav), Model: aiAudioGenerationModel,
-				Creator: "OpenAI", CreationTool: "OpenAI Realtime API · " + aiAudioGenerationModel + " · sound effect generation",
-				SourceURL: "https://api.openai.com/v1/realtime?model=" + aiAudioGenerationModel, DurationMS: info.DurationMS,
-			}, nil
-		}
-	}
+func base64Audio(wav []byte) string {
+	return base64.StdEncoding.EncodeToString(wav)
 }
 
 func (a *studio) generateSoundEffectRoute(w http.ResponseWriter, r *http.Request) {
@@ -174,12 +124,12 @@ func (a *studio) generateSoundEffectRoute(w http.ResponseWriter, r *http.Request
 	if !readSizedBody(w, r, &request, 16<<10) {
 		return
 	}
-	settings, key, err := a.settings.forRequest()
+	key, err := a.settings.soundEffectAPIKey()
 	if err != nil {
 		failure(w, http.StatusUnprocessableEntity, err)
 		return
 	}
-	result, err := a.ai.generateSoundEffect(ctx, settings, key, request.Description)
+	result, err := a.ai.generateSoundEffect(ctx, key, request.Description, request.DurationSeconds)
 	if err != nil {
 		failure(w, http.StatusUnprocessableEntity, err)
 		return

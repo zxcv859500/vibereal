@@ -21,7 +21,7 @@ static int vr_add(const char *ref,const char *key) {
 	CFMutableDictionaryRef q=vr_query(ref);
 	CFDataRef d=CFDataCreate(NULL,(const UInt8*)key,strlen(key));
 	CFDictionarySetValue(q,kSecValueData,d);
-	CFDictionarySetValue(q,kSecAttrLabel,CFSTR("Vibereal Studio – OpenAI"));
+	CFDictionarySetValue(q,kSecAttrLabel,CFSTR("Vibereal Studio – AI API key"));
 	OSStatus result=SecItemAdd(q,NULL);
 	CFRelease(d); CFRelease(q); return result;
 }
@@ -59,7 +59,7 @@ func keychainError(status C.int) error {
 	return nil
 }
 func (systemVault) save(k string) (string, error) {
-	ref := "openai-" + rand.Text()
+	ref := "credential-" + rand.Text()
 	r := C.CString(ref)
 	defer C.free(unsafe.Pointer(r))
 	key := C.CString(k)

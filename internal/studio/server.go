@@ -111,6 +111,21 @@ func (a *studio) routes() http.Handler {
 		}
 		reply(w, 200, out)
 	})
+	mux.HandleFunc("PUT /api/settings/sound-effects", func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			APIKey   string `json:"apiKey"`
+			ClearKey bool   `json:"clearKey"`
+		}
+		if !readBody(w, r, &request) {
+			return
+		}
+		hasKey, err := a.settings.setSoundEffectAPIKey(request.APIKey, request.ClearKey)
+		if err != nil {
+			failure(w, http.StatusBadRequest, err)
+			return
+		}
+		reply(w, http.StatusOK, map[string]bool{"hasKey": hasKey})
+	})
 	mux.HandleFunc("DELETE /api/settings/profile", func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Provider string `json:"provider"`

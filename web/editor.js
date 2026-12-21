@@ -498,6 +498,7 @@
       return endpoint.protocol === "https:" && endpoint.hostname.toLowerCase() === "api.openai.com" && (!endpoint.port || endpoint.port === "443") && endpoint.pathname.replace(/\/+$/, "") === "/v1" && !endpoint.search && !endpoint.hash && !endpoint.username && !endpoint.password;
     } catch { return false; }
   }
+  function supportsAISoundEffects() { return settings.hasKeys?.elevenlabs === true; }
   function updateAIImageMenu() {
     const button = $("project-menu").querySelector('[data-action="ai-image-assets"]');
     if (button) button.disabled = !browserProject || mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || audioAssetsSaving || aiImageSaving || conflict;
@@ -1151,7 +1152,7 @@
     const aiGenerate=$("audio-ai-generate");
     if(aiGenerate)aiGenerate.disabled=!supportsAIRealtime()||!browserProject?.levels?.length||assets.length>=window.VibeAudioAssets.MAX_ASSETS||mode!=="edit"||pending||audioAssetsSaving||conflict;
     const sfxGenerate=$("audio-sfx-generate");
-    if(sfxGenerate)sfxGenerate.disabled=!supportsAIRealtime()||!browserProject?.levels?.length||assets.length>=window.VibeAudioAssets.MAX_ASSETS||mode!=="edit"||pending||audioAssetsSaving||conflict;
+    if(sfxGenerate)sfxGenerate.disabled=!supportsAISoundEffects()||!browserProject?.levels?.length||assets.length>=window.VibeAudioAssets.MAX_ASSETS||mode!=="edit"||pending||audioAssetsSaving||conflict;
     renderAudioActions();
   }
   function showAudioAssetError(message="") {
@@ -1159,7 +1160,7 @@
   }
   function openAudioAssetsDialog() {
     if(mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||conflict)return;
-    showAudioAssetError();resetAIAudioDraft();resetAISoundEffectDraft();$("audio-ai-script").value="";$("audio-ai-license").value="";$("audio-ai-name").value="AI 생성 음성";$("audio-sfx-prompt").value="";$("audio-sfx-license").value="";$("audio-sfx-name").value="AI 생성 효과음";renderAudioAssets();$("audio-assets-dialog").showModal();
+    showAudioAssetError();resetAIAudioDraft();resetAISoundEffectDraft();$("audio-ai-script").value="";$("audio-ai-license").value="";$("audio-ai-name").value="AI 생성 음성";$("audio-sfx-api-key").value="";$("audio-sfx-prompt").value="";$("audio-sfx-duration").value="5";$("audio-sfx-license").value="";$("audio-sfx-name").value="AI 생성 효과음";updateAISoundEffectKeyStatus();renderAudioAssets();$("audio-assets-dialog").showModal();
   }
   function stopAudioAssetPreview() {
     const preview=$("audio-asset-preview");
@@ -1243,46 +1244,67 @@
   function setAISoundEffectStatus(message="") {
     const status=$("audio-sfx-status");status.textContent=message;status.hidden=!message;
   }
+  function updateAISoundEffectKeyStatus() {
+    const hasKey=supportsAISoundEffects();
+    $("audio-sfx-key-status").textContent=hasKey?"ElevenLabs 키가 운영체제 자격 증명 저장소에 있습니다.":"ElevenLabs 키가 저장되지 않았습니다.";
+    $("audio-sfx-key-clear").hidden=!hasKey;
+    $("audio-sfx-key-save").disabled=audioAssetsSaving;
+  }
+  async function saveAISoundEffectAPIKey(clear=false) {
+    const input=$("audio-sfx-api-key"),key=input.value.trim();
+    if(clear&&!supportsAISoundEffects())return;
+    if(!clear&&!key){setAISoundEffectStatus("ElevenLabs API 키를 입력하세요.");return;}
+    const save=$("audio-sfx-key-save"),remove=$("audio-sfx-key-clear");save.disabled=true;remove.disabled=true;
+    try{
+      const result=await backend("/api/settings/sound-effects","PUT",clear?{clearKey:true}:{apiKey:key});
+      settings.hasKeys={...(settings.hasKeys||{}),elevenlabs:Boolean(result?.hasKey)};
+      input.value="";updateAISoundEffectKeyStatus();renderAudioAssets();
+      setAISoundEffectStatus(clear?"저장된 ElevenLabs 키를 삭제했습니다.":"ElevenLabs 키를 운영체제 자격 증명 저장소에 저장했습니다.");
+    }catch(error){setAISoundEffectStatus("ElevenLabs 키를 저장하지 못했습니다. "+(error.message||""));}
+    finally{save.disabled=false;remove.disabled=!supportsAISoundEffects();}
+  }
   function resetAISoundEffectDraft(clearInputs=false) {
     if(audioGenerationAbort&&!audioGenerationAbort.signal.aborted)audioGenerationAbort.abort();
     audioGenerationAbort=null;audioSfxGenerationInput=null;audioSfxDraft=null;
     const preview=$("audio-sfx-preview");preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;
     if(audioSfxPreviewURL){URL.revokeObjectURL(audioSfxPreviewURL);audioSfxPreviewURL=null;}
-    $("audio-sfx-save").disabled=true;$("audio-sfx-generate").disabled=!supportsAIRealtime()||!browserProject?.levels?.length;
-    if(clearInputs){$("audio-sfx-prompt").value="";$("audio-sfx-license").value="";$("audio-sfx-name").value="AI 생성 효과음";}
+    $("audio-sfx-save").disabled=true;$("audio-sfx-generate").disabled=!supportsAISoundEffects()||!browserProject?.levels?.length;
+    if(clearInputs){$("audio-sfx-api-key").value="";$("audio-sfx-prompt").value="";$("audio-sfx-duration").value="5";$("audio-sfx-license").value="";$("audio-sfx-name").value="AI 생성 효과음";}
     setAISoundEffectStatus();
   }
   function invalidateAISoundEffectPreviewIfStale() {
     const expected=audioSfxDraft||audioSfxGenerationInput;
     if(!expected)return;
     const description=$("audio-sfx-prompt").value.trim();
-    if(description===expected.description)return;
+    const durationSeconds=Number($("audio-sfx-duration").value);
+    if(description===expected.description&&durationSeconds===expected.durationSeconds)return;
     resetAISoundEffectDraft();
-    setAISoundEffectStatus("효과음 설명이 바뀌어 이전 미리 듣기를 지웠습니다. 다시 생성하세요.");
+    setAISoundEffectStatus("효과음 설명이나 길이가 바뀌어 이전 미리 듣기를 지웠습니다. 다시 생성하세요.");
   }
   async function generateAISoundEffect() {
-    const description=$("audio-sfx-prompt").value.trim(),name=$("audio-sfx-name").value.trim(),license=$("audio-sfx-license").value.trim();
+    const description=$("audio-sfx-prompt").value.trim(),durationSeconds=Number($("audio-sfx-duration").value),name=$("audio-sfx-name").value.trim(),license=$("audio-sfx-license").value.trim();
     if(audioAssetsSaving)return;
-    if(!supportsAIRealtime()){setAISoundEffectStatus("AI 효과음 생성에는 공식 OpenAI 제공자와 API 키가 필요합니다.");return;}
+    if(!supportsAISoundEffects()){setAISoundEffectStatus("ElevenLabs API 키를 저장한 뒤 효과음을 생성하세요.");return;}
     if(!browserProject?.levels?.length||mode!=="edit"||pending||conflict){setAISoundEffectStatus("저장 가능한 프로젝트를 연 뒤 효과음을 생성하세요.");return;}
     if(!description||[...description].length>2000){setAISoundEffectStatus("효과음 설명을 1~2,000자로 입력하세요.");return;}
+    if(!Number.isFinite(durationSeconds)||durationSeconds<0.5||durationSeconds>30){setAISoundEffectStatus("효과음 길이를 0.5~30초로 입력하세요.");return;}
     if(!name||[...name].length>80){setAISoundEffectStatus("에셋 이름을 1~80자로 입력하세요.");return;}
     if(!license||[...license].length>128){setAISoundEffectStatus("확인한 사용 조건을 1~128자로 입력하세요.");return;}
     if(projectAudioAssets().filter(asset=>asset?.kind==="audio").length>=window.VibeAudioAssets.MAX_ASSETS){setAISoundEffectStatus("프로젝트 WAV 오디오는 32개까지 저장할 수 있습니다.");return;}
-    resetAIAudioDraft();resetAISoundEffectDraft();audioSfxGenerationInput={description};
+    resetAIAudioDraft();resetAISoundEffectDraft();audioSfxGenerationInput={description,durationSeconds};
     const target={revision,levelID:browserProject.activeLevelId};
     audioAssetsSaving=true;updateAudioAssetMenu();renderAudioAssets();
     $("audio-sfx-generate").disabled=true;$("audio-sfx-save").disabled=true;
-    setAISoundEffectStatus("OpenAI Realtime에서 효과음을 생성 중입니다. 요청 요금이 발생할 수 있습니다. 창을 닫으면 요청을 취소합니다.");
+    setAISoundEffectStatus("ElevenLabs에서 효과음을 생성 중입니다. 요청 요금이 발생할 수 있습니다. 창을 닫으면 요청을 취소합니다.");
     audioGenerationAbort=new AbortController();
     try{
-      const result=await backend("/api/assets/generate-sound-effect","POST",{description},audioGenerationAbort.signal);
+      const result=await backend("/api/assets/generate-sound-effect","POST",{description,durationSeconds},audioGenerationAbort.signal);
       if(!result||typeof result.audioWav!=="string"||!result.audioWav)throw new Error("WAV 응답이 비어 있습니다.");
-      if($("audio-sfx-prompt").value.trim()!==description)throw new Error("효과음 설명이 바뀌었습니다. 현재 설명으로 다시 생성하세요.");
+      if($("audio-sfx-prompt").value.trim()!==description||Number($("audio-sfx-duration").value)!==durationSeconds)throw new Error("효과음 설명이나 길이가 바뀌었습니다. 현재 입력으로 다시 생성하세요.");
       const candidate={id:"audio_preview",name,kind:"audio",audioWav:result.audioWav,tags:["ai-generated"],license,sourceUrl:result.sourceUrl,creator:result.creator,creationTool:result.creationTool};
       window.VibeAudioAssets.validateLibrary([...projectAudioAssets(),candidate]);
       if(revision!==target.revision||browserProject?.activeLevelId!==target.levelID)throw new Error("효과음을 생성하는 동안 프로젝트가 바뀌었습니다. 현재 프로젝트에서 다시 생성하세요.");
-      audioSfxDraft={...result,target,name,license,description};audioSfxGenerationInput=null;
+      audioSfxDraft={...result,target,name,license,description,durationSeconds};audioSfxGenerationInput=null;
       const bytes=window.VibeAudioAssets.bytesFromBase64(result.audioWav);
       audioSfxPreviewURL=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
       const preview=$("audio-sfx-preview");preview.src=audioSfxPreviewURL;preview.hidden=false;
@@ -3399,8 +3421,11 @@
     $("audio-ai-generate").addEventListener("click",generateAIAudioAsset);
     $("audio-ai-save").addEventListener("click",saveAIAudioAsset);
     $("audio-sfx-prompt").addEventListener("input",invalidateAISoundEffectPreviewIfStale);
+    $("audio-sfx-duration").addEventListener("input",invalidateAISoundEffectPreviewIfStale);
     $("audio-sfx-generate").addEventListener("click",generateAISoundEffect);
     $("audio-sfx-save").addEventListener("click",saveAISoundEffect);
+    $("audio-sfx-key-save").addEventListener("click",()=>saveAISoundEffectAPIKey(false));
+    $("audio-sfx-key-clear").addEventListener("click",()=>{if(window.confirm("저장된 ElevenLabs 키를 삭제할까요?"))saveAISoundEffectAPIKey(true);});
     $("ai-image-target").addEventListener("change",()=>{$("ai-image-save").textContent=$("ai-image-target").value?"기존 이미지 바꾸기":"프로젝트에 추가";});
     $("ai-image-generate").addEventListener("click",generateAIImage);
     $("ai-image-save").addEventListener("click",saveAIImage);

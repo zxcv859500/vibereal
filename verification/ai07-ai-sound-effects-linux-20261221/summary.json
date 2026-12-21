@@ -1,14 +1,14 @@
 {
   "task": "AI-07 generated sound-effect WAV asset",
-  "timestamp": "2026-12-21T17:37:16Z",
+  "timestamp": "2026-12-21T17:59:06Z",
   "baseCommit": "d3158cc1742148e3b25a2dd5c317bd5d08464e80",
   "branch": "feat/ai07-generated-sound-effects",
   "implementation": {
-    "provider": "Official OpenAI Realtime only; model gpt-realtime-2.1-mini.",
-    "privacy": "Only the user-entered sound-effect description is sent. Project, scene, selected level, existing assets, asset name, and terms are not sent; the description is not persisted in the project.",
-    "output": "Streaming PCM16 audio is capped at 120 seconds/8 MiB and converted to mono 24 kHz WAV accepted by the project audio asset validator.",
-    "saveFlow": "Browser Studio WAV assets dialog provides prompt, preview, user-entered terms, and adds a new AI-tagged WAV asset with model/provider provenance. It uses existing project save, bundle, and undo/redo paths; the saved asset can be referenced by existing audio actions.",
-    "scope": "Browser Studio; native settings and native GUI are not changed."
+    "provider": "Official ElevenLabs Sound Generation API; model eleven_text_to_sound_v2; fixed endpoint https://api.elevenlabs.io/v1/sound-generation?output_format=wav_24000.",
+    "privacy": "Only the user-entered effect description and duration are sent. Project, scene, level, existing assets, asset name, and terms are not sent; the description is not persisted in the project.",
+    "output": "The bounded provider WAV is validated against the existing project PCM WAV contract, 8 MiB file limit, and 30 second sound-effect limit before preview/save.",
+    "saveFlow": "Browser Studio WAV assets dialog stores a dedicated ElevenLabs API key in the OS credential vault; it provides description, duration, preview, terms, provenance, and adds an AI-tagged WAV through existing project save, bundle, undo, and redo paths. Editing description or duration invalidates the old preview.",
+    "scope": "Browser Studio; the existing OpenAI Realtime narration flow remains separate. macOS Keychain uses a provider-neutral label and Windows DPAPI backs the existing vault. Linux has no system-vault implementation."
   },
   "environment": {
     "os": "Linux cloud workspace",
@@ -20,50 +20,55 @@
   },
   "verification": [
     {
-      "command": "TMPDIR=/dev/shm/vibereal-sfx-tmp GOCACHE=/dev/shm/vibereal-sfx-cache go test ./internal/studio -run '^(TestAIAudioGeneration|TestAISoundEffectGeneration)' -count=1",
-      "result": "passed",
-      "log": "go-ai-audio-normal.log"
+      "command": "TMPDIR=/dev/shm/vibereal-sfx-tmp GOCACHE=/dev/shm/vibereal-sfx-cache go test ./internal/studio -run '^(TestAIAudioGeneration|TestAISoundEffectGeneration|TestSoundEffectAPIKeyUsesOSVaultAndSurvivesAIProviderChanges|TestSoundEffectSettingsRouteStoresOnlyCredentialPresence|TestProviderCredentialsStayIsolatedAcrossOpenAISwitches|TestSettingsLifecycle)$' -count=1",
+      "result": "passed; includes separate-key vault lifecycle, provider switching, route auth/response, project WAV validation, request privacy, and invalid input coverage.",
+      "log": "go-normal.log"
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-sfx-tmp GOCACHE=/dev/shm/vibereal-sfx-cache go test -race ./internal/studio -run '^(TestAIAudioGeneration|TestAISoundEffectGeneration)' -count=1",
-      "result": "passed",
-      "log": "go-ai-audio-race.log"
+      "command": "TMPDIR=/dev/shm/vibereal-sfx-tmp GOCACHE=/dev/shm/vibereal-sfx-cache go test -race ./internal/studio -run '^(TestAIAudioGeneration|TestAISoundEffectGeneration|TestSoundEffectAPIKeyUsesOSVaultAndSurvivesAIProviderChanges|TestSoundEffectSettingsRouteStoresOnlyCredentialPresence|TestProviderCredentialsStayIsolatedAcrossOpenAISwitches|TestSettingsLifecycle)$' -count=1",
+      "result": "passed.",
+      "log": "go-race.log"
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-sfx-tmp GOCACHE=/dev/shm/vibereal-sfx-cache go vet ./internal/studio",
-      "result": "passed",
+      "result": "passed.",
       "log": "go-vet-studio.log"
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-sfx-tmp GOCACHE=/dev/shm/vibereal-sfx-cache go build -o /dev/shm/vibereal-sfx-studio .",
-      "result": "passed",
-      "log": "go-build.log"
+      "result": "passed on Linux.",
+      "log": "go-build-linux.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-sfx-tmp GOCACHE=/dev/shm/vibereal-sfx-cache GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /dev/shm/vibereal-sfx-studio-windows.exe .",
+      "result": "passed Windows amd64 cross-build; this does not exercise Windows runtime, UI, or DPAPI.",
+      "log": "go-build-windows-amd64.log"
     },
     {
       "command": "node --check web/editor.js && node --check tests/browser-ai-audio-assets.cjs && git diff --check",
-      "result": "passed",
+      "result": "passed.",
       "log": "js-syntax-diff-check.log"
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-playwright-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-sfx-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-ai-audio-assets.cjs",
-      "result": "passed after the test was strengthened to wait for both narration and sound-effect assets; preview invalidation, terms, provenance, prompt non-persistence, bundle round trip, undo/redo",
-      "log": "browser-ai-audio-assets-rerun-3.log"
+      "result": "passed: OpenAI narration and separate ElevenLabs credential; description/duration preview invalidation; sound generation request payload; terms/provenance; prompt non-persistence; both audio assets saved together; bundle round trip; undo/redo; key clear.",
+      "log": "browser-ai-audio-assets-final.log"
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-playwright-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-sfx-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-audio-assets.cjs",
-      "result": "passed: v23 open/save, import, preview, rename, stable-ID replacement, action, bundle, undo/redo, referenced deletion protection",
+      "result": "passed: existing WAV project open/save, import, preview, rename, stable-ID replacement, level-start action, bundle round trip, undo/redo, and referenced-delete protection.",
       "log": "browser-audio-assets.log"
     }
   ],
   "initialFailures": [
     {
-      "stage": "targeted Go test first attempt",
-      "result": "No assertion ran; Go TempDir creation failed because the overlay was full. `go clean -cache` removed only the regenerable default Go build cache (558 MiB), then the target tests passed with TMPDIR and GOCACHE under /dev/shm.",
-      "log": "go-ai-sound-effect-tmpdir-first-attempt.log"
+      "stage": "sound-effect settings targeted test first attempt",
+      "result": "The test fake vault gave the OpenAI and ElevenLabs keys the same reference because both fixture strings ended in y. Changed the ElevenLabs fixture so fake references are distinct; the normal and race suites then passed.",
+      "log": "go-initial-fixture-collision.log"
     },
     {
-      "stage": "browser AI audio regression before final wait assertion",
-      "result": "Two early runs sampled the asynchronous project save before both audio assets were visible; the test now waits for both the existing narration and the new sound-effect asset before checking the final state. The final run passed.",
+      "stage": "browser AI audio early runs",
+      "result": "The test sampled the project before its asynchronous sound-effect save settled. Added an explicit auto-save completion assertion and repeated stable state check; the final browser run passed.",
       "logs": [
         "browser-ai-audio-assets.log",
         "browser-ai-audio-assets-rerun-2.log",
@@ -71,33 +76,41 @@
       ]
     },
     {
-      "stage": "initial browser launch",
-      "result": "No browser assertions ran; Playwright could not create its temporary directory on the full overlay. TMPDIR was moved to /dev/shm and the test then launched.",
-      "log": "browser-playwright-tmpdir-first-attempt.log"
+      "stage": "browser AI audio intermediate runs",
+      "result": "One test assertion used a Playwright Locator as a DOM element and one checked key-clear state before the async mocked request completed. Replaced it with a locator text read and waited for the state change; the final browser run passed.",
+      "logs": [
+        "browser-ai-audio-assets-rerun-4.log",
+        "browser-ai-audio-assets-rerun-5.log"
+      ]
     }
   ],
   "notVerified": [
-    "Live OpenAI output quality, whether the current Realtime model reliably produces non-speech sound effects, billing, provider terms, and credentials; the route was tested with mocked Realtime WebSocket responses.",
+    "Live ElevenLabs output quality, credentials, billing, and provider terms; the external request was exercised with mocked HTTP responses.",
+    "Real macOS Keychain and Windows DPAPI credential save/read/delete at runtime. Linux OS-vault behavior is not implemented; Windows amd64 cross-build alone is not a runtime test.",
     "Full go test ./internal/studio suite.",
-    "macOS/Windows native GUI, GPU, packaged-player, and device acceptance."
+    "macOS/Windows native GUI, GPU, packaged-player, and real-device acceptance."
   ],
   "privateRawEvidence": {
-    "archive": "/workspace/.private-vibereal-verification-archive-20261222/ai07-ai-sound-effects-linux-20261221/ai07-ai-sound-effects-linux-20261221.tar.gz",
-    "archiveSha256": "3fae8109dbc2d6e855786e184bab5590d9556f6f13f57ec6577c233186e18007",
-    "manifest": "/workspace/.private-vibereal-verification-archive-20261222/ai07-ai-sound-effects-linux-20261221/manifest.json",
-    "manifestSha256": "740ffa6e3e7ec4b499c9aab24bde445918e9ee7a16f396e206f20cc0a0e3428f",
-    "restoreCheck": "Extracted to fresh /dev/shm/vibereal-sfx-restore-final; all 12 archived log files matched manifest byte lengths and SHA-256 digests.",
-    "restoreCommand": "tar -xzf <private archive> -C <fresh private directory>; compare each logs/* file to manifest.json."
+    "archive": "/workspace/.private-vibereal-verification-archive-20261222/ai07-sound-effects-final/ai07-sound-effects-final-20261222.tar.gz",
+    "archiveSha256": "819129b68eccee48a778ce0019b697f36eb6e79c800513b5d12b302a9769b0fc",
+    "manifest": "/workspace/.private-vibereal-verification-archive-20261222/ai07-sound-effects-final/manifest.json",
+    "manifestSha256": "de495852e62d41a6d335066ebab22ca87b6448cd727d2bdc7daa38ffe9cac4e8",
+    "restoreCheck": "Extracted to a fresh /dev/shm directory; all 14/14 archived log files matched manifest byte lengths and SHA-256 digests.",
+    "restoreCommand": "tar -xzf <private archive> -C <fresh private directory>; compare each logs/* file to manifest.json.",
+    "fileCount": 14,
+    "totalLogBytes": 2192
   },
   "sourceSha256": {
-    "internal/studio/ai_sound_effect_generation.go": "10189b1a7aae3e4765bb8fb70cca3da6a826b9ba3b934e8b6776b04195a1530b",
-    "internal/studio/ai_sound_effect_generation_test.go": "6adea93aacd985b98d9bddb055763a0d34c0edba66f711e73bff4f1addcd96fa",
-    "internal/studio/server.go": "8c5dbc57aed3a5be3825036fa4862ab30786f13bcde7bcf26ac950dccf2a0f32",
-    "web/editor.js": "a16460abf85d11090b20e77a1b35bf20624159d5696dd2be43906780cbf8f97b",
-    "web/index.html": "b0a9f9bd82e74d90486a8a776c4f3d33cc7c64486eb78eb2064a55bb2370f29e",
-    "web/editor.css": "7edab401c33d39ffab6a2b9b31df332f5953cfea7c00951762c5a5dd7e0a19e4",
-    "web/manual.html": "356428aaadd90078e4f4d1e518fa5ac0754f86fe428779723cddfb7091bb5482",
-    "tests/browser-ai-audio-assets.cjs": "120153e848b0b3a952612a23cc751cfc745cb8341d63954d452ad664424c13ab"
+    "internal/studio/ai_sound_effect_generation.go": "d31197bde61054f996157f552d344911ccb9011005625acbd53f4aef22fc9521",
+    "internal/studio/ai_sound_effect_generation_test.go": "30a69e869af3542d03d17158eeb0bdd2851a959c6f15588e9ed3b2c4adfcafb5",
+    "internal/studio/ai_sound_effect_settings_test.go": "5c4d1cf297312b767a7ff9435f498a2288b0ee51de3f345aa8bbb6513a6e099c",
+    "internal/studio/server.go": "2fcac9c5f298c889e658bf568dae464200feece8882b1be14033265107c2445c",
+    "internal/studio/settings.go": "bbeb898bfbcbcd3a69286e51ae6c3b14142746a40945daa3216120829865d29f",
+    "internal/studio/vault_darwin.go": "823aca842a06fe8724a06aacf860e7a48efd5b29f3740fba4fa6dcf5f0067e94",
+    "web/editor.js": "c0d440c7e76a0ae0b63095cb9e28e31863a1b1596344b2d56f2f0535bb06dd58",
+    "web/index.html": "7e75d8b641fcbd4a69392649d770ff7f64248ef3cb733998ff8e53559a7fe1e9",
+    "web/manual.html": "0860c3f905c286dfa9e50aa05f1af6b0deac726e8266f473a9a9308df5ca3aaa",
+    "tests/browser-ai-audio-assets.cjs": "f46995495e1ee4dd5236f3ec0bf5078b3f974b1ae773d40d690082db21802792"
   },
   "github": {
     "pr": 358,
@@ -120,8 +133,49 @@
         "submittedReviews": 0,
         "inlineReviewThreads": 0,
         "observationScope": "PR creation snapshot for this exact head; later heads require separate review and observation."
+      },
+      {
+        "observedAt": "2026-12-21T17:39:51Z",
+        "headSha": "dba9529e45f52462f1f34357570d4eb770b422b4",
+        "state": "open",
+        "mergeable": true,
+        "workflow": {
+          "id": 50860007166,
+          "runNumber": 717,
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        },
+        "combinedStatusContexts": 0,
+        "topLevelComments": 2,
+        "submittedReviews": 0,
+        "inlineReviewThreads": 0,
+        "observationScope": "Exact head reviewed by Code R1 and Evidence R1; subsequent ElevenLabs implementation changes require review at the new head."
       }
     ],
-    "actions": "The automatic pull_request run was observed only. No Actions were manually started, rerun, cancelled, or awaited; local Linux results are not GitHub checks."
+    "reviewComments": [
+      {
+        "id": 7921047398,
+        "role": "Code R1",
+        "headSha": "dba9529e45f52462f1f34357570d4eb770b422b4",
+        "finding": "P2: UI prompt maxlength 4000 exceeded the 2000-rune browser/server limit.",
+        "resolution": "Set maxlength to 2000 and added re-review coverage; latest-head review pending."
+      },
+      {
+        "id": 7921056449,
+        "role": "Evidence/Plan R1",
+        "headSha": "dba9529e45f52462f1f34357570d4eb770b422b4",
+        "result": "No findings for that head and its Realtime implementation; final provider pivot and evidence are newer and need re-review."
+      }
+    ],
+    "implementationStatus": "R1 code finding addressed; ElevenLabs provider correction and final evidence are ready for latest-head independent re-review.",
+    "actions": "Automatic pull_request runs were observed only. No Actions were manually started, rerun, cancelled, or awaited; local verification is not a GitHub check."
+  },
+  "supersededEarlierEvidence": {
+    "archive": "/workspace/.private-vibereal-verification-archive-20261222/ai07-ai-sound-effects-linux-20261221/ai07-ai-sound-effects-linux-20261221.tar.gz",
+    "archiveSha256": "3fae8109dbc2d6e855786e184bab5590d9556f6f13f57ec6577c233186e18007",
+    "manifest": "/workspace/.private-vibereal-verification-archive-20261222/ai07-ai-sound-effects-linux-20261221/manifest.json",
+    "manifestSha256": "740ffa6e3e7ec4b499c9aab24bde445918e9ee7a16f396e206f20cc0a0e3428f",
+    "note": "Retained privately as historical evidence for the superseded OpenAI Realtime experiment; it is not verification of the final ElevenLabs path."
   }
 }
