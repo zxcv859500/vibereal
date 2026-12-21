@@ -1,0 +1,69 @@
+{
+  "task": "AI-07 generated seamless PBR base-color, tangent-space normal, and packed metal/roughness textures",
+  "pullRequest": {
+    "number": 359,
+    "url": "https://github.com/zxcv859500/vibereal/pull/359",
+    "state": "merged",
+    "reviewedHead": "5c0a30b232fba3c5ea1dd2fe2904e708cb88a05a",
+    "mergeCommit": "7708636e6c4da78587a9c9264ae2052f34754488",
+    "mergedAt": "2026-12-21T18:51:56Z",
+    "method": "squash"
+  },
+  "reviews": {
+    "codeR3": {
+      "commentId": 7922850977,
+      "result": "no actionable findings at 96849029f90fcfe6b34a3dbd84ea0b765645e4c5; re-reviewed full code/test diff and all-pixel normal-map fix."
+    },
+    "evidenceR3": {
+      "commentId": 7922865834,
+      "finding": "18:37:15Z snapshot comment count should be 6, not 5, because Code R2 comment #7922627749 already existed. Corrected in summary/docs."
+    },
+    "evidenceR4": {
+      "commentId": 7922990946,
+      "result": "no actionable findings at final head; verified corrected snapshot, source hashes, archive restore manifests, test records and limits."
+    },
+    "unresolvedInlineThreads": 0,
+    "submittedReviews": 0
+  },
+  "verification": {
+    "passed": [
+      "go test ./internal/studio -run 'TestAI(ImageGeneration|TextureGeneration)' -count=1",
+      "go vet ./internal/studio",
+      "npm run test:browser:ai-image-assets (isolated rerun passed)",
+      "npm run test:browser:pbr-material",
+      "node --check web/editor.js && node --check tests/browser-ai-image-assets.cjs",
+      "git diff --check",
+      "8 declared source SHA-256 values",
+      "private raw-output restores: initial 10/10, R1 8/8, R2 10/10, R3 evidence 3/3"
+    ],
+    "retainedFailure": "The first R2 parallel AI-image browser attempt hit a shared temporary-server project-fixture collision. The isolated fresh-server rerun passed; both logs are in the private R2 archive.",
+    "notVerified": [
+      "Live provider credentials, billing, terms and generated-map quality",
+      "Full npm/Docker regression suite",
+      "Keychain/DPAPI runtime",
+      "macOS/Windows native GUI, GPU, package and device acceptance"
+    ],
+    "summary": "verification/ai07-generated-pbr-textures-linux-20261222/summary.json"
+  },
+  "githubActions": {
+    "finalHeadRun": {
+      "id": 50873326216,
+      "runNumber": 724,
+      "status": "pending",
+      "conclusion": null,
+      "combinedStatusContexts": 0
+    },
+    "mergeCommitRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0,
+    "manualRunOrRerun": false,
+    "waited": false,
+    "localVerificationIsGithubCheck": false
+  },
+  "cleanup": {
+    "remoteFeatureBranchDeleted": true,
+    "localFeatureBranchDeleted": true,
+    "mainSyncedToMergeCommit": true,
+    "mainHead": "7708636e6c4da78587a9c9264ae2052f34754488"
+  },
+  "nextFeature": "AI-08 visual feedback and persistent creation intent management"
+}

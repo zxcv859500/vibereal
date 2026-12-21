@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "AI-07 seamless PBR base-color, tangent-space normal, and packed metal/roughness generation",
-  "status": "implementation and Code R1/R2 findings fixed; Evidence R3 snapshot-count correction applied; final Evidence/Plan re-review pending",
+  "status": "merged; quota-free Linux implementation verification passed; Code R3 and Evidence/Plan R4 no actionable findings",
   "baseCommit": "94a2ae8d87c01109ee1180cb61b5e3f1ca99bea8",
   "scope": {
     "entryPoint": "Browser Studio PBR material inspector for a selected UV mesh",
@@ -141,8 +141,8 @@
     "web/editor.js": "7fe2a27270ff51420f28e35dbc149eef0bc0971818199d3959e369b52f6eda43",
     "web/index.html": "1d71bdd123b85bd490d26032ed915860e5631146ea6ce6ff01cf91846085a001",
     "web/manual.html": "bc0c6b0da03dcb11539eb73ff104822e75cc5ec7683241105c76d488e03e05fc",
-    "docs/ROADMAP.ko.md": "9159befe93a77b50ece9e6280129fc618e70a3f87053bf3c8c39a611223c62b6",
-    "docs/REMAINING-WORK.ko.md": "fb857c05eda9e1254ad2d095d7ef2bb19b84948eae5cd12bd2a21224dab82f18"
+    "docs/ROADMAP.ko.md": "15736d18ea70c09062c15c8ab9b5b9154c13f881a0ece0bd72f5036cf4d3bc38",
+    "docs/REMAINING-WORK.ko.md": "aecedc51578e12c55154e465b7c3aa0ff2b2341a3fe550ea025308e7e983b9bb"
   },
   "privateArchive": {
     "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz",
@@ -192,7 +192,7 @@
       "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922637455",
       "finding": "The ROADMAP AI-07 table row still called seamless/normal/packed metal-roughness texture generation the next feature after PRs #353–#358, contrary to active PR #359 and the R1 update.",
       "resolution": "Updated AI-07 roadmap status and corrected the historical 18:37:15Z top-level comment count from 5 to 6 because Code R2 comment #7922627749 existed at 18:37:12Z. R3 correction is documented separately.",
-      "reReview": "Evidence R3 found historical snapshot comment-count discrepancy at https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922865834; corrected below, R4 pending",
+      "reReview": "Evidence R3 count discrepancy corrected; Evidence R4 at 5c0a30b232fba3c5ea1dd2fe2904e708cb88a05a found no actionable findings: https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922990946",
       "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922810987"
     },
     {
@@ -209,7 +209,7 @@
       "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922865834",
       "finding": "The 18:37:15Z historical PR snapshot recorded 5 comments, but Code R2 comment #7922627749 was already created at 18:37:12Z; the correct count is 6.",
       "resolution": "Corrected the summary and remaining-work historical snapshot; verified all 8 source hashes and diff check. Product code and test files are unchanged.",
-      "reReview": "requested at the next docs-only head; pending"
+      "reReview": "Evidence R4 at 5c0a30b232fba3c5ea1dd2fe2904e708cb88a05a found no actionable findings: https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922990946"
     }
   ],
   "githubActions": {
@@ -298,7 +298,32 @@
       "submittedReviews": 0,
       "inlineThreads": 0,
       "conversationSnapshotComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922803253"
-    }
+    },
+    "finalHeadSnapshot": {
+      "observedAt": "2026-12-21T18:51:56Z",
+      "headSha": "5c0a30b232fba3c5ea1dd2fe2904e708cb88a05a",
+      "prState": "closed",
+      "merged": true,
+      "mergeCommit": "7708636e6c4da78587a9c9264ae2052f34754488",
+      "mergedAt": "2026-12-21T18:51:56Z",
+      "run": {
+        "id": 50873326216,
+        "number": 724,
+        "event": "pull_request",
+        "headSha": "5c0a30b232fba3c5ea1dd2fe2904e708cb88a05a",
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "topLevelComments": 14,
+      "submittedReviews": 0,
+      "inlineThreads": 0,
+      "lastOpenPrSnapshotComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922935485",
+      "finalEvidenceReviewComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922990946"
+    },
+    "mergeCommitRuns": 0,
+    "mergeCommitCombinedStatusContexts": 0,
+    "waited": false
   },
   "reviewArchives": [
     {
@@ -331,5 +356,32 @@
       "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r3.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/ai07-pbr-texture-maps-linux-20261222 && sha256sum -c SHA256SUMS-r3)",
       "verified": "Restored into an empty tmpfs directory and all 3 SHA-256 checks passed; contains source-hash verification, diff check, and Evidence R3 correction note."
     }
-  ]
+  ],
+  "mergeCloseout": {
+    "method": "squash",
+    "mergeCommit": "7708636e6c4da78587a9c9264ae2052f34754488",
+    "mergedAt": "2026-12-21T18:51:56Z",
+    "finalHead": "5c0a30b232fba3c5ea1dd2fe2904e708cb88a05a",
+    "finalReviews": {
+      "codeR3": {
+        "commentId": 7922850977,
+        "result": "no actionable findings"
+      },
+      "evidenceR3": {
+        "commentId": 7922865834,
+        "finding": "Historical snapshot count 5 should be 6; corrected in the tracked docs/summary and re-reviewed."
+      },
+      "evidenceR4": {
+        "commentId": 7922990946,
+        "result": "no actionable findings"
+      }
+    },
+    "cleanup": {
+      "remoteFeatureBranchDeleted": true,
+      "localFeatureBranchDeleted": true,
+      "mainSyncedToMergeCommit": true,
+      "mainHead": "7708636e6c4da78587a9c9264ae2052f34754488"
+    },
+    "nextFeature": "AI-08 visual feedback and persistent creation intent management"
+  }
 }
