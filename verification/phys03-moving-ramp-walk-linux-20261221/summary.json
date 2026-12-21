@@ -1,9 +1,29 @@
 {
   "task": "PHYS-03 retain controller support while walking a continuously descending and pitching kinematic ramp",
   "recorded_at_utc": "2026-12-21T12:10:37Z",
-  "phase": "pre-PR",
+  "phase": "PR #351 open; independent review pending",
   "base_commit": "e6fa75a161db013335ca1e167e029f1d7cecf891",
   "branch": "feat/phys03-descending-moving-ramp-walk",
+  "pull_request": {
+    "number": 351,
+    "url": "https://github.com/zxcv859500/vibereal/pull/351",
+    "title": "PHYS-03 Walk on descending pitching kinematic ramps",
+    "reviewed_head_sha_at_open": "84a4c46c77ac0830f4319e7c30ca3a9001db6893",
+    "state_at_snapshot": "open",
+    "workflow_run": {
+      "run_number": 691,
+      "run_id": 50798334267,
+      "event": "pull_request",
+      "state_at_snapshot": "in_progress",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "formal_reviews_at_snapshot": 0,
+    "inline_review_comments_at_snapshot": 0,
+    "conversation_comments_at_snapshot": 0,
+    "actions_manually_started_rerun_cancelled_or_awaited": false,
+    "local_linux_results_are_github_checks": false
+  },
   "scope": {
     "behavior": "When a previously grounded controller temporarily loses narrowphase contact with a descending registered kinematic ramp, supportVelocity probes the controller AABB footprint. It keeps the center-ray fast path and also groups off-center hits by the same registered support body. An off-center candidate must have a nearby downward-moving point and at least three ray samples on that support, so a continuous diagonal plane can carry a controller even when only its high corner is within the 4 cm gap while an isolated corner cannot hold the controller past a ledge.",
     "integration": "An actual runtime regression moves and rotates a shallow ramp concurrently while the controller walks across it. It checks that the controller remains grounded and descends with the support. Physics regressions cover stale-AABB recovery, a continuous diagonal ramp with one close corner, and rejection of an isolated corner support.",
