@@ -147,13 +147,14 @@ func (p *preferences) secretRef(provider string) string {
 
 func (p *preferences) providerKeyStatus() map[string]bool {
 	return map[string]bool{
-		"openai":  p.secretRef("openai") != "",
-		"mistral": p.secretRef("mistral") != "",
+		"openai":     p.secretRef("openai") != "",
+		"mistral":    p.secretRef("mistral") != "",
+		"elevenlabs": p.secretRef("elevenlabs") != "",
 	}
 }
 
 func providerUsesAPIKey(provider string) bool {
-	return provider == "openai" || provider == "mistral"
+	return provider == "openai" || provider == "mistral" || provider == "elevenlabs"
 }
 
 func supportedRemoteProvider(provider string) bool {
@@ -309,6 +310,60 @@ func (p *preferences) forRequest() (Settings, string, error) {
 	}
 	return settings, key, nil
 }
+
+func (p *preferences) soundEffectAPIKey() (string, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	ref := p.secretRef("elevenlabs")
+	if ref == "" {
+		return "", errors.New("AI 효과음 설정에서 ElevenLabs API 키를 저장해 주세요.")
+	}
+	key, err := p.vault.read(ref)
+	if err != nil {
+		return "", errors.New("저장된 ElevenLabs 키를 열 수 없습니다. WAV 에셋 창에서 키를 다시 저장하세요.")
+	}
+	return key, nil
+}
+
+func (p *preferences) setSoundEffectAPIKey(rawKey string, clear bool) (bool, error) {
+	key := strings.TrimSpace(rawKey)
+	if len(key) > 4096 || strings.IndexFunc(key, unicode.IsControl) >= 0 || (clear && key != "") {
+		return false, errors.New("ElevenLabs API 키 입력을 확인하세요.")
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	refs := cloneProviderSecretRefs(p.value.SecretRefs)
+	old := p.secretRef("elevenlabs")
+	ref := old
+	var err error
+	if clear {
+		delete(refs, "elevenlabs")
+		ref = ""
+	} else if key != "" {
+		ref, err = p.vault.save(key)
+		if err != nil {
+			return false, errors.New("운영체제의 자격 증명 저장소에 ElevenLabs 키를 저장하지 못했습니다.")
+		}
+		refs["elevenlabs"] = ref
+	}
+	next := p.value
+	next.SecretRef = ""
+	next.SecretRefs = refs
+	if err = writeJSONFile(p.file, next); err != nil {
+		if ref != "" && ref != old {
+			_ = p.vault.remove(ref)
+		}
+		return false, errors.New("ElevenLabs 자격 증명 설정을 저장하지 못했습니다.")
+	}
+	p.value = next
+	if old != "" && old != ref {
+		if err := p.vault.remove(old); err != nil {
+			return false, errors.New("키는 갱신했지만 이전 ElevenLabs 자격 증명을 제거하지 못했습니다. 운영체제 키 저장소를 확인하세요.")
+		}
+	}
+	return ref != "", nil
+}
+
 func normalizeSettings(s Settings) (Settings, error) {
 	scope, err := normalizeAIContextScope(s.ContextScope)
 	if err != nil {
@@ -460,6 +515,9 @@ func isOfficialProviderEndpoint(provider, endpoint string) bool {
 func providerDisplayName(provider string) string {
 	if provider == "mistral" {
 		return "Mistral"
+	}
+	if provider == "elevenlabs" {
+		return "ElevenLabs"
 	}
 	return "OpenAI"
 }
