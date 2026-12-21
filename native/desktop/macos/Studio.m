@@ -225,7 +225,7 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
         ],
         @[
             @"프로젝트", @[ @"새 프로젝트…", @"newProject:", @"n" ],
-            @[ @"프로젝트 이름 변경…", @"renameProject:", @"" ], @[ @"프로젝트 열기…", @"openProject:", @"o" ], @[ @"프로젝트 파일 저장…", @"saveProject:", @"s" ],
+            @[ @"프로젝트 이름 변경…", @"renameProject:", @"" ], @[ @"프로젝트 열기…", @"openProject:", @"o" ], @[ @"프로젝트 저장", @"saveProject:", @"s" ], @[ @"다른 이름으로 저장…", @"saveProjectAs:", @"" ],
             @[ @"프로젝트 폴더 열기…", @"openProjectDirectory:", @"" ], @[ @"프로젝트 폴더로 저장…", @"saveProjectDirectory:", @"" ],
             @[ @"게임 배포 설정…", @"showReleaseSettings:", @"" ],
             @[ @"세이브게임 설정…", @"showSaveSettings:", @"" ],
@@ -267,6 +267,32 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
             if ([self respondsToSelector:action])
                 item.target = self;
         }
+    }
+    NSMenu *projectMenu = [main itemAtIndex:1].submenu;
+    _recentProjectsMenu = [[NSMenu alloc] initWithTitle:@"최근 프로젝트"];
+    NSMenuItem *recentItem = [[NSMenuItem alloc] initWithTitle:@"최근 프로젝트" action:nil keyEquivalent:@""];
+    recentItem.submenu = _recentProjectsMenu;
+    NSInteger openIndex = [projectMenu indexOfItemWithTitle:@"프로젝트 열기…"];
+    [projectMenu insertItem:recentItem atIndex:openIndex >= 0 ? openIndex + 1 : 0];
+    [self refreshRecentProjectsMenu];
+}
+- (void)refreshRecentProjectsMenu {
+    if (!_recentProjectsMenu) return;
+    [_recentProjectsMenu removeAllItems];
+    if (!_recentProjects.count) {
+        NSMenuItem *empty = [_recentProjectsMenu addItemWithTitle:@"최근 항목 없음" action:nil keyEquivalent:@""];
+        empty.enabled = NO;
+        return;
+    }
+    for (NSDictionary *project in _recentProjects) {
+        NSString *name = VRString(project[@"name"]);
+        NSString *path = VRString(project[@"path"]);
+        if (!name.length) name = path.lastPathComponent;
+        if ([project[@"directory"] boolValue]) name = [name stringByAppendingString:@" (폴더)"];
+        NSMenuItem *item = [_recentProjectsMenu addItemWithTitle:name action:@selector(openRecentProject:) keyEquivalent:@""];
+        item.target = self;
+        item.representedObject = project;
+        item.toolTip = path;
     }
 }
 - (NSTextView *)activeTextEditor {
@@ -847,6 +873,10 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
     _viewport.interactionKey = VRString(_settings[@"interactionKey"]) ?: @"KeyE";
     _scene = packet[@"scene"];
     _projectRevision = packet[@"projectRevision"] ?: @"";
+    _projectFilePath = VRString(packet[@"projectFilePath"]) ?: @"";
+    _projectFolderPath = VRString(packet[@"projectFolderPath"]) ?: @"";
+    _recentProjects = [packet[@"recentProjects"] isKindOfClass:NSArray.class] ? packet[@"recentProjects"] : @[];
+    [self refreshRecentProjectsMenu];
     BOOL wasPlaying = _playing;
     _playing = [packet[@"playing"] boolValue];
     if (!_playing) [_viewport invalidateRuntime];
@@ -1274,7 +1304,20 @@ static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
     [self picker:@"openDirectory" save:NO];
 }
 - (void)saveProject:(id)sender {
+    if (![self allowGameAction:@"save"]) return;
+    if (_projectFilePath.length || _projectFolderPath.length) [_host send:@{@"type" : @"save"}];
+    else [self picker:@"save" save:YES];
+}
+- (void)saveProjectAs:(id)sender {
     [self picker:@"save" save:YES];
+}
+- (void)openRecentProject:(NSMenuItem *)item {
+    NSDictionary *project = [item.representedObject isKindOfClass:NSDictionary.class] ? item.representedObject : nil;
+    NSString *path = VRString(project[@"path"]);
+    if (!path.length || ![self allowGameAction:@"open"]) return;
+    NSString *type = [project[@"directory"] boolValue] ? @"openDirectory" : @"open";
+    if (_playing) return;
+    [_host send:@{@"type" : type, @"path" : path}];
 }
 - (void)saveProjectDirectory:(id)sender {
     [self picker:@"saveDirectory" save:YES];

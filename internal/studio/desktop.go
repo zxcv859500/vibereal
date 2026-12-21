@@ -253,6 +253,7 @@ type desktop struct {
 	projectRevision           string
 	assetDedupRevision        string
 	assetDedupSummaries       map[string]assetDedupSummary
+	projectFilePath           string
 	folderPath                string
 	folderSnapshot            [32]byte
 	storedRevision            string
@@ -618,6 +619,9 @@ func (d *desktop) state(msg string) {
 	transforms := displayTransforms(d.scene)
 	if d.app.game != nil {
 		state := fields{"type": "state", "player": true, "scene": d.scene, "transforms": transforms, "activeLevelId": d.visibleLevelID(), "projectName": d.project.Name, "playing": d.run != "" || d.wantPlay, "backend": d.app.gameBackend, "message": msg}
+		state["projectFilePath"] = d.projectFilePath
+		state["projectFolderPath"] = d.folderPath
+		state["recentProjects"] = loadRecentProjects(d.app.dir)
 		state["savegameContinueAvailable"] = d.savegameContinueAvailable
 		if d.project.Identity != nil {
 			state["projectSave"] = d.project.projectSaveState()
@@ -655,6 +659,9 @@ func (d *desktop) state(msg string) {
 		componentTypes = []ComponentTypeDefinition{}
 	}
 	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "componentTypes": componentTypes, "projectFormat": d.project.Version, "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "assetDedup": d.assetDedupState(), "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
+	state["projectFilePath"] = d.projectFilePath
+	state["projectFolderPath"] = d.folderPath
+	state["recentProjects"] = loadRecentProjects(d.app.dir)
 	if len(d.project.AssetSources) != 0 {
 		sourceIDs := make([]string, 0, len(d.project.AssetSources))
 		for id := range d.project.AssetSources {
@@ -1095,26 +1102,48 @@ func (d *desktop) handle(op desktopInput) error {
 		}()
 		return nil
 	case "save", "export":
-		if op.Path == "" {
-			return nil
-		}
 		if op.Type == "save" {
+			path := strings.TrimSpace(op.Path)
+			if path == "" {
+				path = d.projectFilePath
+			}
+			if path == "" && d.folderPath != "" {
+				return d.handle(desktopInput{Type: "saveDirectory", Path: d.folderPath})
+			}
+			if path == "" {
+				return errors.New("아직 프로젝트 파일 경로가 없습니다. ‘다른 이름으로 저장’을 선택하세요.")
+			}
+			absolute, err := filepath.Abs(path)
+			if err != nil {
+				return err
+			}
+			path = filepath.Clean(absolute)
 			data := d.document
-			if strings.EqualFold(filepath.Ext(op.Path), ".vibereal") {
+			if strings.EqualFold(filepath.Ext(path), ".vibereal") {
 				bundle, err := encodeProjectBundle(d.document)
 				if err != nil {
 					return err
 				}
 				data = bundle
 			}
-			if err := writeAtomicFile(op.Path, data); err != nil {
+			if err := writeAtomicFile(path, data); err != nil {
 				return err
 			}
-			if strings.EqualFold(filepath.Ext(op.Path), ".vibereal") {
-				d.notice("레벨과 에셋을 분리한 휴대용 프로젝트를 저장했습니다.")
-			} else {
-				d.notice("프로젝트를 저장했습니다.")
+			d.projectFilePath = path
+			d.folderPath = ""
+			d.folderSnapshot = [32]byte{}
+			message := "프로젝트를 저장했습니다."
+			if strings.EqualFold(filepath.Ext(path), ".vibereal") {
+				message = "레벨과 에셋을 분리한 휴대용 프로젝트를 저장했습니다."
 			}
+			_, recentErr := rememberRecentProject(d.app.dir, path, d.project.Name, false)
+			d.state(message)
+			if recentErr != nil {
+				d.notice("프로젝트는 저장했지만 최근 항목을 기록하지 못했습니다. " + recentErr.Error())
+			}
+			return nil
+		}
+		if op.Path == "" {
 			return nil
 		}
 		project := d.project
@@ -1127,7 +1156,10 @@ func (d *desktop) handle(op desktopInput) error {
 		return nil
 	case "saveDirectory":
 		if op.Path == "" {
-			return nil
+			op.Path = d.folderPath
+			if op.Path == "" {
+				return errors.New("프로젝트 폴더 경로가 없습니다. ‘프로젝트 폴더로 저장’을 선택하세요.")
+			}
 		}
 		absolute, err := filepath.Abs(op.Path)
 		if err != nil {
@@ -1141,12 +1173,17 @@ func (d *desktop) handle(op desktopInput) error {
 			return err
 		}
 		d.folderPath = filepath.Clean(absolute)
+		d.projectFilePath = ""
 		if files, err := readProjectDirectoryFiles(d.folderPath); err == nil {
 			d.folderSnapshot = projectDirectoryFingerprint(files)
 		} else {
 			d.folderSnapshot = [32]byte{}
 		}
-		d.notice("레벨과 에셋을 분리한 프로젝트 폴더에 저장했습니다.")
+		_, recentErr := rememberRecentProject(d.app.dir, d.folderPath, d.project.Name, true)
+		d.state("레벨과 에셋을 분리한 프로젝트 폴더에 저장했습니다.")
+		if recentErr != nil {
+			d.notice("프로젝트 폴더는 저장했지만 최근 항목을 기록하지 못했습니다. " + recentErr.Error())
+		}
 		return nil
 	case "play", "playGame":
 		id := d.project.ActiveLevelID
@@ -1330,6 +1367,10 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		return nil
 	case "open":
+		absolute, err := filepath.Abs(op.Path)
+		if err != nil {
+			return err
+		}
 		data, err := readSizedFile(op.Path, projectBundleMaxBytes)
 		if err != nil {
 			return err
@@ -1340,6 +1381,12 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		if err := d.change(raw, projectOpenedMessage("프로젝트", repaired), "open"); err != nil {
 			return err
+		}
+		d.projectFilePath = filepath.Clean(absolute)
+		_, recentErr := rememberRecentProject(d.app.dir, d.projectFilePath, d.project.Name, false)
+		d.state(projectOpenedMessage("프로젝트", repaired))
+		if recentErr != nil {
+			d.notice("프로젝트는 열었지만 최근 항목을 기록하지 못했습니다. " + recentErr.Error())
 		}
 		return nil
 	case "openDirectory":
@@ -1359,7 +1406,13 @@ func (d *desktop) handle(op desktopInput) error {
 			return err
 		}
 		d.folderPath = filepath.Clean(absolute)
+		d.projectFilePath = ""
 		d.folderSnapshot = projectDirectoryFingerprint(files)
+		_, recentErr := rememberRecentProject(d.app.dir, d.folderPath, d.project.Name, true)
+		d.state(projectOpenedMessage("프로젝트 폴더", repaired))
+		if recentErr != nil {
+			d.notice("프로젝트 폴더는 열었지만 최근 항목을 기록하지 못했습니다. " + recentErr.Error())
+		}
 		return nil
 	case "levelSelect", "levelDuplicate", "levelRename", "levelStart", "levelDelete", "projectRename", "portalSet", "portalClear":
 		return d.changeLevel(op)

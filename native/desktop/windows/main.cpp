@@ -44,6 +44,7 @@ enum ID {
     NewPhysics,
     Open,
     Save,
+    SaveAs,
     Export,
     Import,
     Quit,
@@ -121,6 +122,8 @@ enum ID {
     SaveProjectFolder
 };
 constexpr UINT_PTR AudioPreviewTimer = 4;
+constexpr int RecentProjectFirst = 30000;
+constexpr int RecentProjectLimit = 10;
 enum class Form { Settings, Project, Body, AssetName, AssetSource, AssetFolder, AssetMetadata, LevelCreate, LevelName, ProjectName, Portal, Transform };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
@@ -129,7 +132,7 @@ HWND mainWindow, view, list, caption, inspectorTitle, prompt, promptLabel, sendB
     status, modeLabel, driverLabel, form;
 HFONT font, heading;
 HANDLE privateFont;
-HMENU menu;
+HMENU menu, recentProjectsMenu;
 int dpi = 96;
 std::vector<HWND> inspectorLabels, inspectorEdits, inspectorActions;
 std::unique_ptr<Viewport> viewport;
@@ -864,6 +867,7 @@ void applyPacket(Packet packet) {
         SetFocus(active ? view : list);
     }
     state = std::move(msg);
+    refreshRecentProjectsMenu();
     if (!active && state.contains("selection") && state.at("selection").is_string()) { selected=state.at("selection"); SetWindowTextW(searchActors,L""); }
     prefabs.refresh(state);
     auto levelName = wide(state.at("scene").value("name","레벨"));
@@ -1953,6 +1957,32 @@ void showDocument(const std::wstring &title, const std::wstring &text) {
 void menuItem(HMENU m, int id, const wchar_t *name) {
     AppendMenuW(m, MF_STRING, id, name);
 }
+void refreshRecentProjectsMenu() {
+    if (!recentProjectsMenu) return;
+    while (GetMenuItemCount(recentProjectsMenu) > 0)
+        DeleteMenu(recentProjectsMenu, 0, MF_BYPOSITION);
+    const auto projects = state.value("recentProjects", Json::array());
+    int added = 0;
+    if (projects.is_array()) {
+        for (const auto &project : projects) {
+            if (added >= RecentProjectLimit || !project.is_object()) break;
+            const auto path = project.value("path", std::string{});
+            if (path.empty()) continue;
+            auto name = project.value("name", std::string{});
+            if (name.empty()) {
+                const auto separator = path.find_last_of("/\\");
+                name = separator == std::string::npos ? path : path.substr(separator + 1);
+            }
+            if (project.value("directory", false)) name += " (폴더)";
+            const auto label = wide(name);
+            menuItem(recentProjectsMenu, RecentProjectFirst + added, label.c_str());
+            ++added;
+        }
+    }
+    if (added == 0)
+        AppendMenuW(recentProjectsMenu, MF_STRING | MF_GRAYED, 0, L"최근 항목 없음");
+    if (menu) DrawMenuBar(mainWindow);
+}
 void makeMenu() {
     menu = CreateMenu();
     auto file = CreatePopupMenu(), templates = CreatePopupMenu(), ed = CreatePopupMenu(),
@@ -1965,7 +1995,10 @@ void makeMenu() {
     menuItem(file, ProjectRename, L"게임 이름 변경…");
     menuItem(file, levelui::Manager, L"레벨 관리…");
     menuItem(file, Open, L"프로젝트 열기…\tCtrl+O");
-    menuItem(file, Save, L"프로젝트 저장…\tCtrl+S");
+    recentProjectsMenu = CreatePopupMenu();
+    AppendMenuW(file, MF_POPUP, (UINT_PTR)recentProjectsMenu, L"최근 프로젝트");
+    menuItem(file, Save, L"프로젝트 저장\tCtrl+S");
+    menuItem(file, SaveAs, L"다른 이름으로 저장…");
     menuItem(file, OpenProjectFolder, L"프로젝트 폴더 열기…");
     menuItem(file, SaveProjectFolder, L"프로젝트 폴더로 저장…");
     menuItem(file, releaseui::Open, L"게임 배포 설정…");
@@ -1981,6 +2014,7 @@ void makeMenu() {
     menuItem(file, LibraryImport, L"프로젝트 에셋 가져오기…");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     menuItem(file, Quit, L"종료");
+    refreshRecentProjectsMenu();
     menuItem(ed, Undo, L"실행 취소\tCtrl+Z");
     menuItem(ed, Redo, L"다시 실행\tCtrl+Y");
     menuItem(ed, Project, L"장면 설정…");
@@ -2184,6 +2218,21 @@ void handleCommand(int id, int notification) {
     if (closeRequested) return;
     if (id == connectionui::Close) { PostMessageW(mainWindow,WM_CLOSE,0,0); return; }
     if (connectionFailed && id != Quit && id != FormCancel) { notice(connectionError); return; }
+    if (id >= RecentProjectFirst && id < RecentProjectFirst + RecentProjectLimit) {
+        if (isPlaying) return;
+        const auto projects = state.value("recentProjects", Json::array());
+        if (!projects.is_array()) return;
+        int itemIndex = 0;
+        for (const auto &project : projects) {
+            if (!project.is_object()) continue;
+            const auto path = project.value("path", std::string{});
+            if (path.empty()) continue;
+            if (itemIndex++ != id - RecentProjectFirst) continue;
+            channel.send({{"type", project.value("directory", false) ? "openDirectory" : "open"}, {"path", path}});
+            return;
+        }
+        return;
+    }
     if (id >= AssetFirst && id < AssetFirst + int(kinds.size())) {
         assetIndex = id - AssetFirst;
         for (size_t i = 0; i < assetButtons.size(); i++)
@@ -2468,6 +2517,10 @@ void handleCommand(int id, int notification) {
         chooseFile("open");
         break;
     case Save:
+        if (state.value("projectFilePath", std::string{}).empty() && state.value("projectFolderPath", std::string{}).empty()) chooseFile("save");
+        else channel.send({{"type", "save"}});
+        break;
+    case SaveAs:
         chooseFile("save");
         break;
     case OpenProjectFolder:

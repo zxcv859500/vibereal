@@ -78,6 +78,9 @@
     NSDictionary *_scene, *_settings, *_current;
     NSMutableDictionary *_fields;
     NSString *_selection, *_backend, *_desiredBackend, *_gpuError;
+    NSString *_projectFilePath, *_projectFolderPath;
+    NSArray *_recentProjects;
+    NSMenu *_recentProjectsMenu;
     NSString *_savegameFrameAckRequestID, *_savegameFrameAckVisitEpoch;
     NSNumber *_savegameFrameAckResourceRevision;
     BOOL _smoke, _playing, _reloading, _connectionFailed, _terminating, _recoveryHostReady, _editorHostReady;
@@ -105,6 +108,10 @@
 - (BOOL)allowGameAction:(NSString *)type;
 - (void)send:(NSString *)type;
 - (void)acknowledgeSavegameFrameIfNeeded:(NSDictionary *)frame;
+- (void)refreshRecentProjectsMenu;
+- (void)saveProject:(id)sender;
+- (void)saveProjectAs:(id)sender;
+- (void)openRecentProject:(NSMenuItem *)item;
 - (void)select:(NSString *)key;
 - (void)changeAssetSource:(id)sender;
 - (void)sendAssetCommand:(NSDictionary *)command;
