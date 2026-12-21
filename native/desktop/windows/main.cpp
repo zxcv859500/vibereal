@@ -1152,30 +1152,40 @@ void arrivalChoices(const std::string &initial = "") {
 }
 void providerChanged(bool defaults) {
     auto provider = value("provider");
-    bool local = provider == "local", cloud = provider == "openai";
+    bool local = provider == "local", openai = provider == "openai", mistral = provider == "mistral";
+    bool cloud = openai || mistral;
     EnableWindow(field("model"), !local);
     EnableWindow(field("endpoint"), !local);
-    EnableWindow(field("apiProtocol"), cloud);
+    EnableWindow(field("apiProtocol"), openai);
     const auto endpointValue = value("endpoint");
-    const auto defaultOpenAIEndpoint = endpointValue == "https://api.openai.com/v1" || endpointValue == "https://api.openai.com:443/v1";
-    EnableWindow(field("trustEndpoint"), cloud && !defaultOpenAIEndpoint);
-    visible(field("trustEndpoint"), cloud && !defaultOpenAIEndpoint);
+    const auto defaultKeyEndpoint = openai
+                                        ? endpointValue == "https://api.openai.com/v1" || endpointValue == "https://api.openai.com:443/v1"
+                                        : mistral && (endpointValue == "https://api.mistral.ai/v1" || endpointValue == "https://api.mistral.ai:443/v1");
+    EnableWindow(field("trustEndpoint"), cloud && !defaultKeyEndpoint);
+    visible(field("trustEndpoint"), cloud && !defaultKeyEndpoint);
     EnableWindow(field("contextScope"), !local);
     EnableWindow(field("agentMode"), !local);
     EnableWindow(field("apiKey"), cloud);
     EnableWindow(field("clearKey"), cloud);
     EnableWindow(GetDlgItem(form, FormProbe), !local);
+    auto saved = state.value("settings", Json::object());
+    const auto savedKeys = saved.value("hasKeys", Json::object());
+    const bool hasProviderKey = savedKeys.value(provider, provider == saved.value("provider", "") && saved.value("hasKey", false));
+    SendMessageW(
+        field("apiKey"), EM_SETCUEBANNER, FALSE,
+        (LPARAM)(hasProviderKey ? L"공란으로 두면 이 공급자의 키 유지" : L"이 공급자의 API 키 입력"));
     if (!defaults)
         return;
-    auto saved = state.value("settings", Json::object());
     bool same = provider == saved.value("provider", "local");
-    auto model = same                   ? saved.value("model", "")
-                 : cloud                ? "gpt-4o-mini"
+    auto model = same                    ? saved.value("model", "")
+                 : openai                ? "gpt-4o-mini"
+                 : mistral               ? "mistral-small-latest"
                  : provider == "ollama" ? "qwen2.5:7b"
-                                        : "";
+                                         : "";
     auto endpoint = same                   ? saved.value("endpoint", "")
                     : provider == "ollama" ? "http://127.0.0.1:11434"
-                    : cloud                ? "https://api.openai.com/v1"
+                    : openai               ? "https://api.openai.com/v1"
+                    : mistral              ? "https://api.mistral.ai/v1"
                                            : "";
     SetWindowTextW(field("model"), wide(model).c_str());
     SetWindowTextW(field("endpoint"), wide(endpoint).c_str());
@@ -1183,12 +1193,17 @@ void providerChanged(bool defaults) {
     const auto protocolIndex = protocol == "chat_completions" ? 1 : 0;
     SendMessageW(field("apiProtocol"), CB_SETCURSEL, protocolIndex, 0);
     const auto trustedEndpoint = same ? saved.value("trustedEndpoint", "") : std::string{};
-    const bool selectedDefaultEndpoint = endpoint == "https://api.openai.com/v1" || endpoint == "https://api.openai.com:443/v1";
+    const bool selectedDefaultEndpoint = openai
+                                             ? endpoint == "https://api.openai.com/v1" || endpoint == "https://api.openai.com:443/v1"
+                                             : mistral && (endpoint == "https://api.mistral.ai/v1" || endpoint == "https://api.mistral.ai:443/v1");
     const bool endpointTrusted = !selectedDefaultEndpoint && trustedEndpoint == endpoint;
     SendMessageW(field("trustEndpoint"), BM_SETCHECK, endpointTrusted ? BST_CHECKED : BST_UNCHECKED, 0);
     EnableWindow(field("trustEndpoint"), cloud && !selectedDefaultEndpoint);
     visible(field("trustEndpoint"), cloud && !selectedDefaultEndpoint);
     if (!cloud) {
+        SetWindowTextW(field("apiKey"), L"");
+        SendMessageW(field("clearKey"), BM_SETCHECK, BST_UNCHECKED, 0);
+    } else if (!same) {
         SetWindowTextW(field("apiKey"), L"");
         SendMessageW(field("clearKey"), BM_SETCHECK, BST_UNCHECKED, 0);
     }
@@ -1450,7 +1465,7 @@ void showForm(Form which) {
     if (which == Form::Settings) {
         auto prefs = state.value("settings", Json::object());
         addField("provider", L"AI 공급자", wide(prefs.value("provider", "local")),
-                 {"local", "openai", "ollama"}, {L"로컬 명령", L"OpenAI", L"Ollama"});
+                 {"local", "openai", "mistral", "ollama"}, {L"로컬 명령", L"OpenAI", L"Mistral", L"Ollama"});
         addField("model", L"모델", wide(prefs.value("model", "")));
         addField("endpoint", L"서버 주소", wide(prefs.value("endpoint", "")));
         addField("apiProtocol", L"OpenAI 호환 API", wide(prefs.value("apiProtocol", "responses")),
@@ -1473,7 +1488,7 @@ void showForm(Form which) {
         HWND clear = widget(form, L"BUTTON", L"저장된 API 키 삭제", BS_AUTOCHECKBOX | WS_TABSTOP);
         place(clear, 154, y, 272, 28);
         fields.push_back({"clearKey", clear, {}});
-        HWND trustEndpoint = widget(form, L"BUTTON", L"이 주소로 OpenAI API 키 전송 허용", BS_AUTOCHECKBOX | WS_TABSTOP);
+        HWND trustEndpoint = widget(form, L"BUTTON", L"이 주소로 공급자 API 키 전송 허용", BS_AUTOCHECKBOX | WS_TABSTOP);
         place(trustEndpoint, 154, 18 + static_cast<int>(fields.size()) * 42, 272, 28);
         fields.push_back({"trustEndpoint", trustEndpoint, {}});
         addField("backend", (isPlaying||viewport->runtimeBusy())?L"그래픽 API · 정지 후":L"그래픽 API", wide(requested), {"auto", "d3d11", "opengl"},
@@ -1615,7 +1630,7 @@ void showForm(Form which) {
     if (!feedbackText.empty())
         SetWindowTextW(feedback, feedbackText.c_str());
     if (which == Form::Settings)
-        SetWindowTextW(feedback, L"OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다. 요청과 OpenAI 키는 표시한 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다.\n전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
+        SetWindowTextW(feedback, L"OpenAI Responses/Chat Completions와 Mistral JSON Schema Chat Completions를 지원합니다. 요청과 해당 공급자 키는 표시한 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다.\n전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
     if (which == Form::Portal)
         SetWindowTextW(feedback,levelui::items(state).size()<2 ? L"레벨 관리에서 목적지로 쓸 다른 레벨을 추가하세요."
                          : L"플레이어가 이 관문에 닿으면 지정한 레벨로 이동합니다.");

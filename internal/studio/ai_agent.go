@@ -39,8 +39,8 @@ func aiAgentOutlineSchema(levelIDs []string) schema {
 }
 
 func (a *remoteAI) agentPlan(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
-	if s.Provider != "openai" && s.Provider != "ollama" {
-		return Plan{}, errors.New("제작 에이전트는 OpenAI 또는 Ollama 연결이 필요합니다.")
+	if !supportedRemoteProvider(s.Provider) {
+		return Plan{}, errors.New("제작 에이전트는 OpenAI, Mistral 또는 Ollama 연결이 필요합니다.")
 	}
 	if strings.TrimSpace(r.Prompt) == "" || len([]rune(r.Prompt)) > 4000 {
 		return Plan{}, errors.New("요청을 1~4,000자로 입력하세요.")
@@ -117,7 +117,7 @@ func (a *remoteAI) agentPlan(ctx context.Context, s Settings, key string, r Plan
 		stepSettings := s
 		stepSettings.AgentMode = false
 		plan, err := a.planSingle(ctx, stepSettings, key, stepRequest)
-		if err != nil && s.Provider == "openai" && ctx.Err() == nil {
+		if err != nil && (s.Provider == "openai" || s.Provider == "mistral") && ctx.Err() == nil {
 			var invalid invalidAIPlanError
 			if errors.As(err, &invalid) {
 				stepRequest.History = append(stepRequest.History, Turn{Role: "user", Content: "앞선 변경안의 자동 검증 오류: " + invalid.Error() + ". 현재 임시 상태에서 같은 레벨의 같은 단계만 다시 작성하세요."})
@@ -261,7 +261,7 @@ func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt
 		return result.String(), nil
 	}
 	switch s.Provider {
-	case "openai":
+	case "openai", "mistral":
 		result, err := readOpenAI()
 		if err != nil {
 			return aiAgentOutline{}, err

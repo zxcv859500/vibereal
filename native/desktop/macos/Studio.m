@@ -32,6 +32,16 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     return [value isEqualToString:@"https://api.openai.com/v1"] ||
            [value isEqualToString:@"https://api.openai.com:443/v1"];
 }
+static BOOL VRIsDefaultMistralEndpoint(NSString *endpoint) {
+    NSString *value = endpoint.lowercaseString;
+    return [value isEqualToString:@"https://api.mistral.ai/v1"] ||
+           [value isEqualToString:@"https://api.mistral.ai:443/v1"];
+}
+static BOOL VRIsDefaultKeyEndpoint(NSString *provider, NSString *endpoint) {
+    if ([provider isEqualToString:@"openai"]) return VRIsDefaultOpenAIEndpoint(endpoint);
+    if ([provider isEqualToString:@"mistral"]) return VRIsDefaultMistralEndpoint(endpoint);
+    return YES;
+}
 @implementation Studio
 - (BOOL)queueAssociatedProject:(NSString *)path {
     if (![path.pathExtension.lowercaseString isEqualToString:@"vibereal"] || path.length == 0)
@@ -449,8 +459,9 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         trustedEndpoint.stringValue = @"";
         allowKey.state = NSControlStateValueOff;
     }
-    BOOL cloud = [[(NSPopUpButton *)_prefControls[@"provider"] selectedItem].representedObject isEqual:@"openai"];
-    BOOL needsTrust = cloud && !VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
+    NSString *provider = [(NSPopUpButton *)_prefControls[@"provider"] selectedItem].representedObject;
+    BOOL cloud = [provider isEqual:@"openai"] || [provider isEqual:@"mistral"];
+    BOOL needsTrust = cloud && !VRIsDefaultKeyEndpoint(provider, endpoint.stringValue);
     allowKey.hidden = !needsTrust;
     allowKey.enabled = needsTrust;
 }
@@ -1657,9 +1668,9 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     NSAlert *alert = [NSAlert new];
     alert.messageText = @"스튜디오 설정";
     alert.informativeText =
-        @"OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다. 키는 macOS 키체인에 저장되고, 요청과 키는 표시한 주소로 전송됩니다. 공식 주소 외의 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다. 전체 프로젝트 범위는 선택한 경우에만 전송하며 모델 정점·면과 PNG 원본은 제외합니다. 장면·규칙은 현재 레벨·공용 함수에 적용하고, Game UI는 프로젝트의 별도 대상으로 저장합니다.";
-    NSPopUpButton *provider = [self popup:@[ @"로컬 명령", @"OpenAI", @"Ollama" ]
-                                     keys:@[ @"local", @"openai", @"ollama" ]
+        @"OpenAI Responses/Chat Completions와 Mistral JSON Schema Chat Completions를 사용할 수 있습니다. 키는 macOS 키체인에 공급자별로 저장되고, 요청과 해당 키는 표시한 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용이 필요하며 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다. 전체 프로젝트 범위는 선택한 경우에만 전송하며 모델 정점·면과 PNG 원본은 제외합니다. 장면·규칙은 현재 레벨·공용 함수에 적용하고, Game UI는 프로젝트의 별도 대상으로 저장합니다.";
+    NSPopUpButton *provider = [self popup:@[ @"로컬 명령", @"OpenAI", @"Mistral", @"Ollama" ]
+                                     keys:@[ @"local", @"openai", @"mistral", @"ollama" ]
                                     value:VRString(_settings[@"provider"])];
     NSTextField *model = [NSTextField textFieldWithString:VRString(_settings[@"model"])];
     model.placeholderString = @"예: gpt-4.1-mini 또는 llama3.2";
@@ -1671,7 +1682,7 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     NSPopUpButton *apiProtocol = [self popup:@[ @"Responses API", @"Chat Completions API" ]
                                         keys:@[ @"responses", @"chat_completions" ]
                                        value:savedAPIProtocol];
-    NSButton *endpointTrust = [NSButton checkboxWithTitle:@"이 주소로 OpenAI API 키 전송 허용" target:self action:@selector(endpointTrustChanged:)];
+    NSButton *endpointTrust = [NSButton checkboxWithTitle:@"이 주소로 공급자 API 키 전송 허용" target:self action:@selector(endpointTrustChanged:)];
     NSTextField *trustedEndpoint = [NSTextField textFieldWithString:VRString(_settings[@"trustedEndpoint"])];
     if (![trustedEndpoint.stringValue isEqualToString:endpoint.stringValue]) trustedEndpoint.stringValue = @"";
     endpointTrust.state = trustedEndpoint.stringValue.length ? NSControlStateValueOn : NSControlStateValueOff;
@@ -1684,7 +1695,9 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
                                       value:[_settings[@"agentMode"] boolValue] ? @"agent" : @"single"];
     agentMode.toolTip = @"요청을 최대 4단계로 나누고 매 단계마다 임시 프로젝트에서 검증합니다. 전체 프로젝트 범위에서는 여러 레벨의 장면 변경과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 제작자가 승인하면 한 번에 저장해 한 번에 되돌릴 수 있습니다. 실제 플레이 검사는 포함하지 않으며 선택한 전송 범위의 문맥이 단계마다 전송되어 요청 횟수와 비용이 늘 수 있습니다.";
     NSSecureTextField *secret = [NSSecureTextField new];
-    secret.placeholderString = [_settings[@"hasKey"] boolValue] ? @"저장된 키 있음" : @"새 OpenAI API 키";
+    BOOL hasProviderKey = [_settings[@"hasKeys"][provider] boolValue] ||
+                         ([_settings[@"provider"] isEqual:provider] && [_settings[@"hasKey"] boolValue]);
+    secret.placeholderString = hasProviderKey ? @"기존 키를 유지하려면 비워 두세요" : @"새 공급자 API 키";
     NSButton *clear = [NSButton checkboxWithTitle:@"저장된 키 삭제" target:nil action:nil];
     NSPopUpButton *gpu = [self popup:@[ @"자동", @"Metal", @"OpenGL" ]
                                 keys:@[ @"auto", @"metal", @"opengl" ]
@@ -1780,7 +1793,8 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
 }
 - (void)providerChanged:(id)sender {
     NSString *provider = [(NSPopUpButton *)_prefControls[@"provider"] selectedItem].representedObject;
-    BOOL cloud = [provider isEqual:@"openai"], local = [provider isEqual:@"local"];
+    BOOL openAI = [provider isEqual:@"openai"], mistral = [provider isEqual:@"mistral"];
+    BOOL cloud = openAI || mistral, local = [provider isEqual:@"local"];
     NSTextField *model = _prefControls[@"model"], *endpoint = _prefControls[@"endpoint"],
                 *secret = _prefControls[@"secret"], *trustedEndpoint = _prefControls[@"trustedEndpoint"];
     NSButton *endpointTrust = _prefControls[@"endpointTrust"];
@@ -1789,26 +1803,35 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     NSPopUpButton *agentMode = _prefControls[@"agentMode"];
     NSButton *clear = _prefControls[@"clear"];
     NSButton *probe = _prefControls[@"probe"];
+    BOOL hasProviderKey = [_settings[@"hasKeys"][provider] boolValue] ||
+                          ([_settings[@"provider"] isEqual:provider] && [_settings[@"hasKey"] boolValue]);
     model.enabled = !local;
     endpoint.enabled = !local;
-    apiProtocol.enabled = cloud;
+    apiProtocol.enabled = openAI;
     contextScope.enabled = !local;
     agentMode.enabled = !local;
     secret.enabled = clear.enabled = cloud;
-    endpointTrust.enabled = cloud && !VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
-    endpointTrust.hidden = !cloud || VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
+    secret.placeholderString = hasProviderKey ? @"기존 키를 유지하려면 비워 두세요" : @"새 공급자 API 키";
+    endpointTrust.enabled = cloud && !VRIsDefaultKeyEndpoint(provider, endpoint.stringValue);
+    endpointTrust.hidden = !cloud || VRIsDefaultKeyEndpoint(provider, endpoint.stringValue);
     probe.enabled = !local;
     if (sender) {
         BOOL same = [provider isEqual:_settings[@"provider"]];
+        if (!same) {
+            secret.stringValue = @"";
+            clear.state = NSControlStateValueOff;
+        }
         model.stringValue = same    ? VRString(_settings[@"model"])
-                            : cloud ? @"gpt-4o-mini"
+                            : openAI ? @"gpt-4o-mini"
+                            : mistral ? @"mistral-small-latest"
                             : local ? @""
-                                    : @"qwen2.5:7b";
+                                     : @"qwen2.5:7b";
         endpoint.stringValue = same    ? VRString(_settings[@"endpoint"])
-                               : cloud ? @"https://api.openai.com/v1"
+                               : openAI ? @"https://api.openai.com/v1"
+                               : mistral ? @"https://api.mistral.ai/v1"
                                : local ? @""
                                        : @"http://127.0.0.1:11434";
-        NSString *protocolValue = same ? VRString(_settings[@"apiProtocol"]) : @"";
+        NSString *protocolValue = same && openAI ? VRString(_settings[@"apiProtocol"]) : @"";
         if (!protocolValue.length) protocolValue = @"responses";
         for (NSMenuItem *item in apiProtocol.itemArray) {
             if ([item.representedObject isEqual:protocolValue]) {
@@ -1819,8 +1842,8 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
         NSString *savedTrust = same ? VRString(_settings[@"trustedEndpoint"]) : @"";
         trustedEndpoint.stringValue = [savedTrust isEqualToString:endpoint.stringValue] ? savedTrust : @"";
         endpointTrust.state = trustedEndpoint.stringValue.length ? NSControlStateValueOn : NSControlStateValueOff;
-        endpointTrust.enabled = cloud && !VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
-        endpointTrust.hidden = !cloud || VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
+        endpointTrust.enabled = cloud && !VRIsDefaultKeyEndpoint(provider, endpoint.stringValue);
+        endpointTrust.hidden = !cloud || VRIsDefaultKeyEndpoint(provider, endpoint.stringValue);
     }
     if (!cloud) {
         secret.stringValue = @"";

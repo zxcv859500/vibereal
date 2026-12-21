@@ -252,8 +252,8 @@ func playtestPlanSchema() schema {
 }
 
 func (a *remoteAI) playtestPlan(ctx context.Context, settings Settings, key, prompt string, project GameProject, levelID string) (playtestPlan, error) {
-	if settings.Provider != "openai" && settings.Provider != "ollama" {
-		return playtestPlan{}, errors.New("자동 플레이 계획에는 OpenAI 또는 Ollama 연결이 필요합니다.")
+	if !supportedRemoteProvider(settings.Provider) {
+		return playtestPlan{}, errors.New("자동 플레이 계획에는 OpenAI, Mistral 또는 Ollama 연결이 필요합니다.")
 	}
 	if strings.TrimSpace(prompt) == "" || len([]rune(prompt)) > 4000 {
 		return playtestPlan{}, errors.New("검사 조건을 1~4,000자로 입력하세요.")
@@ -294,7 +294,7 @@ func (a *remoteAI) playtestPlan(ctx context.Context, settings Settings, key, pro
 		return plan, nil
 	}
 	switch settings.Provider {
-	case "openai":
+	case "openai", "mistral":
 		if settings.APIProtocol == "chat_completions" {
 			text, err := a.chatCompletionsJSON(ctx, settings, key, "playtest_plan", instructions, "Condition:\n"+prompt+"\nProject context:\n"+string(contextJSON), format, 0)
 			if err != nil {
@@ -332,7 +332,7 @@ func (a *remoteAI) playtestPlan(ctx context.Context, settings Settings, key, pro
 			messages = append(messages, Turn{Role: "assistant", Content: response.Message.Content}, Turn{Role: "user", Content: "검증 오류: " + err.Error() + ". 조건을 만족하는 유효한 JSON만 다시 작성하세요."})
 		}
 	}
-	return playtestPlan{}, errors.New("자동 플레이 검사에는 OpenAI 또는 Ollama 연결이 필요합니다.")
+	return playtestPlan{}, errors.New("자동 플레이 검사에는 OpenAI, Mistral 또는 Ollama 연결이 필요합니다.")
 }
 
 func playtestUIButtons(project GameProject, levelID string) []fields {

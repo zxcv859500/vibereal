@@ -71,7 +71,7 @@
   document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));
   let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;
   let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;
-  let settings = {provider: "local", model: "", endpoint: "", hasKey: false};
+  let settings = {provider: "local", model: "", endpoint: "", hasKey: false, hasKeys: {}};
   let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
@@ -152,7 +152,7 @@
       && (!project.componentTypes || project.componentTypes.length === 0)
       && !project.identity && !project.release);
   }
-  const providerName = () => ({local: "로컬 명령", openai: "OpenAI", ollama: "Ollama"})[settings.provider] || "로컬 명령";
+  const providerName = () => ({local: "로컬 명령", openai: "OpenAI", mistral: "Mistral", ollama: "Ollama"})[settings.provider] || "로컬 명령";
   const backend = async (path, method = "GET", body, signal, headers = {}) => {
     const options = {method, cache: "no-store", signal};
     if (body !== undefined) {
@@ -1742,7 +1742,7 @@
     $("context-label").lastElementChild.textContent = playtestMode ? "게임 조건 검사" : "현재 장면";
     $("prompt").setAttribute("aria-label",playtestMode ? "자동 플레이 검사 조건" : "장면 변경 요청");
     $("prompt-hint").textContent = playtestMode
-      ? (browserProject?.ui ? "게임 UI 버튼을 실제 런타임에서 눌러 검사합니다" : "OpenAI 또는 Ollama로 실제 입력을 검사합니다")
+      ? (browserProject?.ui ? "게임 UI 버튼을 실제 런타임에서 눌러 검사합니다" : "OpenAI, Mistral 또는 Ollama로 실제 입력을 검사합니다")
       : "Enter로 적용 · Shift+Enter 줄바꿈";
     const send = $("send-prompt");
     const cancellable = pending && Boolean(planController);
@@ -1760,7 +1760,7 @@
   function togglePromptMode() {
     if (pending || mode !== "edit") return;
     if (!playtestMode && settings.provider === "local") {
-      notice("자동 플레이 검사 계획에는 OpenAI 또는 Ollama 연결이 필요합니다.");
+      notice("자동 플레이 검사 계획에는 OpenAI, Mistral 또는 Ollama 연결이 필요합니다.");
       openSettings("ai");
       return;
     }
@@ -1837,7 +1837,7 @@
   }
   async function submitPlaytest(prompt) {
     if (settings.provider === "local") {
-      notice("자동 플레이 검사 계획에는 OpenAI 또는 Ollama 연결이 필요합니다.");
+      notice("자동 플레이 검사 계획에는 OpenAI, Mistral 또는 Ollama 연결이 필요합니다.");
       openSettings("ai");
       return;
     }
@@ -2427,13 +2427,18 @@
       updateGraphicsButtons();
     }
   }
-  const defaultModel = {local:"", openai:"gpt-4o-mini", ollama:"qwen2.5:7b"};
-  const defaultEndpoint = {local:"", openai:"https://api.openai.com/v1", ollama:"http://127.0.0.1:11434"};
+  const defaultModel = {local:"", openai:"gpt-4o-mini", mistral:"mistral-small-latest", ollama:"qwen2.5:7b"};
+  const defaultEndpoint = {local:"", openai:"https://api.openai.com/v1", mistral:"https://api.mistral.ai/v1", ollama:"http://127.0.0.1:11434"};
   const defaultAPIProtocol = {openai:"responses"};
   const isDefaultOpenAIEndpoint = endpoint => /^https:\/\/api\.openai\.com(?::443)?\/v1\/?$/i.test(String(endpoint || "").trim());
+  const isDefaultMistralEndpoint = endpoint => /^https:\/\/api\.mistral\.ai(?::443)?\/v1\/?$/i.test(String(endpoint || "").trim());
+  const providerHasKey = provider => settings.hasKeys?.[provider] ?? (settings.provider === provider && !!settings.hasKey);
   function setEndpointTrust(trustedEndpoint = "") {
     const endpoint = $("endpoint").value.trim();
-    const needsTrust = $("provider").value === "openai" && !isDefaultOpenAIEndpoint(endpoint);
+    const provider = $("provider").value;
+    const hasKey = provider === "openai" || provider === "mistral";
+    const official = provider === "openai" ? isDefaultOpenAIEndpoint(endpoint) : provider === "mistral" && isDefaultMistralEndpoint(endpoint);
+    const needsTrust = hasKey && !official;
     $("endpoint-trust-field").hidden = !needsTrust;
     $("endpoint-trust").checked = needsTrust && trustedEndpoint === endpoint;
     $("endpoint").dataset.authorizedEndpoint = $("endpoint-trust").checked ? endpoint : "";
@@ -2454,7 +2459,7 @@
     $("capability-probe-help").hidden = provider === "local";
     $("model-field").hidden = provider === "local";
     $("model").required = provider !== "local";
-    $("key-field").hidden = provider !== "openai";
+    $("key-field").hidden = provider !== "openai" && provider !== "mistral";
     $("endpoint-field").hidden = provider === "local";
     $("api-protocol-field").hidden = provider !== "openai";
     $("agent-mode-field").hidden = provider === "local";
@@ -2472,11 +2477,13 @@
     $("provider-help").textContent = ({
       local:"기기에 내장된 명령으로 오브젝트 배치, 환경과 게임 규칙을 변경합니다.",
       openai:"OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다. 요청 내용과 API 키는 표시된 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용합니다.",
+      mistral:"Mistral의 Chat Completions API와 구조화 JSON Schema 출력을 사용합니다. 프로필별 모델·주소와 Mistral API 키를 설정하고, 공식 주소가 아닌 서버에는 주소별 키 전송 허용이 필요합니다. 원격 서버는 HTTPS를 사용하세요.",
       ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름과 서버 주소를 프로필로 저장할 수 있습니다.",
     })[provider];
-    $("api-key").placeholder = settings.hasKey ? "기존 키를 유지하려면 비워 두세요." : "API 키를 입력하세요.";
-    $("key-status").textContent = settings.hasKey ? "API 키가 저장되어 있습니다." : "저장된 API 키가 없습니다.";
-    $("clear-key-wrap").hidden = !settings.hasKey;
+    const hasProviderKey = providerHasKey(provider);
+    $("api-key").placeholder = hasProviderKey ? "기존 키를 유지하려면 비워 두세요." : "API 키를 입력하세요.";
+    $("key-status").textContent = hasProviderKey ? "이 공급자에 API 키가 저장되어 있습니다." : "이 공급자에 저장된 API 키가 없습니다.";
+    $("clear-key-wrap").hidden = !hasProviderKey;
     $("settings-error").hidden = true;
   }
   function selectProviderProfile() {
@@ -2518,7 +2525,7 @@
     const provider = $("provider").value;
     const endpoint = $("endpoint").value.trim();
     const changes = {provider, model: $("model").value.trim(), endpoint, apiProtocol: provider === "openai" ? $("api-protocol").value : "", trustedEndpoint: $("endpoint-trust").checked ? endpoint : "", profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
-    if (provider === "openai") {
+    if (provider === "openai" || provider === "mistral") {
       if ($("api-key").value.trim()) changes.apiKey = $("api-key").value.trim();
       if ($("clear-key").checked) changes.clearKey = true;
       if (changes.apiKey && changes.clearKey) { showSettingsError("새 키 입력과 저장된 키 삭제 중 하나를 선택하세요."); return; }
@@ -2846,7 +2853,7 @@
     $("provider").addEventListener("change",showProvider);
     $("profile-select").addEventListener("change",selectProviderProfile);
     $("endpoint").addEventListener("input",() => {
-      if ($("provider").value !== "openai") return;
+      if ($("provider").value !== "openai" && $("provider").value !== "mistral") return;
       const endpoint = $("endpoint").value.trim();
       if ($("endpoint-trust").checked && endpoint !== $("endpoint").dataset.authorizedEndpoint) {
         $("endpoint-trust").checked = false;
