@@ -97,14 +97,16 @@ func (a *remoteAI) generateImage(ctx context.Context, settings Settings, key, ra
 	}
 	creator := "OpenAI"
 	tool := "OpenAI Images API · " + aiImageGenerationModel
+	sourceURL := endpoint
 	if !isOfficialOpenAIEndpoint(settings.Endpoint) {
 		creator = "OpenAI 호환 이미지 서비스"
 		tool = "OpenAI 호환 이미지 API · " + aiImageGenerationModel
+		sourceURL = ""
 	}
 	return aiImageGenerationResult{
 		PNG: encoded, Model: aiImageGenerationModel, Creator: creator,
 		CreationTool: tool,
-		SourceURL:    endpoint, Width: config.Width, Height: config.Height,
+		SourceURL:    sourceURL, Width: config.Width, Height: config.Height,
 	}, nil
 }
 

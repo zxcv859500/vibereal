@@ -956,7 +956,7 @@
     return ({baseColorImageId:"기본색",normalImageId:"법선",metalRoughnessImageId:"금속·거칠기"})[field]||"PBR";
   }
   function openAIImageDialog(materialTarget = null) {
-    if(!browserProject?.levels?.length||mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||aiImageSaving||conflict)return;
+    if(!browserProject?.levels?.length||mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||aiImageSaving||aiImageAbort||conflict)return;
     if(settings.provider!=="openai"){notice("AI 이미지 생성을 사용하려면 설정에서 OpenAI 제공자를 선택하세요.");return;}
     const mapField=materialTarget?.mapField||"baseColorImageId",mapLabel=aiImageMapLabel(mapField);
     aiImageTarget={revision,levelID:browserProject.activeLevelId,...(materialTarget?{materialAssetID:materialTarget.assetID,mapField}:{})};aiImageDraft=null;
@@ -975,12 +975,17 @@
   async function generateAIImage() {
     const prompt=$("ai-image-prompt").value.trim();
     if(!aiImageTarget||!prompt||[...prompt].length>4000){showAIImageError("이미지 설명을 1~4,000자로 입력하세요.");return;}
+    const requestTarget=aiImageTarget;
     aiImageDraft=null;$("ai-image-save").disabled=true;$("ai-image-generate").disabled=true;
-    const mapLabel=aiImageTarget.materialAssetID?aiImageMapLabel(aiImageTarget.mapField):"";
-    const textureMap=aiImageTarget.materialAssetID?({baseColorImageId:"baseColor",normalImageId:"normal",metalRoughnessImageId:"metalRoughness"})[aiImageTarget.mapField]:undefined;
-    showAIImageError(aiImageTarget.materialAssetID?mapLabel+" 텍스처 생성 중입니다. 공급자 요금이 발생할 수 있습니다.":"이미지 생성 중입니다. 공급자 요금이 발생할 수 있습니다.");aiImageAbort=new AbortController();
+    const mapLabel=requestTarget.materialAssetID?aiImageMapLabel(requestTarget.mapField):"";
+    const textureMap=requestTarget.materialAssetID?({baseColorImageId:"baseColor",normalImageId:"normal",metalRoughnessImageId:"metalRoughness"})[requestTarget.mapField]:undefined;
+    showAIImageError(requestTarget.materialAssetID?mapLabel+" 텍스처 생성 중입니다. 공급자 요금이 발생할 수 있습니다.":"이미지 생성 중입니다. 공급자 요금이 발생할 수 있습니다.");aiImageAbort=new AbortController();
     try{
       const result=await backend("/api/assets/generate-image","POST",{prompt,...(textureMap?{textureMap}:{})},aiImageAbort.signal);
+      if(aiImageTarget!==requestTarget||$("ai-image-prompt").value.trim()!==prompt){
+        aiImageDraft=null;const preview=$("ai-image-preview");preview.removeAttribute("src");preview.hidden=true;$("ai-image-save").disabled=true;
+        showAIImageError("생성 중 설명이나 재질 대상이 바뀌어 이전 결과를 버렸습니다. 현재 설명으로 다시 생성하세요.");return;
+      }
       aiImageDraft=result;const preview=$("ai-image-preview");preview.src="data:image/png;base64,"+result.png;preview.hidden=false;
       $("ai-image-save").disabled=false;showAIImageError(aiImageTarget.materialAssetID?"생성한 PNG는 반복 경계 처리를 거쳐 새 프로젝트 이미지로 저장하고 선택한 UV 메시의 "+mapLabel+" 맵에 연결합니다. 맵의 시각적·채널 품질을 미리보기에서 확인하고 사용 조건을 기록하세요.":"생성 결과를 확인한 뒤 새 PNG를 추가하거나 기존 이미지 ID를 유지해 바꾸세요. 사용 조건을 입력해야 저장할 수 있습니다.");
     }catch(error){showAIImageError(error.name==="AbortError"?"이미지 생성 요청을 취소했습니다.":"이미지를 생성하지 못했습니다. "+(error.message||""));}
@@ -3441,7 +3446,12 @@
     $("audio-sfx-key-save").addEventListener("click",()=>saveAISoundEffectAPIKey(false));
     $("audio-sfx-key-clear").addEventListener("click",()=>{if(window.confirm("저장된 ElevenLabs 키를 삭제할까요?"))saveAISoundEffectAPIKey(true);});
     $("ai-image-target").addEventListener("change",()=>{$("ai-image-save").textContent=$("ai-image-target").value?"기존 이미지 바꾸기":"프로젝트에 추가";});
-    $("ai-image-generate").addEventListener("click",generateAIImage);
+      $("ai-image-generate").addEventListener("click",generateAIImage);
+      $("ai-image-prompt").addEventListener("input",()=>{
+        if(!aiImageDraft)return;
+        aiImageDraft=null;const preview=$("ai-image-preview");preview.removeAttribute("src");preview.hidden=true;$("ai-image-save").disabled=true;
+        showAIImageError("설명이 바뀌었습니다. 변경한 설명으로 다시 생성하세요.");
+      });
     $("ai-image-save").addEventListener("click",saveAIImage);
     $("ai-image-dialog").addEventListener("close",closeAIImageDialog);
     $("ai-animation-generate").addEventListener("click",generateAIAnimation);

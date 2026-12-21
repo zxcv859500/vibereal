@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "AI-07 seamless PBR base-color, tangent-space normal, and packed metal/roughness generation",
-  "status": "implementation and quota-free Linux focused verification complete; feature PR/review/merge pending",
+  "status": "implementation and R1 findings fixed; quota-free Linux verification passed; latest-head review pending",
   "baseCommit": "94a2ae8d87c01109ee1180cb61b5e3f1ca99bea8",
   "scope": {
     "entryPoint": "Browser Studio PBR material inspector for a selected UV mesh",
@@ -13,8 +13,9 @@
     },
     "repeatEdges": "The opposing outer edge bands, up to 16 pixels, are blended pairwise. Opposite boundary pixels match exactly; the middle of each band remains unchanged.",
     "result": "A generated PNG is saved as a shared project image and assigned to the selected mesh map through the existing save, undo/redo, and portable bundle path.",
-    "privacy": "Project scenes, mesh vertices, files, and other assets are not sent to the provider.",
-    "limits": "Prompt instructions do not guarantee physically correct normal/metal/roughness content; users should inspect output. No live provider request or native GUI/GPU acceptance was run."
+    "privacy": "Project scenes, mesh vertices, files, and other assets are not sent. Custom OpenAI-compatible endpoint hosts/paths are omitted from shareable sourceUrl provenance; the official OpenAI generation URL is retained.",
+    "limits": "Prompt instructions do not guarantee physically correct normal/metal/roughness content; users should inspect output. No live provider request or native GUI/GPU acceptance was run.",
+    "staleResponse": "A response is discarded if the prompt or material target changes during generation. Editing the prompt invalidates and hides a completed preview; the dialog cannot reopen while a request is still being cancelled."
   },
   "verification": [
     {
@@ -54,6 +55,36 @@
         "browser-ai-image-assets.log",
         "browser-ai-image-assets-rerun.log"
       ]
+    },
+    {
+      "command": "R1: go test ./internal/studio -run 'TestAI(ImageGeneration|TextureGeneration)' -count=1",
+      "result": "passed; custom endpoint sourceUrl is omitted and unsupported map values reject before provider access",
+      "rawOutput": "go-targeted-r1.log"
+    },
+    {
+      "command": "R1: go vet ./internal/studio",
+      "result": "passed",
+      "rawOutput": "go-vet-r1.log"
+    },
+    {
+      "command": "R1: npm run test:browser:ai-image-assets",
+      "result": "passed; a deliberately delayed response is discarded when the prompt changes, editing a completed preview invalidates it, and a fresh response remains previewable/saveable",
+      "rawOutput": "browser-ai-image-assets-r1.log"
+    },
+    {
+      "command": "R1: npm run test:browser:pbr-material",
+      "result": "passed",
+      "rawOutput": "browser-pbr-material-r1.log"
+    },
+    {
+      "command": "R1: node --check web/editor.js && node --check tests/browser-ai-image-assets.cjs",
+      "result": "passed",
+      "rawOutput": "js-syntax-r1.log"
+    },
+    {
+      "command": "R1: git diff --check",
+      "result": "passed",
+      "rawOutput": "diff-check-r1.log"
     }
   ],
   "notRun": [
@@ -62,23 +93,86 @@
     "Native macOS/Windows GUI, GPU, packaged-player, and device acceptance"
   ],
   "sourceSha256": {
-    "internal/studio/ai_image_generation.go": "dbb0853ae11c6523fcbec9fdf2b2a53d92ef80fa23de91481c600f2470605174",
-    "internal/studio/ai_image_generation_test.go": "52cd3041a619d1a4980cea9d1384688fe07ef61635442c610c06bf998e251c17",
-    "tests/browser-ai-image-assets.cjs": "b3617a6d8faa8e2a49fa3edf1f0ab811b1b7019c146abfbe2ecaa07e790b29a5",
-    "web/editor.js": "114b20cdfb0065f861030c5249c22b1c22a7e70653e895ec88b2e2064d7a88a1",
-    "web/index.html": "2a5e630d5a313db3e52fa37722d3d1352a6dcb5a9be7b3e6129167b3cd7934c5",
-    "web/manual.html": "bbc59288ed22a647383e57a526e02b32b6664c4cd06139116ee07f4a61173858",
-    "docs/ROADMAP.ko.md": "91970d1e3c86915489dfce985d859368a907fd419d8acadf8eb3ff5d1f23eb99",
-    "docs/REMAINING-WORK.ko.md": "ed1226054367b2524730a795bb3a961d7f49478776d39586f3c57f29b4514c0c"
+    "internal/studio/ai_image_generation.go": "89c10715965366480a2afb28624847bd8023b4786ee0d4c3918edf341106f8da",
+    "internal/studio/ai_image_generation_test.go": "cfb6715ce9122ede08d80afacf22ac4f4ec2a8f95b9563c1d648d44f7068e737",
+    "tests/browser-ai-image-assets.cjs": "c57448c0e2544ba18e34beca9d1c94e5b0b3eb8fbb69e4cf6975551a3937710d",
+    "web/editor.js": "7fe2a27270ff51420f28e35dbc149eef0bc0971818199d3959e369b52f6eda43",
+    "web/index.html": "1d71bdd123b85bd490d26032ed915860e5631146ea6ce6ff01cf91846085a001",
+    "web/manual.html": "bc0c6b0da03dcb11539eb73ff104822e75cc5ec7683241105c76d488e03e05fc",
+    "docs/ROADMAP.ko.md": "562da4d166b5077015360a4d576a20c70ccf375dfd2c4e59c5b45fa4f5ed92cf",
+    "docs/REMAINING-WORK.ko.md": "08f790afb8452be3bf4453df4df8d4e9e4e6b218ba522722495e812cb9a7dcf2"
   },
   "privateArchive": {
     "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz",
     "sha256": "f7bb265b8298385a0888c39403b1f433c5249fda1a1301d65e19cbcf4a9b55f1",
     "bytes": 1946,
     "mode": "0o600",
-    "scope": "private Cloud workspace outside the Git repository; not durable remote storage",
+    "scope": "private Cloud workspace outside Git; not durable remote storage",
     "files": 10,
     "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
-    "verified": "Restored into a new empty tmpfs directory; SHA256SUMS reported OK for all 10 files."
-  }
+    "verified": "Restored into a new empty tmpfs directory and SHA-256 checks passed for all 10 files."
+  },
+  "reviewRounds": [
+    {
+      "round": "Code R1",
+      "head": "bef1d5b5a8a14163384e7e7109d455cb73fd0283",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922372490",
+      "findings": [
+        "Custom endpoint host/path could leak through saved sourceUrl provenance.",
+        "A response for a prompt edited during generation could be saved under the new prompt."
+      ],
+      "resolution": "Non-official endpoint URLs are omitted; prompt/target snapshot is checked before preview, prompt edits invalidate completed previews, and a browser delayed-response regression covers both paths. R1 tests are archived separately.",
+      "reReview": "pending"
+    },
+    {
+      "round": "Evidence/Plan R1",
+      "head": "bef1d5b5a8a14163384e7e7109d455cb73fd0283",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922356126",
+      "finding": "The summary/docs omitted the PR creation snapshot and the roadmap still listed texture generation as the next feature.",
+      "resolution": "Added the PR #359 creation snapshot and updated the current roadmap row; the snapshot records run #720 queued, 0 combined contexts, 0 comments/reviews/threads.",
+      "reReview": "pending"
+    }
+  ],
+  "githubActions": {
+    "pullRequestCreated": true,
+    "pullRequest": {
+      "number": 359,
+      "url": "https://github.com/zxcv859500/vibereal/pull/359",
+      "state": "open",
+      "base": "main",
+      "creationHead": "bef1d5b5a8a14163384e7e7109d455cb73fd0283",
+      "createdAt": "2026-12-21T18:24:32Z"
+    },
+    "creationSnapshot": {
+      "run": {
+        "id": 50868776219,
+        "number": 720,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "headSha": "bef1d5b5a8a14163384e7e7109d455cb73fd0283",
+        "status": "queued",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "topLevelComments": 0,
+      "submittedReviews": 0,
+      "inlineThreads": 0
+    },
+    "manualStart": false,
+    "manualRerun": false,
+    "manualCancel": false,
+    "localResultsAreGitHubChecks": false
+  },
+  "reviewArchives": [
+    {
+      "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r1.tar.gz",
+      "sha256": "381e7f0fa80c6a82d97f52810c0dc46a16b1c0a328d2b6f78244844e4cd9ed26",
+      "bytes": 1732,
+      "mode": "0o600",
+      "scope": "private Cloud workspace outside Git; not durable remote storage",
+      "files": 8,
+      "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r1.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS-r1)",
+      "verified": "Restored into a new empty tmpfs directory and SHA-256 checks passed for all 8 files."
+    }
+  ]
 }

@@ -50,7 +50,7 @@ func TestAIImageGenerationUsesConfiguredOpenAIEndpointAndReturnsValidatedPNG(t *
 	defer server.Close()
 
 	result, err := newRemote().generateImage(context.Background(), Settings{Provider: "openai", Endpoint: server.URL + "/v1"}, "image-fixture-key", " blue crystal icon ", "")
-	if err != nil || result.Model != aiImageGenerationModel || result.Width != 2 || result.Height != 3 || result.PNG != encoded || result.Creator != "OpenAI 호환 이미지 서비스" || result.SourceURL != server.URL+"/v1/images/generations" {
+	if err != nil || result.Model != aiImageGenerationModel || result.Width != 2 || result.Height != 3 || result.PNG != encoded || result.Creator != "OpenAI 호환 이미지 서비스" || result.SourceURL != "" {
 		t.Fatalf("generated image result is invalid: result=%+v err=%v", result, err)
 	}
 }
@@ -194,7 +194,7 @@ func TestAIImageGenerationRouteRequiresTrustedOpenAIProfileAndDoesNotSendProject
 	response := httptest.NewRecorder()
 	app.routes().ServeHTTP(response, newRequest())
 	var result aiImageGenerationResult
-	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || result.Model != aiImageGenerationModel || result.Width != 1 || result.Height != 1 || result.SourceURL != endpoint+"/images/generations" {
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || result.Model != aiImageGenerationModel || result.Width != 1 || result.Height != 1 || result.SourceURL != "" {
 		t.Fatalf("image generation route failed: status=%d body=%s result=%+v", response.Code, response.Body.String(), result)
 	}
 
