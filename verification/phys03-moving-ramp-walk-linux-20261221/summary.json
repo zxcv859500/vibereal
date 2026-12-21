@@ -1,7 +1,7 @@
 {
   "task": "PHYS-03 retain controller support while walking a continuously descending and pitching kinematic ramp",
-  "recorded_at_utc": "2026-12-21T12:25:47Z",
-  "phase": "PR #351 fix and evidence updates pushed; independent code and evidence re-review requested",
+  "recorded_at_utc": "2026-12-21T12:28:22Z",
+  "phase": "PR #351 R2 code review is clear; evidence chronology corrected; final evidence re-review pending",
   "base_commit": "e6fa75a161db013335ca1e167e029f1d7cecf891",
   "branch": "feat/phys03-descending-moving-ramp-walk",
   "pull_request": {
@@ -20,7 +20,7 @@
       "combined_status_contexts": 0,
       "formal_reviews": 0,
       "inline_review_threads": 0,
-      "conversation_comments": 2
+      "conversation_comments": 0
     },
     "actions_manually_started_rerun_cancelled_or_awaited": false,
     "local_linux_results_are_github_checks": false
@@ -121,6 +121,17 @@
         "The evidence timestamp predated PR creation while claiming PR state; the timestamp and historical PR snapshots are now distinguished."
       ],
       "reverification": "Reproduced both base failures (0/2), corrected changed-file and timestamp provenance, and pushed the updates for a new independent review."
+    },
+    {
+      "reviewer": "independent verification evidence review",
+      "round": "R2",
+      "reviewed_head_sha": "4886e3dc2061ba992232fae0d38ec75f2247326f",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/351#issuecomment-7911975302",
+      "findings": [
+        "The review observation said the PR body still had old 51/51, 0/1 and archive details; the current body now gives 52/52, 0/2, and the current R1 archive path and SHA.",
+        "The 12:17:28Z pre-fix snapshot listed two comments that were created at 12:19:10Z and 12:20:04Z; the historical snapshot count is corrected to zero."
+      ],
+      "reverification": "Fetched the current PR body and confirmed the updated test counts, baseline result, archive basename and archive SHA. Corrected the old snapshot comment count based on GitHub comment creation times. Requesting a final evidence re-review on the updated summary head."
     }
   ],
   "submitted_fix_commit": "21a7253e"
