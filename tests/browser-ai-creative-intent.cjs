@@ -56,6 +56,18 @@ async function main(){
     await page.locator('#ai-intent-save').click();
 
     await page.locator('#project-menu-button').click();
+    await page.locator('#project-menu [data-action="manage-levels"]').click();
+    await page.locator('#project-levels-dialog[open]').waitFor();
+    await page.locator('#project-levels-list [data-action="start"]').nth(1).click();
+    await page.waitForFunction(async()=>(await(await fetch('/api/project',{cache:'no-store'})).json()).game.startLevelId==='intent-level-b');
+    await page.locator('#project-levels-done').click();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor({timeout:15000});
+    await page.locator('#ai-intent-editor summary').click();
+    assert.equal(await page.locator('#ai-intent-text').inputValue(),'따뜻한 동화 분위기를 유지해 줘','changing the project start level must keep the saved creator intent');
+    assert.equal(await page.locator('#ai-intent-history option').count(),4,'changing the start level must keep the complete restore history');
+
+    await page.locator('#project-menu-button').click();
     await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-dialog[open]').waitFor();
     const uiNodeCount=await page.locator('#game-ui-node option').count();
