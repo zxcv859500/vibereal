@@ -503,6 +503,28 @@ test('player walks off a raised platform and lands across a seam between static 
   }
 });
 
+test('player walks off a raised platform and lands across a static and bounded kinematic Box seam',()=>{
+  const hero=controller();hero.x=-1.2;hero.y=.4;
+  const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});
+  const left=entity('left-lower',{collider:{...collider,size:[4,.2,4],offset:[0,0,0]}},{x:-2.25,y:.05});
+  const right=entity('right-lower',{collider:{...collider,kind:'kinematic',size:[4,.2,4],offset:[0,0,0]}},{x:1.75,y:.05});
+  const original=VibePhysics.World.prototype.tryStepDown,attempts=[];let runtime;
+  VibePhysics.World.prototype.tryStepDown=function(body){
+    const before=body.position.y,x=body.position.x,result=original.call(this,body);
+    attempts.push({x,before,after:body.position.y,result});return result;
+  };
+  try{
+    runtime=sim(scene([hero,upper,left,right]));runtime.input({keys:['KeyD'],jump:0});step(runtime,.4);
+    const snapshot=runtime.snapshot(),pose=snapshot.poses.find(value=>value.id==='hero').p,landing=attempts.find(value=>value.result);
+    assert.ok(landing,'the real afterPhysics path accepts a bounded kinematic Box adjoining a static Box: '+JSON.stringify(attempts));
+    assert.ok(landing.after<landing.before-.1,'the controller descends onto the joined support plane');
+    assert.ok(pose[0]>landing.x+.1,'horizontal movement continues after landing');
+    assert.equal(snapshot.componentTrace.entries.find(value=>value.id==='hero').controller.grounded,true,'the next fixed step reports grounded on the adjoining static and moving supports');
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;
+  }
+});
+
 test('player walks off a raised platform and keeps moving across a static Trimesh seam',()=>{
   const hero=controller();hero.x=-1.2;hero.y=.4;
   const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});
