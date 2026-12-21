@@ -751,7 +751,7 @@
     }
     const tangentVector=edge[1].map((value,axis)=>value-edge[0][axis]),edgeLength=Math.hypot(...tangentVector);
     if(!Number.isFinite(edgeLength)||edgeLength<=1e-8)return false;
-    const tangent=tangentVector.map(value=>value/edgeLength),samples=32,
+    const samples=32,
       pointSpeed=(body,point)=>body.type!==C.Body.KINEMATIC?0:Math.hypot(body.velocity.x,body.velocity.y,body.velocity.z)+
         Math.hypot(body.angularVelocity.x,body.angularVelocity.y,body.angularVelocity.z)*
           Math.hypot(point[0]-body.position.x,point[1]-body.position.y,point[2]-body.position.z);
@@ -763,8 +763,7 @@
         const time=STEP*sample/samples,firstDisplacement=kinematicSupportPointDisplacement(C,firstBody,point,time),
           secondDisplacement=kinematicSupportPointDisplacement(C,secondBody,point,time),
           relative=firstDisplacement.map((value,axis)=>value-secondDisplacement[axis]),
-          along=relative.reduce((sum,value,axis)=>sum+value*tangent[axis],0),
-          across=relative.map((value,axis)=>value-along*tangent[axis]),relativeTravel=Math.hypot(...across);
+          relativeTravel=Math.hypot(...relative);
         if(!Number.isFinite(relativeTravel))return false;
         maximumTravel=Math.max(maximumTravel,relativeTravel);
       }

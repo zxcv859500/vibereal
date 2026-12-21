@@ -385,7 +385,7 @@ test('controller step-down follows one coplanar ramp spanning compound box parts
 test('controller step-down crosses a complete coplanar seam between registered static boxes',()=>{
   const make=(leftEdge=.04,rightEdge=.04,rightY=.5,options={})=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
-    const left=world.add({...dynamic,kind:options.leftKind??'static'},at(leftEdge-1,.5),{x:1,y:.15,z:1});
+    const left=world.add({...dynamic,kind:options.leftKind??'static'},at(leftEdge-1,.5),options.leftHalf??{x:1,y:.15,z:1});
     const right=world.add({...dynamic,kind:options.kind??'static',shape:options.shape??'box'},at(rightEdge+1,options.centerY??rightY),options.half??{x:1,y:.15,z:1});
     return {world,body,left,right};
   };
@@ -459,6 +459,18 @@ test('controller step-down crosses a complete coplanar seam between registered s
   assert.equal(diverging.world.tryStepDown(diverging.body),false,'two individually bounded supports are rejected when their shared seam opens by more than 2.5 cm');
   assert.deepEqual(diverging.body.position.toArray(),divergingOriginal.toArray(),'relative seam motion rejection restores the controller transform');
   diverging.world.dispose();
+
+  const finiteSeam={leftHalf:{x:1,y:.15,z:.25},half:{x:1,y:.15,z:.25},kind:'kinematic',leftKind:'kinematic'};
+  const sharedAlongSeam=make(.04,.04,.5,finiteSeam);
+  sharedAlongSeam.left.velocity.z=sharedAlongSeam.right.velocity.z=2.5;assertCrossBodySamples(sharedAlongSeam,sharedAlongSeam.right);
+  assert.equal(sharedAlongSeam.world.tryStepDown(sharedAlongSeam.body),true,'finite kinematic supports moving together along their seam retain the footprint');
+  sharedAlongSeam.world.dispose();
+
+  const openingAlongSeam=make(.04,.04,.5,finiteSeam),openingAlongSeamOriginal=openingAlongSeam.body.position.clone();
+  openingAlongSeam.left.velocity.z=-2.88;openingAlongSeam.right.velocity.z=2.88;assertCrossBodySamples(openingAlongSeam,openingAlongSeam.right);
+  assert.equal(openingAlongSeam.world.tryStepDown(openingAlongSeam.body),false,'finite kinematic supports moving apart along their seam cannot leave unsupported footprint ends');
+  assert.deepEqual(openingAlongSeam.body.position.toArray(),openingAlongSeamOriginal.toArray(),'finite seam endpoint separation restores the controller transform');
+  openingAlongSeam.world.dispose();
 
   const rotatingPair=make(.04,.04,.5,{kind:'kinematic',leftKind:'kinematic'}),rotatingPairOriginal=rotatingPair.body.position.clone();
   rotatingPair.left.angularVelocity.z=rotatingPair.right.angularVelocity.z=1.8;assertCrossBodySamples(rotatingPair,rotatingPair.right);
