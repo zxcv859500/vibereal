@@ -54,7 +54,7 @@
   "actions": {
     "manuallyStartedOrRerun": false,
     "localResultsRepresentedAsGitHubChecks": false,
-    "exactHeadRunSnapshot": "To be recorded in a separate PR Conversation comment after PR creation.",
+    "exactHeadRunSnapshot": "Exact-head automation snapshots are top-level PR Conversation comments. The post-R1 fix snapshot for head ab4120a8817cd8a17fa7f72ab86541f00141d2cb found no pull_request run and 0 combined status contexts at 2026-12-21T23:00:18Z: https://github.com/zxcv859500/vibereal/pull/363#issuecomment-7929580485.",
     "reviewRoundOne": {
       "reviewedHead": "222984c674f03004369ac7775e9b23dabeb63a03",
       "run": 740,
