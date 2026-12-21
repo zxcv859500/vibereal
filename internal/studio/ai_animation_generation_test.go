@@ -45,7 +45,7 @@ func TestAIAnimationGenerationSendsOnlyPromptAndRigSummary(t *testing.T) {
 	if err != nil || result.Name != "Wave" || len(result.Tracks) != 1 || result.Tracks[0].Node != 4 || result.Tracks[0].Path != "rotation" {
 		t.Fatalf("generated animation is invalid: result=%+v err=%v", result, err)
 	}
-	if result.Creator != "OpenAI-compatible provider" || result.CreationTool != "OpenAI Responses API · fixture-animation-model" || result.SourceURL != server.URL+"/v1/responses" {
+	if result.Creator != "OpenAI-compatible provider" || result.CreationTool != "OpenAI Responses API · fixture-animation-model" || result.SourceURL != "" {
 		t.Fatalf("provider provenance is missing or inaccurate: %+v", result)
 	}
 	if result.Tracks[0].Values[1][1] == 0 {
@@ -58,6 +58,14 @@ func TestAIAnimationGenerationProvenanceStripsEndpointCredentialsAndQuery(t *tes
 	creator, tool, source := aiAnimationProvenance(settings)
 	if creator != "OpenAI" || tool != "OpenAI Responses API" || source != "https://api.openai.com/v1/responses" || strings.Contains(source, "secret") || strings.Contains(source, "token") {
 		t.Fatalf("source provenance leaked endpoint credentials or query data: creator=%q tool=%q source=%q", creator, tool, source)
+	}
+}
+
+func TestAIAnimationGenerationProvenanceOmitsCustomEndpoint(t *testing.T) {
+	settings := Settings{Provider: "openai", APIProtocol: "chat_completions", Endpoint: "https://studio.private.example/internal/keys/secret-token/v1"}
+	creator, tool, source := aiAnimationProvenance(settings)
+	if creator != "OpenAI-compatible provider" || tool != "OpenAI-compatible Chat Completions API" || source != "" {
+		t.Fatalf("custom endpoint details should not be persisted in a shareable project: creator=%q tool=%q source=%q", creator, tool, source)
 	}
 }
 
@@ -96,7 +104,7 @@ func TestAIAnimationGenerationRouteRequiresTrustedProviderAndForwardsOnlyRig(t *
 	response := httptest.NewRecorder()
 	app.routes().ServeHTTP(response, newRequest())
 	var result aiAnimationGenerationResult
-	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || result.Name != "Wave" || len(result.Tracks) != 1 || result.Creator != "OpenAI-compatible provider" || result.SourceURL != endpoint+"/responses" {
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || result.Name != "Wave" || len(result.Tracks) != 1 || result.Creator != "OpenAI-compatible provider" || result.SourceURL != "" {
 		t.Fatalf("animation route failed: status=%d body=%s result=%+v", response.Code, response.Body.String(), result)
 	}
 	app.settings = &preferences{vault: memoryVault{"animation-ref": "fixture-key"}, value: SavedSettings{Settings: func() Settings { untrusted := settings; untrusted.TrustedEndpoint = ""; return untrusted }(), SecretRef: "animation-ref"}}

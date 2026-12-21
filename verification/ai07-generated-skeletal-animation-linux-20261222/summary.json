@@ -1,6 +1,6 @@
 {
   "task": "AI-07 generated skeletal animation clips",
-  "generatedAt": "2026-12-21T16:30:07Z",
+  "generatedAt": "2026-12-21T16:34:33Z",
   "baseCommit": "d7f175495f450ef851f0dcfd90e7a6b15edaa3f0",
   "featureBranch": "feat/ai07-generated-skeletal-animation",
   "environment": {
@@ -13,13 +13,13 @@
     "implemented": [
       "Browser Studio sends only the user prompt, clip name, duration, and bounded joint index/name/parent/rest translation/rest rotation to OpenAI Responses or Chat Completions, Mistral, or Ollama.",
       "Provider output is validated for target joint, translation/rotation path, key count/order/duration, duplicate tracks, finite bounded values, and normalized quaternions before glTF accessors, buffer views, samplers, channels, and animation are appended.",
-      "Generated clips save into the existing skeletal asset, record the user-confirmed terms and sanitized provider/model/tool/source URL provenance, remain selectable in the preview field, persist in the project, and survive project bundle round trip.",
+      "Generated clips save into the existing skeletal asset, record user-confirmed provider usage terms and provider/model/tool provenance, retain source URLs only for official provider endpoints, omit custom endpoint hosts/paths from shareable projects, remain selectable in the preview field, persist in the project, and survive project bundle round trip.",
       "The generation dialog requires users to enter provider usage terms before save, explains that rights are not automatically determined, supports request cancellation and stale draft invalidation, and rejects stale project targets or save conflicts."
     ],
     "notVerified": [
       "Live OpenAI, Mistral, or Ollama requests, credentials, model availability, animation quality, billing, and the actual provider terms a user must review.",
       "macOS/Windows native build, GUI, GPU, packaged player, and physical-device acceptance.",
-      "GitHub Actions completion and GitHub status checks; run #50843777501 was automatically created for the initial PR head and was observed in_progress with 0 combined status contexts. No workflow was manually started, rerun, cancelled, or awaited; local results are not GitHub checks."
+      "GitHub Actions completion and GitHub status checks; automatic PR runs #50843777501 (head 53ae568104c2c051a6e60d721a4e042d6bdd0af0, observed in_progress) and #50846679286 (head 1092aebe5d44ed2e07dad197bfeaeb11ab398b0e, observed pending with 0 combined status contexts) were not manually started, rerun, cancelled, or awaited. Local results are not GitHub checks."
     ]
   },
   "commands": [
@@ -40,8 +40,8 @@
       "result": "PASS"
     },
     {
-      "command": "TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-animation-studio-r10/instance.json node tests/browser-skeletal-assets.cjs",
-      "result": "PASS: skeletal GLTF import, AI-generated animation privacy/storage, required usage terms, sanitized provider/model/tool/source provenance, clip preview selection, and standalone HTML export."
+      "command": "TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-animation-studio-r11/instance.json node tests/browser-skeletal-assets.cjs",
+      "result": "PASS: skeletal GLTF import, AI-generated animation privacy/storage, required usage terms, provenance, clip preview selection, and standalone HTML export."
     },
     {
       "command": "node --check web/editor.js && node --check web/scene/skeletal_assets.js && node --check tests/browser-skeletal-assets.cjs && git diff --check",
@@ -73,6 +73,10 @@
     {
       "test": "R1 code review correction",
       "result": "Required user-entered provider usage terms before save; stores those terms and sanitized provider/model/tool/source URL provenance on the generated asset. Go provenance tests and Chromium project/bundle round-trip assertions passed."
+    },
+    {
+      "test": "Code review R2 custom endpoint provenance correction",
+      "result": "A private custom hostname and path-based secret must not be copied to shareable project metadata. Custom endpoint SourceURL is now empty; provider and tool attribution remain. Added Go regression and reran targeted normal/race Go tests plus the Chromium skeletal AI generation/save/bundle scenario; all pass."
     }
   ],
   "sourceHashes": [
@@ -82,15 +86,15 @@
     },
     {
       "path": "internal/studio/ai_animation_generation.go",
-      "sha256": "66e1235b8dc70db8e61f877deba321613393298a5c03ed4697d735776601ac24"
+      "sha256": "b6f726d2d767a281e5bb724a014636a6030ca4fde01fc5daee33b0282aa7adcc"
     },
     {
       "path": "internal/studio/ai_animation_generation_test.go",
-      "sha256": "79b2572ed05ceab0e1eee34db708b1b4e9fe20d3f744b1e9fd62407610c5dafd"
+      "sha256": "63a7def7f4ea19a17864d0257719199824acd57c82e21d98196caecdcc179ae7"
     },
     {
       "path": "web/editor.js",
-      "sha256": "73f939871926e5fde9f3af030ec9bfab326378e7da10dd43ffbb381e5213828b"
+      "sha256": "a176e9de3b5f7bc0e7a07ff9d2a6823ff47854ac44e0135e44558f653458e016"
     },
     {
       "path": "web/index.html",
@@ -110,25 +114,25 @@
     },
     {
       "path": "docs/REMAINING-WORK.ko.md",
-      "sha256": "363e15e978945af981e7184120ad9193a5d43b3b002c36f9ec7c4c9d8ea77c84"
+      "sha256": "501d34f87528089f77d7593fedb3b7738fbf90d1e2dfa295b5cb21a24a71ed6b"
     },
     {
       "path": "docs/ROADMAP.ko.md",
-      "sha256": "96d1b0fb93077440e31d612249e2575e567bb77dacde29fa1da0c1076a9cd5ca"
+      "sha256": "f4b7e061a10187ea3d13dfe0549120efab4422d64fe5412c1365160a73b33d7c"
     }
   ],
   "privateRawLogs": {
     "archive": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-skeletal-animation-linux-20261222.tar.gz",
-    "archiveSha256": "f13657335987a7f2d51fc3542b3012e568391e7831a9e28b4c4fcbb930d7be14",
-    "archiveBytes": 3744,
+    "archiveSha256": "d4f8f4610856ae5f10eb5ced61fa247f883279bf66a3dbaee522a726d7e6f7ee",
+    "archiveBytes": 3739,
     "archiveMode": "0600",
     "manifest": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-skeletal-animation-linux-20261222.raw-sha256.txt",
-    "manifestSha256": "fc467a2d4d740a2ef280712262fbeae88ae34552005e97574f2d457f9c57f8c6",
+    "manifestSha256": "af5f05cfb93d2adda55def933780c147ca0a45a5b30c83eee797812a37a9051f",
     "directoryMode": "0700",
     "rawLogCount": 7,
     "rawLogBytes": 29784,
     "restoreProcedure": "mkdir -m 700 <empty-dir>; tar -xzf <archive> -C <empty-dir>; cd <empty-dir>; sha256sum -c <manifest>",
     "restoreResult": "PASS: all seven raw outputs were extracted into a separate empty directory and matched their individual SHA-256 values using sha256sum -c."
   },
-  "githubActions": "Automatic pull_request run #50843777501 for initial head 53ae568104c2c051a6e60d721a4e042d6bdd0af0 was observed in_progress with 0 combined status contexts. No workflow was manually started or rerun; local results are not GitHub checks."
+  "githubActions": "Automatic pull_request run #50843777501 for initial head 53ae568104c2c051a6e60d721a4e042d6bdd0af0 was observed in_progress. Automatic run #50846679286 for head 1092aebe5d44ed2e07dad197bfeaeb11ab398b0e was observed pending with 0 combined status contexts. No workflow was manually started, rerun, cancelled, or awaited; local results are not GitHub checks."
 }

@@ -540,7 +540,7 @@
     try{
       const result=await backend("/api/assets/generate-animation","POST",{prompt,name,duration,joints},controller.signal);
       if(controller.signal.aborted||aiAnimationTarget!==target)return;
-      if(!result||result.name!==name||!Array.isArray(result.tracks)||!result.tracks.length||!result.creator||!result.creationTool||!result.sourceUrl)throw new Error("공급자가 유효한 애니메이션 결과 또는 출처 정보를 반환하지 않았습니다.");
+      if(!result||result.name!==name||!Array.isArray(result.tracks)||!result.tracks.length||!result.creator||!result.creationTool)throw new Error("공급자가 유효한 애니메이션 결과 또는 제공자 정보를 반환하지 않았습니다.");
       aiAnimationDraft=result;$("ai-animation-save").disabled=false;$("ai-animation-status").textContent=`${result.tracks.length}개 관절 track, ${duration}초 클립을 생성했습니다. 저장한 뒤 애니메이션 미리보기 목록에서 선택할 수 있습니다.`;
     }catch(error){showAIAnimationError(error.name==="AbortError"?"애니메이션 생성을 취소했습니다.":"애니메이션을 생성하지 못했습니다. "+(error.message||""));}
     finally{if(aiAnimationAbort===controller)aiAnimationAbort=null;if(aiAnimationTarget===target){$("ai-animation-generate").disabled=false;$("ai-animation-prompt").disabled=false;$("ai-animation-name").disabled=false;$("ai-animation-duration").disabled=false;}}
@@ -563,7 +563,7 @@
       const asset=updated.assets.find(item=>item.id===target.assetID);
       const appended=window.VibeSkeletalAssets.appendGeneratedAnimation(asset.skeletalGltf,result);
       asset.skeletalGltf=appended.payload;asset.animationClips=[...(asset.animationClips||[]),appended.clip];
-      asset.tags=[...new Set([...(asset.tags||[]),"ai-generated"])];asset.license=license;asset.creator=result.creator;asset.creationTool=result.creationTool;asset.sourceUrl=result.sourceUrl;
+      asset.tags=[...new Set([...(asset.tags||[]),"ai-generated"])];asset.license=license;asset.creator=result.creator;asset.creationTool=result.creationTool;asset.sourceUrl=result.sourceUrl||"";
       const previousVersion=browserProject.version;browserProject.version=Math.max(browserProject.version||1,36);
       try{apply(updated,target.objectID);}catch(error){browserProject.version=previousVersion;throw error;}
       await flushSave();

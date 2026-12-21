@@ -252,6 +252,11 @@ func aiAnimationProvenance(settings Settings) (creator, creationTool, sourceURL 
 	default:
 		return "AI provider", "AI skeletal animation API", ""
 	}
+	if !isOfficialProviderEndpoint(settings.Provider, baseEndpoint) {
+		// Compatible endpoints can contain private hostnames or path-based
+		// credentials. Do not copy those details into shareable projects/bundles.
+		return creator, creationTool, ""
+	}
 	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + suffix
 	endpoint.RawPath = ""
 	return creator, creationTool, endpoint.String()
