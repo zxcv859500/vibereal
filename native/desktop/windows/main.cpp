@@ -2785,7 +2785,7 @@ void renderSmoke() {
 // Exercise the same Win32 controls used by a creator; the launcher supplies a temporary project.
 void checkSession(HWND window, const std::string &packet) {
     switch (smokeStep) {
-    case SmokeStep::Settings:
+    case SmokeStep::Settings: {
         if (packet != "state")
             return;
         if (state.value("settings", Json::object()).value("provider", "local") != "local") {
@@ -2895,6 +2895,7 @@ void checkSession(HWND window, const std::string &packet) {
         smokeStep = SmokeStep::DrawerAdded;
         SendMessageW(addAsset, BM_CLICK, 0, 0);
         return;
+    }
     case SmokeStep::DrawerAdded:
         if (packet == "state" && scene.at("objects").size() == smokeObjectCount + 1) {
             smokeStep = SmokeStep::Undone;

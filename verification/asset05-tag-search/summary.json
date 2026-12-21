@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "feature": "ASSET-05 desktop asset tags and search slice",
-  "recordedAt": "2026-12-21T07:54:30Z",
+  "recordedAt": "2026-12-21T08:32:29Z",
   "baseCommit": "05488d531bba02c2ff1a17c9005ce4e3d5ffd559",
-  "sourcePatchSHA256": "38fe0c64fac2639a738e9bcc23115c233416f1df2374224ba3476e6e36df5382",
+  "sourcePatchSHA256": "b566c69249193ccf58a8ca5535933af078f1b59e61d473d269925201559a6e10",
   "implemented": [
     "Project format 35 persists normalized asset tags and native macOS/Windows editors can set or clear them with project revision checks.",
     "Native asset search matches name, kind, bundle folder, and tags.",
@@ -44,7 +44,7 @@
     "linuxGo": "targeted tests, race tests, and go vet passed",
     "browserNode": "format-boundary tests passed; full suite has 6 failures recorded above",
     "macOSNativeBuildAndGUI": "not run; this Linux environment has no Apple SDK or xcrun",
-    "windowsNativeBuildAndGUI": "not run; LLVM-MinGW cross compilers are unavailable",
+    "windowsNativeBuildAndGUI": "Windows editor x64 and ARM64 cross-compilation passed on Linux with LLVM-MinGW 20261117; Windows GUI/GPU/device acceptance not run.",
     "gpuAndRealDeviceAcceptance": "not run"
   },
   "privateRawEvidence": {
@@ -107,5 +107,45 @@
       "restoreAndPerFileSHA256Check": "passed",
       "rawLogsCommittedToGit": false
     }
+  },
+  "ciRun666Followup": {
+    "testedHead": "5c85bc17332d6b6e9d45b2c495508480e6d4103e",
+    "workflowRun": 50756860942,
+    "runNumber": 666,
+    "name": "Cloud native QA",
+    "conclusion": "failure",
+    "combinedStatusContexts": 0,
+    "failedJob": {
+      "id": 156626570752,
+      "name": "Build current native package and verify Mac CPU paths",
+      "failure": "package-release exited 1 while compiling the Windows helper; LLVM-MinGW rejected jumps from the SmokeStep::Settings case to later case labels because local variables in that case were initialized without a braced scope.",
+      "blockedJobs": [
+        "Actual Windows x64 host and savegame checks",
+        "Linux full regression against the same native package"
+      ]
+    },
+    "fix": "Wrapped the SmokeStep::Settings case body in its own scope in native/desktop/windows/main.cpp. git blame attributes the original declarations to merge 3a0f9f75; this was a pre-existing Windows cross-build defect discovered by run 666.",
+    "artifact": {
+      "id": 17418627922,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/50756860942/artifacts/17418627922",
+      "sha256": "129017f624062c9c13f7069d7fbd19cd613386ea33c4a3b9ad39140fb78ce5b3"
+    },
+    "quotaFreeRetest": {
+      "command": "LLVM_MINGW_BIN=/dev/shm/llvm-mingw-toolchain/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin TMPDIR=/dev/shm/vibereal-windows-build-tmp python3 -B tools/build_windows_desktop.py --version 1.18.1 --build 20",
+      "result": "passed: produced Windows x64 and ARM64 studio.exe",
+      "toolchain": "llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz",
+      "toolchainSHA256": "e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701",
+      "privateLog": "/workspace/.private-vibereal-verification-archive-20261221/pr345-actions/local-cross-build/build.log",
+      "privateLogSHA256": "2121d6b02810b4ad63de71fb6101b146941e6e797dfc5ef9ed87018885905095"
+    },
+    "privateEvidenceArchive": {
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/pr345-actions/pr345-actions-evidence-r3.tar.gz",
+      "sha256": "e3bb5b5c1df681f760dcf43d2dd821bdb987cba7097d73fd70fc30f9d28f12e7",
+      "manifestPath": "/workspace/.private-vibereal-verification-archive-20261221/pr345-actions/logs.SHA256",
+      "manifestSHA256": "3ac5f5f09a11fca8902ea6324a39232b69b03283e93071a8d7b96f9dec3471df",
+      "restoreAndPerFileSHA256Check": "passed"
+    },
+    "actionsManuallyStartedOrRerun": false,
+    "localResultsAreGitHubChecks": false
   }
 }
