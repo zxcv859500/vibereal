@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 safe step-down across registered bounded-motion kinematic Box/Trimesh seams",
-  "recorded_at_utc": "2026-12-21T10:44:44Z",
+  "recorded_at_utc": "2026-12-21T10:45:18Z",
   "base_commit": "48fb22ea51e9a8c0c0768fb04488d270d7d57d76",
   "source_snapshot_commit": "3523918941001b1e08bd66ae4efa727aab04a749",
   "branch": "feat/phys03-kinematic-support-seams",
@@ -139,7 +139,8 @@
         "head_sha": "56bab3ea9b5b77b181bc0119ddda3e1c796a0f6b",
         "finding_comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909472727",
         "finding": "Update R6 review-history with resolution comment #7909462081 and current status.",
-        "resolution_status": "fixed locally; commit and exact-head re-review pending"
+        "resolution_status": "the R6 finding was fixed at 17a69e9c2c71c9e562453537007f579052aed203; exact-head Evidence R8 re-review is requested",
+        "resolution_comment": "https://github.com/zxcv859500/vibereal/pull/347#issuecomment-7909503514"
       }
     ]
   },
@@ -282,6 +283,24 @@
         },
         "combined_status_contexts": 0,
         "top_level_comments": 11,
+        "submitted_reviews": 0,
+        "inline_threads": 0,
+        "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited."
+      },
+      {
+        "observed_at_utc": "2026-12-21T10:45:18Z",
+        "state": "open",
+        "mergeable": true,
+        "head_sha": "17a69e9c2c71c9e562453537007f579052aed203",
+        "pull_request_run": {
+          "id": 50783285438,
+          "run_number": 683,
+          "name": "Cloud native QA",
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "top_level_comments": 15,
         "submitted_reviews": 0,
         "inline_threads": 0,
         "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited."
