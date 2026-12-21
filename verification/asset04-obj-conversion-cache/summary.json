@@ -7,7 +7,8 @@
   "review_heads": {
     "code_r1": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
     "evidence_r1": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
-    "evidence_r2": "d42d84bb12d955cd45ec8d5f045e48397522a3d1"
+    "evidence_r2": "d42d84bb12d955cd45ec8d5f045e48397522a3d1",
+    "evidence_r3": "74a418e0d4b27f6e954c5b2aab71a07caea1ece7"
   },
   "implementation": {
     "path": "internal/studio/runAdmittedJobJSON",
@@ -80,6 +81,34 @@
     },
     "worktree_raw_logs_removed_after_restore_check": true,
     "durability_note": "This archive is private and outside the Git repository in the current Cloud workspace. It is not claimed as a remote or durable off-workspace backup."
+  },
+  "merge": {
+    "pull_request": 344,
+    "reviewed_head": "74a418e0d4b27f6e954c5b2aab71a07caea1ece7",
+    "merge_sha": "4027cf93319a143416ad81af87777e6f74720830",
+    "merged_at": "2026-12-21T07:14:42Z",
+    "review_comments": {
+      "code_r1": "https://github.com/zxcv859500/vibereal/pull/344#issuecomment-7904611432",
+      "evidence_r1": "https://github.com/zxcv859500/vibereal/pull/344#issuecomment-7904614622",
+      "evidence_r2": "https://github.com/zxcv859500/vibereal/pull/344#issuecomment-7904689320",
+      "evidence_r3": "https://github.com/zxcv859500/vibereal/pull/344#issuecomment-7904654385"
+    },
+    "formal_review_submissions": 0,
+    "unresolved_inline_threads": 0,
+    "workflow_snapshot": {
+      "reviewed_head_run": "#664 pending immediately before merge; conclusion unset",
+      "reviewed_head_combined_statuses": [],
+      "merge_sha_pull_request_runs": [],
+      "merge_sha_push_runs": [],
+      "merge_sha_combined_statuses": [],
+      "manual_actions_started_or_rerun": false,
+      "local_results_are_github_checks": false
+    },
+    "branch_cleanup": {
+      "local_feature_branch_deleted": true,
+      "remote_feature_branch_deleted": true,
+      "local_main_synced_to_merge_sha": true
+    }
   },
   "not_verified": [
     "macOS and Windows native builds or GUI/GPU/device/package acceptance",
