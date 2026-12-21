@@ -39,6 +39,9 @@ func aiAgentOutlineSchema(levelIDs []string) schema {
 }
 
 func (a *remoteAI) agentPlan(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
+	if err := validatePlanRequestContext(&r); err != nil {
+		return Plan{}, err
+	}
 	if !supportedRemoteProvider(s.Provider) {
 		return Plan{}, errors.New("제작 에이전트는 OpenAI, Mistral 또는 Ollama 연결이 필요합니다.")
 	}
@@ -76,7 +79,11 @@ func (a *remoteAI) agentPlan(ctx context.Context, s Settings, key string, r Plan
 	if len(allowedLevelIDs) == 0 {
 		return Plan{}, errors.New("편집 가능한 프로젝트 레벨이 없습니다.")
 	}
-	outline, err := a.planAgentOutline(ctx, s, key, r.Prompt, r.Project, allowedLevelIDs, contextScope, sceneOnly)
+	projectContext := r.ProjectContext
+	if projectContext == nil && !sceneOnly {
+		projectContext = r.Project
+	}
+	outline, err := a.planAgentOutline(ctx, s, key, r.Prompt, r.Project, projectContext, allowedLevelIDs, contextScope, sceneOnly, r.SelectedIDs, r.CreativeIntent, r.UISelection)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -106,10 +113,37 @@ func (a *remoteAI) agentPlan(ctx context.Context, s Settings, key string, r Plan
 		stepRequest.Prompt = step.Instruction
 		stepRequest.Scene = currentScene
 		stepRequest.SelectedID = ""
+		stepRequest.SelectedIDs = nil
 		if step.LevelID == originalActiveLevelID {
-			stepRequest.SelectedID = r.SelectedID
+			currentObjectIDs := make(map[string]struct{}, len(currentScene.Objects))
+			for _, object := range currentScene.Objects {
+				currentObjectIDs[object.ID] = struct{}{}
+			}
+			if _, exists := currentObjectIDs[r.SelectedID]; exists {
+				stepRequest.SelectedID = r.SelectedID
+			}
+			for _, id := range r.SelectedIDs {
+				if _, exists := currentObjectIDs[id]; exists {
+					stepRequest.SelectedIDs = append(stepRequest.SelectedIDs, id)
+				}
+			}
 		}
 		stepRequest.Project = &staged
+		stepRequest.ProjectContext = nil
+		if sceneOnly && r.ProjectContext != nil {
+			// Browser scene-only requests still carry a full read-only project
+			// context. Keep that context for later agent steps, but replace its
+			// active scene with the staged scene so request validation does not
+			// compare stale project data against the candidate.
+			contextProject := clonePrefabProject(*r.ProjectContext)
+			contextLevel := contextProject.level(contextProject.ActiveLevelID)
+			if contextLevel == nil {
+				return Plan{}, agentLevelStepFailure(i, len(outline.Steps), level.Scene.Name, fmt.Errorf("전체 프로젝트 문맥에서 활성 레벨 %q를 찾을 수 없습니다", contextProject.ActiveLevelID))
+			}
+			contextLevel.Scene = clonePrefabScene(currentScene)
+			contextLevel.Scene.Assets = nil
+			stepRequest.ProjectContext = &contextProject
+		}
 		stepRequest.ProjectFunctions = functions
 		stepRequest.ProjectFunctionUsage = usage
 		stepRequest.Authoring = staged.authoringContext()
@@ -180,7 +214,7 @@ func agentStepFailure(index, total int, err error) error {
 	return fmt.Errorf("제작 에이전트 %d/%d단계 실패 · %w. 앞 단계 변경은 임시 후보라 저장되지 않았고 원본 프로젝트를 유지했습니다.", index+1, total, err)
 }
 
-func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt string, project *GameProject, allowedLevelIDs []string, contextScope string, sceneOnly bool) (aiAgentOutline, error) {
+func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt string, project, projectContext *GameProject, allowedLevelIDs []string, contextScope string, sceneOnly bool, selectedIDs []string, creativeIntent string, uiSelection *AIRequestUISelection) (aiAgentOutline, error) {
 	levelIDs := append([]string(nil), allowedLevelIDs...)
 	instruction := "제작자의 요청을 현재 앱에서 지원하는 편집 단계 1~4개로 나누세요. 각 단계에는 허용된 levelId 중 하나를 장면 편집 대상으로 지정하고 instruction을 넣으세요. 한 번의 요청에서 여러 레벨의 장면을 바꿀 수 있으며 각 장면 변경은 해당 step의 levelId 레벨에만 적용하세요. 요청이 공용 함수나 Game UI 변경도 명시하면 해당 프로젝트 공용 변경을 같은 후보에 포함할 수 있습니다. 이 project-wide 변경은 지정된 레벨만의 변경인 것처럼 설명하지 말고 요약에서 밝혀 주세요. 앞 단계 결과가 다음 단계의 전제라면 순서대로 배치하세요. 사용자 코드, 파일·네트워크 접근, 명령 실행, 실제 플레이 검사, 배포는 계획하지 마세요. 지원 범위를 넘으면 그 한계를 summary에 적고 무해한 단일 단계로 답하세요. 모든 단계는 현재 요청만 반영하고 한국어 명령으로 작성하세요. JSON의 summary와 steps 외 필드는 쓰지 마세요."
 	if sceneOnly {
@@ -200,8 +234,8 @@ func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt
 	}
 	levelData, _ := json.Marshal(levelNames)
 	inputText := fmt.Sprintf("허용된 레벨(ID는 정확한 대상 선택에 사용): %s\n", levelData)
-	if contextScope == aiContextScopeProject && !sceneOnly {
-		context, err := aiProjectContext(project)
+	if contextScope == aiContextScopeProject && projectContext != nil {
+		context, err := aiProjectContext(projectContext)
 		if err != nil {
 			return aiAgentOutline{}, err
 		}
@@ -210,6 +244,9 @@ func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt
 			return aiAgentOutline{}, fmt.Errorf("전체 프로젝트 AI 문맥을 직렬화하지 못했습니다: %w", err)
 		}
 		inputText += "사용자가 허용한 읽기 전용 전체 프로젝트 문맥(모델 형상 제외):\n" + string(data) + "\n"
+		if sceneOnly {
+			instruction += " 브라우저 편집 경로이므로 전체 프로젝트는 요청 해석에만 사용하고 현재 활성 장면만 편집 단계로 계획하세요."
+		}
 	} else if level := project.level(project.ActiveLevelID); level != nil {
 		scene := level.Scene
 		stripAIMeshGeometry(&scene)
@@ -218,6 +255,24 @@ func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt
 			return aiAgentOutline{}, fmt.Errorf("현재 레벨 AI 문맥을 직렬화하지 못했습니다: %w", err)
 		}
 		inputText += "현재 편집 레벨 문맥:\n" + string(data) + "\n"
+	}
+	if len(selectedIDs) != 0 {
+		selectedData, err := json.Marshal(selectedIDs)
+		if err != nil {
+			return aiAgentOutline{}, fmt.Errorf("선택 문맥을 직렬화하지 못했습니다: %w", err)
+		}
+		inputText += "현재 요청에서 선택한 오브젝트 ID:\n" + string(selectedData) + "\n"
+	}
+	if creativeIntent != "" {
+		inputText += "제작자가 저장해 둔 지속적인 제작 의도(이번 요청에 직접 포함):\n" + creativeIntent + "\n"
+		instruction += " 지속적인 제작 의도는 제작자의 목표와 제약으로 반영하세요. 현재 요청과 충돌하면 현재 요청을 우선하고, 지원하지 않는 동작은 완료했다고 설명하지 마세요."
+	}
+	if uiSelection != nil {
+		uiData, err := json.Marshal(uiSelection)
+		if err != nil {
+			return aiAgentOutline{}, fmt.Errorf("Game UI 선택 문맥을 직렬화하지 못했습니다: %w", err)
+		}
+		inputText += "제작자가 선택한 Game UI 화면·요소 문맥(요청 대상 식별용):\n" + string(uiData) + "\n"
 	}
 	inputText += "제작자 요청:\n" + prompt
 	decode := func(raw string) (aiAgentOutline, error) {

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "task": "AI-08 visible scene, selection, Game UI and persistent creator intent context",
+  "status": "implemented; R10 quota-free Linux scoped checks passed; independent re-review pending",
+  "baseCommit": "0ad59fef54d6bc098b32f4fbb8ed1d0da87366b7",
+  "scope": {
+    "entryPoint": "Browser Studio AI request composer",
+    "creatorIntent": "Browser localStorage stores a random project token under a fingerprint of the complete serialized project, excluding mutable startLevelId and activeLevelId. Normal saved edits and Browser Studio level-manager operations carry the token to the new project fingerprint, with each queued or direct save retaining the token for its own snapshot. Opening a single-scene file switches to its scene identity and clears the previous project's visible intent. When a single-scene file contains an authored light and is promoted to a browser project, the new identity is loaded before the autosave is queued. Text is limited to 2,000 Unicode characters with 20 restorable revisions; provider transfer is unchecked by default and opted in for one request only.",
+    "identityLimit": "The current project schema has no unique project ID. Distinct project files with identical serialized contents (apart from start/active level selection) cannot be distinguished by browser-local metadata and may share a creator-intent token. Scene-only identity uses scene name and object IDs, so identical scene names and object ID sets also cannot be distinguished.",
+    "selection": "Visible current scene selection and selected object IDs are included in the request; server validates IDs against the current scene and limits the selection to 64.",
+    "gameUI": "The most recently selected screen and node IDs, names and role are visible and passed as identity context; no layout or image bytes are added by this context.",
+    "projectContext": "A saved setting selects current-scene or full-project read-only context. Project scope requires an opened project, is validated against the active scene, and exposes level/asset use context to the plan flow. Agent steps refresh the original project active level (including when browser requests use a synthetic single-scene level ID) while retaining other levels.",
+    "agentStaging": "Agent steps filter selected IDs against the current staged scene. A removed object is omitted from later step context; other valid selected objects remain.",
+    "persistenceGuard": "Scene-only request paths reject changed project functions or Game UI edits that cannot be persisted by that path.",
+    "providerPrivacy": "Creator intent is sent only with the explicit per-request opt-in. The project-scope structured context omits mesh geometry and source image bytes from the provider payload."
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai08-go-tmp GOCACHE=/dev/shm/vibereal-ai08-go-cache go test ./internal/studio -run 'Test(AI|RemoteAI|PlanRequest)' -count=1",
+      "result": "passed; includes a two-step browser agent request with an original active level ID other than the synthetic level-1, removes a selected object in step one, and continues with staged full-project context and only the surviving selection",
+      "rawOutput": "go-targeted.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai08-go-tmp GOCACHE=/dev/shm/vibereal-ai08-go-cache go vet ./internal/studio",
+      "result": "passed",
+      "rawOutput": "go-vet.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ai08-runner-r9/instance.json TMPDIR=/dev/shm/vibereal-ai08-playwright-tmp npm run test:browser:ai-creative-intent",
+      "result": "passed; covers the light-bearing single-scene JSON import through the apply/autosave branch, holding the PUT while verifying prior intent is cleared and that reload cannot restore it; also covers intent/history persistence after start-level switching, adding/deleting project levels and ordinary edits, same-name/same-level-ID projects with different scene content, the in-flight A-to-B save race and A token restoration, multi-level project context, Game UI selection, multi-selection, and one-request opt-in/reset",
+      "rawOutput": "browser-ai-context.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/game-ui/designer-dialog.js && node --check tests/browser-ai-creative-intent.cjs && node --check tests/native-component-types-editor.test.cjs",
+      "result": "passed",
+      "rawOutput": "js-syntax.log"
+    },
+    {
+      "command": "node --test --test-name-pattern='manual gives the platform-specific menu path and initial value budget' tests/native-component-types-editor.test.cjs",
+      "result": "passed after updating the stale format-30 wording expectation to match the current manual text",
+      "rawOutput": "manual-regression.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "rawOutput": "diff-check.log"
+    },
+    {
+      "command": "node --test tests/*.test.cjs (earlier broad run on this worktree)",
+      "result": "898 tests; 890 passed and 8 failed. One failure was the stale manual wording expectation fixed above. The remaining out-of-scope failures involved project function descriptors, desktop project transport, QA-04 fixtures/CLI, browser project menu, native PBR player maps, and project WAV actions; the disk was also full during this run.",
+      "rawOutput": "not archived; the broad-run raw output was not available in the final scoped capture"
+    },
+    {
+      "command": "go test ./... (earlier broad run on this worktree)",
+      "result": "not green: failures included missing packaging templates/version resources and unrelated function/project/Goja fixtures. The AI-08 targeted suite passed separately.",
+      "rawOutput": "not archived; the broad-run raw output was not available in the final scoped capture"
+    }
+  ],
+  "sourceSHA256": {
+    "internal/studio/ai.go": "590b1621edf077c88a30bbc876240d50af8f3c822bb94dd50cf6225d36d75b0d",
+    "internal/studio/ai_agent.go": "c6012bebf5cdbb886ff43766e2300c19285c585807800c37e8618f28b3c836e4",
+    "internal/studio/ai_creative_intent_test.go": "1dd547af8327f8dbb4c64183304217f0638694a949f134decbc1321033d05a4c",
+    "web/editor.js": "1f19828fec70a9ac762ffeb9f2ef7bac695a4fb63d49744845ef5a9844a546bf",
+    "web/game-ui/designer-dialog.js": "3c91f5c97e2bb5544f2ab5ac81a677ae82fa86f79feef638d580b10c6ecd503f",
+    "web/index.html": "352ea65105d8d2bd09fa849857d18aae0666f080ae94a27b13ca3f2b4117bfae",
+    "web/editor.css": "cfbfc70d1a0458b653bdeb2ef2e5e75d8ef63ca2226eee4232afd0b424947a48",
+    "web/manual.html": "8f6da2d5961dcc7ee695dde83f7000c2b53480e927040c1a1b28758502cfe071",
+    "tests/browser-ai-creative-intent.cjs": "1fb7671480cd47682fecc97e1db799ed42d2679c69c622b1a7745dc2f9d7bbc4",
+    "tests/native-component-types-editor.test.cjs": "1f8019e09a6892119b369ad97a6c79620b17e669ac444142c121cfaf371458e4",
+    "package.json": "0fc391c8d86b4d91dd30bfa93b04b83bc10c9891aea26e91be5ac8ebf98376a8"
+  },
+  "privateArchive": {
+    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r10/ai08-creative-intent-context-linux-20261221-r10.tar.gz",
+    "sha256": "fa91c0882cea7f6fd312cba1eb9b013ba6af3aeda7198ede48810988dc14e7ca",
+    "bytes": 930,
+    "mode": "0o600",
+    "files": 6,
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r10/ai08-creative-intent-context-linux-20261221-r10.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
+    "verified": "Restored to a new empty tmpfs directory and all six original output hashes passed."
+  },
+  "platformLimits": [
+    "No live OpenAI/Mistral provider request or billing test was made.",
+    "The existing project schema has no unique project ID; byte-identical project files apart from start/active level selection and scene-only files with identical names/object ID sets cannot be distinguished by browser-local metadata.",
+    "Windows UI, macOS UI, Keychain/DPAPI runtime, native GPU/device acceptance and packaged application acceptance remain unverified.",
+    "GitHub Actions results are not represented by the local Linux results."
+  ]
+}

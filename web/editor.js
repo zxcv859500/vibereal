@@ -72,6 +72,7 @@
   let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;
   let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;
   let settings = {provider: "local", model: "", endpoint: "", hasKey: false, hasKeys: {}};
+  let creativeIntentState = {key: "", projectToken: "", text: "", history: []};
   let displayedProvider = null;
   let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
@@ -139,6 +140,125 @@
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))
       project.version = Math.max(project.version || 1, 28);
     return project;
+  }
+  function creativeIntentIdentityHash(identity) {
+    let first = 2166136261, second = 0x9e3779b9;
+    for (let i = 0; i < identity.length; i++) {
+      const code = identity.charCodeAt(i);
+      first = Math.imul(first ^ code, 16777619) >>> 0;
+      second = Math.imul(second ^ (code + i), 2246822519) >>> 0;
+    }
+    return `vibereal.ai-creative-intent.v1.${first.toString(16)}.${second.toString(16)}`;
+  }
+  function creativeIntentProjectIdentity(projectTokenOverride = "", projectOverride = null) {
+    if (!scene && !projectOverride) return {key:"",projectToken:""};
+    const project = projectOverride || (browserProject?.levels?.length ? projectSnapshot() : null);
+    if (project?.levels?.length) {
+      const identityProject = {...project};
+      delete identityProject.startLevelId;
+      delete identityProject.activeLevelId;
+      const signature = JSON.stringify(identityProject);
+      const alias = `vibereal.ai-creative-intent.project-map.v1.${creativeIntentIdentityHash(signature).split(".").slice(-2).join(".")}`;
+      try {
+        const savedToken = localStorage.getItem(alias);
+        const projectToken = projectTokenOverride || (typeof savedToken === "string" && /^[a-z0-9-]{16,80}$/i.test(savedToken) ? savedToken : "") || (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^a-z0-9-]/gi,"");
+        localStorage.setItem(alias,projectToken);
+        return {key:creativeIntentIdentityHash(JSON.stringify(["project",projectToken])),projectToken};
+      } catch {
+        return {key:creativeIntentIdentityHash(JSON.stringify(["project-fallback",signature])),projectToken:""};
+      }
+    }
+    return {key:creativeIntentIdentityHash(JSON.stringify(["scene",scene.name || "",(scene.objects || []).map(object => object.id).sort()])),projectToken:""};
+  }
+  function normalizeCreativeIntentHistory(value) {
+    if (!Array.isArray(value)) return [];
+    return value.slice(-20).flatMap(entry => {
+      if (!entry || typeof entry.text !== "string") return [];
+      const text = Array.from(entry.text).slice(0,2000).join("").trim();
+      const savedAt = typeof entry.savedAt === "string" && Number.isFinite(Date.parse(entry.savedAt)) ? entry.savedAt : "";
+      return [{text,savedAt}];
+    });
+  }
+  function loadCreativeIntentForProject(identity = creativeIntentProjectIdentity()) {
+    const {key,projectToken} = identity;
+    creativeIntentState = {key,projectToken,text:"",history:[]};
+    if (key) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || "null");
+        if (saved?.version === 1) {
+          creativeIntentState.text = typeof saved.text === "string" ? Array.from(saved.text).slice(0,2000).join("").trim() : "";
+          creativeIntentState.history = normalizeCreativeIntentHistory(saved.history);
+        }
+      } catch { /* Creator intent is optional when browser storage is unavailable. */ }
+    }
+    $("ai-intent-text").value = creativeIntentState.text;
+    $("ai-intent-send").checked = false;
+    setCreativeIntentStatus("");
+    renderCreativeIntentHistory();
+    renderAIRequestContext();
+  }
+  function renderCreativeIntentHistory() {
+    const select = $("ai-intent-history");
+    if (!select) return;
+    const previous = select.value;
+    select.replaceChildren(new Option("기록 선택", ""));
+    creativeIntentState.history.forEach((entry,index) => {
+      const timestamp = entry.savedAt ? new Date(entry.savedAt).toLocaleString() : `기록 ${index + 1}`;
+      const excerpt = entry.text.replace(/\s+/g," ").slice(0,28) || "(빈 의도)";
+      select.add(new Option(`${timestamp} · ${excerpt}`,String(index)));
+    });
+    if (previous && Number(previous) < creativeIntentState.history.length) select.value = previous;
+    $("ai-intent-restore").disabled = !select.value;
+  }
+  function saveCreativeIntent() {
+    const {key,projectToken} = creativeIntentProjectIdentity(creativeIntentState.projectToken);
+    if (!key || key !== creativeIntentState.key) {
+      loadCreativeIntentForProject();
+      setCreativeIntentStatus("프로젝트 문맥이 바뀌었습니다. 내용을 확인한 뒤 다시 저장하세요.");
+      return;
+    }
+    const text = Array.from($("ai-intent-text").value.trim()).slice(0,2000).join("");
+    if (text === creativeIntentState.text) {
+      setCreativeIntentStatus("저장된 내용에 변경이 없습니다.");
+      return;
+    }
+    const history = [...creativeIntentState.history,{text,savedAt:new Date().toISOString()}].slice(-20);
+    try {
+      localStorage.setItem(key,JSON.stringify({version:1,text,history}));
+      creativeIntentState = {key,projectToken,text,history};
+      renderCreativeIntentHistory();
+      setCreativeIntentStatus("이 브라우저의 현재 프로젝트에 저장했습니다.");
+      renderAIRequestContext();
+    } catch {
+      setCreativeIntentStatus("브라우저 저장소에 쓸 수 없습니다. 새로고침하면 초안이 사라질 수 있습니다.");
+    }
+  }
+  function setCreativeIntentStatus(message) {
+    $("ai-intent-status").textContent = message;
+  }
+  function renderAIRequestContext() {
+    const summary = $("ai-context-summary");
+    if (!summary) return;
+    const levelName = browserProject ? (projectLevel(browserProject)?.scene?.name || scene?.name) : scene?.name;
+    const names = selectedIds.map(id => scene?.objects?.find(object => object.id === id)?.name || id);
+    const selection = names.length ? `선택 ${names.length}개: ${names.join(", ")}` : "선택 없음";
+    const uiSelection = gameUIEditor?.context?.();
+    const uiContext = uiSelection ? `Game UI: ${uiSelection.screenName}${uiSelection.nodeName ? ` · ${uiSelection.nodeName}` : ""}` : "";
+    summary.textContent = [browserProject?.name || scene?.name || "현재 장면",levelName,selection,uiContext].filter(Boolean).join(" · ");
+    const wholeProject = settings.contextScope === "project" && Boolean(browserProject?.levels?.length);
+    const levelCount = browserProject?.levels?.length || 1;
+    $("ai-context-scope-label").textContent = settings.contextScope === "project" && !wholeProject
+      ? "전체 프로젝트 선택됨 · 프로젝트를 열어야 전송 가능" : wholeProject ? `전체 프로젝트 ${levelCount}개 레벨` : "현재 레벨 중심";
+    const remote = settings.provider !== "local";
+    const hasIntent = Boolean(creativeIntentState.text);
+    $("ai-intent-send").disabled = !remote || !hasIntent;
+    $("ai-intent-send-field").title = !remote ? "원격 AI 연결을 설정하면 요청에 포함할 수 있습니다." : !hasIntent ? "먼저 제작 의도를 저장하세요." : "체크한 원격 요청에만 제작 의도를 추가합니다.";
+    $("ai-intent-save").disabled = !browserProject?.levels?.length;
+    $("ai-intent-text").disabled = !browserProject?.levels?.length;
+    $("ai-intent-history").disabled = !browserProject?.levels?.length || !creativeIntentState.history.length;
+    if (!browserProject?.levels?.length && !$("ai-intent-status").textContent) {
+      $("ai-intent-status").textContent = "프로젝트를 열면 제작 의도를 프로젝트별로 저장할 수 있습니다.";
+    }
   }
   function projectForAuthoredLights(sceneValue) {
     const levelScene=copy(sceneValue),assets=Array.isArray(levelScene.assets)?copy(levelScene.assets):[];
@@ -277,7 +397,7 @@
     $("save-state").dataset.error = String(error);
   }
   function queueSave() {
-    const snapshot = {scene, game: projectSnapshot(), replaceProject: replaceProjectOnSave, revision};
+    const snapshot = {scene, game: projectSnapshot(), creativeIntentProjectToken:creativeIntentState.projectToken, replaceProject: replaceProjectOnSave, revision};
     queuedScene = snapshot;
     needsSave = true;
     try { localStorage.setItem("vibereal.project.v1", JSON.stringify(snapshot.game || scene)); } catch { /* Disk save remains available. */ }
@@ -319,6 +439,8 @@
           : {scene: snapshot.scene, baseRevision: diskRevision, ...(snapshot.replaceProject ? {replaceProject:true} : {})};
         const saved = await backend("/api/project", "PUT", body);
         diskRevision = saved.revision || "";
+        if (snapshot.game && snapshot.creativeIntentProjectToken)
+          creativeIntentProjectIdentity(snapshot.creativeIntentProjectToken,snapshot.game);
         if (snapshot.revision === revision) {
           replaceProjectOnSave = false;
           needsSave = false;
@@ -718,6 +840,7 @@
     if(diskRevision===null)throw new Error("프로젝트 수정 번호를 확인할 수 없습니다. 앱 연결을 확인하고 새로고침하세요.");
     gameUISaving=true;updateGameUIMenu();
     const before=projectUIState(browserProject);
+    const intentToken=creativeIntentState.projectToken;
     try {
       const updated=copy(browserProject);updated.version=Math.max(updated.version||1,13);updated.ui=copy(ui);
       const checked=validateCandidate(sceneFromProject(updated),updated);
@@ -726,6 +849,7 @@
       diskRevision=saved.revision||diskRevision;
       browserProject=updated;replaceProjectOnSave=true;
       apply(checked,selectedId,true,selectedIds,false,null,before);
+      if (intentToken) creativeIntentProjectIdentity(intentToken,document);
       showSave("자동 저장됨");
       notice("게임 화면을 프로젝트에 적용했습니다. 실행 취소로 되돌릴 수 있습니다.");
     } catch(error) {
@@ -816,6 +940,7 @@
     const button = $("quest-data-apply"), errorNode = $("quest-data-error");
     const controls = [...$("quest-data-dialog").querySelectorAll("input,select,textarea,button")];
     errorNode.hidden = true; errorNode.textContent = ""; controls.forEach(control=>control.disabled=true); questDataSaving = true; updateQuestDataMenu();
+    const intentToken = creativeIntentState.projectToken;
     try {
       if (needsSave || queuedScene || saveActive) await flushSave();
       if (conflict || needsSave) throw new Error("먼저 대기 중인 프로젝트 저장을 해결한 뒤 다시 적용하세요.");
@@ -832,6 +957,7 @@
       diskRevision = saved.revision || diskRevision;
       browserProject = updated;
       apply(checked,selectedId,true,selectedIds,false,previousGameData);
+      if (intentToken) creativeIntentProjectIdentity(intentToken,project);
       showSave("자동 저장됨");
       $("quest-data-dialog").close();
       notice("퀘스트·보상 데이터를 모든 레벨에 적용했습니다.");
@@ -1670,6 +1796,7 @@
     $("context-label").lastElementChild.textContent = selectedIds.length > 1 ? `${selectedIds.length}개 선택 · 활성: ${currentObject()?.name || "없음"}` : currentObject() ? "선택 · " + currentObject().name : "현재 장면";
     renderInspector();
     updateClipboardButtons();
+    renderAIRequestContext();
   }
   function field(label, key, value, config = {}) {
     const wrapper = el("label", null, "field" + (config.wide ? " span-two" : ""));
@@ -2067,6 +2194,7 @@
   }
   function openBrowserProject(project, persist = true, preserveHistory = false) {
     if (!browserProjectSupported(project)) throw new Error("이 프로젝트에는 브라우저에서 아직 편집할 수 없는 데이터가 있습니다. 데스크톱 앱에서 여세요.");
+    const previousIntent = creativeIntentState;
     const nextProject = copy(project);
     const nextScene = validateCandidate(sceneFromProject(nextProject),nextProject);
     objectClipboard = null;
@@ -2081,9 +2209,12 @@
     }
     conversation = [];
     revision++;
+    const nextIntentIdentity = creativeIntentProjectIdentity(preserveHistory ? previousIntent.projectToken : "");
+    if (previousIntent.key && previousIntent.key !== nextIntentIdentity.key) gameUIEditor?.resetContext();
     setEngineScene(scene);
     engine?.select(selectedIds);
     welcome();
+    loadCreativeIntentForProject(nextIntentIdentity);
     render();
     updatePromptState();
     updateViewportHint();
@@ -2190,6 +2321,7 @@
   function updatePromptState() {
     updateClipboardButtons();
     renderLevelControl();
+    renderAIRequestContext();
     const disabled = pending || mode !== "edit";
     const toggle = $("prompt-mode-toggle");
     toggle.disabled = disabled;
@@ -2409,11 +2541,21 @@
     const prompt = $("prompt").value.trim();
     if (!prompt || mode !== "edit") return;
     if (playtestMode) { await submitPlaytest(prompt); return; }
+    if (settings.provider !== "local" && settings.contextScope === "project" && !browserProject?.levels?.length) {
+      notice("전체 프로젝트 문맥을 보내려면 프로젝트 파일을 열거나 AI 설정에서 현재 레벨 중심을 선택하세요.");
+      return;
+    }
     const baseRevision = revision;
     const context = copy(scene);
     const selection = selectedId;
+    const selectionIDs = selectedIds.slice();
     const provider = settings.provider;
     const history = conversation.slice(-6);
+    const creativeIntent = provider !== "local" && $("ai-intent-send").checked ? creativeIntentState.text : "";
+    const uiSelection = provider !== "local" ? gameUIEditor?.context?.() : null;
+    const projectContext = provider !== "local" && settings.contextScope === "project" && browserProject?.levels?.length
+      ? projectSnapshot(context,browserProject) : null;
+    $("ai-intent-send").checked = false;
     pending = true;
     planController = new AbortController();
     $("prompt").value = "";
@@ -2421,7 +2563,10 @@
     chatMessage("user",prompt);
     const waiting = chatMessage("assistant","장면 변경을 준비하고 있습니다…");
     try {
-      const request = {prompt, scene: context, selectedId: selection, history};
+      const request = {prompt, scene: context, selectedId: selection, selectedIds: selectionIDs, history};
+      if (creativeIntent) request.creativeIntent = creativeIntent;
+      if (uiSelection) request.uiSelection = uiSelection;
+      if (projectContext) request.projectContext = projectContext;
       const result = provider === "local"
         ? await runtimeJob({kind:"plan",prompt,scene:context,selection},planController.signal,status=>{
           if (!status) {
@@ -2934,6 +3079,10 @@
     $("api-protocol").value = current ? (settings.apiProtocol || defaultAPIProtocol[provider] || "") : (profile?.apiProtocol || defaultAPIProtocol[provider] || "");
     setEndpointTrust(current ? settings.trustedEndpoint : profile?.trustedEndpoint);
     $("agent-mode").value = current && settings.agentMode ? "agent" : "single";
+    $("ai-context-scope").value = settings.contextScope || "current";
+    $("ai-context-scope-help").textContent = browserProject?.levels?.length
+      ? "현재 레벨 중심은 활성 장면, 선택한 오브젝트 ID, 최근 대화와 선택한 Game UI 화면·요소 이름을 보냅니다. 전체 프로젝트는 여기에 다른 레벨·에셋 사용 위치까지 읽기 전용 문맥으로 추가합니다. 메시 정점과 이미지 원본은 AI 제공자에게 보내지 않습니다. 설정은 AI 제공자 요청에만 적용됩니다."
+      : "현재 장면 편집에서는 현재 레벨 중심을 사용할 수 있습니다. 전체 프로젝트 문맥을 선택하면 프로젝트를 열기 전까지 요청이 전송되지 않습니다. 설정은 AI 제공자 요청에만 적용됩니다.";
     $("profile-name").value = profileSelect.value;
     $("delete-profile").disabled = !profileSelect.value;
     $("provider-help").textContent = ({
@@ -2986,7 +3135,7 @@
     event.preventDefault();
     const provider = $("provider").value;
     const endpoint = $("endpoint").value.trim();
-    const changes = {provider, model: $("model").value.trim(), endpoint, apiProtocol: provider === "openai" ? $("api-protocol").value : "", trustedEndpoint: $("endpoint-trust").checked ? endpoint : "", profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
+    const changes = {provider, model: $("model").value.trim(), endpoint, apiProtocol: provider === "openai" ? $("api-protocol").value : "", trustedEndpoint: $("endpoint-trust").checked ? endpoint : "", profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent", contextScope: $("ai-context-scope").value};
     if (provider === "openai" || provider === "mistral") {
       if ($("api-key").value.trim()) changes.apiKey = $("api-key").value.trim();
       if ($("clear-key").checked) changes.clearKey = true;
@@ -3156,6 +3305,7 @@
         openBrowserProject(data);
       } else {
         const checked = validateCandidate(data, null);
+        const previousIntentKey = creativeIntentState.key;
         browserProject = null;
         replaceProjectOnSave = true;
         objectClipboard = null;
@@ -3163,7 +3313,11 @@
         redoStack.length = 0;
         selectedId = null;
         selectedIds = [];
-        apply(checked,null,false,[]);
+        apply(checked,null,false,[],false);
+        const nextIntentIdentity = creativeIntentProjectIdentity();
+        if (previousIntentKey && previousIntentKey !== nextIntentIdentity.key) gameUIEditor?.resetContext();
+        loadCreativeIntentForProject(nextIntentIdentity);
+        queueSave();
       }
       conversation = []; welcome();
       $("object-search").value = ""; renderTree();
@@ -3301,6 +3455,7 @@
       canEdit:()=>mode==="edit"&&!pending&&!previewBusy&&!graphicsSaving&&!questDataSaving&&!audioAssetsSaving&&!gameUISaving&&!conflict,
       save:saveGameUIDraft
     });
+    $("game-ui-dialog").addEventListener("close",renderAIRequestContext);
     $("prompt-form").addEventListener("submit",submitPrompt);
     $("obj-import-cancel").addEventListener("click",() => objImportCancel?.());
     $("prompt-mode-toggle").addEventListener("click",togglePromptMode);
@@ -3312,6 +3467,14 @@
       }
     });
     $("settings-form").addEventListener("submit",saveSettings);
+    $("ai-intent-save").addEventListener("click",saveCreativeIntent);
+    $("ai-intent-history").addEventListener("change",() => { $("ai-intent-restore").disabled = !$("ai-intent-history").value; });
+    $("ai-intent-restore").addEventListener("click",() => {
+      const entry = creativeIntentState.history[Number($("ai-intent-history").value)];
+      if (!entry) return;
+      $("ai-intent-text").value = entry.text;
+      setCreativeIntentStatus("저장 기록을 편집기에 불러왔습니다. 제작 의도 저장을 눌러 적용하세요.");
+    });
     $("provider").addEventListener("change",showProvider);
     $("profile-select").addEventListener("change",selectProviderProfile);
     $("endpoint").addEventListener("input",() => {
@@ -3485,12 +3648,14 @@
       try {
         objectClipboard = null;
         browserProject = null;
+        gameUIEditor?.resetContext();
         replaceProjectOnSave = true;
         undoStack.length = 0;
         redoStack.length = 0;
         selectedId = null;
         selectedIds = [];
         apply(window.VibeEngine.starter($("template").value),null);
+        loadCreativeIntentForProject();
         engine?.setView("reset"); $("camera-view").value = "iso";
         conversation = []; welcome();
         $("object-search").value = ""; renderTree();
@@ -3580,6 +3745,7 @@
         scene = window.VibeEngine.starter("grove");
         notice("저장한 프로젝트를 읽을 수 없어 시작 장면을 열었습니다.");
       }
+      loadCreativeIntentForProject();
       bind();
       welcome();
       render();

@@ -87,6 +87,18 @@
       <div class="panel-head composer-head"><h2 id="composer-title"><span class="spark-icon"><i data-icon="spark"></i></span>바이브 콘솔</h2><button id="connection-badge" class="provider-badge" title="AI 연결 설정"><b></b><span>로컬 모드</span><i data-icon="chevron-down"></i></button></div>
       <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" id="chat-log"></div>
       <form id="prompt-form" class="prompt-form"><label class="context-line" id="context-label" for="prompt"><i data-icon="link"></i><span>현재 장면</span></label><textarea id="prompt" rows="3" maxlength="4000" aria-label="장면 변경 요청" placeholder="만들고 싶은 장면을 설명하세요…"></textarea><div class="prompt-bottom"><div class="prompt-tools"><button id="prompt-mode-toggle" type="button" class="mode-toggle" aria-pressed="false">자동 플레이 검사</button><button id="prompt-help" type="button" class="inline-action prompt-help" aria-haspopup="dialog" aria-controls="help-dialog">AI 함수 인자 도움말</button><small id="prompt-hint">Enter로 적용 · Shift+Enter 줄바꿈</small></div><button id="send-prompt" type="submit" class="send-button" aria-label="명령 적용" title="명령 적용"><i data-icon="arrow-up"></i></button></div></form>
+      <section id="ai-context-card" class="ai-context-card" aria-labelledby="ai-context-title">
+        <div class="ai-context-heading"><strong id="ai-context-title">요청 문맥</strong><span id="ai-context-scope-label"></span></div>
+        <p id="ai-context-summary" class="field-note" aria-live="polite"></p>
+        <label id="ai-intent-send-field" class="ai-intent-send"><input id="ai-intent-send" type="checkbox"><span>이번 요청에 저장한 제작 의도 포함</span></label>
+        <p class="field-note ai-context-privacy">제작 의도는 이 브라우저에만 저장됩니다. 체크한 원격 요청에만 추가되며 프로젝트 파일에는 넣지 않습니다.</p>
+        <details id="ai-intent-editor" class="ai-intent-editor">
+          <summary>지속적인 제작 의도와 변경 기록</summary>
+          <label class="field" for="ai-intent-text"><span>이 프로젝트에서 계속 지킬 목표·제약 (최대 2,000자)</span><textarea id="ai-intent-text" rows="3" maxlength="2000" placeholder="예: 따뜻한 동화 분위기, 퀘스트 진행은 기존 열쇠 규칙을 유지"></textarea></label>
+          <div class="ai-intent-history"><label class="field" for="ai-intent-history"><span>저장한 변경 기록</span><select id="ai-intent-history"><option value="">기록 선택</option></select></label><button id="ai-intent-restore" type="button" class="inline-action" disabled>기록 불러오기</button></div>
+          <div class="ai-intent-actions"><button id="ai-intent-save" type="button" class="button neutral">제작 의도 저장</button><span id="ai-intent-status" class="field-note" role="status" aria-live="polite"></span></div>
+        </details>
+      </section>
     </section>
   </div>
 </main>
@@ -114,6 +126,8 @@
     <label id="endpoint-trust-field" class="field-note" hidden><input id="endpoint-trust" type="checkbox"> 이 주소로 공급자 API 키 전송 허용</label>
     <label id="agent-mode-field" class="field">AI 실행 방식<select id="agent-mode"><option value="single">한 번에 변경</option><option value="agent">단계 나눠 검증</option></select></label>
     <p id="agent-mode-help" class="field-note">최대 4단계로 나누고 임시 상태에서 단계별 검증을 합니다. 모두 성공하면 한 번에 저장합니다. 선택한 전송 문맥이 단계마다 전송될 수 있으며 실제 플레이 검사는 포함하지 않습니다. 브라우저 편집기는 현재 장면만 지원합니다.</p>
+    <label id="ai-context-scope-field" class="field">AI 요청에 보낼 프로젝트 문맥<select id="ai-context-scope"><option value="current">현재 레벨 중심</option><option value="project">전체 프로젝트 읽기 전용</option></select></label>
+    <p id="ai-context-scope-help" class="field-note">현재 레벨 중심은 활성 장면, 선택한 오브젝트 ID, 최근 대화와 선택한 Game UI 화면·요소 이름을 보냅니다. 전체 프로젝트는 여기에 다른 레벨·에셋 사용 위치까지 읽기 전용 문맥으로 추가합니다. 메시 정점과 이미지 원본은 AI 제공자에게 보내지 않습니다. 설정은 AI 제공자 요청에만 적용됩니다.</p>
     <div id="key-field"><label class="field">API 키<input id="api-key" type="password" autocomplete="new-password" spellcheck="false"></label><div class="key-meta"><span id="key-status"></span><label id="clear-key-wrap"><input type="checkbox" id="clear-key">저장된 키 삭제</label></div></div>
     <p id="capability-probe-help" class="field-note" hidden>구조화 출력 시험은 저장된 AI 연결을 사용합니다. 설정을 바꿨다면 먼저 저장한 뒤 다시 열어 시험하세요.</p>
     <p id="settings-error" class="error-note" role="alert" hidden></p></div>

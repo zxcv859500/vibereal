@@ -25,12 +25,130 @@ type PlanRequest struct {
 	Prompt               string                 `json:"prompt"`
 	Scene                Scene                  `json:"scene"`
 	SelectedID           string                 `json:"selectedId"`
+	SelectedIDs          []string               `json:"selectedIds,omitempty"`
+	CreativeIntent       string                 `json:"creativeIntent,omitempty"`
+	UISelection          *AIRequestUISelection  `json:"uiSelection,omitempty"`
 	History              []Turn                 `json:"history"`
 	ProjectFunctions     []LogicFunction        `json:"projectFunctions,omitempty"`
 	ProjectFunctionUsage []projectFunctionUsage `json:"projectFunctionUsage,omitempty"`
 	Authoring            *AuthoringContext      `json:"authoring,omitempty"`
+	ProjectContext       *GameProject           `json:"projectContext,omitempty"`
 	Project              *GameProject           `json:"-"`
 }
+
+type AIRequestUISelection struct {
+	ScreenID   string `json:"screenId"`
+	ScreenName string `json:"screenName"`
+	ScreenRole string `json:"screenRole"`
+	NodeID     string `json:"nodeId,omitempty"`
+	NodeName   string `json:"nodeName,omitempty"`
+}
+
+const (
+	maxAICreativeIntentRunes = 2000
+	maxAISelectedObjects     = 64
+)
+
+func validatePlanRequestContext(r *PlanRequest) error {
+	r.CreativeIntent = strings.TrimSpace(r.CreativeIntent)
+	if len([]rune(r.CreativeIntent)) > maxAICreativeIntentRunes {
+		return fmt.Errorf("지속적인 제작 의도는 %d자 이하여야 합니다.", maxAICreativeIntentRunes)
+	}
+	if len(r.SelectedIDs) > maxAISelectedObjects {
+		return fmt.Errorf("선택 문맥은 오브젝트 %d개까지 보낼 수 있습니다.", maxAISelectedObjects)
+	}
+	objects := make(map[string]struct{}, len(r.Scene.Objects))
+	for _, object := range r.Scene.Objects {
+		objects[object.ID] = struct{}{}
+	}
+	selected := make([]string, 0, len(r.SelectedIDs)+1)
+	seen := make(map[string]struct{}, len(r.SelectedIDs)+1)
+	addSelected := func(id string) error {
+		if id == "" {
+			return nil
+		}
+		if _, exists := objects[id]; !exists {
+			return fmt.Errorf("선택한 오브젝트 %q를 현재 장면에서 찾을 수 없습니다.", id)
+		}
+		if _, exists := seen[id]; exists {
+			return nil
+		}
+		seen[id] = struct{}{}
+		selected = append(selected, id)
+		return nil
+	}
+	if err := addSelected(r.SelectedID); err != nil {
+		return err
+	}
+	for _, id := range r.SelectedIDs {
+		if err := addSelected(id); err != nil {
+			return err
+		}
+	}
+	if len(selected) > maxAISelectedObjects {
+		return fmt.Errorf("선택 문맥은 오브젝트 %d개까지 보낼 수 있습니다.", maxAISelectedObjects)
+	}
+	r.SelectedIDs = selected
+	if selection := r.UISelection; selection != nil {
+		selection.ScreenID = strings.TrimSpace(selection.ScreenID)
+		selection.ScreenName = strings.TrimSpace(selection.ScreenName)
+		selection.ScreenRole = strings.TrimSpace(selection.ScreenRole)
+		selection.NodeID = strings.TrimSpace(selection.NodeID)
+		selection.NodeName = strings.TrimSpace(selection.NodeName)
+		if selection.ScreenID == "" || selection.ScreenName == "" || len([]rune(selection.ScreenID)) > 64 || len([]rune(selection.ScreenName)) > 80 || len([]rune(selection.ScreenRole)) > 24 || len([]rune(selection.NodeID)) > 64 || len([]rune(selection.NodeName)) > 80 {
+			return errors.New("Game UI 선택 문맥의 화면·요소 이름 또는 ID가 올바르지 않습니다.")
+		}
+	}
+	if r.ProjectContext != nil {
+		if err := r.ProjectContext.validate(); err != nil {
+			return fmt.Errorf("읽기 전용 프로젝트 문맥이 올바르지 않습니다: %w", err)
+		}
+		projectScene, err := browserProjectScene(r.ProjectContext, r.ProjectContext.ActiveLevelID)
+		if err != nil {
+			return err
+		}
+		requested, err := json.Marshal(r.Scene)
+		if err != nil {
+			return err
+		}
+		current, err := json.Marshal(projectScene)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(requested, current) {
+			return errors.New("전체 프로젝트 문맥의 활성 장면이 요청 장면과 다릅니다. 저장 상태를 새로 고친 뒤 다시 요청하세요.")
+		}
+		if selection := r.UISelection; selection != nil {
+			if r.ProjectContext.UI == nil {
+				return errors.New("요청한 Game UI 문맥이 프로젝트에 없습니다. 화면을 다시 선택하세요.")
+			}
+			var screen *GameUIScreen
+			for i := range r.ProjectContext.UI.Screens {
+				if r.ProjectContext.UI.Screens[i].ID == selection.ScreenID {
+					screen = &r.ProjectContext.UI.Screens[i]
+					break
+				}
+			}
+			if screen == nil || screen.Name != selection.ScreenName || screen.Role != selection.ScreenRole {
+				return errors.New("선택한 Game UI 화면이 프로젝트와 다릅니다. 화면을 다시 선택하세요.")
+			}
+			if selection.NodeID != "" {
+				found := false
+				for _, node := range screen.Nodes {
+					if node.ID == selection.NodeID && node.Name == selection.NodeName {
+						found = true
+						break
+					}
+				}
+				if !found {
+					return errors.New("선택한 Game UI 요소가 프로젝트와 다릅니다. 화면 요소를 다시 선택하세요.")
+				}
+			}
+		}
+	}
+	return nil
+}
+
 type Patch struct {
 	GameUIEdits      *GameUIEditPatch `json:"gameUIEdits,omitempty"`
 	ProjectFunctions *[]LogicFunction `json:"projectFunctions,omitempty"`
@@ -648,6 +766,9 @@ func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanReque
 }
 
 func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
+	if err := validatePlanRequestContext(&r); err != nil {
+		return Plan{}, err
+	}
 	contextScope, err := normalizeAIContextScope(s.ContextScope)
 	if err != nil {
 		return Plan{}, err
@@ -725,8 +846,13 @@ func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r Pla
 	}
 	if themeOnly {
 		inputText = fmt.Sprintf("현재 테마 %s. 현재 요청: %s", original.Theme, r.Prompt)
-	} else if contextScope == aiContextScopeProject {
-		projectContext, err := aiProjectContext(r.Project)
+	}
+	if contextScope == aiContextScopeProject {
+		project := r.ProjectContext
+		if project == nil {
+			project = r.Project
+		}
+		projectContext, err := aiProjectContext(project)
 		if err != nil {
 			return Plan{}, err
 		}
@@ -736,6 +862,24 @@ func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r Pla
 		}
 		inputText += fmt.Sprintf("\n사용자가 허용한 읽기 전용 전체 프로젝트 문맥(레벨 ID로 같은 이름을 구별, 에셋 사용 위치 포함; 모델 정점·면 제외)\n%s", projectData)
 		instruction += "\n전체 프로젝트 문맥은 읽기 전용입니다. 레벨 ID로 대상의 범위를 확인하고, 변경안은 현재 편집 중인 레벨과 기존 공용 라이브러리에만 적용하세요. 다른 레벨의 내용은 변경하지 마세요."
+	}
+	if len(r.SelectedIDs) != 0 {
+		selectedData, err := json.Marshal(r.SelectedIDs)
+		if err != nil {
+			return Plan{}, fmt.Errorf("선택 문맥을 직렬화하지 못했습니다: %w", err)
+		}
+		inputText += fmt.Sprintf("\n현재 요청에서 선택한 오브젝트 ID(현재 장면에 있는 항목만): %s", selectedData)
+	}
+	if r.CreativeIntent != "" {
+		inputText += "\n제작자가 저장해 둔 지속적인 제작 의도(이번 요청에 직접 포함):\n" + r.CreativeIntent
+		instruction += "\n지속적인 제작 의도는 현재 요청에 적용할 제작자의 목표와 제약입니다. 현재 요청과 충돌하면 현재 요청을 우선하고, 지원하지 않는 동작은 완료했다고 설명하지 마세요."
+	}
+	if r.UISelection != nil {
+		uiSelection, err := json.Marshal(r.UISelection)
+		if err != nil {
+			return Plan{}, fmt.Errorf("Game UI 선택 문맥을 직렬화하지 못했습니다: %w", err)
+		}
+		inputText += "\n제작자가 선택한 Game UI 화면·요소 문맥(요청 대상 식별용):\n" + string(uiSelection)
 	}
 	applyResult := func(raw string) (Plan, error) {
 		if themeOnly {
@@ -749,8 +893,11 @@ func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r Pla
 			return applyPatchAuthoring(original, Patch{Theme: edit.Theme, Summary: edit.Summary}, r.ProjectFunctions, r.Authoring)
 		}
 		plan, err := decodePlanAuthoring(original, raw, r.ProjectFunctions, r.Authoring)
+		if err == nil && r.Project == nil && plan.ProjectFunctions != nil && !sameProjectFunctions(*plan.ProjectFunctions, r.ProjectFunctions) {
+			return Plan{}, errors.New("현재 장면 요청은 프로젝트 공용 함수를 저장할 수 없습니다. 데스크톱 프로젝트 편집 경로에서 다시 요청하세요.")
+		}
 		if err == nil && r.Project == nil && plan.GameUIEdits != nil && (len(plan.GameUIEdits.Operations) != 0 || plan.GameUIEdits.UIVersion != nil) {
-			return Plan{}, errors.New("AI 게임 UI 편집에는 전체 프로젝트 문맥이 필요합니다.")
+			return Plan{}, errors.New("현재 장면 요청은 Game UI 변경을 저장할 수 없습니다. 데스크톱 프로젝트 편집 경로에서 다시 요청하세요.")
 		}
 		if err == nil && r.Project != nil {
 			err = r.Project.validatePlan(plan)
