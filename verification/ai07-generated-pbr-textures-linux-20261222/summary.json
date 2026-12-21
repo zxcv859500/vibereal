@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "AI-07 seamless PBR base-color, tangent-space normal, and packed metal/roughness generation",
-  "status": "implementation and R1/R2 findings fixed; quota-free Linux verification passed; R2 re-review pending",
+  "status": "implementation and Code R1/R2 findings fixed; Evidence R3 snapshot-count correction applied; final Evidence/Plan re-review pending",
   "baseCommit": "94a2ae8d87c01109ee1180cb61b5e3f1ca99bea8",
   "scope": {
     "entryPoint": "Browser Studio PBR material inspector for a selected UV mesh",
@@ -119,6 +119,14 @@
         "js-syntax-r2.log",
         "diff-check-r2.log"
       ]
+    },
+    {
+      "command": "python3 source-SHA256 verification plus git diff --check (docs-only Evidence R3 correction)",
+      "result": "passed; all 8 source hashes match after correcting the historical 18:37:15Z top-level comment count from 5 to 6; product code/tests unchanged",
+      "rawOutput": [
+        "source-hash-r3.log",
+        "diff-check-r3.log"
+      ]
     }
   ],
   "notRun": [
@@ -133,8 +141,8 @@
     "web/editor.js": "7fe2a27270ff51420f28e35dbc149eef0bc0971818199d3959e369b52f6eda43",
     "web/index.html": "1d71bdd123b85bd490d26032ed915860e5631146ea6ce6ff01cf91846085a001",
     "web/manual.html": "bc0c6b0da03dcb11539eb73ff104822e75cc5ec7683241105c76d488e03e05fc",
-    "docs/ROADMAP.ko.md": "290c08a94bae03f5fef0b38e6ca31dbda95e1ca1d0967a80d48d5e4b6e2d4164",
-    "docs/REMAINING-WORK.ko.md": "d3e634c733e7b32b02a6264f6277899841778ef84449f75600fae4020a558e68"
+    "docs/ROADMAP.ko.md": "9159befe93a77b50ece9e6280129fc618e70a3f87053bf3c8c39a611223c62b6",
+    "docs/REMAINING-WORK.ko.md": "fb857c05eda9e1254ad2d095d7ef2bb19b84948eae5cd12bd2a21224dab82f18"
   },
   "privateArchive": {
     "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222.tar.gz",
@@ -175,15 +183,33 @@
       "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922627749",
       "finding": "Normal vectors were normalized only in the seam blend bands; interior texels could remain non-unit vectors.",
       "resolution": "After seam blending, normalize every output pixel. Degenerate vectors fall back to flat normal RGB (128,128,255), preserving alpha. The Go regression checks every pixel and the degenerate fallback.",
-      "reReview": "requested for the R2 fix commit; pending"
+      "reReview": "Code R3 at 96849029f90fcfe6b34a3dbd84ea0b765645e4c5 found no actionable issues; https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922850977",
+      "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922807432"
     },
     {
       "round": "Evidence/Plan R2",
       "head": "9676f732cf179be55fe06fd393f917f9d04a30c8",
       "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922637455",
       "finding": "The ROADMAP AI-07 table row still called seamless/normal/packed metal-roughness texture generation the next feature after PRs #353–#358, contrary to active PR #359 and the R1 update.",
-      "resolution": "Updated the row to show implementation and Linux targeted verification complete, PR #359 review fixes in progress, and the actual native/provider acceptance limits. The R2 snapshot remains labeled as the historical 9676 observation.",
-      "reReview": "requested for the R2 fix commit; pending"
+      "resolution": "Updated AI-07 roadmap status and corrected the historical 18:37:15Z top-level comment count from 5 to 6 because Code R2 comment #7922627749 existed at 18:37:12Z. R3 correction is documented separately.",
+      "reReview": "Evidence R3 found historical snapshot comment-count discrepancy at https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922865834; corrected below, R4 pending",
+      "resolutionComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922810987"
+    },
+    {
+      "round": "Code R3",
+      "head": "96849029f90fcfe6b34a3dbd84ea0b765645e4c5",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922850977",
+      "finding": null,
+      "resolution": "Re-reviewed the full code/test diff including all-pixel normal-map normalization, degenerate fallback, PBR request/UI/save/privacy/cancellation paths. No actionable code findings.",
+      "reReview": "not needed unless code changes"
+    },
+    {
+      "round": "Evidence/Plan R3",
+      "head": "96849029f90fcfe6b34a3dbd84ea0b765645e4c5",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922865834",
+      "finding": "The 18:37:15Z historical PR snapshot recorded 5 comments, but Code R2 comment #7922627749 was already created at 18:37:12Z; the correct count is 6.",
+      "resolution": "Corrected the summary and remaining-work historical snapshot; verified all 8 source hashes and diff check. Product code and test files are unchanged.",
+      "reReview": "requested at the next docs-only head; pending"
     }
   ],
   "githubActions": {
@@ -249,10 +275,29 @@
         "conclusion": null
       },
       "combinedStatusContexts": 0,
-      "topLevelComments": 5,
+      "topLevelComments": 6,
       "submittedReviews": 0,
       "inlineThreads": 0,
       "conversationSnapshotComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922637455"
+    },
+    "r3Snapshot": {
+      "observedAt": "2026-12-21T18:43:20Z",
+      "headSha": "96849029f90fcfe6b34a3dbd84ea0b765645e4c5",
+      "state": "open",
+      "mergeable": true,
+      "run": {
+        "id": 50872311228,
+        "number": 723,
+        "event": "pull_request",
+        "headSha": "96849029f90fcfe6b34a3dbd84ea0b765645e4c5",
+        "status": "pending",
+        "conclusion": null
+      },
+      "combinedStatusContexts": 0,
+      "topLevelComments": 7,
+      "submittedReviews": 0,
+      "inlineThreads": 0,
+      "conversationSnapshotComment": "https://github.com/zxcv859500/vibereal/pull/359#issuecomment-7922803253"
     }
   },
   "reviewArchives": [
@@ -275,6 +320,16 @@
       "files": 10,
       "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r2.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/ai07-pbr-texture-maps-linux-20261222 && sha256sum -c SHA256SUMS-r2)",
       "verified": "Restored into a new empty tmpfs directory; SHA-256 checks passed for 10 files, including the initial browser fixture collision and isolated successful rerun."
+    },
+    {
+      "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r3.tar.gz",
+      "sha256": "7441dd6eb7d39dae403630b38d461792888c1e716caf4c5a8e3fcea34364fd74",
+      "bytes": 1183,
+      "mode": "0o600",
+      "scope": "private Cloud workspace outside Git; not durable remote storage",
+      "files": 3,
+      "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-pbr-texture-maps-linux-20261222-r3.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/ai07-pbr-texture-maps-linux-20261222 && sha256sum -c SHA256SUMS-r3)",
+      "verified": "Restored into an empty tmpfs directory and all 3 SHA-256 checks passed; contains source-hash verification, diff check, and Evidence R3 correction note."
     }
   ]
 }
