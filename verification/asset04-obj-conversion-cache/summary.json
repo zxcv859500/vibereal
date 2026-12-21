@@ -1,0 +1,89 @@
+{
+  "task": "ASSET-04 bounded OBJ conversion cache",
+  "date_utc": "2026-12-21T07:06:05Z",
+  "base_commit": "65650d0577f529a7a89d6faa24a9592fce15db19",
+  "branch": "feat/asset04-obj-conversion-cache",
+  "implementation_commit": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+  "review_heads": {
+    "code_r1": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+    "evidence_r1": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+    "evidence_r2": "d42d84bb12d955cd45ec8d5f045e48397522a3d1"
+  },
+  "implementation": {
+    "path": "internal/studio/runAdmittedJobJSON",
+    "behavior": "Cache successful derived OBJ mesh responses in Studio process memory. SHA-256 covers converter format version and the complete job request; changed source, name, or options cause a miss. Do not cache failed or non-OBJ jobs.",
+    "limits": {
+      "entries": 32,
+      "payload_bytes": 16777216,
+      "request_cacheable_bytes": "maxProjectFileBytes * 8"
+    },
+    "lifecycle": "Clear the cache after Studio engine jobs have stopped during closeJobs. No disk persistence or source/path retention."
+  },
+  "source_sha256": {
+    "internal/studio/asset_conversion_cache.go": "754e7a90aba6a163f90174ee43a0c8d9d0ffe287633df78ff58e02cb42eb56c4",
+    "internal/studio/asset_conversion_cache_test.go": "a0583fc3e4b4b928f42c18334fd3c05a87becf55cc6ce3364695f7776e74361d",
+    "internal/studio/jobs.go": "863e5992a84871dc53088c8d7daec90ca4fb9bccb4c842a92348678dbbcb6d53",
+    "internal/studio/server.go": "7aa35c35a1b631da870f8c961b565ea50af639a715a4f954f031e4005c4e6c5f"
+  },
+  "commands": [
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -run 'TestOBJConversionCache' -count=1",
+      "result": "PASS",
+      "scope": "5 focused cache tests, including child-process reuse, changed-source miss, full-request key, LRU bounds, clear, and concurrent access"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -race -p=1 ./internal/studio -run 'TestOBJConversionCache' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go vet -p=1 ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -count=1",
+      "result": "FAIL",
+      "scope": "15 top-level test groups failed. Failures include unavailable native template/Windows engine-version resources, provider/schema fixtures, gameplay recipe/runtime contract disagreements, child progress tests, and desktop OBJ source edit. The raw output is in the private archive."
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -run '^(TestJobProgressPipeValidatesAndStreamsEvents|TestJobProgressDoesNotHideOBJParserErrors|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestNativeReleaseAllTargetsSettingsAndPayload)$' -count=1 on main 65650d0",
+      "result": "FAIL",
+      "scope": "All four directly related failing groups from the feature branch reproduce unchanged on baseline main: native target resources, job progress, OBJ parser error reporting, and desktop OBJ source edit. Other 11 full-suite failure groups were not baseline-compared."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "private_logs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261221/asset04-obj-conversion-cache.tar.gz",
+    "archive_sha256": "3aa2504d2ee280d40ee4b7725f1ce12eae8381430362a25311d891b77d0e5c6b",
+    "archive_mode": "0600",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset04-obj-conversion-cache.MANIFEST.sha256",
+    "manifest_sha256": "a46f2f56e6e5a4c8c35b5519248c180bcc888ff9e5fbbe3c510105c2fe28ae34",
+    "member_paths": [
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-baseline-targets.log",
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-package.log",
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-race-targeted.log",
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-race.log",
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-targeted.log",
+      "build/verification/asset04-obj-conversion-cache/logs/go-vet.log"
+    ],
+    "restore_command": "mkdir -m 700 -p <restore-root> && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/asset04-obj-conversion-cache.tar.gz -C <restore-root> && cp /workspace/.private-vibereal-verification-archive-20261221/asset04-obj-conversion-cache.MANIFEST.sha256 <restore-root>/MANIFEST.sha256 && (cd <restore-root> && sha256sum -c MANIFEST.sha256)",
+    "restore_verified": true,
+    "restored_paths_and_sha256": {
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-baseline-targets.log": "ea37b54355d0070f22474d758bafcbcc95a5f3a3de33d0931d4251ea39ecb91b",
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-package.log": "87846e89f9bb5d1c59eca9ad9516bedff58d597d885aeda0fb92f4149e4e36f4",
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-race-targeted.log": "688ea5a7f591cc2d311354344ee37a4052df7720af12bf3a1befea748a6a2586",
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-race.log": "af27bc23ea1d6064a169c8ca68db6d8dc9b346649eb17838cc9b539fa70be41d",
+      "build/verification/asset04-obj-conversion-cache/logs/go-test-targeted.log": "aae2fe01d64f322096fadc13ca5f1c22684420742049fff5d20c6b7987db1b92",
+      "build/verification/asset04-obj-conversion-cache/logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "worktree_raw_logs_removed_after_restore_check": true,
+    "durability_note": "This archive is private and outside the Git repository in the current Cloud workspace. It is not claimed as a remote or durable off-workspace backup."
+  },
+  "not_verified": [
+    "macOS and Windows native builds or GUI/GPU/device/package acceptance",
+    "The 11 remaining full-package failure groups against baseline main",
+    "Cross-process or persistent cache behavior; the cache is intentionally process-local"
+  ]
+}
