@@ -3,7 +3,7 @@
   "feature": "ASSET-05 desktop asset tags and search slice",
   "recordedAt": "2026-12-21T07:54:30Z",
   "baseCommit": "05488d531bba02c2ff1a17c9005ce4e3d5ffd559",
-  "sourcePatchSHA256": "e11e80e8c5fd64c0ddd696a0be828f9460c8f8914d13c3386d4ad6e77f9275a6",
+  "sourcePatchSHA256": "38fe0c64fac2639a738e9bcc23115c233416f1df2374224ba3476e6e36df5382",
   "implemented": [
     "Project format 35 persists normalized asset tags and native macOS/Windows editors can set or clear them with project revision checks.",
     "Native asset search matches name, kind, bundle folder, and tags.",
@@ -56,5 +56,56 @@
     "restoreAndPerFileSHA256Check": "passed",
     "rawLogsCommittedToGit": false
   },
-  "githubStatusCheck": false
+  "githubStatusCheck": false,
+  "reviewRound2": {
+    "reviewedHeadBeforeFix": "7c469a350147c31f8ebe0c9dfaca57e841bc9c8d",
+    "fixes": [
+      "Moved the Windows project-folder and tag actions into one row inside the minimum-height asset drawer; shortened the labels to fit.",
+      "Replaced locale-dependent towlower search folding with LCMapStringEx using LOCALE_NAME_INVARIANT and LCMAP_LOWERCASE; retained deterministic ASCII fallback."
+    ],
+    "checks": [
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -p=1 ./internal/studio -run 'TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestProjectAssetTags|TestProjectAssetTagEditRevisionUndoAndDeployment|TestProjectBundleRepairsMissingOrCorruptImportedAssets|TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestSavegameContent' -count=1",
+        "result": "passed",
+        "privateLog": "go-focused.log"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go test -race -p=1 ./internal/studio -run 'TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestProjectAssetTags|TestProjectAssetTagEditRevisionUndoAndDeployment|TestProjectBundleRepairsMissingOrCorruptImportedAssets|TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestSavegameContent' -count=1",
+        "result": "passed",
+        "privateLog": "go-focused-race.log"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp GOCACHE=/dev/shm/vibereal-gocache go vet -p=1 ./internal/studio",
+        "result": "passed",
+        "privateLog": "go-vet.log"
+      },
+      {
+        "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+        "result": "passed: 33 tests",
+        "privateLog": "node-format-boundary.log"
+      },
+      {
+        "command": "minimum Windows client geometry arithmetic check (845x685)",
+        "result": "passed: both 92px metadata buttons end within the 217px drawer",
+        "privateLog": "windows-layout-geometry.log"
+      },
+      {
+        "command": "git diff --check",
+        "result": "passed"
+      },
+      {
+        "command": "Windows native build / GUI run",
+        "result": "not run: this environment has no Windows SDK, LLVM-MinGW compiler, or Windows VM"
+      }
+    ],
+    "privateRawEvidence": {
+      "archivePath": "/workspace/.private-vibereal-verification-archive-20261221/asset05-tag-search-r2/asset05-tag-search-r2-raw-logs.tar.gz",
+      "archiveSHA256": "95935d65f90bb46e3ad348aa052575db5704f02e1b3b2cd33cb648a84ccd8782",
+      "fileManifestPath": "/workspace/.private-vibereal-verification-archive-20261221/asset05-tag-search-r2/logs.SHA256",
+      "fileManifestSHA256": "5d349519aaa024595964c731ac0279dc2bbbb71df56fa0480adaf1f714a5a3dd",
+      "restoreCommand": "mkdir -m 700 -p /dev/shm/asset05-r2-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/asset05-tag-search-r2/asset05-tag-search-r2-raw-logs.tar.gz -C /dev/shm/asset05-r2-restore && (cd /dev/shm/asset05-r2-restore && sha256sum -c logs.SHA256)",
+      "restoreAndPerFileSHA256Check": "passed",
+      "rawLogsCommittedToGit": false
+    }
+  }
 }

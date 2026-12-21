@@ -1837,8 +1837,12 @@ void layout() {
                 place(library.remove, dataX + 107, y + 85, 46, 24);
             }
             place(library.replaceReferences, dataX, y + 113, std::min(190, dataW), 24);
-            place(library.folder, dataX, y + 141, std::min(190, dataW), 24);
-            place(library.tags, dataX, y + 169, std::min(190, dataW), 24);
+            const int metadataWidth = std::min(190, dataW);
+            const int metadataGap = std::min(6, metadataWidth);
+            const int metadataButtonWidth = std::max(0, (metadataWidth - metadataGap) / 2);
+            place(library.folder, dataX, y + 141, metadataButtonWidth, 24);
+            place(library.tags, dataX + metadataButtonWidth + metadataGap, y + 141,
+                  metadataButtonWidth, 24);
             place(library.empty, previewX, y, left + lw - 13 - previewX, bodyH);
         } else {
             int cell = std::min(92, (lw - 32 - int(kinds.size()-1) * 5) / int(kinds.size()));

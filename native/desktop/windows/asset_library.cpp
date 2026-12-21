@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <cwctype>
 #include <iomanip>
 #include <limits>
 #include <mmsystem.h>
@@ -28,7 +27,25 @@ std::wstring wide(const std::string &v) {
     return result;
 }
 std::wstring fold(std::wstring text) {
-    std::transform(text.begin(), text.end(), text.begin(), std::towlower);
+    if (text.empty())
+        return text;
+    if (text.size() <= size_t(std::numeric_limits<int>::max())) {
+        const int length = int(text.size());
+        const int mappedLength = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_LOWERCASE,
+                                               text.data(), length, nullptr, 0,
+                                               nullptr, nullptr, 0);
+        if (mappedLength > 0) {
+            std::wstring mapped(size_t(mappedLength), L'\0');
+            if (LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_LOWERCASE,
+                              text.data(), length, mapped.data(), mappedLength,
+                              nullptr, nullptr, 0) > 0)
+                return mapped;
+        }
+    }
+    // Keep a deterministic fallback for malformed or oversized input.
+    std::transform(text.begin(), text.end(), text.begin(), [](wchar_t ch) {
+        return ch >= L'A' && ch <= L'Z' ? wchar_t(ch + (L'a' - L'A')) : ch;
+    });
     return text;
 }
 bool decodeBase64(const std::string &encoded, std::vector<uint8_t> &decoded) {
@@ -183,7 +200,7 @@ void AssetLibrary::details(const Json &scene) {
         SetWindowTextW(summary, L"");
         SetWindowTextW(deduplicate, L"중복 통합");
         SetWindowTextW(replaceReferences, L"참조 대체 후 삭제");
-        SetWindowTextW(folder, L"프로젝트 폴더 이동…");
+        SetWindowTextW(folder, L"폴더 이동…");
         return;
     }
     SetWindowTextW(title, wide(asset->at("name").get<std::string>()).c_str());
@@ -210,7 +227,7 @@ void AssetLibrary::details(const Json &scene) {
         stopAudioPreview();
     placeable = selectedKind == "mesh";
     const auto folderName = asset->value("bundleFolder", std::string{});
-    SetWindowTextW(folder, folderName.empty() ? L"프로젝트 폴더 이동…" : L"저장 폴더 변경…");
+    SetWindowTextW(folder, folderName.empty() ? L"폴더 이동…" : L"폴더 변경…");
     SetWindowTextW(replace, image ? L"이미지 다시 연결…" : audio ? L"오디오 다시 연결…" : L"모델 다시 연결…");
     if (image) {
         baseColorEligible = false;
