@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "AI-08 visible scene, selection, Game UI and persistent creator intent context",
-  "status": "implemented; R10 quota-free Linux scoped checks passed; independent re-review pending",
+  "status": "implemented; R10 quota-free Linux scoped checks passed; Code R3 and Evidence R4 found no actionable findings; PR #360 squash merged",
   "baseCommit": "0ad59fef54d6bc098b32f4fbb8ed1d0da87366b7",
   "scope": {
     "entryPoint": "Browser Studio AI request composer",
@@ -83,5 +83,29 @@
     "The existing project schema has no unique project ID; byte-identical project files apart from start/active level selection and scene-only files with identical names/object ID sets cannot be distinguished by browser-local metadata.",
     "Windows UI, macOS UI, Keychain/DPAPI runtime, native GPU/device acceptance and packaged application acceptance remain unverified.",
     "GitHub Actions results are not represented by the local Linux results."
-  ]
+  ],
+  "mergeCloseout": {
+    "pullRequest": 360,
+    "url": "https://github.com/zxcv859500/vibereal/pull/360",
+    "reviewedHead": "fdfa0af99190e3ed8a215eecbdc047aa9bdf930d",
+    "mergeMethod": "squash",
+    "mergeCommit": "dcfa4163b5659064580a911e08a0996eeeee8995",
+    "mergedAt": "2026-12-21T20:59:50Z",
+    "independentReviews": [
+      {
+        "type": "code",
+        "result": "no actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/360#issuecomment-7926347150"
+      },
+      {
+        "type": "evidence",
+        "result": "no actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/360#issuecomment-7926376694"
+      }
+    ],
+    "latestHeadWorkflowAtMerge": "Cloud native QA run #734 (50897335728) pending; combined status had 0 contexts",
+    "mergeCommitWorkflowAndStatus": "No pull_request run or combined status returned",
+    "actionsPolicy": "No Actions started, rerun, or awaited; local Linux verification is not a GitHub check.",
+    "branchCleanup": "Local and remote feature branch deleted; local main fast-forwarded to merge commit."
+  }
 }

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "pullRequest": 360,
+  "url": "https://github.com/zxcv859500/vibereal/pull/360",
+  "title": "AI-08: Connect creator intent and request context",
+  "state": "merged",
+  "reviewedHead": "fdfa0af99190e3ed8a215eecbdc047aa9bdf930d",
+  "mergeMethod": "squash",
+  "mergeCommit": "dcfa4163b5659064580a911e08a0996eeeee8995",
+  "mergedAt": "2026-12-21T20:59:50Z",
+  "reviews": {
+    "code": {
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/360#issuecomment-7926347150"
+    },
+    "evidence": {
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/360#issuecomment-7926376694"
+    },
+    "unresolvedInlineThreads": 0,
+    "submittedReviews": 0
+  },
+  "verification": {
+    "scope": "Go AI/remote-AI/plan-request tests, go vet, Chromium browser AI context flow, JS syntax, focused manual regression, diff check",
+    "result": "All scoped R10 Linux checks passed; six raw outputs restored to a fresh tmpfs directory and all SHA256SUMS entries passed.",
+    "privateArchive": {
+      "location": "/workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r10/ai08-creative-intent-context-linux-20261221-r10.tar.gz",
+      "sha256": "fa91c0882cea7f6fd312cba1eb9b013ba6af3aeda7198ede48810988dc14e7ca",
+      "bytes": 930,
+      "mode": "0o600",
+      "files": 6,
+      "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai08-creative-intent-context-linux-20261221/r10/ai08-creative-intent-context-linux-20261221-r10.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
+      "verified": "Restored to a new empty tmpfs directory and all six original output hashes passed."
+    },
+    "limitations": [
+      "No live OpenAI/Mistral provider request or billing test was made.",
+      "The existing project schema has no unique project ID; byte-identical project files apart from start/active level selection and scene-only files with identical names/object ID sets cannot be distinguished by browser-local metadata.",
+      "Windows UI, macOS UI, Keychain/DPAPI runtime, native GPU/device acceptance and packaged application acceptance remain unverified.",
+      "GitHub Actions results are not represented by the local Linux results."
+    ]
+  },
+  "workflow": {
+    "reviewedHeadRun": "Cloud native QA run #734 (50897335728) was pending at latest pre-merge observation; combined status had 0 contexts.",
+    "mergeCommit": "No pull_request run or combined status returned.",
+    "policy": "No Actions started, rerun, or awaited. Local Linux results are not GitHub checks."
+  },
+  "branchCleanup": "Local and remote feature branch deleted; local main fast-forwarded to merge commit."
+}
