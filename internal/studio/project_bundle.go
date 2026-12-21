@@ -414,7 +414,7 @@ func decodeProjectBundleFiles(files map[string][]byte) (json.RawMessage, error) 
 		if err := json.Unmarshal(rawAsset, &asset); err != nil || projectAssetBundlePath(asset) != manifest.Assets[i].Path {
 			return nil, fmt.Errorf("휴대용 프로젝트의 에셋 %s 경로와 저장 폴더가 일치하지 않습니다.", manifest.Assets[i].ID)
 		}
-		if manifest.AssetMetadataVersion > 0 && !projectBundleAssetMetadataMatches(asset, manifest.Assets[i]) {
+		if !projectBundleAssetTagsMatch(asset, manifest.Assets[i]) || manifest.AssetMetadataVersion > 0 && !projectBundleAssetProvenanceMatches(asset, manifest.Assets[i]) {
 			return nil, fmt.Errorf("휴대용 프로젝트의 에셋 %s 메타데이터 인덱스가 저장 데이터와 다릅니다.", manifest.Assets[i].ID)
 		}
 		assetFolders[asset.ID] = asset.BundleFolder
@@ -507,8 +507,12 @@ func parseProjectBundleManifest(data []byte) (projectBundleManifest, error) {
 	return manifest, nil
 }
 
-func projectBundleAssetMetadataMatches(asset Asset, entry projectBundleEntry) bool {
-	return slices.Equal(asset.Tags, entry.Tags) && asset.License == entry.License && asset.SourceURL == entry.SourceURL && asset.Creator == entry.Creator && asset.CreationTool == entry.CreationTool
+func projectBundleAssetTagsMatch(asset Asset, entry projectBundleEntry) bool {
+	return slices.Equal(asset.Tags, entry.Tags)
+}
+
+func projectBundleAssetProvenanceMatches(asset Asset, entry projectBundleEntry) bool {
+	return asset.License == entry.License && asset.SourceURL == entry.SourceURL && asset.Creator == entry.Creator && asset.CreationTool == entry.CreationTool
 }
 
 func readProjectBundleEntries(files map[string][]byte, entries []projectBundleEntry, folder string) ([]json.RawMessage, error) {

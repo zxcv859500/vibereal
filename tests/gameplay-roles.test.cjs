@@ -52,6 +52,27 @@ test('authoring catalog accepts stored project formats 17 through 36 and rejects
   assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:37,prefabs:[],componentTypes:[]}),/프로젝트 버전/);
 });
 
+test('browser asset validation preserves tags and format-36 provenance metadata',()=>{
+  const source={version:12,name:'asset metadata',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
+    {id:'hero',type:'entity',name:'hero',x:0,y:0,z:0,scale:1,components:{render:{shape:'player'},controller:{speed:4,jump:7.35}}}
+  ],assets:[{id:'asset_mesh',name:'rock',model:{name:'triangle',vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]},tags:['environment','stone'],license:'CC-BY-4.0',sourceUrl:'https://example.org/rock.obj',creator:'Maker',creationTool:'Blender'}]};
+  const current=VibeEngine.validate(source,[],{projectVersion:36,prefabs:[],componentTypes:[]});
+  assert.deepEqual(current.assets[0].tags,['environment','stone']);
+  assert.equal(current.assets[0].license,'CC-BY-4.0');
+  assert.equal(current.assets[0].sourceUrl,'https://example.org/rock.obj');
+  assert.equal(current.assets[0].creator,'Maker');
+  assert.equal(current.assets[0].creationTool,'Blender');
+  const reopened=VibeEngine.validate(current,[],{projectVersion:36,prefabs:[],componentTypes:[]});
+  assert.deepEqual(reopened.assets[0],current.assets[0],'revalidating an opened project must preserve authoring asset metadata');
+  assert.throws(()=>VibeEngine.validate(source,[],{projectVersion:35,prefabs:[],componentTypes:[]}),/프로젝트 형식 36/);
+  const invalidURL={...source,assets:[{...source.assets[0],sourceUrl:'file:///private/rock.obj'}]};
+  assert.throws(()=>VibeEngine.validate(invalidURL,[],{projectVersion:36,prefabs:[],componentTypes:[]}),/HTTP 또는 HTTPS/);
+  const {license,sourceUrl,creator,creationTool,...tagAsset}=source.assets[0];
+  const tagOnly={...source,assets:[tagAsset]};
+  const format35=VibeEngine.validate(tagOnly,[],{projectVersion:35,prefabs:[],componentTypes:[]});
+  assert.deepEqual(format35.assets[0].tags,['environment','stone']);
+});
+
 test('legacy actor profiles carry bounded physics, control, and role sensor defaults',()=>{
   assert.equal(VibeComponents.actorProfiles.filter(profile=>profile.legacy).length,8);
   for(const profile of VibeComponents.actorProfiles.filter(profile=>profile.legacy)){

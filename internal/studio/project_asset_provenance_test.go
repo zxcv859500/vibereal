@@ -105,7 +105,6 @@ func TestProjectAssetProvenanceRoundTripBundleAndRuntimeBoundary(t *testing.T) {
 		t.Fatal("decode legacy portable bundle fixture:", err)
 	}
 	manifest.AssetMetadataVersion = 0
-	manifest.Assets[0].Tags = nil
 	manifest.Assets[0].License, manifest.Assets[0].SourceURL, manifest.Assets[0].Creator, manifest.Assets[0].CreationTool = "", "", "", ""
 	files["manifest.json"], err = json.Marshal(manifest)
 	if err != nil {
@@ -118,6 +117,23 @@ func TestProjectAssetProvenanceRoundTripBundleAndRuntimeBoundary(t *testing.T) {
 	legacyProject, err := parseProject(legacyBundle)
 	if err != nil || !reflect.DeepEqual(legacyProject.Assets, project.Assets) {
 		t.Fatalf("legacy bundle did not preserve asset metadata from project JSON: err=%v", err)
+	}
+
+	// PR #345 manifests indexed tags before the provenance index marker existed.
+	// They must still reject a stale tag index while ignoring absent provenance fields.
+	files = projectBundleFileMap(t, raw)
+	if err := json.Unmarshal(files["manifest.json"], &manifest); err != nil {
+		t.Fatal("decode legacy tag manifest fixture:", err)
+	}
+	manifest.AssetMetadataVersion = 0
+	manifest.Assets[0].Tags = []string{"stale-manifest-tag"}
+	manifest.Assets[0].License, manifest.Assets[0].SourceURL, manifest.Assets[0].Creator, manifest.Assets[0].CreationTool = "", "", "", ""
+	files["manifest.json"], err = json.Marshal(manifest)
+	if err != nil {
+		t.Fatal("marshal mismatched legacy tag manifest fixture:", err)
+	}
+	if _, err := decodeProjectBundleFiles(files); err == nil {
+		t.Fatal("legacy portable bundle accepted a tag index that disagrees with its asset record")
 	}
 	dedupBefore, _, err := project.assetDedupFingerprint(project.Assets[0])
 	if err != nil {
@@ -152,6 +168,45 @@ func TestProjectAssetProvenanceRoundTripBundleAndRuntimeBoundary(t *testing.T) {
 	legacy.Version = gameProjectNavigationVersion
 	if got := contentHashForTest(t, contentProjectBytes(t, legacy)); got != baseline {
 		t.Fatalf("format 36 authoring metadata changed content relative to format 34: got=%s want=%s", got, baseline)
+	}
+}
+
+func TestProjectAssetProvenanceIsExcludedFromCompiledRuntimeAndCatalogHash(t *testing.T) {
+	project, err := parseProject(projectBundleFixture(t))
+	if err != nil {
+		t.Fatal("parse runtime provenance fixture:", err)
+	}
+	project.Assets[0].Tags = []string{"environment"}
+	project.Assets[0].License = "CC-BY-4.0"
+	project.Assets[0].SourceURL = "https://example.org/rock.obj"
+	project.Assets[0].Creator = "Maker"
+	project.Assets[0].CreationTool = "Blender"
+	project.promoteVersion()
+	first, err := project.compileRuntimeLevel("level-start")
+	if err != nil {
+		t.Fatal("compile provenance runtime:", err)
+	}
+	if len(first.Scene.Assets) != 1 || projectHasAssetTags(GameProject{Assets: first.Scene.Assets}) || projectHasAssetProvenance(GameProject{Assets: first.Scene.Assets}) {
+		t.Fatalf("compiled runtime retained authoring metadata: %+v", first.Scene.Assets)
+	}
+	firstHash, err := savegameRuntimeCatalogHash("level-start", first)
+	if err != nil {
+		t.Fatal("hash initial runtime catalog:", err)
+	}
+	project.Assets[0].License = "MIT"
+	project.Assets[0].SourceURL = "https://another.example.org/rock.obj"
+	project.Assets[0].Creator = "Someone else"
+	project.Assets[0].CreationTool = "Other tool"
+	second, err := project.compileRuntimeLevel("level-start")
+	if err != nil {
+		t.Fatal("compile runtime after provenance edit:", err)
+	}
+	secondHash, err := savegameRuntimeCatalogHash("level-start", second)
+	if err != nil {
+		t.Fatal("hash runtime after provenance edit:", err)
+	}
+	if secondHash != firstHash {
+		t.Fatalf("authoring metadata changed the savegame runtime catalog hash: got=%s want=%s", secondHash, firstHash)
 	}
 }
 

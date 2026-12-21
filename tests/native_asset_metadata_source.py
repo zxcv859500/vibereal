@@ -31,5 +31,8 @@ assert '@"type" : @"assetMetadataSet"' in mac
 assert 'baseProjectRevision' in windows and '@"baseProjectRevision"' in mac
 assert 'Form::AssetMetadata' in windows
 assert 'editMetadataSelected:' in mac
+assert 'EM_SETLIMITTEXT, 256' in windows
+assert 'EM_SETLIMITTEXT, 240' in windows
+assert 'EM_SETLIMITTEXT, 2048' in windows
 
 print("PASS: asset tags and provenance editing/search are wired on macOS and Windows Studio")

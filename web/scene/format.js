@@ -242,15 +242,54 @@
     const match=value.match(/^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/i);
     return !!match&&types.includes(match[1].toLowerCase())&&match[2].length%4===0;
   };
-  function checkedAsset(item, library) {
-    checkedKeys(item,'id name kind model png audioWav baseColorImageId normalImageId metalRoughnessImageId uvOrigin bundleFolder roughness metalness alphaMode alphaCutoff skeletalGltf skeletalCenter animationClips animationClip','에셋');
+  function checkedProjectAssetMetadata(item, projectVersion) {
+    const result={};
+    if(Object.hasOwn(item,'tags')){
+      if(!Number.isInteger(projectVersion)||projectVersion<35)throw new Error('에셋 태그에는 프로젝트 형식 35가 필요합니다.');
+      if(!Array.isArray(item.tags)||item.tags.length>16)throw new Error('에셋 태그는 16개 이하의 배열이어야 합니다.');
+      result.tags=item.tags.map(tag=>{
+        if(typeof tag!=='string'||!tag||tag.trim()!==tag||tag.normalize('NFC')!==tag||[...tag].length>32||/[\u0000-\u001f\u007f-\u009f,]/.test(tag))throw new Error('에셋 태그는 쉼표·제어 문자 없이 NFC 1~32자로 입력해야 합니다.');
+        return tag;
+      });
+    }
+    const limits={license:128,sourceUrl:2048,creator:120,creationTool:120};
+    const present=Object.keys(limits).some(field=>Object.hasOwn(item,field));
+    if(present&&(!Number.isInteger(projectVersion)||projectVersion<36))throw new Error('에셋 출처 메타데이터에는 프로젝트 형식 36이 필요합니다.');
+    if(!present)return result;
+    for(const [field,limit] of Object.entries(limits)){
+      if(!Object.hasOwn(item,field))continue;
+      const value=item[field];
+      if(typeof value!=='string'||value.trim()!==value||value.normalize('NFC')!==value||[...value].length>limit||/[\u0000-\u001f\u007f-\u009f]/.test(value))throw new Error('에셋 출처 메타데이터의 공백·Unicode·문자 길이를 확인하세요.');
+      if(field==='sourceUrl'&&value){
+        const match=value.match(/^(https?):\/\/([^/?#]+)(?:[/?#][\s\S]*)?$/i),authority=match?.[2];
+        if(!authority||authority.includes('@')||/[\s\\]/.test(authority))throw new Error('에셋 출처 URL은 사용자 정보가 없는 절대 HTTP 또는 HTTPS 주소여야 합니다.');
+        let hostname=authority;
+        if(authority.startsWith('[')){
+          const end=authority.indexOf(']');
+          if(end<2||(authority.length>end+1&&!/^:\\d+$/.test(authority.slice(end+1))))throw new Error('에셋 출처 URL은 사용자 정보가 없는 절대 HTTP 또는 HTTPS 주소여야 합니다.');
+          hostname=authority.slice(1,end);
+        }else{
+          const colon=authority.lastIndexOf(':');
+          if(colon>=0){if(authority.indexOf(':')!==colon||!/^:\\d+$/.test(authority.slice(colon)))throw new Error('에셋 출처 URL은 사용자 정보가 없는 절대 HTTP 또는 HTTPS 주소여야 합니다.');hostname=authority.slice(0,colon);}
+        }
+        let utf8Bytes=0;
+        for(const character of value){const code=character.codePointAt(0);utf8Bytes+=code<=0x7f?1:code<=0x7ff?2:code<=0xffff?3:4;}
+        if(!hostname||utf8Bytes>2048)throw new Error('에셋 출처 URL의 호스트 또는 UTF-8 길이를 확인하세요.');
+      }
+      result[field]=value;
+    }
+    return result;
+  }
+  function checkedAsset(item, library, projectVersion, preserveAuthoringMetadata) {
+    checkedKeys(item,'id name kind model png audioWav baseColorImageId normalImageId metalRoughnessImageId uvOrigin bundleFolder tags license sourceUrl creator creationTool roughness metalness alphaMode alphaCutoff skeletalGltf skeletalCenter animationClips animationClip','에셋');
     if(!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
     const name=checkedName(item.name,'에셋 이름');
     const bundleFolder=checkedBundleFolder(item.bundleFolder);
+    const metadata=preserveAuthoringMetadata?checkedProjectAssetMetadata(item,projectVersion):{};
     if(item.kind==='image'){
       if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.audioWav!==undefined||item.skeletalGltf!==undefined||item.skeletalCenter!==undefined||item.animationClips!==undefined||item.animationClip!==undefined||item.baseColorImageId!==undefined||item.normalImageId!==undefined||item.metalRoughnessImageId!==undefined||item.uvOrigin!==undefined||item.roughness!==undefined||item.metalness!==undefined||item.alphaMode!==undefined||item.alphaCutoff!==undefined)
         throw new Error('PNG 이미지 에셋의 형식을 확인하세요.');
-      const asset={id:item.id,name,kind:'image',png:item.png,...(bundleFolder===undefined?{}:{bundleFolder})};
+      const asset={id:item.id,name,kind:'image',png:item.png,...(bundleFolder===undefined?{}:{bundleFolder}),...metadata};
       library.set(item.id,{model:null,uses:0,asset});
       return asset;
     }
@@ -263,13 +302,13 @@
       const audioParser=globalThis.VibeAudioAssets;
       if(!audioParser&&!validAudioBase64(item.audioWav))throw new Error('WAV 오디오 에셋의 base64 형식을 확인하세요.');
       const info=audioParser?.inspectBase64(item.audioWav) || null;
-      const asset={id:item.id,name,kind:'audio',audioWav:item.audioWav,...(bundleFolder===undefined?{}:{bundleFolder})};
+      const asset={id:item.id,name,kind:'audio',audioWav:item.audioWav,...(bundleFolder===undefined?{}:{bundleFolder}),...metadata};
       library.set(item.id,{model:null,uses:0,asset,audioInfo:info});
       return asset;
     }
     if(item.kind!==undefined&&item.kind!=='mesh') throw new Error('지원하지 않는 에셋 종류입니다.');
     if(item.png!==undefined||item.audioWav!==undefined) throw new Error('메시 에셋에는 PNG·WAV 파일을 저장할 수 없습니다.');
-    const model=checkedModel(item.model),asset={id:item.id,name,model,...(bundleFolder===undefined?{}:{bundleFolder})};
+    const model=checkedModel(item.model),asset={id:item.id,name,model,...(bundleFolder===undefined?{}:{bundleFolder}),...metadata};
     if(item.skeletalGltf!==undefined){
       if(typeof item.skeletalGltf!=='string'||!item.skeletalGltf||item.skeletalGltf.length>16*1024*1024||!Array.isArray(item.skeletalCenter)||item.skeletalCenter.length!==3||!Array.isArray(item.animationClips)||item.animationClips.length<1||item.animationClips.length>32)
         throw new Error('스켈레탈 glTF payload·중심·클립 수를 확인하세요.');
@@ -438,10 +477,10 @@
       throw new Error('PBR 텍스처 연결 오류: '+diagnostics.join(' ')+(omitted?` 그 외 진단 ${omitted}건.`:''));
     }
   }
-  function checkedAssets(items, library) {
+  function checkedAssets(items, library, projectVersion, preserveAuthoringMetadata=true) {
     if(!Array.isArray(items))throw new Error('프로젝트 에셋 목록을 확인하세요.');
     validateEarlyPBRAssetLinks(items);
-    const assets=items.map(item=>checkedAsset(item,library));
+    const assets=items.map(item=>checkedAsset(item,library,projectVersion,preserveAuthoringMetadata));
     const images=assets.filter(asset=>asset.kind==='image');
     if(images.length>64||images.reduce((total,asset)=>total+asset.png.length,0)>16*1024*1024)
       throw new Error('프로젝트 PNG 이미지 한도(64개·base64 16 MiB)를 초과했습니다.');
@@ -535,7 +574,7 @@
     if(!Array.isArray(assets))throw new Error('프로젝트 에셋 목록을 확인하세요.');
     if(globalThis.VibeComponents.jsonBytes(sceneBudgetValue({objects:items,assets}))>3*1024*1024)throw new Error('오브젝트와 에셋은 JSON UTF-8 합계 3 MiB까지입니다.');
     const library=new Map();
-    checkedAssets(assets,library);
+    checkedAssets(assets,library,options.projectVersion,false);
     const authoringOptions={};
     if(Object.hasOwn(options,'projectVersion'))authoringOptions.projectVersion=options.projectVersion;
     if(Object.hasOwn(options,'componentTypes'))authoringOptions.componentTypes=options.componentTypes;
@@ -564,7 +603,7 @@
     const ids = new Set();
     const library = new Map();
     if (value.assets !== undefined && !Array.isArray(value.assets)) throw new Error('프로젝트 에셋 목록을 확인하세요.');
-    const assets = checkedAssets(value.assets || [],library);
+    const assets = checkedAssets(value.assets || [],library,context.projectVersion);
     if(assets.some(asset=>asset.skeletalGltf)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<29))throw new Error('스켈레탈 메시와 애니메이션 클립에는 프로젝트 형식 29가 필요합니다.');
     if(value.objects.some(object=>object.components?.animation)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<30))throw new Error('애니메이션 상태 컨트롤러에는 프로젝트 형식 30이 필요합니다.');
     if(value.objects.some(object=>object.components?.animation?.events?.length)&&(!Number.isInteger(authoring?.projectVersion)||authoring.projectVersion<31))throw new Error('공격 애니메이션 이벤트에는 프로젝트 형식 31이 필요합니다.');

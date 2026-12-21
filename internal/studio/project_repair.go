@@ -242,7 +242,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 }
 
 func validProjectBundleAsset(asset Asset, entry projectBundleEntry, metadataVersion int) bool {
-	if asset.ID != entry.ID || projectAssetBundlePath(asset) != entry.Path || asset.validateStructure() != nil || metadataVersion > 0 && !projectBundleAssetMetadataMatches(asset, entry) {
+	if asset.ID != entry.ID || projectAssetBundlePath(asset) != entry.Path || asset.validateStructure() != nil || !projectBundleAssetTagsMatch(asset, entry) || metadataVersion > 0 && !projectBundleAssetProvenanceMatches(asset, entry) {
 		return false
 	}
 	if entry.Name != "" && asset.Name != entry.Name {

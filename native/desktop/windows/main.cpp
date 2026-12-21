@@ -1509,10 +1509,10 @@ void showForm(Form which) {
         addField("sourceUrl", L"출처 URL", wide(asset->value("sourceUrl", std::string{})));
         addField("creator", L"제작자", wide(asset->value("creator", std::string{})));
         addField("creationTool", L"제작 도구", wide(asset->value("creationTool", std::string{})));
-        SendMessageW(field("license"), EM_SETLIMITTEXT, 128, 0);
+        SendMessageW(field("license"), EM_SETLIMITTEXT, 256, 0);
         SendMessageW(field("sourceUrl"), EM_SETLIMITTEXT, 2048, 0);
-        SendMessageW(field("creator"), EM_SETLIMITTEXT, 120, 0);
-        SendMessageW(field("creationTool"), EM_SETLIMITTEXT, 120, 0);
+        SendMessageW(field("creator"), EM_SETLIMITTEXT, 240, 0);
+        SendMessageW(field("creationTool"), EM_SETLIMITTEXT, 240, 0);
         feedbackText = L"태그는 최대 16개·각 32자입니다. 라이선스는 SPDX ID 또는 직접 입력, URL은 HTTP/HTTPS만 허용합니다.";
     } else if (which == Form::AssetSource) {
         editingAsset = library.selectedID;
