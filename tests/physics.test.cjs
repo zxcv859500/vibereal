@@ -1035,6 +1035,19 @@ test('descending kinematic support fallback ignores an isolated close footprint 
   world.dispose();
 });
 
+test('descending kinematic support fallback ignores a centered isolated footprint hit',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,2),{x:.25,y:.6,z:.25},true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,1),{x:.12,y:.1,z:.12});
+  body.computeAABB();
+  const center=world.raycast(body,[0,-1,0],4,new window.CANNON.Vec3(body.position.x,body.position.y,body.position.z));
+  assert.ok(center&&center.body===support,'only the centered footprint sample sees the small registered support');
+  body.position.y+=center.point[1]-body.aabb.lowerBound.y;body.aabbNeedsUpdate=true;
+  support.velocity.y=-1;world.raw.contacts=[];
+  assert.equal(world.supportVelocity(body,true),null,'a centered ray alone cannot bypass footprint coverage after contact loss');
+  world.dispose();
+});
+
 test('support motion averages contact-point velocity across contacts on one moving body',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,2),half,true);

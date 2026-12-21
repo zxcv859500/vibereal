@@ -1485,8 +1485,8 @@
           const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z,
             maxDistance=Math.min(64,footOffset+CONTROLLER_STEP_SUPPORT_TOLERANCE+CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE+(maxX-minX+maxZ-minZ)*Math.sqrt(3)),
             centerX=(minX+maxX)/2,centerZ=(minZ+maxZ)/2,
-            samples=[[centerX,centerZ,true],...[[minX,minZ],[minX,centerZ],[minX,maxZ],[centerX,minZ],[centerX,maxZ],[maxX,minZ],[maxX,centerZ],[maxX,maxZ]]],nearbySupports=new Map();
-          for(const [x,z,center] of samples){
+            samples=[[centerX,centerZ],...[[minX,minZ],[minX,centerZ],[minX,maxZ],[centerX,minZ],[centerX,maxZ],[maxX,minZ],[maxX,centerZ],[maxX,maxZ]]],nearbySupports=new Map();
+          for(const [x,z] of samples){
             const hit=this.raycast(body,[0,-1,0],maxDistance,new this.C.Vec3(x,body.position.y,z));
             if(!hit||hit.body.type!==this.C.Body.KINEMATIC||hit.normal[1]<.5)continue;
             const support=hit.body,gap=body.aabb.lowerBound.y-hit.point[1],owner=s.records.get(support);
@@ -1502,7 +1502,6 @@
               vz=support.velocity.z+support.angularVelocity.x*armY-support.angularVelocity.y*armX,
               normalSpeed=vx*hit.normal[0]+vy*hit.normal[1]+vz*hit.normal[2];
             if(![vx,vy,vz,normalSpeed].every(Number.isFinite)||vy>=-.01||normalSpeed>=-.15)continue;
-            if(center)return {x:vx,y:vy,z:vz};
             aggregate.x+=vx;aggregate.y+=vy;aggregate.z+=vz;aggregate.count++;
           }
           let selected=null;
