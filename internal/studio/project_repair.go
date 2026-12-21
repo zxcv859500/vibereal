@@ -114,7 +114,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 			digest := sha256.Sum256(content)
 			readable = hex.EncodeToString(digest[:]) == entry.SHA256 && json.Unmarshal(content, &asset) == nil
 		}
-		if !readable || !validProjectBundleAsset(asset, entry) {
+		if !readable || !validProjectBundleAsset(asset, entry, manifest.AssetMetadataVersion) {
 			damagedAssets[entry.ID] = entry
 		}
 	}
@@ -164,7 +164,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 			digest := sha256.Sum256(content)
 			assetReadable = hex.EncodeToString(digest[:]) == entry.SHA256 && json.Unmarshal(content, &asset) == nil
 		}
-		assetReadable = assetReadable && validProjectBundleAsset(asset, entry)
+		assetReadable = assetReadable && validProjectBundleAsset(asset, entry, manifest.AssetMetadataVersion)
 		if assetReadable {
 			continue
 		}
@@ -208,7 +208,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 		if assetName == "" {
 			assetName = "복구한 에셋"
 		}
-		recovered := Asset{ID: entry.ID, Name: assetName, Model: mesh, BundleFolder: assetFolders[entry.ID], Tags: slices.Clone(entry.Tags)}
+		recovered := Asset{ID: entry.ID, Name: assetName, Model: mesh, BundleFolder: assetFolders[entry.ID], Tags: slices.Clone(entry.Tags), License: entry.License, SourceURL: entry.SourceURL, Creator: entry.Creator, CreationTool: entry.CreationTool}
 		if _, err := indexAssets([]Asset{recovered}); err != nil {
 			diagnostics = append(diagnostics, fmt.Sprintf("%s 복구 결과가 프로젝트 에셋 규칙을 만족하지 않습니다.", entry.Path))
 			continue
@@ -241,8 +241,8 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 	return copyFiles, repaired, nil
 }
 
-func validProjectBundleAsset(asset Asset, entry projectBundleEntry) bool {
-	if asset.ID != entry.ID || projectAssetBundlePath(asset) != entry.Path || asset.validateStructure() != nil || !slices.Equal(asset.Tags, entry.Tags) {
+func validProjectBundleAsset(asset Asset, entry projectBundleEntry, metadataVersion int) bool {
+	if asset.ID != entry.ID || projectAssetBundlePath(asset) != entry.Path || asset.validateStructure() != nil || metadataVersion > 0 && !projectBundleAssetMetadataMatches(asset, entry) {
 		return false
 	}
 	if entry.Name != "" && asset.Name != entry.Name {

@@ -164,6 +164,9 @@ func (p *GameProject) promoteVersion() {
 	if projectHasAssetTags(*p) {
 		p.Version = max(p.Version, gameProjectAssetTagsVersion)
 	}
+	if projectHasAssetProvenance(*p) {
+		p.Version = max(p.Version, gameProjectAssetProvenanceVersion)
+	}
 	if projectHasAudioAssets(*p) {
 		p.Version = max(p.Version, gameProjectAudioAssetsVersion)
 	}

@@ -69,12 +69,25 @@ func savegameContentProjection(raw json.RawMessage) ([]byte, error) {
 	if err := decoder.Decode(&content); err != nil {
 		return nil, err
 	}
-	// Display title, editor selection and source OBJ text do not affect game
-	// behavior. Nested names can be observable (actor.name, signal/task names, UI text, etc.).
+	// Display title, editor selection, source OBJ text and asset provenance do
+	// not affect game behavior. Nested names can be observable (actor.name,
+	// signal/task names, UI text, etc.).
 	delete(content, "name")
 	delete(content, "activeLevelId")
 	delete(content, "assetSources")
 	delete(content, "defaultCameraMode")
+	stripAssetAuthoringMetadata := func(assets []any) {
+		for _, value := range assets {
+			if asset, ok := value.(map[string]any); ok {
+				delete(asset, "bundleFolder")
+				delete(asset, "tags")
+				delete(asset, "license")
+				delete(asset, "sourceUrl")
+				delete(asset, "creator")
+				delete(asset, "creationTool")
+			}
+		}
+	}
 	if assets, ok := content["assets"].([]any); ok {
 		kept := make([]any, 0, len(assets))
 		for _, value := range assets {
@@ -83,21 +96,35 @@ func savegameContentProjection(raw json.RawMessage) ([]byte, error) {
 				if asset["kind"] == "audio" && !usedAudio[id] {
 					continue
 				}
-				delete(asset, "bundleFolder")
-				delete(asset, "tags")
 			}
 			kept = append(kept, value)
 		}
+		stripAssetAuthoringMetadata(kept)
 		if len(kept) == 0 {
 			delete(content, "assets")
 		} else {
 			content["assets"] = kept
 		}
 	}
+	if levels, ok := content["levels"].([]any); ok {
+		for _, value := range levels {
+			level, ok := value.(map[string]any)
+			if !ok {
+				continue
+			}
+			scene, ok := level["scene"].(map[string]any)
+			if !ok {
+				continue
+			}
+			if assets, ok := scene["assets"].([]any); ok {
+				stripAssetAuthoringMetadata(assets)
+			}
+		}
+	}
 	if version, ok := content["version"].(json.Number); ok {
 		if version.String() == "18" {
 			content["version"] = json.Number("17")
-		} else if version.String() == "35" {
+		} else if version.String() == "35" || version.String() == "36" {
 			content["version"] = json.Number("34")
 		} else if version.String() == "22" || version.String() == "23" || version.String() == "24" {
 			content["version"] = json.Number("21")
@@ -173,7 +200,7 @@ func savegameContentSourceSchema(raw json.RawMessage) (map[string]any, error) {
 		projectVersion = gameComponentTypesVersion
 	} else if projectVersion == gameProjectAssetBundleFoldersVersion {
 		projectVersion = gameProjectBaseColorAssetsVersion
-	} else if projectVersion == gameProjectAssetTagsVersion {
+	} else if projectVersion == gameProjectAssetTagsVersion || projectVersion == gameProjectAssetProvenanceVersion {
 		projectVersion = gameProjectNavigationVersion
 	} else if projectVersion == gameProjectAudioAssetsVersion || projectVersion == gameProjectCameraModeVersion {
 		projectVersion = gameProjectBaseColorAssetsVersion

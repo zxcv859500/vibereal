@@ -121,7 +121,7 @@ enum ID {
     SaveProjectFolder
 };
 constexpr UINT_PTR AudioPreviewTimer = 4;
-enum class Form { Settings, Project, Body, AssetName, AssetSource, AssetFolder, AssetTags, LevelCreate, LevelName, ProjectName, Portal, Transform };
+enum class Form { Settings, Project, Body, AssetName, AssetSource, AssetFolder, AssetMetadata, LevelCreate, LevelName, ProjectName, Portal, Transform };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
 HINSTANCE instance;
@@ -1232,7 +1232,7 @@ void saveForm(bool test = false) {
             channel.send({{"type", "assetStorageFolderSet"}, {"assetId", editingAsset},
                           {"bundleFolder", utf8(contents(field("bundleFolder")))},
                           {"baseProjectRevision", editingAssetRevision}});
-        } else if (currentForm == Form::AssetTags) {
+        } else if (currentForm == Form::AssetMetadata) {
             const auto input = utf8(contents(field("tags")));
             std::vector<std::string> tags;
             size_t begin = 0;
@@ -1247,7 +1247,9 @@ void saveForm(bool test = false) {
                 if (end == std::string::npos) break;
                 begin = end + 1;
             }
-            channel.send({{"type", "assetTagsSet"}, {"assetId", editingAsset}, {"tags", tags},
+            channel.send({{"type", "assetMetadataSet"}, {"assetId", editingAsset}, {"tags", tags},
+                          {"license", utf8(contents(field("license")))}, {"sourceUrl", utf8(contents(field("sourceUrl")))},
+                          {"creator", utf8(contents(field("creator")))}, {"creationTool", utf8(contents(field("creationTool")))},
                           {"baseProjectRevision", editingAssetRevision}});
         } else if (currentForm == Form::AssetSource) {
             const auto text = utf8(contents(field("sourceText")));
@@ -1414,7 +1416,7 @@ void showForm(Form which) {
     if (which == Form::Portal && (!object() || object()->value("type","")!="gate")) return;
     if ((which == Form::Body || which == Form::Transform) && !object())
         return;
-    if ((which == Form::AssetName || which == Form::AssetSource || which == Form::AssetFolder || which == Form::AssetTags) && !AssetLibrary::find(scene, library.selectedID))
+    if ((which == Form::AssetName || which == Form::AssetSource || which == Form::AssetFolder || which == Form::AssetMetadata) && !AssetLibrary::find(scene, library.selectedID))
         return;
     if (which != Form::Settings && (scene.empty() || isPlaying))
         return;
@@ -1428,7 +1430,7 @@ void showForm(Form which) {
                  : which == Form::Transform ? L"회전 · 축 배율 · 부모"
                  : which == Form::AssetName ? L"에셋 이름 변경"
                  : which == Form::AssetFolder ? L"프로젝트 안에서 에셋 파일 이동"
-                 : which == Form::AssetTags ? L"프로젝트 에셋 태그 편집"
+                 : which == Form::AssetMetadata ? L"프로젝트 에셋 메타데이터 편집"
                  : which == Form::AssetSource ? L"OBJ 원본 편집"
                  : which == Form::Settings  ? L"환경 설정"
                  : which == Form::Project ? L"장면 설정"
@@ -1490,7 +1492,7 @@ void showForm(Form which) {
         addField("bundleFolder", L"폴더 · 예: props/wood (비우면 기본 위치)", wide(asset->value("bundleFolder", std::string{})));
         SendMessageW(field("bundleFolder"), EM_SETLIMITTEXT, 160, 0);
         feedbackText = L"에셋 파일과 보관 중인 OBJ 원본이 함께 이동합니다. 프로젝트 안의 상대 폴더만 입력하세요.";
-    } else if (which == Form::AssetTags) {
+    } else if (which == Form::AssetMetadata) {
         editingAsset = library.selectedID;
         editingAssetRevision = state.value("projectRevision", std::string{});
         const auto *asset = AssetLibrary::find(scene, editingAsset);
@@ -1503,7 +1505,15 @@ void showForm(Form which) {
         }
         addField("tags", L"태그 · 쉼표로 구분", wide(joined));
         SendMessageW(field("tags"), EM_SETLIMITTEXT, 1054, 0);
-        feedbackText = L"최대 16개, 태그당 32자입니다. 이름·태그·폴더를 에셋 검색란에서 함께 찾습니다.";
+        addField("license", L"라이선스", wide(asset->value("license", std::string{})));
+        addField("sourceUrl", L"출처 URL", wide(asset->value("sourceUrl", std::string{})));
+        addField("creator", L"제작자", wide(asset->value("creator", std::string{})));
+        addField("creationTool", L"제작 도구", wide(asset->value("creationTool", std::string{})));
+        SendMessageW(field("license"), EM_SETLIMITTEXT, 128, 0);
+        SendMessageW(field("sourceUrl"), EM_SETLIMITTEXT, 2048, 0);
+        SendMessageW(field("creator"), EM_SETLIMITTEXT, 120, 0);
+        SendMessageW(field("creationTool"), EM_SETLIMITTEXT, 120, 0);
+        feedbackText = L"태그는 최대 16개·각 32자입니다. 라이선스는 SPDX ID 또는 직접 입력, URL은 HTTP/HTTPS만 허용합니다.";
     } else if (which == Form::AssetSource) {
         editingAsset = library.selectedID;
         addMultilineField("sourceText", L"Wavefront OBJ 원본 · 2 MiB 이하", wide(assetSourceDraft));
@@ -2099,7 +2109,7 @@ void createUI() {
     SendMessageW(library.title, WM_SETFONT, (WPARAM)heading, FALSE);
     library.summary = command(L"", LibraryBaseColor, Button::Choice);
     library.rename = command(L"이름 변경", LibraryRename, Button::Choice);
-    library.tags = command(L"태그 편집…", LibraryTags, Button::Choice);
+    library.tags = command(L"메타데이터…", LibraryTags, Button::Choice);
     library.replace = command(L"모델 다시 연결…", LibraryReimport, Button::Choice);
     library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
     library.usageDetails = command(L"사용처 보기…", LibraryUsage, Button::Choice);
@@ -2331,7 +2341,7 @@ void handleCommand(int id, int notification) {
         break;
     case LibraryTags:
         if (!isPlaying && AssetLibrary::find(scene, library.selectedID))
-            showForm(Form::AssetTags);
+            showForm(Form::AssetMetadata);
         break;
     case LibraryBaseColor: {
         if (isPlaying || !library.baseColorEligible) break;

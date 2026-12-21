@@ -32,6 +32,10 @@ type desktopInput struct {
 	ReplacementAssetID                               string   `json:"replacementAssetId"`
 	BundleFolder                                     string   `json:"bundleFolder"`
 	Tags                                             []string `json:"tags"`
+	License                                          string   `json:"license"`
+	SourceURL                                        string   `json:"sourceUrl"`
+	Creator                                          string   `json:"creator"`
+	CreationTool                                     string   `json:"creationTool"`
 	BaseColorImageID                                 string   `json:"baseColorImageId"`
 	NormalImageID                                    string   `json:"normalImageId"`
 	MetalRoughnessImageID                            string   `json:"metalRoughnessImageId"`
@@ -1222,7 +1226,7 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		return d.editObject(op)
 	}
-	if op.Type == "assetTagsSet" {
+	if op.Type == "assetTagsSet" || op.Type == "assetMetadataSet" {
 		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
 			return errors.New("프로젝트가 변경되었습니다. 최신 에셋 목록에서 다시 시도하세요.")
 		}
@@ -1406,7 +1410,7 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.changeLevel(cmd)
 	case "new", "levelCreate", "obj", "assetImport", "assetReimport":
 		return d.editJob(op)
-	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "assetPBRTextureMapsSet", "assetStorageFolderSet", "assetTagsSet", "logicSet", "convertPlayer", "convertActor":
+	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "assetPBRTextureMapsSet", "assetStorageFolderSet", "assetTagsSet", "assetMetadataSet", "logicSet", "convertPlayer", "convertActor":
 		return d.editObject(op)
 	default:
 		return errors.New("지원하지 않는 편집기 작업입니다.")

@@ -95,7 +95,7 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
 
     NSStackView *tools = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
     _search = [NSSearchField new];
-    _search.placeholderString = @"이름·태그·폴더 검색";
+    _search.placeholderString = @"이름·태그·폴더·출처 메타데이터 검색";
     _search.identifier = @"library-search";
     [_search setAccessibilityLabel:@"프로젝트 에셋 검색"];
     _search.font = [NSFont systemFontOfSize:12];
@@ -203,9 +203,9 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
                               action:@selector(moveSelectedToBundleFolder:)];
     _folder.identifier = @"library-storage-folder";
     [_folder setAccessibilityLabel:@"선택한 에셋 파일과 OBJ 원본을 프로젝트 안의 다른 폴더로 이동"];
-    _tags = [VRActionButton button:@"태그 편집…" symbol:@"tag" style:VRSubtleButton target:self action:@selector(editTagsSelected:)];
-    _tags.identifier = @"library-tags";
-    [_tags setAccessibilityLabel:@"선택한 프로젝트 에셋 태그 편집"];
+    _tags = [VRActionButton button:@"메타데이터…" symbol:@"tag" style:VRSubtleButton target:self action:@selector(editMetadataSelected:)];
+    _tags.identifier = @"library-metadata";
+    [_tags setAccessibilityLabel:@"선택한 프로젝트 에셋의 태그·라이선스·출처 메타데이터 편집"];
     _assetActions = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
     [_assetActions addArrangedSubview:_usageDetails];
     [_assetActions addArrangedSubview:_deduplicate];
@@ -304,7 +304,7 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
         if ([asset[@"id"] isEqual:_selectedID])
             known = YES;
         NSArray *tags = [asset[@"tags"] isKindOfClass:NSArray.class] ? asset[@"tags"] : @[];
-        NSString *searchable = [NSString stringWithFormat:@"%@ %@ %@ %@", VRString(asset[@"name"]), VRString(asset[@"bundleFolder"]), VRProjectAssetKind(asset), [tags componentsJoinedByString:@" "]];
+        NSString *searchable = [NSString stringWithFormat:@"%@ %@ %@ %@ %@ %@ %@ %@", VRString(asset[@"name"]), VRString(asset[@"bundleFolder"]), VRProjectAssetKind(asset), [tags componentsJoinedByString:@" "], VRString(asset[@"license"]), VRString(asset[@"sourceUrl"]), VRString(asset[@"creator"]), VRString(asset[@"creationTool"])];
         if (!query.length || [searchable localizedCaseInsensitiveContainsString:query])
             [matches addObject:asset];
     }
@@ -656,19 +656,32 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
                                   @"baseProjectRevision" : revision });
     }];
 }
-- (void)editTagsSelected:(id)sender {
+- (void)editMetadataSelected:(id)sender {
     NSDictionary *asset = self.selectedAsset;
     if (!_editing || !asset || !_projectRevision.length || !self.performCommand)
         return;
     NSArray *tags = [asset[@"tags"] isKindOfClass:NSArray.class] ? asset[@"tags"] : @[];
-    NSTextField *entry = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 330, 24)];
-    entry.stringValue = [tags componentsJoinedByString:@", "];
-    entry.placeholderString = @"예: 환경, 돌, 외부 에셋";
-    [entry setAccessibilityLabel:@"쉼표로 구분한 에셋 태그"];
+    NSStackView *entries = [NSStackView new];
+    entries.orientation = NSUserInterfaceLayoutOrientationVertical;
+    entries.alignment = NSLayoutAttributeLeading;
+    entries.distribution = NSStackViewDistributionFill;
+    entries.spacing = 5;
+    entries.frame = NSMakeRect(0, 0, 360, 140);
+    NSArray<NSString *> *keys = @[@"tags", @"license", @"sourceUrl", @"creator", @"creationTool"];
+    NSArray<NSString *> *placeholders = @[@"태그 · 쉼표 구분", @"라이선스 · SPDX ID 또는 직접 입력", @"출처 URL · HTTP 또는 HTTPS", @"제작자", @"제작 도구"];
+    NSMutableArray<NSTextField *> *fields = [NSMutableArray arrayWithCapacity:keys.count];
+    for (NSUInteger index = 0; index < keys.count; index++) {
+        NSTextField *entry = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 360, 24)];
+        entry.placeholderString = placeholders[index];
+        entry.stringValue = index == 0 ? [tags componentsJoinedByString:@", "] : VRString(asset[keys[index]]);
+        [entry setAccessibilityLabel:placeholders[index]];
+        [entries addArrangedSubview:entry];
+        [fields addObject:entry];
+    }
     NSAlert *sheet = [NSAlert new];
-    sheet.messageText = @"프로젝트 에셋 태그 편집";
-    sheet.informativeText = @"태그는 쉼표로 구분합니다. 태그당 32자, 에셋당 16개까지 입력할 수 있으며 검색란에서 이름·태그·폴더와 함께 찾을 수 있습니다.";
-    sheet.accessoryView = entry;
+    sheet.messageText = @"프로젝트 에셋 메타데이터 편집";
+    sheet.informativeText = @"태그는 최대 16개·각 32자입니다. 출처 URL은 HTTP/HTTPS만 허용합니다. 라이선스 표기는 사용 권한을 자동으로 판정하지 않습니다.";
+    sheet.accessoryView = entries;
     [sheet addButtonWithTitle:@"취소"];
     [sheet addButtonWithTitle:@"저장"];
     NSString *assetID = [VRString(asset[@"id"]) copy];
@@ -676,12 +689,14 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     [sheet beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
         if (result != NSAlertSecondButtonReturn || !self.performCommand) return;
         NSMutableArray *next = [NSMutableArray array];
-        for (NSString *part in [entry.stringValue componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@",\r\n"]]) {
+        for (NSString *part in [fields[0].stringValue componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@",\r\n"]]) {
             NSString *tag = [part stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
             if (tag.length) [next addObject:tag];
         }
-        self.performCommand(@{@"type" : @"assetTagsSet", @"assetId" : assetID,
-                              @"tags" : next, @"baseProjectRevision" : revision});
+        self.performCommand(@{@"type" : @"assetMetadataSet", @"assetId" : assetID,
+                              @"tags" : next, @"license" : fields[1].stringValue ?: @"",
+                              @"sourceUrl" : fields[2].stringValue ?: @"", @"creator" : fields[3].stringValue ?: @"",
+                              @"creationTool" : fields[4].stringValue ?: @"", @"baseProjectRevision" : revision});
     }];
 }
 - (void)chooseBaseColor:(id)sender {

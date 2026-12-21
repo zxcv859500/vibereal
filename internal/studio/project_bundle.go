@@ -30,23 +30,28 @@ const (
 )
 
 type projectBundleEntry struct {
-	ID         string   `json:"id"`
-	Path       string   `json:"path"`
-	Bytes      int64    `json:"bytes"`
-	SHA256     string   `json:"sha256"`
-	Name       string   `json:"name,omitempty"`
-	SourceName string   `json:"sourceName,omitempty"`
-	Tags       []string `json:"tags,omitempty"`
+	ID           string   `json:"id"`
+	Path         string   `json:"path"`
+	Bytes        int64    `json:"bytes"`
+	SHA256       string   `json:"sha256"`
+	Name         string   `json:"name,omitempty"`
+	SourceName   string   `json:"sourceName,omitempty"`
+	Tags         []string `json:"tags,omitempty"`
+	License      string   `json:"license,omitempty"`
+	SourceURL    string   `json:"sourceUrl,omitempty"`
+	Creator      string   `json:"creator,omitempty"`
+	CreationTool string   `json:"creationTool,omitempty"`
 }
 
 type projectBundleManifest struct {
-	FormatVersion int                    `json:"formatVersion"`
-	Project       json.RawMessage        `json:"project"`
-	Identity      *gameidentity.Settings `json:"identity,omitempty"`
-	Release       *gamerelease.Settings  `json:"release,omitempty"`
-	Levels        []projectBundleEntry   `json:"levels"`
-	Assets        []projectBundleEntry   `json:"assets"`
-	Sources       []projectBundleEntry   `json:"sources,omitempty"`
+	FormatVersion        int                    `json:"formatVersion"`
+	AssetMetadataVersion int                    `json:"assetMetadataVersion,omitempty"`
+	Project              json.RawMessage        `json:"project"`
+	Identity             *gameidentity.Settings `json:"identity,omitempty"`
+	Release              *gamerelease.Settings  `json:"release,omitempty"`
+	Levels               []projectBundleEntry   `json:"levels"`
+	Assets               []projectBundleEntry   `json:"assets"`
+	Sources              []projectBundleEntry   `json:"sources,omitempty"`
 }
 
 type projectBundleFile struct {
@@ -234,13 +239,14 @@ func encodeProjectBundleFiles(raw json.RawMessage) ([]projectBundleFile, error) 
 		return nil, err
 	}
 	manifest := projectBundleManifest{
-		FormatVersion: projectBundleFormatVersion,
-		Project:       metadata,
-		Identity:      gameidentity.CloneSettings(project.Identity),
-		Release:       gamerelease.Clone(project.Release),
-		Levels:        make([]projectBundleEntry, 0, len(project.Levels)),
-		Assets:        make([]projectBundleEntry, 0, len(project.Assets)),
-		Sources:       make([]projectBundleEntry, 0, len(project.AssetSources)),
+		FormatVersion:        projectBundleFormatVersion,
+		AssetMetadataVersion: 1,
+		Project:              metadata,
+		Identity:             gameidentity.CloneSettings(project.Identity),
+		Release:              gamerelease.Clone(project.Release),
+		Levels:               make([]projectBundleEntry, 0, len(project.Levels)),
+		Assets:               make([]projectBundleEntry, 0, len(project.Assets)),
+		Sources:              make([]projectBundleEntry, 0, len(project.AssetSources)),
 	}
 	files := make([]projectBundleFile, 0, len(project.Levels)+len(project.Assets)+len(project.AssetSources)+1)
 	for _, level := range project.Levels {
@@ -261,6 +267,7 @@ func encodeProjectBundleFiles(raw json.RawMessage) ([]projectBundleFile, error) 
 		record := projectBundleRecord(asset.ID, name, data)
 		record.Name = asset.Name
 		record.Tags = append([]string(nil), asset.Tags...)
+		record.License, record.SourceURL, record.Creator, record.CreationTool = asset.License, asset.SourceURL, asset.Creator, asset.CreationTool
 		if asset.assetKind() == "mesh" {
 			record.SourceName = asset.Model.Name
 		}
@@ -407,6 +414,9 @@ func decodeProjectBundleFiles(files map[string][]byte) (json.RawMessage, error) 
 		if err := json.Unmarshal(rawAsset, &asset); err != nil || projectAssetBundlePath(asset) != manifest.Assets[i].Path {
 			return nil, fmt.Errorf("휴대용 프로젝트의 에셋 %s 경로와 저장 폴더가 일치하지 않습니다.", manifest.Assets[i].ID)
 		}
+		if manifest.AssetMetadataVersion > 0 && !projectBundleAssetMetadataMatches(asset, manifest.Assets[i]) {
+			return nil, fmt.Errorf("휴대용 프로젝트의 에셋 %s 메타데이터 인덱스가 저장 데이터와 다릅니다.", manifest.Assets[i].ID)
+		}
 		assetFolders[asset.ID] = asset.BundleFolder
 	}
 	sources, err := readProjectBundleSources(files, manifest.Sources)
@@ -474,7 +484,7 @@ func parseProjectBundleManifest(data []byte) (projectBundleManifest, error) {
 	}
 	for name := range fields {
 		switch name {
-		case "formatVersion", "project", "identity", "release", "levels", "assets", "sources":
+		case "formatVersion", "assetMetadataVersion", "project", "identity", "release", "levels", "assets", "sources":
 		default:
 			return manifest, fmt.Errorf("manifest.json의 알 수 없는 속성 %q를 제거하세요.", name)
 		}
@@ -485,13 +495,20 @@ func parseProjectBundleManifest(data []byte) (projectBundleManifest, error) {
 	if rawSources, present := fields["sources"]; present && bytes.Equal(bytes.TrimSpace(rawSources), []byte("null")) {
 		return manifest, errors.New("휴대용 프로젝트의 sources 목록은 null일 수 없습니다.")
 	}
-	if manifest.FormatVersion != projectBundleFormatVersion || len(manifest.Project) == 0 || len(manifest.Levels) == 0 {
+	if rawMetadataVersion, present := fields["assetMetadataVersion"]; present && bytes.Equal(bytes.TrimSpace(rawMetadataVersion), []byte("null")) {
+		return manifest, errors.New("휴대용 프로젝트의 assetMetadataVersion은 null일 수 없습니다.")
+	}
+	if manifest.FormatVersion != projectBundleFormatVersion || manifest.AssetMetadataVersion < 0 || manifest.AssetMetadataVersion > 1 || len(manifest.Project) == 0 || len(manifest.Levels) == 0 {
 		return manifest, errors.New("휴대용 프로젝트 형식 또는 레벨 목록을 확인하세요.")
 	}
 	if len(manifest.Levels)+len(manifest.Assets)+len(manifest.Sources)+1 > projectBundleMaxFiles {
 		return manifest, errors.New("휴대용 프로젝트 파일 목록이 너무 큽니다.")
 	}
 	return manifest, nil
+}
+
+func projectBundleAssetMetadataMatches(asset Asset, entry projectBundleEntry) bool {
+	return slices.Equal(asset.Tags, entry.Tags) && asset.License == entry.License && asset.SourceURL == entry.SourceURL && asset.Creator == entry.Creator && asset.CreationTool == entry.CreationTool
 }
 
 func readProjectBundleEntries(files map[string][]byte, entries []projectBundleEntry, folder string) ([]json.RawMessage, error) {
@@ -529,6 +546,10 @@ func validateProjectBundleEntries(entries []projectBundleEntry, folder string) e
 		}
 		if tags, err := normalizeProjectAssetTags(entry.Tags); err != nil || !slices.Equal(tags, entry.Tags) {
 			return errors.New("휴대용 프로젝트의 에셋 태그 인덱스를 확인하세요.")
+		}
+		metadata, err := normalizeProjectAssetProvenance(projectAssetProvenance{License: entry.License, SourceURL: entry.SourceURL, Creator: entry.Creator, CreationTool: entry.CreationTool})
+		if err != nil || metadata.License != entry.License || metadata.SourceURL != entry.SourceURL || metadata.Creator != entry.Creator || metadata.CreationTool != entry.CreationTool {
+			return errors.New("휴대용 프로젝트의 에셋 출처 메타데이터 인덱스를 확인하세요.")
 		}
 		if _, err := hex.DecodeString(entry.SHA256); err != nil || strings.ToLower(entry.SHA256) != entry.SHA256 {
 			return errors.New("휴대용 프로젝트의 파일 해시를 확인하세요.")

@@ -473,8 +473,8 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 		resolved.Version = gameProjectAssetBundleFoldersVersion
 	}
 	clearProjectAssetBundleFolders(&resolved)
-	clearProjectAssetTags(&resolved)
-	if resolved.Version == gameProjectAssetTagsVersion {
+	clearProjectAssetAuthoringMetadata(&resolved)
+	if resolved.Version == gameProjectAssetTagsVersion || resolved.Version == gameProjectAssetProvenanceVersion {
 		resolved.Version = gameProjectNavigationVersion
 	}
 	if err := resolved.validate(); err != nil {
