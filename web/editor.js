@@ -72,7 +72,7 @@
   let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;
   let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;
   let settings = {provider: "local", model: "", endpoint: "", hasKey: false, hasKeys: {}};
-  let creativeIntentState = {key: "", text: "", history: []};
+  let creativeIntentState = {key: "", projectToken: "", text: "", history: []};
   let displayedProvider = null;
   let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null, objImportController = null;
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
@@ -150,25 +150,23 @@
     }
     return `vibereal.ai-creative-intent.v1.${first.toString(16)}.${second.toString(16)}`;
   }
-  function creativeIntentProjectKey() {
-    if (!scene) return "";
-    let identity;
+  function creativeIntentProjectIdentity(projectTokenOverride = "") {
+    if (!scene) return {key:"",projectToken:""};
     if (browserProject?.levels?.length) {
       const name = browserProject.name || "";
       const levelIDs = [...new Set(browserProject.levels.map(level => level?.id).filter(id => typeof id === "string" && id))].sort();
-      const aliases = levelIDs.map(id => `vibereal.ai-creative-intent.project-alias.v1.${creativeIntentIdentityHash(JSON.stringify([name,id])).split(".").slice(-2).join(".")}`);
+      const signature = JSON.stringify([name,levelIDs]);
+      const alias = `vibereal.ai-creative-intent.project-map.v1.${creativeIntentIdentityHash(signature).split(".").slice(-2).join(".")}`;
       try {
-        let token = aliases.map(key => localStorage.getItem(key)).find(value => typeof value === "string" && /^[a-z0-9-]{16,80}$/i.test(value));
-        if (!token) token = (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^a-z0-9-]/gi,"");
-        for (const key of aliases) localStorage.setItem(key,token);
-        identity = JSON.stringify(["project",name,token]);
+        const savedToken = localStorage.getItem(alias);
+        const projectToken = projectTokenOverride || (typeof savedToken === "string" && /^[a-z0-9-]{16,80}$/i.test(savedToken) ? savedToken : "") || (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^a-z0-9-]/gi,"");
+        localStorage.setItem(alias,projectToken);
+        return {key:creativeIntentIdentityHash(JSON.stringify(["project",name,projectToken])),projectToken};
       } catch {
-        identity = JSON.stringify(["project-fallback",name,levelIDs]);
+        return {key:creativeIntentIdentityHash(JSON.stringify(["project-fallback",signature])),projectToken:""};
       }
-    } else {
-      identity = JSON.stringify(["scene",scene.name || "",(scene.objects || []).map(object => object.id).sort()]);
     }
-    return creativeIntentIdentityHash(identity);
+    return {key:creativeIntentIdentityHash(JSON.stringify(["scene",scene.name || "",(scene.objects || []).map(object => object.id).sort()])),projectToken:""};
   }
   function normalizeCreativeIntentHistory(value) {
     if (!Array.isArray(value)) return [];
@@ -179,9 +177,9 @@
       return [{text,savedAt}];
     });
   }
-  function loadCreativeIntentForProject() {
-    const key = creativeIntentProjectKey();
-    creativeIntentState = {key,text:"",history:[]};
+  function loadCreativeIntentForProject(identity = creativeIntentProjectIdentity()) {
+    const {key,projectToken} = identity;
+    creativeIntentState = {key,projectToken,text:"",history:[]};
     if (key) {
       try {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
@@ -211,7 +209,7 @@
     $("ai-intent-restore").disabled = !select.value;
   }
   function saveCreativeIntent() {
-    const key = creativeIntentProjectKey();
+    const {key,projectToken} = creativeIntentProjectIdentity(creativeIntentState.projectToken);
     if (!key || key !== creativeIntentState.key) {
       loadCreativeIntentForProject();
       setCreativeIntentStatus("프로젝트 문맥이 바뀌었습니다. 내용을 확인한 뒤 다시 저장하세요.");
@@ -225,7 +223,7 @@
     const history = [...creativeIntentState.history,{text,savedAt:new Date().toISOString()}].slice(-20);
     try {
       localStorage.setItem(key,JSON.stringify({version:1,text,history}));
-      creativeIntentState = {key,text,history};
+      creativeIntentState = {key,projectToken,text,history};
       renderCreativeIntentHistory();
       setCreativeIntentStatus("이 브라우저의 현재 프로젝트에 저장했습니다.");
       renderAIRequestContext();
@@ -2188,7 +2186,7 @@
   }
   function openBrowserProject(project, persist = true, preserveHistory = false) {
     if (!browserProjectSupported(project)) throw new Error("이 프로젝트에는 브라우저에서 아직 편집할 수 없는 데이터가 있습니다. 데스크톱 앱에서 여세요.");
-    const previousProjectKey = creativeIntentState.key;
+    const previousIntent = creativeIntentState;
     const nextProject = copy(project);
     const nextScene = validateCandidate(sceneFromProject(nextProject),nextProject);
     objectClipboard = null;
@@ -2203,11 +2201,12 @@
     }
     conversation = [];
     revision++;
-    if (previousProjectKey && previousProjectKey !== creativeIntentProjectKey()) gameUIEditor?.resetContext();
+    const nextIntentIdentity = creativeIntentProjectIdentity(preserveHistory ? previousIntent.projectToken : "");
+    if (previousIntent.key && previousIntent.key !== nextIntentIdentity.key) gameUIEditor?.resetContext();
     setEngineScene(scene);
     engine?.select(selectedIds);
     welcome();
-    loadCreativeIntentForProject();
+    loadCreativeIntentForProject(nextIntentIdentity);
     render();
     updatePromptState();
     updateViewportHint();
