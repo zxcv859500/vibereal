@@ -1443,7 +1443,7 @@
 
     supportVelocity(body) {
       if(!body||body.world!==this.raw)return null;
-      let fallback=null,movingFallback=null;
+      let fallback=null;
       const movingSupports=new Map();
       for(const contact of this.raw.contacts){
         const isFirst=contact.bi===body;
@@ -1468,14 +1468,11 @@
           aggregate.x+=otherX;aggregate.y+=otherY;aggregate.z+=otherZ;aggregate.count++;
         }
       }
-      let moving=null,movingSpeed=1e-12;
+      let movingCount=0,movingX=0,movingY=0,movingZ=0;
       for(const aggregate of movingSupports.values()){
-        const candidate={x:aggregate.x/aggregate.count,y:aggregate.y/aggregate.count,z:aggregate.z/aggregate.count};
-        if(!movingFallback)movingFallback=candidate;
-        const speed=candidate.x*candidate.x+candidate.y*candidate.y+candidate.z*candidate.z;
-        if(speed>movingSpeed){moving=candidate;movingSpeed=speed;}
+        movingX+=aggregate.x;movingY+=aggregate.y;movingZ+=aggregate.z;movingCount+=aggregate.count;
       }
-      return moving||movingFallback||fallback;
+      return movingCount?{x:movingX/movingCount,y:movingY/movingCount,z:movingZ/movingCount}:fallback;
     }
 
     isSupported(body) {

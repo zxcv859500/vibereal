@@ -1024,6 +1024,21 @@ test('support motion prefers a moving support when a static floor shares the con
   world.dispose();
 });
 
+test('support motion averages contact-point velocity across distinct moving supports',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,2),half,true);
+  const first=world.add({...dynamic,kind:'kinematic'},at(-.5,0),half),second=world.add({...dynamic,kind:'kinematic'},at(.5,0),half),ground=world.raw.bodies[0];
+  first.velocity.x=2;second.velocity.x=.5;
+  const contact=(support)=>({bi:body,bj:support,ni:at(0,-1),ri:at(0,0),rj:at(0,0)});
+  world.raw.contacts=[contact(ground),contact(first),contact(first),contact(second)];
+  assert.deepEqual(world.supportVelocity(body),{x:1.5,y:0,z:0},'moving support contacts are weighted by contact count and static contacts are excluded');
+  first.velocity.x=1;second.velocity.x=-1;
+  world.raw.contacts=[contact(first),contact(second)];
+  assert.deepEqual(world.supportVelocity(body),{x:0,y:0,z:0},'opposing moving supports keep their zero mean rather than selecting one body');
+  assert.equal(world.isSupported(body),true,'a zero mean does not discard valid moving contacts');
+  world.dispose();
+});
+
 test('support detection accepts the 60-degree limit and rejects steeper contacts',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,2),half,true);
