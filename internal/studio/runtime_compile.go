@@ -215,6 +215,13 @@ func (p GameProject) compileRuntimeLevel(levelID string) (*compiledRuntimeLevel,
 	return p.compileRuntimeLevelWithOrigins(levelID, nil)
 }
 
+func stripRuntimeProjectAssetMetadata(assets []Asset) {
+	for i := range assets {
+		assets[i].BundleFolder = ""
+	}
+	clearAssetAuthoringMetadata(assets)
+}
+
 // The optional collector is host-only. It observes the same allocation and
 // lowering steps; it never contributes fields to the engine payload.
 func (p GameProject) compileRuntimeLevelWithOrigins(levelID string, origins *savegameRuntimeOriginCollector) (*compiledRuntimeLevel, error) {
@@ -233,6 +240,7 @@ func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved Pr
 		origins.view = resolved
 	}
 	result := &compiledRuntimeLevel{Scene: view.forPlayback(), Shared: cloneFunctions(nonNilProjectFunctions(p.ProjectFunctions))}
+	stripRuntimeProjectAssetMetadata(result.Scene.Assets)
 	if p.Version < 12 {
 		return result, nil
 	}
@@ -407,10 +415,7 @@ func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved Pr
 	result.Scene = view
 	result.Scene.Logic = nil
 	result.Scene.Assets = referencedAssets(p.Assets, used)
-	for i := range result.Scene.Assets {
-		result.Scene.Assets[i].BundleFolder = ""
-		result.Scene.Assets[i].Tags = nil
-	}
+	stripRuntimeProjectAssetMetadata(result.Scene.Assets)
 	result.Shared = []LogicFunction{}
 	return result, nil
 }
@@ -473,8 +478,8 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 		resolved.Version = gameProjectAssetBundleFoldersVersion
 	}
 	clearProjectAssetBundleFolders(&resolved)
-	clearProjectAssetTags(&resolved)
-	if resolved.Version == gameProjectAssetTagsVersion {
+	clearProjectAssetAuthoringMetadata(&resolved)
+	if resolved.Version == gameProjectAssetTagsVersion || resolved.Version == gameProjectAssetProvenanceVersion {
 		resolved.Version = gameProjectNavigationVersion
 	}
 	if err := resolved.validate(); err != nil {

@@ -246,8 +246,8 @@ func TestStartAndFrameValidation(t *testing.T) {
 	}
 }
 
-func TestStartAcceptsCurrentAnimationAuthoringVersions(t *testing.T) {
-	for _, version := range []int{30, 31, MaxAuthoringProjectVersion} {
+func TestStartAcceptsCurrentAuthoringProjectVersions(t *testing.T) {
+	for _, version := range []int{30, 31, 35, MaxAuthoringProjectVersion} {
 		start := Start{Version: Version, Type: "start", AuthoringProjectVersion: version,
 			Scene:     json.RawMessage(`{"objects":[{"id":"hero","body":{}}]}`),
 			Colliders: []Collider{{ID: "hero", Half: []float64{1, 1, 1}, Offset: []float64{0, 0, 0}}}}

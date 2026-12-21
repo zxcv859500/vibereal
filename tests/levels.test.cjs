@@ -125,9 +125,18 @@ test('HTML format13 runtime keeps authored component support in complete-level v
     assert.equal(tagsOptions.authoring.projectVersion,35,'format-35 asset metadata remains available in standalone validation');
   }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
 
+  const provenance={...data,authoringProjectVersion:36};
+  let provenanceOptions;
+  window.VibeEngine.mount=(container,scene,options)=>{provenanceOptions=options;return originalMount(container,scene,options);};
+  try{
+    h=mount(provenance);
+    assert.equal(h.errors.length,0);
+    assert.equal(provenanceOptions.authoring.projectVersion,36,'format-36 asset provenance remains available in standalone validation');
+  }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
+
   const unsupported={...data,authoringProjectVersion:18};
   assert.throws(()=>window.VibeLevels.mount({},unsupported),/HTML 작성 프로젝트 버전/);
-  assert.throws(()=>window.VibeLevels.mount({}, {...data,authoringProjectVersion:36}),/HTML 작성 프로젝트 버전/);
+  assert.throws(()=>window.VibeLevels.mount({}, {...data,authoringProjectVersion:37}),/HTML 작성 프로젝트 버전/);
   const {levels,...singleLevel}=data;
   assert.throws(()=>window.VibeLevels.mount({},singleLevel),/HTML 작성 프로젝트 버전/);
 });

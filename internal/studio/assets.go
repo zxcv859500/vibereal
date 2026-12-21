@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -36,6 +37,10 @@ type Asset struct {
 	UVOrigin              string          `json:"uvOrigin,omitempty"`
 	BundleFolder          string          `json:"bundleFolder,omitempty"`
 	Tags                  []string        `json:"tags,omitempty"`
+	License               string          `json:"license,omitempty"`
+	SourceURL             string          `json:"sourceUrl,omitempty"`
+	Creator               string          `json:"creator,omitempty"`
+	CreationTool          string          `json:"creationTool,omitempty"`
 	Roughness             *float64        `json:"roughness,omitempty"`
 	Metalness             *float64        `json:"metalness,omitempty"`
 	AlphaMode             string          `json:"alphaMode,omitempty"`
@@ -80,12 +85,16 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		UVOrigin              string          `json:"uvOrigin,omitempty"`
 		BundleFolder          string          `json:"bundleFolder,omitempty"`
 		Tags                  []string        `json:"tags,omitempty"`
+		License               string          `json:"license,omitempty"`
+		SourceURL             string          `json:"sourceUrl,omitempty"`
+		Creator               string          `json:"creator,omitempty"`
+		CreationTool          string          `json:"creationTool,omitempty"`
 		Roughness             *float64        `json:"roughness,omitempty"`
 		Metalness             *float64        `json:"metalness,omitempty"`
 		AlphaMode             string          `json:"alphaMode,omitempty"`
 		AlphaCutoff           *float64        `json:"alphaCutoff,omitempty"`
 	}
-	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind, BundleFolder: a.BundleFolder, Tags: a.Tags}
+	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind, BundleFolder: a.BundleFolder, Tags: a.Tags, License: a.License, SourceURL: a.SourceURL, Creator: a.Creator, CreationTool: a.CreationTool}
 	switch a.assetKind() {
 	case "mesh":
 		result.Model = &a.Model
@@ -136,6 +145,13 @@ func (a Asset) validateStructure() error {
 		return err
 	} else if !slices.Equal(tags, a.Tags) {
 		return errors.New("에셋 태그는 공백을 정리하고 NFC 형식으로 저장해야 합니다.")
+	}
+	metadata, err := normalizeProjectAssetProvenance(projectAssetProvenance{License: a.License, SourceURL: a.SourceURL, Creator: a.Creator, CreationTool: a.CreationTool})
+	if err != nil {
+		return err
+	}
+	if metadata.License != a.License || metadata.SourceURL != a.SourceURL || metadata.Creator != a.Creator || metadata.CreationTool != a.CreationTool {
+		return errors.New("에셋 출처 메타데이터는 공백을 정리하고 NFC 형식으로 저장해야 합니다.")
 	}
 	switch a.assetKind() {
 	case "mesh":
@@ -304,18 +320,74 @@ func projectHasAssetTags(project GameProject) bool {
 	return false
 }
 
-func clearAssetTags(assets []Asset) {
+type projectAssetProvenance struct {
+	License      string `json:"license,omitempty"`
+	SourceURL    string `json:"sourceUrl,omitempty"`
+	Creator      string `json:"creator,omitempty"`
+	CreationTool string `json:"creationTool,omitempty"`
+}
+
+func projectHasAssetProvenance(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.License != "" || asset.SourceURL != "" || asset.Creator != "" || asset.CreationTool != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func normalizeProjectAssetProvenance(value projectAssetProvenance) (projectAssetProvenance, error) {
+	value.License = norm.NFC.String(strings.TrimSpace(value.License))
+	value.SourceURL = norm.NFC.String(strings.TrimSpace(value.SourceURL))
+	value.Creator = norm.NFC.String(strings.TrimSpace(value.Creator))
+	value.CreationTool = norm.NFC.String(strings.TrimSpace(value.CreationTool))
+	for _, field := range []struct {
+		name string
+		text string
+		max  int
+	}{{"라이선스", value.License, 128}, {"제작자", value.Creator, 120}, {"제작 도구", value.CreationTool, 120}, {"출처 URL", value.SourceURL, 2048}} {
+		if utf8.RuneCountInString(field.text) > field.max {
+			return projectAssetProvenance{}, fmt.Errorf("에셋 %s는 %d자까지 입력할 수 있습니다.", field.name, field.max)
+		}
+		for _, r := range field.text {
+			if unicode.IsControl(r) {
+				return projectAssetProvenance{}, fmt.Errorf("에셋 %s에 제어 문자를 사용할 수 없습니다.", field.name)
+			}
+		}
+	}
+	if len(value.SourceURL) > 2048 {
+		return projectAssetProvenance{}, errors.New("출처 URL은 UTF-8 2048바이트까지 입력할 수 있습니다.")
+	}
+	if value.SourceURL != "" {
+		parsed, err := url.Parse(value.SourceURL)
+		if err != nil {
+			return projectAssetProvenance{}, errors.New("출처 URL은 사용자 정보가 없는 절대 HTTP 또는 HTTPS 주소여야 합니다.")
+		}
+		parsed.Scheme = strings.ToLower(parsed.Scheme)
+		if (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" || parsed.User != nil || parsed.Opaque != "" {
+			return projectAssetProvenance{}, errors.New("출처 URL은 사용자 정보가 없는 절대 HTTP 또는 HTTPS 주소여야 합니다.")
+		}
+		value.SourceURL = parsed.String()
+	}
+	return value, nil
+}
+
+func clearAssetAuthoringMetadata(assets []Asset) {
 	for i := range assets {
 		assets[i].Tags = nil
+		assets[i].License = ""
+		assets[i].SourceURL = ""
+		assets[i].Creator = ""
+		assets[i].CreationTool = ""
 	}
 }
 
-func clearProjectAssetTags(project *GameProject) {
+func clearProjectAssetAuthoringMetadata(project *GameProject) {
 	project.Assets = slices.Clone(project.Assets)
-	clearAssetTags(project.Assets)
+	clearAssetAuthoringMetadata(project.Assets)
 	for i := range project.Levels {
 		project.Levels[i].Scene.Assets = slices.Clone(project.Levels[i].Scene.Assets)
-		clearAssetTags(project.Levels[i].Scene.Assets)
+		clearAssetAuthoringMetadata(project.Levels[i].Scene.Assets)
 	}
 }
 
@@ -582,6 +654,10 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		UVOrigin              string          `json:"uvOrigin,omitempty"`
 		BundleFolder          string          `json:"bundleFolder,omitempty"`
 		Tags                  []string        `json:"tags,omitempty"`
+		License               string          `json:"license,omitempty"`
+		SourceURL             string          `json:"sourceUrl,omitempty"`
+		Creator               string          `json:"creator,omitempty"`
+		CreationTool          string          `json:"creationTool,omitempty"`
 		Roughness             *float64        `json:"roughness,omitempty"`
 		Metalness             *float64        `json:"metalness,omitempty"`
 		AlphaMode             string          `json:"alphaMode,omitempty"`
@@ -590,7 +666,7 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, SkeletalGLTF: normalizeStoredSkeletalGLTFDefaultScene(wire.SkeletalGLTF), SkeletalCenter: wire.SkeletalCenter, AnimationClips: wire.AnimationClips, AnimationClip: wire.AnimationClip, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Tags: wire.Tags, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, SkeletalGLTF: normalizeStoredSkeletalGLTFDefaultScene(wire.SkeletalGLTF), SkeletalCenter: wire.SkeletalCenter, AnimationClips: wire.AnimationClips, AnimationClip: wire.AnimationClip, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, NormalImageID: wire.NormalImageID, MetalRoughnessImageID: wire.MetalRoughnessImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder, Tags: wire.Tags, License: wire.License, SourceURL: wire.SourceURL, Creator: wire.Creator, CreationTool: wire.CreationTool, Roughness: wire.Roughness, Metalness: wire.Metalness, AlphaMode: wire.AlphaMode, AlphaCutoff: wire.AlphaCutoff}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
 	_, audioPresent := fields["audioWav"]
@@ -610,6 +686,11 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	}
 	if rawTags, present := fields["tags"]; present && bytes.Equal(bytes.TrimSpace(rawTags), []byte("null")) {
 		return errors.New("에셋 태그는 null일 수 없습니다.")
+	}
+	for _, key := range []string{"license", "sourceUrl", "creator", "creationTool"} {
+		if raw, present := fields[key]; present && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			return fmt.Errorf("에셋 %s는 null일 수 없습니다.", key)
+		}
 	}
 	if uvOriginPresent && wire.UVOrigin == "" {
 		return errors.New("메시 UV 원점에는 빈 문자열을 사용할 수 없습니다.")
@@ -1078,6 +1159,21 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 			}
 			a.Tags = tags
 			return "에셋 태그를 저장했습니다.", nil
+		case "assetMetadataSet":
+			tags, err := normalizeProjectAssetTags(op.Tags)
+			if err != nil {
+				return "", err
+			}
+			metadata, err := normalizeProjectAssetProvenance(projectAssetProvenance{License: op.License, SourceURL: op.SourceURL, Creator: op.Creator, CreationTool: op.CreationTool})
+			if err != nil {
+				return "", err
+			}
+			if slices.Equal(tags, a.Tags) && metadata.License == a.License && metadata.SourceURL == a.SourceURL && metadata.Creator == a.Creator && metadata.CreationTool == a.CreationTool {
+				return "에셋 메타데이터에 변경 사항이 없습니다.", nil
+			}
+			a.Tags = tags
+			a.License, a.SourceURL, a.Creator, a.CreationTool = metadata.License, metadata.SourceURL, metadata.Creator, metadata.CreationTool
+			return "에셋 태그와 출처 메타데이터를 저장했습니다.", nil
 		case "assetBaseColorSet":
 			if a.assetKind() != "mesh" {
 				return "", errors.New("기본색 이미지를 연결할 정적 메시 에셋을 선택하세요.")

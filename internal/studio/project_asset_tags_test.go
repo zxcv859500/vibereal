@@ -13,6 +13,7 @@ func taggedAssetProjectFixture(t *testing.T) GameProject {
 	if err != nil {
 		t.Fatal("parse asset tag fixture:", err)
 	}
+	project.Version = gameProjectNavigationVersion
 	project.Assets[0].Tags = []string{"환경", "돌기둥"}
 	project.promoteVersion()
 	if err := project.validate(); err != nil {

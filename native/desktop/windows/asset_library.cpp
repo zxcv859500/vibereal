@@ -167,7 +167,9 @@ void AssetLibrary::refresh(const Json &scene) {
     if (scene.contains("assets"))
         for (const auto &asset : scene.at("assets")) {
             auto name = wide(asset.at("name").get<std::string>());
-            std::wstring searchable = name + L" " + wide(asset.value("bundleFolder", std::string{})) + L" " + wide(normalizedKind(asset));
+            std::wstring searchable = name + L" " + wide(asset.value("bundleFolder", std::string{})) + L" " + wide(normalizedKind(asset)) +
+                L" " + wide(asset.value("license", std::string{})) + L" " + wide(asset.value("sourceUrl", std::string{})) +
+                L" " + wide(asset.value("creator", std::string{})) + L" " + wide(asset.value("creationTool", std::string{}));
             if (asset.contains("tags") && asset.at("tags").is_array())
                 for (const auto &tag : asset.at("tags"))
                     if (tag.is_string()) searchable += L" " + wide(tag.get<std::string>());

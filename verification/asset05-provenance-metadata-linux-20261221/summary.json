@@ -1,0 +1,353 @@
+{
+  "feature": "ASSET-05 project asset provenance metadata",
+  "date_utc": "2026-12-21T09:52:57Z",
+  "base_commit": "f15d11c4f1f331f57c0e85d99ec7c3949bbf27b8",
+  "branch": "feat/asset05-provenance-metadata",
+  "verified_code_commit": "75d5c0ef06ef994b4dcdcae8d54064e3e034ebc2",
+  "scope": [
+    "Add license, source URL, creator, and creation tool to authoring asset metadata and project format 36.",
+    "Edit tags and provenance atomically with revision protection and undo/redo in macOS and Windows Studio asset drawers.",
+    "Preserve metadata through project JSON, portable bundle index/repair, browser authoring validation, and project open/save.",
+    "Allow format 36 through enginewire; strip authoring metadata from every compiled runtime path and savegame catalog hash.",
+    "Keep PR #345 legacy tag-index verification and support supplementary Unicode values within Windows editor limits."
+  ],
+  "source_sha256": {
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "d2161a73656b56b3f33f3c431bd27f284f196d20b26b240f0d2b673d52f330f8",
+    "docs/REMAINING-WORK.ko.md": "3b33768e341dfcccc6e6d6e4852eb603f2fb4b1ff881bc4f7caf8a52212c8b62",
+    "docs/ROADMAP.ko.md": "6744a499792d84558b45fcfacd177f2a431189dbefc2dc199d63a8598ed01236",
+    "internal/enginewire/protocol.go": "b435ddd2d65a1a86b4162a66b9624849c8580bf598c4ec331d8cdfd167ae7416",
+    "internal/enginewire/protocol_test.go": "d7b6ef3b2ce33719b7412716513ff4a9a2a953eda304aa61f0a3304bec2d2868",
+    "internal/studio/assets.go": "5603fc5f3462de28510ab8f2a83558a8391308008cbbc76485dbe65655352b08",
+    "internal/studio/desktop.go": "afb0498b00e965a97a72956581406c6423054ccb9190359c121d6ec6668697f3",
+    "internal/studio/desktop_edits.go": "00b329d60f24cd90c47537c0ad1245c100cbedd7ada888c33fb3616a3691ddaf",
+    "internal/studio/desktop_project.go": "16ecb1343024e0171bae11771fe4fc0cf218688b8f53a45c1d58806bf4e7d6a8",
+    "internal/studio/export.go": "37f55207fa48d787f002b3516858e8254c2344aaa0ee19ecc6b12e267750a5b5",
+    "internal/studio/game_release_project.go": "30983948375ebe109897adf289a6e4824aee040ae7a31b028360c10300e44364",
+    "internal/studio/game_ui.go": "70264875a7ab0712ad4bc2d8c26a695ba315a659d5bc1caf716773bd7fed8572",
+    "internal/studio/levels.go": "46970cde6102f5e408ff36472d9555d4fe45b0fa309ab84be05be49496af8e50",
+    "internal/studio/project_asset_provenance_test.go": "b0b5282e748ecae53f1aeb2719678c3aa06144599868d14007e40d115b9d56f7",
+    "internal/studio/project_asset_tags_test.go": "5c66b353ad2b192ac46f02838c8abe59269a296c8e9f48ffaac3379b9d75e3db",
+    "internal/studio/project_bundle.go": "647e7d8f3457dd243608298c1ee528278b2a3e0cdccb7e2f356e495fc8ebe5b3",
+    "internal/studio/project_repair.go": "8969d2b923a7f87b4d72b7c7972be21bb930d1b6d09bce8809005e2dc8a0e459",
+    "internal/studio/runtime_compile.go": "d21904aaf31dfbaf4eda83b8d2e432ea02f0e8a54f1a5b2c6ad4f6663c48ed6b",
+    "internal/studio/savegame_content.go": "935a43e9cfa46c985bf9eafb7fa28d025604df29fa264047f2a19283b89a5d0f",
+    "internal/studio/transforms.go": "eb8cad170a83ccd2a84055cefd76b30d48e6e6bad702db83c30b6c67848ab1f3",
+    "native/desktop/macos/ProjectAssets.m": "40ef47bfefb85a0abe2d1ef038848dd55376e7b6b3be1e5a590bb99dc488a792",
+    "native/desktop/windows/asset_library.cpp": "c76314681edd1d708686641c9fe10237c01bb6f6143f233380f9ec7893044436",
+    "native/desktop/windows/main.cpp": "956c2b6f4090640e2a070922d4ac4e5e47bbaff533d2645d2892466ea76e4ae4",
+    "tests/gameplay-roles.test.cjs": "88dde62e257d83f10aa755c10fcdd77c389514b1f7116e670c82513b48d384e7",
+    "tests/levels.test.cjs": "df80f74579e97516e5a5937e324e3d3371cdd693db9bcd30ac4e85c411a68435",
+    "tests/native_asset_metadata_source.py": "dedc2020c36f20e260748ed3154039e6a6cc5103953e0e08330f783d214a2462",
+    "web/runtime/levels.js": "4408654bfa2e9afa4305356935ccd6cc2b8cd28aedc644b2be5ad2fe34a3de0e",
+    "web/scene/components.js": "0ff925e2d2bc5876efed9cb2c43adffd352b479dc02cde02de8526847db98359",
+    "web/scene/format.js": "6a6c7761fabe165ff989f8194aaafbe7bb68e9b00c6f44d6f500d7df2a1dc994",
+    "internal/studio/component_types_integration_test.go": "b6ed52c7cb4a53530ac6f9092371c07f3d14f60bd3a001b35a32168ab48f40bb"
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/asset06-tmp GOTMPDIR=/dev/shm/asset06-gotmp GOCACHE=/dev/shm/asset06-gocache go test ./internal/enginewire ./internal/enginehost -count=1",
+      "result": "passed: enginewire 14.620s; enginehost 8.959s",
+      "log": "private archive r6/raw/enginewire-host.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset06-tmp GOTMPDIR=/dev/shm/asset06-gotmp GOCACHE=/dev/shm/asset06-gocache go test ./internal/studio -run 'TestProjectAsset|TestProjectBundle|TestSavegameContent|TestSavegameRuntime|TestGameUICompiledGojaVisit' -count=1",
+      "result": "passed: internal/studio 3.966s",
+      "log": "private archive r6/raw/focused-normal.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset06-tmp GOTMPDIR=/dev/shm/asset06-gotmp GOCACHE=/dev/shm/asset06-gocache go test -race ./internal/studio -run 'TestProjectAsset|TestProjectBundle|TestSavegameContent|TestSavegameRuntime|TestGameUICompiledGojaVisit' -count=1",
+      "result": "passed: internal/studio race 28.869s",
+      "log": "private archive r6/raw/focused-race.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset06-tmp GOTMPDIR=/dev/shm/asset06-gotmp GOCACHE=/dev/shm/asset06-gocache go vet -p=1 ./internal/studio ./internal/enginewire ./internal/enginehost",
+      "result": "passed",
+      "log": "private archive r6/raw/go-vet.log"
+    },
+    {
+      "command": "python3 tests/native_asset_metadata_source.py",
+      "result": "passed: macOS/Windows source wiring and UTF-16 input caps",
+      "log": "private archive r6/raw/native-source.log"
+    },
+    {
+      "command": "node --check web/scene/format.js",
+      "result": "passed",
+      "log": "private archive r6/raw/node-check-format.log"
+    },
+    {
+      "command": "node --check web/scene/components.js",
+      "result": "passed",
+      "log": "private archive r6/raw/node-check-components.log"
+    },
+    {
+      "command": "node --check web/runtime/levels.js",
+      "result": "passed",
+      "log": "private archive r6/raw/node-check-levels.log"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+      "result": "passed: 34/34",
+      "log": "private archive r6/raw/web-targeted.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "private archive r6/raw/diff-check.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset05-r7-tmp GOTMPDIR=/dev/shm/asset05-r7-gotmp GOCACHE=/dev/shm/asset05-r7-gocache go test ./internal/studio -run TestProjectAssetProvenanceNormalizeAndValidate -count=1",
+      "result": "passed",
+      "log": "private archive r7/raw/go-url-normalization.log"
+    },
+    {
+      "command": "node --check web/scene/format.js",
+      "result": "passed: URL canonical form check and Go-compatible scheme normalization",
+      "log": "private archive r7/raw/node-check-format.log"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+      "result": "passed: 34/34; includes format-36 URL-space rejection, percent-encoded path acceptance, and uppercase-scheme normalization regressions",
+      "log": "private archive r7/raw/web-targeted.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "private archive r7/raw/diff-check.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset05-r8-tmp GOTMPDIR=/dev/shm/asset05-r8-gotmp GOCACHE=/dev/shm/asset05-r8-gocache go test ./internal/studio -run 'TestProjectAssetProvenanceNormalizeAndValidate|TestUserComponentTypesMatchJavaScriptRuntimeValidator' -count=1",
+      "result": "passed; exercises browser validator through Goja without a URL global, and checks Go/browser canonical URL parity",
+      "log": "private archive r8/go-url-and-goja.log"
+    },
+    {
+      "command": "node --check web/scene/format.js",
+      "result": "passed",
+      "log": "private archive r8/node-check-format.log"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+      "result": "passed: 34/34; tests canonical scheme/authority, explicit default port, percent-encoded path acceptance and raw path-space rejection",
+      "log": "private archive r8/web-targeted.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "private archive r8/diff-check.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset05-r9-tmp GOTMPDIR=/dev/shm/asset05-r9-gotmp GOCACHE=/dev/shm/asset05-r9-gocache go test ./internal/studio -run 'TestProjectAssetProvenanceNormalizeAndValidate|TestUserComponentTypesMatchJavaScriptRuntimeValidator' -count=1",
+      "result": "passed; Go, Goja without URL global, and JavaScript URL cases agree, including malformed RawQuery percent escape preservation",
+      "log": "private archive r9/go-url-and-goja.log"
+    },
+    {
+      "command": "node --check web/scene/format.js",
+      "result": "passed",
+      "log": "private archive r9/node-check-format.log"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+      "result": "passed: 34/34; includes Go RawQuery preservation and URL canonicalization regressions",
+      "log": "private archive r9/web-targeted.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "private archive r9/diff-check.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset05-r10-tmp GOTMPDIR=/dev/shm/asset05-r10-gotmp GOCACHE=/dev/shm/asset05-r10-gocache go test ./internal/studio -run 'TestProjectAssetProvenanceNormalizeAndValidate|TestUserComponentTypesMatchJavaScriptRuntimeValidator' -count=1",
+      "result": "passed; Go/Goja/JS agree on malformed RawQuery, empty query, and empty fragment behavior",
+      "log": "private archive r10/go-url-and-goja.log"
+    },
+    {
+      "command": "node --check web/scene/format.js",
+      "result": "passed",
+      "log": "private archive r10/node-check-format.log"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+      "result": "passed: 34/34; includes empty ForceQuery preservation and empty fragment omission",
+      "log": "private archive r10/web-targeted.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "private archive r10/diff-check.log"
+    }
+  ],
+  "review_history": [
+    {
+      "review": "Code R1",
+      "head": "052980219731ff24b9178ceaf9f54a537a63c251",
+      "comments": [
+        "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7907889808",
+        "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908027803"
+      ],
+      "findings": 4,
+      "status": "All four findings implemented and regression-covered in verified_code_commit."
+    },
+    {
+      "review": "Evidence R1",
+      "head": "052980219731ff24b9178ceaf9f54a537a63c251",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7907924065",
+      "findings": 1,
+      "status": "Browser provenance validation and project metadata preservation added and regression-covered in verified_code_commit."
+    },
+    {
+      "review": "Code R2",
+      "head": "6b463de4cf3eb48002fa25d1581e8319517621c9",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908367245",
+      "findings": 1,
+      "status": "Fixed in verified_code_commit. Go URL normalization test passed; browser validator rejects values that browser serialization would rewrite and canonicalizes scheme case. Awaiting independent review on the pushed head."
+    },
+    {
+      "review": "Evidence R2",
+      "head": "6b463de4cf3eb48002fa25d1581e8319517621c9",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908396020",
+      "findings": 0,
+      "status": "Verified source hashes, all six prior archive/manifest pairs and restore checks, R6 evidence, PR description, and pending Actions state."
+    },
+    {
+      "review": "Code R3",
+      "head": "bd12beb33337eeecc5a436ecee13a1a985e89168",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908502655",
+      "findings": 1,
+      "status": "Fixed in verified_code_commit. Browser validation preserves Go authority, explicit default ports, and Goja operation without URL; R9 has exact-head verification and regression coverage."
+    },
+    {
+      "review": "Evidence R3",
+      "head": "bd12beb33337eeecc5a436ecee13a1a985e89168",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908605007",
+      "findings": 2,
+      "status": "Fixed R7 raw file count and tar extraction-root layout; updated PR body to the latest archive count and pointer. R10 evidence is recorded for re-review."
+    },
+    {
+      "review": "Code R4",
+      "head": "f8e6bb389a50ff3c2536055daeb0497eb01b94bb",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908675335",
+      "findings": 1,
+      "status": "Fixed in verified_code_commit. Invalid percent escapes are checked only in authority/path/fragment; RawQuery is preserved per Go. Awaiting re-review."
+    },
+    {
+      "review": "Code R5",
+      "head": "9538ee93455c4ec56b7d5af9b9e3e9a760a7755a",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908765161",
+      "findings": 1,
+      "status": "Fixed in verified_code_commit: browser omits an empty fragment delimiter like Go while preserving an empty query marker. Go and browser regressions passed; awaiting re-review."
+    },
+    {
+      "review": "Evidence R5",
+      "head": "9538ee93455c4ec56b7d5af9b9e3e9a760a7755a",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908767214",
+      "findings": 1,
+      "status": "Fixed R7 raw_files count from 3 to 4. Archive, manifest and all restore hashes passed; awaiting re-review."
+    }
+  ],
+  "private_verification_archives": [
+    {
+      "round": "r1",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r1/asset05-provenance-r1-raw-logs.tar.gz",
+      "bytes": 2362,
+      "sha256": "4ed2ae5dacc8c85a499f802b24f89416f6b4041b85613d9bf3cee8e3e6a8505a",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r1/MANIFEST.sha256",
+      "manifest_sha256": "d77018902518a967303b8e11829d17be66574e3cd207afaa5eff5e774bcfc810",
+      "raw_files": 9,
+      "restore_check": "Extracted under /dev/shm/asset05-provenance-r1-restore; sha256sum -c passed for every raw file."
+    },
+    {
+      "round": "r2",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r2/asset05-provenance-r2-raw-logs.tar.gz",
+      "bytes": 2432,
+      "sha256": "c0aaa8bcc24fcb402814ff61566d655c97fe3a3552542029b1357bda0c27122c",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r2/MANIFEST.sha256",
+      "manifest_sha256": "d10589c9b6f975649be1a21037e542c2ebd30944b5d93f07c6756bece8fc43b1",
+      "raw_files": 10,
+      "restore_check": "Extracted under /dev/shm/asset05-provenance-r2-restore; sha256sum -c passed for every raw file."
+    },
+    {
+      "round": "r3",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r3/asset05-provenance-r3-raw-logs.tar.gz",
+      "bytes": 965,
+      "sha256": "a92dadb05da147214c9663db290869da318ef1a547e8a54bc993506eaa627981",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r3/MANIFEST.sha256",
+      "manifest_sha256": "6f4267990d6fd6a240297ee680e85f02aab9ddfc5f9aadec1a2df299f21259d3",
+      "raw_files": 3,
+      "restore_check": "Extracted under /dev/shm/asset05-provenance-r3-restore; sha256sum -c passed for every raw file."
+    },
+    {
+      "round": "r4",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r4/asset05-provenance-r4-raw-logs.tar.gz",
+      "bytes": 2791,
+      "sha256": "b63f4506b236017f6a42cb72ccf76cd63b82eab26ad247b33eb6decbd15af44a",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r4/MANIFEST.sha256",
+      "manifest_sha256": "c1761a16271e6d3e1da1495c54018353a5166e75562740ea371e84e37f879c25",
+      "raw_files": 10,
+      "restore_check": "Extracted under /dev/shm/asset05-provenance-r4-restore; sha256sum -c passed for every raw file."
+    },
+    {
+      "round": "r5",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r5/asset05-provenance-r5-raw-logs.tar.gz",
+      "bytes": 2471,
+      "sha256": "4bc04684fa882f878e85c266c8f35d2e4dec8a2c1e1071ced304daeb2100d197",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r5/MANIFEST.sha256",
+      "manifest_sha256": "a7bc9bd9c28ee825835b785c7120e6e089135c5f7a467ecea823ced6de4d23c0",
+      "raw_files": 11,
+      "restore_check": "Extracted under /dev/shm/asset05-provenance-r5-restore; sha256sum -c passed for every raw file."
+    },
+    {
+      "round": "r6",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r6/asset05-provenance-r6-raw-logs.tar.gz",
+      "bytes": 2494,
+      "sha256": "a6295196c02510d7971fbfb9810ece9f4a8e9f32f08818044474573c09e01007",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r6/MANIFEST.sha256",
+      "manifest_sha256": "cffaa7a4422877f3213ee2d3dea14c02d692175552192b41fb74498a7164bba5",
+      "raw_files": 11,
+      "restore_check": "Extracted under /dev/shm/asset05-provenance-r6-restore; sha256sum -c passed for every raw file."
+    },
+    {
+      "round": "r7",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r7/asset05-provenance-r7-raw-logs.tar.gz",
+      "bytes": 1928,
+      "sha256": "201b3b624153c8cf899c450b83884d5c82c558e321153c9a9ce00d16048b8c46",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r7/MANIFEST.sha256",
+      "manifest_sha256": "009442ab45fad952f5d07ef74fc1e26f7f7e2676fe7e4bbf6fa6e8b9a17bc826",
+      "raw_files": 4,
+      "restore_check": "Archive members are at extraction root; extracted under /dev/shm/asset05-provenance-r7-restore and sha256sum -c passed from that root for every raw file."
+    },
+    {
+      "round": "r8",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r8/asset05-provenance-r8-raw-logs.tar.gz",
+      "bytes": 1920,
+      "sha256": "e0d22feb3ae3a1d8b9af62d7cb4413fb66f4354d8dff6f6a47ed2314f469d8d2",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r8/MANIFEST.sha256",
+      "manifest_sha256": "39f9f4ec47970865ca4a1f22c4d0c5a559b10c2115216eb411a91859e12bc862",
+      "raw_files": 4,
+      "restore_check": "Archive members are at extraction root; extracted under /dev/shm/asset05-provenance-r8-restore and sha256sum -c passed from that root for every raw file."
+    },
+    {
+      "round": "r9",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r9/asset05-provenance-r9-raw-logs.tar.gz",
+      "bytes": 1926,
+      "sha256": "289f1b453823819c000ee66e369c5b6d257c95de99b415c0351e4495f7905440",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r9/MANIFEST.sha256",
+      "manifest_sha256": "918b829398ddb03a85115d36f839933d4020e5e65b476cdadc6beec2ddde0ffa",
+      "raw_files": 4,
+      "restore_check": "Archive members are at extraction root; extracted under /dev/shm/asset05-provenance-r9-restore and sha256sum -c passed from that root for every raw file."
+    },
+    {
+      "round": "r10",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r10/asset05-provenance-r10-raw-logs.tar.gz",
+      "bytes": 1916,
+      "sha256": "5814933256cfc1de35b0d990b5affd0147780ec82a2501aef3974b917a4bb17d",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r10/MANIFEST.sha256",
+      "manifest_sha256": "6a750b4d725a9de71e1fe6ce1fce6084e06b1409d2c31a4ac96e1e3cfbb37169",
+      "raw_files": 4,
+      "restore_check": "Archive members are at extraction root; extracted under /dev/shm/asset05-provenance-r10-restore and sha256sum -c passed from that root for every raw file."
+    }
+  ],
+  "restore_procedure": "For any round, extract the listed .tar.gz to a separate directory and run `sha256sum -c <archive-dir>/MANIFEST.sha256` from that extracted directory. All rounds r1 through r10 were restored separately and every raw file matched.",
+  "not_verified": [
+    "Full internal/studio package and full repository test suites were not run.",
+    "Native macOS and Windows compilation, actual GUI interaction, GPU rendering, and device/package acceptance were not available in Cloud Linux."
+  ]
+}

@@ -45,11 +45,47 @@ test('gameplay roles reject old projects, unknown roles, and portals on non-exit
   assert.throws(()=>VibeEngine.validate({...base,objects:[base.objects[0],{...base.objects[1],components:{gameplay:{role:'hazard'}},portal:{levelId:'next'}}]},[],modern),/출구 역할/);
 });
 
-test('authoring catalog accepts stored project formats 17 through 35 and rejects the next format',()=>{
-  for(const projectVersion of [17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]){
+test('authoring catalog accepts stored project formats 17 through 36 and rejects the next format',()=>{
+  for(const projectVersion of [17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36]){
     assert.doesNotThrow(()=>VibeComponents.authoringCatalog({projectVersion,prefabs:[],componentTypes:[]}));
   }
-  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:36,prefabs:[],componentTypes:[]}),/프로젝트 버전/);
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:37,prefabs:[],componentTypes:[]}),/프로젝트 버전/);
+});
+
+test('browser asset validation preserves tags and format-36 provenance metadata',()=>{
+  const source={version:12,name:'asset metadata',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
+    {id:'hero',type:'entity',name:'hero',x:0,y:0,z:0,scale:1,components:{render:{shape:'player'},controller:{speed:4,jump:7.35}}}
+  ],assets:[{id:'asset_mesh',name:'rock',model:{name:'triangle',vertices:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]},tags:['environment','stone'],license:'CC-BY-4.0',sourceUrl:'https://example.org/rock.obj',creator:'Maker',creationTool:'Blender'}]};
+  const current=VibeEngine.validate(source,[],{projectVersion:36,prefabs:[],componentTypes:[]});
+  assert.deepEqual(current.assets[0].tags,['environment','stone']);
+  assert.equal(current.assets[0].license,'CC-BY-4.0');
+  assert.equal(current.assets[0].sourceUrl,'https://example.org/rock.obj');
+  assert.equal(current.assets[0].creator,'Maker');
+  assert.equal(current.assets[0].creationTool,'Blender');
+  const reopened=VibeEngine.validate(current,[],{projectVersion:36,prefabs:[],componentTypes:[]});
+  assert.deepEqual(reopened.assets[0],current.assets[0],'revalidating an opened project must preserve authoring asset metadata');
+  const uppercaseScheme={...source,assets:[{...source.assets[0],sourceUrl:'HTTPS://example.org/rock.obj'}]};
+  const canonicalScheme=VibeEngine.validate(uppercaseScheme,[],{projectVersion:36,prefabs:[],componentTypes:[]});
+  assert.equal(canonicalScheme.assets[0].sourceUrl,'https://example.org/rock.obj','the browser validator matches Go scheme normalization');
+  const preservedAuthority={...source,assets:[{...source.assets[0],sourceUrl:'HTTPS://EXAMPLE.org:443/rock.obj'}]};
+  assert.equal(VibeEngine.validate(preservedAuthority,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://EXAMPLE.org:443/rock.obj','the browser validator preserves Go authority spelling and explicit default ports');
+  const encodedPath={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/models/rock%20file.obj'}]};
+  assert.equal(VibeEngine.validate(encodedPath,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://example.org/models/rock%20file.obj');
+  const rawQueryEscape={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/a?x=%'}]};
+  assert.equal(VibeEngine.validate(rawQueryEscape,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://example.org/a?x=%','the browser validator preserves Go RawQuery semantics');
+  const emptyQuery={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/a?'}]};
+  assert.equal(VibeEngine.validate(emptyQuery,[],{projectVersion:36,prefabs:[],componentTypes:[]}).assets[0].sourceUrl,'https://example.org/a?','the browser validator preserves Go ForceQuery semantics');
+  const emptyFragment={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/a#'}]};
+  assert.throws(()=>VibeEngine.validate(emptyFragment,[],{projectVersion:36,prefabs:[],componentTypes:[]}),/정규 URL/);
+  assert.throws(()=>VibeEngine.validate(source,[],{projectVersion:35,prefabs:[],componentTypes:[]}),/프로젝트 형식 36/);
+  const invalidURL={...source,assets:[{...source.assets[0],sourceUrl:'file:///private/rock.obj'}]};
+  assert.throws(()=>VibeEngine.validate(invalidURL,[],{projectVersion:36,prefabs:[],componentTypes:[]}),/HTTP 또는 HTTPS/);
+  const noncanonicalPath={...source,assets:[{...source.assets[0],sourceUrl:'https://example.org/models/rock file.obj'}]};
+  assert.throws(()=>VibeEngine.validate(noncanonicalPath,[],{projectVersion:36,prefabs:[],componentTypes:[]}),/정규 URL/);
+  const {license,sourceUrl,creator,creationTool,...tagAsset}=source.assets[0];
+  const tagOnly={...source,assets:[tagAsset]};
+  const format35=VibeEngine.validate(tagOnly,[],{projectVersion:35,prefabs:[],componentTypes:[]});
+  assert.deepEqual(format35.assets[0].tags,['environment','stone']);
 });
 
 test('legacy actor profiles carry bounded physics, control, and role sensor defaults',()=>{
