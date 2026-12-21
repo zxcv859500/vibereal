@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "task": "AI-07 OpenAI image generation to Browser Studio project assets",
+  "status": "image-generation vertical slice implemented; PR review and merge pending",
+  "baseCommit": "09fcc034489cd9145b676aaf9f59f68e02b28da9",
+  "scope": {
+    "provider": "OpenAI Images API and explicitly trusted OpenAI-compatible endpoint",
+    "model": "gpt-image-1",
+    "request": "1024x1024, medium, PNG, n=1; only the user-entered prompt is sent",
+    "asset": "PNG is previewed then stored as a shared project image with source/tool/creator, user-entered usage terms, and ai-generated tag; replacement keeps asset ID and other tags",
+    "integration": "project autosave, undo/redo, shared PBR image asset, and .vibereal bundle import/export"
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/asset05-r10-gocache TMPDIR=/dev/shm/ai07-go-tmp go test ./internal/studio -run 'TestAIImageGeneration' -count=1",
+      "result": "passed; 3 targeted test functions",
+      "rawOutput": "go-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/asset05-r10-gocache TMPDIR=/dev/shm/ai07-go-tmp go test -race ./internal/studio -run 'TestAIImageGeneration' -count=1",
+      "result": "passed; 3 targeted test functions",
+      "rawOutput": "go-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/asset05-r10-gocache TMPDIR=/dev/shm/ai07-go-tmp go vet ./internal/studio",
+      "result": "passed",
+      "rawOutput": "go-vet.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/dev/shm/ai07-data-final/instance.json npm run test:browser:ai-image-assets",
+      "result": "passed; prompt-only request, privacy/cost notice, preview, required usage terms, provenance, portable bundle round trip, stable-ID replacement, metadata preservation, save, undo, and redo",
+      "rawOutput": "browser-flow.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser-ai-image-assets.cjs && git diff --check",
+      "result": "all passed",
+      "rawOutput": [
+        "js-editor-syntax.log",
+        "js-browser-test-syntax.log",
+        "diff-check.log"
+      ]
+    }
+  ],
+  "notRun": [
+    "Full npm test suite and Docker suite",
+    "Live OpenAI API request, credentials, billing, and provider terms acceptance",
+    "macOS/Windows native GUI, GPU, packaged-player, and device acceptance"
+  ],
+  "remainingAI07Media": [
+    "generated textures",
+    "generated models",
+    "generated voice and sound effects",
+    "generated animation"
+  ],
+  "sourceSha256": {
+    "internal/studio/server.go": "00e425d1109c354b266add232c6e09ee339c15da8e29c03cb31404f9d0de3804",
+    "internal/studio/ai_image_generation.go": "5c0156d0fc86ef73abe9c8c4e7e1731febb2a04138d0614ac83a2e591b269b9e",
+    "internal/studio/ai_image_generation_test.go": "9e79e1ef1e7d4591b75c2b765d98436be19be11b43eef9d2f881dce9c6e6a52c",
+    "web/editor.js": "a4a422204b2c3aff0409c8b6c09e1c2063dfd0a55965df4879d4fa3608036571",
+    "web/index.html": "6fc41a9d6ea2b31b20ed4766180afe9b3f954d40c21e230efe10920b3ee3af80",
+    "web/editor.css": "195d375d58b03cf5a0d0c37e38da7f3f1eb2e8232457e1c16a5ce980d4f76a29",
+    "web/manual.html": "09c1325e8a8220df1a0cb40355dc87e4501d30ec39df8557abe17772b878fa63",
+    "tests/browser-ai-image-assets.cjs": "c22f76209ee3cbe44cf46b32025bea8d9f70e1967bc390d2ce01e9f3bdbbb5cc",
+    "package.json": "e6a8fd982a5d44885429f05ba673704b7b62ce69fcb2d00e4b2644c37f459419",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "11d5b7b43eabca20cc79ee15f3e5d2bcbd30fa8842759a52dfa307206a73c1a9",
+    "docs/REMAINING-WORK.ko.md": "15c6401543226d1629002c04659a6ef22874ccb5dd7790fe8c9d10667c73844c",
+    "docs/ROADMAP.ko.md": "0076b55dfb46669663b086b854a8c36cbe570269761898d294dfd94bf300fc8c"
+  },
+  "privateArchive": {
+    "location": "/workspace/.private-vibereal-verification-archive-20261217/ai07-image-assets-linux-20261221.tar.gz",
+    "sha256": "a465d6be17972298887774378957baa38049661bc56de965eb07be57026d4caa",
+    "bytes": 793,
+    "mode": "0600",
+    "scope": "private Cloud workspace outside the Git repository; not a durable remote storage service",
+    "files": [
+      "browser-flow.log",
+      "diff-check.log",
+      "go-normal.log",
+      "go-race.log",
+      "go-vet.log",
+      "js-browser-test-syntax.log",
+      "js-editor-syntax.log",
+      "SHA256SUMS"
+    ],
+    "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261217/ai07-image-assets-linux-20261221.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir && sha256sum -c SHA256SUMS)",
+    "verified": "Restored to an empty /dev/shm/ai07-archive-restore directory; all seven raw outputs matched SHA256SUMS. Archive SHA-256 and byte count were checked."
+  },
+  "githubActions": {
+    "started": false,
+    "rerun": false,
+    "localResultsAreGitHubChecks": false
+  }
+}

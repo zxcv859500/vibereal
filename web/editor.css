@@ -317,6 +317,10 @@ body.export-active.obj-import-active #toast { bottom: 139px; }
 @media (max-width: 540px) { .quest-data-row { grid-template-columns: minmax(0,1fr); } .quest-data-initial, .quest-data-options { grid-column: 1; } }
 .audio-assets-dialog { width: min(760px,calc(100vw - 30px)); }
 .audio-assets-dialog .dialog-content { max-height: min(68dvh,680px); overflow-y: auto; }
+.ai-image-dialog { width: min(620px,calc(100vw - 30px)); }
+.ai-image-dialog .dialog-content { max-height: min(72dvh,720px); overflow-y: auto; }
+.ai-image-preview { display: block; width: min(100%,420px); max-height: 420px; object-fit: contain; margin: 12px auto; border: 1px solid var(--line); border-radius: 8px; background: repeating-conic-gradient(#f0f2eb 0% 25%,#fff 0% 50%) 50% / 18px 18px; }
+.ai-image-preview[hidden] { display: none; }
 .audio-assets-list { display: grid; gap: 10px; margin: 14px 0; }
 .audio-assets-empty { margin: 0; padding: 16px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; }
 .audio-asset-row { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcf7; }

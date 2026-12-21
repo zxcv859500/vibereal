@@ -80,6 +80,7 @@
   let pending = false, playtestMode = false, planController = null, objImportCancel = null, exportController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false, levelManagementBusy = false;
   let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
+  let aiImageTarget = null, aiImageDraft = null, aiImageSaving = false, aiImageAbort = null;
   let projectImageImportTarget = null, projectImageSaving = false;
   let gameUIEditor = null;
   let draggedObjectId = null;
@@ -486,6 +487,10 @@
     const button = $("project-menu").querySelector('[data-action="audio-assets"]');
     if (button) button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || audioAssetsSaving || conflict;
   }
+  function updateAIImageMenu() {
+    const button = $("project-menu").querySelector('[data-action="ai-image-assets"]');
+    if (button) button.disabled = !browserProject || mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || audioAssetsSaving || aiImageSaving || conflict;
+  }
   function updateProjectCameraMenu() {
     const button = $("project-menu").querySelector('[data-action="camera-settings"]');
     if (button) button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || conflict;
@@ -776,6 +781,77 @@
       notice((labels[target.field]||"PBR")+" PNG를 가져와 연결했습니다.");
     }catch(error){notice("PBR PNG를 가져오지 못했습니다. "+(error.message||""));}
     finally { projectImageSaving=false;$("project-image-file").value="";renderInspector(); }
+  }
+  function showAIImageError(message="") {
+    const node=$("ai-image-error");node.textContent=message;node.hidden=!message;
+  }
+  function openAIImageDialog() {
+    if(!browserProject?.levels?.length||mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||aiImageSaving||conflict)return;
+    if(settings.provider!=="openai"){notice("AI 이미지 생성을 사용하려면 설정에서 OpenAI 제공자를 선택하세요.");return;}
+    aiImageTarget={revision,levelID:browserProject.activeLevelId};aiImageDraft=null;
+    $("ai-image-prompt").value="";$("ai-image-name").value="AI 생성 이미지";$("ai-image-license").value="";
+    $("ai-image-target").replaceChildren(new Option("새 이미지로 추가",""));
+    for(const asset of projectAudioAssets().filter(value=>value?.kind==="image"))$("ai-image-target").add(new Option(asset.name,asset.id));
+    const preview=$("ai-image-preview");preview.removeAttribute("src");preview.hidden=true;
+    $("ai-image-save").disabled=true;$("ai-image-save").textContent="프로젝트에 추가";showAIImageError();
+    $("ai-image-dialog").showModal();$("ai-image-prompt").focus();
+  }
+  async function generateAIImage() {
+    const prompt=$("ai-image-prompt").value.trim();
+    if(!aiImageTarget||!prompt||[...prompt].length>4000){showAIImageError("이미지 설명을 1~4,000자로 입력하세요.");return;}
+    aiImageDraft=null;$("ai-image-save").disabled=true;$("ai-image-generate").disabled=true;
+    showAIImageError("이미지 생성 중입니다. 공급자 요금이 발생할 수 있습니다.");aiImageAbort=new AbortController();
+    try{
+      const result=await backend("/api/assets/generate-image","POST",{prompt},aiImageAbort.signal);
+      aiImageDraft=result;const preview=$("ai-image-preview");preview.src="data:image/png;base64,"+result.png;preview.hidden=false;
+      $("ai-image-save").disabled=false;showAIImageError("생성 결과를 확인한 뒤 새 PNG를 추가하거나 기존 이미지 ID를 유지해 바꾸세요. 사용 조건을 입력해야 저장할 수 있습니다.");
+    }catch(error){showAIImageError(error.name==="AbortError"?"이미지 생성 요청을 취소했습니다.":"이미지를 생성하지 못했습니다. "+(error.message||""));}
+    finally{aiImageAbort=null;$("ai-image-generate").disabled=false;}
+  }
+  function validateAIImageLibrary(project, targetID, image) {
+    if(typeof image.png!=="string"||image.png.length>Math.ceil((4*1024*1024)/3)*4)throw new Error("프로젝트 PNG 원본은 4 MiB까지 저장할 수 있습니다.");
+    const assets=Array.isArray(project.assets)?project.assets:[],images=assets.filter(asset=>asset?.kind==="image"), replacing=targetID!=="";
+    if(replacing&&!images.some(asset=>asset.id===targetID))throw new Error("바꿀 프로젝트 이미지 에셋을 찾을 수 없습니다.");
+    if(!replacing&&images.length>=64)throw new Error("프로젝트 PNG 이미지는 64개까지 저장할 수 있습니다.");
+    let encodedTotal=0,rgbaTotal=0;
+    for(const asset of images){
+      const next=asset.id===targetID?image:asset;
+      encodedTotal+=next.png.length;
+      const dimensions=projectPNGDimensions(next.png);rgbaTotal+=dimensions.width*dimensions.height*4;
+    }
+    if(!replacing){encodedTotal+=image.png.length;const dimensions=projectPNGDimensions(image.png);rgbaTotal+=dimensions.width*dimensions.height*4;}
+    if(encodedTotal>16*1024*1024)throw new Error("프로젝트 PNG 에셋은 base64 합계 16 MiB까지 저장할 수 있습니다.");
+    if(rgbaTotal>32*1024*1024)throw new Error("프로젝트 PNG의 디코딩한 픽셀 합계는 32 MiB까지 저장할 수 있습니다.");
+  }
+  async function saveAIImage() {
+    const target=aiImageTarget,image=aiImageDraft,license=$("ai-image-license").value.trim(),name=$("ai-image-name").value.trim(),targetID=$("ai-image-target").value;
+    if(!target||!image||aiImageSaving)return;
+    aiImageSaving=true;$("ai-image-save").disabled=true;$("ai-image-save").textContent="저장 중…";
+    try{
+      if(!license||[...license].length>128)throw new Error("확인한 사용 조건을 1~128자로 입력하세요.");
+      if(!name||[...name].length>80)throw new Error("에셋 이름을 1~80자로 입력하세요.");
+      if(mode!=="edit"||!browserProject||revision!==target.revision||browserProject.activeLevelId!==target.levelID)throw new Error("이미지를 생성하는 동안 프로젝트가 바뀌었습니다. 현재 프로젝트에서 다시 생성하세요.");
+      if(needsSave||queuedScene||saveActive)await flushSave();
+      if(conflict||needsSave)throw new Error("대기 중인 프로젝트 저장을 해결한 뒤 다시 추가하세요.");
+      const updated=copy(browserProject);if(!Array.isArray(updated.assets))updated.assets=[];
+      const existing=targetID?updated.assets.find(value=>value.id===targetID):null;
+      const tags=Array.isArray(existing?.tags)?[...existing.tags]:[];
+      if(!tags.some(tag=>String(tag).toLowerCase()==="ai-generated"))tags.push("ai-generated");
+      const asset={...(existing||{}),id:targetID||"image_"+crypto.randomUUID().replaceAll("-",""),name,kind:"image",png:image.png,
+        tags,
+        license,sourceUrl:image.sourceUrl,creator:image.creator,creationTool:image.creationTool};
+      validateAIImageLibrary(updated,targetID,asset);
+      if(targetID)updated.assets=updated.assets.map(value=>value.id===targetID?asset:value);else updated.assets=[...updated.assets,asset];
+      updated.version=Math.max(updated.version||1,36);
+      const checked=validateCandidate(sceneFromProject(updated),updated);
+      browserProject=updated;replaceProjectOnSave=true;apply(checked,selectedId,true,selectedIds);
+      $("ai-image-dialog").close();notice(targetID?"PNG를 기존 이미지 에셋에 저장했습니다.":"PNG를 프로젝트 이미지 에셋에 추가했습니다.");
+    }catch(error){showAIImageError(error.message||"이미지를 프로젝트에 추가하지 못했습니다.");$("ai-image-save").disabled=false;}
+    finally{aiImageSaving=false;$("ai-image-save").textContent=$("ai-image-target").value?"기존 이미지 바꾸기":"프로젝트에 추가";updateAIImageMenu();}
+  }
+  function closeAIImageDialog() {
+    if(aiImageAbort&&!aiImageAbort.signal.aborted)aiImageAbort.abort();
+    aiImageTarget=null;aiImageDraft=null;const preview=$("ai-image-preview");preview.removeAttribute("src");preview.hidden=true;showAIImageError();
   }
   function audioAssetReferenceCount(assetID) {
     const scenes = browserProject?.levels?.map(level=>level.scene) || [scene];
@@ -1488,6 +1564,7 @@
     updateLevelManagementMenu();
     updateQuestDataMenu();
     updateAudioAssetMenu();
+    updateAIImageMenu();
     updateProjectCameraMenu();
     updateGameUIMenu();
     renderTree();
@@ -2961,6 +3038,7 @@
       if (button.dataset.action === "game-ui") openGameUIDialog();
       if (button.dataset.action === "quest-data") openQuestDataDialog();
       if (button.dataset.action === "audio-assets") openAudioAssetsDialog();
+      if (button.dataset.action === "ai-image-assets") openAIImageDialog();
       if (button.dataset.action === "project-recovery") openProjectRecoveryDialog();
       if (button.dataset.action === "save") saveFile();
     });
@@ -2977,6 +3055,10 @@
     $("audio-action-add").addEventListener("click",addAudioStartAction);
     $("project-image-file").addEventListener("change",()=>importPBRTexture($("project-image-file").files[0]));
     $("audio-assets-dialog").addEventListener("close",stopAudioAssetPreview);
+    $("ai-image-target").addEventListener("change",()=>{$("ai-image-save").textContent=$("ai-image-target").value?"기존 이미지 바꾸기":"프로젝트에 추가";});
+    $("ai-image-generate").addEventListener("click",generateAIImage);
+    $("ai-image-save").addEventListener("click",saveAIImage);
+    $("ai-image-dialog").addEventListener("close",closeAIImageDialog);
     $("project-checkpoint-form").addEventListener("submit",createProjectCheckpoint);
     $("project-level-duplicate-form").addEventListener("submit",event => {
       event.preventDefault();
