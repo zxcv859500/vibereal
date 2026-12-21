@@ -1,0 +1,76 @@
+{
+  "task": "PHYS-03 safe step-down across registered bounded-motion kinematic Box/Trimesh seams",
+  "recorded_at_utc": "2026-12-21T10:28:42Z",
+  "base_commit": "48fb22ea51e9a8c0c0768fb04488d270d7d57d76",
+  "source_snapshot_commit": "3523918941001b1e08bd66ae4efa727aab04a749",
+  "branch": "feat/phys03-kinematic-support-seams",
+  "scope": {
+    "behavior": "Allow cross-body step-down when source-authoritative registered Box/Trimesh supports are static or kinematic, every upward face contributing to the complete projected controller footprint lies on one walkable plane, and exact polygon coverage has no gap or area overlap.",
+    "kinematic_bound": "For every sampled kinematic contact and every vertex of its exact footprint-clipped support polygon, bound one fixed-step material-point travel by translation distance plus angular speed times point radius; require at most 0.025 m. Reject a kinematic support explicitly marked unsafe for the active step.",
+    "clearance": "After a successful coverage check, ignore only verified Box support shapes or coplanar Trimesh triangles during landing overlap checks; retain checks against all unrelated shapes and obstacles.",
+    "rejections": [
+      "Dynamic, detached, unowned, unregistered, source-mutated, unsupported-shape, or unsafe-step supports.",
+      "Kinematic translation or rotation whose sampled or exact clipped footprint point travels over 2.5 cm per fixed step.",
+      "Footprint gaps, overlapping support polygons, non-coplanar faces, non-walkable slope, or excessive landing variation/drop.",
+      "Any unrelated collider or mesh face that overlaps the proposed landing pose."
+    ],
+    "user_flow": "The physics test accepts safe static/kinematic Box and Trimesh seams and rejects over-fast translation, over-fast rotation, explicit unsafe-step marks, dynamic supports, gaps and overlap. The behavior test walks off an upper platform, lands across a lower static/kinematic Box seam via afterPhysics, continues moving, and remains grounded."
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/behavior.test.cjs",
+    "tests/physics.test.cjs",
+    "verification/phys03-kinematic-support-seams-linux-20261221/summary.json",
+    "web/manual.html",
+    "web/physics.js"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "6f7c99be7352495766afdc587ff1c12b49eb7ab316c270a90e0b53f6625f031a",
+    "tests/physics.test.cjs": "deca0f3033c98667d140c346d87f5ffc55bf10a99d23389b9c3ececf8d718ab0",
+    "tests/behavior.test.cjs": "ab9212576a8a2b7ac2b110723eb59b1b2112581bdcf5e6fafbd9bcd4a8a2b350",
+    "web/manual.html": "46e1ce7459e507d315fe007df752c54a62f8bdbf06a77505e93ffcea58e0c1f8",
+    "docs/REMAINING-WORK.ko.md": "b66c6d761124a18725784a2c346ddd1925b2907c9088b559f3ba0fcbefc95277",
+    "docs/ROADMAP.ko.md": "4cc426c29027722e22d6ebc96b100be99be8aff10462fa740531042d19d0f4c2"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+        "result": "109/109 passed, 0 failed, 0 skipped; includes safe bounded kinematic Box and Trimesh seam acceptance, translation/rotation limit and unsafe-step rejection, dynamic-support rejection, and the integrated afterPhysics seam walk-off flow.",
+        "logs": ["private archive r1-physics-behavior.tap", "private archive r2-physics-behavior.tap"]
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All JavaScript syntax and whitespace checks passed.",
+        "log": "private archive checks.log"
+      },
+      {
+        "command": "sha256sum <archive>; extract archive into an empty private directory; (cd <restore-root> && sha256sum -c manifest.sha256)",
+        "result": "Archive SHA-256 matched. All three restored payload files matched their manifest SHA-256 values.",
+        "log": "verification performed on 2026-12-21; restore root /workspace/.private-vibereal-verification-archive-20261221/phys03-kinematic-support-seams-restore"
+      }
+    ],
+    "not_run_or_not_verified": [
+      "Full npm and Docker regression suites.",
+      "macOS/Windows native builds, GUI/GPU, packaged player, and physical-device acceptance.",
+      "GitHub Actions. Local results are not GitHub checks."
+    ],
+    "iteration_notes": [
+      "The first post-archive verification command ran sha256sum -c from the repository root, so the archive path was unresolved and the command failed. No archive data was modified. Re-running from the correct private path verified the archive digest and all restored payload hashes successfully.",
+      "The first full 109-test run passed. A bounded-rotation rejection case was then added; the complete 109-test suite and filtered seam/runtime regressions passed again."
+    ],
+    "review_history": []
+  },
+  "private_raw_outputs": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261221/phys03-kinematic-support-seams/phys03-kinematic-support-seams-raw.tar.gz",
+    "archive_size_bytes": 6449,
+    "archive_sha256": "4804e5b8a58b9014e520aca9005a6b222cc2946b2e63418dac33dd1dffb0eefe",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/phys03-kinematic-support-seams/manifest.sha256",
+    "manifest_sha256": "c1f0deee91bc61fe3de2b47362dc51ac18f00953aebecec00e567c5c9822d23c",
+    "payload_count": 3,
+    "payload_bytes": 33869,
+    "restore": "Verify the archive SHA-256, then extract with tar -xzf <archive> -C <empty-private-restore-root>. From the restore root run sha256sum -c manifest.sha256. The manifest recreates the two combined TAP runs and the JS/diff check log by their root-relative names.",
+    "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+  }
+}
