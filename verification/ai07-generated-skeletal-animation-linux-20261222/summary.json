@@ -1,0 +1,138 @@
+{
+  "task": "AI-07 generated skeletal animation clips",
+  "generatedAt": "2026-12-21T16:40:08Z",
+  "baseCommit": "d7f175495f450ef851f0dcfd90e7a6b15edaa3f0",
+  "featureBranch": "feat/ai07-generated-skeletal-animation",
+  "environment": {
+    "platform": "Cloud Linux",
+    "verificationType": "local quota-free verification; not a GitHub status check",
+    "goCache": "/dev/shm/vibereal-ai-animation-gocache",
+    "browser": "Chromium headless with SwiftShader"
+  },
+  "scope": {
+    "implemented": [
+      "Browser Studio sends only the user prompt, clip name, duration, and bounded joint index/name/parent/rest translation/rest rotation to OpenAI Responses or Chat Completions, Mistral, or Ollama.",
+      "Provider output is validated for target joint, translation/rotation path, key count/order/duration, duplicate tracks, finite bounded values, and normalized quaternions before glTF accessors, buffer views, samplers, channels, and animation are appended.",
+      "Generated clips save into the existing skeletal asset, record user-confirmed provider usage terms and provider/model/tool provenance, retain source URLs only for official provider endpoints, omit custom endpoint hosts/paths from shareable projects, remain selectable in the preview field, persist in the project, and survive project bundle round trip.",
+      "The generation dialog requires users to enter provider usage terms before save, explains that rights are not automatically determined, supports request cancellation and stale draft invalidation, and rejects stale project targets or save conflicts."
+    ],
+    "notVerified": [
+      "Live OpenAI, Mistral, or Ollama requests, credentials, model availability, animation quality, billing, and the actual provider terms a user must review.",
+      "macOS/Windows native build, GUI, GPU, packaged player, and physical-device acceptance.",
+      "GitHub Actions completion and GitHub status checks; automatic PR runs #50843777501 (head 53ae568104c2c051a6e60d721a4e042d6bdd0af0, observed in_progress) and #50846679286 (head 1092aebe5d44ed2e07dad197bfeaeb11ab398b0e, observed pending with 0 combined status contexts) were not manually started, rerun, cancelled, or awaited. Local results are not GitHub checks."
+    ]
+  },
+  "commands": [
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go test ./internal/studio -run '^TestAIAnimationGeneration' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go test -race ./internal/studio -run '^TestAIAnimationGeneration' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go build -o /dev/shm/vibereal-ai-animation-studio .",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm VIBEREAL_INSTANCE=/dev/shm/vibereal-ai-animation-studio-r11/instance.json node tests/browser-skeletal-assets.cjs",
+      "result": "PASS: skeletal GLTF import, AI-generated animation privacy/storage, required usage terms, provenance, clip preview selection, and standalone HTML export."
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/scene/skeletal_assets.js && node --check tests/browser-skeletal-assets.cjs && git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go test ./internal/studio",
+      "result": "FAIL: 15 pre-existing test groups, reproduced unchanged on base d7f175495f450ef851f0dcfd90e7a6b15edaa3f0; failures cover native macOS/Windows release templates, AI/provider retries, prefab/export and authoring fixtures, savegame world checkpoint, and timeline capability contracts"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-ai-animation-gocache go test ./internal/studio -run '^(TestNativeReleaseAllTargetsSettingsAndPayload|TestExpressionsAIApplyAndReferenceSchema|TestExpressionsProviderRequestAndValidatedRetry|TestFunctionsProviderSchemaAndValidatedRetry|TestGenericGameplayRecipeExamplesRoundTrip|TestJobProgressPipeValidatesAndStreamsEvents|TestJobProgressDoesNotHideOBJParserErrors|TestPrefabExportsCompileAuthoringWithoutChangingSource|TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker|TestProjectFunctionsProviderThemeOnlyPreservesLibrary|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestPropertiesProviderGrammarAndValidatedSharedUpgrade|TestSavegameWorldCheckpointActualCompiledGoja|TestTimelineGoAndRuntimeCapabilityContract|TestTimelineSchemasAndMockProviderUpgrade)$' -count=1",
+      "result": "FAIL: same 15 groups as feature branch; exact failure list is recorded in the private raw output",
+      "baseCommit": "d7f175495f450ef851f0dcfd90e7a6b15edaa3f0"
+    }
+  ],
+  "testAttempts": [
+    {
+      "test": "Browser skeletal integration",
+      "result": "An expanded assertion exposed that player-shaped skeletal entities had no preview clip selector. The inspector now exposes the selector for every skeletal asset; the final run selects and persists the generated Wave clip and passes."
+    },
+    {
+      "test": "Browser skeletal integration",
+      "result": "An earlier save assertion caught the project format version falling from 36 to 33; AI provenance now keeps format 36 and generation awaits project save completion. The final run passes."
+    },
+    {
+      "test": "Browser skeletal integration",
+      "result": "A player-shaped skeletal object lacked a preview selector, so the selector was added outside the model-only material controls. The round-trip assertion now waits for autosave completion before bundling; the final run verifies the selected Wave clip in the bundle."
+    },
+    {
+      "test": "R1 code review correction",
+      "result": "Required user-entered provider usage terms before save; stores those terms and sanitized provider/model/tool/source URL provenance on the generated asset. Go provenance tests and Chromium project/bundle round-trip assertions passed."
+    },
+    {
+      "test": "Code review R2 custom endpoint provenance correction",
+      "result": "A private custom hostname and path-based secret must not be copied to shareable project metadata. Custom endpoint SourceURL is now empty; provider and tool attribution remain. Added Go regression and reran targeted normal/race Go tests plus the Chromium skeletal AI generation/save/bundle scenario; all pass."
+    }
+  ],
+  "sourceHashes": [
+    {
+      "path": "internal/studio/server.go",
+      "sha256": "5db31a167c23086a26eebef94d94707bc6cc08bb03ddb9871b3961cb98318769"
+    },
+    {
+      "path": "internal/studio/ai_animation_generation.go",
+      "sha256": "b6f726d2d767a281e5bb724a014636a6030ca4fde01fc5daee33b0282aa7adcc"
+    },
+    {
+      "path": "internal/studio/ai_animation_generation_test.go",
+      "sha256": "63a7def7f4ea19a17864d0257719199824acd57c82e21d98196caecdcc179ae7"
+    },
+    {
+      "path": "web/editor.js",
+      "sha256": "a176e9de3b5f7bc0e7a07ff9d2a6823ff47854ac44e0135e44558f653458e016"
+    },
+    {
+      "path": "web/index.html",
+      "sha256": "f9b6bdd96bfbec166c45a94ffa105c3ef1119dbaa5d4cdcde5fff90e041cb26a"
+    },
+    {
+      "path": "web/editor.css",
+      "sha256": "9a6ce47c0c899cf2d643ff0738e79e7c80ecbee19c262ba981f1c7729be34aff"
+    },
+    {
+      "path": "web/scene/skeletal_assets.js",
+      "sha256": "f61662bbec8febb627aad5464e3eb946c8434467354a4dd46bbd01a8d7451668"
+    },
+    {
+      "path": "tests/browser-skeletal-assets.cjs",
+      "sha256": "252684fb1ed823fd6b2cda523f3b75708bf74272d6f6e06c16d47abee13e0f01"
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "sha256": "501d34f87528089f77d7593fedb3b7738fbf90d1e2dfa295b5cb21a24a71ed6b"
+    },
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "sha256": "f4b7e061a10187ea3d13dfe0549120efab4422d64fe5412c1365160a73b33d7c"
+    }
+  ],
+  "privateRawLogs": {
+    "archive": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-skeletal-animation-linux-20261222.tar.gz",
+    "archiveSha256": "d4f8f4610856ae5f10eb5ced61fa247f883279bf66a3dbaee522a726d7e6f7ee",
+    "archiveBytes": 3739,
+    "archiveMode": "0600",
+    "manifest": "/workspace/.private-vibereal-verification-archive-20261222/ai07-generated-skeletal-animation-linux-20261222.raw-sha256.txt",
+    "manifestSha256": "af5f05cfb93d2adda55def933780c147ca0a45a5b30c83eee797812a37a9051f",
+    "directoryMode": "0700",
+    "rawLogCount": 7,
+    "rawLogBytes": 29784,
+    "restoreProcedure": "mkdir -m 700 <empty-dir>; tar -xzf <archive> -C <empty-dir>; cd <empty-dir>; sha256sum -c <manifest>",
+    "restoreResult": "PASS: all seven raw outputs were extracted into a separate empty directory and matched their individual SHA-256 values using sha256sum -c."
+  },
+  "githubActions": "Automatic pull_request run #50843777501 for initial head 53ae568104c2c051a6e60d721a4e042d6bdd0af0 was observed in_progress. Run #50846679286 for head 1092aebe5d44ed2e07dad197bfeaeb11ab398b0e was observed pending with 0 combined status contexts. Run #50847588321 for head 5bf17426baf28a5d88db96b42b47658ef6d2752b was observed pending with 0 combined status contexts. No workflow was manually started, rerun, cancelled, or awaited; local results are not GitHub checks. Automatic run #50847812684 for head 1badf73df29d030c6d8a266912f222ceb7c3c7fe was subsequently observed pending with 0 combined status contexts; a prior single read for that head had returned no run/status. Automatic run #50848359424 for head d57284935962fd23e37973adcd4fc37ebcf9bcd3 was subsequently observed pending with 0 combined status contexts; an earlier single exact-head read had returned no run/status."
+}

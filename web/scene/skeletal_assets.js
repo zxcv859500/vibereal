@@ -159,6 +159,50 @@
     if(!roots.length)fail('glTF node 계층에 순환이 있거나 scene root가 없습니다.');
     document.scenes=[{nodes:roots}];document.scene=0;
   }
+  function animationRig(document){
+    const joints=document.skins?.[0]?.joints;
+    if(!Array.isArray(joints)||!joints.length||joints.length>256)fail('AI 애니메이션은 첫 스킨의 관절 1~256개까지 지원합니다.');
+    const jointSet=new Set(joints),parents=new Map();
+    for(let parent=0;parent<(document.nodes||[]).length;parent++)for(const child of document.nodes[parent]?.children||[])parents.set(child,parent);
+    return joints.map(index=>{
+      const node=document.nodes?.[index];
+      if(!Number.isInteger(index)||index<0||!node||typeof node!=='object')fail('스켈레톤 관절 node를 찾을 수 없습니다.');
+      const vector=(value,fallback,size)=>Array.isArray(value)&&value.length===size?value.map(Number):fallback;
+      let parent=parents.get(index),steps=0;while(parent!==undefined&&!jointSet.has(parent)&&steps++<document.nodes.length)parent=parents.get(parent);
+      return {index,name:typeof node.name==='string'&&node.name.trim()?node.name.trim().slice(0,80):'joint_'+index,
+        parent:jointSet.has(parent)?parent:null,
+        restTranslation:vector(node.translation,[0,0,0],3),restRotation:vector(node.rotation,[0,0,0,1],4)};
+    });
+  }
+  function appendGeneratedAnimation(payload,result){
+    const document=JSON.parse(payload),name=String(result?.name||'').trim(),duration=Number(result?.duration),tracks=result?.tracks;
+    if(document?.asset?.version!=='2.0'||!Array.isArray(document.animations)||!Array.isArray(document.skins)||!Array.isArray(document.nodes)||!Array.isArray(document.buffers)||!Array.isArray(document.bufferViews)||!Array.isArray(document.accessors))fail('AI 클립을 추가할 glTF 구조를 확인하세요.');
+    if(!name||[...name].length>80||/[\u0000-\u001f\u007f]/.test(name)||document.animations.length>=32||document.animations.some(animation=>animation?.name===name))fail('새 클립 이름이 비어 있거나 이미 사용 중입니다.');
+    if(!Number.isFinite(duration)||duration<.1||duration>30||!Array.isArray(tracks)||!tracks.length||tracks.length>512)fail('AI 애니메이션 길이 또는 track 수를 확인하세요.');
+    if(document.buffers.length>=16)fail('새 애니메이션 버퍼를 추가하려면 기존 glTF 버퍼가 15개 이하여야 합니다.');
+    const jointSet=new Set(document.skins[0]?.joints||[]),seen=new Set();let keyCount=0;
+    const bufferViews=[],accessors=[],samplers=[],channels=[],chunks=[];let byteLength=0;
+    const appendFloat=(values)=>{
+      const data=new Uint8Array(values.length*4),view=new DataView(data.buffer);
+      values.forEach((value,index)=>view.setFloat32(index*4,value,true));chunks.push(data);const offset=byteLength;byteLength+=data.length;return {offset,length:data.length};
+    };
+    for(const track of tracks){
+      const path=track?.path,node=track?.node,times=track?.times,values=track?.values,width=path==='rotation'?4:path==='translation'?3:0;
+      if(!width||!Number.isInteger(node)||!jointSet.has(node)||!Array.isArray(times)||times.length<2||times.length>120||!Array.isArray(values)||values.length!==times.length)fail('AI animation track의 관절 또는 키를 확인하세요.');
+      const key=node+':'+path;if(seen.has(key))fail('AI animation track이 중복되었습니다.');seen.add(key);keyCount+=times.length;if(keyCount>50000)fail('AI 애니메이션 키가 허용량을 넘었습니다.');
+      if(Math.abs(times[0])>.001||Math.abs(times.at(-1)-duration)>.02)fail('AI 애니메이션 키가 클립 전체 길이를 포함해야 합니다.');
+      for(let i=0;i<times.length;i++)if(!Number.isFinite(times[i])||times[i]<0||times[i]>duration||i>0&&times[i]<=times[i-1]||!Array.isArray(values[i])||values[i].length!==width||values[i].some(value=>!Number.isFinite(value)||Math.abs(value)>10))fail('AI 애니메이션 키 값이 유효하지 않습니다.');
+      const input=appendFloat(times),flat=values.flat(),output=appendFloat(flat),bufferIndex=document.buffers.length,baseView=document.bufferViews.length,baseAccessor=document.accessors.length;
+      bufferViews.push({buffer:bufferIndex,byteOffset:input.offset,byteLength:input.length},{buffer:bufferIndex,byteOffset:output.offset,byteLength:output.length});
+      accessors.push({bufferView:baseView,byteOffset:0,componentType:5126,count:times.length,type:'SCALAR',min:[times[0]],max:[times.at(-1)]},
+        {bufferView:baseView+1,byteOffset:0,componentType:5126,count:times.length,type:width===4?'VEC4':'VEC3'});
+      samplers.push({input:baseAccessor,output:baseAccessor+1,interpolation:'LINEAR'});channels.push({sampler:samplers.length-1,target:{node,path}});
+    }
+    const bytes=new Uint8Array(byteLength);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+    document.buffers.push({byteLength,uri:'data:application/octet-stream;base64,'+base64(bytes)});document.bufferViews.push(...bufferViews);document.accessors.push(...accessors);document.animations.push({name,samplers,channels});
+    const nextPayload=JSON.stringify(document);if(new TextEncoder().encode(nextPayload).length>16*1024*1024)fail('생성 clip을 포함한 스켈레탈 glTF가 16 MiB 제한을 넘습니다.');
+    return {payload:nextPayload,clip:{name,duration}};
+  }
   function extractBindPoseModel(scene,name){
     const T=globalThis.THREE;
     scene.updateMatrixWorld(true);
@@ -254,5 +298,5 @@
     if(new TextEncoder().encode(JSON.stringify(model)).length>MAX_ASSET_BYTES)fail('bind-pose 메시 저장 크기는 12 MiB까지입니다.');
     return {model,payload,center,clips};
   }
-  globalThis.VibeSkeletalAssets=Object.freeze({importFiles});
+  globalThis.VibeSkeletalAssets=Object.freeze({importFiles,animationRig,appendGeneratedAnimation});
 })();
