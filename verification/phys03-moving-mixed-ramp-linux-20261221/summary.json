@@ -24,7 +24,7 @@
     "tests/behavior.test.cjs": "6df180ffbf756747cadf262242ce5b961e5b8f22ba57ce404c9a641a405c40c9",
     "web/manual.html": "399f1bab0db1bc7c2e77f218375c9ae7b544189767d5dd9ccd2777ba096aabe7",
     "docs/REMAINING-WORK.ko.md": "43a42b337eee511f2a1b41ca698358386e427d9d5c1ebe14530405a4f67babb5",
-    "docs/ROADMAP.ko.md": "f6cefed0f5f8c8449e745d5b198e8dad343733ea4e3a028e73e2055192b0bb9a"
+    "docs/ROADMAP.ko.md": "94d38b917eea7420ac6104234a7a922fec72756f518eb909803a2ce19afe7852"
   },
   "verification": {
     "passed": [
