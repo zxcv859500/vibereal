@@ -3,7 +3,7 @@
   "date_utc": "2026-12-21T09:52:57Z",
   "base_commit": "f15d11c4f1f331f57c0e85d99ec7c3949bbf27b8",
   "branch": "feat/asset05-provenance-metadata",
-  "verified_code_commit": "bd5e01fb04f89cb25b2b17aa5313df3b8f1cae7b",
+  "verified_code_commit": "ef65ecea53f941d20a18b686fa301d229bccc27b",
   "scope": [
     "Add license, source URL, creator, and creation tool to authoring asset metadata and project format 36.",
     "Edit tags and provenance atomically with revision protection and undo/redo in macOS and Windows Studio asset drawers.",
@@ -25,7 +25,7 @@
     "internal/studio/game_release_project.go": "30983948375ebe109897adf289a6e4824aee040ae7a31b028360c10300e44364",
     "internal/studio/game_ui.go": "70264875a7ab0712ad4bc2d8c26a695ba315a659d5bc1caf716773bd7fed8572",
     "internal/studio/levels.go": "46970cde6102f5e408ff36472d9555d4fe45b0fa309ab84be05be49496af8e50",
-    "internal/studio/project_asset_provenance_test.go": "e3626fa2a2f55043548aa5aaa0a879004a30f4bb3950d87deea760f66a40dd77",
+    "internal/studio/project_asset_provenance_test.go": "487763f9b11029c012f89b9de308b1d46b6c2d7178b6a8a621444506474a56ad",
     "internal/studio/project_asset_tags_test.go": "5c66b353ad2b192ac46f02838c8abe59269a296c8e9f48ffaac3379b9d75e3db",
     "internal/studio/project_bundle.go": "647e7d8f3457dd243608298c1ee528278b2a3e0cdccb7e2f356e495fc8ebe5b3",
     "internal/studio/project_repair.go": "8969d2b923a7f87b4d72b7c7972be21bb930d1b6d09bce8809005e2dc8a0e459",
@@ -35,12 +35,12 @@
     "native/desktop/macos/ProjectAssets.m": "40ef47bfefb85a0abe2d1ef038848dd55376e7b6b3be1e5a590bb99dc488a792",
     "native/desktop/windows/asset_library.cpp": "c76314681edd1d708686641c9fe10237c01bb6f6143f233380f9ec7893044436",
     "native/desktop/windows/main.cpp": "956c2b6f4090640e2a070922d4ac4e5e47bbaff533d2645d2892466ea76e4ae4",
-    "tests/gameplay-roles.test.cjs": "f622bf50a38d23bc74b78efa32e1b7a044289d71f0eb50c620e5a0cf8952eb70",
+    "tests/gameplay-roles.test.cjs": "815938cea1963333a411c9dc93db2c706e62e8a6e48f82b17981d06fd28e73ef",
     "tests/levels.test.cjs": "df80f74579e97516e5a5937e324e3d3371cdd693db9bcd30ac4e85c411a68435",
     "tests/native_asset_metadata_source.py": "dedc2020c36f20e260748ed3154039e6a6cc5103953e0e08330f783d214a2462",
     "web/runtime/levels.js": "4408654bfa2e9afa4305356935ccd6cc2b8cd28aedc644b2be5ad2fe34a3de0e",
     "web/scene/components.js": "0ff925e2d2bc5876efed9cb2c43adffd352b479dc02cde02de8526847db98359",
-    "web/scene/format.js": "b3e9ddf5d3d4df8cda641bc06f01f6472f082f945ae25acf35bedeed3916d28c"
+    "web/scene/format.js": "d9aadbaf8aba3c2bb22216780b77e3b09b33942da6c33de1287089bcdc7be20a"
   },
   "verification": [
     {
@@ -92,6 +92,26 @@
       "command": "git diff --check",
       "result": "passed",
       "log": "private archive r6/raw/diff-check.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/asset05-r7-tmp GOTMPDIR=/dev/shm/asset05-r7-gotmp GOCACHE=/dev/shm/asset05-r7-gocache go test ./internal/studio -run TestProjectAssetProvenanceNormalizeAndValidate -count=1",
+      "result": "passed",
+      "log": "private archive r7/raw/go-url-normalization.log"
+    },
+    {
+      "command": "node --check web/scene/format.js",
+      "result": "passed: URL canonical form check and Go-compatible scheme normalization",
+      "log": "private archive r7/raw/node-check-format.log"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs tests/levels.test.cjs",
+      "result": "passed: 34/34; includes format-36 URL-space rejection, percent-encoded path acceptance, and uppercase-scheme normalization regressions",
+      "log": "private archive r7/raw/web-targeted.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "private archive r7/raw/diff-check.log"
     }
   ],
   "review_history": [
@@ -113,8 +133,18 @@
       "status": "Browser provenance validation and project metadata preservation added and regression-covered in verified_code_commit."
     },
     {
-      "review": "Code R2 / Evidence R2",
-      "status": "Awaiting independent re-review of the pushed fixed head."
+      "review": "Code R2",
+      "head": "6b463de4cf3eb48002fa25d1581e8319517621c9",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908367245",
+      "findings": 1,
+      "status": "Fixed in verified_code_commit. Go URL normalization test passed; browser validator rejects values that browser serialization would rewrite and canonicalizes scheme case. Awaiting independent review on the pushed head."
+    },
+    {
+      "review": "Evidence R2",
+      "head": "6b463de4cf3eb48002fa25d1581e8319517621c9",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/346#issuecomment-7908396020",
+      "findings": 0,
+      "status": "Verified source hashes, all six prior archive/manifest pairs and restore checks, R6 evidence, PR description, and pending Actions state."
     }
   ],
   "private_verification_archives": [
@@ -177,9 +207,19 @@
       "manifest_sha256": "cffaa7a4422877f3213ee2d3dea14c02d692175552192b41fb74498a7164bba5",
       "raw_files": 11,
       "restore_check": "Extracted under /dev/shm/asset05-provenance-r6-restore; sha256sum -c passed for every raw file."
+    },
+    {
+      "round": "r7",
+      "path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r7/asset05-provenance-r7-raw-logs.tar.gz",
+      "bytes": 2158,
+      "sha256": "8d9ad35122984cb0bf52f5a2027dd88fe534aadefa6c6a6cf0bcf0e9e144fc12",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261221/asset05-provenance-r7/MANIFEST.sha256",
+      "manifest_sha256": "009442ab45fad952f5d07ef74fc1e26f7f7e2676fe7e4bbf6fa6e8b9a17bc826",
+      "raw_files": 4,
+      "restore_check": "Extracted under /dev/shm/asset05-provenance-r7-restore; sha256sum -c passed for every raw file."
     }
   ],
-  "restore_procedure": "For any round, extract the listed .tar.gz to a separate directory and run `sha256sum -c <archive-dir>/MANIFEST.sha256` from that extracted directory. All rounds r1 through r6 were restored separately and every raw file matched.",
+  "restore_procedure": "For any round, extract the listed .tar.gz to a separate directory and run `sha256sum -c <archive-dir>/MANIFEST.sha256` from that extracted directory. All rounds r1 through r7 were restored separately and every raw file matched.",
   "not_verified": [
     "Full internal/studio package and full repository test suites were not run.",
     "Native macOS and Windows compilation, actual GUI interaction, GPU rendering, and device/package acceptance were not available in Cloud Linux."
