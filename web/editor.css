@@ -346,8 +346,8 @@ body.export-active.obj-import-active #toast { bottom: 139px; }
 .audio-ai-options { display: grid; grid-template-columns: minmax(0,.7fr) minmax(0,1fr); gap: 10px; }
 .audio-ai-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .audio-ai-buttons button:disabled { opacity: .55; cursor: not-allowed; }
-#audio-ai-preview { width: 100%; }
-#audio-ai-status[hidden] { display: none; }
+#audio-ai-preview, #audio-sfx-preview { width: 100%; }
+#audio-ai-status[hidden], #audio-sfx-status[hidden] { display: none; }
 .audio-start-actions { display: grid; gap: 10px; margin-top: 18px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #f5f7f0; }
 .audio-start-actions h3 { margin: 0; font-size: 14px; }
 .audio-start-actions .field-note { margin: -4px 0 0; }
