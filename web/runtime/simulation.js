@@ -1132,8 +1132,14 @@
       }
       movement(dt);
       const [moveX,moveZ]=movementDisplacement;
-      const support=grounded?world.supportVelocity(playerBody):null;
+      const support=grounded?world.supportVelocity(playerBody,true):null;
       const inverseStep=dt>0?1/dt:0;
+      if(support&&support.y<-.01&&Number.isFinite(world.raw.gravity.y)){
+        // Kinematic contacts cannot pull a controller after a support moves
+        // downward. Match the contact-point vertical speed for this fixed
+        // step, compensating the gravity integration that follows.
+        playerBody.velocity.y=support.y-world.raw.gravity.y*dt;
+      }
       world.drive(playerBody, moveX*inverseStep + (support?.x ?? 0), moveZ*inverseStep + (support?.z ?? 0), dt);
       if (jumpPending && grounded) {
         const g = scene.physics?.gravity ?? 9.81;
@@ -1156,7 +1162,7 @@
         center.x *= 0.926 / edge; center.z *= 0.926 / edge; playerBody.aabbNeedsUpdate = true;
       }
       const movedHorizontally=movementDisplacement[0]!==0||movementDisplacement[1]!==0;
-      const hasSupport=world.isSupported(playerBody);
+      const hasSupport=world.isSupported(playerBody,grounded);
       const steppedDown=grounded&&movedHorizontally&&!hasSupport&&world.tryStepDown(playerBody);
       grounded = steppedDown || hasSupport;
       pos[0] = center.x-playerOffset[0]; pos[1] = center.y-playerOffset[1]; pos[2] = center.z-playerOffset[2];

@@ -1441,8 +1441,9 @@
       s.revision++;
     }
 
-    supportVelocity(body) {
+    supportVelocity(body,wasGrounded=false) {
       if(!body||body.world!==this.raw)return null;
+      const s=state(this,false);
       let fallback=null;
       const movingSupports=new Map();
       for(const contact of this.raw.contacts){
@@ -1458,8 +1459,10 @@
         const otherX=other.velocity.x+other.angularVelocity.y*otherArm.z-other.angularVelocity.z*otherArm.y;
         const otherY=other.velocity.y+other.angularVelocity.z*otherArm.x-other.angularVelocity.x*otherArm.z;
         const otherZ=other.velocity.z+other.angularVelocity.x*otherArm.y-other.angularVelocity.y*otherArm.x;
-        const separatingSpeed=(bodyX-otherX)*nx+(bodyY-otherY)*ny+(bodyZ-otherZ)*nz;
-        if(separatingSpeed>=0.15)continue;
+        const bodyNormalSpeed=bodyX*nx+bodyY*ny+bodyZ*nz,otherNormalSpeed=otherX*nx+otherY*ny+otherZ*nz,
+          separatingSpeed=bodyNormalSpeed-otherNormalSpeed,
+          descendingKinematicSupport=wasGrounded&&other.type===this.C.Body.KINEMATIC&&otherNormalSpeed<-.15&&bodyNormalSpeed<.15;
+        if(separatingSpeed>=0.15&&!descendingKinematicSupport)continue;
         const candidate={x:otherX,y:otherY,z:otherZ};
         if(!fallback)fallback=candidate;
         if(other.type!==this.C.Body.STATIC){
@@ -1472,11 +1475,33 @@
       for(const aggregate of movingSupports.values()){
         movingX+=aggregate.x;movingY+=aggregate.y;movingZ+=aggregate.z;movingCount+=aggregate.count;
       }
-      return movingCount?{x:movingX/movingCount,y:movingY/movingCount,z:movingZ/movingCount}:fallback;
+      if(movingCount)return {x:movingX/movingCount,y:movingY/movingCount,z:movingZ/movingCount};
+      if(fallback)return fallback;
+      if(wasGrounded){
+        const aabbNeedsUpdate=body.aabbNeedsUpdate;
+        body.computeAABB();body.aabbNeedsUpdate=aabbNeedsUpdate;
+        const footOffset=body.position.y-body.aabb.lowerBound.y;
+        if(Number.isFinite(footOffset)&&footOffset>=.05&&footOffset<=64){
+          const hit=this.raycast(body,[0,-1,0],Math.min(64,footOffset+CONTROLLER_STEP_SUPPORT_TOLERANCE+CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE));
+          const gap=hit?body.aabb.lowerBound.y-hit.point[1]:NaN,owner=hit&&s.records.get(hit.body);
+          if(hit&&hit.body.type===this.C.Body.KINEMATIC&&hit.normal[1]>=.5&&Number.isFinite(gap)&&
+             gap>=-CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE&&gap<=CONTROLLER_STEP_SUPPORT_TOLERANCE&&
+             s.owned.has(hit.body)&&owner?.status==='attached'&&owner.metadata?.spec?.kind==='kinematic'&&hit.body.world===this.raw&&
+             cpRegisteredShape(s,hit.body,hit.body.shapes[hit.shapeIndex],hit.shapeIndex)){
+            const support=hit.body,armX=hit.point[0]-support.position.x,armY=hit.point[1]-support.position.y,armZ=hit.point[2]-support.position.z,
+              x=support.velocity.x+support.angularVelocity.y*armZ-support.angularVelocity.z*armY,
+              y=support.velocity.y+support.angularVelocity.z*armX-support.angularVelocity.x*armZ,
+              z=support.velocity.z+support.angularVelocity.x*armY-support.angularVelocity.y*armX;
+            const normalSpeed=x*hit.normal[0]+y*hit.normal[1]+z*hit.normal[2];
+            if([x,y,z,normalSpeed].every(Number.isFinite)&&y<-.01&&normalSpeed<-.15)return {x,y,z};
+          }
+        }
+      }
+      return fallback;
     }
 
-    isSupported(body) {
-      return this.supportVelocity(body)!==null;
+    isSupported(body,wasGrounded=false) {
+      return this.supportVelocity(body,wasGrounded)!==null;
     }
 
     contactsForStep() {

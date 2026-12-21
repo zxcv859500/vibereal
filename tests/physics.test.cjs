@@ -991,6 +991,22 @@ test('support detection compares velocity at contact points on rotating supports
   world.dispose();
 });
 
+test('descending kinematic support fallback refreshes stale controller AABB after contact loss',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.555),half,true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,.5),half);
+  support.velocity.y=-3;
+  body.position.y=1.53;body.aabbNeedsUpdate=true;
+  world.raw.contacts=[];
+  const hit=world.raycast(body,[0,-1,0],.55);
+  assert.ok(hit&&hit.body===support,'the current controller is 3 cm above the descending registered support');
+  assert.ok(body.aabb.lowerBound.y-hit.point[1]>.04,'the cached pre-integration AABB overstates the real gap by the controller displacement');
+  assert.equal(world.supportVelocity(body),null,'a lost contact does not activate the proximity fallback for an airborne controller');
+  assert.deepEqual(world.supportVelocity(body,true),{x:0,y:-3,z:0},'a previously grounded controller recovers a real in-range support from the refreshed AABB');
+  assert.equal(body.aabbNeedsUpdate,true,'a query restores the controller AABB dirty flag');
+  world.dispose();
+});
+
 test('support motion averages contact-point velocity across contacts on one moving body',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,2),half,true);
