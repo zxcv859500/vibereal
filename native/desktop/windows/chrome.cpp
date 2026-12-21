@@ -61,6 +61,7 @@ COLORREF color(Surface s) {
     }
 }
 void setup(int dpi) {
+    shutdown();
     actorAtlas = (HBITMAP)LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(10), IMAGE_BITMAP, 0, 0,
                                      LR_CREATEDIBSECTION);
     scale = dpi;
@@ -68,8 +69,10 @@ void setup(int dpi) {
         brushes[i] = CreateSolidBrush(color(static_cast<Surface>(i)));
 }
 void shutdown() {
-    if (actorAtlas)
+    if (actorAtlas) {
         DeleteObject(actorAtlas);
+        actorAtlas = nullptr;
+    }
     for (auto &b : brushes)
         if (b) {
             DeleteObject(b);

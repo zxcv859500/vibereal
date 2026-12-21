@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "task": "PROJECT-05 independent project duplicate and portable archive",
-  "status": "independent review findings fixed; quota-free Linux verification passed; exact-head code and evidence re-review pending",
+  "status": "merged; Linux targeted implementation verification complete; macOS/Windows native acceptance pending",
   "baseCommit": "82e9cbb557aab29d75928e9a16a04ff98f52c0f9",
   "scope": {
     "duplicate": "Creates a separate .vibereal project named with the 복사본 suffix. If the source has game-save identity, the duplicate receives a new game ID so save slots are independent. The source document and active file/folder location remain unchanged.",
@@ -156,5 +156,42 @@
       "restore": "mkdir -m 700 /path/to/new-empty-dir && tar -xzf /workspace/.private-vibereal-verification-archive-20261221/project05-duplicate-archive-linux-20261221/r3-raw-output.tar.gz -C /path/to/new-empty-dir && (cd /path/to/new-empty-dir/r3 && sha256sum -c SHA256SUMS.txt)",
       "verified": "Restored into new empty /dev/shm/project05-duplicate-archive-r3-restore; all seven payload hashes passed. Archive SHA-256, byte count, and mode were checked."
     }
-  ]
+  ],
+  "merge": {
+    "pr": 362,
+    "url": "https://github.com/zxcv859500/vibereal/pull/362",
+    "reviewedHead": "a67df47c761b2da833dea9ba9c9d0d9840654a62",
+    "mergeMethod": "squash",
+    "mergeSha": "236718cc2d70be00215824ee32f8431ab484e51c",
+    "mergedAt": "2026-12-21T22:18:00Z",
+    "codeReview": "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928466653",
+    "evidenceReview": "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928473387",
+    "resolvedFindings": [
+      "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928255969",
+      "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928370472",
+      "https://github.com/zxcv859500/vibereal/pull/362#issuecomment-7928401859"
+    ],
+    "reviewSubmissions": 0,
+    "unresolvedInlineThreads": 0,
+    "automaticRunSnapshot": {
+      "run": 739,
+      "id": 50912460506,
+      "head": "a67df47c761b2da833dea9ba9c9d0d9840654a62",
+      "observedAt": "2026-12-21T22:16:57Z",
+      "status": "pending",
+      "combinedStatusContexts": 0,
+      "manualActionsStartOrRerun": false,
+      "waitedForCompletion": false
+    },
+    "branchCleanup": {
+      "remoteDeleted": true,
+      "localDeleted": true,
+      "mainAtMergeSha": true
+    },
+    "limitations": [
+      "The full internal/studio package suite was not run for this slice.",
+      "The case-alias regression skipped on a case-sensitive Linux temporary volume.",
+      "macOS AppKit and Windows Win32 builds, Finder/Explorer acceptance, and native GUI/GPU/device checks remain unverified."
+    ]
+  }
 }
