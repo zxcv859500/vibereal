@@ -1,0 +1,59 @@
+{
+  "task": "PHYS-03 bound relative movement across a shared seam between registered kinematic supports",
+  "recorded_at_utc": "2026-12-21T10:58:14Z",
+  "base_commit": "6cc5dd11cdae3d2f9de16cafb421e9a8212e7f88",
+  "branch": "feat/phys03-seam-relative-motion-bounds",
+  "scope": {
+    "behavior": "A cross-body step-down seam between registered kinematic Box/Trimesh supports is accepted only if its relative material-point movement perpendicular to the seam stays within 0.025 m throughout one fixed step. Shared movement is allowed; seam-opening movement is rejected.",
+    "trajectory_bound": "Evaluate both shared seam endpoints over 32 equal intervals using the current translational and angular velocities. Bound the unobserved interval by the sum of endpoint material-point speed bounds, so a fast rotational separation between samples cannot pass based on the end pose alone.",
+    "existing_individual_bound": "The existing per-support cap remains in force: translation distance plus angular speed times point radius is at most 0.025 m per fixed step for sampled contacts and clipped footprint vertices.",
+    "rejections": [
+      "Relative cross-seam translation or rotation over 0.025 m in one fixed step.",
+      "Dynamic, unregistered, detached, unsafe-step, non-coplanar, overlapping, gapped, unsupported, or obstructed support surfaces.",
+      "Existing individual kinematic contact-point path bound violations."
+    ]
+  },
+  "changed_files": [
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "tests/physics.test.cjs",
+    "web/manual.html",
+    "web/physics.js",
+    "verification/phys03-relative-seam-motion-bounds-linux-20261221/summary.json",
+    "verification/phys03-kinematic-support-seams-linux-20261221/merge-closeout.json"
+  ],
+  "source_hashes_sha256": {
+    "web/physics.js": "11fc58d7da6a095104fd29e7d5bef005429994d790f0c495c175f0e2129a23a1",
+    "tests/physics.test.cjs": "0ad2359a0a83f96b0002c9a75d03a6a1182bbdb84683c6c2827776ed8dce3caa",
+    "web/manual.html": "951d401b8151263df3fd433038fef1446e44a1e2a00fb1fb5a932fe77aac3d80",
+    "docs/REMAINING-WORK.ko.md": "6d7a4d232ebc5a35fe30a0307f616d3d6590457296a2a0b82734850a9b22269f",
+    "docs/ROADMAP.ko.md": "249a0d9d96bd366814e7933193bbe48b6191ec8f99de1fa00d434b6fc9f22bdb"
+  },
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+        "result": "109/109 passed, 0 failed, 0 skipped. Includes same-direction shared kinematic Box and Trimesh movement acceptance, individually bounded diverging Box and Trimesh supports rejection, seam-opening bounded rotations rejection, existing single kinematic support bounds, and controller transform restoration on rejection.",
+        "log": "private archive r1-physics-behavior.tap"
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+        "result": "All syntax and whitespace checks passed.",
+        "log": "private archive checks.log"
+      },
+      {
+        "command": "sha256sum <archive>; extract into a new private directory; (cd <restore-root> && sha256sum -c manifest.sha256)",
+        "result": "Archive SHA-256 matched and both archived payload files restored with matching SHA-256.",
+        "archive_sha256": "151fea679e09f286ed9affef27bb39d8a8f3e113ad083459db8d94a1e19965a4",
+        "restore_root": "/workspace/.private-vibereal-verification-archive-20261221/phys03-relative-seam-motion-bounds-restore"
+      }
+    ],
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261221/phys03-relative-seam-motion-bounds/phys03-relative-seam-motion-bounds-raw.tar.gz",
+    "manifest": "r1-physics-behavior.tap and checks.log are covered by manifest.sha256 inside the archive.",
+    "not_run_or_not_verified": [
+      "Full npm and Docker regression suites.",
+      "macOS/Windows native builds, GUI/GPU, packaged-player, and physical-device acceptance.",
+      "GitHub Actions; local Linux results are not GitHub checks."
+    ]
+  }
+}
