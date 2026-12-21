@@ -409,6 +409,7 @@ func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved Pr
 	result.Scene.Assets = referencedAssets(p.Assets, used)
 	for i := range result.Scene.Assets {
 		result.Scene.Assets[i].BundleFolder = ""
+		result.Scene.Assets[i].Tags = nil
 	}
 	result.Shared = []LogicFunction{}
 	return result, nil
@@ -472,6 +473,10 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 		resolved.Version = gameProjectAssetBundleFoldersVersion
 	}
 	clearProjectAssetBundleFolders(&resolved)
+	clearProjectAssetTags(&resolved)
+	if resolved.Version == gameProjectAssetTagsVersion {
+		resolved.Version = gameProjectNavigationVersion
+	}
 	if err := resolved.validate(); err != nil {
 		return GameProject{}, err
 	}

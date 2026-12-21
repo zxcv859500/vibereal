@@ -1,12 +1,11 @@
 #include "asset_library.hpp"
 #include "chrome.hpp"
 #include "../shared/mesh_thumbnail.hpp"
+#include "unicode_casefold_table.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <cwctype>
 #include <iomanip>
-#include <limits>
 #include <mmsystem.h>
 #include <objidl.h>
 #include <sstream>
@@ -27,9 +26,35 @@ std::wstring wide(const std::string &v) {
     }
     return result;
 }
-std::wstring fold(std::wstring text) {
-    std::transform(text.begin(), text.end(), text.begin(), std::towlower);
-    return text;
+void appendCodepoint(std::wstring &text, uint32_t codepoint) {
+    if (codepoint <= 0xffff) {
+        text.push_back(static_cast<wchar_t>(codepoint));
+        return;
+    }
+    codepoint -= 0x10000;
+    text.push_back(static_cast<wchar_t>(0xd800 + (codepoint >> 10)));
+    text.push_back(static_cast<wchar_t>(0xdc00 + (codepoint & 0x3ff)));
+}
+std::wstring fold(const std::wstring &text) {
+    std::wstring folded;
+    folded.reserve(text.size());
+    for (size_t i = 0; i < text.size(); ++i) {
+        uint32_t codepoint = static_cast<uint16_t>(text[i]);
+        if (codepoint >= 0xd800 && codepoint <= 0xdbff && i + 1 < text.size()) {
+            const uint32_t low = static_cast<uint16_t>(text[i + 1]);
+            if (low >= 0xdc00 && low <= 0xdfff) {
+                codepoint = 0x10000 + ((codepoint - 0xd800) << 10) + (low - 0xdc00);
+                ++i;
+            }
+        }
+        if (const auto *mapping = unicode_casefold::find(codepoint)) {
+            for (uint8_t part = 0; part < mapping->length; ++part)
+                appendCodepoint(folded, mapping->folded[part]);
+        } else {
+            appendCodepoint(folded, codepoint);
+        }
+    }
+    return folded;
 }
 bool decodeBase64(const std::string &encoded, std::vector<uint8_t> &decoded) {
     if (encoded.empty() || encoded.size() % 4 != 0)
@@ -142,7 +167,11 @@ void AssetLibrary::refresh(const Json &scene) {
     if (scene.contains("assets"))
         for (const auto &asset : scene.at("assets")) {
             auto name = wide(asset.at("name").get<std::string>());
-            if (!query.empty() && fold(name).find(query) == std::wstring::npos)
+            std::wstring searchable = name + L" " + wide(asset.value("bundleFolder", std::string{})) + L" " + wide(normalizedKind(asset));
+            if (asset.contains("tags") && asset.at("tags").is_array())
+                for (const auto &tag : asset.at("tags"))
+                    if (tag.is_string()) searchable += L" " + wide(tag.get<std::string>());
+            if (!query.empty() && fold(searchable).find(query) == std::wstring::npos)
                 continue;
             visibleIDs.push_back(asset.at("id").get<std::string>());
             SendMessageW(list, LB_ADDSTRING, 0, (LPARAM)name.c_str());
@@ -179,7 +208,7 @@ void AssetLibrary::details(const Json &scene) {
         SetWindowTextW(summary, L"");
         SetWindowTextW(deduplicate, L"중복 통합");
         SetWindowTextW(replaceReferences, L"참조 대체 후 삭제");
-        SetWindowTextW(folder, L"프로젝트 폴더 이동…");
+        SetWindowTextW(folder, L"폴더 이동…");
         return;
     }
     SetWindowTextW(title, wide(asset->at("name").get<std::string>()).c_str());
@@ -206,7 +235,7 @@ void AssetLibrary::details(const Json &scene) {
         stopAudioPreview();
     placeable = selectedKind == "mesh";
     const auto folderName = asset->value("bundleFolder", std::string{});
-    SetWindowTextW(folder, folderName.empty() ? L"프로젝트 폴더 이동…" : L"저장 폴더 변경…");
+    SetWindowTextW(folder, folderName.empty() ? L"폴더 이동…" : L"폴더 변경…");
     SetWindowTextW(replace, image ? L"이미지 다시 연결…" : audio ? L"오디오 다시 연결…" : L"모델 다시 연결…");
     if (image) {
         baseColorEligible = false;

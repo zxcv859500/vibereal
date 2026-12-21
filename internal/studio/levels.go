@@ -146,6 +146,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasAssetBundleFolders(next) && next.Version < gameProjectAssetBundleFoldersVersion {
 		return errors.New("프로젝트 에셋 저장 폴더에는 프로젝트 형식 22가 필요합니다.")
 	}
+	if projectHasAssetTags(next) && next.Version < gameProjectAssetTagsVersion {
+		return errors.New("프로젝트 에셋 태그에는 프로젝트 형식 35가 필요합니다.")
+	}
 	if _, exists := props["ui"]; exists && next.Version < gameUIProjectVersion {
 		return errors.New("게임 UI에는 프로젝트 형식 13이 필요합니다.")
 	}
@@ -217,6 +220,9 @@ func singleLevel(s Scene) GameProject {
 	if p.Version >= gameComponentTypesVersion {
 		p.ComponentTypes = []ComponentTypeDefinition{}
 	}
+	if projectHasAssetTags(p) {
+		p.promoteVersion()
+	}
 	return p
 }
 func (p *GameProject) level(id string) *Level {
@@ -249,6 +255,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 		return json.Marshal(next)
 	}
 	if projectHasAssetBundleFolders(*p) && p.Version < gameProjectAssetBundleFoldersVersion {
+		next := p.editable()
+		next.promoteVersion()
+		return json.Marshal(next)
+	}
+	if projectHasAssetTags(*p) && p.Version < gameProjectAssetTagsVersion {
 		next := p.editable()
 		next.promoteVersion()
 		return json.Marshal(next)
@@ -345,7 +356,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, errors.New("메시 기본색 이미지 알파 모드에는 프로젝트 형식 27의 프로젝트 파일이 필요합니다.")
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion, gameProjectSkeletalAnimationVersion, gameProjectAnimationControllerVersion, gameProjectAnimationEventsVersion, gameProjectUpperBodyLayersVersion, gameProjectRootMotionVersion, gameProjectNavigationVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAssetTagsVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion, gameProjectPBRMaterialVersion, gameProjectPBRTextureMapsVersion, gameProjectPBRAlphaModeVersion, gameProjectAuthoredLightsVersion, gameProjectSkeletalAnimationVersion, gameProjectAnimationControllerVersion, gameProjectAnimationEventsVersion, gameProjectUpperBodyLayersVersion, gameProjectRootMotionVersion, gameProjectNavigationVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -434,6 +445,9 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasAssetBundleFolders(*p) && p.Version < gameProjectAssetBundleFoldersVersion {
 		return errors.New("프로젝트 에셋 저장 폴더에는 프로젝트 형식 22가 필요합니다.")
+	}
+	if projectHasAssetTags(*p) && p.Version < gameProjectAssetTagsVersion {
+		return errors.New("프로젝트 에셋 태그에는 프로젝트 형식 35가 필요합니다.")
 	}
 	if projectHasAudioAssets(*p) && p.Version < gameProjectAudioAssetsVersion {
 		return errors.New("WAV 오디오 에셋에는 프로젝트 형식 23이 필요합니다.")

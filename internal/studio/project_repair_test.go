@@ -127,6 +127,12 @@ func TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	project.Assets[0].Tags = []string{"environment", "weathered stone"}
+	project.promoteVersion()
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("encode project repair fixture:", err)
+	}
 	d := projectFunctionDesktop(t, singleLevel(sample()))
 	ctx, cancel := context.WithCancel(context.Background())
 	d.ctx = ctx
@@ -134,7 +140,7 @@ func TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker(t *testing.T) {
 	t.Cleanup(cancel)
 
 	directory := filepath.Join(t.TempDir(), "Project")
-	if err := writeProjectDirectory(directory, projectBundleFixture(t)); err != nil {
+	if err := writeProjectDirectory(directory, raw); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Remove(filepath.Join(directory, "assets", "asset-mesh.json")); err != nil {
@@ -143,7 +149,7 @@ func TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker(t *testing.T) {
 	if err := d.handle(desktopInput{Type: "openDirectory", Path: directory}); err != nil {
 		t.Fatal("desktop did not repair an imported mesh through the real OBJ worker:", err)
 	}
-	if d.project.Name != project.Name || !reflect.DeepEqual(d.project.Levels, project.Levels) || !reflect.DeepEqual(d.project.AssetSources, project.AssetSources) || len(d.project.Assets) != 1 || d.project.Assets[0].ID != "asset-mesh" || d.project.Assets[0].Name != "돌기둥" || d.project.Assets[0].Model.Name != "삼각형.obj" {
+	if d.project.Name != project.Name || !reflect.DeepEqual(d.project.Levels, project.Levels) || !reflect.DeepEqual(d.project.AssetSources, project.AssetSources) || len(d.project.Assets) != 1 || d.project.Assets[0].ID != "asset-mesh" || d.project.Assets[0].Name != "돌기둥" || d.project.Assets[0].Model.Name != "삼각형.obj" || !reflect.DeepEqual(d.project.Assets[0].Tags, project.Assets[0].Tags) {
 		t.Fatalf("desktop repair changed project data or asset identity: assets=%#v", d.project.Assets)
 	}
 	if err := d.project.Assets[0].Model.validate(); err != nil {

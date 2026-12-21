@@ -1,0 +1,62 @@
+{
+  "pull_request": 344,
+  "repository": "zxcv859500/vibereal",
+  "title": "ASSET-04: cache successful OBJ conversions",
+  "state": "merged",
+  "merged_at": "2026-12-21T07:14:42Z",
+  "reviewed_head_sha": "74a418e0d4b27f6e954c5b2aab71a07caea1ece7",
+  "merge_sha": "4027cf93319a143416ad81af87777e6f74720830",
+  "review": {
+    "code_r1": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/344#issuecomment-7904611432",
+      "head_sha": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+      "result": "No executable findings."
+    },
+    "evidence_r1": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/344#issuecomment-7904614622",
+      "head_sha": "88a9b33ab87609878e4a45e3a8cfa1ffa37aa586",
+      "result": "Found missing GOTMPDIR/GOCACHE in the full-suite command. Fixed in summary; no executable finding remained."
+    },
+    "evidence_r2": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/344#issuecomment-7904689320",
+      "head_sha": "d42d84bb12d955cd45ec8d5f045e48397522a3d1",
+      "result": "Found an ambiguous implementation-head field. Renamed it to implementation_commit and recorded review_heads; Evidence R3 cleared the finding."
+    },
+    "evidence_r3": {
+      "comment": "https://github.com/zxcv859500/vibereal/pull/344#issuecomment-7904654385",
+      "head_sha": "74a418e0d4b27f6e954c5b2aab71a07caea1ece7",
+      "result": "No executable findings."
+    },
+    "formal_review_submissions": 0,
+    "unresolved_inline_threads": 0
+  },
+  "verification": {
+    "summary": "verification/asset04-obj-conversion-cache/summary.json",
+    "focused_normal": "PASS",
+    "focused_race": "PASS",
+    "go_vet": "PASS",
+    "full_studio_package": "FAIL: 15 top-level test groups; 4 directly related groups reproduce on merge base, 11 not baseline-compared.",
+    "raw_log_archive": "/workspace/.private-vibereal-verification-archive-20261221/asset04-obj-conversion-cache.tar.gz",
+    "raw_log_archive_sha256": "3aa2504d2ee280d40ee4b7725f1ce12eae8381430362a25311d891b77d0e5c6b",
+    "restore_verified": true
+  },
+  "github_actions_snapshot": {
+    "reviewed_head_run": 664,
+    "reviewed_head_run_state_before_merge": "pending",
+    "reviewed_head_combined_statuses": [],
+    "merge_sha_pull_request_runs": [],
+    "merge_sha_push_runs": [],
+    "merge_sha_combined_statuses": [],
+    "actions_manually_started_or_rerun": false,
+    "local_results_are_github_checks": false
+  },
+  "branch_cleanup": {
+    "local_feature_branch": "deleted",
+    "remote_feature_branch": "deleted",
+    "local_main": "synced to merge SHA 4027cf93319a143416ad81af87777e6f74720830"
+  },
+  "platform_limits": [
+    "macOS/Windows native build, GUI, GPU, device, package, and signing acceptance remain unverified.",
+    "Eleven full-package failure groups were not compared against baseline main."
+  ]
+}

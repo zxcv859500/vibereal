@@ -10,13 +10,13 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
-	"golang.org/x/text/cases"
 	"golang.org/x/text/unicode/norm"
 
 	"vibereal.studio/editor/internal/gameidentity"
@@ -30,12 +30,13 @@ const (
 )
 
 type projectBundleEntry struct {
-	ID         string `json:"id"`
-	Path       string `json:"path"`
-	Bytes      int64  `json:"bytes"`
-	SHA256     string `json:"sha256"`
-	Name       string `json:"name,omitempty"`
-	SourceName string `json:"sourceName,omitempty"`
+	ID         string   `json:"id"`
+	Path       string   `json:"path"`
+	Bytes      int64    `json:"bytes"`
+	SHA256     string   `json:"sha256"`
+	Name       string   `json:"name,omitempty"`
+	SourceName string   `json:"sourceName,omitempty"`
+	Tags       []string `json:"tags,omitempty"`
 }
 
 type projectBundleManifest struct {
@@ -104,7 +105,7 @@ func projectAssetSourceBundlePath(id, folder string) string {
 }
 
 func foldedProjectAssetPath(value string) string {
-	return norm.NFC.String(cases.Fold().String(norm.NFC.String(value)))
+	return norm.NFC.String(foldUnicodeCaseless(norm.NFC.String(value)))
 }
 
 // Case-insensitive and normalization-insensitive filesystems can merge distinct
@@ -259,6 +260,7 @@ func encodeProjectBundleFiles(raw json.RawMessage) ([]projectBundleFile, error) 
 		name := projectAssetBundlePath(asset)
 		record := projectBundleRecord(asset.ID, name, data)
 		record.Name = asset.Name
+		record.Tags = append([]string(nil), asset.Tags...)
 		if asset.assetKind() == "mesh" {
 			record.SourceName = asset.Model.Name
 		}
@@ -524,6 +526,9 @@ func validateProjectBundleEntries(entries []projectBundleEntry, folder string) e
 	for _, entry := range entries {
 		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || !validProjectBundleEntryPath(entry.Path, folder, entry.ID, ".json") || entry.Bytes < 1 || len(entry.SHA256) != sha256.Size*2 || (entry.Name != "" && !validName(entry.Name)) || (entry.SourceName != "" && !validName(entry.SourceName)) {
 			return errors.New("휴대용 프로젝트의 레벨·에셋 인덱스를 확인하세요.")
+		}
+		if tags, err := normalizeProjectAssetTags(entry.Tags); err != nil || !slices.Equal(tags, entry.Tags) {
+			return errors.New("휴대용 프로젝트의 에셋 태그 인덱스를 확인하세요.")
 		}
 		if _, err := hex.DecodeString(entry.SHA256); err != nil || strings.ToLower(entry.SHA256) != entry.SHA256 {
 			return errors.New("휴대용 프로젝트의 파일 해시를 확인하세요.")

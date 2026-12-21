@@ -100,6 +100,7 @@ enum ID {
     LibraryReplaceReferences = 245,
     LibraryFolder = 246,
     LibraryAudioPlay = 247,
+    LibraryTags = 248,
     ReplaceAssetFirst = 5000,
     FormSave = 250,
     FormCancel,
@@ -120,7 +121,7 @@ enum ID {
     SaveProjectFolder
 };
 constexpr UINT_PTR AudioPreviewTimer = 4;
-enum class Form { Settings, Project, Body, AssetName, AssetSource, AssetFolder, LevelCreate, LevelName, ProjectName, Portal, Transform };
+enum class Form { Settings, Project, Body, AssetName, AssetSource, AssetFolder, AssetTags, LevelCreate, LevelName, ProjectName, Portal, Transform };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
 HINSTANCE instance;
@@ -1231,6 +1232,23 @@ void saveForm(bool test = false) {
             channel.send({{"type", "assetStorageFolderSet"}, {"assetId", editingAsset},
                           {"bundleFolder", utf8(contents(field("bundleFolder")))},
                           {"baseProjectRevision", editingAssetRevision}});
+        } else if (currentForm == Form::AssetTags) {
+            const auto input = utf8(contents(field("tags")));
+            std::vector<std::string> tags;
+            size_t begin = 0;
+            while (begin <= input.size()) {
+                const auto end = input.find(',', begin);
+                auto tag = input.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+                const auto first = tag.find_first_not_of(" \t\r\n");
+                if (first != std::string::npos) {
+                    const auto last = tag.find_last_not_of(" \t\r\n");
+                    tags.push_back(tag.substr(first, last - first + 1));
+                }
+                if (end == std::string::npos) break;
+                begin = end + 1;
+            }
+            channel.send({{"type", "assetTagsSet"}, {"assetId", editingAsset}, {"tags", tags},
+                          {"baseProjectRevision", editingAssetRevision}});
         } else if (currentForm == Form::AssetSource) {
             const auto text = utf8(contents(field("sourceText")));
             if (text.empty() || text.size() > (2u << 20) || text.find(char{0}) != std::string::npos) {
@@ -1396,7 +1414,7 @@ void showForm(Form which) {
     if (which == Form::Portal && (!object() || object()->value("type","")!="gate")) return;
     if ((which == Form::Body || which == Form::Transform) && !object())
         return;
-    if ((which == Form::AssetName || which == Form::AssetSource || which == Form::AssetFolder) && !AssetLibrary::find(scene, library.selectedID))
+    if ((which == Form::AssetName || which == Form::AssetSource || which == Form::AssetFolder || which == Form::AssetTags) && !AssetLibrary::find(scene, library.selectedID))
         return;
     if (which != Form::Settings && (scene.empty() || isPlaying))
         return;
@@ -1410,6 +1428,7 @@ void showForm(Form which) {
                  : which == Form::Transform ? L"회전 · 축 배율 · 부모"
                  : which == Form::AssetName ? L"에셋 이름 변경"
                  : which == Form::AssetFolder ? L"프로젝트 안에서 에셋 파일 이동"
+                 : which == Form::AssetTags ? L"프로젝트 에셋 태그 편집"
                  : which == Form::AssetSource ? L"OBJ 원본 편집"
                  : which == Form::Settings  ? L"환경 설정"
                  : which == Form::Project ? L"장면 설정"
@@ -1425,6 +1444,7 @@ void showForm(Form which) {
     if (!form)
         return;
     chrome::darkTitle(form);
+    std::wstring feedbackText;
     if (which == Form::Settings) {
         auto prefs = state.value("settings", Json::object());
         addField("provider", L"AI 공급자", wide(prefs.value("provider", "local")),
@@ -1469,7 +1489,21 @@ void showForm(Form which) {
         if (!asset) { closeForm(); return; }
         addField("bundleFolder", L"폴더 · 예: props/wood (비우면 기본 위치)", wide(asset->value("bundleFolder", std::string{})));
         SendMessageW(field("bundleFolder"), EM_SETLIMITTEXT, 160, 0);
-        SetDlgItemTextW(form, 900, L"에셋 파일과 보관 중인 OBJ 원본이 함께 이동합니다. 프로젝트 안의 상대 폴더만 입력하세요.");
+        feedbackText = L"에셋 파일과 보관 중인 OBJ 원본이 함께 이동합니다. 프로젝트 안의 상대 폴더만 입력하세요.";
+    } else if (which == Form::AssetTags) {
+        editingAsset = library.selectedID;
+        editingAssetRevision = state.value("projectRevision", std::string{});
+        const auto *asset = AssetLibrary::find(scene, editingAsset);
+        if (!asset) { closeForm(); return; }
+        std::string joined;
+        if (asset->contains("tags") && asset->at("tags").is_array()) for (const auto &tag : asset->at("tags")) {
+            if (!tag.is_string()) continue;
+            if (!joined.empty()) joined += ", ";
+            joined += tag.get<std::string>();
+        }
+        addField("tags", L"태그 · 쉼표로 구분", wide(joined));
+        SendMessageW(field("tags"), EM_SETLIMITTEXT, 1054, 0);
+        feedbackText = L"최대 16개, 태그당 32자입니다. 이름·태그·폴더를 에셋 검색란에서 함께 찾습니다.";
     } else if (which == Form::AssetSource) {
         editingAsset = library.selectedID;
         addMultilineField("sourceText", L"Wavefront OBJ 원본 · 2 MiB 이하", wide(assetSourceDraft));
@@ -1568,6 +1602,8 @@ void showForm(Form which) {
     auto feedback = widget(form, L"STATIC", L"", SS_NOPREFIX, 900);
     const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 144 : 40;
     place(feedback, 16, y, 410, feedbackHeight);
+    if (!feedbackText.empty())
+        SetWindowTextW(feedback, feedbackText.c_str());
     if (which == Form::Settings)
         SetWindowTextW(feedback, L"OpenAI Responses 또는 Chat Completions API 호환 서버를 사용합니다. 요청과 OpenAI 키는 표시한 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다.\n전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
     if (which == Form::Portal)
@@ -1734,7 +1770,7 @@ void layout() {
         visible(ctrl, content && !projectSource && !prefabSource);
     for (HWND ctrl : {library.search, library.list})
         visible(ctrl, libraryOpen);
-    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.usageDetails, library.folder, library.audioPlay, library.remove})
+    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.tags, library.replace, library.source, library.usageDetails, library.folder, library.audioPlay, library.remove})
         visible(ctrl, libraryOpen && hasAsset);
     visible(library.audioPlay, libraryOpen && selectedAudio);
     if (library.audioPlay)
@@ -1745,6 +1781,7 @@ void layout() {
         EnableWindow(ctrl, !isPlaying && hasAsset);
     EnableWindow(library.source, !isPlaying && hasAsset && hasAssetSource(library.selectedID));
     EnableWindow(library.folder, !isPlaying && hasAsset && !state.value("projectRevision", std::string{}).empty());
+    EnableWindow(library.tags, !isPlaying && hasAsset && !state.value("projectRevision", std::string{}).empty());
     EnableWindow(library.usageDetails, !isPlaying && hasAsset);
     EnableWindow(library.deduplicate, !isPlaying && hasAsset && library.duplicateCount > 0);
     EnableWindow(library.replaceReferences, !isPlaying && hasAsset && library.replacementCount > 0);
@@ -1800,7 +1837,12 @@ void layout() {
                 place(library.remove, dataX + 107, y + 85, 46, 24);
             }
             place(library.replaceReferences, dataX, y + 113, std::min(190, dataW), 24);
-            place(library.folder, dataX, y + 141, std::min(190, dataW), 24);
+            const int metadataWidth = std::min(190, dataW);
+            const int metadataGap = std::min(6, metadataWidth);
+            const int metadataButtonWidth = std::max(0, (metadataWidth - metadataGap) / 2);
+            place(library.folder, dataX, y + 141, metadataButtonWidth, 24);
+            place(library.tags, dataX + metadataButtonWidth + metadataGap, y + 141,
+                  metadataButtonWidth, 24);
             place(library.empty, previewX, y, left + lw - 13 - previewX, bodyH);
         } else {
             int cell = std::min(92, (lw - 32 - int(kinds.size()-1) * 5) / int(kinds.size()));
@@ -2049,7 +2091,7 @@ void createUI() {
     importAsset = command(L"에셋 가져오기", LibraryImport, Button::Choice, Icon::Add);
     library.search = widget(mainWindow, L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL | WS_BORDER, LibrarySearch);
     chrome::decorateEdit(library.search, dpi);
-    SendMessageW(library.search, EM_SETCUEBANNER, TRUE, (LPARAM)L"에셋 이름 검색");
+    SendMessageW(library.search, EM_SETCUEBANNER, TRUE, (LPARAM)L"이름·태그·폴더 검색");
     SendMessageW(library.search, EM_SETLIMITTEXT, 128, 0);
     library.list = widget(mainWindow, L"LISTBOX", L"", WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER, LibraryList);
     library.preview = widget(mainWindow, L"STATIC", L"", SS_OWNERDRAW, LibraryPreview);
@@ -2057,6 +2099,7 @@ void createUI() {
     SendMessageW(library.title, WM_SETFONT, (WPARAM)heading, FALSE);
     library.summary = command(L"", LibraryBaseColor, Button::Choice);
     library.rename = command(L"이름 변경", LibraryRename, Button::Choice);
+    library.tags = command(L"태그 편집…", LibraryTags, Button::Choice);
     library.replace = command(L"모델 다시 연결…", LibraryReimport, Button::Choice);
     library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
     library.usageDetails = command(L"사용처 보기…", LibraryUsage, Button::Choice);
@@ -2285,6 +2328,10 @@ void handleCommand(int id, int notification) {
     case LibraryFolder:
         if (!isPlaying && AssetLibrary::find(scene, library.selectedID))
             showForm(Form::AssetFolder);
+        break;
+    case LibraryTags:
+        if (!isPlaying && AssetLibrary::find(scene, library.selectedID))
+            showForm(Form::AssetTags);
         break;
     case LibraryBaseColor: {
         if (isPlaying || !library.baseColorEligible) break;
@@ -2738,7 +2785,7 @@ void renderSmoke() {
 // Exercise the same Win32 controls used by a creator; the launcher supplies a temporary project.
 void checkSession(HWND window, const std::string &packet) {
     switch (smokeStep) {
-    case SmokeStep::Settings:
+    case SmokeStep::Settings: {
         if (packet != "state")
             return;
         if (state.value("settings", Json::object()).value("provider", "local") != "local") {
@@ -2848,6 +2895,7 @@ void checkSession(HWND window, const std::string &packet) {
         smokeStep = SmokeStep::DrawerAdded;
         SendMessageW(addAsset, BM_CLICK, 0, 0);
         return;
+    }
     case SmokeStep::DrawerAdded:
         if (packet == "state" && scene.at("objects").size() == smokeObjectCount + 1) {
             smokeStep = SmokeStep::Undone;

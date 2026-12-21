@@ -19,7 +19,7 @@ func browserMultiLevelFixture(t *testing.T) GameProject {
 		Name:             "이어지는 세계",
 		StartLevelID:     "level-start",
 		ActiveLevelID:    "level-start",
-		Assets:           []Asset{{ID: "shared-rock", Name: "공용 바위", Model: triangleAsset()}},
+		Assets:           []Asset{{ID: "shared-rock", Name: "공용 바위", Model: triangleAsset(), Tags: []string{"환경", "바위"}}},
 		Levels:           []Level{{ID: "level-start", Scene: first}, {ID: "level-ice", Scene: second}},
 		ProjectFunctions: []LogicFunction{},
 		Prefabs:          []PrefabDefinition{},
@@ -51,7 +51,7 @@ func TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if active.Name != "바람섬" || len(active.Assets) != 1 || active.Assets[0].ID != "shared-rock" || active.Assets[0].BundleFolder != "props/wood" {
+	if active.Name != "바람섬" || len(active.Assets) != 1 || active.Assets[0].ID != "shared-rock" || active.Assets[0].BundleFolder != "props/wood" || !reflect.DeepEqual(active.Assets[0].Tags, []string{"환경", "바위"}) {
 		t.Fatalf("active level view lost its name or project assets: %#v", active)
 	}
 	if got.Levels[1].Scene.Objects[1].Portal == nil || got.Levels[1].Scene.Objects[1].Portal.LevelID != "level-start" || got.Levels[1].Scene.Objects[1].Portal.ActorID != "exit" {
