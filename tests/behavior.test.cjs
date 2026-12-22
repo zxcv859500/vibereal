@@ -716,7 +716,13 @@ test('player lands on a moving Capsule support, walks with it, and inherits its 
     rule('roll',{type:'start'},[{type:'tweenRotate',target:'capsule',value:[0,0,1],seconds:1,easing:'linear'}])
   ]);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
   const original=VibePhysics.World.prototype.tryStepDown,originalSupport=VibePhysics.World.prototype.supportVelocity,
-    attempts=[],takeoffSupports=[];let captureTakeoff=false,runtime;
+    originalAddAffine=VibePhysics.World.prototype.addAffine,
+    attempts=[],takeoffSupports=[];let capsuleBodyId=null,captureTakeoff=false,runtime;
+  VibePhysics.World.prototype.addAffine=function(spec,...args){
+    const body=originalAddAffine.call(this,spec,...args);
+    if(spec?.kind==='kinematic'&&spec?.shape==='capsule')capsuleBodyId=body.id;
+    return body;
+  };
   VibePhysics.World.prototype.tryStepDown=function(body){
     const before=body.position.y,hit=this.raycast(body,[0,-1,0],2),result=original.call(this,body);
     attempts.push({x:body.position.x,before,after:body.position.y,result,hit:hit&&{body:hit.body.id,shape:hit.body.shapes[hit.shapeIndex]?.type,normal:hit.normal,point:hit.point}});return result;
@@ -730,7 +736,7 @@ test('player lands on a moving Capsule support, walks with it, and inherits its 
     const walking=runtime.snapshot(),walkPose=walking.poses.find(value=>value.id==='hero').p,
       capsulePose=walking.poses.find(value=>value.id==='capsule').p,
       grounded=walking.componentTrace.entries.find(value=>value.id==='hero').controller.grounded;
-    assert.ok(attempts.some(value=>value.result),'the real afterPhysics path lands onto the bounded moving Capsule support: '+JSON.stringify({attempts,walkPose,capsulePose}));
+    assert.ok(capsuleBodyId!==null&&attempts.some(value=>value.result&&value.hit?.body===capsuleBodyId&&value.hit.shape===CANNON.Shape.types.CONVEXPOLYHEDRON),'the real afterPhysics path accepts a step-down on the moving Capsule convex shape: '+JSON.stringify({capsuleBodyId,attempts,walkPose,capsulePose}));
     assert.ok(walkPose[0]>-.4,'horizontal input continues after landing on the Capsule: '+walkPose);
     assert.ok(capsulePose[1]>4.7,'the Capsule support moved during the player flow');
     assert.equal(grounded,true,'the player remains grounded on the moving Capsule: '+JSON.stringify({attempts,walkPose,capsulePose}));
@@ -740,7 +746,7 @@ test('player lands on a moving Capsule support, walks with it, and inherits its 
     assert.ok(support,'jump inherits vertical velocity from the kinematic Capsule: '+JSON.stringify(takeoffSupports));
     assert.ok(jumped[1]>walkPose[1]+.4,'the player jumps from the moving Capsule with its lift: '+walkPose+' -> '+jumped);
   }finally{
-    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;VibePhysics.World.prototype.supportVelocity=originalSupport;
+    runtime?.dispose();VibePhysics.World.prototype.tryStepDown=original;VibePhysics.World.prototype.supportVelocity=originalSupport;VibePhysics.World.prototype.addAffine=originalAddAffine;
   }
 });
 
