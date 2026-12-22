@@ -1,5 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
 global.window=global;
 for(const name of ['transforms','components','format'])require('../web/scene/'+name+'.js');
 require('../web/commands.js');
@@ -84,6 +85,15 @@ test('prefab authoring accepts bounded zero-input composition and rejects cycles
   for(let index=0;index<63;index++)large.objects.push({...object(`part-${index}`),parentId:'root'});
   const oversized=copy(parent);oversized.nested[0].prefabId=large.id;
   assert.throws(()=>valid(logic(),options([oversized,large],13)),/전체 액터는 64개/);
+});
+
+test('Go-captured nested prefab wire shape passes the browser authoring catalog',()=>{
+  const captured=JSON.parse(fs.readFileSync(path.join(__dirname,'../testdata/prefab_nested_instance_capture.json'),'utf8'));
+  const parent=prefab('captured-parent');parent.rootId=captured.parentId;parent.objects=[object(captured.parentId)];parent.nested=[captured];
+  const child=prefab(captured.prefabId);
+  assert.doesNotThrow(()=>VibeComponents.authoringCatalog({projectVersion:13,prefabs:[parent,child]},13));
+  const invalid=copy(captured);invalid.placement.parentId=invalid.parentId;parent.nested=[invalid];
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:13,prefabs:[parent,child]},13),/알 수 없는 속성: parentId/);
 });
 
 test('scene validation does not erase an invalid authoring context while adding defaults',()=>{

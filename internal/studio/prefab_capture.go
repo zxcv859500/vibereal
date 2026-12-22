@@ -82,7 +82,9 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 			nestedID = newPrefabID("nested")
 		}
 		nestedIDs[nestedID] = true
-		nested = append(nested, PrefabNestedInstance{ID: nestedID, PrefabID: child.ID, ParentID: childRoot.ParentID, Placement: prefabPlacementFromObject(childRoot)})
+		placement := prefabPlacementFromObject(childRoot)
+		placement.ParentID = "" // The containing parent is stored on PrefabNestedInstance, not placement.
+		nested = append(nested, PrefabNestedInstance{ID: nestedID, PrefabID: child.ID, ParentID: childRoot.ParentID, Placement: placement})
 		nestedSources[instance.ID] = nestedID
 		for _, objectID := range owned {
 			nestedOwnedObjects[objectID] = true

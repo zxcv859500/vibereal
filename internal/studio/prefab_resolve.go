@@ -41,6 +41,11 @@ func prefabNestedVariableKey(instanceID string, source LogicVariable, objectIDs 
 // expandPrefabDefinition resolves the nested composition to the same flat
 // identity space used by ordinary prefab instances and exported levels.
 func expandPrefabDefinition(id string, definitions map[string]PrefabDefinition, active map[string]bool, depth int) (PrefabDefinition, error) {
+	remaining := maxPrefabObjects
+	return expandPrefabDefinitionWithBudget(id, definitions, active, depth, &remaining)
+}
+
+func expandPrefabDefinitionWithBudget(id string, definitions map[string]PrefabDefinition, active map[string]bool, depth int, remaining *int) (PrefabDefinition, error) {
 	d, ok := definitions[id]
 	if !ok {
 		return PrefabDefinition{}, fmt.Errorf("중첩 프리팹 원본 %q를 찾을 수 없습니다.", id)
@@ -51,12 +56,16 @@ func expandPrefabDefinition(id string, definitions map[string]PrefabDefinition, 
 	if depth > 8 {
 		return PrefabDefinition{}, errors.New("프리팹 중첩 깊이는 8단계까지입니다.")
 	}
+	if len(d.Objects) > *remaining {
+		return PrefabDefinition{}, fmt.Errorf("중첩 프리팹의 전체 액터는 %d개까지입니다.", maxPrefabObjects)
+	}
+	*remaining -= len(d.Objects)
 	active[id] = true
 	defer delete(active, id)
 	out := clonePrefabs([]PrefabDefinition{d})[0]
 	out.Nested = nil
 	for _, nested := range d.Nested {
-		child, err := expandPrefabDefinition(nested.PrefabID, definitions, active, depth+1)
+		child, err := expandPrefabDefinitionWithBudget(nested.PrefabID, definitions, active, depth+1, remaining)
 		if err != nil {
 			return PrefabDefinition{}, err
 		}

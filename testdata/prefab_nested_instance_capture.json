@@ -1,0 +1,11 @@
+{
+  "id": "nested-fixture",
+  "prefabId": "static-child",
+  "parentId": "assembly",
+  "placement": {
+    "x": 2,
+    "y": 0,
+    "z": 0,
+    "scale": 1
+  }
+}

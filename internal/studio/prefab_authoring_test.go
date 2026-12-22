@@ -3,6 +3,7 @@ package studioapp
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -122,6 +123,35 @@ func TestPrefabCapturePreservesWholeChildInstanceAsNestedSource(t *testing.T) {
 	definition := wrapped.prefabDefinition(wrapped.PrefabInstances[0].PrefabID)
 	if definition == nil || len(definition.Nested) != 1 || definition.Nested[0].PrefabID != child.ID || definition.Nested[0].ParentID != "assembly" {
 		t.Fatalf("captured prefab did not retain its child source: %+v", definition)
+	}
+	if definition.Nested[0].Placement.ParentID != "" {
+		t.Fatalf("nested placement duplicated its containing parent ID: %+v", definition.Nested[0].Placement)
+	}
+	capturedWire, err := json.Marshal(definition.Nested[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixtureRaw, err := os.ReadFile("../../testdata/prefab_nested_instance_capture.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture PrefabNestedInstance
+	if err := json.Unmarshal(fixtureRaw, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	if fixture.ParentID != definition.Nested[0].ParentID || fixture.PrefabID != definition.Nested[0].PrefabID || !reflect.DeepEqual(fixture.Placement, definition.Nested[0].Placement) {
+		t.Fatalf("shared Go/JS nested-capture fixture does not match Go output: got=%s fixture=%s", capturedWire, fixtureRaw)
+	}
+	placementJSON, err := json.Marshal(definition.Nested[0].Placement)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var placementFields map[string]json.RawMessage
+	if err := json.Unmarshal(placementJSON, &placementFields); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := placementFields["parentId"]; exists {
+		t.Fatalf("captured nested placement has a field rejected by the browser schema: %s", placementJSON)
 	}
 	view, err := wrapped.resolvePrefabLevel("a")
 	if err != nil {

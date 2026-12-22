@@ -190,6 +190,36 @@ func TestNestedPrefabCompositionRejectsOverDepthAndExpandedObjectLimit(t *testin
 	}
 }
 
+func TestNestedPrefabExpansionStopsAtSharedObjectBudget(t *testing.T) {
+	makeDefinition := func(id string) PrefabDefinition {
+		return PrefabDefinition{ID: id, Name: id, RootID: "root", Objects: []Object{{ID: "root", Name: "root", Type: "entity", Scale: 1, Components: &Components{}}}, Inputs: PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}}
+	}
+	definitions := make([]PrefabDefinition, 8)
+	for depth := range definitions {
+		definitions[depth] = makeDefinition(fmt.Sprintf("wide-%d", depth))
+		if depth == 0 {
+			continue
+		}
+		for ref := 0; ref < maxPrefabObjects; ref++ {
+			definitions[depth].Nested = append(definitions[depth].Nested, PrefabNestedInstance{
+				ID: fmt.Sprintf("nested-%d-%d", depth, ref), PrefabID: definitions[depth-1].ID, ParentID: "root", Placement: PrefabPlacement{Scale: 1},
+			})
+		}
+	}
+	// Put the deepest definition first so validation must reject the most
+	// expensive root expansion before checking smaller definitions individually.
+	for left, right := 0, len(definitions)-1; left < right; left, right = left+1, right-1 {
+		definitions[left], definitions[right] = definitions[right], definitions[left]
+	}
+	p := prefabCoreProject(t)
+	p.Prefabs = definitions
+	p.PrefabInstances = []PrefabInstance{}
+	p.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
+	if err := p.validate(); err == nil || !strings.Contains(err.Error(), "전체 액터는") {
+		t.Fatalf("oversized repeated-reference composition was not rejected at expansion: %v", err)
+	}
+}
+
 func ptrPrefabBindings(value PrefabBindings) *PrefabBindings { return &value }
 
 func TestNestedPrefabCompositionRejectsCyclesInputsAndMissingParents(t *testing.T) {
