@@ -545,6 +545,68 @@ test('controller step-down crosses a complete coplanar seam between registered s
   unregistered.world.dispose();
 });
 
+test('controller step-down crosses a complete capsule-to-box seam only when both registered faces share one safe plane',()=>{
+  const C=window.CANNON,controllerHalf=.05,capsuleRotation=-Math.PI/12;
+  const make=({kind='static',gap=0,verticalOffset=0,speed=0}={})=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(.46,1.5),
+      {x:controllerHalf,y:.6,z:controllerHalf},true),capsule=world.add({kind:'static',shape:'capsule',mass:0,friction:.5,bounce:0},
+      at(0,.25),{x:1.2,y:.4,z:1.2});
+    capsule.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),capsuleRotation);capsule.aabbNeedsUpdate=true;
+    const shape=capsule.shapes[0],face=shape.faces.find(indices=>{
+      const points=indices.slice(0,3).map(index=>capsule.quaternion.vmult(shape.vertices[index],new C.Vec3()));
+      const first=new C.Vec3(),second=new C.Vec3(),normal=new C.Vec3();points[1].vsub(points[0],first);points[2].vsub(points[0],second);
+      first.cross(second,normal);normal.normalize();return normal.y>.99&&normal.x>.05&&Math.abs(normal.z)<1e-8;
+    });
+    assert.ok(face,'the fixture locates the capsule top facet that meets the box face');
+    const points=face.map(index=>{
+      const point=capsule.quaternion.vmult(shape.vertices[index],new C.Vec3());capsule.position.vadd(point,point);return point;
+    }),outer=points.reduce((best,point)=>point.x>best.x?point:best),normal=(()=>{
+      const a=new C.Vec3(),b=new C.Vec3(),value=new C.Vec3();points[1].vsub(points[0],a);points[2].vsub(points[0],b);a.cross(b,value);value.normalize();return value;
+    })(),seam=outer.x,slope=-normal.x/normal.y,angle=Math.atan(slope),halfX=1,halfY=.1,
+      centerX=seam+Math.cos(angle)*halfX+Math.sin(angle)*halfY+gap,
+      centerY=outer.y-Math.tan(angle)*(seam-centerX)-halfY/Math.cos(angle)+verticalOffset,
+      box=world.add({kind,shape:'box',mass:0,friction:.5,bounce:0},at(centerX,centerY),{x:halfX,y:halfY,z:1});
+    box.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),angle);box.aabbNeedsUpdate=true;
+    if(speed)box.velocity.x=speed;
+    return {world,body,capsule,box,seam};
+  };
+  const safe=make(),{world,body,capsule,box,seam}=safe;
+  const seamHits=[seam-.08,seam-.03,seam+.02].map(x=>world.raycast(body,[0,-1,0],1.2,new C.Vec3(x,1.5,0)));
+  assert.equal(seamHits[0]?.body,capsule,'the rear footprint sample lands on the registered capsule face');
+  assert.equal(seamHits[1]?.body,capsule,'the primary center ray lands on the capsule face');
+  assert.equal(seamHits[2]?.body,box,'the leading footprint sample lands on the separate Box face');
+  const highest=world.raycast(body,[0,-1,0],1.2,new C.Vec3(body.aabb.lowerBound.x,1.5,0)).point[1];
+  assert.equal(world.tryStepDown(body),true,'registered capsule and Box faces form one fully covered coplanar landing');
+  assert.ok(Math.abs(body.position.y-(highest+.6))<1e-6,'the landing uses the highest point on the complete joined plane');
+  assert.equal(world.overlaps(body,capsule,capsule.shapes[0]),false,'the verified capsule face is ignored only after the overlap check');
+  assert.equal(world.overlaps(body,box,box.shapes[0]),false,'the verified Box face is ignored only after the overlap check');
+  world.dispose();
+
+  const moving=make({kind:'kinematic',speed:2.5});
+  assert.equal(moving.world.tryStepDown(moving.body),true,'a kinematic Box within the support travel bound can join a static Capsule');
+  moving.world.dispose();
+
+  const gap=make({gap:.01}),gapOriginal=gap.body.position.clone();
+  assert.equal(gap.world.tryStepDown(gap.body),false,'a 1 cm opening between the projected Capsule and Box faces is rejected');
+  assert.deepEqual(gap.body.position.toArray(),gapOriginal.toArray(),'a missing seam restores the controller transform');
+  gap.world.dispose();
+
+  const overlap=make({gap:-.01}),overlapOriginal=overlap.body.position.clone();
+  assert.equal(overlap.world.tryStepDown(overlap.body),false,'overlapping Capsule and Box projections cannot be counted twice');
+  assert.deepEqual(overlap.body.position.toArray(),overlapOriginal.toArray(),'an overlapping seam restores the controller transform');
+  overlap.world.dispose();
+
+  const nonCoplanar=make({verticalOffset:.01}),nonCoplanarOriginal=nonCoplanar.body.position.clone();
+  assert.equal(nonCoplanar.world.tryStepDown(nonCoplanar.body),false,'a vertically offset Box cannot complete the Capsule facet plane');
+  assert.deepEqual(nonCoplanar.body.position.toArray(),nonCoplanarOriginal.toArray(),'a non-coplanar seam restores the controller transform');
+  nonCoplanar.world.dispose();
+
+  const overFast=make({kind:'kinematic',speed:3.1}),overFastOriginal=overFast.body.position.clone();
+  assert.equal(overFast.world.tryStepDown(overFast.body),false,'a kinematic seam moving beyond 2.5 cm per fixed step is rejected');
+  assert.deepEqual(overFast.body.position.toArray(),overFastOriginal.toArray(),'an over-fast seam restores the controller transform');
+  overFast.world.dispose();
+});
+
 test('controller step-down crosses complete seams between registered static Box and Trimesh colliders',()=>{
   const flat={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]};
   const make=(leftType='mesh',rightType='mesh',leftEdge=.04,rightEdge=.04,rightY=.65,rightMesh=flat,leftKind='static',rightKind='static')=>{

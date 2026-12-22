@@ -1735,7 +1735,6 @@
       const sphereFootprint=sphereSupportShape?sphereStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
       if(sphereSupportShape&&!sphereFootprint)return false;
       const capsuleFootprint=capsuleSupportShape?convexStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
-      if(capsuleSupportShape&&!capsuleFootprint)return false;
       const cylinderFootprint=cylinderSupportShape?convexStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
       if(cylinderSupportShape&&!cylinderFootprint)return false;
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
@@ -1755,6 +1754,7 @@
         const registeredSource=index===0?supportSpec.shape:supportSpec.parts?.[index-1]?.shape;
         if(meshSupport)return index===hit.shapeIndex&&registeredSource==='mesh'&&shape.type===this.C.Shape.types.TRIMESH?shape:null;
         if(registeredSource==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type))return shape;
+        if(registeredSource==='capsule'&&shape instanceof this.C.ConvexPolyhedron)return shape;
         if(registeredSource==='cylinder'&&shape instanceof this.C.ConvexPolyhedron)return shape;
         return null;
       };
@@ -1777,9 +1777,10 @@
         if(supportBody.type===this.C.Body.KINEMATIC&&s.kinematicStepDownUnsafeStep.get(supportBody)===activeStep)return null;
         const source=index===0?spec.shape:spec.parts?.[index-1]?.shape;
         const box=source==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type),
+          capsule=source==='capsule'&&shape instanceof this.C.ConvexPolyhedron,
           cylinder=source==='cylinder'&&shape instanceof this.C.ConvexPolyhedron;
         const mesh=source==='mesh'&&shape.type===this.C.Shape.types.TRIMESH;
-        if(!box&&!cylinder&&!mesh)return null;
+        if(!box&&!capsule&&!cylinder&&!mesh)return null;
         try{cpBodyAuthority(supportBody,owner.metadata.authority,this.C);}catch{return null;}
         return shape;
       };
@@ -1802,6 +1803,7 @@
         if(!sample){rampCoverage=false;if(curvedSupport)return false;continue;}
         if(sample.body!==hit.body){
           const baseIsRegisteredSupport=(sourceShape==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(supportShape.type))||
+            (sourceShape==='capsule'&&supportShape instanceof this.C.ConvexPolyhedron)||
             (sourceShape==='cylinder'&&supportShape instanceof this.C.ConvexPolyhedron)||
             (sourceShape==='mesh'&&supportShape.type===this.C.Shape.types.TRIMESH);
           const crossShape=baseIsRegisteredSupport&&
@@ -1830,6 +1832,10 @@
         Array.from(rampSupportBodies,([supportBody,shapes])=>Array.from(shapes,shape=>({body:supportBody,shapeIndex:supportBody.shapes.indexOf(shape)}))).flat(),
         hit,minX,maxX,minZ,maxZ,kinematicTravelWithinLimit):null;
       if(crossBodyRamp&&!crossBodyRampFootprint)return false;
+      // A capsule can cover only part of the controller footprint near a seam.
+      // Allow that partial shape envelope only when the registered cross-body
+      // planar union proves complete, non-overlapping coverage of the remainder.
+      if(capsuleSupportShape&&!capsuleFootprint&&!crossBodyRampFootprint)return false;
       if(meshSupport&&!crossBodyRamp&&!meshSupportPlaneFaces)return false;
       if(kinematicSupport&&((!rampCoverage&&!sphereFootprint&&!capsuleFootprint&&!cylinderFootprint)||rampSampleCount!==9))return false;
       const variation=crossBodyRampFootprint?crossBodyRampFootprint.highest-crossBodyRampFootprint.lowest:highestSupport-lowestSupport;
