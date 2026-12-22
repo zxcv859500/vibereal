@@ -1292,8 +1292,11 @@ func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	if !strings.Contains(instructions, "행동 형식 9의 stateMachines") || !strings.Contains(instructions, "우선순위가 높은 전이") || !strings.Contains(instructions, "parentId로 최대 8단계") {
 		t.Fatal("AI instructions omit state-machine authoring and transition ordering")
 	}
-	if !strings.Contains(instructions, "overlaps(actorA, actorB)") || !strings.Contains(instructions, "행동 형식 10") || !strings.Contains(instructions, "메시 쌍은 삼각형 표면 교차") {
+	if !strings.Contains(instructions, "overlaps(actorA, actorB)") || !strings.Contains(instructions, "행동 형식 10") || !strings.Contains(instructions, "cylinder collider") || !strings.Contains(instructions, "메시 쌍은 삼각형 표면 교차") {
 		t.Fatal("AI instructions omit format-10 physical overlap queries")
+	}
+	if !strings.Contains(instructions, "cylinder는 Y축 원기둥") || !strings.Contains(instructions, "X/Z 지름은 같아야") || !strings.Contains(instructions, "cylinder trigger와 legacy body 형식은 지원하지 않습니다") {
+		t.Fatal("AI instructions omit cylinder axis, equal-diameter or unsupported-format constraints")
 	}
 
 	makeResult := func(initial string) string {
