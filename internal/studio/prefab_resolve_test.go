@@ -220,6 +220,18 @@ func TestNestedPrefabExpansionStopsAtSharedObjectBudget(t *testing.T) {
 	}
 }
 
+func TestNestedPrefabWireRejectsParentIDInsidePlacement(t *testing.T) {
+	for _, raw := range []string{
+		`{"id":"nested","prefabId":"child","parentId":"assembly","placement":{"x":0,"y":0,"z":0,"scale":1,"parentId":""}}`,
+		`{"id":"nested","prefabId":"child","parentId":"assembly","placement":{"x":0,"y":0,"z":0,"scale":1,"parentId":"assembly"}}`,
+	} {
+		var nested PrefabNestedInstance
+		if err := json.Unmarshal([]byte(raw), &nested); err == nil || !strings.Contains(err.Error(), "parentId") {
+			t.Fatalf("nested placement with forbidden parentId was accepted: %s (%v)", raw, err)
+		}
+	}
+}
+
 func ptrPrefabBindings(value PrefabBindings) *PrefabBindings { return &value }
 
 func TestNestedPrefabCompositionRejectsCyclesInputsAndMissingParents(t *testing.T) {

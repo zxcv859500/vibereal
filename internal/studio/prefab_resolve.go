@@ -343,6 +343,9 @@ func validatePrefabComposition(definitions map[string]PrefabDefinition) error {
 			if !idPattern.MatchString(nested.ID) || seen[nested.ID] || !idPattern.MatchString(nested.PrefabID) || nested.ParentID == "" {
 				return fmt.Errorf("프리팹 %s의 하위 프리팹 ID·부모를 확인하세요.", d.Name)
 			}
+			if nested.Placement.ParentID != "" {
+				return fmt.Errorf("하위 프리팹 인스턴스 %s의 배치에는 parentId를 넣을 수 없습니다.", nested.ID)
+			}
 			seen[nested.ID] = true
 			child, ok := definitions[nested.PrefabID]
 			if !ok {

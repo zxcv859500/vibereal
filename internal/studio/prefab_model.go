@@ -3,6 +3,7 @@ package studioapp
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -147,6 +148,19 @@ func (v *PrefabDefinition) UnmarshalJSON(b []byte) error {
 	return nil
 }
 func (v *PrefabNestedInstance) UnmarshalJSON(b []byte) error {
+	fields, err := objectFields(b)
+	if err != nil {
+		return err
+	}
+	if placement, ok := fields["placement"]; ok {
+		placementFields, placementErr := objectFields(placement)
+		if placementErr != nil {
+			return placementErr
+		}
+		if _, exists := placementFields["parentId"]; exists {
+			return errors.New("하위 프리팹 배치에는 parentId를 넣을 수 없습니다.")
+		}
+	}
 	type wire PrefabNestedInstance
 	var next wire
 	if err := prefabDecode(b, &next, "id", "prefabId", "parentId", "placement"); err != nil {

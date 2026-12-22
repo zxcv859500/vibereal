@@ -1,12 +1,14 @@
 {
   "task": "EDIT-03 nested prefab composition",
-  "verified_at_utc": "2026-12-22T04:52:52+00:00",
+  "verified_at_utc": "2026-12-22T05:02:44Z",
   "environment": "Cloud Linux",
   "base_sha": "0ae63713075a30ef3c6e89439017580514fa8a17",
   "initial_implementation_commit": "abde3a3f8fca54c4cd8f4f918f94ea5d4dedb9b5",
-  "change": "Capture complete, unmodified, zero-input child-prefab instances as nested source references; deterministically expand and namespace nested objects and behavior identities; stop recursive expansion at a shared 64-object budget; propagate child source edits to parent instances; expose nested-link removal in native editor source; preserve captured identities; reject cycles, missing refs, external-input children, referenced-source deletion, invalid placement, excessive depth and size.",
+  "code_r1_fix_commit": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+  "change": "Capture complete, unmodified, zero-input child-prefab instances as nested source references; deterministically expand and namespace nested objects and behavior identities; stop recursive expansion at a shared 64-object budget; propagate child source edits to parent instances; expose nested-link removal in native editor source; preserve captured identities; reject nested placement parentId keys, cycles, missing refs, external-input children, referenced-source deletion, invalid placement, excessive depth and size.",
   "acceptance": [
-    "Capturing a child prefab hierarchy retains its source reference, preserves the existing first instance object and behavior identities, and emits the browser wire shape (the parent ID is stored on the nested instance, not duplicated inside placement).",
+    "Capturing a child prefab hierarchy retains its source reference, preserves the existing first instance object and behavior identities, and emits the browser strict nested-placement shape.",
+    "Go capture output and a shared nested wire fixture match; Go and JS reject parentId inside nested placement, including an explicitly empty field.",
     "Saving and reopening preserves nested authoring data; expanded export data contains flattened ordinary objects and logic with no nested authoring reference.",
     "Updating a child source reaches every parent instance; old identities remain stable and new members receive deterministic IDs.",
     "Removing a nested link leaves the child source in the library, removes only that child contribution from parent instances, preserves remaining parent identities, and permits child deletion after references are gone.",
@@ -14,12 +16,12 @@
   ],
   "verification": [
     {
-      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test ./internal/studio -run '^(TestNestedPrefabComposition.*|TestNestedPrefabExpansionStopsAtSharedObjectBudget|TestPrefab)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test ./internal/studio -run '^(TestNestedPrefabComposition.*|TestNestedPrefabExpansionStopsAtSharedObjectBudget|TestNestedPrefabWireRejectsParentIDInsidePlacement|TestPrefab)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
       "result": "pass",
-      "coverage": "Nested composition, shared expansion budget, source propagation, captured ID preservation, persistence/export and prefab regressions."
+      "coverage": "Nested composition, shared expansion budget, Go strict nested wire parsing, source propagation, captured ID preservation, persistence/export and prefab regressions."
     },
     {
-      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestNestedPrefabComposition.*|TestNestedPrefabExpansionStopsAtSharedObjectBudget|TestPrefab)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestNestedPrefabComposition.*|TestNestedPrefabExpansionStopsAtSharedObjectBudget|TestNestedPrefabWireRejectsParentIDInsidePlacement|TestPrefab)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
       "result": "pass",
       "coverage": "Same focused Go regression with race detector."
     },
@@ -33,7 +35,7 @@
       "tests": 20,
       "passed": 20,
       "failed": 0,
-      "coverage": "Nested wire fixture from Go capture, browser authoring catalog validation, placement bounds, cycles, depth and expanded-size limits."
+      "coverage": "Nested wire fixture from Go capture, browser authoring catalog validation, parentId rejection, placement bounds, cycles, depth and expanded-size limits."
     },
     {
       "command": "python3 tests/native_prefab_capture_state_machine.py && python3 tests/native_prefab_nested_editor.py",
@@ -69,9 +71,9 @@
     "internal/studio/prefab_authoring_test.go": "b7105b39d82c687d8bc7f2a77d2dc303d7c9dd23f78ff562df00cca085958eee",
     "internal/studio/prefab_capture.go": "fac00df4714d6e436399802cc70fca50fb4d77cd92125fa5496e566f081ebb13",
     "internal/studio/prefab_edits.go": "4ae729f6d473e6bdc723eb3f40247611138798875f9f27b781858db01b410c8b",
-    "internal/studio/prefab_model.go": "db3b6e63ab721d9af3280b253149f6493a532d2ea994aaffd229449968132548",
-    "internal/studio/prefab_resolve.go": "ec6bf8f0b37dc7b4c1c10293793cc059b917a9d2fece10d6ebf12891feeccaa9",
-    "internal/studio/prefab_resolve_test.go": "28dbb7dc61aae4f2e8e0a79feaccc9616e9562c5a5e94c31e842ad449f0e3c5d",
+    "internal/studio/prefab_model.go": "d2da058c676d449f467eb37622e643dac92329df11b3a7f33296783ba883660d",
+    "internal/studio/prefab_resolve.go": "fbef8491bbb9be3fc73219443d863e69ae2451094647de5bacbf0c904c1ea855",
+    "internal/studio/prefab_resolve_test.go": "eab277bb8ad3cf4bb1224cb441b30f242e356e8d08bd0204cf35bf80de3df6a7",
     "web/scene/components.js": "ab7cfbbc53ecfc67bd87f341d62bc4a516528d702e970c76d475134e58bb9262",
     "tests/authoring_lifecycle_format.test.cjs": "1697665974cdfcc2d0112303d6919db054d269dbc8463dad0f5603c746718267",
     "tests/native_prefab_nested_editor.py": "faa43f3eb138a0f61c393ea23fd37cdf910c29d75dae8e68d9fd7e155aca0988",
@@ -84,12 +86,12 @@
   "private_raw_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/nested-prefab-composition/raw-output.tar.gz",
     "mode": "0600",
-    "bytes": 3400,
-    "sha256": "46175d9a649c923b505e9ba5c65972e7e08eeca7d0767f708a9fd1adacd1bcf3",
-    "files": 48,
-    "raw_bytes": 5262,
+    "bytes": 4134,
+    "sha256": "8cdbae72236d8945ffad150b436a409220a2967f0e1fb700a402a6d47891a50b",
+    "files": 66,
+    "raw_bytes": 7671,
     "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/nested-prefab-composition/manifest.sha256",
-    "manifest_sha256": "1284da0e4084e6ddbde02a53ffafacca8ac14f20cb7930aaf7797d7ec0d89a1b",
+    "manifest_sha256": "0f4bb419268462d396c4a1240726bc9c7b5925c0cc67b1b04d24f635691eab2b",
     "manifest_mode": "0600",
     "restore_test": "Extracted to a separate /dev/shm directory; sha256sum -c passed for every raw file; archive checksum passed; each extracted raw file byte-compared equal to its private original.",
     "restore_command": "mkdir -m 700 <private-restore-dir> && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/nested-prefab-composition/raw-output.tar.gz -C <private-restore-dir> && (cd <private-restore-dir> && sha256sum -c /workspace/.private-vibereal-verification-archive-20261222/nested-prefab-composition/manifest.sha256)"
@@ -100,27 +102,78 @@
       "head": "b3bda00eb5f079eb361cbd16fb4a000e9cfe3649",
       "findings": 2,
       "items": [
-        "P1: recursive expansion could blow up before the object cap; fixed with shared expansion budget and an eight-level repeated-reference regression.",
-        "P1: Go capture emitted placement.parentId rejected by browser authoringCatalog; fixed by keeping parentId on the nested instance and adding a Go/JS shared wire fixture."
+        "P1: expansion could grow before the object limit; fixed by shared budget and repeated-reference regression.",
+        "P1: capture emitted placement.parentId rejected by JS; fixed by clearing it and adding shared Go/JS wire fixture."
       ],
-      "comment": "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937456731",
-      "status": "Both fixes pass focused tests; Code R2 re-review pending."
+      "comments": [
+        "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937456731",
+        "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937687504"
+      ],
+      "status": "Both R1 fixes were re-reviewed on the next head; a separate R2 strict-import issue was then found."
     },
     {
       "review": "Independent Evidence/Plan R1",
       "head": "b3bda00eb5f079eb361cbd16fb4a000e9cfe3649",
       "findings": 0,
-      "comment": "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937455740",
-      "status": "No actionable findings; refresh required on the final head."
+      "comment": "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937455740"
+    },
+    {
+      "review": "Independent Code R2",
+      "head": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+      "findings": 1,
+      "item": "P2: Go accepted parentId inside imported nested placement while browser rejected it; fixed with strict nested unmarshal and regression for present-empty and present-nonempty fields.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937670569",
+      "status": "Focused normal/race and Node regressions pass; Code R3 re-review pending."
+    },
+    {
+      "review": "Independent Evidence/Plan R2",
+      "head": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+      "findings": 2,
+      "items": [
+        "Added a supplemental Code R1 comment so both findings are auditable.",
+        "Updated the stale Actions snapshot using point-in-time observations."
+      ],
+      "comment": "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937669599",
+      "status": "Evidence R3 re-review pending."
+    },
+    {
+      "review": "Independent Code R3 and Evidence/Plan R3",
+      "head": "pending",
+      "status": "Will review the pushed strict-import guard and refreshed summary."
     }
   ],
-  "actions_snapshot": {
-    "head": "b3bda00eb5f079eb361cbd16fb4a000e9cfe3649",
-    "run": 770,
-    "run_id": 50974829969,
-    "conclusion": "success",
-    "combined_status_contexts": 0,
-    "note": "Automatic PR run observed by the independent evidence reviewer; no Actions were started, rerun, cancelled, or awaited by the author."
+  "actions_snapshots": [
+    {
+      "head": "b3bda00eb5f079eb361cbd16fb4a000e9cfe3649",
+      "run": 770,
+      "run_id": 50974829969,
+      "conclusion": "success",
+      "combined_status_contexts": 0,
+      "conversation_comments_before_R1_comments": 0
+    },
+    {
+      "head": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+      "run": 771,
+      "run_id": 50976035758,
+      "state_when_Evidence_R2_checked": "queued",
+      "combined_status_contexts": 0,
+      "conversation_comments_at_that_snapshot": 2,
+      "submitted_reviews": 0,
+      "inline_threads": 0
+    },
+    {
+      "head": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+      "workflow_runs_returned": 0,
+      "combined_status_contexts": 0,
+      "conversation_comments": 6,
+      "submitted_reviews": 0,
+      "inline_threads": 0,
+      "pr_state": "open",
+      "mergeable": true
+    }
+  ],
+  "pr_body_update": {
+    "result": "Automatic approval review rejected replacing the PR body because review and verification updates must be separate Conversation comments. The initial Node 19/19 body count is superseded by top-level comment #7937638657, with checksum correction in #7937687504."
   },
   "platform_limits": [
     "Windows x64/ARM64 source syntax was checked with LLVM-MinGW. A Windows VM, native GUI runtime, full native editor linking, Windows PE export fixture, GPU/device acceptance and package acceptance were not available here.",
