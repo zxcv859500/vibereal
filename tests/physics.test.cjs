@@ -592,6 +592,29 @@ test('controller step-down crosses complete seams between registered static Box 
   assert.deepEqual(mutated.body.position.toArray(),mutatedOriginal.toArray(),'a cross-body source-authority rejection is transactional');mutated.world.dispose();
 });
 
+test('mixed ramp seam precision uses local Trimesh faces and rejects a real gap',()=>{
+  const C=window.CANNON,angle=15*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle),base=.65,
+    mesh={vertices:[0,0,-1,1e-6,0,-1,1e-6,0,1,0,0,1,-1,0,0,1,0,0],indices:[0,2,1,0,3,2]},
+    matrix=window.VibeTransforms.local({x:0,y:0,z:0,scale:1,rotation:[0,0,0],scale3:[1e6,1,1]}),
+    make=(gap)=>{
+      const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(-.1,1.5),{x:.25,y:.6,z:.25},true),
+        box=world.add({...dynamic,kind:'static',size:[1,.05,4]},at(-.5*c-.025*s,base+.5*s-.025*c),{x:.5,y:.025,z:2}),
+        meshBody=world.addAffine({kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,.1,2],mesh},
+          at(gap*c,base-gap*s),{x:1,y:.05,z:1},matrix);
+      for(const support of [box,meshBody]){support.quaternion.setFromAxisAngle(new C.Vec3(0,0,1),-angle);support.aabbNeedsUpdate=true;}
+      return {world,body,meshBody};
+    };
+  const complete=make(0);
+  assert.ok(Math.max(...Array.from(complete.meshBody.shapes[0].vertices,Math.abs))>1e5,'the mesh contains distant, unused Float32 vertices');
+  assert.equal(complete.world.tryStepDown(complete.body),true,'the local Box/Trimesh seam is accepted despite distant unused vertices');
+  complete.world.dispose();
+
+  const gap=make(.01),original=gap.body.position.clone();
+  assert.equal(gap.world.tryStepDown(gap.body),false,'a 1 cm local seam gap is rejected even when unrelated mesh vertices have coarse Float32 precision');
+  assert.deepEqual(gap.body.position.toArray(),original.toArray(),'the coarse-precision gap rejection restores the controller transform');
+  gap.world.dispose();
+});
+
 test('controller step-down follows only a bounded-motion registered ramp at or below 15 degrees',()=>{
   const C=window.CANNON,make=(angle=15)=>{
     const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);
@@ -1004,6 +1027,19 @@ test('descending kinematic support fallback refreshes stale controller AABB afte
   assert.equal(world.supportVelocity(body),null,'a lost contact does not activate the proximity fallback for an airborne controller');
   assert.deepEqual(world.supportVelocity(body,true),{x:0,y:-3,z:0},'a previously grounded controller recovers a real in-range support from the refreshed AABB');
   assert.equal(body.aabbNeedsUpdate,true,'a query restores the controller AABB dirty flag');
+  world.dispose();
+});
+
+test('nearby grounded kinematic support fallback retains rising and tangential velocity',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,1.555),half,true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,.5),half);
+  support.velocity.set(1.25,2,-.5);
+  body.position.y=1.53;body.aabbNeedsUpdate=true;world.raw.contacts=[];
+  const hit=world.raycast(body,[0,-1,0],.55);
+  assert.ok(hit&&hit.body===support,'the controller remains inside the verified support tolerance after contact loss');
+  assert.equal(world.supportVelocity(body),null,'proximity alone does not attach an airborne controller');
+  assert.deepEqual(world.supportVelocity(body,true),{x:1.25,y:2,z:-.5},'the previously grounded controller retains the complete point velocity while contact equations are absent');
   world.dispose();
 });
 

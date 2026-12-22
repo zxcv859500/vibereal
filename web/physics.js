@@ -11,6 +11,7 @@
   const CONTROLLER_STEP_DOWN_MAX_KINEMATIC_TRAVEL = 0.025;
   const CONTROLLER_STEP_DOWN_MESH_MAX_CANDIDATES = 512;
   const CONTROLLER_STEP_DOWN_MESH_CLEARANCE = 1e-4;
+  const CONTROLLER_STEP_DOWN_MAX_MESH_PRECISION = 1e-4;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
@@ -777,10 +778,15 @@
     const normal=hit.normal,normalLength=Math.hypot(...normal);
     if(!Number.isFinite(normalLength)||normalLength<1e-9)return null;
     const planeNormal=normal.map(value=>value/normalLength),planePoint=hit.point;
-    const planeTolerance=1e-6,areaTolerance=Math.max(1e-10,footprintArea*1e-8),overlapTolerance=Math.max(1e-12,footprintArea*1e-12);
-    const coverage=[],meshFacesByShape=new Map();let totalArea=0,lowest=Infinity,highest=-Infinity,candidateCount=0;
+    const minimumCandidateArea=Math.max(1e-10,footprintArea*1e-8)*1e-4,
+      coverage=[],meshFacesByShape=new Map();let totalArea=0,lowest=Infinity,highest=-Infinity,candidateCount=0,meshPrecision=0;
     try{
-      for(const {body,shapeIndex} of supports){
+      const orderedSupports=supports.slice().sort((first,second)=>{
+        const firstMesh=first.body.shapes[first.shapeIndex]?.type===C.Shape.types.TRIMESH,
+          secondMesh=second.body.shapes[second.shapeIndex]?.type===C.Shape.types.TRIMESH;
+        return Number(secondMesh)-Number(firstMesh);
+      });
+      for(const {body,shapeIndex} of orderedSupports){
         const shape=body.shapes[shapeIndex];
         if(shape?.type===C.Shape.types.TRIMESH){
           const faces=new Set();meshFacesByShape.set(shape,faces);
@@ -795,17 +801,26 @@
             const lowerZ=Math.min(...points.map(point=>point[2])),upperZ=Math.max(...points.map(point=>point[2]));
             if(upperX<=minX+1e-12||lowerX>=maxX-1e-12||upperZ<=minZ+1e-12||lowerZ>=maxZ-1e-12)continue;
             const polygon=clipPolygonToRectangle(points.map(point=>[point[0],point[2]]),minX,maxX,minZ,maxZ),area=polygonArea2D(polygon);
-            if(area<=areaTolerance*1e-4)continue;
+            if(area<=minimumCandidateArea)continue;
             if(++candidateCount>512)return null;
+            let faceVertexScale=0;
+            for(const vertex of vertices)faceVertexScale=Math.max(faceVertexScale,Math.abs(vertex.x),Math.abs(vertex.y),Math.abs(vertex.z));
+            const faceUlp=faceVertexScale>0?2**(Math.floor(Math.log2(faceVertexScale))-23):0,
+              facePrecision=Math.max(1e-9,faceUlp*Math.sqrt(3)),facePlaneTolerance=Math.max(1e-6,facePrecision*2);
+            // A distant vertex elsewhere in the mesh must not widen this seam's
+            // tolerance. If this candidate face itself has coarse Float32
+            // precision, fail closed instead of allowing an authored gap.
+            if(facePrecision>CONTROLLER_STEP_DOWN_MAX_MESH_PRECISION)return null;
+            meshPrecision=Math.max(meshPrecision,facePrecision);
             const distances=points.map(point=>(point[0]-planePoint[0])*planeNormal[0]+(point[1]-planePoint[1])*planeNormal[1]+(point[2]-planePoint[2])*planeNormal[2]);
-            if(Math.max(...distances)>planeTolerance)return null;
+            if(Math.max(...distances)>facePlaneTolerance)return null;
             const edgeA=points[1].map((value,axis)=>value-points[0][axis]),edgeB=points[2].map((value,axis)=>value-points[0][axis]);
             const faceNormal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],faceLength=Math.hypot(...faceNormal);
             if(faceLength<1e-18)continue;
             const planeDot=(faceNormal[0]*planeNormal[0]+faceNormal[1]*planeNormal[1]+faceNormal[2]*planeNormal[2])/faceLength;
-            if(Math.max(...distances.map(Math.abs))<=planeTolerance&&Math.abs(planeDot)>=1-1e-6)faces.add(triangle);
+            if(Math.max(...distances.map(Math.abs))<=facePlaneTolerance&&Math.abs(planeDot)>=1-1e-6)faces.add(triangle);
             if(faceNormal[1]/faceLength<CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6||
-               Math.max(...distances.map(Math.abs))>planeTolerance||planeDot<1-1e-6)continue;
+               Math.max(...distances.map(Math.abs))>facePlaneTolerance||planeDot<1-1e-6)continue;
             for(const [x,z] of polygon){
               const y=planePoint[1]-(planeNormal[0]*(x-planePoint[0])+planeNormal[2]*(z-planePoint[2]))/planeNormal[1];
               if(!Number.isFinite(y)||!supportPointTravelWithinLimit(body,[x,y,z]))return null;
@@ -833,9 +848,10 @@
           const unit=faceNormal.map(value=>value/faceLength);
           if(unit[1]<CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6)continue;
           const points=face.map(index=>vertices[index]);
+          const planeTolerance=Math.max(1e-6,meshPrecision*2);
           if(points.some(point=>Math.abs((point[0]-planePoint[0])*planeNormal[0]+(point[1]-planePoint[1])*planeNormal[1]+(point[2]-planePoint[2])*planeNormal[2])>planeTolerance))continue;
           const polygon=clipPolygonToRectangle(points.map(point=>[point[0],point[2]]),minX,maxX,minZ,maxZ),area=polygonArea2D(polygon);
-          if(area<=areaTolerance*1e-4)continue;
+          if(area<=minimumCandidateArea)continue;
           if(++candidateCount>512)return null;
           for(const [x,z] of polygon){
             const y=planePoint[1]-(planeNormal[0]*(x-planePoint[0])+planeNormal[2]*(z-planePoint[2]))/planeNormal[1];
@@ -847,6 +863,8 @@
         }
       }
     }catch{return null;}
+    const areaTolerance=Math.max(1e-10,footprintArea*1e-8,meshPrecision*(width+depth)),
+      overlapTolerance=Math.max(1e-12,meshPrecision*(width+depth));
     if(!coverage.length||Math.abs(totalArea-footprintArea)>areaTolerance||!Number.isFinite(lowest)||!Number.isFinite(highest)||highest-lowest>CONTROLLER_STEP_DOWN_MAX_RAMP_VARIATION)return null;
     coverage.sort((a,b)=>a.minX-b.minX||a.minZ-b.minZ);
     const active=[];
@@ -1501,7 +1519,10 @@
               vy=support.velocity.y+support.angularVelocity.z*armX-support.angularVelocity.x*armZ,
               vz=support.velocity.z+support.angularVelocity.x*armY-support.angularVelocity.y*armX,
               normalSpeed=vx*hit.normal[0]+vy*hit.normal[1]+vz*hit.normal[2];
-            if(![vx,vy,vz,normalSpeed].every(Number.isFinite)||vy>=-.01||normalSpeed>=-.15)continue;
+            // A previous grounded state plus a continuous, registered footprint
+            // also covers upward and tangential support motion when the tiny
+            // step-down clearance temporarily removes contact equations.
+            if(![vx,vy,vz,normalSpeed].every(Number.isFinite))continue;
             aggregate.x+=vx;aggregate.y+=vy;aggregate.z+=vz;aggregate.count++;
           }
           let selected=null;
