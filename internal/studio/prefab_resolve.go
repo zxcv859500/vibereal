@@ -53,8 +53,62 @@ func expandPrefabDefinitionWithBudget(id string, definitions map[string]PrefabDe
 	if active[id] {
 		return PrefabDefinition{}, fmt.Errorf("프리팹 중첩에 순환 참조가 있습니다 (%s).", id)
 	}
-	if depth > 8 {
+	if depth > maxPrefabDepth {
 		return PrefabDefinition{}, errors.New("프리팹 중첩 깊이는 8단계까지입니다.")
+	}
+	if d.VariantOf != "" {
+		active[id] = true
+		defer delete(active, id)
+		parent, err := expandPrefabDefinitionWithBudget(d.VariantOf, definitions, active, depth+1, remaining)
+		if err != nil {
+			return PrefabDefinition{}, fmt.Errorf("프리팹 변형 %s의 부모 원본: %w", d.Name, err)
+		}
+		if len(d.Objects) != 0 || d.Logic != nil || len(d.Nested) != 0 || d.RootID != parent.RootID || !reflect.DeepEqual(d.Inputs, parent.Inputs) {
+			return PrefabDefinition{}, fmt.Errorf("프리팹 변형 %s에는 부모와 같은 입력·루트만 두고 객체·동작·하위 프리팹을 직접 저장할 수 없습니다.", d.Name)
+		}
+		out := parent
+		out.ID, out.Name = d.ID, d.Name
+		out.VariantOf, out.Overrides, out.RuleOrder = "", nil, nil
+		patches := d.Overrides
+		if patches == nil {
+			patches = []PrefabOverride{}
+		}
+		for _, patch := range patches {
+			if patch.Remove && len(patch.Path) == 0 && patch.Kind == "object" && patch.SourceID == parent.RootID {
+				return PrefabDefinition{}, errors.New("프리팹 변형에서 루트 객체를 제거할 수 없습니다.")
+			}
+		}
+		objects := clonePrefabScene(Scene{Objects: parent.Objects}).Objects
+		logic := cloneLogic(parent.Logic)
+		removed, err := applyPrefabOverrides(parent, PrefabInstance{Overrides: patches}, &objects, logic)
+		if err != nil {
+			return PrefabDefinition{}, fmt.Errorf("프리팹 변형 %s의 재정의: %w", d.Name, err)
+		}
+		out.Objects = slices.DeleteFunc(objects, func(o Object) bool { return removed["object\x00"+o.ID] })
+		if logic != nil {
+			logic.Variables = slices.DeleteFunc(logic.Variables, func(v LogicVariable) bool { return removed["variable\x00"+v.key()] })
+			logic.Rules = slices.DeleteFunc(logic.Rules, func(v LogicRule) bool { return removed["rule\x00"+v.ID] })
+			logic.Functions = slices.DeleteFunc(logic.Functions, func(v LogicFunction) bool { return removed["function\x00"+v.ID] })
+			logic.Signals = slices.DeleteFunc(logic.Signals, func(v LogicSignal) bool { return removed["signal\x00"+v.Name] })
+			logic.StateMachines = slices.DeleteFunc(logic.StateMachines, func(v LogicStateMachine) bool { return removed["stateMachine\x00"+v.ID] })
+			if d.RuleOrder != nil {
+				order := reconcilePrefabRuleOrder(d.RuleOrder, PrefabDefinition{Logic: logic})
+				byID := make(map[string]LogicRule, len(logic.Rules))
+				for _, rule := range logic.Rules {
+					byID[rule.ID] = rule
+				}
+				logic.Rules = make([]LogicRule, 0, len(order))
+				for _, ruleID := range order {
+					if rule, ok := byID[ruleID]; ok {
+						logic.Rules = append(logic.Rules, rule)
+					}
+				}
+			}
+			out.Logic = logic
+		} else if d.RuleOrder != nil && len(d.RuleOrder) != 0 {
+			return PrefabDefinition{}, errors.New("동작이 없는 프리팹 변형에는 규칙 순서를 지정할 수 없습니다.")
+		}
+		return out, nil
 	}
 	if len(d.Objects) > *remaining {
 		return PrefabDefinition{}, fmt.Errorf("중첩 프리팹의 전체 액터는 %d개까지입니다.", maxPrefabObjects)
@@ -292,6 +346,12 @@ func (p GameProject) validatePrefabDefinitions() error {
 		}
 		seen[d.ID] = true
 		definitions[d.ID] = d
+		if d.VariantOf != "" {
+			if err := validatePrefabVariantHeader(d); err != nil {
+				return fmt.Errorf("프리팹 변형 %s: %w", d.Name, err)
+			}
+			continue
+		}
 		if err := validatePrefabDefinition(d, catalog, p.ProjectFunctions, p.authoringContext()); err != nil {
 			return fmt.Errorf("프리팹 %s: %w", d.Name, err)
 		}
@@ -336,8 +396,59 @@ func (p GameProject) expandedPrefabDefinition(prefabID string) (PrefabDefinition
 	return expandPrefabDefinition(prefabID, definitions, map[string]bool{}, 1)
 }
 
+func validatePrefabVariantHeader(d PrefabDefinition) error {
+	if !idPattern.MatchString(d.ID) || !idPattern.MatchString(d.RootID) || !validName(d.Name) {
+		return fmt.Errorf("변형 ID·이름·루트를 확인하세요.")
+	}
+	if d.Objects == nil || len(d.Objects) != 0 || d.Logic != nil || len(d.Nested) != 0 {
+		return fmt.Errorf("변형에는 객체·동작·하위 프리팹을 직접 저장할 수 없습니다.")
+	}
+	if d.Inputs.Actors == nil || d.Inputs.Variables == nil || d.Inputs.Signals == nil || d.Inputs.Portals == nil {
+		return fmt.Errorf("변형의 입력 머리글에는 네 종류의 배열이 모두 필요합니다.")
+	}
+	if len(d.Overrides) > maxPrefabOverrides {
+		return fmt.Errorf("프리팹 변형 재정의는 %d개 이하의 배열이어야 합니다.", maxPrefabOverrides)
+	}
+	if d.RuleOrder != nil {
+		seen := map[string]bool{}
+		for _, ruleID := range d.RuleOrder {
+			if !idPattern.MatchString(ruleID) || seen[ruleID] {
+				return fmt.Errorf("규칙 순서에 잘못되거나 중복된 ID가 있습니다.")
+			}
+			seen[ruleID] = true
+		}
+	}
+	return nil
+}
+
 func validatePrefabComposition(definitions map[string]PrefabDefinition) error {
 	for _, d := range definitions {
+		if d.VariantOf != "" {
+			parent, ok := definitions[d.VariantOf]
+			if !ok || d.VariantOf == d.ID {
+				return fmt.Errorf("프리팹 변형 %s의 부모 원본 %q를 찾을 수 없습니다.", d.Name, d.VariantOf)
+			}
+			if len(d.Objects) != 0 || d.Logic != nil || len(d.Nested) != 0 {
+				return fmt.Errorf("프리팹 변형 %s는 부모 자료를 직접 복사하지 않습니다.", d.Name)
+			}
+			if d.RootID != parent.RootID || !reflect.DeepEqual(d.Inputs, parent.Inputs) {
+				return fmt.Errorf("프리팹 변형 %s의 루트와 입력은 부모 원본을 따라야 합니다.", d.Name)
+			}
+			if len(d.Overrides) > maxPrefabOverrides {
+				return fmt.Errorf("프리팹 변형 재정의는 %d개 이하의 배열이어야 합니다.", maxPrefabOverrides)
+			}
+			if d.RuleOrder != nil {
+				seen := map[string]bool{}
+				for _, ruleID := range d.RuleOrder {
+					if !idPattern.MatchString(ruleID) || seen[ruleID] {
+						return fmt.Errorf("프리팹 변형 %s의 규칙 순서에 잘못되거나 중복된 ID가 있습니다.", d.Name)
+					}
+					seen[ruleID] = true
+				}
+			}
+		} else if d.Overrides != nil || d.RuleOrder != nil {
+			return fmt.Errorf("일반 프리팹 %s에는 변형 재정의나 변형 규칙 순서를 저장할 수 없습니다.", d.Name)
+		}
 		seen := map[string]bool{}
 		for _, nested := range d.Nested {
 			if !idPattern.MatchString(nested.ID) || seen[nested.ID] || !idPattern.MatchString(nested.PrefabID) || nested.ParentID == "" {
@@ -388,8 +499,15 @@ func validatePrefabComposition(definitions map[string]PrefabDefinition) error {
 			}
 			value = max(value, childHeight+1)
 		}
+		if parentID := definitions[id].VariantOf; parentID != "" {
+			parentHeight, err := height(parentID)
+			if err != nil {
+				return 0, err
+			}
+			value = max(value, parentHeight+1)
+		}
 		delete(active, id)
-		if value > 8 {
+		if value > maxPrefabDepth {
 			return 0, errors.New("프리팹 중첩 깊이는 8단계까지입니다.")
 		}
 		heights[id] = value

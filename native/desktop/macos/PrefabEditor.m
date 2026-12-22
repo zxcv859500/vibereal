@@ -1,4 +1,15 @@
 #import "PrefabEditor.h"
+
+static BOOL VRPrefabDescendsFrom(NSArray *definitions,NSString *identifier,NSString *ancestor) {
+    NSMutableSet *seen=[NSMutableSet set];
+    while(identifier.length && ![seen containsObject:identifier]){
+        if([identifier isEqual:ancestor])return YES;
+        [seen addObject:identifier];
+        NSDictionary *definition=VRBehaviorDescriptor(definitions,identifier);
+        identifier=[definition[@"variantOf"] isKindOfClass:NSString.class]?definition[@"variantOf"]:@"";
+    }
+    return NO;
+}
 #import "WorkspaceChrome.h"
 #import "ComponentEditor.h"
 #import "LogicEditor.h"
@@ -46,6 +57,23 @@ NSDictionary *VRPrefabEditorScene(NSDictionary *definition,NSArray *assets){
 }
 - (void)showError:(NSString *)message {[super showError:message];for(NSButton *c in _ruleChecks)c.enabled=c.tag==1;for(NSButton *c in _stateMachineChecks)c.enabled=c.tag==1;}
 - (NSDictionary *)draftWithError:(NSString **)error {if(![_name.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length){if(error)*error=@"프리팹 이름을 입력하세요.";return nil;}NSMutableArray *rules=[NSMutableArray array],*stateMachines=[NSMutableArray array];for(NSButton *c in _ruleChecks)if(c.tag==1 && c.state==NSControlStateValueOn)[rules addObject:c.identifier];for(NSButton *c in _stateMachineChecks)if(c.tag==1 && c.state==NSControlStateValueOn)[stateMachines addObject:c.identifier];return @{@"name":_name.stringValue,@"prefabRuleIds":rules,@"prefabStateMachineIds":stateMachines,@"upgradeLegacyLevels":selectedLevels(_legacyChecks)};}
+@end
+
+@implementation VRPrefabVariantNameEditor {NSTextField *_name;}
+- (instancetype)initWithProposedName:(NSString *)name {
+    if(!(self=[super initWithTitle:@"현재 인스턴스를 프리팹 변형으로 저장" size:NSMakeSize(580,270)]))return nil;
+    note(self,@"현재 인스턴스의 값과 규칙 순서를 부모 원본에서 상속하는 새 변형으로 저장합니다. 이후 부모 원본 변경은 변형에 전파되고, 변형에서 지정한 값은 유지됩니다. 기존 인스턴스의 배치·입력 연결·ID는 바뀌지 않습니다.");
+    _name=[NSTextField textFieldWithString:name ?: @""];
+    _name.identifier=@"prefab-variant-name";
+    [self.body addArrangedSubview:_name];VRFullWidth(_name,self.body);
+    return self;
+}
+- (NSDictionary *)draftWithError:(NSString **)error {
+    NSString *name=[_name.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if(!name.length){if(error)*error=@"프리팹 변형 이름을 입력하세요.";return nil;}
+    if(name.length>80){if(error)*error=@"프리팹 변형 이름은 80자까지입니다.";return nil;}
+    return @{@"name":name};
+}
 @end
 
 @implementation VRPrefabBindingsEditor {
@@ -123,8 +151,8 @@ NSDictionary *VRPrefabEditorScene(NSDictionary *definition,NSArray *assets){
 }
 - (instancetype)initWithDefinition:(NSDictionary *)definition scene:(NSDictionary *)scene catalog:(NSDictionary *)catalog projectFunctions:(NSArray *)projectFunctions instances:(NSArray *)instances usage:(NSArray *)usage bindingOptions:(NSDictionary *)bindingOptions levels:(NSArray *)levels {
     if(!(self=[super initWithTitle:@"프로젝트 프리팹 원본" size:NSMakeSize(780,690)]))return nil;
-    _definition=VRBehaviorCopy(definition);_scene=scene;_catalog=catalog;_projectFunctions=projectFunctions;_instances=instances;_bindingOptions=bindingOptions;_levels=levels;_bindingDrafts=[NSMutableDictionary dictionary];NSMutableArray *uses=[NSMutableArray array];for(NSDictionary *u in usage)if([u[@"prefabId"] isEqual:definition[@"id"]])[uses addObject:u];
-    for(NSDictionary *u in catalog[@"authoringPrefabSpawnUsage"])if([u[@"prefabId"] isEqual:definition[@"id"]]){NSMutableDictionary *row=[u mutableCopy];row[@"_generation"]=@YES;[uses addObject:row];}_usage=uses;
+    _definition=VRBehaviorCopy(definition);_scene=scene;_catalog=catalog;_projectFunctions=projectFunctions;_instances=instances;_bindingOptions=bindingOptions;_levels=levels;_bindingDrafts=[NSMutableDictionary dictionary];NSMutableArray *uses=[NSMutableArray array];for(NSDictionary *u in usage)if(VRPrefabDescendsFrom(catalog[@"authoringPrefabs"],u[@"prefabId"],definition[@"id"]))[uses addObject:u];
+    for(NSDictionary *u in catalog[@"authoringPrefabSpawnUsage"])if(VRPrefabDescendsFrom(catalog[@"authoringPrefabs"],u[@"prefabId"],definition[@"id"])){NSMutableDictionary *row=[u mutableCopy];row[@"_generation"]=@YES;[uses addObject:row];}_usage=uses;
     _name=[NSTextField textFieldWithString:definition[@"name"]];_name.identifier=@"prefab-name";[self.body addArrangedSubview:_name];VRFullWidth(_name,self.body);
     note(self,@"프로젝트 공용 원본입니다. 적용하면 모든 사용 레벨을 함께 검증하고 저장합니다. 인스턴스의 배치·명시적 재정의는 유지합니다. 원본 항목 삭제가 사용 중인 연결을 깨면 저장하지 않고 초안을 유지합니다.");
     _tabs=[NSSegmentedControl segmentedControlWithLabels:@[@"계층",@"입력",@"동작",@"사용처·연결",@"하위 프리팹"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(refresh:)];_tabs.identifier=@"prefab-tabs";_tabs.selectedSegment=0;[self.body addArrangedSubview:_tabs];

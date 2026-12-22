@@ -9,6 +9,10 @@ FOUNDATION_EXPORT NSString *VRPrefabValueLabel(id value);
 - (instancetype)initWithScene:(NSDictionary *)scene root:(NSString *)root owners:(NSDictionary *)owners levelID:(NSString *)levelID;
 @end
 
+@interface VRPrefabVariantNameEditor : VRBehaviorWindow
+- (instancetype)initWithProposedName:(NSString *)name;
+@end
+
 @interface VRPrefabBindingsEditor : VRBehaviorWindow
 - (instancetype)initWithDefinition:(NSDictionary *)definition bindings:(NSDictionary *)bindings
                            options:(NSDictionary *)options levels:(NSArray *)levels levelID:(NSString *)levelID

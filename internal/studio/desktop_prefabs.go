@@ -16,14 +16,15 @@ type prefabReceipt struct {
 }
 
 var prefabCommandFields = map[string][]string{
-	"prefabCreate": {"selection", "name", "prefabRuleIds", "prefabStateMachineIds", "upgradeLegacyLevels"},
-	"prefabPlace":  {"prefabId", "prefabPlacement", "prefabBindings", "upgradeLegacyLevels"},
-	"prefabUpdate": {"prefabDefinition", "prefabInstanceBindings", "upgradeLegacyLevels"},
-	"prefabBind":   {"instanceId", "prefabBindings"},
-	"prefabRevert": {"instanceId", "prefabOverrideIndices"},
-	"prefabApply":  {"instanceId", "upgradeLegacyLevels"},
-	"prefabUnpack": {"instanceId"},
-	"prefabDelete": {"prefabId", "unpackInstances"},
+	"prefabCreate":        {"selection", "name", "prefabRuleIds", "prefabStateMachineIds", "upgradeLegacyLevels"},
+	"prefabPlace":         {"prefabId", "prefabPlacement", "prefabBindings", "upgradeLegacyLevels"},
+	"prefabUpdate":        {"prefabDefinition", "prefabInstanceBindings", "upgradeLegacyLevels"},
+	"prefabBind":          {"instanceId", "prefabBindings"},
+	"prefabRevert":        {"instanceId", "prefabOverrideIndices"},
+	"prefabApply":         {"instanceId", "upgradeLegacyLevels"},
+	"prefabUnpack":        {"instanceId"},
+	"prefabVariantCreate": {"instanceId", "name"},
+	"prefabDelete":        {"prefabId", "unpackInstances"},
 }
 
 func isPrefabCommand(kind string) bool { _, ok := prefabCommandFields[kind]; return ok }
