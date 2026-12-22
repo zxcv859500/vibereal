@@ -1,6 +1,6 @@
 {
   "task": "EDIT-03 prefab inheritance variants",
-  "verified_at_utc": "2026-12-22T06:02:27Z",
+  "verified_at_utc": "2026-12-22T06:10:23Z",
   "environment": "Cloud Linux",
   "base_sha": "d98816c238002e198768181d3c82fb239adb5f63",
   "change": "Added named inherited prefab variants across the host, saved model/resolution, macOS and Windows authoring UI, and user documentation. Existing instance IDs, bindings and placement remain stable; parent edits propagate around variant patches, including explicit rebinding across direct and inherited instances when parent inputs change. Variants can be chained, nested when input-free, unpacked and flattened for export; direct definition editing and apply-to-parent are rejected.",
@@ -30,7 +30,7 @@
     {
       "command": "python3 tests/native_prefab_variants_editor.py",
       "result": "pass",
-      "scope": "macOS and Windows source-contract guards for variant creation, receipts, editing guards, inherited-instance binding coverage and descendant generation usage."
+      "scope": "macOS and Windows source-contract guards for variant creation, receipts, editing guards, inherited-instance binding coverage, descendant generation usage and Windows receipt transition verification."
     },
     {
       "command": "/dev/shm/llvm-mingw-toolchain/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin/clang++ --target=x86_64-w64-windows-gnu -std=c++17 -fsyntax-only -I native/desktop/windows -I native/desktop/windows/vendor native/desktop/windows/prefab_editor.cpp",
@@ -86,15 +86,15 @@
     "native/desktop/macos/PrefabEditor.h": "80a70d35f879241b877e08b6e393636c56264f60da61490653ebf6adeaa93fc1",
     "native/desktop/macos/PrefabEditor.m": "60b186613e9596735259cbc2955aaf0e0a2df98dcb5c1609f6149e99004a95d7",
     "native/desktop/macos/ProjectPrefabs.m": "65632fca4439d140b615bd3d915d2e37431184cfcfd3fac415ca183615b66909",
-    "native/desktop/windows/prefab_editor.cpp": "5ee7acc5340185ac1e1322f67294205cf22056dfeced0ee1e54482d23c015a25",
-    "tests/native_prefab_variants_editor.py": "638aa6f21a99e55de1aa86840025a465ec92efcf80b94a36e1d0099732bd2391"
+    "native/desktop/windows/prefab_editor.cpp": "ac925edc47563d90439d47481151d6023f16583ad8e05b557340205e3805c9fa",
+    "tests/native_prefab_variants_editor.py": "637537b58287ab90b9638b4e9523f36bbc8e526c7d95aac21db31038abe78ce1"
   },
   "private_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/raw-output.tar.gz",
-    "sha256": "e3055d57432785d5c9c6c01b0584efc61891a503c93f12e8c64e7c5c6686b7b9",
+    "sha256": "afe9f0dadd21962e85b8d658b005e91388d565f9de0b143dee08056492fe9af7",
     "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/manifest.sha256",
-    "manifest_sha256": "f86999a9d454f4c09727c37ae4580d88208038c81642b6490e08e825f8c55ba9",
-    "restore_check": "Extract raw-output.tar.gz into a separate directory and compare all 9 files against manifest.sha256; all passed. Archive and manifest are mode 0600 under a mode-0700 directory."
+    "manifest_sha256": "01b01ffc66ed1552eef02c17782d09edc00b03d93d3dc49c819fe7e676a3b073",
+    "restore_check": "Extract raw-output.tar.gz into a separate directory and compare all 9 files against manifest.sha256; all passed after the Windows receipt follow-up. Archive and manifest are mode 0600 under a mode-0700 directory."
   },
   "limitations": [
     "This Cloud Linux environment has no AppKit SDK or macOS runtime; native macOS compilation and GUI acceptance were not run.",
@@ -103,6 +103,7 @@
     "No GitHub Actions status is claimed."
   ],
   "verification_notes": [
-    "A race-test attempt initially could not create a work directory because the shared overlay was full. After confirming no Go test process was active, the regenerable Go cache was removed and the race test was rerun with GOCACHE, GOTMPDIR and TMPDIR on /dev/shm; it passed."
+    "A race-test attempt initially could not create a work directory because the shared overlay was full. After confirming no Go test process was active, the regenerable Go cache was removed and the race test was rerun with GOCACHE, GOTMPDIR and TMPDIR on /dev/shm; it passed.",
+    "At head 868b100e4e6ee4565ab7d1433e9e18ba1777e39c, reran the native source guard, Windows x64/ARM64 syntax checks and git diff --check after the Windows variant receipt fix; all passed and their outputs are included in the refreshed private archive."
   ]
 }
