@@ -84,6 +84,11 @@ test('composite get expressions infer exact nested array, map, and record descri
   ];
   const variable=id=>({kind:'variable',variable:id}),get=(source,key)=>({kind:'operation',op:'get',args:[source,key]});
   const profile=get(get(variable('rows'),'current'),0),nestedRow=get(variable('matrix'),1);
+  const mutatingGet=get({kind:'operation',op:'append',args:[variable('people'),get(variable('people'),0)]},0);
+  assert.equal(types.compositeGetOnly(profile),true,'nested read-only get paths are valid composite arguments');
+  assert.equal(types.compositeGetOnly({kind:'operation',op:'append',args:[variable('people'),get(variable('people'),0)]}),false,'direct collection mutations are not read-only composite arguments');
+  assert.equal(types.compositeGetOnly(mutatingGet),false,'nested get must not hide a collection mutation');
+  assert.equal(types.compositeGetOnly({kind:'operation',op:'get',args:[variable('matrix'),{kind:'literal',value:0}]}),true,'typed literal array indices are allowed inside get paths');
   assert.deepEqual(types.compositeExpressionSchema(profile,variables),{version:1,root:record});
   assert.deepEqual(types.compositeExpressionSchema(nestedRow,variables),{version:1,root:row});
   assert.deepEqual(types.compositeExpressionSchema(get(variable('rows'),variable('key')),variables),{version:1,root:{kind:'array',items:record}});

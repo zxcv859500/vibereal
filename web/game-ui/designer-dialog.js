@@ -405,6 +405,7 @@
           try{window.VibeValueTypes.validate(value.value,typeSchema);return true;}catch{return false;}
         }
         if(value.kind==='operation'){
+          if(!window.VibeValueTypes?.compositeGetOnly?.(value))return false;
           var result=window.VibeValueTypes.compositeExpressionSchema(value,buttonActionExpressionVariables());
           return !!result&&JSON.stringify(result)===JSON.stringify(typeSchema);
         }

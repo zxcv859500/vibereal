@@ -1,0 +1,43 @@
+{
+  "task": "PHYS-02 affine capsule preview / physics geometry parity",
+  "pull_request": 368,
+  "pull_request_url": "https://github.com/zxcv859500/vibereal/pull/368",
+  "final_reviewed_head_sha": "b6cd428d20a9004f02091c978660f2a3d9225172",
+  "merged": true,
+  "merge_method": "squash",
+  "merge_sha": "3eb95ac1ef18fc2839f03a37f9d19fad28881194",
+  "merged_at_utc": "2026-12-22T02:47:58Z",
+  "independent_review": {
+    "round_1_comment": "https://github.com/zxcv859500/vibereal/pull/368#issuecomment-7934814569",
+    "round_2_comment": "https://github.com/zxcv859500/vibereal/pull/368#issuecomment-7934834489",
+    "result": "Code R1 and R2 found no actionable findings. Evidence R1 found one inaccurate log-count phrase, which was corrected and re-reviewed; Evidence R2 found no actionable findings. No unresolved inline review threads or formal review submissions remained before merge."
+  },
+  "verification": {
+    "focused_affine_preview": "1/1 passed",
+    "engine_tests": "40/40 passed",
+    "full_npm": "905/909 passed; four separate failures are listed in summary.json",
+    "syntax_and_diff": "node --check web/engine.js and git diff --check passed",
+    "summary": "verification/phys02-affine-collider-preview-linux-20261222/summary.json",
+    "private_archive_sha256": "699205532d3da8f3f93e4b084331e4f50ef5e9559cd315cdace2f90a5bf1c5d3",
+    "private_archive_restore": "Manifest verification passed for all three raw logs."
+  },
+  "workflow_snapshot": {
+    "reviewed_head_run": 763,
+    "reviewed_head_run_status": "pending at final pre-merge read",
+    "reviewed_head_run_conclusion": null,
+    "reviewed_head_combined_status_contexts": 0,
+    "merge_sha_pull_request_runs": 0,
+    "merge_sha_push_runs": 0,
+    "merge_sha_combined_status_contexts": 0,
+    "actions_manually_started_rerun_cancelled_or_awaited": false,
+    "local_results_are_github_checks": false
+  },
+  "cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_synced_to_merge_sha": true
+  },
+  "platform_limits": [
+    "Cloud Linux did not provide macOS/Windows GUI, GPU, filesystem, device, or packaged-player acceptance."
+  ]
+}

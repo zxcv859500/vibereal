@@ -199,7 +199,12 @@
     return result?.schema??null;
   }
 
-  const api=Object.freeze({descriptor,validate,validateInitial,remapActors,clone,equals,sameType,compositeExpressionSchema,limits:Object.freeze({maxDepth:MAX_DEPTH,maxNodes:MAX_NODES,maxFields:MAX_FIELDS,maxElements:MAX_ELEMENTS,maxKeyLength:MAX_KEY_LENGTH,maxValueBytes:MAX_VALUE_BYTES})});
+  function compositeGetOnly(value){
+    if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='operation')return true;
+    return value.op==='get'&&Array.isArray(value.args)&&value.args.length===2&&value.args.every(compositeGetOnly);
+  }
+
+  const api=Object.freeze({descriptor,validate,validateInitial,remapActors,clone,equals,sameType,compositeExpressionSchema,compositeGetOnly,limits:Object.freeze({maxDepth:MAX_DEPTH,maxNodes:MAX_NODES,maxFields:MAX_FIELDS,maxElements:MAX_ELEMENTS,maxKeyLength:MAX_KEY_LENGTH,maxValueBytes:MAX_VALUE_BYTES})});
   globalThis.VibeValueTypes=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();
