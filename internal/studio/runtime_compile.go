@@ -195,7 +195,11 @@ func (p GameProject) reachablePrograms(logic *GameplayLogic, uiActions ...[]Logi
 				return nil
 			}
 			reached[d.ID] = true
-			return visit(d.Logic)
+			effective, err := p.expandedPrefabDefinition(d.ID)
+			if err != nil {
+				return fmt.Errorf("생성 프리팹 %s를 펼치지 못했습니다: %w", d.Name, err)
+			}
+			return visit(effective.Logic)
 		})
 	}
 	if err := visit(logic); err != nil {
@@ -296,14 +300,18 @@ func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved Pr
 		if !reached[d.ID] {
 			continue
 		}
-		ordered := make([]Object, 0, len(d.Objects))
-		for _, o := range d.Objects {
-			if o.ID == d.RootID {
+		effective, err := p.expandedPrefabDefinition(d.ID)
+		if err != nil {
+			return nil, fmt.Errorf("생성 프리팹 %s를 펼치지 못했습니다: %w", d.Name, err)
+		}
+		ordered := make([]Object, 0, len(effective.Objects))
+		for _, o := range effective.Objects {
+			if o.ID == effective.RootID {
 				ordered = append(ordered, o)
 			}
 		}
-		for _, o := range d.Objects {
-			if o.ID != d.RootID {
+		for _, o := range effective.Objects {
+			if o.ID != effective.RootID {
 				ordered = append(ordered, o)
 			}
 		}
@@ -334,7 +342,7 @@ func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved Pr
 			}
 			nodes = append(nodes, node)
 		}
-		logic, err := lowerRuntimeLogic(d.Logic, programIDs)
+		logic, err := lowerRuntimeLogic(effective.Logic, programIDs)
 		if err != nil {
 			return nil, err
 		}
@@ -343,7 +351,7 @@ func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved Pr
 				return nil, err
 			}
 		}
-		programs = append(programs, compiledPrefabProgram{ID: programIDs[d.ID], Nodes: nodes, Inputs: d.Inputs, Logic: logic})
+		programs = append(programs, compiledPrefabProgram{ID: programIDs[d.ID], Nodes: nodes, Inputs: effective.Inputs, Logic: logic})
 	}
 	var logic json.RawMessage
 	if uiMode && (view.Logic == nil || view.Logic.Version < 3) {

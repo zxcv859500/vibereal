@@ -1,6 +1,6 @@
 {
   "task": "EDIT-03 prefab inheritance variants",
-  "verified_at_utc": "2026-12-22T06:10:23Z",
+  "verified_at_utc": "2026-12-22T06:19:18Z",
   "environment": "Cloud Linux",
   "base_sha": "d98816c238002e198768181d3c82fb239adb5f63",
   "change": "Added named inherited prefab variants across the host, saved model/resolution, macOS and Windows authoring UI, and user documentation. Existing instance IDs, bindings and placement remain stable; parent edits propagate around variant patches, including explicit rebinding across direct and inherited instances when parent inputs change. Variants can be chained, nested when input-free, unpacked and flattened for export; direct definition editing and apply-to-parent are rejected.",
@@ -14,14 +14,14 @@
   ],
   "commands": [
     {
-      "command": "go test ./internal/studio -run '^(TestPrefabVariant|TestNestedPrefab|TestPrefabCore|TestPrefabAuthor|TestPrefabCapture|TestPrefabDesktop|TestPrefabGeneric|TestPrefabLevel|TestPrefabPortal|TestPrefabRule|TestPrefabBinding|TestPrefabCreate|TestPrefabWorkshop|TestPrefabValidation|TestPrefabHinge|TestPrefabBehavior|TestPrefabImpulse)' -count=1",
+      "command": "go test ./internal/studio -run '^(TestPrefabVariant|TestNestedPrefab|TestPrefabCore|TestPrefabAuthor|TestPrefabCapture|TestPrefabDesktop|TestPrefabGeneric|TestPrefabLevel|TestPrefabPortal|TestPrefabRule|TestPrefabBinding|TestPrefabCreate|TestPrefabWorkshop|TestPrefabValidation|TestPrefabHinge|TestPrefabBehavior|TestPrefabImpulse|TestAuthoringLifecycle|TestGameUI)' -count=1",
       "result": "pass",
-      "scope": "Focused prefab, nested-composition and authoring regression set; export tests requiring absent platform game-resource fixtures are excluded."
+      "scope": "Focused prefab, nested-composition, authoring lifecycle and GameUI regression set; passed after Code R1 fixes."
     },
     {
-      "command": "GOCACHE=/dev/shm/vibereal-go-cache-variants GOTMPDIR=/dev/shm/vibereal-go-tmp-variants go test -race ./internal/studio -run '^(TestPrefabVariant|TestNestedPrefab)' -count=1",
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache-variants GOTMPDIR=/dev/shm/vibereal-go-tmp-variants go test -race ./internal/studio -run '^(TestPrefabVariant|TestNestedPrefab|TestAuthoringLifecycle)' -count=1",
       "result": "pass",
-      "scope": "Variant and nested-composition regression tests with race detector; output preserved in private archive."
+      "scope": "Variant, nested-composition and authoring lifecycle regression tests with race detector; passed after Code R1 fixes."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-go-cache-variants GOTMPDIR=/dev/shm/vibereal-go-tmp-variants go vet ./internal/studio",
@@ -78,10 +78,13 @@
     "docs/ROADMAP.ko.md": "3beff7fd3e9ed4748c72106f6a160c515a5eb1da772f6f184856931f6edd0df4",
     "internal/studio/desktop_prefabs.go": "d48c8af3e05e3d41eac7615e3d64c9d966491c72a2f64c613a27b0c9cc17d877",
     "internal/studio/desktop_prefabs_test.go": "7f7159640fe5e8358df10fd7bb08730f78957458d8cc6837a4acd5fe800a7efb",
+    "internal/studio/prefab_assets.go": "7928bdd1395adc6d18ba17ed9bb2192bb801b5ddfbeda069e5e144758c1c4d4b",
     "internal/studio/prefab_authoring.go": "d8eef390b53dcd1754611597d643f62c911ae37287ba5e5559022db2ad1c90de",
     "internal/studio/prefab_model.go": "3fe64548126d54cb6a630b0b9d5e228dff96e0dad05e6c1edb03588bd18c033c",
-    "internal/studio/prefab_resolve.go": "2fc6728696232dd1af7439e7e745094b77526b2da1764166569fae6081dde692",
-    "internal/studio/prefab_variants_test.go": "7562d73713763c9067f979f127c5bb79be6d8397b07e03427e5b477aa5a12780",
+    "internal/studio/prefab_resolve.go": "6f935526c044724fc29a1fc1f9f5ec90f0ebf0283a3881a38bca9adf07807d7c",
+    "internal/studio/prefab_variants_test.go": "f97f5974ab092534ba8b28da2dbad965eec393f511a29a6e324950ae3f6eb1ba",
+    "internal/studio/public_lifecycle.go": "2d11ab515ed9899fd32eae000f2d59512f48c21320dd8559f2a7bbd4e8bb92e3",
+    "internal/studio/runtime_compile.go": "222b0cec076cba48feb78ca5a13b7cce23c5049f81870a8d2d20dc9d4f5191e2",
     "native/desktop/macos/PrefabEditing.m": "9f523b6c2d9af9f99ee6c18ee6612c9564d5737b6fde46a94afa909fd5721939",
     "native/desktop/macos/PrefabEditor.h": "80a70d35f879241b877e08b6e393636c56264f60da61490653ebf6adeaa93fc1",
     "native/desktop/macos/PrefabEditor.m": "60b186613e9596735259cbc2955aaf0e0a2df98dcb5c1609f6149e99004a95d7",
@@ -91,19 +94,44 @@
   },
   "private_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/raw-output.tar.gz",
-    "sha256": "afe9f0dadd21962e85b8d658b005e91388d565f9de0b143dee08056492fe9af7",
+    "sha256": "320403c89684ede4f3f523a2261d3b4c07d629b5c0049901ca4f47bb79205a70",
     "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/manifest.sha256",
-    "manifest_sha256": "01b01ffc66ed1552eef02c17782d09edc00b03d93d3dc49c819fe7e676a3b073",
-    "restore_check": "Extract raw-output.tar.gz into a separate directory and compare all 9 files against manifest.sha256; all passed after the Windows receipt follow-up. Archive and manifest are mode 0600 under a mode-0700 directory."
+    "manifest_sha256": "2e0b4600a11131de20bcd4bdf65f7f342193cb2f68fc1c6af88b5832631be08f",
+    "restore_check": "Archive SHA-256 verified. Restored 9 files to /dev/shm/vibereal-edit03-archive-restore; every restored file matched manifest.sha256. Archive and manifest are mode 0600 under a mode-0700 directory."
   },
   "limitations": [
     "This Cloud Linux environment has no AppKit SDK or macOS runtime; native macOS compilation and GUI acceptance were not run.",
     "Windows x64 and ARM64 syntax checks passed; Win32 runtime and GUI acceptance were not run.",
-    "Full Studio package tests remain non-green for the failures listed above. Missing platform resource fixtures prevent the Windows export subtests from running.",
-    "No GitHub Actions status is claimed."
+    "No GitHub Actions status is claimed.",
+    "The full Studio package run recorded below was last run before the Code R1 fixes at head 6dcc3a72; focused regressions, race tests, vet, source guards and Windows syntax checks were rerun after the fixes. The package-wide suite was not rerun after the fixes."
   ],
   "verification_notes": [
     "A race-test attempt initially could not create a work directory because the shared overlay was full. After confirming no Go test process was active, the regenerable Go cache was removed and the race test was rerun with GOCACHE, GOTMPDIR and TMPDIR on /dev/shm; it passed.",
-    "At head 868b100e4e6ee4565ab7d1433e9e18ba1777e39c, reran the native source guard, Windows x64/ARM64 syntax checks and git diff --check after the Windows variant receipt fix; all passed and their outputs are included in the refreshed private archive."
+    "At head 868b100e4e6ee4565ab7d1433e9e18ba1777e39c, reran the native source guard, Windows x64/ARM64 syntax checks and git diff --check after the Windows variant receipt fix; all passed and their outputs are included in the refreshed private archive.",
+    "Code R1 fixes on the pending PR head expand variant definitions before runtime reachability/program compilation, asset deletion inlining and spawn-usage analysis. Added regression tests for spawned child programs, variant-level asset overrides and deletion guards. Focused suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these changes."
+  ],
+  "code_review_rounds": [
+    {
+      "reviewed_head": "6dcc3a72b9c2d04128a4d533663e956b66b19760",
+      "round": "R1",
+      "findings_resolved": [
+        {
+          "severity": "P1",
+          "finding": "Runtime reachability and compilation used raw variant definitions with empty objects/logic.",
+          "resolution": "Expand every reached prefab before traversing logic and compiling objects, inputs and logic; added a regression covering a variant action that spawns a child prefab."
+        },
+        {
+          "severity": "P1",
+          "finding": "Asset deletion did not inline asset references stored in variant definition overrides.",
+          "resolution": "Inline inherited/effective asset fields into variant definition patches and expanded variant instance overrides; added deletion/round-trip regression."
+        },
+        {
+          "severity": "P2",
+          "finding": "Spawn usage and deletion preflight ignored actions stored in variant definition overrides.",
+          "resolution": "Inspect expanded prefab logic in usage listing and deletion guard; added usage/owner regression."
+        }
+      ],
+      "re_review": "Code R2 requested after commit/push; Evidence R2 requested after refreshed archive and summary."
+    }
   ]
 }

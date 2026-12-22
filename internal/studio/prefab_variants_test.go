@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -250,6 +251,117 @@ func TestPrefabVariantParentInputChangeUpdatesBindingsAcrossInheritance(t *testi
 	for _, instance := range updated.PrefabInstances {
 		if instance.Bindings.Variables["secondary_score"] != "game:score" {
 			t.Fatalf("instance %s did not get the new inherited input binding", instance.ID)
+		}
+	}
+}
+
+func TestPrefabVariantRuntimeProgramsAndSpawnUsageUseExpandedLogic(t *testing.T) {
+	p := authoringProject()
+	drop := PrefabDefinition{ID: "drop", Name: "생성 조각", RootID: "drop_root", Objects: []Object{{ID: "drop_root", Name: "생성 조각", Type: "entity", Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "box"}}}}, Inputs: authoringInputs(), Logic: emptyRuntimeLogic()}
+	p.Prefabs = append(p.Prefabs, drop)
+	bindings := authoringBindings()
+	planned, _, err := p.editPrefab(PrefabCommand{Type: "prefabPlace", LevelID: "a", PrefabID: "enemy", Placement: &PrefabPlacement{Scale: 1}, Bindings: ptrPrefabBindings(prefabEmptyBindings())})
+	if err != nil {
+		t.Fatal("place source prefab:", err)
+	}
+	spawnDrop, err := json.Marshal([]LogicAction{{Type: "spawn", PrefabID: drop.ID, Bindings: bindings}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	planned.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "rule", SourceID: "start", Path: []string{"actions"}, Value: spawnDrop}}
+	variantProject, _, err := planned.editPrefab(PrefabCommand{Type: "prefabVariantCreate", LevelID: "a", InstanceID: planned.PrefabInstances[0].ID, Name: "생성 변형"})
+	if err != nil {
+		t.Fatal("save variant with a spawn action:", err)
+	}
+	variantID := variantProject.PrefabInstances[0].PrefabID
+	variantProject.Levels[0].Scene.Logic.Rules[0].Actions[0].PrefabID = variantID
+	if err := variantProject.validate(); err != nil {
+		t.Fatal("variant spawn project did not validate:", err)
+	}
+
+	uses := variantProject.prefabSpawnUsage()
+	foundVariantUse := false
+	for _, use := range uses {
+		if use["scope"] == "prefab" && use["ownerPrefabId"] == variantID && use["prefabId"] == drop.ID {
+			foundVariantUse = true
+		}
+	}
+	if !foundVariantUse {
+		t.Fatalf("variant definition action override is missing from spawn usage: %+v", uses)
+	}
+	owners := variantProject.spawnReferenceOwners(drop.ID)
+	if !slices.Contains(owners, "프리팹 생성 변형") {
+		t.Fatalf("variant spawn reference is missing from deletion guard: %+v", owners)
+	}
+
+	compiled, err := variantProject.compileRuntimeLevel("a")
+	if err != nil {
+		t.Fatal("compile a dynamically spawned variant:", err)
+	}
+	var behavior struct {
+		Programs []compiledPrefabProgram `json:"programs"`
+	}
+	if err := json.Unmarshal(compiled.Behavior, &behavior); err != nil {
+		t.Fatal("decode compiled prefab programs:", err)
+	}
+	byID := map[string]compiledPrefabProgram{}
+	for _, program := range behavior.Programs {
+		byID[program.ID] = program
+	}
+	variantProgramID := ""
+	for _, program := range behavior.Programs {
+		if len(program.Nodes) == 1 && strings.Contains(string(program.Logic), `"spawnProgram"`) {
+			variantProgramID = program.ID
+		}
+	}
+	variantProgram, ok := byID[variantProgramID]
+	if !ok || variantProgramID == "" || len(variantProgram.Nodes) != 1 || !strings.Contains(string(variantProgram.Logic), `"programId":"program_1"`) || len(behavior.Programs) != 2 {
+		t.Fatalf("runtime did not compile the variant's effective object and recursively spawned child program: variant=%+v programs=%+v", variantProgram, behavior.Programs)
+	}
+}
+
+func TestPrefabVariantAssetOverridesAreInlinedBeforeAssetDeletion(t *testing.T) {
+	p := authoringProject()
+	asset := Asset{ID: "variant-model", Name: "변형 메시", Model: triangleAsset()}
+	p.Assets = []Asset{asset}
+	placed, _, err := p.editPrefab(PrefabCommand{Type: "prefabPlace", LevelID: "a", PrefabID: "enemy", Placement: &PrefabPlacement{Scale: 1}, Bindings: ptrPrefabBindings(prefabEmptyBindings())})
+	if err != nil {
+		t.Fatal("place source prefab:", err)
+	}
+	placed.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "object", SourceID: "enemyRoot", Path: []string{"assetId"}, Value: json.RawMessage(`"variant-model"`)}}
+	variantProject, _, err := placed.editPrefab(PrefabCommand{Type: "prefabVariantCreate", LevelID: "a", InstanceID: placed.PrefabInstances[0].ID, Name: "메시 변형"})
+	if err != nil {
+		t.Fatal("save a variant that uses an asset:", err)
+	}
+	variantID := variantProject.PrefabInstances[0].PrefabID
+
+	bindings := prefabEmptyBindings()
+	variantProject, _, err = variantProject.editPrefab(PrefabCommand{Type: "prefabPlace", LevelID: "a", PrefabID: variantID, Placement: &PrefabPlacement{X: 4, Scale: 1}, Bindings: &bindings})
+	if err != nil {
+		t.Fatal("place the asset-backed variant:", err)
+	}
+	variantProject.PrefabInstances[1].Overrides = []PrefabOverride{{Kind: "object", SourceID: "enemyRoot", Path: []string{"assetId"}, Value: json.RawMessage(`"variant-model"`)}}
+	if err := variantProject.validate(); err != nil {
+		t.Fatal("asset-backed variant project did not validate:", err)
+	}
+	if err := variantProject.inlinePrefabAsset(asset); err != nil {
+		t.Fatal("inline variant definition and instance asset references:", err)
+	}
+	variantProject.Assets = slices.DeleteFunc(variantProject.Assets, func(existing Asset) bool { return existing.ID == asset.ID })
+	if err := variantProject.validate(); err != nil {
+		t.Fatal("deleting the inlined asset invalidated a variant:", err)
+	}
+	view, err := variantProject.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal("resolve inlined variants:", err)
+	}
+	for _, instance := range variantProject.PrefabInstances {
+		if instance.PrefabID != variantID {
+			continue
+		}
+		object := prefabCoreObject(t, view.Scene, instance.IDs.Objects["enemyRoot"])
+		if object.AssetID != "" || object.Model == nil || !reflect.DeepEqual(*object.Model, asset.Model) {
+			t.Fatalf("inlining did not preserve the displayed variant model for instance %s: %+v", instance.ID, object)
 		}
 	}
 }

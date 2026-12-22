@@ -587,7 +587,9 @@ func (p GameProject) spawnReferenceOwners(id string) []string {
 	}
 	for _, d := range p.Prefabs {
 		if d.ID != id {
-			check(d.Logic, "프리팹 "+d.Name)
+			if effective, err := p.expandedPrefabDefinition(d.ID); err == nil {
+				check(effective.Logic, "프리팹 "+d.Name)
+			}
 		}
 	}
 	check(&GameplayLogic{Functions: p.ProjectFunctions}, "공용 함수")
@@ -682,7 +684,9 @@ func (p GameProject) prefabSpawnUsage() []fields {
 		}
 	}
 	for _, d := range p.Prefabs {
-		logic(d.Logic, fields{"scope": "prefab", "ownerPrefabId": d.ID})
+		if effective, err := p.expandedPrefabDefinition(d.ID); err == nil {
+			logic(effective.Logic, fields{"scope": "prefab", "ownerPrefabId": d.ID})
+		}
 	}
 	logic(&GameplayLogic{Functions: p.ProjectFunctions}, fields{"scope": "project"})
 	return usage

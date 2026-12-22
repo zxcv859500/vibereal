@@ -74,7 +74,7 @@ func expandPrefabDefinitionWithBudget(id string, definitions map[string]PrefabDe
 			patches = []PrefabOverride{}
 		}
 		for _, patch := range patches {
-			if patch.Remove && patch.Kind == "object" && patch.SourceID == parent.RootID {
+			if patch.Remove && len(patch.Path) == 0 && patch.Kind == "object" && patch.SourceID == parent.RootID {
 				return PrefabDefinition{}, errors.New("프리팹 변형에서 루트 객체를 제거할 수 없습니다.")
 			}
 		}
