@@ -568,7 +568,6 @@
       for(const object of prefab.objects){
         keys(object,'id type name x y z scale color model assetId body portal rotation scale3 parentId components','id type name x y z scale','프리팹 객체');
         if(!id(object.id)||objects.has(object.id))throw new Error('프리팹 객체 ID를 확인하세요.');
-        if(object.components?.hinge)throw new Error('경첩 관절은 현재 레벨 엔티티에 직접 추가하세요. 프리팹 멤버 참조는 아직 지원하지 않습니다.');
         objects.set(object.id,object);
       }
       const root=objects.get(prefab.rootId);
@@ -595,6 +594,15 @@
           }
           if(category==='signals'&&!['none','boolean','number','string'].includes(entry.type))throw new Error('프리팹 신호 입력은 none 또는 scalar 타입입니다.');
         }
+      }
+      const actorInputs=new Map(prefab.inputs.actors.map(entry=>[entry.id,entry]));
+      for(const object of prefab.objects){
+        const connectedTo=object.components?.hinge?.connectedTo;
+        if(connectedTo===undefined)continue;
+        if(objects.has(connectedTo))continue;
+        const binding=typeof connectedTo==='string'?/^binding:([A-Za-z0-9_-]{1,64})$/.exec(connectedTo):null;
+        const input=binding?actorInputs.get(binding[1]):null;
+        if(!input||!Array.isArray(input.requires)||!input.requires.includes('body'))throw new Error('프리팹 경첩 대상은 내부 액터 또는 body 기능이 필요한 actor 입력이어야 합니다.');
       }
       if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10,11,12,13,14,15,16]:[]),...(projectVersion>=23?[17]:[]),...(projectVersion>=34?[18]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
       if(prefab.logic?.version>=9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');

@@ -202,17 +202,6 @@ func TestHingeProjectPromotionAndDeploymentPreserveRuntimeJoint(t *testing.T) {
 	}
 }
 
-func TestHingePrefabMembersAreRejectedUntilReferencesCanBeRemapped(t *testing.T) {
-	object := Object{ID: "door", Name: "Door", Type: "entity", Scale: 1, Components: &Components{
-		Collider: &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}, Offset: Vector3{0, .5, 0}},
-		Hinge:    &HingeComponent{ConnectedTo: "frame", Axis: Vector3{0, 1, 0}, ConnectedAxis: Vector3{0, 1, 0}, MaxForce: 500},
-	}}
-	err := validatePrefabObject(object, assetCatalog{byID: map[string]*Asset{}}, &AuthoringContext{ProjectVersion: gameProjectHingeVersion})
-	if err == nil || !strings.Contains(err.Error(), "프리팹 멤버 참조") {
-		t.Fatalf("hinge prefab member was not rejected with the supported-scope explanation: %v", err)
-	}
-}
-
 func TestBehaviorGameDefinitionsAndRuntimeState(t *testing.T) {
 	s := behaviorScene(t)
 	p := singleLevel(s)

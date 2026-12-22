@@ -141,6 +141,58 @@ func TestPrefabCoreResolveSharedDefinitionsAndReferences(t *testing.T) {
 	}
 }
 
+func TestPrefabHingeReferencesRemapPerInstance(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = gameProjectHingeVersion
+	p.ComponentTypes = []ComponentTypeDefinition{}
+	d := &p.Prefabs[0]
+	d.Objects = append(d.Objects, Object{ID: "leaf", Name: "문짝", Type: "entity", ParentID: "door", Scale: 1, Components: &Components{
+		Collider: &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}},
+		Hinge:    &HingeComponent{ConnectedTo: "frame", Axis: Vector3{0, 1, 0}, ConnectedAxis: Vector3{0, 1, 0}, MaxForce: 500},
+	}})
+	d.Objects = append(d.Objects, Object{ID: "frame", Name: "문틀", Type: "entity", ParentID: "door", Scale: 1, Components: &Components{
+		Collider: &ColliderComponent{Kind: "static", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}},
+	}})
+	for i := range p.PrefabInstances {
+		p.PrefabInstances[i].IDs.Objects["leaf"] = p.PrefabInstances[i].ID + "_leaf"
+		p.PrefabInstances[i].IDs.Objects["frame"] = p.PrefabInstances[i].ID + "_frame"
+	}
+
+	_, views, err := p.resolvePrefabProject()
+	if err != nil {
+		t.Fatalf("resolve prefab hinges: %v", err)
+	}
+	for _, in := range p.PrefabInstances {
+		door := prefabCoreObject(t, views[in.LevelID].Scene, in.ID+"_leaf")
+		if got, want := door.Components.Hinge.ConnectedTo, in.ID+"_frame"; got != want {
+			t.Fatalf("instance %s hinge targets %q, want its own member %q", in.ID, got, want)
+		}
+	}
+	compiled, err := p.compileRuntimeLevel("a")
+	if err != nil {
+		t.Fatalf("compile prefab hinge runtime: %v", err)
+	}
+	for _, in := range p.PrefabInstances {
+		if in.LevelID != "a" {
+			continue
+		}
+		leaf := prefabCoreObject(t, compiled.Scene, in.ID+"_leaf")
+		if got, want := leaf.Components.Hinge.ConnectedTo, in.ID+"_frame"; got != want {
+			t.Fatalf("compiled instance %s hinge targets %q, want %q", in.ID, got, want)
+		}
+	}
+
+	edit := clonePrefabProject(p)
+	edit.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "object", SourceID: "leaf", Path: []string{"components", "hinge", "connectedTo"}, Value: json.RawMessage(`"a0_frame"`)}}
+	applied, _, err := edit.editPrefab(PrefabCommand{Type: "prefabApply", LevelID: "a", InstanceID: edit.PrefabInstances[0].ID})
+	if err != nil {
+		t.Fatalf("apply remapped hinge override: %v", err)
+	}
+	if got := prefabCoreObject(t, Scene{Objects: applied.Prefabs[0].Objects}, "leaf").Components.Hinge.ConnectedTo; got != "frame" {
+		t.Fatalf("applied hinge override stored %q, want source member ID frame", got)
+	}
+}
+
 func TestPrefabBehaviorElevenCompilesWorldImpulse(t *testing.T) {
 	p := prefabCoreProject(t)
 	p.Version = gameProjectFormatVersion

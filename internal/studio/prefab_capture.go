@@ -180,6 +180,12 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 	}
 	bindings := prefabEmptyBindings()
 	actorInputs, variableInputs, signalInputs := map[string]string{}, map[string]string{}, map[string]string{}
+	hingeActorTargets := map[string]bool{}
+	for _, object := range definition.Objects {
+		if object.Components != nil && object.Components.Hinge != nil && !selected[object.Components.Hinge.ConnectedTo] {
+			hingeActorTargets[object.Components.Hinge.ConnectedTo] = true
+		}
+	}
 	portalInputs := map[Portal]string{}
 	inputID := func(prefix string, n int) string { return fmt.Sprintf("%s_%d", prefix, n+1) }
 	mapper := PrefabReferenceMapper{
@@ -198,7 +204,13 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 			actorInputs[id] = input
 			bindings.Actors[input] = id
 			requires := []string{}
+			if hingeActorTargets[id] && objectActorType(o).Capabilities["body"] {
+				requires = append(requires, "body")
+			}
 			for _, r := range actorRequirements {
+				if r == "body" && hingeActorTargets[id] {
+					continue
+				}
 				if objectActorType(o).Capabilities[r] {
 					requires = append(requires, r)
 				}

@@ -205,6 +205,12 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 	bindings := prefabEmptyBindings()
 	inputIDs := map[string]bool{}
 	witnesses := []Object{}
+	hingeActorInputs := map[string]bool{}
+	for _, object := range d.Objects {
+		if hinge := object.Components; hinge != nil && hinge.Hinge != nil && strings.HasPrefix(hinge.Hinge.ConnectedTo, "binding:") {
+			hingeActorInputs[strings.TrimPrefix(hinge.Hinge.ConnectedTo, "binding:")] = true
+		}
+	}
 	variables := []LogicVariable{}
 	signals := []LogicSignal{}
 	checkInput := func(id, name string) error {
@@ -243,7 +249,11 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 			o.Components.Render = &RenderComponent{Shape: "box"}
 		}
 		if req["collider"] || req["body"] {
-			o.Components.Collider = &ColliderComponent{Kind: "static", Shape: "box", Mass: 1, Size: Vector3{1, 1, 1}}
+			kind := "static"
+			if hingeActorInputs[input.ID] {
+				kind = "dynamic"
+			}
+			o.Components.Collider = &ColliderComponent{Kind: kind, Shape: "box", Mass: 1, Size: Vector3{1, 1, 1}}
 		}
 		if req["trigger"] {
 			o.Components.Trigger = &TriggerComponent{Shape: "box", Size: Vector3{1, 1, 1}}
@@ -345,9 +355,6 @@ func validatePrefabObject(o Object, catalog assetCatalog, authoring *AuthoringCo
 	}
 	if o.Components != nil && o.Components.Light != nil {
 		return errors.New("광원은 생성 횟수와 렌더링 비용을 제한할 수 있도록 레벨 엔티티에 직접 추가하세요.")
-	}
-	if o.Components != nil && o.Components.Hinge != nil {
-		return errors.New("경첩 관절은 현재 레벨 엔티티에 직접 추가하세요. 프리팹 멤버 참조는 아직 지원하지 않습니다.")
 	}
 	ymin, ymax := 0., 12.
 	if o.ParentID != "" {

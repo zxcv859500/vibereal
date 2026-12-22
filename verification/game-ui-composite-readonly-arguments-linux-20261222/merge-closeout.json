@@ -1,0 +1,49 @@
+{
+  "task": "UI-02 read-only composite arguments for Game UI project-function calls",
+  "pull_request": 369,
+  "url": "https://github.com/zxcv859500/vibereal/pull/369",
+  "reviewed_head_sha": "d9b60d191507f09158a5e5c580098fbcb126bb3d",
+  "merge_method": "squash",
+  "merge_commit_sha": "bad786c9c8be6da57624dc70de1dd094d23d49b1",
+  "merged_at": "2026-12-22T03:12:39Z",
+  "reviews": [
+    {
+      "scope": "code",
+      "round": 2,
+      "result": "no actionable findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/369#issuecomment-7935349655"
+    },
+    {
+      "scope": "evidence and plan",
+      "round": 2,
+      "result": "no actionable findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/369#issuecomment-7935336873"
+    }
+  ],
+  "verification": {
+    "focused_node": "27/27 passed",
+    "browser_authoring": "Chromium authoring, save/reopen and composite argument scenarios passed",
+    "full_node_suite": "907/910 passed; three unrelated baseline assertion failures remain documented in summary.json",
+    "local_results_are_github_checks": false
+  },
+  "workflow_snapshot": {
+    "run_number": 765,
+    "status_before_merge": "pending",
+    "combined_status_contexts": 0,
+    "merge_sha_pull_request_or_push_runs": 0,
+    "actions_manually_started_rerun_cancelled_or_awaited": false
+  },
+  "private_raw_output": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261222/game-ui-composite-expression-guard.tar.gz",
+    "archive_sha256": "81dd7dd6c9db1704140fdbefee08a967bdb49624f0b26fbae4f1291edabaccc3",
+    "restore_and_manifest_check": "passed; all three raw logs matched the extracted private SHA-256 manifest"
+  },
+  "branch_cleanup": {
+    "remote_feature_branch_deleted": true,
+    "local_feature_branch_deleted": true,
+    "local_main_synced_to_merge_commit": true
+  },
+  "platform_limits": [
+    "Native macOS/Windows editors, GPU/device behavior, packaged-player acceptance and other platform-specific acceptance remain unverified."
+  ]
+}

@@ -209,7 +209,7 @@ type LogicAction struct {
 
 func (v *Components) UnmarshalJSON(b []byte) error {
 	type wire Components
-	if e := rejectNullFields(b, "render", "collider", "trigger", "controller", "gameplay", "light", "animation", "custom"); e != nil {
+	if e := rejectNullFields(b, "render", "collider", "trigger", "controller", "gameplay", "light", "animation", "hinge", "custom"); e != nil {
 		return e
 	}
 	props, err := objectFields(b)
@@ -547,7 +547,11 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 			length := math.Sqrt(axis[0]*axis[0] + axis[1]*axis[1] + axis[2]*axis[2])
 			return within(length, .999, 1.001)
 		}
-		if c.Collider == nil || c.Controller != nil || !idPattern.MatchString(hinge.ConnectedTo) || hinge.ConnectedTo == o.ID ||
+		connectedToValid := idPattern.MatchString(hinge.ConnectedTo)
+		if strings.HasPrefix(hinge.ConnectedTo, "binding:") {
+			connectedToValid = idPattern.MatchString(strings.TrimPrefix(hinge.ConnectedTo, "binding:"))
+		}
+		if c.Collider == nil || c.Controller != nil || !connectedToValid || hinge.ConnectedTo == o.ID ||
 			!vectorRange(hinge.Anchor, -20, 20) || !vectorRange(hinge.ConnectedAnchor, -20, 20) ||
 			!axisUnit(hinge.Axis) || !axisUnit(hinge.ConnectedAxis) ||
 			!within(hinge.LowerLimit, -180, 180) || !within(hinge.UpperLimit, -180, 180) || hinge.LowerLimit > hinge.UpperLimit ||

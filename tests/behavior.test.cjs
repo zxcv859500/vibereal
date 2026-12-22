@@ -72,11 +72,20 @@ test('hinge components validate actor references and compile into the physics ru
   assert.throws(()=>VibeEngine.validate(source,[],{projectVersion:36,componentTypes:[]}),/형식 37/);
 });
 
-test('prefab authoring rejects hinges until member references can be remapped per instance',()=>{
+test('prefab hinges accept remappable internal members and body-capable actor inputs',()=>{
+  const hinge={connectedTo:'frame',anchor:[0,0,0],connectedAnchor:[0,0,0],axis:[0,1,0],connectedAxis:[0,1,0],lowerLimit:-45,upperLimit:45,maxForce:500,collideConnected:false};
   const prefab={id:'door-set',name:'Door Set',rootId:'door',objects:[{id:'door',type:'entity',name:'Door',x:0,y:0,z:0,scale:1,
-    components:{collider,hinge:{connectedTo:'frame',anchor:[0,0,0],connectedAnchor:[0,0,0],axis:[0,1,0],connectedAxis:[0,1,0],lowerLimit:-45,upperLimit:45,maxForce:500,collideConnected:false}}}],
-    inputs:{actors:[],variables:[],signals:[],portals:[]}};
-  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:37,componentTypes:[],prefabs:[prefab]}),/프리팹 멤버 참조/);
+    components:{collider:{...collider,kind:'dynamic'},hinge}},{id:'frame',type:'entity',name:'Frame',x:0,y:0,z:0,scale:1,parentId:'door',
+    components:{collider}}],inputs:{actors:[],variables:[],signals:[],portals:[]}};
+  assert.doesNotThrow(()=>VibeComponents.authoringCatalog({projectVersion:37,componentTypes:[],prefabs:[prefab]}));
+  const external={...structuredClone(prefab),objects:[prefab.objects[0]],inputs:{actors:[{id:'frame-input',name:'Frame',requires:['body']}],variables:[],signals:[],portals:[]}};
+  external.objects[0].components.hinge.connectedTo='binding:frame-input';
+  assert.doesNotThrow(()=>VibeComponents.authoringCatalog({projectVersion:37,componentTypes:[],prefabs:[external]}));
+  external.inputs.actors[0].requires=['render'];
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:37,componentTypes:[],prefabs:[external]}),/body 기능이 필요한 actor 입력/);
+  external.inputs.actors[0].requires=['body'];
+  external.objects[0].components.hinge.connectedTo='binding:missing';
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:37,componentTypes:[],prefabs:[external]}),/body 기능이 필요한 actor 입력/);
 });
 
 test('hinge reserves its component type ID at project format 37',()=>{
