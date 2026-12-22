@@ -10,6 +10,9 @@
 
   function create(container, ui) {
     if (!container || !ui || !Array.isArray(ui.images)) throw new Error('HTML Game UI renderer needs a container and image catalog.');
+    // Browser Studio owns focus and modal semantics for previews mounted
+    // inside its native editor dialog, including the dialog's close handoff.
+    var embeddedInNativeDialog = hasOpenNativeDialog();
     var stage = document.createElement('div');
     stage.className = 'vibe-game-ui';
     stage.setAttribute('role', 'region');
@@ -214,7 +217,7 @@
         focusable.push(saveSlotsControl);
         nextModalFocusable.push(saveSlotsControl);
       }
-      var ownsModalSemantics = modal && !hasOpenNativeDialog();
+      var ownsModalSemantics = modal && !embeddedInNativeDialog && !hasOpenNativeDialog();
       stage.setAttribute('role', ownsModalSemantics ? 'dialog' : 'region');
       stage.setAttribute('aria-label', ownsModalSemantics ? localizedChromeLabel(locale, '게임 메뉴', 'Game menu') : localizedChromeLabel(locale, '게임 화면 UI', 'Game UI'));
       if (ownsModalSemantics) stage.setAttribute('aria-modal', 'true');
@@ -248,12 +251,12 @@
       return typeof document !== 'undefined' && typeof document.querySelector === 'function' && !!document.querySelector('dialog[open]');
     }
     function containModalFocus(event) {
-      if (!modalScreenId || hasOpenNativeDialog()) return;
+      if (embeddedInNativeDialog || !modalScreenId || hasOpenNativeDialog()) return;
       for (var ancestor = event.target; ancestor; ancestor = ancestor.parentNode) if (ancestor === stage) return;
       (modalFocusable[0] || stage).focus();
     }
     function keepModalKeyboardFocus(event) {
-      if (!modalScreenId || typeof document === 'undefined') return;
+      if (embeddedInNativeDialog || !modalScreenId || typeof document === 'undefined') return;
       var keyboardControl = document.activeElement === settingsControl ? settingsControl : document.activeElement === saveSlotsControl ? saveSlotsControl : null;
       if ((event.key === 'Enter' || event.key === ' ') && keyboardControl && !hasOpenNativeDialog()) {
         event.preventDefault();
@@ -272,7 +275,7 @@
         modalFocusable[event.shiftKey ? modalFocusable.length - 1 : 0].focus();
       }
     }
-    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    if (!embeddedInNativeDialog && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('keydown', keepModalKeyboardFocus, true);
       document.addEventListener('focusin', containModalFocus, true);
     }

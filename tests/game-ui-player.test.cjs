@@ -197,6 +197,26 @@ test('HTML DOM modal localizes its name, exposes keyboard settings, and respects
   }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
 });
 
+test('HTML DOM preview leaves focus restoration to an enclosing native dialog',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  const documentEvents={};let nativeDialogOpen=true;
+  const nativeDialog=new Element('dialog'),opener=new Element('button');
+  global.document={activeElement:null,addEventListener:(name,callback)=>{documentEvents[name]=callback;},removeEventListener:name=>{delete documentEvents[name];},
+    querySelector:selector=>selector==='dialog[open]'&&nativeDialogOpen?nativeDialog:null,
+    createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const data=ui(),container=new Element('main'),renderer=player.create(container,data),projection=layout.projectScreen(data,'pause',100,100,{},{});
+    renderer.render({version:1,visitEpoch:'editor-preview',resourceRevision:1,frame:1,viewportRevision:1,processedSeq:0,blocksGameplay:true,projections:[projection],width:100,height:100},()=>{});
+    const stage=container.children[0];
+    assert.equal(stage.attributes.role,'region');assert.equal(Object.hasOwn(stage.attributes,'aria-modal'),false);
+    assert.equal(documentEvents.keydown,undefined,'an editor preview does not install a competing keyboard focus trap');
+    assert.equal(documentEvents.focusin,undefined,'an editor preview leaves close-time focus restoration to its native dialog');
+    nativeDialogOpen=false;global.document.activeElement=opener;
+    assert.equal(global.document.activeElement,opener,'closing the outer dialog leaves focus at its restored opener');
+    renderer.dispose();
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});
+
 test('HTML DOM renderer switches localized button copy and its accessible name without changing the frame',()=>{
   const previousDocument=global.document,previousStyle=global.getComputedStyle;
   global.document={createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
