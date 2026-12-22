@@ -1,18 +1,23 @@
 {
   "schemaVersion": 1,
   "feature": "BUILD-05 Alpine APK dependency-index lock",
-  "capturedAt": "2026-12-22T10:57:31.713727+00:00",
-  "testedSourceCommit": "c67fd2f7adbdc042f3b6e2ae6004d0cebe33d3a6",
+  "capturedAt": "2026-12-22T11:02:46.333040+00:00",
+  "testedSourceCommit": "f26935fba9c68f3845626a583a5f7b8785ec803b",
   "commands": [
     {
       "command": "python3 -B ci/docker/test_apk_lock.py -v",
       "result": "PASS",
-      "tests": 7
+      "tests": 8,
+      "includes": "apk update and apk add failure diagnostics"
     },
     {
       "command": "python3 -B ci/docker/test_artifact_identity.py -v",
       "result": "PASS",
       "tests": 3
+    },
+    {
+      "command": "bash -n ci/docker/run-linux.sh",
+      "result": "PASS"
     },
     {
       "command": "docker build --check --file ci/docker/Dockerfile ci/docker",
@@ -53,7 +58,21 @@
         "x86_64"
       ],
       "allDirectPackageVersionsPresent": true,
-      "directDependencyPackageRecordsResolvedInMainIndex": 39
+      "directDependencyPackageRecordsResolvedPerArchitecture": 39
+    }
+  ],
+  "reviewHistory": [
+    {
+      "review": "independent code R1",
+      "commentId": 7948144998,
+      "finding": "P2: APK command failure output was captured but hidden",
+      "resolvedByCommit": "f26935fba9c68f3845626a583a5f7b8785ec803b",
+      "reReview": "pending"
+    },
+    {
+      "review": "independent evidence R1",
+      "commentId": 7948146665,
+      "finding": "none"
     }
   ],
   "lock": {
@@ -82,17 +101,17 @@
     "githubActionsStarted": false
   },
   "privateRawEvidenceArchive": {
-    "path": "/workspace/.private-vibereal-verification-archive-20261222/build05-alpine-apk-index-lock-v1.tar.gz",
-    "sha256": "e2695612f8a8b3dba659d0a00412498ee166f62c24cce9d15fac17a9ddc5a3d5",
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/build05-alpine-apk-index-lock-v2.tar.gz",
+    "sha256": "ec9afd8634eb6771b22e8c91efc9947672bd15b10d8a47d0fc8c887306b423e5",
     "contents": [
       "all eight downloaded APKINDEX archives",
-      "APK lock and artifact-identity unit-test output",
-      "both Dockerfile check outputs",
+      "latest APK lock and artifact-identity unit-test output",
+      "both Dockerfile check outputs and shell syntax output",
       "Alpine minirootfs actual-install output",
       "index hash and dependency resolution output",
       "SHA256 manifest"
     ],
-    "restoreCommand": "mkdir -p /tmp/build05-apk-lock-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/build05-alpine-apk-index-lock-v1.tar.gz -C /tmp/build05-apk-lock-restore && (cd /tmp/build05-apk-lock-restore && sha256sum -c MANIFEST.sha256)",
+    "restoreCommand": "mkdir -p /tmp/build05-apk-lock-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/build05-alpine-apk-index-lock-v2.tar.gz -C /tmp/build05-apk-lock-restore && (cd /tmp/build05-apk-lock-restore && sha256sum -c MANIFEST.sha256)",
     "restoredAndVerified": true
   },
   "limits": [
