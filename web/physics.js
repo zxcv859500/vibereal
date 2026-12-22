@@ -335,13 +335,15 @@
   }
   function validateSpec(spec, center, half, fixedRotation) {
     xyz(center);xyz(half,true);
-    if(!spec||!['static','dynamic','kinematic'].includes(spec.kind)||!['box','sphere','capsule','mesh'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
+    if(!spec||!['static','dynamic','kinematic'].includes(spec.kind)||!['box','sphere','capsule','cylinder','mesh'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
        !Number.isFinite(spec.mass)||(spec.kind==='dynamic'?spec.mass<=0:spec.mass<0)||
        !Number.isFinite(spec.friction)||spec.friction<0||!Number.isFinite(spec.bounce)||spec.bounce<0)fail('강체 재질·모양·질량을 확인하세요.');
     if(spec.shape==='mesh'&&(!['static','kinematic'].includes(spec.kind)||!spec.mesh||!Array.isArray(spec.mesh.vertices)||!Array.isArray(spec.mesh.indices)||spec.mesh.vertices.length<9||spec.mesh.vertices.length>4096*3||spec.mesh.vertices.length%3||spec.mesh.indices.length<3||spec.mesh.indices.length>8192*3||spec.mesh.indices.length%3))fail('메시 충돌체의 원본 형상을 확인하세요.');
     const parts=spec.parts??[];
     if(!Array.isArray(parts)||parts.length>MAX_COLLIDER_SHAPES-1||parts.length&&spec.shape==='mesh')fail('추가 충돌 형상 수 또는 정적 메시 조합을 확인하세요.');
-    for(const part of parts)if(!part||!['box','sphere','capsule'].includes(part.shape)||!Array.isArray(part.size)||part.size.length!==3||!part.size.every(n=>Number.isFinite(n)&&n>=.05&&n<=20)||!Array.isArray(part.offset)||part.offset.length!==3||!part.offset.every(n=>Number.isFinite(n)&&Math.abs(n)<=20)||!Array.isArray(part.rotation??[0,0,0])||(part.rotation??[0,0,0]).length!==3||!(part.rotation??[0,0,0]).every(n=>Number.isFinite(n)&&Math.abs(n)<=360)||part.shape==='capsule'&&(Math.abs(part.size[0]-part.size[2])>1e-6||part.size[1]+1e-6<part.size[0]))fail('추가 충돌 형상의 모양·크기·중심·회전을 확인하세요.');
+    const validCylinderSize=(shape,size)=>shape!=='cylinder'||Math.abs(size[0]-size[2])<=1e-6;
+    if(!validCylinderSize(spec.shape,[half.x*2,half.y*2,half.z*2]))fail('원통 collider는 X/Z 지름이 같아야 합니다.');
+    for(const part of parts)if(!part||!['box','sphere','capsule','cylinder'].includes(part.shape)||!Array.isArray(part.size)||part.size.length!==3||!part.size.every(n=>Number.isFinite(n)&&n>=.05&&n<=20)||!Array.isArray(part.offset)||part.offset.length!==3||!part.offset.every(n=>Number.isFinite(n)&&Math.abs(n)<=20)||!Array.isArray(part.rotation??[0,0,0])||(part.rotation??[0,0,0]).length!==3||!(part.rotation??[0,0,0]).every(n=>Number.isFinite(n)&&Math.abs(n)<=360)||part.shape==='capsule'&&(Math.abs(part.size[0]-part.size[2])>1e-6||part.size[1]+1e-6<part.size[0])||!validCylinderSize(part.shape,part.size))fail('추가 충돌 형상의 모양·크기·중심·회전을 확인하세요.');
     for(const value of [spec.collisionGroup??1,spec.collisionMask??-1])if(!Number.isInteger(value)||value< -2147483648||value>2147483647)fail('충돌 그룹·마스크는 32비트 정수여야 합니다.');
   }
   function minimumColliderFeature(metadata) {
@@ -463,6 +465,13 @@
     if(triangles.some(index=>!Number.isInteger(index)||index<0||index>=source.length/3))fail('메시 충돌 면 인덱스를 확인하세요.');
     return new C.Trimesh(cooked,triangles);
   }
+  function cylinderShape(C,sized){
+    // Cannon's cylinder primitive is Z-up. Store a Y-up convex proxy so authored
+    // dimensions and controller support tests use the same axis convention.
+    const source=new C.Cylinder(sized[0],sized[2],sized[1]*2,16),rotation=new C.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),
+      vertices=source.vertices.map(point=>rotation.vmult(point,new C.Vec3()));
+    return new C.ConvexPolyhedron(vertices,source.faces.map(face=>face.slice()));
+  }
   function shape(world,spec,half,matrix) {
     xyz(half,true);
     const C=world.C,sized=[half.x,half.y,half.z].map(n=>spec.size?n:Math.max(.035,n));
@@ -471,6 +480,7 @@
       if(spec.shape==='mesh')return meshShape(C,spec,sized.map(n=>n*2),null);
       if(spec.shape==='sphere')return new C.Sphere(Math.max(...sized));
       if(spec.shape==='capsule')return capsuleShape(C,sized);
+      if(spec.shape==='cylinder')return cylinderShape(C,sized);
       return new C.Box(new C.Vec3(...sized));
     }
     if(!Array.isArray(matrix)||matrix.length!==16||!Array.from(matrix).every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6)||!globalThis.VibeTransforms)fail('유효한 affine 변환이 필요합니다.');
@@ -484,8 +494,8 @@
       return new C.Sphere(radius);
     }
     if(spec.shape==='mesh')return meshShape(C,spec,sized.map(n=>n*2),matrix);
-    if(!['box','capsule'].includes(spec.shape))fail('지원하지 않는 충돌체 모양입니다.');
-    const source=spec.shape==='capsule'?capsuleShape(C,sized):new C.Box(new C.Vec3(...sized)).convexPolyhedronRepresentation;
+    if(!['box','capsule','cylinder'].includes(spec.shape))fail('지원하지 않는 충돌체 모양입니다.');
+    const source=spec.shape==='capsule'?capsuleShape(C,sized):spec.shape==='cylinder'?cylinderShape(C,sized):new C.Box(new C.Vec3(...sized)).convexPolyhedronRepresentation;
     const vertices=source.vertices.map(p=>new C.Vec3(...globalThis.VibeTransforms.vector(m,p.toArray())));
     if(vertices.some(p=>!Number.isFinite(p.norm2())))fail('변환한 충돌체가 너무 큽니다.');
     return new C.ConvexPolyhedron(vertices,source.faces.map(face=>face.slice()));
@@ -1717,30 +1727,36 @@
       if(!kinematicTravelWithinLimit(hit.point))return false;
       const sourceShape=hit.shapeIndex===0?supportSpec?.shape:supportSpec?.parts?.[hit.shapeIndex-1]?.shape;
       const primitive=[this.C.Shape.types.BOX,this.C.Shape.types.PLANE,this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type);
-      const capsuleSupportShape=sourceShape==='capsule'&&supportShape instanceof this.C.ConvexPolyhedron;
-      const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type)||capsuleSupportShape;
+      const capsuleSupportShape=sourceShape==='capsule'&&supportShape instanceof this.C.ConvexPolyhedron,
+        cylinderSupportShape=sourceShape==='cylinder'&&supportShape instanceof this.C.ConvexPolyhedron;
+      const curvedSupport=[this.C.Shape.types.SPHERE,this.C.Shape.types.CYLINDER].includes(supportShape?.type)||capsuleSupportShape||cylinderSupportShape;
       const minX=body.aabb.lowerBound.x,maxX=body.aabb.upperBound.x,minZ=body.aabb.lowerBound.z,maxZ=body.aabb.upperBound.z;
       const sphereSupportShape=sourceShape==='sphere'&&supportShape.type===this.C.Shape.types.SPHERE;
       const sphereFootprint=sphereSupportShape?sphereStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
       if(sphereSupportShape&&!sphereFootprint)return false;
       const capsuleFootprint=capsuleSupportShape?convexStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
       if(capsuleSupportShape&&!capsuleFootprint)return false;
+      const cylinderFootprint=cylinderSupportShape?convexStepDownFootprint(this.C,hit.body,hit.shapeIndex,minX,maxX,minZ,maxZ):null;
+      if(cylinderSupportShape&&!cylinderFootprint)return false;
       const affineBox=supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON&&sourceShape==='box';
       const engineGroundPoly=engineGround&&supportShape?.type===this.C.Shape.types.CONVEXPOLYHEDRON;
       // Static and bounded-motion kinematic Trimesh landings share the exact
       // full-footprint plane test; the moving path also checks every sample's
       // contact-point travel before committing the vertical snap.
       const meshSupport=supportShape?.type===this.C.Shape.types.TRIMESH&&sourceShape==='mesh';
-      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly&&!meshSupport&&!capsuleSupportShape))return false;
+      if(!supportShape||(!primitive&&!affineBox&&!engineGroundPoly&&!meshSupport&&!capsuleSupportShape&&!cylinderSupportShape))return false;
       try{cpBodyAuthority(hit.body,engineGround?s.groundAuthority:supportRecord.metadata.authority,this.C);}catch{return false;}
       if(kinematicSupport&&capsuleFootprint&&capsuleFootprint.points.some(point=>!kinematicTravelWithinLimit(point)))return false;
+      if(kinematicSupport&&cylinderFootprint&&cylinderFootprint.points.some(point=>!kinematicTravelWithinLimit(point)))return false;
       const registeredRampShape=index=>{
         const shape=hit.body.shapes[index];
         if(!shape||!cpRegisteredShape(s,hit.body,shape,index))return null;
         if(engineGround)return shape.type===this.C.Shape.types.CONVEXPOLYHEDRON?shape:null;
         const registeredSource=index===0?supportSpec.shape:supportSpec.parts?.[index-1]?.shape;
         if(meshSupport)return index===hit.shapeIndex&&registeredSource==='mesh'&&shape.type===this.C.Shape.types.TRIMESH?shape:null;
-        return registeredSource==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type)?shape:null;
+        if(registeredSource==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type))return shape;
+        if(registeredSource==='cylinder'&&shape instanceof this.C.ConvexPolyhedron)return shape;
+        return null;
       };
       const meshSupportPlaneFaces=meshSupport?meshCoversStepDownFootprint(this.C,hit.body,hit.shapeIndex,hit,body.aabb.lowerBound.x,body.aabb.upperBound.x,body.aabb.lowerBound.z,body.aabb.upperBound.z):null;
       const firstRampShape=registeredRampShape(hit.shapeIndex);
@@ -1760,9 +1776,10 @@
            !cpShapeOwnership(s,supportBody)||!cpRegisteredShape(s,supportBody,shape,index))return null;
         if(supportBody.type===this.C.Body.KINEMATIC&&s.kinematicStepDownUnsafeStep.get(supportBody)===activeStep)return null;
         const source=index===0?spec.shape:spec.parts?.[index-1]?.shape;
-        const box=source==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type);
+        const box=source==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(shape.type),
+          cylinder=source==='cylinder'&&shape instanceof this.C.ConvexPolyhedron;
         const mesh=source==='mesh'&&shape.type===this.C.Shape.types.TRIMESH;
-        if(!box&&!mesh)return null;
+        if(!box&&!cylinder&&!mesh)return null;
         try{cpBodyAuthority(supportBody,owner.metadata.authority,this.C);}catch{return null;}
         return shape;
       };
@@ -1785,6 +1802,7 @@
         if(!sample){rampCoverage=false;if(curvedSupport)return false;continue;}
         if(sample.body!==hit.body){
           const baseIsRegisteredSupport=(sourceShape==='box'&&[this.C.Shape.types.BOX,this.C.Shape.types.CONVEXPOLYHEDRON].includes(supportShape.type))||
+            (sourceShape==='cylinder'&&supportShape instanceof this.C.ConvexPolyhedron)||
             (sourceShape==='mesh'&&supportShape.type===this.C.Shape.types.TRIMESH);
           const crossShape=baseIsRegisteredSupport&&
             sample.normal[1]>=CONTROLLER_STEP_DOWN_MIN_RAMP_NORMAL_Y-1e-6?crossBodyRampShape(sample.body,sample.shapeIndex):null;
@@ -1806,14 +1824,14 @@
         const rampShape=registeredRampShape(sample.shapeIndex);
         if(!rampShape)rampCoverage=false;
         else rememberRampShape(hit.body,rampShape);
-        if(rampShape||sphereFootprint||capsuleFootprint)recordRampSample(sample);
+        if(rampShape||sphereFootprint||capsuleFootprint||cylinderFootprint)recordRampSample(sample);
       }
       const crossBodyRampFootprint=crossBodyRamp?registeredSupportsCoverStepDownFootprint(this.C,
         Array.from(rampSupportBodies,([supportBody,shapes])=>Array.from(shapes,shape=>({body:supportBody,shapeIndex:supportBody.shapes.indexOf(shape)}))).flat(),
         hit,minX,maxX,minZ,maxZ,kinematicTravelWithinLimit):null;
       if(crossBodyRamp&&!crossBodyRampFootprint)return false;
       if(meshSupport&&!crossBodyRamp&&!meshSupportPlaneFaces)return false;
-      if(kinematicSupport&&((!rampCoverage&&!sphereFootprint&&!capsuleFootprint)||rampSampleCount!==9))return false;
+      if(kinematicSupport&&((!rampCoverage&&!sphereFootprint&&!capsuleFootprint&&!cylinderFootprint)||rampSampleCount!==9))return false;
       const variation=crossBodyRampFootprint?crossBodyRampFootprint.highest-crossBodyRampFootprint.lowest:highestSupport-lowestSupport;
       const rampVariation=crossBodyRampFootprint?crossBodyRampFootprint.highest-crossBodyRampFootprint.lowest:rampHighest-rampLowest;
       // A complete footprint on one registered coplanar box surface can span compound parts; landing on its high edge prevents clipping.
@@ -1822,10 +1840,11 @@
       const compoundFlatPlane=alternateShapeSeen&&completeRampPlane&&rampVariation<=CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION;
       const compoundRamp=shallowPlanarRamp||compoundFlatPlane;
       if(alternateShapeSeen&&!compoundRamp)return false;
-      if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp&&!sphereFootprint&&!capsuleFootprint)return false;
+      if(variation>CONTROLLER_STEP_DOWN_MAX_SURFACE_VARIATION&&!shallowPlanarRamp&&!sphereFootprint&&!capsuleFootprint&&!cylinderFootprint)return false;
       let landingHeight=hit.point[1];
       if(sphereFootprint)landingHeight=sphereFootprint.highest;
       else if(capsuleFootprint)landingHeight=capsuleFootprint.highest;
+      else if(cylinderFootprint)landingHeight=cylinderFootprint.highest;
       else if(crossBodyRampFootprint)landingHeight=crossBodyRampFootprint.highest;
       else if(compoundRamp||meshSupport)landingHeight=rampHighest;
       const foot=original.y-footOffset,drop=foot-landingHeight;
@@ -1835,7 +1854,7 @@
         const crossBodyMeshFaces=crossBodyRampFootprint?.meshFacesByShape;
         const crossBodyMeshSupport=Boolean(crossBodyMeshFaces?.size);
         const meshLanding=meshSupport||crossBodyMeshSupport;
-        body.position.y=landingHeight+footOffset+((meshLanding||sphereFootprint||capsuleFootprint)?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
+        body.position.y=landingHeight+footOffset+((meshLanding||sphereFootprint||capsuleFootprint||cylinderFootprint)?CONTROLLER_STEP_DOWN_MESH_CLEARANCE:0);body.aabbNeedsUpdate=true;
         const ignoredMeshTriangles=crossBodyRamp?crossBodyMeshFaces:
           meshSupport?new Map([[supportShape,meshSupportPlaneFaces]]):null;
         for(const other of s.owned){

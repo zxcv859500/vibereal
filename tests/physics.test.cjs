@@ -850,6 +850,68 @@ test('controller steps down onto a registered Capsule only when its full convex 
   cancelledWorld.dispose();
 });
 
+test('controller steps down onto a registered cylinder only when the complete cap is safe',()=>{
+  const make=(kind='static',size=[1.6,.5,1.6],rotation=0)=>{
+    const world=new World({gravity:0}),body=world.add({...dynamic,mass:7},at(0,1.15),{x:.2,y:.6,z:.2},true);
+    const support=world.add({kind,shape:'cylinder',mass:0,friction:.5,bounce:0,size},at(0,.25),{x:size[0]/2,y:size[1]/2,z:size[2]/2});
+    if(rotation){support.quaternion.setFromEuler(0,0,rotation);support.aabbNeedsUpdate=true;world.raw.broadphase.dirty=true;}
+    return {world,body,support};
+  };
+  for(const kind of ['static','kinematic']){
+    const safe=make(kind),{world,body,support}=safe;
+    const shape=support.shapes[0];
+    assert.ok(shape instanceof window.CANNON.ConvexPolyhedron,'the authored cylinder remains a registered convex Cannon shape');
+    let accepted=false;
+    if(kind==='kinematic'){
+      const fixedStep=window.VibePhysics.fixedStep;
+      world.advance(fixedStep,()=>world.driveKinematic(support,[0,.26,0],[0,0,0,1]),()=>{accepted=world.tryStepDown(body);});
+      assert.ok(Math.abs(body.position.y-(.51+.6+1e-4))<1e-6,'the bounded moving cap uses its new world height');
+    }else{
+      accepted=world.tryStepDown(body);
+      assert.ok(Math.abs(body.position.y-(.5+.6+1e-4))<1e-6,'the static cap keeps the complete controller footprint above the plane');
+    }
+    assert.equal(accepted,true,kind+' cylinder cap supports a complete flat controller footprint');
+    assert.equal(world.overlaps(body,support),false,'the snapped controller clears the cylinder cap');
+    world.dispose();
+  }
+
+  const edge=make('kinematic',[.5,.5,.5]);
+  edge.support.position.x=.18;edge.support.aabbNeedsUpdate=true;edge.world.raw.broadphase.dirty=true;
+  const edgeOriginal=edge.body.position.clone();
+  assert.equal(edge.world.tryStepDown(edge.body),false,'a controller footprint that crosses the faceted cylinder rim is rejected');
+  assert.deepEqual(edge.body.position.toArray(),edgeOriginal.toArray(),'an incomplete cylinder cap preserves the controller transform');
+  edge.world.dispose();
+
+  const steep=make('kinematic',[1.6,.5,1.6],20*Math.PI/180),steepOriginal=steep.body.position.clone();
+  assert.equal(steep.world.tryStepDown(steep.body),false,'a cylinder cap steeper than the controller walkability limit is rejected');
+  assert.deepEqual(steep.body.position.toArray(),steepOriginal.toArray(),'a steep cap preserves the controller transform');
+  steep.world.dispose();
+
+  const fast=make('kinematic'),fastOriginal=fast.body.position.clone();let fastAccepted=true;
+  fast.world.advance(window.VibePhysics.fixedStep,()=>fast.world.driveKinematic(fast.support,[.03,.25,0],[0,0,0,1]),()=>{fastAccepted=fast.world.tryStepDown(fast.body);});
+  assert.equal(fastAccepted,false,'a cylinder moving beyond the contact travel bound is not snapped under the controller');
+  assert.deepEqual(fast.body.position.toArray(),fastOriginal.toArray(),'an over-fast support preserves the controller transform');
+  fast.world.dispose();
+
+  const fastRotation=make('kinematic'),rotationOriginal=fastRotation.body.position.clone(),angle=.2,
+    rotationTarget=new window.CANNON.Quaternion(0,Math.sin(angle/2),0,Math.cos(angle/2)).toArray();let rotationAccepted=true;
+  fastRotation.world.advance(window.VibePhysics.fixedStep,()=>fastRotation.world.driveKinematic(fastRotation.support,[0,.25,0],rotationTarget),()=>{rotationAccepted=fastRotation.world.tryStepDown(fastRotation.body);});
+  assert.equal(rotationAccepted,false,'a cylinder rotation that keeps the center hit still rejects cap vertices moving over 2.5 cm in one fixed step');
+  assert.deepEqual(fastRotation.body.position.toArray(),rotationOriginal.toArray(),'an over-fast cap rotation preserves the controller transform');
+  fastRotation.world.dispose();
+
+  const compoundWorld=new World({gravity:0}),compoundBody=compoundWorld.add({...dynamic,mass:7},at(0,1.4),{x:.2,y:.6,z:.2},true),
+    compoundSupport=compoundWorld.add({kind:'kinematic',shape:'box',mass:0,friction:.5,bounce:0,
+      parts:[{shape:'cylinder',size:[1.6,.5,1.6],offset:[0,.3,0]}]},at(0,.2),{x:.1,y:.1,z:.1});
+  const compoundHit=compoundWorld.raycast(compoundBody,[0,-1,0],1);
+  assert.ok(compoundHit&&compoundHit.body===compoundSupport&&compoundHit.shapeIndex===1,'a compound cylinder child owns its cap ray hits');
+  let compoundAccepted=false;
+  compoundWorld.advance(window.VibePhysics.fixedStep,()=>compoundWorld.driveKinematic(compoundSupport,[0,.21,0],[0,0,0,1]),()=>{compoundAccepted=compoundWorld.tryStepDown(compoundBody);});
+  assert.equal(compoundAccepted,true,'a bounded kinematic cylinder part is a supported landing');
+  assert.ok(Math.abs(compoundBody.position.y-(.76+.6+1e-4))<1e-6,'the compound cap lands with clearance above its current top');
+  compoundWorld.dispose();
+});
+
 test('controller rejects a kinematic reset even after a no-op drive, then accepts the stationary support',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,1.5),{x:.25,y:.6,z:.25},true);

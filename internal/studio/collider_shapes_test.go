@@ -87,6 +87,70 @@ func TestCapsuleColliderAndTriggerDimensions(t *testing.T) {
 	}
 }
 
+func TestCylinderColliderUsesYUpCircularDimensionsAndCatalogsOnlyForBodies(t *testing.T) {
+	cylinder := &ColliderComponent{Kind: "kinematic", Shape: "cylinder", Mass: 1, Friction: .5, Bounce: 0,
+		Size: Vector3{2, 1, 2}, Offset: Vector3{0, .5, 0}, Parts: []ColliderPartComponent{{Shape: "cylinder", Size: Vector3{.8, .4, .8}}}}
+	if err := (Object{Type: "entity", Components: &Components{Collider: cylinder}}).validateComponents(nil, 18); err != nil {
+		t.Fatalf("valid kinematic cylinder collider was rejected: %v", err)
+	}
+	if err := (RigidBody{Kind: "dynamic", Shape: "cylinder", Mass: 1, Friction: .5}).validateValues(); err != nil {
+		t.Fatalf("cylinder body values were rejected before component-specific validation: %v", err)
+	}
+	if err := (RigidBody{Kind: "static", Shape: "cylinder", Mass: 1, Friction: .5}).validate("platform"); err == nil {
+		t.Fatal("legacy body accepted a cylinder without a component collider size contract")
+	}
+	bad := *cylinder
+	bad.Parts = nil
+	bad.Size = Vector3{2, 1, 2.1}
+	if err := (Object{Type: "entity", Components: &Components{Collider: &bad}}).validateComponents(nil, 18); err == nil {
+		t.Fatal("cylinder collider accepted mismatched X/Z diameters")
+	}
+	bad = *cylinder
+	bad.Parts = []ColliderPartComponent{{Shape: "cylinder", Size: Vector3{.8, .4, .9}}}
+	if err := (Object{Type: "entity", Components: &Components{Collider: &bad}}).validateComponents(nil, 18); err == nil {
+		t.Fatal("compound cylinder part accepted mismatched X/Z diameters")
+	}
+	if err := (Object{Type: "entity", Components: &Components{Trigger: &TriggerComponent{Shape: "cylinder", Size: Vector3{2, 1, 2}}}}).validateComponents(nil, 18); err == nil {
+		t.Fatal("cylinder trigger was accepted without point/overlap trigger semantics")
+	}
+
+	components := componentCatalog()["components"].([]fields)
+	for _, id := range []string{"collider", "trigger"} {
+		found := false
+		for _, component := range components {
+			if component["id"] != id {
+				continue
+			}
+			for _, field := range component["fields"].([]fields) {
+				if field["key"] == "shape" {
+					for _, option := range field["options"].([]fields) {
+						found = found || option["value"] == "cylinder"
+					}
+				}
+			}
+		}
+		if found != (id == "collider") {
+			t.Fatalf("cylinder availability for %s is %v, want %v", id, found, id == "collider")
+		}
+	}
+	var partsField fields
+	for _, component := range components {
+		if component["id"] != "collider" {
+			continue
+		}
+		for _, field := range component["fields"].([]fields) {
+			if field["key"] == "parts" {
+				partsField = field
+			}
+		}
+	}
+	items := behaviorFieldSchema(partsField)["items"].(schema)
+	shape := items["properties"].(schema)["shape"].(schema)
+	if !slices.Contains(shape["enum"].([]string), "cylinder") {
+		t.Fatalf("AI part schema omitted cylinder: %#v", shape)
+	}
+}
+
 func TestMeshColliderRequiresModelAllowsKinematicAndCatalogsOnlyForCollider(t *testing.T) {
 	mesh := &ColliderComponent{Kind: "static", Shape: "mesh", Mass: 1, Friction: .5, Bounce: 0, Size: Vector3{2, 1, 2}}
 	model := &Mesh{Name: "triangle", Vertices: []float64{-1, 0, -1, 1, 0, -1, 0, 0, 1}, Indices: []int{0, 2, 1}}

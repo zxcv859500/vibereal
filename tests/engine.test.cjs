@@ -872,7 +872,12 @@ test('selected renderless collider and trigger gizmos match affine physics shape
   const meshModel=engine.importOBJ(concaveObj,'숨은 mesh.obj');
   const meshCollider={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2.2,1.4,1.8],offset:[.2,.8,-.45]};
   const meshObject={id:'hidden-mesh',type:'entity',name:'숨은 메시',x:-1,y:.6,z:1.4,scale:.9,rotation:[18,-9,14],scale3:[1.1,.75,1.35],parentId:parent.id,model:meshModel,components:{collider:meshCollider}};
-  scene.objects.push(object,meshObject);
+  const cylinderCollider={kind:'kinematic',shape:'cylinder',mass:1,friction:.5,bounce:0,size:[2,1,2],offset:[0,.5,0],parts:[
+    {shape:'cylinder',size:[.8,.4,.8],offset:[1.1,0,.2],rotation:[19,37,-11]}
+  ]};
+  const cylinderObject={id:'hidden-cylinder',type:'entity',name:'숨은 원통',x:.4,y:1.1,z:-1.3,scale:1,rotation:[-8,14,6],scale3:[1.2,.8,.9],parentId:parent.id,
+    components:{collider:cylinderCollider}};
+  scene.objects.push(object,meshObject,cylinderObject);
   const checked=engine.validate(scene),h=gameHarness(),physicsWorld=new window.VibePhysics.World({gravity:9.81,extent:null});
   const close=(a,b,tolerance=1e-5)=>assert.ok(Math.abs(a-b)<=tolerance,`${a} differs from ${b}`);
   function previewVertices(group){
@@ -945,6 +950,18 @@ test('selected renderless collider and trigger gizmos match affine physics shape
       meshShape.vertices[index*3+2]+meshOffset.z+meshBody.position.z
     ]);
     assertSamePointSet(previewVertices(meshGizmo.children[0]),meshPhysicsVertices);
+    h.game.select(cylinderObject.id);
+    const cylinderGizmo=h.world().children.find(node=>node.name==='vibe-collider-gizmos');
+    assert.equal(cylinderGizmo.userData.shapeCount,2,'primary and compound cylinder colliders appear in the selected gizmo');
+    const cylinderBase=window.VibeTransforms.world(checked.objects).get(cylinderObject.id),cylinderCenter=window.VibeTransforms.point(cylinderBase,cylinderCollider.offset);
+    const cylinderBody=physicsWorld.prepareAffine(cylinderCollider,{x:cylinderCenter[0],y:cylinderCenter[1],z:cylinderCenter[2]},
+      {x:cylinderCollider.size[0]/2,y:cylinderCollider.size[1]/2,z:cylinderCollider.size[2]/2},cylinderBase);
+    const previewCylinderPoints=(group,height)=>{
+      const surface=group.children.find(node=>node.isMesh);
+      return [-height/2,height/2].map(y=>new three.Vector3(0,y,0).applyMatrix4(surface.matrixWorld).toArray());
+    };
+    assertSamePointSet(previewVertices(cylinderGizmo.children[0]),[...physicsVertices(cylinderBody,0),...previewCylinderPoints(cylinderGizmo.children[0],cylinderCollider.size[1])]);
+    assertSamePointSet(previewVertices(cylinderGizmo.children[1]),[...physicsVertices(cylinderBody,1),...previewCylinderPoints(cylinderGizmo.children[1],.4)]);
     h.game.select(object.id);h.game.play();
     assert.equal(h.world().children.some(node=>node.name==='vibe-collider-gizmos'),false,'region gizmos are hidden during play');
     h.game.stop();
@@ -958,7 +975,8 @@ test('renderless collider handles preview drags, commit once, and cancel without
   const edits=[],h=gameHarness(false,undefined,edit=>edits.push(edit));
   const scene=engine.starter('physics'),object={id:'editable-sensor',type:'entity',name:'편집 센서',x:0,y:1,z:0,scale:1,
     components:{collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[2,2,2],offset:[0,0,0],parts:[
-      {shape:'capsule',size:[1,3,1],offset:[3,0,0],rotation:[0,0,0]}
+      {shape:'capsule',size:[1,3,1],offset:[3,0,0],rotation:[0,0,0]},
+      {shape:'cylinder',size:[.8,1,.8],offset:[-3,0,0],rotation:[0,0,0]}
     ]},trigger:{shape:'sphere',size:[1.4,1.8,1.4],offset:[0,4,0]}}};
   scene.objects.push(object);
   try{
@@ -1001,6 +1019,15 @@ test('renderless collider handles preview drags, commit once, and cancel without
     h.pointer('pointerup',{clientX:point[0]+capsuleDx/capsuleLength*1200,clientY:point[1]+capsuleDy/capsuleLength*1200});
     assert.equal(edits.length,4);assert.equal(edits[3].partIndex,0);assert.equal(edits[3].value[0],3);assert.equal(edits[3].value[0],edits[3].value[2]);
 
+    const cylinderRadius=targets().find(target=>target.userData.editHandle.kind==='size'&&target.userData.editHandle.partIndex===1&&target.userData.editHandle.axis===0);
+    const cylinder=cylinderRadius.userData.editHandle,cylinderOrigin=h.screen(cylinder.center),cylinderEnd=h.screen(cylinder.center.map((value,index)=>value+cylinder.basis[index]));
+    const cylinderDx=cylinderEnd[0]-cylinderOrigin[0],cylinderDy=cylinderEnd[1]-cylinderOrigin[1],cylinderLength=Math.hypot(cylinderDx,cylinderDy);
+    h.world().updateMatrixWorld(true);point=h.screen(cylinderRadius.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
+    h.pointer('pointermove',{clientX:point[0]+cylinderDx/cylinderLength*24,clientY:point[1]+cylinderDy/cylinderLength*24});
+    h.pointer('pointerup',{clientX:point[0]+cylinderDx/cylinderLength*24,clientY:point[1]+cylinderDy/cylinderLength*24});
+    assert.equal(edits.length,5);assert.equal(edits[4].partIndex,1);assert.ok(edits[4].value[0]>.8);assert.equal(edits[4].value[0],edits[4].value[2]);
+
     const sphereSize=targets().find(target=>target.userData.editHandle.kind==='size'&&target.userData.editHandle.role==='trigger');
     const sphere=sphereSize.userData.editHandle,sphereOrigin=h.screen(sphere.center),sphereEnd=h.screen(sphere.center.map((value,index)=>value+sphere.basis[index]));
     const sphereDx=sphereEnd[0]-sphereOrigin[0],sphereDy=sphereEnd[1]-sphereOrigin[1],sphereLength=Math.hypot(sphereDx,sphereDy);
@@ -1008,15 +1035,15 @@ test('renderless collider handles preview drags, commit once, and cancel without
     h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
     h.pointer('pointermove',{clientX:point[0]+sphereDx/sphereLength*24,clientY:point[1]+sphereDy/sphereLength*24});
     h.pointer('pointerup',{clientX:point[0]+sphereDx/sphereLength*24,clientY:point[1]+sphereDy/sphereLength*24});
-    assert.equal(edits.length,5);assert.equal(edits[4].role,'trigger');assert.ok(edits[4].value.every(value=>value>1.4));
-    assert.ok(Math.abs((edits[4].value[0]-1.4)-(edits[4].value[1]-1.8))<1e-6,'sphere dimensions move together from their authored values');
+    assert.equal(edits.length,6);assert.equal(edits[5].role,'trigger');assert.ok(edits[5].value.every(value=>value>1.4));
+    assert.ok(Math.abs((edits[5].value[0]-1.4)-(edits[5].value[1]-1.8))<1e-6,'sphere dimensions move together from their authored values');
 
     const cancelHandle=targets().find(target=>target.userData.editHandle.kind==='offset'&&target.userData.editHandle.role==='collider');
     h.world().updateMatrixWorld(true);point=h.screen(cancelHandle.getWorldPosition(new three.Vector3()).toArray());
     h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
     h.pointer('pointermove',{clientX:point[0]+24,clientY:point[1]});
     h.pointer('pointercancel');
-    assert.equal(edits.length,5,'cancel restores the authored shape and records no edit');
+    assert.equal(edits.length,6,'cancel restores the authored shape and records no edit');
   }finally{h.game.dispose();}
 });
 

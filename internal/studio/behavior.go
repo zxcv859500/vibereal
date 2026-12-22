@@ -131,6 +131,10 @@ func capsuleDimensions(shape string, size Vector3) bool {
 	return shape != "capsule" || math.Abs(size[0]-size[2]) <= 1e-6 && size[1]+1e-6 >= size[0]
 }
 
+func colliderDimensions(shape string, size Vector3) bool {
+	return capsuleDimensions(shape, size) && (shape != "cylinder" || math.Abs(size[0]-size[2]) <= 1e-6)
+}
+
 type GameplayLogic struct {
 	Version       int                 `json:"version"`
 	Variables     []LogicVariable     `json:"variables"`
@@ -628,17 +632,23 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 		if !vectorRange(b.Size, .05, 20) || !vectorRange(b.Offset, -20, 20) {
 			return errors.New("충돌체 크기는 0.05~20, 중심은 -20~20입니다.")
 		}
-		if !capsuleDimensions(b.Shape, b.Size) {
+		if !colliderDimensions(b.Shape, b.Size) {
+			if b.Shape == "cylinder" {
+				return errors.New("원통 collider는 X/Z 지름이 같아야 합니다.")
+			}
 			return errors.New("캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.")
 		}
 		if len(b.Parts) > 7 {
 			return errors.New("추가 충돌 형상은 7개까지 지정할 수 있습니다.")
 		}
 		for _, part := range b.Parts {
-			if !slices.Contains([]string{"box", "sphere", "capsule"}, part.Shape) || !vectorRange(part.Size, .05, 20) || !vectorRange(part.Offset, -20, 20) || !vectorRange(part.Rotation, -360, 360) {
+			if !slices.Contains([]string{"box", "sphere", "capsule", "cylinder"}, part.Shape) || !vectorRange(part.Size, .05, 20) || !vectorRange(part.Offset, -20, 20) || !vectorRange(part.Rotation, -360, 360) {
 				return errors.New("추가 충돌 형상의 모양·크기·중심·회전을 확인하세요.")
 			}
-			if !capsuleDimensions(part.Shape, part.Size) {
+			if !colliderDimensions(part.Shape, part.Size) {
+				if part.Shape == "cylinder" {
+					return errors.New("추가 원통은 X/Z 지름이 같아야 합니다.")
+				}
 				return errors.New("추가 캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.")
 			}
 		}

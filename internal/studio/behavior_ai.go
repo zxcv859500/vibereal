@@ -133,7 +133,7 @@ func behaviorFieldSchema(field fields) schema {
 				return schema{"type": "array", "items": schema{"type": "number", "minimum": min, "maximum": max}, "minItems": 3, "maxItems": 3}
 			}
 			part := requiredObject(schema{
-				"shape":    schema{"type": "string", "enum": []string{"box", "sphere", "capsule"}},
+				"shape":    schema{"type": "string", "enum": []string{"box", "sphere", "capsule", "cylinder"}},
 				"size":     vector(.05, 20),
 				"offset":   vector(-20, 20),
 				"rotation": vector(-360, 360),

@@ -705,6 +705,7 @@
         }else{
           if(shape==='box')geometry=new T.BoxGeometry(...size);
           else if(shape==='capsule')geometry=capsuleGeometry(size);
+          else if(shape==='cylinder')geometry=new T.CylinderGeometry(size[0]/2,size[0]/2,size[1],16);
           else if(shape==='mesh')geometry=meshColliderGeometry(source,size);
           if(!geometry)return;
           matrix=H.multiply(H.multiply(base,translation(targetOffset)),rotate);
@@ -725,7 +726,7 @@
         const edit={role,partIndex,kind:'offset',shape,base,center,startValue:handleOffset.slice()};
         addHandle(centerMarker,centerColor,edit);
         addAxisLine(center,centerMarker,centerColor);
-        const axes=shape==='sphere'?[0]:shape==='capsule'?[0,1]:[0,1,2];
+        const axes=shape==='sphere'?[0]:shape==='capsule'||shape==='cylinder'?[0,1]:[0,1,2];
         for(const axis of axes){
           const index=shape==='sphere'?0:axis,unit=[0,0,0];unit[index]=1;
           const dimension=shape==='sphere'?sphereScale(radiusMatrix,[1,1,1]):null;
@@ -1588,6 +1589,8 @@
           const radius=clamp(value[0]+amount,.05,Math.min(20,value[1]));state.value=[radius,value[1],radius];
         }else if(state.shape==='capsule'&&state.axis===1){
           state.value=[value[0],clamp(value[1]+amount,Math.max(.05,value[0]),20),value[2]];
+        }else if(state.shape==='cylinder'&&state.axis===0){
+          const diameter=clamp(value[0]+amount,.05,20);state.value=[diameter,value[1],diameter];
         }else{
           const axisIndex=Number(state.axis);value[axisIndex]=clamp(value[axisIndex]+amount,.05,20);state.value=value;
         }

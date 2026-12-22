@@ -796,6 +796,44 @@ test('player lands on a moving Capsule support, walks with it, and inherits its 
   }
 });
 
+test('player lands on a moving cylinder cap, walks with it, and inherits its lift on jump',()=>{
+  const hero=controller();hero.x=-1.4;hero.y=8.8;
+  const upper=entity('upper',{collider:{...collider,size:[1.6,.1,2],offset:[0,0,0]}},{x:-2.1,y:8.65});
+  const cylinder=entity('cylinder',{collider:{...collider,kind:'kinematic',shape:'cylinder',size:[4,7.6,4],offset:[0,0,0]}},{x:1,y:4.65});
+  const project=scene([hero,upper,cylinder],[],[
+    rule('lift',{type:'start'},[{type:'tweenMove',target:'cylinder',value:[1,4.85,0],seconds:1,easing:'linear'}]),
+    rule('roll',{type:'start'},[{type:'tweenRotate',target:'cylinder',value:[0,0,1],seconds:1,easing:'linear'}])
+  ]);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+  const originalSupport=VibePhysics.World.prototype.supportVelocity,originalAddAffine=VibePhysics.World.prototype.addAffine,
+    takeoffSupports=[];let cylinderBodyId=null,captureTakeoff=false,runtime;
+  VibePhysics.World.prototype.addAffine=function(spec,...args){
+    const body=originalAddAffine.call(this,spec,...args);
+    if(spec?.kind==='kinematic'&&spec?.shape==='cylinder')cylinderBodyId=body.id;
+    return body;
+  };
+  VibePhysics.World.prototype.supportVelocity=function(body,wasGrounded){
+    const value=originalSupport.call(this,body,wasGrounded);
+    if(captureTakeoff)takeoffSupports.push(value);return value;
+  };
+  try{
+    runtime=sim(project);runtime.input({keys:['KeyD'],jump:0});step(runtime,.6);
+    const walking=runtime.snapshot(),walkPose=walking.poses.find(value=>value.id==='hero').p,
+      cylinderPose=walking.poses.find(value=>value.id==='cylinder').p,
+      grounded=walking.componentTrace.entries.find(value=>value.id==='hero').controller.grounded;
+    assert.ok(cylinderBodyId!==null,'the real runtime creates the authored kinematic Cylinder body');
+    assert.ok(walkPose[0]>-.4,'horizontal input continues after landing on the Cylinder: '+walkPose);
+    assert.ok(cylinderPose[1]>4.7&&Math.abs(walkPose[1]-(cylinderPose[1]+3.8))<.04,'the moving Cylinder cap carries the controller at its surface: '+JSON.stringify({walkPose,cylinderPose}));
+    assert.equal(grounded,true,'the player remains grounded on the moving Cylinder');
+    runtime.input({keys:[],jump:1});captureTakeoff=true;step(runtime,.1);captureTakeoff=false;
+    const jumped=runtime.snapshot().poses.find(value=>value.id==='hero').p,
+      support=takeoffSupports.find(value=>value&&value.y>.1);
+    assert.ok(support,'jump inherits vertical velocity from the kinematic Cylinder: '+JSON.stringify(takeoffSupports));
+    assert.ok(jumped[1]>walkPose[1]+.4,'the player jumps from the moving Cylinder with its lift: '+walkPose+' -> '+jumped);
+  }finally{
+    runtime?.dispose();VibePhysics.World.prototype.supportVelocity=originalSupport;VibePhysics.World.prototype.addAffine=originalAddAffine;
+  }
+});
+
 test('player steps down onto a slow kinematic platform and keeps moving with it',()=>{
   const hero=controller();hero.x=-1.2;hero.y=.4;
   const upper=entity('upper',{collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:-1.5,y:.2});

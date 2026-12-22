@@ -59,6 +59,15 @@ test('capsule collider and trigger shapes use validated Y-axis dimensions',()=>{
   assert.throws(()=>VibeComponents.components({trigger:{shape:'capsule',size:[1,2,1.2],offset:[0,1,0]}},{type:'entity'}),/캡슐/);
 });
 
+test('cylinder colliders use equal X/Z diameters while triggers stay box, sphere, or capsule',()=>{
+  const cylinder={kind:'kinematic',shape:'cylinder',mass:1,friction:.5,bounce:0,size:[2,1,2],offset:[0,.5,0],
+    parts:[{shape:'cylinder',size:[.8,.4,.8],offset:[1,0,0]}]};
+  const normalized=VibeComponents.components({collider:cylinder},{type:'entity'});
+  assert.deepEqual(normalized.collider.parts,[{shape:'cylinder',size:[.8,.4,.8],offset:[1,0,0],rotation:[0,0,0]}]);
+  for(const size of [[2,1,2.1],[2,1,1.9]])assert.throws(()=>VibeComponents.components({collider:{...cylinder,size,parts:[]}},{type:'entity'}),/원통/);
+  assert.throws(()=>VibeComponents.components({trigger:{shape:'cylinder',size:[2,1,2],offset:[0,0,0]}},{type:'entity'}),/모양/);
+});
+
 test('static and kinematic mesh colliders require a source model and reject dynamic bodies',()=>{
   const model={name:'triangle',vertices:[-1,0,-1,1,0,-1,0,0,1],indices:[0,2,1]};
   const mesh={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,1,2],offset:[0,0,0]};

@@ -39,6 +39,7 @@ func componentCatalog() fields {
 			options = append(options, choice("capsule", "캡슐")...)
 		}
 		if staticMesh {
+			options = append(options, choice("cylinder", "원통")...)
 			options = append(options, choice("mesh", "정적·키네마틱 메시")...)
 		}
 		return field("shape", "모양", "enum", "box", fields{"options": options})
