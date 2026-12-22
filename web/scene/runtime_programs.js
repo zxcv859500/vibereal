@@ -110,6 +110,7 @@
             }
             if(value&&typeof value==='object'&&!Array.isArray(value)&&value.kind==='operation'){
               const types=globalThis.VibeValueTypes;
+              if(!types||typeof types.compositeGetOnly!=='function'||!types.compositeGetOnly(value))throw new Error('UI 복합 함수 인자의 get 결과 descriptor는 읽기 전용 중첩 get만 허용합니다: '+parameter.id);
               const result=types&&typeof types.compositeExpressionSchema==='function'?types.compositeExpressionSchema(value,variables):null;
               if(!result||JSON.stringify(result)!==JSON.stringify(parameter.typeSchema))throw new Error('UI 복합 함수 인자의 get 결과 descriptor가 매개변수와 다릅니다: '+parameter.id);
               argument.value='';

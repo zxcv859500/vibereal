@@ -3,7 +3,7 @@
 // These CPU tests do not negotiate a new native wire protocol.
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/components','scene/format','scene/runtime_programs','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/components','scene/format','scene/value_types','scene/runtime_programs','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
 const runtime=require('../web/game-ui/runtime.js'),clone=structuredClone;
 const empty=()=>({version:7,variables:[],signals:[],functions:[],rules:[]});
 const variable={id:'n',name:'n',scope:'level',type:'number',initial:0};
@@ -73,6 +73,22 @@ test('compiled3 byte and grammar budgets include dormant UI actions',()=>{
   const source=wrapper();source.uiActions.entries[0].actions[0].function='x'.repeat(4*1024*1024);
   assert.throws(()=>validate(source),/4 MiB/);
   const invalid=wrapper();invalid.uiActions.entries[0].actions=[{type:'if',condition:false,then:[{type:'nonsense'}],else:[]}];assert.throws(()=>validate(invalid));
+});
+
+test('compiled UI project-function composite arguments allow nested get but reject mutation hidden inside it',()=>{
+  const rowSchema={version:1,root:{kind:'array',items:{kind:'string'}}};
+  const groupsSchema={version:1,root:{kind:'array',items:rowSchema.root}};
+  const source=wrapper(7);
+  source.logic.variables.push({id:'groups',name:'groups',scope:'level',type:'array',typeSchema:groupsSchema,initial:[['one','two']]});
+  source.projectFunctions=[{id:'countRow',name:'countRow',parameters:[{id:'row',name:'row',type:'array',typeSchema:rowSchema}],locals:[],returnType:'number',
+    actions:[{type:'return',value:{kind:'operation',op:'length',args:[{kind:'parameter',parameter:'row'}]}}]}];
+  const variable={kind:'variable',variable:'level:groups'},get=(value,index)=>({kind:'operation',op:'get',args:[value,index]});
+  const call=value=>({type:'call',scope:'project',function:'countRow',arguments:[{parameter:'row',value}]});
+  source.uiActions.entries[0].actions=[call(get(variable,0))];
+  assert.deepEqual(validate(source).uiActions.entries[0].actions[0].arguments[0].value,get(variable,0),'a descriptor-matching nested get should pass the compiled UI boundary intact');
+  const hiddenMutation=structuredClone(source);
+  hiddenMutation.uiActions.entries[0].actions=[call(get({kind:'operation',op:'append',args:[variable,{kind:'literal',value:['three']}]},0))];
+  assert.throws(()=>validate(hiddenMutation),/읽기 전용 중첩 get만 허용/,'compiled UI validation must reject mutations before lowering erases the expression');
 });
 
 test('compiled UI table replaces public actions by screen/node pair and spawns before world start',()=>{
