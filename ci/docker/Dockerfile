@@ -17,6 +17,8 @@ ENV \
     GOMODCACHE=/tmp/go-modcache
 
 RUN --mount=type=secret,id=host-ca,target=/run/secrets/host-ca.pem,required=false \
+    --mount=type=bind,source=alpine-apk-index.lock.json,target=/run/alpine-apk-index.lock.json,readonly \
+    --mount=type=bind,source=install_apk_dependencies.py,target=/run/install_apk_dependencies.py,readonly \
     --mount=type=bind,source=run_suite.py,target=/run/run_suite.py,readonly \
     --mount=type=bind,source=duration_profile.py,target=/run/duration_profile.py,readonly \
     --mount=type=bind,source=artifact_identity.py,target=/run/artifact_identity.py,readonly \
@@ -25,7 +27,7 @@ RUN --mount=type=secret,id=host-ca,target=/run/secrets/host-ca.pem,required=fals
       install -m 0644 /run/secrets/host-ca.pem /usr/local/share/ca-certificates/vibereal-build-host.crt; \
       update-ca-certificates; \
     fi; \
-    apk add --no-cache build-base=0.5-r4 ca-certificates=20261020-r0 nodejs=24.22.3-r0; \
+    python3 -B /run/install_apk_dependencies.py /run/alpine-apk-index.lock.json; \
     install -m 0755 /run/run_suite.py /usr/local/bin/vibereal-docker-ci; \
     install -m 0644 /run/duration_profile.py /usr/local/bin/duration_profile.py; \
     install -m 0644 /run/artifact_identity.py /usr/local/bin/artifact_identity.py; \

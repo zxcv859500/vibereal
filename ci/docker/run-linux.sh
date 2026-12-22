@@ -288,6 +288,11 @@ if ! python3 -B "$script_dir/test_artifact_identity.py" -v > "$evidence_dir/arti
   exit 1
 fi
 
+if ! python3 -B "$script_dir/test_apk_lock.py" -v > "$evidence_dir/apk-lock-tests.log" 2>&1; then
+  cat "$evidence_dir/apk-lock-tests.log" >&2
+  exit 1
+fi
+
 artifact_args=()
 if [[ -n "${VIBEREAL_DOCKER_NATIVE_ARTIFACTS:-}" ]]; then
   if [[ ! -d "$VIBEREAL_DOCKER_NATIVE_ARTIFACTS" ]]; then
@@ -341,7 +346,7 @@ import sys
 root = pathlib.Path(sys.argv[1])
 dockerfile = root / pathlib.Path(sys.argv[2]).name
 value = hashlib.sha256()
-for name in (dockerfile.name, "run-linux.sh", "run_suite.py", "duration_profile.py", "artifact_identity.py", "host_tools_smoke.py"):
+for name in (dockerfile.name, "run-linux.sh", "run_suite.py", "duration_profile.py", "artifact_identity.py", "host_tools_smoke.py", "alpine-apk-index.lock.json", "install_apk_dependencies.py", "test_apk_lock.py"):
     value.update(name.encode() + b"\0")
     value.update((root / name).read_bytes())
 print(value.hexdigest()[:16])
