@@ -990,7 +990,7 @@
         lastImportedImageID=draft.images[0]?.id||'';
         designer.validate(draft);
         selectedScreenID=draft.screens[0].id;selectedNodeID=draft.screens[0].root;lastSelectedScreenID=selectedScreenID;lastSelectedNodeID=selectedNodeID;previewLocale='';selectedTranslationLocale='en';
-        setError('');render();dialog.showModal();
+        setError('');dialog.showModal();render();
       } catch(error) { draft=null;setError(error.message||'Game UI를 열지 못했습니다.');$('game-ui-apply').disabled=true;dialog.showModal(); }
     }
     function close() { lastSelectedScreenID=selectedScreenID;lastSelectedNodeID=selectedNodeID;editorEpoch++;importing=false;if(renderer){renderer.dispose();renderer=null;}draft=null;selectedScreenID='';selectedNodeID='';previewLocale='';selectedTranslationLocale='en';actionError='';previewError='';$('game-ui-image-file').value='';updateError();$('game-ui-preview').replaceChildren();updateMenu(); }

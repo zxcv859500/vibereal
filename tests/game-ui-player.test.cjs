@@ -105,11 +105,15 @@ test('standalone HTML transport keeps generation provenance beside the legacy vi
 class Element {
   constructor(tag){this.tagName=tag.toUpperCase();this.dataset={};this.style={};this.children=[];this.listeners={};this.attributes={};this.disabled=false;this.parentNode=null;this.textContent='';}
   appendChild(child){if(child.parentNode)child.remove();this.children.push(child);child.parentNode=this;return child;}
-  remove(){if(!this.parentNode)return;this.parentNode.children=this.parentNode.children.filter(value=>value!==this);this.parentNode=null;}
+  remove(){if(!this.parentNode)return;if(global.document?.activeElement===this)global.document.activeElement={tagName:'BODY',parentNode:null};this.parentNode.children=this.parentNode.children.filter(value=>value!==this);this.parentNode=null;}
   setAttribute(key,value){this.attributes[key]=String(value);}
+  removeAttribute(key){delete this.attributes[key];}
   addEventListener(name,callback){(this.listeners[name]||=[]).push(callback);}
+  focus(){global.document.activeElement=this;}
+  click(){this.emit('click',{preventDefault(){},stopPropagation(){}});}
   getBoundingClientRect(){return {left:0,top:0,width:100,height:100};}
-  closest(selector){return selector==='button[data-ui-type="button"]'&&this.tagName==='BUTTON'?this:null;}
+  get lastChild(){return this.children.at(-1)||null;}
+  closest(selector){return this.tagName==='BUTTON'&&((selector==='button[data-ui-type="button"]'&&this.dataset.uiType==='button')||(selector.includes('data-game-ui-settings')&&this.dataset.gameUiSettings==='true')||(selector.includes('data-game-ui-save-slots')&&this.dataset.gameUiSaveSlots==='true'))?this:null;}
   emit(name,event){for(const callback of this.listeners[name]||[])callback(event);}
 }
 
@@ -142,6 +146,77 @@ test('HTML DOM renderer maps projected buttons to revisioned worker commands and
   }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
 });
 
+test('HTML DOM modal localizes its name, exposes keyboard settings, and respects an open native dialog',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  const documentEvents={};let nativeDialogOpen=false,settingsClicks=0,saveSlotsClicks=0;
+  const nativeDialog=new Element('dialog'),saveDialog=new Element('dialog'),outsideControl=new Element('input');
+  const hostSettings={textContent:'게임 설정',click(){settingsClicks++;}};
+  const hostSaveSlots={hidden:false,click(){saveSlotsClicks++;}};
+  global.document={activeElement:null,addEventListener:(name,callback)=>{documentEvents[name]=callback;},removeEventListener:name=>{delete documentEvents[name];},
+    querySelector:selector=>selector==='#input-settings'?hostSettings:selector==='#input-dialog'?nativeDialog:selector==='#save-slots'?hostSaveSlots:selector==='#save-slots-dialog'?saveDialog:selector==='dialog[open]'&&nativeDialogOpen?nativeDialog:null,
+    createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const data=ui();data.version=6;data.screens[0].nodes[1].translations={en:'Open journal'};
+    const container=new Element('main'),renderer=player.create(container,data),hud=layout.projectScreen(data,'hud',100,100,{},{}),pause=layout.projectScreen(data,'pause',100,100,{},{});
+    const frame=projection=>({version:1,visitEpoch:'html:A:1',resourceRevision:1,frame:1,viewportRevision:1,processedSeq:0,blocksGameplay:projection.modal,projections:[projection],width:100,height:100});
+    renderer.setLocale('en');renderer.render(frame(hud),()=>{});
+    outsideControl.focus();nativeDialogOpen=true;
+    renderer.render(frame(pause),()=>{});
+    const stage=container.children[0],pauseButton=stage.children.find(value=>value.dataset.uiScreen==='pause'&&value.dataset.uiNode==='button');
+    const settings=stage.children.find(value=>value.dataset.gameUiSettings==='true');
+    const saveSlots=stage.children.find(value=>value.dataset.gameUiSaveSlots==='true');
+    assert.equal(global.document.activeElement,outsideControl,'rendering a modal preview does not steal focus from an open editor/settings dialog');
+    assert.equal(stage.attributes.role,'region','a modal preview inside an open native editor/settings dialog does not create nested dialog semantics');
+    assert.equal(Object.hasOwn(stage.attributes,'aria-modal'),false,'an outer native dialog owns modal semantics for its preview');
+    assert.equal(stage.attributes['aria-label'],'Game UI','a nested preview is named as Game UI instead of a second modal');
+    assert.equal(settings.textContent,'Game settings');assert.equal(settings.hidden,false,'keyboard users can reach the existing settings dialog from inside the modal');
+    assert.equal(saveSlots.textContent,'Save slots');assert.equal(saveSlots.hidden,false,'keyboard users can reach the existing save dialog from inside the modal');
+    assert.ok(stage.children.indexOf(pauseButton)<stage.children.indexOf(settings)&&stage.children.indexOf(settings)<stage.children.indexOf(saveSlots),'host controls follow authored modal actions in DOM tab order');
+    assert.match(settings.style.cssText,/top:88px/,'the in-modal settings control sits below the fixed player chrome');
+    assert.match(saveSlots.style.cssText,/top:132px/,'the in-modal save control sits below the fixed player chrome');
+    let pointerDefaultPrevented=false;stage.emit('click',{target:settings,preventDefault(){pointerDefaultPrevented=true;},stopPropagation(){}});
+    assert.equal(pointerDefaultPrevented,false,'the stage click capture handler leaves host controls alone');
+    settings.emit('click',{preventDefault(){},stopPropagation(){}});
+    assert.equal(settingsClicks,1,'the in-modal settings action activates the existing settings entry point');
+    nativeDialogOpen=false;nativeDialog.emit('close',{});
+    assert.equal(global.document.activeElement,settings,'closing settings returns focus to its in-modal opener');
+    assert.equal(stage.attributes.role,'dialog','closing the outer native dialog restores the standalone modal semantics');
+    assert.equal(stage.attributes['aria-modal'],'true','the standalone modal again owns the modal semantics after close');
+    outsideControl.focus();documentEvents.focusin({target:outsideControl});
+    assert.equal(global.document.activeElement,pauseButton,'modal focus containment resumes after the native dialog closes');
+    saveSlots.emit('click',{preventDefault(){},stopPropagation(){}});
+    assert.equal(saveSlotsClicks,1,'the in-modal save action activates the existing save entry point');
+    saveDialog.emit('close',{});
+    assert.equal(global.document.activeElement,saveSlots,'closing save slots returns focus to its in-modal opener');
+    saveSlots.focus();let wrapped=false;documentEvents.keydown({key:'Tab',shiftKey:false,preventDefault(){wrapped=true;}});
+    assert.equal(wrapped,true);assert.equal(global.document.activeElement,pauseButton,'Tab wraps from the last host action to the first authored action');
+    settings.focus();let keyboardPrevented=false;
+    documentEvents.keydown({key:'Enter',preventDefault(){keyboardPrevented=true;},stopPropagation(){}});
+    assert.equal(keyboardPrevented,true);assert.equal(settingsClicks,2,'Enter on the in-modal settings action invokes the existing settings entry point');
+    renderer.dispose();
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});
+
+test('HTML DOM preview leaves focus restoration to an enclosing native dialog',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  const documentEvents={};let nativeDialogOpen=true;
+  const nativeDialog=new Element('dialog'),opener=new Element('button');
+  global.document={activeElement:null,addEventListener:(name,callback)=>{documentEvents[name]=callback;},removeEventListener:name=>{delete documentEvents[name];},
+    querySelector:selector=>selector==='dialog[open]'&&nativeDialogOpen?nativeDialog:null,
+    createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const data=ui(),container=new Element('main'),renderer=player.create(container,data),projection=layout.projectScreen(data,'pause',100,100,{},{});
+    renderer.render({version:1,visitEpoch:'editor-preview',resourceRevision:1,frame:1,viewportRevision:1,processedSeq:0,blocksGameplay:true,projections:[projection],width:100,height:100},()=>{});
+    const stage=container.children[0];
+    assert.equal(stage.attributes.role,'region');assert.equal(Object.hasOwn(stage.attributes,'aria-modal'),false);
+    assert.equal(documentEvents.keydown,undefined,'an editor preview does not install a competing keyboard focus trap');
+    assert.equal(documentEvents.focusin,undefined,'an editor preview leaves close-time focus restoration to its native dialog');
+    nativeDialogOpen=false;global.document.activeElement=opener;
+    assert.equal(global.document.activeElement,opener,'closing the outer dialog leaves focus at its restored opener');
+    renderer.dispose();
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});
+
 test('HTML DOM renderer switches localized button copy and its accessible name without changing the frame',()=>{
   const previousDocument=global.document,previousStyle=global.getComputedStyle;
   global.document={createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
@@ -157,6 +232,49 @@ test('HTML DOM renderer switches localized button copy and its accessible name w
     assert.equal(renderer.setLocale('ko'),true);assert.equal(button.textContent,'일지 열기');assert.equal(button.attributes['aria-label'],'일지 열기');
     assert.equal(frame.projections[0].nodes.find(value=>value.id==='button').text,'button','language changes do not mutate simulation frames');
     renderer.dispose();
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});
+
+test('HTML DOM renderer exposes authored text to screen readers and follows keyboard focus into modal UI',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  const documentEvents={};
+  global.document={activeElement:null,addEventListener:(name,callback)=>{documentEvents[name]=callback;},removeEventListener:name=>{delete documentEvents[name];},querySelector:()=>null,
+    createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const data=ui(),label=node('headline','text','root',[0,0],[50,10]);
+    Object.assign(label,{text:'현재 체력 7',fontSize:12,color:'#ffffffff',align:'left',wrap:true});
+    data.screens[0].nodes.push(label);
+    const second=node('secondary','button','root',[50,10],[40,20]);second.text='다른 동작';data.screens[1].nodes.push(second);
+    const container=new Element('main'),renderer=player.create(container,data),hud=layout.projectScreen(data,'hud',100,100,{},{}),pause=layout.projectScreen(data,'pause',100,100,{},{});
+    const frame=(projection,number)=>({version:1,visitEpoch:'html:A:1',resourceRevision:1,frame:number,viewportRevision:1,processedSeq:0,blocksGameplay:projection.modal,projections:[projection],width:100,height:100});
+    renderer.render(frame(hud,1),()=>{});
+    const stage=container.children[0],text=stage.children.find(value=>value.dataset.uiNode==='headline'),hudButton=stage.children.find(value=>value.dataset.uiNode==='button');
+    const root=stage.children.find(value=>value.dataset.uiNode==='root');
+    assert.equal(root.attributes.role,'group');assert.equal(root.attributes['aria-label'],'root');
+    assert.equal(text.textContent,'현재 체력 7');
+    assert.equal(Object.hasOwn(text.attributes,'aria-label'),false,'visible text remains the accessible text instead of being replaced by its internal node name');
+    assert.equal(hudButton.attributes['aria-label'],'button');
+    hudButton.focus();
+    renderer.render(frame(hud,2),()=>{});
+    assert.equal(global.document.activeElement,hudButton,'normal simulation frames preserve the currently focused button instead of detaching it');
+    renderer.render(frame(pause,2),()=>{});
+    const pauseButton=stage.children.find(value=>value.dataset.uiScreen==='pause'&&value.dataset.uiNode==='button');
+    const pauseSecond=stage.children.find(value=>value.dataset.uiScreen==='pause'&&value.dataset.uiNode==='secondary');
+    assert.equal(global.document.activeElement,pauseButton,'opening a modal screen transfers focus to its first enabled UI button');
+    assert.equal(stage.attributes.role,'dialog');assert.equal(stage.attributes['aria-modal'],'true');
+    global.document.activeElement=pauseSecond;documentEvents.focusin({target:new Element('canvas')});
+    assert.equal(global.document.activeElement,pauseButton,'modal focus returns to its first action if the game canvas claims focus');
+    global.document.activeElement=pauseSecond;let trapped=false;
+    documentEvents.keydown({key:'Tab',shiftKey:false,preventDefault(){trapped=true;}});
+    assert.equal(trapped,true);assert.equal(global.document.activeElement,pauseButton,'Tab wraps from the last modal action to the first');
+    global.document.activeElement=pauseButton;documentEvents.keydown({key:'Tab',shiftKey:true,preventDefault(){trapped=true;}});
+    assert.equal(global.document.activeElement,pauseSecond,'Shift+Tab wraps from the first modal action to the last');
+    renderer.render(frame(hud,3),()=>{});
+    assert.equal(global.document.activeElement,hudButton,'when a focused modal button disappears, focus returns to a visible game button');
+    assert.equal(stage.attributes.role,'region');assert.equal(Object.hasOwn(stage.attributes,'aria-modal'),false);
+    renderer.dispose();
+    assert.equal(documentEvents.keydown,undefined,'disposing the player removes its global keyboard listener');
+    assert.equal(documentEvents.focusin,undefined,'disposing the player removes its global focus listener');
   }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
 });
 

@@ -10,10 +10,14 @@
 
   function create(container, ui) {
     if (!container || !ui || !Array.isArray(ui.images)) throw new Error('HTML Game UI renderer needs a container and image catalog.');
+    // Browser Studio owns focus and modal semantics for previews mounted
+    // inside its native editor dialog, including the dialog's close handoff.
+    var embeddedInNativeDialog = hasOpenNativeDialog();
     var stage = document.createElement('div');
     stage.className = 'vibe-game-ui';
     stage.setAttribute('role', 'region');
     stage.setAttribute('aria-label', '게임 화면 UI');
+    stage.setAttribute('tabindex', '-1');
     stage.style.cssText = 'position:absolute;inset:0;z-index:10;overflow:hidden;pointer-events:none;';
     if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
     container.appendChild(stage);
@@ -27,12 +31,41 @@
     svg.appendChild(defs);
     stage.appendChild(svg);
 
+    // The player template's settings and save controls sit outside #world.
+    // Mirror them in authored modal screens so the focus trap preserves both
+    // keyboard access and the existing host dialog behavior.
+    function createHostControl(datasetName, targetSelector, dialogSelector, koreanLabel, englishLabel, top) {
+      var control = document.createElement('button');
+      control.type = 'button';
+      control.dataset[datasetName] = 'true';
+      control.hidden = true;
+      control.style.cssText = 'position:absolute;top:' + top + 'px;right:8px;z-index:2147483647;pointer-events:auto;padding:8px 12px;border:0;border-radius:6px;font:inherit;cursor:pointer;';
+      control.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var target = typeof document.querySelector === 'function' ? document.querySelector(targetSelector) : null;
+        var dialog = typeof document.querySelector === 'function' ? document.querySelector(dialogSelector) : null;
+        if (target && target.hidden !== true && typeof target.click === 'function') {
+          if (dialog && typeof dialog.addEventListener === 'function') dialog.addEventListener('close', function () {
+            if (modalScreenId && !control.hidden) {
+              if (frame) render(frame, send);
+              control.focus();
+            }
+          }, {once:true});
+          target.click();
+        }
+      });
+      return control;
+    }
+    var settingsControl = createHostControl('gameUiSettings', '#input-settings', '#input-dialog', '게임 설정', 'Game settings', 88);
+    var saveSlotsControl = createHostControl('gameUiSaveSlots', '#save-slots', '#save-slots-dialog', '저장 슬롯', 'Save slots', 132);
+
     var images = new Map(ui.images.map(function (image) { return [image.id, 'data:image/png;base64,' + image.png]; }));
     var authoredNodes = new Map();
     ui.screens.forEach(function (screen) { screen.nodes.forEach(function (node) {
       authoredNodes.set(screen.id + ':' + node.id, node);
     }); });
-    var elements = new Map(), frame = null, send = null, pending = false, lastPointer = null, locale = '';
+    var elements = new Map(), frame = null, send = null, pending = false, lastPointer = null, locale = '', modalScreenId = '', modalFocusable = [];
     var locales = Array.from(new Set(ui.screens.flatMap(function (screen) {
       return screen.nodes.flatMap(function (node) { return Object.keys(node.translations || {}); });
     }))).sort();
@@ -102,8 +135,9 @@
         Math.max(0, rect[0] + rect[2] - clip[0] - clip[2]) + 'px ' +
         Math.max(0, rect[1] + rect[3] - clip[1] - clip[3]) + 'px ' +
         Math.max(0, clip[0] - rect[0]) + 'px)';
-      element.setAttribute('aria-label', node.name || node.id);
       if (node.type === 'container') {
+        element.setAttribute('role', 'group');
+        element.setAttribute('aria-label', node.name || node.id);
         element.style.backgroundColor = node.background || 'transparent';
         element.style.overflow = node.clip ? 'hidden' : 'visible';
       } else if (node.type === 'image') {
@@ -120,7 +154,8 @@
         element.textContent = renderedText;
         element.lang = locale || 'ko';
         element.dir = direction;
-        if(node.type==='button')element.setAttribute('aria-label',renderedText);
+        if(node.type==='button')element.setAttribute('aria-label',renderedText || node.name || node.id);
+        else element.removeAttribute('aria-label');
         element.style.color = node.color;
         element.style.backgroundColor = node.background || 'transparent';
         element.style.fontSize = (node.fontSize * scale) + 'px';
@@ -139,23 +174,110 @@
     function render(next, dispatch) {
       if (!next || !Array.isArray(next.projections)) return;
       if (frame && next.processedSeq > frame.processedSeq) pending = false;
+      var focusedBefore = typeof document !== 'undefined' ? document.activeElement : null;
+      var focusWasInStage = false;
+      for (var ancestor = focusedBefore; ancestor; ancestor = ancestor.parentNode) if (ancestor === stage) { focusWasInStage = true; break; }
       frame = next;
       send = dispatch;
-      var visible = new Set(), order = 0, modal = false;
+      var visible = new Set(), order = 0, modal = false, previousModalScreenId = modalScreenId;
+      var nextModalScreenId = '', focusable = [], nextModalFocusable = [];
       next.projections.forEach(function (projection) {
         modal = modal || projection.modal;
+        if (projection.modal) nextModalScreenId = projection.screenId;
         projection.nodes.forEach(function (node) {
           var decorated = Object.assign({screenId: projection.screenId}, node);
           var element = elementFor(decorated), key = decorated.screenId + ':' + decorated.id;
           visible.add(key);
           styleNode(element, decorated, ++order, projection.scale || 1);
-          stage.appendChild(element);
+          // Appending a child that is already in the stage removes and
+          // reinserts it, which drops browser focus on every simulation frame.
+          if (element.parentNode !== stage) stage.appendChild(element);
+          if (decorated.type === 'button' && decorated.visible && decorated.enabled) {
+            focusable.push(element);
+            if (projection.modal) nextModalFocusable.push(element);
+          }
         });
       });
+      var hostSettings = typeof document.querySelector === 'function' ? document.querySelector('#input-settings') : null;
+      var hostSaveSlots = typeof document.querySelector === 'function' ? document.querySelector('#save-slots') : null;
+      var settingsWasHidden = settingsControl.hidden, saveSlotsWasHidden = saveSlotsControl.hidden;
+      settingsControl.hidden = !modal || !hostSettings;
+      if (!settingsControl.hidden) {
+        settingsControl.textContent = localizedChromeLabel(locale, '게임 설정', 'Game settings');
+        settingsControl.setAttribute('aria-label', settingsControl.textContent);
+        if (settingsControl.parentNode !== stage || settingsWasHidden || nextModalScreenId !== previousModalScreenId) stage.appendChild(settingsControl);
+        focusable.push(settingsControl);
+        nextModalFocusable.push(settingsControl);
+      }
+      saveSlotsControl.hidden = !modal || !hostSaveSlots || hostSaveSlots.hidden === true;
+      if (!saveSlotsControl.hidden) {
+        saveSlotsControl.textContent = localizedChromeLabel(locale, '저장 슬롯', 'Save slots');
+        saveSlotsControl.setAttribute('aria-label', saveSlotsControl.textContent);
+        if (saveSlotsControl.parentNode !== stage || saveSlotsWasHidden || nextModalScreenId !== previousModalScreenId) stage.appendChild(saveSlotsControl);
+        focusable.push(saveSlotsControl);
+        nextModalFocusable.push(saveSlotsControl);
+      }
+      var ownsModalSemantics = modal && !embeddedInNativeDialog && !hasOpenNativeDialog();
+      stage.setAttribute('role', ownsModalSemantics ? 'dialog' : 'region');
+      stage.setAttribute('aria-label', ownsModalSemantics ? localizedChromeLabel(locale, '게임 메뉴', 'Game menu') : localizedChromeLabel(locale, '게임 화면 UI', 'Game UI'));
+      if (ownsModalSemantics) stage.setAttribute('aria-modal', 'true');
+      else stage.removeAttribute('aria-modal');
       stage.style.pointerEvents = next.blocksGameplay || modal ? 'auto' : 'none';
       for (var entry of elements) if (!visible.has(entry[0])) entry[1].element.style.display = 'none';
+      modalScreenId = nextModalScreenId;
+      modalFocusable = modal ? nextModalFocusable : [];
+      var focusedStillVisible = focusWasInStage && focusable.some(function (element) {
+        return element === focusedBefore && !element.disabled && element.style.display !== 'none';
+      });
+      // An enclosing native settings/editor dialog owns focus while it is
+      // open. A recreated preview must not steal focus from its controls.
+      if (!hasOpenNativeDialog()) {
+        if (modal && nextModalScreenId !== previousModalScreenId) {
+          (nextModalFocusable[0] || stage).focus();
+        } else if (focusWasInStage && !focusedStillVisible) {
+          (nextModalFocusable[0] || focusable[0] || (next.blocksGameplay ? stage : null))?.focus();
+        }
+      }
       stage.dataset.visitEpoch = next.visitEpoch;
       stage.dataset.frame = String(next.frame);
+    }
+
+    function localizedChromeLabel(value, korean, english) {
+      var candidate = layout.localeCandidates(value)[0] || 'ko';
+      return candidate.split('-')[0].toLowerCase() === 'ko' ? korean : english;
+    }
+
+    function hasOpenNativeDialog() {
+      return typeof document !== 'undefined' && typeof document.querySelector === 'function' && !!document.querySelector('dialog[open]');
+    }
+    function containModalFocus(event) {
+      if (embeddedInNativeDialog || !modalScreenId || hasOpenNativeDialog()) return;
+      for (var ancestor = event.target; ancestor; ancestor = ancestor.parentNode) if (ancestor === stage) return;
+      (modalFocusable[0] || stage).focus();
+    }
+    function keepModalKeyboardFocus(event) {
+      if (embeddedInNativeDialog || !modalScreenId || typeof document === 'undefined') return;
+      var keyboardControl = document.activeElement === settingsControl ? settingsControl : document.activeElement === saveSlotsControl ? saveSlotsControl : null;
+      if ((event.key === 'Enter' || event.key === ' ') && keyboardControl && !hasOpenNativeDialog()) {
+        event.preventDefault();
+        event.stopPropagation();
+        keyboardControl.click();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      // A native settings/save dialog owns focus while it is open; resume the
+      // authored modal's tab order once that separate dialog closes.
+      if (hasOpenNativeDialog()) return;
+      if (!modalFocusable.length) { event.preventDefault(); stage.focus(); return; }
+      var activeIndex = modalFocusable.indexOf(document.activeElement);
+      if (activeIndex < 0 || (event.shiftKey && activeIndex === 0) || (!event.shiftKey && activeIndex === modalFocusable.length - 1)) {
+        event.preventDefault();
+        modalFocusable[event.shiftKey ? modalFocusable.length - 1 : 0].focus();
+      }
+    }
+    if (!embeddedInNativeDialog && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('keydown', keepModalKeyboardFocus, true);
+      document.addEventListener('focusin', containModalFocus, true);
     }
 
     function setLocale(value) {
@@ -168,6 +290,7 @@
     }
 
     stage.addEventListener('pointerdown', function (event) {
+      if (event.target?.closest?.('button[data-game-ui-settings],button[data-game-ui-save-slots]')) { lastPointer = null; return; }
       var rect = stage.getBoundingClientRect();
       lastPointer = {target: event.target, x: event.clientX - rect.left, y: event.clientY - rect.top};
       if (frame?.blocksGameplay || frame?.projections.some(function (projection) { return projection.modal; })) {
@@ -175,6 +298,9 @@
       } else if (event.target?.dataset?.uiType) event.stopPropagation();
     }, true);
     stage.addEventListener('click', function (event) {
+      // These host buttons own their click behavior. Let the target-level
+      // handler open the native dialog instead of treating it as a UI node.
+      if (event.target?.closest?.('button[data-game-ui-settings],button[data-game-ui-save-slots]')) { lastPointer = null; return; }
       var button = event.target?.closest?.('button[data-ui-type="button"]');
       var rect = stage.getBoundingClientRect();
       var point;
@@ -198,7 +324,13 @@
       locale: function () { return locale; },
       matchLocale: matchingLocale,
       setLocale: setLocale,
-      dispose: function () { elements.forEach(function (entry) { entry.element.remove(); }); elements.clear(); stage.remove(); frame = null; send = null; }
+      dispose: function () {
+        if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+          document.removeEventListener('keydown', keepModalKeyboardFocus, true);
+          document.removeEventListener('focusin', containModalFocus, true);
+        }
+        elements.forEach(function (entry) { entry.element.remove(); }); elements.clear(); stage.remove(); frame = null; send = null; modalFocusable = [];
+      }
     };
   }
 
