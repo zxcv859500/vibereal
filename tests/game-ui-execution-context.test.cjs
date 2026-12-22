@@ -40,11 +40,13 @@ test('UI7 direct expressions, branches and wait survive absent and legacy world 
 
 test('UI project calls accept descriptor-matching composite variables and literals without composite expressions',()=>{
   const schema={version:1,root:{kind:'array',items:{kind:'string'}}},wrongSchema={version:1,root:{kind:'array',items:{kind:'number'}}};
+  const nestedSchema={version:1,root:{kind:'array',items:{kind:'array',items:{kind:'string'}}}};
   const s=scene(8);
   s.version=13;
   s.logic.variables.push(
     {id:'tasks',name:'tasks',scope:'game',type:'array',typeSchema:schema,initial:['one','two','three']},
     {id:'wrongTasks',name:'wrongTasks',scope:'game',type:'array',typeSchema:wrongSchema,initial:[1,2,3]},
+    {id:'taskGroups',name:'taskGroups',scope:'game',type:'array',typeSchema:nestedSchema,initial:[['one','two']]},
     {id:'taskCount',name:'taskCount',scope:'game',type:'number',initial:0}
   );
   const projectFunction=fn('countTasks',[{type:'return',value:op('length',{kind:'parameter',parameter:'tasks'})}],{
@@ -59,6 +61,8 @@ test('UI project calls accept descriptor-matching composite variables and litera
     assert.throws(()=>w.validateActions([compositeCall({kind:'variable',variable:'game:wrongTasks'})]),/descriptor가 다릅니다/);
     assert.throws(()=>w.validateActions([compositeCall({kind:'literal',value:[false]})]),/string 값/);
     assert.throws(()=>w.validateActions([compositeCall({kind:'operation',op:'append',args:[{kind:'variable',variable:'game:tasks'},'x']})]),/get 결과 descriptor/);
+    assert.throws(()=>w.validateActions([compositeCall(op('get',op('append',{kind:'variable',variable:'game:taskGroups'},['three']),0))]),/get 결과 descriptor/,
+      'nested get paths must not smuggle a collection mutation into a read-only composite argument');
     assert.equal(w.snapshot().logic.variables['game:taskCount'],2,'rejected composite expressions must not mutate the running world');
   }finally{w.dispose();}
 });
