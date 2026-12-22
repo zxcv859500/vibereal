@@ -275,4 +275,4 @@ Standalone HTML 플레이어의 Game UI는 DOM 요소로 표시한다. 활성 Bu
 
 ## Browser Studio Game UI 미리보기 접근성
 
-Browser Studio의 게임 화면 편집 미리보기에서는 장면 요소를 DOM 순서대로 Tab/Shift+Tab으로 탐색하고 Enter/Space 또는 포인터로 편집 대상을 선택할 수 있다. 선택 상태는 요소 목록과 속성 편집기에 동기화하며 미리보기의 `aria-pressed`/`aria-current`와 고대비 윤곽으로 알린다. 비활성 게임 버튼도 편집 대상으로 탐색할 수 있다. 미리보기 버튼은 작성한 게임 동작을 실행하지 않는다. 바깥 Browser Studio 대화상자가 포커스를 소유하며, 이 선택 도구는 저장 데이터·standalone HTML 출력에 추가되지 않는다. Chromium 회귀는 키보드 순회·선택·속성 영역 이동, 컨테이너/텍스트/버튼의 접근 가능한 이름, 요소 목록과 미리보기 선택 동기화 및 버튼 동작 비실행을 확인한다. 실제 VoiceOver/NVDA/Windows Narrator와 native 편집기 접근성 트리는 별도 인수다.
+Browser Studio의 게임 화면 편집 미리보기에서는 장면 요소를 DOM 순서대로 Tab/Shift+Tab으로 탐색하고 Enter/Space 또는 포인터로 편집 대상을 선택할 수 있다. 선택 상태는 요소 목록과 속성 편집기에 동기화하며 모든 편집 대상의 버튼 역할·`aria-pressed`와 고대비 윤곽으로 알린다. 비활성 게임 버튼도 편집 대상으로 탐색할 수 있다. 미리보기 버튼은 작성한 게임 동작을 실행하지 않는다. 바깥 Browser Studio 대화상자가 포커스를 소유하며, 이 선택 도구는 저장 데이터·standalone HTML 출력에 추가되지 않는다. Chromium 회귀는 앞뒤 키보드 순회·선택·속성 영역 이동, 컨테이너/텍스트/버튼의 접근 가능한 이름, 요소 목록과 미리보기 선택 동기화 및 버튼 동작 비실행을 확인한다. 실제 VoiceOver/NVDA/Windows Narrator와 native 편집기 접근성 트리는 별도 인수다.

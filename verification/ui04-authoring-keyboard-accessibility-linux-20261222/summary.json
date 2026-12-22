@@ -14,12 +14,12 @@
     "web/game-ui/designer-dialog.js": "aa442fa274b39239427f5a929a5824d627a29cc095c59618f22ef090dc4a4eff",
     "web/editor.css": "701398df080b08b6bd48858048a8c5a6c1b812781065acc058598b27093b91f1",
     "web/index.html": "59ed0f92cdd426424f35f247df8940bfdba984817e0c39051cf0befc68277ee0",
-    "tests/browser-game-ui-authoring.cjs": "4ac6f0ec09655e5b6db9f9180470ca80823b8d49e1d9da6f59be79924351f1b3",
+    "tests/browser-game-ui-authoring.cjs": "a78890dceda2275bcd4bca481253775ad7ea629f4686859fc73d9d29cfcaea82",
     "tests/browser-game-ui-accessibility.cjs": "1e4b9ce7b99797ea40c67064ada6bd6bfe8bb9daafac1499f3bfd3aa493ef849",
     "tests/game-ui-player.test.cjs": "be2ae0561b2294791278c1eb7efb105e98a69bc1b60550eeb16a6f95153298ab",
     "tests/game-ui-designer.test.cjs": "07d09487d3bb4d189cd970e84c4c2756cd644ef708ab3a450ae9aac63c81d8f1",
     "tests/game-ui-layout.test.cjs": "e43fefc85cd37323fbeee60837197b22bfcc97b0843552fd4f3ebeaacb46fd76",
-    "docs/GAME-UI-CONTRACT.ko.md": "18ee09b993e749115a69da6df72f8ed569e6ce778d00a1300fb1417382a2e42b",
+    "docs/GAME-UI-CONTRACT.ko.md": "0489e46bf062d01953b55ed2d4ff0f5c8390873ca9854f3486eb13f9d6717adf",
     "docs/REMAINING-WORK.ko.md": "ae4b309341b6f8a199a81067a6e3a58767eb4cb8832fc65f83ba5fe0db1606cd",
     "docs/ROADMAP.ko.md": "556b87ea398bc0d41a48bb23b428bac8efa4e437800e6533167a79bd0455f434"
   },
@@ -37,12 +37,12 @@
       "failed": 0
     },
     {
-      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ui04-authoring-app-r5/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r5 npm run test:browser:game-ui-authoring",
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ui04-authoring-app-r6/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r6 npm run test:browser:game-ui-authoring",
       "result": "PASS",
-      "scenario": "Full Browser Studio flow, Tab/Shift+Tab reachability, Enter/Space selection, pointer-selected focus continuation, disabled authored-button Tab/Enter selection without game-action dispatch, property synchronization, and selection not persisted to the project."
+      "scenario": "Full Browser Studio flow, forward and reverse preview traversal (Tab/Shift+Tab), Enter/Space selection, pointer-selected focus continuation, disabled authored-button Tab/Enter selection without game-action dispatch, property synchronization, and no persistence of preview semantics."
     },
     {
-      "command": "CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r5 npm run test:browser:game-ui-accessibility",
+      "command": "CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r6 npm run test:browser:game-ui-accessibility",
       "result": "PASS",
       "scenario": "Standalone HTML localized accessible names, keyboard modal/settings/save slot flow and focus return."
     },
@@ -62,8 +62,8 @@
   ],
   "privateArchive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/ui04-authoring-keyboard-accessibility-v1/raw-output.tar.zst",
-    "bytes": 3362,
-    "sha256": "3bfde6b0904e2c4595a916a260e859ffafa041957a88fa424bf8c5a7569f16be",
+    "bytes": 3356,
+    "sha256": "ec6a9d60f318659ad92af918aa72656cb9bf2edd6e4ce1aa27c1113f39312047",
     "directoryMode": "0700",
     "fileMode": "0600",
     "files": [
@@ -80,19 +80,19 @@
       {
         "privatePath": "payload/logs/studio-output.log",
         "bytes": 57,
-        "sha256": "9062c3019859864cca48419499721e8d93fb01e28a7ace309728fbddfda4216e"
+        "sha256": "e428f2be450e8ee6685acdd2c2ea9554ce056b3fd23dcbddf6c773dcc6ba20fc"
       },
       {
         "privatePath": "payload/logs/unit.tap",
-        "bytes": 5094,
-        "sha256": "6d3d28f1b48ab482f3d23bdb8e0d17d04cb8b0c129a15de9639fb07e655ca4e8"
+        "bytes": 5097,
+        "sha256": "247fb1eafd273844fbdf2e24fda975c74c7579f6ee3b6fb00e8811415cdd0e84"
       }
     ],
     "restoreCommand": "mkdir -m 700 <empty-private-directory> && zstd -dc raw-output.tar.zst | tar -xpf - -C <empty-private-directory> && (cd <empty-private-directory>/payload && sha256sum -c SHA256SUMS.txt)",
     "restoreVerification": "PASS; restored to a separate empty private directory and all 4 files matched SHA-256."
   },
-  "browserServerCommand": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-ui04-authoring-gotmp-r5 TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r5 go run . --serve --data-dir /dev/shm/vibereal-ui04-authoring-app-r5 --port 0",
-  "browserInstanceFile": "/dev/shm/vibereal-ui04-authoring-app-r5/instance.json",
+  "browserServerCommand": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-ui04-authoring-gotmp-r6 TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r6 go run . --serve --data-dir /dev/shm/vibereal-ui04-authoring-app-r6 --port 0",
+  "browserInstanceFile": "/dev/shm/vibereal-ui04-authoring-app-r6/instance.json",
   "reviewLedger": [
     {
       "round": 1,
@@ -114,6 +114,13 @@
       "head": "a67997fe9bb3cf4af39f768211745c7eb4b62652",
       "finding": "Container selection semantics and disabled-button regression coverage were incomplete.",
       "resolution": "Expose flat Container selection as a button with aria-pressed; test disabled-button Tab/Enter selection and verify no game-action callback dispatch."
+    },
+    {
+      "round": 2,
+      "reviewer": "independent evidence re-review",
+      "head": "814aff1cb93fa4a183e1e1321b1b763ed30349cb",
+      "finding": "Contract still named aria-current and Shift+Tab was claimed without a test assertion.",
+      "resolution": "Updated contract to role=button/aria-pressed and added actual Shift+Tab return plus forward Tab browser assertions; final verification logs and hashes below."
     }
   ]
 }

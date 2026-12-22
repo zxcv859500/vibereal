@@ -139,6 +139,10 @@ async function main(){
     assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.uiNode),'new_game','selecting from the preview should retain keyboard focus');
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(()=>document.activeElement?.id),'game-ui-screen-name','Tab should continue from the preview into the matching property controls');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.uiNode),'new_game','Shift+Tab should return from the property controls to the selected preview node');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'game-ui-screen-name','Tab should move forward from the selected preview node back into the property controls');
     await page.locator('#game-ui-node').selectOption('title_text');
     const titlePreviewSemantics=await page.locator('#game-ui-preview [data-ui-node="title_text"]').evaluate(element=>({role:element.getAttribute('role'),name:element.getAttribute('aria-label'),pressed:element.getAttribute('aria-pressed')}));
     assert.deepEqual(titlePreviewSemantics,{role:'button',name:'편집 요소 선택: 게임 제목 (텍스트)',pressed:'true'},'the element list and preview selection should stay synchronized');
