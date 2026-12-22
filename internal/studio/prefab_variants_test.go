@@ -261,7 +261,10 @@ func TestPrefabVariantRuntimeProgramsAndSpawnUsageUseExpandedLogic(t *testing.T)
 	p.Assets = []Asset{asset}
 	p.Prefabs[0].Objects[0].AssetID = asset.ID
 	drop := PrefabDefinition{ID: "drop", Name: "생성 조각", RootID: "drop_root", Objects: []Object{{ID: "drop_root", Name: "생성 조각", Type: "entity", Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "box"}}}}, Inputs: authoringInputs(), Logic: emptyRuntimeLogic()}
+	nested := PrefabDefinition{ID: "nested", Name: "중첩 조각", RootID: "nested_root", Objects: []Object{{ID: "nested_root", Name: "중첩 조각", Type: "entity", Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "box"}}}}, Inputs: prefabEmptyInputs(), Logic: emptyRuntimeLogic()}
 	p.Prefabs = append(p.Prefabs, drop)
+	p.Prefabs = append(p.Prefabs, nested)
+	p.Prefabs[0].Nested = []PrefabNestedInstance{{ID: "nested-piece", PrefabID: nested.ID, ParentID: "enemyRoot", Placement: PrefabPlacement{Scale: 1}}}
 	bindings := authoringBindings()
 	planned, _, err := p.editPrefab(PrefabCommand{Type: "prefabPlace", LevelID: "a", PrefabID: "enemy", Placement: &PrefabPlacement{Scale: 1}, Bindings: ptrPrefabBindings(prefabEmptyBindings())})
 	if err != nil {
@@ -313,12 +316,12 @@ func TestPrefabVariantRuntimeProgramsAndSpawnUsageUseExpandedLogic(t *testing.T)
 	}
 	variantProgramID := ""
 	for _, program := range behavior.Programs {
-		if len(program.Nodes) == 1 && strings.Contains(string(program.Logic), `"spawnProgram"`) {
+		if strings.Contains(string(program.Logic), `"spawnProgram"`) {
 			variantProgramID = program.ID
 		}
 	}
 	variantProgram, ok := byID[variantProgramID]
-	if !ok || variantProgramID == "" || len(variantProgram.Nodes) != 1 || !strings.Contains(string(variantProgram.Logic), `"programId":"program_1"`) || len(behavior.Programs) != 2 {
+	if !ok || variantProgramID == "" || len(variantProgram.Nodes) != 2 || !strings.Contains(string(variantProgram.Logic), `"programId":"program_1"`) || len(behavior.Programs) != 2 {
 		t.Fatalf("runtime did not compile the variant's effective object and recursively spawned child program: variant=%+v programs=%+v", variantProgram, behavior.Programs)
 	}
 
@@ -332,8 +335,8 @@ func TestPrefabVariantRuntimeProgramsAndSpawnUsageUseExpandedLogic(t *testing.T)
 	for _, definition := range deployment.Prefabs {
 		retainedDefinitions[definition.ID] = true
 	}
-	if !retainedDefinitions[variantID] || !retainedDefinitions["enemy"] || !retainedDefinitions[drop.ID] {
-		t.Fatalf("deployment omitted a dynamic variant, its parent chain, or spawned child: %+v", deployment.Prefabs)
+	if !retainedDefinitions[variantID] || !retainedDefinitions["enemy"] || !retainedDefinitions[drop.ID] || !retainedDefinitions[nested.ID] {
+		t.Fatalf("deployment omitted a dynamic variant, its parent chain, spawned child, or static nested dependency: %+v", deployment.Prefabs)
 	}
 	if len(deployment.Assets) != 1 || deployment.Assets[0].ID != asset.ID {
 		t.Fatalf("deployment omitted inherited assets used only by the dynamically spawned variant: %+v", deployment.Assets)

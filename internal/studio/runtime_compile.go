@@ -470,27 +470,31 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 		resolved.PrefabInstances = []PrefabInstance{}
 		resolved.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
 		// A dynamically spawned variant needs its authored parent chain in the
-		// deployment copy so that it remains a valid inherited definition.
-		initiallyReached := make([]string, 0, len(reachable))
+		// deployment copy so that it remains a valid inherited definition. Its
+		// raw nested definition references must be kept as well, even though the
+		// compiled program uses their expanded objects and logic.
+		toRetain := make([]string, 0, len(reachable))
 		for id := range reachable {
-			initiallyReached = append(initiallyReached, id)
+			toRetain = append(toRetain, id)
 		}
-		for _, id := range initiallyReached {
+		retained := map[string]bool{}
+		for len(toRetain) > 0 {
+			id := toRetain[0]
+			toRetain = toRetain[1:]
+			if retained[id] {
+				continue
+			}
+			retained[id] = true
 			definition := p.prefabDefinition(id)
 			if definition == nil {
 				return GameProject{}, fmt.Errorf("도달 가능한 프리팹 %s를 찾을 수 없습니다.", id)
 			}
-			seen := map[string]bool{}
-			for definition.VariantOf != "" {
-				if seen[definition.ID] {
-					return GameProject{}, fmt.Errorf("프리팹 변형 상속에 순환이 있습니다.")
-				}
-				seen[definition.ID] = true
-				definition = p.prefabDefinition(definition.VariantOf)
-				if definition == nil {
-					return GameProject{}, fmt.Errorf("프리팹 변형의 부모 원본을 찾을 수 없습니다.")
-				}
-				reachable[definition.ID] = true
+			reachable[id] = true
+			if definition.VariantOf != "" {
+				toRetain = append(toRetain, definition.VariantOf)
+			}
+			for _, nested := range definition.Nested {
+				toRetain = append(toRetain, nested.PrefabID)
 			}
 		}
 		for _, d := range p.Prefabs {

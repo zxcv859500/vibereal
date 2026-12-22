@@ -1,6 +1,6 @@
 {
   "task": "EDIT-03 prefab inheritance variants",
-  "verified_at_utc": "2026-12-22T06:27:15Z",
+  "verified_at_utc": "2026-12-22T06:32:06Z",
   "environment": "Cloud Linux",
   "base_sha": "d98816c238002e198768181d3c82fb239adb5f63",
   "change": "Added named inherited prefab variants across the host, saved model/resolution, macOS and Windows authoring UI, and user documentation. Existing instance IDs, bindings and placement remain stable; parent edits propagate around variant patches, including explicit rebinding across direct and inherited instances when parent inputs change. Variants can be chained, nested when input-free, unpacked and flattened for export; direct definition editing and apply-to-parent are rejected.",
@@ -82,9 +82,9 @@
     "internal/studio/prefab_authoring.go": "d8eef390b53dcd1754611597d643f62c911ae37287ba5e5559022db2ad1c90de",
     "internal/studio/prefab_model.go": "3fe64548126d54cb6a630b0b9d5e228dff96e0dad05e6c1edb03588bd18c033c",
     "internal/studio/prefab_resolve.go": "6f935526c044724fc29a1fc1f9f5ec90f0ebf0283a3881a38bca9adf07807d7c",
-    "internal/studio/prefab_variants_test.go": "7562046709c8ac14152cf2b95bb96dd5aecae92e50091f395e5850d3c657543e",
+    "internal/studio/prefab_variants_test.go": "311b4c943bbd50928ad2c0cff059f9bb2857be407dc3e230c92f28ba6d173977",
     "internal/studio/public_lifecycle.go": "2d11ab515ed9899fd32eae000f2d59512f48c21320dd8559f2a7bbd4e8bb92e3",
-    "internal/studio/runtime_compile.go": "a3de257a995d8c06088accaca5855083d998738d42df98b5772766c10736f143",
+    "internal/studio/runtime_compile.go": "d19781bf525425e6148bcf8b1dc3971e6a51af9b39b10f65f4bcdd42027b3ae9",
     "native/desktop/macos/PrefabEditing.m": "9f523b6c2d9af9f99ee6c18ee6612c9564d5737b6fde46a94afa909fd5721939",
     "native/desktop/macos/PrefabEditor.h": "80a70d35f879241b877e08b6e393636c56264f60da61490653ebf6adeaa93fc1",
     "native/desktop/macos/PrefabEditor.m": "60b186613e9596735259cbc2955aaf0e0a2df98dcb5c1609f6149e99004a95d7",
@@ -94,10 +94,10 @@
   },
   "private_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/raw-output.tar.gz",
-    "sha256": "fc564e34c23616612492483d26d1233a2ac1081bd67861847601acd624bae749",
+    "sha256": "44844b16d7b8af16131247a5261b46b693726712b93c030d92ef0e31d9ad6adc",
     "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/manifest.sha256",
-    "manifest_sha256": "4afbe6bfc7c15e902046348295f6dd88670d781110b03da99dcd9540852ac911",
-    "restore_check": "Archive and manifest SHA-256 verified. Restored 9 files to /dev/shm/vibereal-edit03-archive-restore-r2; every restored file matched manifest.sha256. Archive/manifest mode 0600 under directory mode 0700."
+    "manifest_sha256": "25b2606bed2ab8406d34061b787d2205ce19930400d5f20db40716f0f826ebb2",
+    "restore_check": "Archive and manifest SHA-256 verified. Restored 9 files to /dev/shm/vibereal-edit03-archive-restore-r3; every restored file matched manifest.sha256. Archive/manifest mode 0600 under directory mode 0700."
   },
   "limitations": [
     "This Cloud Linux environment has no AppKit SDK or macOS runtime; native macOS compilation and GUI acceptance were not run.",
@@ -109,7 +109,8 @@
     "A race-test attempt initially could not create a work directory because the shared overlay was full. After confirming no Go test process was active, the regenerable Go cache was removed and the race test was rerun with GOCACHE, GOTMPDIR and TMPDIR on /dev/shm; it passed.",
     "At head 868b100e4e6ee4565ab7d1433e9e18ba1777e39c, reran the native source guard, Windows x64/ARM64 syntax checks and git diff --check after the Windows variant receipt fix; all passed and their outputs are included in the refreshed private archive.",
     "Code R1 fixes on the pending PR head expand variant definitions before runtime reachability/program compilation, asset deletion inlining and spawn-usage analysis. Added regression tests for spawned child programs, variant-level asset overrides and deletion guards. Focused suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these changes.",
-    "Code R2 fixes add native deployment ancestor closure and expanded-asset collection for dynamic variants, plus parent-first asset inlining independent of Prefabs array order. Focused regression suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these fixes."
+    "Code R2 fixes add native deployment ancestor closure and expanded-asset collection for dynamic variants, plus parent-first asset inlining independent of Prefabs array order. Focused regression suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these fixes.",
+    "Code R3 deployment closure now retains nested prefab definitions transitively alongside variant ancestors. The test asserts the compiled dynamic variant contains the flattened nested object and the native deployment copy retains its nested source definition. Focused regression and full targeted verification passed after this fix."
   ],
   "code_review_rounds": [
     {
@@ -150,6 +151,18 @@
         }
       ],
       "re_review": "Code R3 and Evidence R3 requested after commit/push."
+    },
+    {
+      "reviewed_head": "037a24c51adbb3192b8150985f7b95e63451aa12",
+      "round": "R3",
+      "findings_resolved": [
+        {
+          "severity": "P1",
+          "finding": "Native deployment closure retained dynamic prefab targets and variant parents but omitted Nested[].PrefabID definitions, leaving valid nested references dangling.",
+          "resolution": "Deployment retention now walks all reached raw definitions transitively through VariantOf parents and Nested prefab references. Added a regression with a dynamically spawned variant whose inherited parent contains a static nested prefab; export retains both nested source and child spawn target."
+        }
+      ],
+      "re_review": "Code R4 and Evidence R4 requested after commit/push."
     }
   ]
 }
