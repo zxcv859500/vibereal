@@ -767,8 +767,10 @@ test('controller steps down onto a registered Capsule only when its full convex 
   assert.equal(movingWorld.overlaps(movingBody,movingSupport),false,'the moving landing clears the rotated capsule');
   movingWorld.dispose();
 
-  const steep=make('static',.05,{x:.4,y:.4,z:.4}),steepOriginal=steep.body.position.clone();
-  assert.equal(steep.world.tryStepDown(steep.body),false,'capsule facets steeper than the 15-degree walkable limit are rejected');
+  const steep=make('static',.05,{x:.4,y:.4,z:.4});
+  steep.body.position.set(.18,1.44,0);steep.body.computeAABB();
+  const steepOriginal=steep.body.position.clone();
+  assert.equal(steep.world.tryStepDown(steep.body),false,'a footprint crossing from the walkable capsule cap onto a facet steeper than 15 degrees is rejected');
   assert.deepEqual(steep.body.position.toArray(),steepOriginal.toArray(),'a steep capsule rejection preserves the controller transform');
   steep.world.dispose();
 

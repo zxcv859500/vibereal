@@ -413,7 +413,10 @@
 
   function capsuleShape(C,half){
     const [rx,hy,rz]=half,cap=Math.min(rx,hy,rz),center=Math.max(0,hy-cap),segments=12;
-    const angles=center>0?[3*Math.PI/4,Math.PI/2,Math.PI/2,Math.PI/4]:[3*Math.PI/4,Math.PI/2,Math.PI/4];
+    // Keep the top cap's first convex facet below the controller's 15-degree
+    // walkable limit. The former 45-degree ring produced a 22.5-degree facet,
+    // so even the center of a smooth capsule was rejected as a step-down target.
+    const angles=center>0?[135,90,90,25].map(value=>value*Math.PI/180):[135,90,25].map(value=>value*Math.PI/180);
     const centers=center>0?[-center,-center,center,center]:[0,0,0];
     const vertices=[new C.Vec3(0,-hy,0)];
     for(let ring=0;ring<angles.length;ring++){
