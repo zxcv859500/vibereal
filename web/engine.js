@@ -608,7 +608,8 @@
 
     function capsuleGeometry(size){
       const half=size.map(n=>n/2),[rx,hy,rz]=half,cap=Math.min(rx,hy,rz),center=Math.max(0,hy-cap),segments=12;
-      const angles=center>0?[3*Math.PI/4,Math.PI/2,Math.PI/2,Math.PI/4]:[3*Math.PI/4,Math.PI/2,Math.PI/4];
+      // Match the affine capsule facet ring in web/physics.js.
+      const angles=center>0?[3*Math.PI/4,Math.PI/2,Math.PI/2,25*Math.PI/180]:[3*Math.PI/4,Math.PI/2,25*Math.PI/180];
       const centers=center>0?[-center,-center,center,center]:[0,0,0],vertices=[[0,-hy,0]];
       for(let ringIndex=0;ringIndex<angles.length;ringIndex++){
         const angle=angles[ringIndex],y=centers[ringIndex]+cap*Math.cos(angle),radial=Math.sin(angle);
