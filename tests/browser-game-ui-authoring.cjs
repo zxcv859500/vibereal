@@ -101,7 +101,7 @@ async function main(){
     const previewSemantics=await page.locator('#game-ui-preview .vibe-game-ui').evaluate(stage=>({role:stage.getAttribute('role'),modal:stage.getAttribute('aria-modal'),label:stage.getAttribute('aria-label')}));
     assert.equal(previewSemantics.role,'region','the preview does not nest a modal dialog inside the Browser Studio editor dialog');
     assert.equal(previewSemantics.modal,null,'the Browser Studio editor dialog owns modal semantics');
-    assert.equal(previewSemantics.label,'게임 화면 UI','the preview is labeled as a nonmodal Game UI region in the default Korean locale');
+    assert.equal(previewSemantics.label,'게임 UI 요소 미리보기. Tab으로 요소를 탐색하고 Enter 또는 Space로 편집 대상을 선택합니다.','the preview is labeled as a nonmodal keyboard-selectable Game UI region');
     await page.keyboard.press('Escape');
     await page.waitForFunction(()=>!document.querySelector('#game-ui-dialog')?.open&&!document.querySelector('#game-ui-preview .vibe-game-ui'),null,{timeout:3000});
     assert.equal(await page.evaluate(()=>document.activeElement?.id),'project-menu-button','closing a modal preview restores focus to the Browser Studio editor opener');
@@ -109,6 +109,34 @@ async function main(){
     await page.locator('#project-menu-button').focus();
     await page.locator('[data-action="game-ui"]').evaluate(button=>button.click());
     await page.locator('#game-ui-dialog[open]').waitFor();
+    await page.locator('#game-ui-node').selectOption('title_text');
+    const rootPreviewSemantics=await page.locator('#game-ui-preview [data-ui-node="root"]').evaluate(element=>({role:element.getAttribute('role'),name:element.getAttribute('aria-label'),current:element.getAttribute('aria-current')}));
+    assert.deepEqual(rootPreviewSemantics,{role:'group',name:'편집 요소 선택: 화면 배경 (컨테이너)',current:'false'},'a container preview should keep group semantics instead of nesting an interactive button around child controls');
+    await page.locator('#game-ui-dialog [data-close].icon-button').focus();
+    let keyboardPreviewTarget='';
+    for(let step=0;step<20&&keyboardPreviewTarget!=='new_game';step++){
+      await page.keyboard.press('Tab');
+      keyboardPreviewTarget=await page.evaluate(()=>document.activeElement?.dataset?.uiNode||'');
+    }
+    assert.equal(keyboardPreviewTarget,'new_game','Tab from the editor close control should reach every preview element in document order');
+    const previewButtonSemantics=await page.locator('#game-ui-preview [data-ui-node="new_game"]').evaluate(button=>({role:button.getAttribute('role'),name:button.getAttribute('aria-label'),pressed:button.getAttribute('aria-pressed'),keyshortcuts:button.getAttribute('aria-keyshortcuts')}));
+    assert.deepEqual(previewButtonSemantics,{role:'button',name:'편집 요소 선택: 새 게임 버튼 (버튼)',pressed:'false',keyshortcuts:'Enter Space'},'a preview button should identify the editor selection action rather than execute its authored game action');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#game-ui-node').inputValue(),'new_game','Enter in the keyboard preview should select its node in the property editor');
+    assert.equal(await page.locator('#game-ui-preview [data-ui-node="new_game"]').getAttribute('aria-pressed'),'true','the selected preview node should be announced as pressed');
+    assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.uiNode),'new_game','selecting from the preview should retain keyboard focus');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'game-ui-screen-name','Tab should continue from the preview into the matching property controls');
+    await page.locator('#game-ui-node').selectOption('title_text');
+    const titlePreviewSemantics=await page.locator('#game-ui-preview [data-ui-node="title_text"]').evaluate(element=>({role:element.getAttribute('role'),name:element.getAttribute('aria-label'),pressed:element.getAttribute('aria-pressed')}));
+    assert.deepEqual(titlePreviewSemantics,{role:'button',name:'편집 요소 선택: 게임 제목 (텍스트)',pressed:'true'},'the element list and preview selection should stay synchronized');
+    await page.locator('#game-ui-preview [data-ui-node="title_text"]').focus();
+    await page.keyboard.press(' ');
+    assert.equal(await page.locator('#game-ui-node').inputValue(),'title_text','Space should select non-button preview elements without invoking game behavior');
+    assert.equal(await page.locator('#game-ui-preview [data-ui-node="new_game"]').getAttribute('aria-pressed'),'false','keyboard selection should clear the previous preview selection');
+    await page.locator('#game-ui-preview [data-ui-node="new_game"]').click();
+    assert.equal(await page.locator('#game-ui-node').inputValue(),'new_game','pointer selection should use the same editor selection path');
+    assert.equal(await page.locator('#game-ui-preview [data-ui-node="new_game"]').getAttribute('aria-pressed'),'true','pointer selection should update the accessible preview state');
     await page.locator('#game-ui-node').selectOption('new_game');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select option[value="variable:emit"]').count(),0,'an all-level screen must not offer a level signal action');
     await page.locator('#game-ui-screen-name').fill('새 타이틀');

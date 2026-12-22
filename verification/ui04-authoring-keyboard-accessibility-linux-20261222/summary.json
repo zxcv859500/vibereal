@@ -1,0 +1,94 @@
+{
+  "task": "UI-04 Browser Studio Game UI preview keyboard selection",
+  "createdAt": "2026-12-22T08:40:00Z",
+  "baseCommit": "0d42567ee8339057a839b5110d19494c8b61244e",
+  "scope": [
+    "Tab and Shift+Tab visit visible authored preview elements in DOM order.",
+    "Enter and Space select a preview element; the screen element selector, property editor and accessible selected state stay synchronized.",
+    "Clicking an authored element selects it without dispatching its game action.",
+    "Disabled authored buttons remain keyboard-selectable in the editor preview.",
+    "Preview-only selection semantics and outlines are not written to project data or standalone HTML."
+  ],
+  "sourceSha256": {
+    "web/game-ui/player.js": "8a323173a4cf0a7faafb4adfa473df43af98d44435c868ff26122a7dbf7d5b6b",
+    "web/game-ui/designer-dialog.js": "aa442fa274b39239427f5a929a5824d627a29cc095c59618f22ef090dc4a4eff",
+    "web/editor.css": "701398df080b08b6bd48858048a8c5a6c1b812781065acc058598b27093b91f1",
+    "web/index.html": "59ed0f92cdd426424f35f247df8940bfdba984817e0c39051cf0befc68277ee0",
+    "tests/browser-game-ui-authoring.cjs": "659925f9bd94e56aa43e1f101e38299c8817833f58ce4b132600636d51d56e49",
+    "tests/browser-game-ui-accessibility.cjs": "1e4b9ce7b99797ea40c67064ada6bd6bfe8bb9daafac1499f3bfd3aa493ef849",
+    "tests/game-ui-player.test.cjs": "be2ae0561b2294791278c1eb7efb105e98a69bc1b60550eeb16a6f95153298ab",
+    "tests/game-ui-designer.test.cjs": "07d09487d3bb4d189cd970e84c4c2756cd644ef708ab3a450ae9aac63c81d8f1",
+    "tests/game-ui-layout.test.cjs": "e43fefc85cd37323fbeee60837197b22bfcc97b0843552fd4f3ebeaacb46fd76",
+    "docs/GAME-UI-CONTRACT.ko.md": "18ee09b993e749115a69da6df72f8ed569e6ce778d00a1300fb1417382a2e42b",
+    "docs/REMAINING-WORK.ko.md": "3563264a6433123104f49c082cc05e56e762cabaddfaa3fd3451bbf77184c507",
+    "docs/ROADMAP.ko.md": "050b6b4a763c3bba3f9bc1a881a3a6e3d42bae9506b8a83becdbe088c81d3f37"
+  },
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "chromium": "Chromium 156.0.8078.79",
+    "githubActions": "not run; local results are not GitHub status checks",
+    "go": "go1.26.11 linux/amd64"
+  },
+  "checks": [
+    {
+      "command": "node --test tests/game-ui-player.test.cjs tests/game-ui-designer.test.cjs tests/game-ui-layout.test.cjs",
+      "result": "PASS",
+      "tests": 49,
+      "failed": 0
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=<temporary isolated Browser Studio instance.json> CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r3 npm run test:browser:game-ui-authoring",
+      "result": "PASS",
+      "scenario": "Full Browser Studio authoring flow plus keyboard preview traversal, Enter/Space selection, property panel continuation and selection synchronization."
+    },
+    {
+      "command": "CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r1 npm run test:browser:game-ui-accessibility",
+      "result": "PASS",
+      "scenario": "Standalone HTML localized accessible names, keyboard modal/settings/save slot flow and focus return."
+    },
+    {
+      "command": "node --check web/game-ui/player.js && node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "git check-ignore --no-index build/verification/ui04-authoring-keyboard-accessibility-linux-20261222/{unit.tap,browser-authoring.log,browser-player.log,studio-output.log}",
+      "result": "PASS",
+      "detail": "All raw outputs are ignored by Git."
+    }
+  ],
+  "limitations": [
+    "No VoiceOver, NVDA or Windows Narrator acceptance was run.",
+    "No native AppKit/Win32 editor, GPU or device acceptance was run."
+  ],
+  "privateArchive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/ui04-authoring-keyboard-accessibility-v1/raw-output.tar.zst",
+    "bytes": 3177,
+    "sha256": "e028e47932b416159fa66ac413f0451a056c74a0fad663bcc4020235a2922e0d",
+    "directoryMode": "0700",
+    "fileMode": "0600",
+    "files": [
+      {
+        "privatePath": "payload/logs/browser-authoring.log",
+        "bytes": 731,
+        "sha256": "507f4c37050751cc766af072ba42201a4cddb754e7bbe3dc60529fb207bb5e23"
+      },
+      {
+        "privatePath": "payload/logs/browser-player.log",
+        "bytes": 403,
+        "sha256": "039a9738b3c23c09da7c03edf343c99df0806037907de0cdc89187cc6fe9a033"
+      },
+      {
+        "privatePath": "payload/logs/studio-output.log",
+        "bytes": 57,
+        "sha256": "537d665f7c38dd003e5ab7941097355187f8b85583f434fef67283c5f69cc3bb"
+      },
+      {
+        "privatePath": "payload/logs/unit.tap",
+        "bytes": 5093,
+        "sha256": "e984d96126a00320e101b883e9ec0737bb4b0975874c8ea04889f9f3c461910d"
+      }
+    ],
+    "restoreCommand": "mkdir -m 700 <empty-private-directory> && zstd -dc raw-output.tar.zst | tar -xpf - -C <empty-private-directory> && (cd <empty-private-directory>/payload && sha256sum -c SHA256SUMS.txt)",
+    "restoreVerification": "PASS; all 4 restored files matched SHA-256."
+  }
+}
