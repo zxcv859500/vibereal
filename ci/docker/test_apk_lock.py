@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 
 from install_apk_dependencies import install_dependencies, load_lock
@@ -110,6 +112,30 @@ class ApkLockTests(unittest.TestCase):
         self.lock_path.write_text(json.dumps(data), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "single pinned Alpine 3.24 main repository"):
             load_lock(self.lock_path)
+
+    def test_reports_apk_diagnostics_for_update_and_install_failures(self) -> None:
+        for failing_command in ("update", "add"):
+            with self.subTest(command=failing_command):
+                self.calls.clear()
+                diagnostics = io.StringIO()
+
+                def failing_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+                    if command == ["apk", "--print-arch"]:
+                        return subprocess.CompletedProcess(command, 0, "x86_64\n", "")
+                    if command == ["apk", "update"]:
+                        cache = self.apk_root / "var/cache/apk"
+                        cache.mkdir(parents=True, exist_ok=True)
+                        (cache / "APKINDEX.repository.tar.gz").write_bytes(self.index_bytes)
+                    if command[:2] == ["apk", failing_command]:
+                        raise subprocess.CalledProcessError(
+                            2, command, output=f"{failing_command} stdout diagnostic\n", stderr=f"{failing_command} stderr diagnostic\n"
+                        )
+                    return subprocess.CompletedProcess(command, 0, "", "")
+
+                with redirect_stderr(diagnostics), self.assertRaises(subprocess.CalledProcessError):
+                    install_dependencies(self.lock_path, self.apk_root, failing_run)
+                self.assertIn(f"{failing_command} stdout diagnostic", diagnostics.getvalue())
+                self.assertIn(f"{failing_command} stderr diagnostic", diagnostics.getvalue())
 
 
 if __name__ == "__main__":

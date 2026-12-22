@@ -41,7 +41,15 @@ def load_lock(path: Path) -> dict:
 
 
 def _run(runner: Runner, command: Sequence[str]) -> subprocess.CompletedProcess[str]:
-    return runner(list(command), check=True, capture_output=True, text=True)
+    try:
+        return runner(list(command), check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as error:
+        for output in (error.stdout, error.stderr):
+            if output:
+                if isinstance(output, bytes):
+                    output = output.decode(errors="replace")
+                sys.stderr.write(output if output.endswith("\n") else output + "\n")
+        raise
 
 
 def install_dependencies(lock_path: Path, root: Path = Path("/"), runner: Runner = subprocess.run) -> dict:
