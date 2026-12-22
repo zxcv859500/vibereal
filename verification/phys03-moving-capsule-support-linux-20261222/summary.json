@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "task": "PHYS-03 moving capsule support, walk and jump",
+  "repository": "zxcv859500/vibereal",
+  "checkedAtUtc": "2026-12-22",
+  "base": {
+    "ref": "main",
+    "sha": "95b7334dd66957bf160416bdc11f797f2f87929b"
+  },
+  "featureBranch": "feat/phys03-moving-capsule-support",
+  "status": "Code R2 no findings; Evidence R2 focused-runtime command omission fixed and Evidence R3 pending",
+  "userScenario": "A player steps from a raised deck onto a bounded moving capsule, keeps walking while supported, and inherits the capsule's upward velocity on jump.",
+  "scope": {
+    "capsuleSupport": "Refines the capsule upper convex hull ring from 45 to 25 degrees, so the generated top facet slope is 12.5 degrees and within the controller's 15-degree walkable limit.",
+    "runtimeRegression": "Exercises the real afterPhysics path with a walking controller and translating/rotating kinematic capsule, then checks grounded state and support velocity on jump.",
+    "preservedGuards": [
+      "The full projected controller footprint must be supported by one registered capsule.",
+      "Every contacted upper facet must be within the 15-degree walkable limit.",
+      "Kinematic surface-point travel remains bounded per fixed tick.",
+      "A rejected step-down preserves the controller transform."
+    ]
+  },
+  "verification": [
+    {
+      "command": "node --test tests/physics.test.cjs",
+      "result": "PASS",
+      "passed": 54
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "PASS",
+      "passed": 67
+    },
+    {
+      "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs && git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test --test-name-pattern='controller steps down onto a registered Capsule' tests/physics.test.cjs",
+      "result": "PASS",
+      "passed": 1
+    },
+    {
+      "command": "node --test --test-name-pattern='player lands on a moving Capsule support' tests/behavior.test.cjs",
+      "result": "PASS",
+      "passed": 1
+    }
+  ],
+  "privateRawOutputArchive": {
+    "storage": "Outside repository in a mode-0700 private directory in the current Cloud task workspace; not a remote durable copy.",
+    "directory": "/workspace/.private-vibereal-verification-archive-20261222",
+    "archive": "/workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support/raw-output.tar.gz",
+    "archiveBytes": 5769,
+    "archiveMode": "0600",
+    "archiveSha256": "d80795107e5987cfefb111d3b80dc4558561d394d2ded19cf085672d650a8291",
+    "manifest": "/workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support/manifest.json",
+    "rawFiles": 5,
+    "rawBytes": 19654,
+    "restoreCommand": "mkdir -m 700 -p /workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support-restore && tar -xpf /workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support/raw-output.tar.gz -C /workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support-restore",
+    "restoreVerified": true,
+    "restoreChecks": "Restored all 5 current-task manifest entries under their original build/verification-relative paths. The saved verifier checks every path, byte count, mode and SHA-256.",
+    "restoreDirectory": "/workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support-restore",
+    "manifestVerifier": "/workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support/verify-manifest.py",
+    "manifestVerifierSha256": "9033cb4c2b154a9fe99886c3ac8448a5da9554ded876dd261a5d74da2733d878",
+    "manifestVerificationCommand": "python3 /workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support/verify-manifest.py /workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support/manifest.json /workspace/.private-vibereal-verification-archive-20261222/phys03-moving-capsule-support-restore",
+    "manifestSha256": "2532f3fa6d2bd624f54a221abc224136e4c795ed9b03bfa6d3b7b775d544543c"
+  },
+  "notRunOrNotVerified": [
+    "Full npm and Docker suites",
+    "macOS or Windows native application build and GUI interaction",
+    "GPU, package and physical-device acceptance",
+    "GitHub Actions; the local results above are not GitHub status checks"
+  ],
+  "gitHub": {
+    "pullRequest": 365,
+    "url": "https://github.com/zxcv859500/vibereal/pull/365",
+    "state": "open",
+    "headSha": "db9f872b2ea8e924dca574204c5ebdb1da6da119",
+    "mergeable": true,
+    "preMergeSnapshot": {
+      "observedAtUtc": "2026-12-22T00:24:53Z",
+      "headSha": "db9f872b2ea8e924dca574204c5ebdb1da6da119",
+      "pullRequestRuns": [
+        {
+          "id": 50934683443,
+          "runNumber": 751,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": [],
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "conversationComments": 0,
+      "actionsManuallyStartedOrRerun": false,
+      "actionsWaitedFor": false,
+      "note": "Historical R1 head snapshot; current and final head snapshots are recorded in later review comments before merge."
+    },
+    "reviews": [
+      {
+        "type": "code",
+        "round": "R1",
+        "headSha": "db9f872b2ea8e924dca574204c5ebdb1da6da119",
+        "result": "one actionable integration-test assertion gap; fixed in follow-up commit",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/365#issuecomment-7931735450"
+      },
+      {
+        "type": "evidence",
+        "round": "R1",
+        "headSha": "db9f872b2ea8e924dca574204c5ebdb1da6da119",
+        "result": "two findings: missing exact-head PR/run snapshot and reproducible manifest verifier; current archive was narrowed to five task outputs and fixes are being verified",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/365#issuecomment-7931650320"
+      },
+      {
+        "type": "code",
+        "round": "R2",
+        "headSha": "6b409ddcf0f2e9ea07a03afeec8d2c80312cc646",
+        "result": "no remaining actionable findings",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/365#issuecomment-7931776216"
+      },
+      {
+        "type": "evidence",
+        "round": "R2",
+        "headSha": "6b409ddcf0f2e9ea07a03afeec8d2c80312cc646",
+        "result": "one omitted focused runtime command/result; added and verified in R3",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/365#issuecomment-7931786003"
+      }
+    ],
+    "latestReviewSnapshot": {
+      "observedAtUtc": "2026-12-22T00:31:32Z",
+      "headSha": "6b409ddcf0f2e9ea07a03afeec8d2c80312cc646",
+      "pullRequestRuns": [
+        {
+          "id": 50935829097,
+          "runNumber": 752,
+          "name": "Cloud native QA",
+          "event": "pull_request",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "combinedStatusContexts": [],
+      "submittedReviews": 0,
+      "inlineReviewThreads": 0,
+      "note": "Snapshot recorded in Evidence R2; automatic run was not manually started, rerun, cancelled or awaited."
+    }
+  },
+  "branchCleanup": {
+    "localBranch": "feat/phys03-moving-capsule-support",
+    "localDeleted": false,
+    "remoteBranch": "feat/phys03-moving-capsule-support",
+    "remoteDeleted": false
+  },
+  "sourceSha256": {
+    "web/physics.js": "bce6aad8a1c92c549bad946cf7de6f09e6de54c8aa1a92031cc358e1ab379025",
+    "tests/physics.test.cjs": "8845a34de7ffe79354d0ac51f271634ec946cfa5a6aa575a00d64a591ec47912",
+    "tests/behavior.test.cjs": "2c9ae0097243e2e9688fb24f519be2088237bef90e7f0bef697020bdb13d16a3",
+    "web/manual.html": "3cede5f7167acef370c4848c7db09e2dd87daaee470876468d8b5101aaff0984",
+    "docs/ROADMAP.ko.md": "1b2ce4c436343c40a3e56320a1aad20d5faa996ed88ca93d76aabd93ed8b4998",
+    "docs/REMAINING-WORK.ko.md": "b10ecaa70d415ea0064078ed62344d6bcd500b389d1d23eedfadf2b00b8c57de"
+  }
+}
