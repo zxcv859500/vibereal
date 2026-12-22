@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 Y-up cylinder colliders and bounded kinematic cap support",
-  "recorded_at_utc": "2026-12-22T09:45:59Z",
+  "recorded_at_utc": "2026-12-22T09:51:28Z",
   "base_commit": "48e3ac9b80549f35d74b2f26995f4c9ef665f90b",
   "branch": "feature/phys03-kinematic-cylinder-support-v1",
   "host": {
@@ -90,7 +90,7 @@
       "exit_code": 1,
       "duration_seconds": 191.241,
       "top_level_failed_tests": 16,
-      "failure_summary": "The package run did not pass. Failures included missing macOS/Windows export template resources, desktop-pipe response timeouts, provider/recipe/job expectations, a Goja savegame fixture reference, and a timeline capability contract mismatch. The raw output is archived; no cause is assigned and this result is not represented as a passing check.",
+      "failure_summary": "Historical pre-R1 result at source head d48ade487c8ddad3d76315653f73b72812ed06fc, before the AI guidance/test-only fix. The package run did not pass: failures included missing macOS/Windows export template resources, desktop-pipe response timeouts, provider/recipe/job expectations, a Goja savegame fixture reference, and a timeline capability contract mismatch. Full package tests were not rerun after R1; current-source coverage is the post-fix targeted Go 2/2 result. No cause is assigned to the historical failures.",
       "raw_output": "raw-output/go-internal-studio.log",
       "source_head_sha": "d48ade487c8ddad3d76315653f73b72812ed06fc"
     }
@@ -195,6 +195,23 @@
       "result": "actionable P3: summary lacked run #793 and wording could imply no automatic run; restore instruction needed explicit archive-manifest location",
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7945832073",
       "resolution": "Summary now records run #793 pending and zero combined contexts, says no Actions were manually started, and states that manifest.sha256 is in the archive root; exact-head evidence re-review pending."
+    },
+    {
+      "round": 2,
+      "reviewer": "independent code",
+      "head_sha": "c1e4195dc739e9867dd7f3a06463159cf0cbc1cd",
+      "result": "no actionable findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7945921706",
+      "note": "R1 AI constraint finding was fixed; reviewer did not run tests."
+    },
+    {
+      "round": 2,
+      "reviewer": "independent evidence",
+      "head_sha": "c1e4195dc739e9867dd7f3a06463159cf0cbc1cd",
+      "result": "actionable P3: full Go package result was from pre-R1 head and PR description did not scope it",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7946011726",
+      "resolution": "A separate verification clarification comment identifies the historical source head and states current targeted Go 2/2 passed; PR body was left unchanged. https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7946047271",
+      "note": "Reviewer confirmed archive, restore, hashes, Node 185/185, Go target 2/2 and Actions run #795 pending with zero contexts."
     }
   ]
 }
