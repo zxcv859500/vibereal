@@ -220,7 +220,7 @@ func (p GameProject) editPrefab(req PrefabCommand) (GameProject, string, error) 
 				selection = next.prefabSelection(req.Definition.ID, req.LevelID)
 			}
 		}
-	case "prefabBind", "prefabRevert", "prefabApply", "prefabUnpack":
+	case "prefabBind", "prefabRevert", "prefabApply", "prefabUnpack", "prefabVariantCreate":
 		in := next.prefabInstance(req.InstanceID)
 		if in == nil || in.LevelID != req.LevelID {
 			err = fmt.Errorf("현재 레벨의 프리팹 인스턴스를 선택하세요.")
@@ -241,6 +241,8 @@ func (p GameProject) editPrefab(req PrefabCommand) (GameProject, string, error) 
 			err = next.applyPrefabInstance(req.InstanceID, req.UpgradeLegacyLevels)
 		case "prefabUnpack":
 			err = next.unpackPrefabInstance(req.InstanceID)
+		case "prefabVariantCreate":
+			selection, err = next.createPrefabVariant(req)
 		}
 	case "prefabDelete":
 		err = next.deletePrefabDefinition(req.PrefabID, req.UnpackInstances)
@@ -334,15 +336,21 @@ func (p *GameProject) updatePrefabDefinition(definition PrefabDefinition, update
 	if old == nil {
 		return fmt.Errorf("수정할 프리팹 원본 %q를 찾을 수 없습니다.", definition.ID)
 	}
+	if old.VariantOf != "" {
+		return fmt.Errorf("상속 변형은 원본 편집 창에서 직접 덮어쓰지 않습니다. 변형을 배치해 원하는 재정의를 만든 뒤 새 변형으로 저장하세요.")
+	}
 	bindings := map[string]PrefabBindings{}
 	for _, change := range updates {
 		in := p.prefabInstance(change.InstanceID)
-		if _, duplicate := bindings[change.InstanceID]; duplicate || in == nil || in.PrefabID != definition.ID {
+		if _, duplicate := bindings[change.InstanceID]; duplicate || in == nil || !p.prefabDerivesFrom(in.PrefabID, definition.ID) {
 			return fmt.Errorf("입력 연결 갱신에 중복되거나 무관한 인스턴스 %q가 있습니다.", change.InstanceID)
 		}
 		bindings[change.InstanceID] = clonePrefabInstances([]PrefabInstance{{Bindings: change.Bindings}})[0].Bindings
 	}
 	*old = clonePrefabs([]PrefabDefinition{definition})[0]
+	if err := p.syncPrefabVariantHeaders(); err != nil {
+		return err
+	}
 	for i := range p.PrefabInstances {
 		in := &p.PrefabInstances[i]
 		expanded, err := p.expandedPrefabDefinition(in.PrefabID)
@@ -370,13 +378,243 @@ func (p *GameProject) updatePrefabDefinition(definition PrefabDefinition, update
 		}
 		in.IDs = nextIDs
 		in.RuleOrder = reconcilePrefabRuleOrder(in.RuleOrder, expanded)
-		if change, ok := bindings[in.ID]; ok && in.PrefabID == definition.ID {
+		if change, ok := bindings[in.ID]; ok {
 			in.Bindings = change
 		}
 		p.ensurePrefabRuleSlots(*in)
 	}
 	return nil
 }
+
+func (p GameProject) prefabDerivesFrom(prefabID, ancestorID string) bool {
+	seen := map[string]bool{}
+	for depth := 0; prefabID != "" && depth <= maxPrefabDepth; depth++ {
+		if prefabID == ancestorID {
+			return true
+		}
+		if seen[prefabID] {
+			return false
+		}
+		seen[prefabID] = true
+		definition := p.prefabDefinition(prefabID)
+		if definition == nil {
+			return false
+		}
+		prefabID = definition.VariantOf
+	}
+	return false
+}
+
+func (p *GameProject) syncPrefabVariantHeaders() error {
+	visiting := map[string]bool{}
+	done := map[string]bool{}
+	var syncOne func(string) error
+	syncOne = func(id string) error {
+		if done[id] {
+			return nil
+		}
+		d := p.prefabDefinition(id)
+		if d == nil {
+			return fmt.Errorf("프리팹 원본 %q가 없습니다.", id)
+		}
+		if visiting[id] {
+			return fmt.Errorf("프리팹 변형 순환 참조가 있습니다 (%s).", id)
+		}
+		visiting[id] = true
+		defer delete(visiting, id)
+		if d.VariantOf != "" {
+			if err := syncOne(d.VariantOf); err != nil {
+				return err
+			}
+			parent, err := p.expandedPrefabDefinition(d.VariantOf)
+			if err != nil {
+				return err
+			}
+			d.RootID = parent.RootID
+			d.Inputs = clonePrefabs([]PrefabDefinition{{Inputs: parent.Inputs}})[0].Inputs
+		}
+		done[id] = true
+		return nil
+	}
+	for _, definition := range p.Prefabs {
+		if err := syncOne(definition.ID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p *GameProject) createPrefabVariant(req PrefabCommand) (string, error) {
+	in := p.prefabInstance(req.InstanceID)
+	if in == nil {
+		return "", fmt.Errorf("변형으로 저장할 프리팹 인스턴스를 찾을 수 없습니다.")
+	}
+	if p.level(in.LevelID) == nil {
+		return "", fmt.Errorf("변형을 저장할 레벨이 없습니다.")
+	}
+	base := p.prefabDefinition(in.PrefabID)
+	if base == nil {
+		return "", fmt.Errorf("변형의 부모 프리팹 원본을 찾을 수 없습니다.")
+	}
+	if len(p.Prefabs) >= maxPrefabDefinitions {
+		return "", fmt.Errorf("프로젝트 프리팹은 %d개까지입니다.", maxPrefabDefinitions)
+	}
+	name := strings.TrimSpace(req.Name)
+	if !validName(name) {
+		return "", fmt.Errorf("프리팹 변형 이름은 1~80자여야 합니다.")
+	}
+	for _, existing := range p.Prefabs {
+		if strings.EqualFold(existing.Name, name) {
+			return "", fmt.Errorf("같은 이름의 프리팹이 있습니다: %s", existing.Name)
+		}
+	}
+	effective, err := p.expandedPrefabDefinition(in.PrefabID)
+	if err != nil {
+		return "", err
+	}
+	authoring7 := p.Version >= 12 && effective.Logic != nil && effective.Logic.Version >= 7
+	converted, err := prefabVariantOverridesFromInstance(effective, *in, authoring7)
+	if err != nil {
+		return "", err
+	}
+	id := newPrefabID("prefab_variant")
+	for p.prefabDefinition(id) != nil {
+		id = newPrefabID("prefab_variant")
+	}
+	variant := PrefabDefinition{
+		ID:        id,
+		Name:      name,
+		RootID:    effective.RootID,
+		Objects:   []Object{},
+		Inputs:    clonePrefabs([]PrefabDefinition{{Inputs: effective.Inputs}})[0].Inputs,
+		VariantOf: in.PrefabID,
+		Overrides: converted,
+	}
+	if in.RuleOrder != nil {
+		variant.RuleOrder = append([]string{}, in.RuleOrder...)
+	}
+	p.Prefabs = append(p.Prefabs, variant)
+	in.PrefabID = variant.ID
+	in.Overrides = []PrefabOverride{}
+	in.RuleOrder = nil
+	if _, err = p.expandedPrefabDefinition(variant.ID); err != nil {
+		return "", err
+	}
+	ids, err := prefabIdentityIDs(effective)
+	if err != nil {
+		return "", err
+	}
+	if !equalPrefabIdentityIDs(ids, in.IDs) {
+		return "", fmt.Errorf("변형 저장 전 인스턴스 ID가 현재 부모 원본과 일치하지 않습니다.")
+	}
+	p.ensurePrefabRuleSlots(*in)
+	return in.IDs.Objects[variant.RootID], nil
+}
+
+func prefabVariantOverridesFromInstance(definition PrefabDefinition, in PrefabInstance, authoring7 bool) ([]PrefabOverride, error) {
+	if in.Overrides == nil || len(in.Overrides) > maxPrefabOverrides {
+		return nil, fmt.Errorf("인스턴스 재정의 배열이 잘못되었습니다.")
+	}
+	objects, logic, err := remapPrefabReferences(definition.Objects, definition.Logic, prefabReferenceMapper(in.IDs, in.Bindings))
+	if err != nil {
+		return nil, err
+	}
+	for i := range objects {
+		objects[i].ID = in.IDs.Objects[definition.Objects[i].ID]
+	}
+	if logic != nil {
+		for i := range logic.Variables {
+			if err := setPrefabVariableKey(&logic.Variables[i], in.IDs.Variables[definition.Logic.Variables[i].key()]); err != nil {
+				return nil, err
+			}
+		}
+		for i := range logic.Rules {
+			logic.Rules[i].ID = in.IDs.Rules[definition.Logic.Rules[i].ID]
+		}
+		for i := range logic.Functions {
+			logic.Functions[i].ID = in.IDs.Functions[definition.Logic.Functions[i].ID]
+		}
+		for i := range logic.Signals {
+			logic.Signals[i].Name = in.IDs.Signals[definition.Logic.Signals[i].Name]
+		}
+		for i := range logic.StateMachines {
+			logic.StateMachines[i].ID = in.IDs.StateMachines[definition.Logic.StateMachines[i].ID]
+		}
+	}
+	if _, err := applyPrefabOverrides(definition, in, &objects, logic, authoring7); err != nil {
+		return nil, err
+	}
+	objects, logic, err = remapPrefabReferences(objects, logic, prefabInverseMapper(in))
+	if err != nil {
+		return nil, err
+	}
+	for i := range objects {
+		objects[i].ID = definition.Objects[i].ID
+	}
+	if logic != nil {
+		for i := range logic.Variables {
+			if err := setPrefabVariableKey(&logic.Variables[i], definition.Logic.Variables[i].key()); err != nil {
+				return nil, err
+			}
+		}
+		for i := range logic.Rules {
+			logic.Rules[i].ID = definition.Logic.Rules[i].ID
+		}
+		for i := range logic.Functions {
+			logic.Functions[i].ID = definition.Logic.Functions[i].ID
+		}
+		for i := range logic.Signals {
+			logic.Signals[i].Name = definition.Logic.Signals[i].Name
+		}
+		for i := range logic.StateMachines {
+			logic.StateMachines[i].ID = definition.Logic.StateMachines[i].ID
+		}
+	}
+	groups, err := prefabSceneGroups(Scene{Objects: objects, Logic: logic})
+	if err != nil {
+		return nil, err
+	}
+	result := make([]PrefabOverride, len(in.Overrides))
+	for i, patch := range in.Overrides {
+		result[i] = patch
+		result[i].Path = append([]string{}, patch.Path...)
+		if patch.Remove {
+			continue
+		}
+		raw := groups[patch.Kind][patch.SourceID]
+		for _, key := range patch.Path {
+			fields, err := objectFields(raw)
+			if err != nil {
+				return nil, err
+			}
+			raw = fields[key]
+		}
+		if len(raw) == 0 {
+			return nil, fmt.Errorf("변형 값으로 바꿀 재정의 경로를 찾을 수 없습니다.")
+		}
+		result[i].Value = append(json.RawMessage(nil), raw...)
+	}
+	return result, nil
+}
+
+func equalPrefabIdentityIDs(a, b PrefabIDs) bool {
+	return samePrefabIdentityKeys(a.Objects, b.Objects) && samePrefabIdentityKeys(a.Variables, b.Variables) &&
+		samePrefabIdentityKeys(a.Rules, b.Rules) && samePrefabIdentityKeys(a.Functions, b.Functions) &&
+		samePrefabIdentityKeys(a.Signals, b.Signals) && samePrefabIdentityKeys(a.StateMachines, b.StateMachines)
+}
+
+func samePrefabIdentityKeys(source, instance map[string]string) bool {
+	if len(source) != len(instance) {
+		return false
+	}
+	for id := range source {
+		if instance[id] == "" {
+			return false
+		}
+	}
+	return true
+}
+
 func revertPrefabInstance(in *PrefabInstance, indices []int) error {
 	if indices == nil {
 		return fmt.Errorf("복원할 재정의 목록이 필요합니다.")
@@ -405,6 +643,10 @@ func (p *GameProject) unpackPrefabInstance(instanceID string) error {
 	if in == nil {
 		return fmt.Errorf("연결 해제할 인스턴스를 찾을 수 없습니다.")
 	}
+	effective, err := p.expandedPrefabDefinition(in.PrefabID)
+	if err != nil {
+		return err
+	}
 	view, err := p.resolvePrefabLevel(in.LevelID)
 	if err != nil {
 		return err
@@ -415,7 +657,7 @@ func (p *GameProject) unpackPrefabInstance(instanceID string) error {
 			level.Scene.Objects = append(level.Scene.Objects, clonePrefabObject(o))
 		}
 	}
-	hasLogic := p.prefabDefinition(in.PrefabID).Logic != nil
+	hasLogic := effective.Logic != nil
 	for _, group := range []map[string]PrefabOrigin{view.Variables, view.Rules, view.Functions, view.Signals} {
 		for _, owner := range group {
 			if owner.InstanceID == instanceID {
@@ -479,6 +721,9 @@ func (p *GameProject) deletePrefabDefinition(prefabID string, unpack bool) error
 	for _, definition := range p.Prefabs {
 		if definition.ID == prefabID {
 			continue
+		}
+		if definition.VariantOf == prefabID {
+			return fmt.Errorf("프리팹 %s를 바탕으로 만든 변형 %s가 있습니다. 하위 변형부터 삭제하세요.", p.prefabDefinition(prefabID).Name, definition.Name)
 		}
 		for _, nested := range definition.Nested {
 			if nested.PrefabID == prefabID {
@@ -545,10 +790,13 @@ func (p *GameProject) applyPrefabInstance(instanceID string, upgrades []string) 
 	if in == nil {
 		return fmt.Errorf("원본에 적용할 인스턴스를 찾을 수 없습니다.")
 	}
+	definitionSource := p.prefabDefinition(in.PrefabID)
+	if definitionSource != nil && definitionSource.VariantOf != "" {
+		return fmt.Errorf("상속 변형에는 재정의를 직접 적용할 수 없습니다. 현재 인스턴스 값을 새 변형으로 저장하세요.")
+	}
 	if len(in.Overrides) == 0 && in.RuleOrder == nil {
 		return nil
 	}
-	definitionSource := p.prefabDefinition(in.PrefabID)
 	if definitionSource != nil && len(definitionSource.Nested) > 0 {
 		direct, err := prefabIdentityIDs(*definitionSource)
 		if err != nil {

@@ -52,13 +52,25 @@ std::wstring instanceLabel(const Json &s, const Json &i) {
             return wide(u.value("levelName", "")) + L" / " + wide(u.value("rootName", i.at("id").get<std::string>()));
     return wide(i.at("levelId")) + L" / " + wide(i.at("id"));
 }
+bool prefabDerivesFrom(const Json &s, std::string prefabId, const std::string &ancestorId) {
+    std::set<std::string> seen;
+    while (!prefabId.empty() && seen.insert(prefabId).second) {
+        if (prefabId == ancestorId)
+            return true;
+        auto definition = find(array(s, "prefabs"), prefabId);
+        if (!definition)
+            return false;
+        prefabId = definition->value("variantOf", "");
+    }
+    return false;
+}
 std::wstring usageText(const Json &s, const std::string &id) {
     std::wstring out;
     for (const auto &u : s.value("prefabUsage", Json::array()))
-        if (u.at("prefabId") == id)
+        if (prefabDerivesFrom(s, u.at("prefabId").get<std::string>(), id))
             out += wide(u.value("levelName", "")) + L" / " + wide(u.value("rootName", "")) + L" · 재정의 " +
                    std::to_wstring(u.value("overrideCount", 0)) + L"개\r\n";
-    for (const auto &u : s.value("prefabSpawnUsage", Json::array())) if(u.at("prefabId")==id) {
+    for (const auto &u : s.value("prefabSpawnUsage", Json::array())) if(prefabDerivesFrom(s, u.at("prefabId").get<std::string>(), id)) {
         const auto scope=u.value("scope","");std::wstring owner=L"프로젝트 공용";
         if(scope=="level"){auto level=find(array(s,"levels"),u.value("levelId",""));owner=L"레벨 · "+wide(level?level->value("name",u.value("levelId","")):u.value("levelId",""));}
         else if(scope=="prefab"){auto prefab=find(array(s,"prefabs"),u.value("ownerPrefabId",""));owner=L"원본 · "+wide(prefab?prefab->value("name",u.value("ownerPrefabId","")):u.value("ownerPrefabId",""));}
@@ -68,7 +80,7 @@ std::wstring usageText(const Json &s, const std::string &id) {
     }
     return out.empty() ? L"아직 배치하거나 생성 행동에 연결하지 않은 원본" : out;
 }
-bool hasSpawnUsage(const Json &s,const std::string &id){for(const auto &u:s.value("prefabSpawnUsage",Json::array()))if(u.at("prefabId")==id && !(u.value("scope","")=="prefab" && u.value("ownerPrefabId","")==id))return true;return false;}
+bool hasSpawnUsage(const Json &s,const std::string &id){for(const auto &u:s.value("prefabSpawnUsage",Json::array()))if(prefabDerivesFrom(s,u.at("prefabId").get<std::string>(),id) && !(u.value("scope","")=="prefab" && u.value("ownerPrefabId","")==id))return true;return false;}
 std::wstring valueLabel(const Json &v) {
     if (v.is_null())
         return L"없음";
@@ -249,7 +261,7 @@ Json affectedLevels(const Json &s, const std::string &prefab = "") {
             used.insert(levelID(s));
     } else
         for (const auto &u : s.value("prefabUsage", Json::array()))
-            if (u.at("prefabId") == prefab && u.value("legacyLogic", false))
+            if (prefabDerivesFrom(s, u.at("prefabId").get<std::string>(), prefab) && u.value("legacyLogic", false))
                 used.insert(u.at("levelId"));
     Json result = Json::array();
     for (const auto &l : s.value("levels", Json::array()))
@@ -730,7 +742,7 @@ class Definition : public Transaction {
     void usageBindings() {
         Json options = Json::array();
         for (const auto &i : env.state.value("prefabInstances", Json::array()))
-            if (i.at("prefabId") == draft.at("id"))
+            if (prefabDerivesFrom(env.state, i.at("prefabId").get<std::string>(), draft.at("id").get<std::string>()))
                 options.push_back(option(i.at("id"), narrow(instanceLabel(env.state, i))));
         if (options.empty()) {
             error(L"아직 배치하지 않은 원본입니다. 배치할 때 필수 입력을 연결하세요.");
@@ -1123,7 +1135,7 @@ class Instance : public Transaction {
         if (instance.contains("ruleOrder"))
             SendMessageW(overrides, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"규칙 실행 순서 · 인스턴스 재정의"));
         button(L"선택 재정의 복원", 30, 16, 360, 175);
-        button(L"재정의를 원본에 적용", 31, 201, 360, 210);
+        auto apply = button(L"재정의를 원본에 적용", 31, 201, 360, 210);
         button(L"연결 해제", 32, 421, 360, 120);
         button(L"입력 연결…", 33, 551, 360, 130);
         button(L"구형 레벨 전환…", 34, 16, 405, 180);
@@ -1132,6 +1144,11 @@ class Instance : public Transaction {
                          L"제거하고 배치는 유지합니다. 원본 적용은 모든 사용처에 전파합니다.\r\n연결 해제는 현재 값과 "
                          L"ID를 유지한 일반 액터·행동으로 바꿉니다.",
                          16, 450, 790, 80);
+        if (definition.contains("variantOf") && !definition.at("variantOf").get<std::string>().empty()) {
+            EnableWindow(apply, FALSE);
+            SetWindowTextW(feedback, L"상속 변형입니다. 부모 원본 변경은 이어받으며, 원본 적용과 직접 편집은 할 수 없습니다. 현재 값을 바꾸어 새 변형으로 저장하세요.\r\n연결 해제는 현재 값과 ID를 일반 액터·행동으로 보존합니다.");
+        }
+        button(L"현재 값을 새 변형으로 저장…", 36, 356, 405, 230);
         button(L"닫기", 2, 705, 525, 100);
     }
     void command(int id, int) override {
@@ -1142,6 +1159,8 @@ class Instance : public Transaction {
             return;
         }
         if (id == 35) {
+            if (definition.contains("variantOf") && !definition.at("variantOf").get<std::string>().empty())
+                throw std::runtime_error("상속 변형은 직접 편집하지 않습니다. 현재 인스턴스 값을 새 변형으로 저장하세요.");
             Definition editor(env, window, definition);
             if (editor.run()) {
                 accepted = true;
@@ -1175,6 +1194,8 @@ class Instance : public Transaction {
                    });
         }
         if (id == 31) {
+            if (definition.contains("variantOf") && !definition.at("variantOf").get<std::string>().empty())
+                throw std::runtime_error("상속 변형에는 재정의를 직접 적용할 수 없습니다. 현재 값을 새 변형으로 저장하세요.");
             if (MessageBoxW(window, L"이 인스턴스의 재정의를 원본에 적용하고 모든 사용처에 전파할까요?", L"원본에 적용",
                             MB_YESNO | MB_ICONQUESTION) != IDYES)
                 return;
@@ -1200,6 +1221,30 @@ class Instance : public Transaction {
                    [instanceID, bindings](const Json &s) {
                        auto i = find(array(s, "prefabInstances"), instanceID);
                        return i && i->at("bindings") == bindings;
+                   });
+        }
+        if (id == 36) {
+            auto proposed = definition.value("name", std::string("프리팹")) + " 변형";
+            Properties name(env, window, L"현재 인스턴스를 프리팹 변형으로 저장", Json::array({nameField()}),
+                            Json{{"name", proposed}},
+                            L"현재 값과 규칙 순서를 새 변형에 저장합니다. 이후 부모 수정은 전파되고 변형 재정의는 유지됩니다.");
+            if (!name.run())
+                return;
+            auto variantName = name.result.at("name").get<std::string>();
+            auto originalPrefabID = instance.at("prefabId").get<std::string>();
+            auto oldIDs = instance.at("ids");
+            auto oldPlacement = instance.at("placement");
+            auto oldBindings = instance.at("bindings");
+            submit(Json{{"type", "prefabVariantCreate"}, {"instanceId", instanceID}, {"name", variantName}},
+                   [instanceID, originalPrefabID, variantName, oldIDs, oldPlacement, oldBindings](const Json &s) {
+                       auto current = find(array(s, "prefabInstances"), instanceID);
+                       if (!current || current->at("ids") != oldIDs || current->at("placement") != oldPlacement ||
+                           current->at("bindings") != oldBindings || !current->at("overrides").empty() ||
+                           current->contains("ruleOrder"))
+                           return false;
+                       auto variant = find(array(s, "prefabs"), current->at("prefabId"));
+                       return variant && variant->value("name", "") == variantName &&
+                              variant->value("variantOf", "") == originalPrefabID;
                    });
         }
     }
@@ -1242,7 +1287,7 @@ class Delete : public Transaction {
     }
 };
 class Library : public Modal {
-    HWND items, summary;
+    HWND items, summary, editButton;
     std::string selection;
     std::vector<std::string> ids;
     void refresh(const std::string &preferred = "") {
@@ -1255,7 +1300,8 @@ class Library : public Modal {
         int row = 0;
         for (const auto &p : env.state.value("prefabs", Json::array())) {
             ids.push_back(p.at("id"));
-            auto title = wide(p.at("name"));
+            auto title = wide(p.value("variantOf", "").empty() ? p.at("name").get<std::string>()
+                                                                  : "상속 변형 · " + p.at("name").get<std::string>());
             SendMessageW(items, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(title.c_str()));
             if (p.at("id") == preferred)
                 row = int(ids.size()) - 1;
@@ -1266,9 +1312,21 @@ class Library : public Modal {
     }
     void describe() {
         int n = int(SendMessageW(items, LB_GETCURSEL, 0, 0));
-        auto title = n >= 0 && size_t(n) < ids.size()
-                         ? usageText(env.state, ids[n])
-                         : L"아웃라이너에서 계층 루트를 선택하고 ‘선택 계층 저장’을 눌러 원본을 만드세요.";
+        std::wstring title = L"아웃라이너에서 계층 루트를 선택하고 ‘선택 계층 저장’을 눌러 원본을 만드세요.";
+        if (n >= 0 && size_t(n) < ids.size()) {
+            auto prefab = find(array(env.state, "prefabs"), ids[n]);
+            bool variant = prefab && !prefab->value("variantOf", "").empty();
+            EnableWindow(editButton, !variant);
+            title = usageText(env.state, ids[n]);
+            if (variant) {
+                auto parent = find(array(env.state, "prefabs"), prefab->value("variantOf", ""));
+                title = L"상속 변형 · " + wide(prefab->value("name", "")) + L"\r\n부모 원본: " +
+                        wide(parent ? parent->value("name", "") : prefab->value("variantOf", "")) +
+                        L"\r\n부모 수정은 변형에 반영됩니다. 직접 편집하지 말고 인스턴스의 현재 값을 새 변형으로 저장하세요.\r\n" + title;
+            }
+        } else {
+            EnableWindow(editButton, FALSE);
+        }
         SetWindowTextW(summary, title.c_str());
     }
 
@@ -1281,7 +1339,7 @@ class Library : public Modal {
         items = list(20, 16, 62, 320, 295);
         summary = control(L"EDIT", L"", ES_MULTILINE | ES_READONLY | WS_BORDER | WS_VSCROLL, 21, 350, 62, 465, 295);
         button(L"선택 계층 저장…", 30, 16, 375, 165);
-        button(L"원본 편집…", 31, 191, 375, 135);
+        editButton = button(L"원본 편집…", 31, 191, 375, 135);
         button(L"현재 레벨에 배치…", 32, 336, 375, 180);
         button(L"원본 삭제…", 33, 526, 375, 130);
         button(L"선택 인스턴스…", 34, 16, 420, 175);
@@ -1321,6 +1379,8 @@ class Library : public Modal {
             if (!definition)
                 return;
             if (id == 31 || (id == 20 && note == LBN_DBLCLK)) {
+                if (!definition->value("variantOf", "").empty())
+                    throw std::runtime_error("상속 변형은 직접 편집하지 않습니다. 인스턴스에서 현재 값을 새 변형으로 저장하세요.");
                 Definition editor(env, window, *definition);
                 editor.run();
             } else if (id == 32) {
@@ -1347,7 +1407,9 @@ std::wstring provenance(const Json &s, const std::string &actor) {
     if (!instance)
         return L"프리팹 인스턴스";
     auto definition = find(array(s, "prefabs"), instance->at("prefabId"));
-    return L"프리팹 · " + (definition ? wide(definition->at("name")) : wide(instance->at("prefabId"))) + L" · 재정의 " +
+    auto inherited = definition && !definition->value("variantOf", "").empty();
+    return (inherited ? L"상속 변형 · " : L"프리팹 · ") +
+           (definition ? wide(definition->at("name")) : wide(instance->at("prefabId"))) + L" · 재정의 " +
            std::to_wstring(instance->at("overrides").size() + (instance->contains("ruleOrder") ? 1 : 0)) + L"개";
 }
 void packet(const Json &message) {

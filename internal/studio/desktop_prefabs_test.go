@@ -131,3 +131,31 @@ func TestPrefabCreateCommandAcceptsStateMachineSelection(t *testing.T) {
 		t.Fatal("invalid state-machine selection packet accepted")
 	}
 }
+
+func TestPrefabVariantCommandRequiresAndDecodesName(t *testing.T) {
+	base := fields{"type": "prefabVariantCreate", "ipc": desktopMetadata{Session: "test", Seq: 1}, "baseProjectRevision": "rev1", "levelId": "a", "prefabRequestId": "variant-test", "instanceId": "a0", "name": "파란 문"}
+	raw, err := json.Marshal(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = validatePrefabCommandPacket(raw, "prefabVariantCreate"); err != nil {
+		t.Fatalf("valid prefab variant command rejected: %v", err)
+	}
+	var request desktopInput
+	if err = json.Unmarshal(raw, &request); err != nil || request.Name != "파란 문" || request.InstanceID != "a0" {
+		t.Fatalf("variant command did not reach desktop input: name=%q instance=%q err=%v", request.Name, request.InstanceID, err)
+	}
+	for _, invalid := range []fields{
+		{"type": "prefabVariantCreate", "ipc": desktopMetadata{Session: "test", Seq: 1}, "baseProjectRevision": "rev1", "levelId": "a", "prefabRequestId": "variant-test", "instanceId": "a0"},
+		{"type": "prefabVariantCreate", "ipc": desktopMetadata{Session: "test", Seq: 1}, "baseProjectRevision": "rev1", "levelId": "a", "prefabRequestId": "variant-test", "instanceId": "a0", "name": nil},
+		{"type": "prefabVariantCreate", "ipc": desktopMetadata{Session: "test", Seq: 1}, "baseProjectRevision": "rev1", "levelId": "a", "prefabRequestId": "variant-test", "instanceId": "a0", "name": "파란 문", "prefabId": "door-kit"},
+	} {
+		bad, err := json.Marshal(invalid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = validatePrefabCommandPacket(bad, "prefabVariantCreate"); err == nil {
+			t.Fatalf("invalid variant command accepted: %s", bad)
+		}
+	}
+}

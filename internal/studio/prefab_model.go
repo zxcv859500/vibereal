@@ -15,16 +15,20 @@ const (
 	maxPrefabInputs          = 32
 	maxPrefabOverrides       = 2048
 	maxPrefabDefinitionBytes = 1 << 20
+	maxPrefabDepth           = 8
 )
 
 type PrefabDefinition struct {
-	ID      string                 `json:"id"`
-	Name    string                 `json:"name"`
-	RootID  string                 `json:"rootId"`
-	Objects []Object               `json:"objects"`
-	Inputs  PrefabInputs           `json:"inputs"`
-	Logic   *GameplayLogic         `json:"logic,omitempty"`
-	Nested  []PrefabNestedInstance `json:"nested,omitempty"`
+	ID        string                 `json:"id"`
+	Name      string                 `json:"name"`
+	RootID    string                 `json:"rootId"`
+	Objects   []Object               `json:"objects"`
+	Inputs    PrefabInputs           `json:"inputs"`
+	Logic     *GameplayLogic         `json:"logic,omitempty"`
+	Nested    []PrefabNestedInstance `json:"nested,omitempty"`
+	VariantOf string                 `json:"variantOf,omitempty"`
+	Overrides []PrefabOverride       `json:"overrides,omitempty"`
+	RuleOrder []string               `json:"ruleOrder,omitempty"`
 }
 
 // PrefabNestedInstance composes a zero-input prefab below an object in the
@@ -358,6 +362,16 @@ func clonePrefabs(values []PrefabDefinition) []PrefabDefinition {
 	for i, v := range values {
 		v.Objects = clonePrefabScene(Scene{Objects: v.Objects}).Objects
 		v.Logic = cloneLogic(v.Logic)
+		if v.Overrides != nil {
+			v.Overrides = append([]PrefabOverride{}, v.Overrides...)
+			for j := range v.Overrides {
+				v.Overrides[j].Path = append([]string{}, v.Overrides[j].Path...)
+				v.Overrides[j].Value = append(json.RawMessage(nil), v.Overrides[j].Value...)
+			}
+		}
+		if v.RuleOrder != nil {
+			v.RuleOrder = append([]string{}, v.RuleOrder...)
+		}
 		if v.Nested != nil {
 			v.Nested = append([]PrefabNestedInstance{}, v.Nested...)
 			for j := range v.Nested {

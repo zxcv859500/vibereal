@@ -1,0 +1,108 @@
+{
+  "task": "EDIT-03 prefab inheritance variants",
+  "verified_at_utc": "2026-12-22T06:02:27Z",
+  "environment": "Cloud Linux",
+  "base_sha": "d98816c238002e198768181d3c82fb239adb5f63",
+  "change": "Added named inherited prefab variants across the host, saved model/resolution, macOS and Windows authoring UI, and user documentation. Existing instance IDs, bindings and placement remain stable; parent edits propagate around variant patches, including explicit rebinding across direct and inherited instances when parent inputs change. Variants can be chained, nested when input-free, unpacked and flattened for export; direct definition editing and apply-to-parent are rejected.",
+  "acceptance": [
+    "Saving a variant preserves the current resolved instance and stable object/behavior IDs, placement and input bindings while moving existing overrides and rule order into a named derived definition.",
+    "Parent object and behavior changes reach variant instances unless the variant overrides that field; new parent rules reconcile against saved variant order.",
+    "Parent input changes require an atomic binding update for direct and inherited variant instances; the native source UIs expose those descendant instances in usage binding editors.",
+    "Chained variants preserve inherited values and order; empty variants round-trip; malformed/missing/self parents and invalid patches are rejected.",
+    "Variant instances retain inherited logic on unpack, can be nested when their inherited input contract is empty, and flatten to ordinary project data for export.",
+    "macOS and Windows inspectors expose variant creation and guard direct variant editing and apply-to-parent."
+  ],
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run '^(TestPrefabVariant|TestNestedPrefab|TestPrefabCore|TestPrefabAuthor|TestPrefabCapture|TestPrefabDesktop|TestPrefabGeneric|TestPrefabLevel|TestPrefabPortal|TestPrefabRule|TestPrefabBinding|TestPrefabCreate|TestPrefabWorkshop|TestPrefabValidation|TestPrefabHinge|TestPrefabBehavior|TestPrefabImpulse)' -count=1",
+      "result": "pass",
+      "scope": "Focused prefab, nested-composition and authoring regression set; export tests requiring absent platform game-resource fixtures are excluded."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache-variants GOTMPDIR=/dev/shm/vibereal-go-tmp-variants go test -race ./internal/studio -run '^(TestPrefabVariant|TestNestedPrefab)' -count=1",
+      "result": "pass",
+      "scope": "Variant and nested-composition regression tests with race detector; output preserved in private archive."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache-variants GOTMPDIR=/dev/shm/vibereal-go-tmp-variants go vet ./internal/studio",
+      "result": "pass"
+    },
+    {
+      "command": "python3 tests/native_prefab_variants_editor.py",
+      "result": "pass",
+      "scope": "macOS and Windows source-contract guards for variant creation, receipts, editing guards, inherited-instance binding coverage and descendant generation usage."
+    },
+    {
+      "command": "/dev/shm/llvm-mingw-toolchain/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin/clang++ --target=x86_64-w64-windows-gnu -std=c++17 -fsyntax-only -I native/desktop/windows -I native/desktop/windows/vendor native/desktop/windows/prefab_editor.cpp",
+      "result": "pass",
+      "scope": "Windows x64 C++ syntax only; output preserved in private archive."
+    },
+    {
+      "command": "/dev/shm/llvm-mingw-toolchain/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin/clang++ --target=aarch64-w64-windows-gnu -std=c++17 -fsyntax-only -I native/desktop/windows -I native/desktop/windows/vendor native/desktop/windows/prefab_editor.cpp",
+      "result": "pass",
+      "scope": "Windows ARM64 C++ syntax only; output preserved in private archive."
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    },
+    {
+      "command": "go test ./internal/studio -count=1",
+      "result": "fail",
+      "elapsed_seconds": 183.461,
+      "scope": "Full Studio package. Focused prefab/nested tests passed; unrelated process/provider/fixture tests and Windows export subtests also fail. Exact output is in the private archive; do not treat the package-wide suite as green."
+    }
+  ],
+  "full_package_failures": [
+    "TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale (desktop savegame settings response timeout)",
+    "TestNativeReleaseAllTargetsSettingsAndPayload (missing macOS template files and Windows engine-version resources)",
+    "TestExpressionsAIApplyAndReferenceSchema",
+    "TestExpressionsProviderRequestAndValidatedRetry",
+    "TestFunctionsProviderSchemaAndValidatedRetry",
+    "TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale (desktop release response timeout)",
+    "TestGenericGameplayRecipeExamplesRoundTrip",
+    "TestJobProgressPipeValidatesAndStreamsEvents",
+    "TestJobProgressDoesNotHideOBJParserErrors",
+    "TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64 and windows-arm64 (missing Windows engine-version resource)",
+    "TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker",
+    "TestProjectFunctionsProviderThemeOnlyPreservesLibrary",
+    "TestPropertiesProviderGrammarAndValidatedSharedUpgrade",
+    "TestSavegameWorldCheckpointActualCompiledGoja",
+    "TestTimelineGoAndRuntimeCapabilityContract",
+    "TestTimelineSchemasAndMockProviderUpgrade"
+  ],
+  "source_sha256": {
+    "docs/PREFAB-CONTRACT.ko.md": "d565bc941f4a83efd9812cfd444fd5cb26616a335432e6e38a2e9a7794af8034",
+    "docs/PREFAB-GUIDE.ko.md": "2c3dabd3d80ee4addf6ba35f288b697267a1a2305728c258973d53f7460e5794",
+    "docs/REMAINING-WORK.ko.md": "3c19114f7a083423a40804d2b7c45dc6a100ab8c9e499afdec190185d38ffd54",
+    "docs/ROADMAP.ko.md": "3beff7fd3e9ed4748c72106f6a160c515a5eb1da772f6f184856931f6edd0df4",
+    "internal/studio/desktop_prefabs.go": "d48c8af3e05e3d41eac7615e3d64c9d966491c72a2f64c613a27b0c9cc17d877",
+    "internal/studio/desktop_prefabs_test.go": "7f7159640fe5e8358df10fd7bb08730f78957458d8cc6837a4acd5fe800a7efb",
+    "internal/studio/prefab_authoring.go": "d8eef390b53dcd1754611597d643f62c911ae37287ba5e5559022db2ad1c90de",
+    "internal/studio/prefab_model.go": "3fe64548126d54cb6a630b0b9d5e228dff96e0dad05e6c1edb03588bd18c033c",
+    "internal/studio/prefab_resolve.go": "2fc6728696232dd1af7439e7e745094b77526b2da1764166569fae6081dde692",
+    "internal/studio/prefab_variants_test.go": "7562d73713763c9067f979f127c5bb79be6d8397b07e03427e5b477aa5a12780",
+    "native/desktop/macos/PrefabEditing.m": "9f523b6c2d9af9f99ee6c18ee6612c9564d5737b6fde46a94afa909fd5721939",
+    "native/desktop/macos/PrefabEditor.h": "80a70d35f879241b877e08b6e393636c56264f60da61490653ebf6adeaa93fc1",
+    "native/desktop/macos/PrefabEditor.m": "60b186613e9596735259cbc2955aaf0e0a2df98dcb5c1609f6149e99004a95d7",
+    "native/desktop/macos/ProjectPrefabs.m": "65632fca4439d140b615bd3d915d2e37431184cfcfd3fac415ca183615b66909",
+    "native/desktop/windows/prefab_editor.cpp": "5ee7acc5340185ac1e1322f67294205cf22056dfeced0ee1e54482d23c015a25",
+    "tests/native_prefab_variants_editor.py": "638aa6f21a99e55de1aa86840025a465ec92efcf80b94a36e1d0099732bd2391"
+  },
+  "private_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/raw-output.tar.gz",
+    "sha256": "e3055d57432785d5c9c6c01b0584efc61891a503c93f12e8c64e7c5c6686b7b9",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/manifest.sha256",
+    "manifest_sha256": "f86999a9d454f4c09727c37ae4580d88208038c81642b6490e08e825f8c55ba9",
+    "restore_check": "Extract raw-output.tar.gz into a separate directory and compare all 9 files against manifest.sha256; all passed. Archive and manifest are mode 0600 under a mode-0700 directory."
+  },
+  "limitations": [
+    "This Cloud Linux environment has no AppKit SDK or macOS runtime; native macOS compilation and GUI acceptance were not run.",
+    "Windows x64 and ARM64 syntax checks passed; Win32 runtime and GUI acceptance were not run.",
+    "Full Studio package tests remain non-green for the failures listed above. Missing platform resource fixtures prevent the Windows export subtests from running.",
+    "No GitHub Actions status is claimed."
+  ],
+  "verification_notes": [
+    "A race-test attempt initially could not create a work directory because the shared overlay was full. After confirming no Go test process was active, the regenerable Go cache was removed and the race test was rerun with GOCACHE, GOTMPDIR and TMPDIR on /dev/shm; it passed."
+  ]
+}
