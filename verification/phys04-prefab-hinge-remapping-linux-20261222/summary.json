@@ -6,6 +6,7 @@
   "change": "Prefab member hinge references are remapped per instance and restored to source IDs when applying an instance override. Capturing a hinge that targets an actor outside the selected prefab creates an actor input requiring body capability. Definition validation and Browser Studio authoring validation reject missing or incapable external hinge bindings; fully resolved scenes still enforce the existing collider, non-controller, and at-least-one-dynamic-body rules.",
   "source": [
     {"path":"internal/studio/behavior.go","sha256":"e52d52d1d9bdd498388b26243463a96e20440080aae2f438e3cf2ac388c64b13"},
+    {"path":"internal/studio/behavior_test.go","sha256":"4984b8575a62ea8f8fa7f625e3f4fc7ec2f7ced8376377a2ab44d70a2ab76e4e"},
     {"path":"internal/studio/prefab_capture.go","sha256":"e1a653e6eadd5a807f8566459129a438f9859158bdd7384f363d7181e3c0533a"},
     {"path":"internal/studio/prefab_references.go","sha256":"ce83b7bcd5f6512d2b890bd73efbfd8505e2224bf817fbf40d8be76655014d22"},
     {"path":"internal/studio/prefab_resolve.go","sha256":"fc340f70e7d8b7a45f172f4ddf8e066aa5a9ac916bc58f680a9df9be9ce0be10"},
