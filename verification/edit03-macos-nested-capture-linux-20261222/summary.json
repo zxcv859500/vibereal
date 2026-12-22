@@ -1,0 +1,38 @@
+{
+  "task": "EDIT-03 macOS nested prefab capture parity",
+  "date_utc": "2026-12-22T05:18:29Z",
+  "base_commit": "eda5c0981f471fce91a36f09b228dbadc7026bc5",
+  "commands": [
+    {
+      "command": "python3 tests/native_prefab_nested_editor.py",
+      "result": "pass",
+      "scope": "macOS capture request reaches host validator; stale blanket rejection is absent; macOS and Windows nested-link removal source contracts"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestNestedPrefab.*|TestPrefabCapture.*|TestPrefabNested.*)$' -count=1",
+      "result": "pass",
+      "scope": "nested prefab and capture backend regressions"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass",
+      "scope": "whitespace and patch formatting"
+    }
+  ],
+  "source_sha256": {
+    "native/desktop/macos/PrefabEditing.m": "0e65fca7837eb3639b983e6b72ab5c47f8e05ca5cece8f51377f1b2e5f322461",
+    "tests/native_prefab_nested_editor.py": "a1d8eb4a2dae6197c503b809cb1dbe37a18ad4c17263519d77dee8e369ecfdb8"
+  },
+  "private_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-macos-nested-capture-r2/raw-output.tar.gz",
+    "sha256": "a57e82bf66c5b9f38f9db0d2e3c4b52b52912e3d19d13b4ab3f722672a12b428",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-macos-nested-capture-r2/manifest.sha256",
+    "manifest_sha256": "bea11e8dd894f8f42c01b6b5daa11ebcdbbf14c31bd490b1dab634a3f660e3dc",
+    "restore_check": "Extract raw-output.tar.gz to a separate directory and run sha256sum -c manifest.sha256; all 9 files passed. Archive and manifest are private mode-0600 files."
+  },
+  "limitations": [
+    "This Linux cloud environment has no AppKit SDK or macOS runtime; native macOS compilation and GUI acceptance were not run.",
+    "No Windows runtime acceptance is claimed; this change only aligns the macOS source path with the existing host validator and regression contract.",
+    "No GitHub Actions status is claimed."
+  ]
+}

@@ -20,7 +20,6 @@ static BOOL containsNewInstance(NSArray *rows,NSDictionary *snapshot,NSString *p
 }
 - (void)capturePrefab:(id)sender {if(_playing || _window.attachedSheet || !_current || !_projectRevision.length)return;
     NSMutableSet *members=[NSMutableSet setWithObject:_selection];BOOL changed=YES;while(changed){changed=NO;for(NSDictionary *o in _scene[@"objects"])if([members containsObject:o[@"parentId"]] && ![members containsObject:o[@"id"]]){[members addObject:o[@"id"]];changed=YES;}}
-    for(NSString *identifier in members)if(_prefabOwners[@"objects"][identifier]){NSAlert *alert=[NSAlert new];alert.messageText=@"계층에 연결된 프리팹이 있습니다.";alert.informativeText=@"중첩 프리팹은 지원하지 않습니다. 해당 인스턴스의 디테일에서 ‘연결 해제’를 먼저 적용한 뒤 저장하세요.";[alert beginSheetModalForWindow:_window completionHandler:nil];return;}
     VRPrefabCaptureEditor *editor=[[VRPrefabCaptureEditor alloc] initWithScene:_scene root:_selection owners:_prefabOwners levelID:_editLevel ?: _activeLevel];[self beginPrefabEditor:editor command:@{@"type":@"prefabCreate",@"selection":_selection}];
 }
 - (void)managePrefab:(NSString *)command prefabID:(NSString *)identifier {if(_playing || _window.attachedSheet)return;NSDictionary *definition=byID(_prefabs,identifier);if(!definition)return;VRBehaviorWindow *editor;
