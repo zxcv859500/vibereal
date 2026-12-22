@@ -193,6 +193,22 @@ func TestPrefabHingeReferencesRemapPerInstance(t *testing.T) {
 	}
 }
 
+func TestPrefabHingeExternalInputRequiresBodyCapability(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = gameProjectHingeVersion
+	p.ComponentTypes = []ComponentTypeDefinition{}
+	d := clonePrefabs(p.Prefabs)[0]
+	d.Inputs.Actors = append(d.Inputs.Actors, PrefabActorInput{ID: "frame", Name: "문틀 입력", Requires: []string{"collider"}})
+	d.Objects = append(d.Objects, Object{ID: "leaf", Name: "문짝", Type: "entity", ParentID: "door", Scale: 1, Components: &Components{
+		Collider: &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}},
+		Hinge:    &HingeComponent{ConnectedTo: "binding:frame", Axis: Vector3{0, 1, 0}, ConnectedAxis: Vector3{0, 1, 0}, MaxForce: 500},
+	}})
+	err := validatePrefabDefinition(d, assetCatalog{byID: map[string]*Asset{}}, p.ProjectFunctions, &AuthoringContext{ProjectVersion: p.Version, ComponentTypes: p.ComponentTypes})
+	if err == nil || !strings.Contains(err.Error(), "body 기능이 필요합니다") {
+		t.Fatalf("collider-only external hinge input was not rejected consistently: %v", err)
+	}
+}
+
 func TestPrefabBehaviorElevenCompilesWorldImpulse(t *testing.T) {
 	p := prefabCoreProject(t)
 	p.Version = gameProjectFormatVersion

@@ -240,6 +240,9 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 		for _, r := range input.Requires {
 			req[r] = true
 		}
+		if hingeActorInputs[input.ID] && !req["body"] {
+			return fmt.Errorf("경첩 관절의 외부 액터 입력 %s에는 body 기능이 필요합니다.", input.Name)
+		}
 		if req["controller"] && req["tween"] {
 			return fmt.Errorf("액터 입력 %s는 조작과 변환 보간을 동시에 요구할 수 없습니다.", input.Name)
 		}

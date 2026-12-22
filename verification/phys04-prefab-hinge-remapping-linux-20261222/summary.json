@@ -1,50 +1,127 @@
 {
   "task": "PHYS-04 prefab hinge reference remapping",
-  "verified_at": "2026-12-22T03:37:50Z",
+  "verified_at": "2026-12-22T03:48:53Z",
   "environment": "Cloud Linux",
   "base_commit": "bad786c9c8be6da57624dc70de1dd094d23d49b1",
   "change": "Prefab member hinge references are remapped per instance and restored to source IDs when applying an instance override. Capturing a hinge that targets an actor outside the selected prefab creates an actor input requiring body capability. Definition validation and Browser Studio authoring validation reject missing or incapable external hinge bindings; fully resolved scenes still enforce the existing collider, non-controller, and at-least-one-dynamic-body rules.",
   "source": [
-    {"path":"internal/studio/behavior.go","sha256":"e52d52d1d9bdd498388b26243463a96e20440080aae2f438e3cf2ac388c64b13"},
-    {"path":"internal/studio/behavior_test.go","sha256":"4984b8575a62ea8f8fa7f625e3f4fc7ec2f7ced8376377a2ab44d70a2ab76e4e"},
-    {"path":"internal/studio/prefab_capture.go","sha256":"e1a653e6eadd5a807f8566459129a438f9859158bdd7384f363d7181e3c0533a"},
-    {"path":"internal/studio/prefab_references.go","sha256":"ce83b7bcd5f6512d2b890bd73efbfd8505e2224bf817fbf40d8be76655014d22"},
-    {"path":"internal/studio/prefab_resolve.go","sha256":"fc340f70e7d8b7a45f172f4ddf8e066aa5a9ac916bc58f680a9df9be9ce0be10"},
-    {"path":"web/scene/components.js","sha256":"beb59c00155f61f85cd435f76567d0844f05fb92a3b246ed31bdabb439e09878"},
-    {"path":"internal/studio/prefab_authoring_test.go","sha256":"de09c692cc8bba2e2b166cff6307949ec15310d484c7065db7ac6d499a83f525"},
-    {"path":"internal/studio/prefab_resolve_test.go","sha256":"f2cbe910bed1083a8867b8ddb840eed470c2d117bfdcd4860dac28232884c42a"},
-    {"path":"tests/behavior.test.cjs","sha256":"f224572ec23777953a0a1335ba26c45375ca72315a4e6ac9b26cf410374d02ca"},
-    {"path":"docs/PHYS-04-HINGE-JOINTS.ko.md","sha256":"3b2e7abf426cdaef8654321e34ca4d8313edb97658965d4848f9c1ba00713f3a"},
-    {"path":"docs/REMAINING-WORK.ko.md","sha256":"fa36c3e596886899b11aecbb2ab8164d8ddc0e0ff7c4e23b9b95330137ea47a7"},
-    {"path":"docs/ROADMAP.ko.md","sha256":"85bd966bd5ee41683f61d004dce46172d5d8080299e64d84188f5128acb0fb77"}
+    {
+      "path": "internal/studio/behavior.go",
+      "sha256": "e52d52d1d9bdd498388b26243463a96e20440080aae2f438e3cf2ac388c64b13"
+    },
+    {
+      "path": "internal/studio/behavior_test.go",
+      "sha256": "4984b8575a62ea8f8fa7f625e3f4fc7ec2f7ced8376377a2ab44d70a2ab76e4e"
+    },
+    {
+      "path": "internal/studio/prefab_capture.go",
+      "sha256": "e1a653e6eadd5a807f8566459129a438f9859158bdd7384f363d7181e3c0533a"
+    },
+    {
+      "path": "internal/studio/prefab_references.go",
+      "sha256": "ce83b7bcd5f6512d2b890bd73efbfd8505e2224bf817fbf40d8be76655014d22"
+    },
+    {
+      "path": "internal/studio/prefab_resolve.go",
+      "sha256": "8de971e88b528c8fd6798763ddd395273d9239df29eec5cef51a1342a64db565"
+    },
+    {
+      "path": "web/scene/components.js",
+      "sha256": "beb59c00155f61f85cd435f76567d0844f05fb92a3b246ed31bdabb439e09878"
+    },
+    {
+      "path": "internal/studio/prefab_authoring_test.go",
+      "sha256": "de09c692cc8bba2e2b166cff6307949ec15310d484c7065db7ac6d499a83f525"
+    },
+    {
+      "path": "internal/studio/prefab_resolve_test.go",
+      "sha256": "5c4d0355806c358b44a075d097f2efc4b3aa098edd8625df79183f3e44c8efbd"
+    },
+    {
+      "path": "tests/behavior.test.cjs",
+      "sha256": "f224572ec23777953a0a1335ba26c45375ca72315a4e6ac9b26cf410374d02ca"
+    },
+    {
+      "path": "docs/PHYS-04-HINGE-JOINTS.ko.md",
+      "sha256": "3b2e7abf426cdaef8654321e34ca4d8313edb97658965d4848f9c1ba00713f3a"
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "sha256": "fa36c3e596886899b11aecbb2ab8164d8ddc0e0ff7c4e23b9b95330137ea47a7"
+    },
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "sha256": "85bd966bd5ee41683f61d004dce46172d5d8080299e64d84188f5128acb0fb77"
+    }
   ],
   "commands": [
     {
-      "command":"GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test ./internal/studio -run '^TestPrefab' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
-      "result":"pass",
-      "coverage":"Prefab capture with an external body input, per-instance member remapping, runtime compilation, inverse remapping of instance overrides, and all other prefab tests. The unfiltered test includes Windows export subtests that cannot run because the engine-version resources are absent in this environment."
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test ./internal/studio -run '^TestPrefab' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
+      "result": "pass",
+      "coverage": "Prefab capture with an external body input, per-instance member remapping, runtime compilation, inverse remapping of instance overrides, and all other prefab tests. The unfiltered test includes Windows export subtests that cannot run because the engine-version resources are absent in this environment."
     },
     {
-      "command":"node --test tests/behavior.test.cjs",
-      "result":"pass",
-      "tests":70,
-      "passed":70,
-      "failed":0,
-      "coverage":"Hinge component validation and prefab authoring checks for internal members, external body inputs, missing inputs, and inputs without body capability."
+      "command": "GOCACHE=/dev/shm/vibereal-gocache go test ./internal/studio -run '^TestPrefabHingeExternalInputRequiresBodyCapability$' -count=1",
+      "result": "pass",
+      "coverage": "Regression check rejects an external hinge actor input that only declares collider capability."
     },
-    {"command":"GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go vet ./internal/studio","result":"pass"},
-    {"command":"GOOS=windows GOARCH=amd64 GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -c -o /dev/shm/vibereal-studio-windows-amd64.test.exe ./internal/studio","result":"pass","coverage":"Windows amd64 test binary cross-compiled; it was not executed on Windows."},
-    {"command":"GOOS=windows GOARCH=arm64 GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -c -o /dev/shm/vibereal-studio-windows-arm64.test.exe ./internal/studio","result":"pass","coverage":"Windows arm64 test binary cross-compiled; it was not executed on Windows."},
-    {"command":"npm test","result":"partial","tests":910,"passed":907,"failed":3,"remaining_failures":["tests/quest-data.test.cjs:122 expects an obsolete VibeEngine.validate source expression","tests/runtime_mesh_catalog.test.cjs:85 expects OPAQUE in an error now reporting missing MASK/BLEND capability","tests/simulation.test.cjs:262 expects a UI-button WAV rejection that is no longer thrown"]},
-    {"command":"node --check web/scene/components.js && node --check tests/behavior.test.cjs && git diff --check","result":"pass"}
+    {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "pass",
+      "tests": 70,
+      "passed": 70,
+      "failed": 0,
+      "coverage": "Hinge component validation and prefab authoring checks for internal members, external body inputs, missing inputs, and inputs without body capability."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "pass"
+    },
+    {
+      "command": "GOOS=windows GOARCH=amd64 GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -c -o /dev/shm/vibereal-studio-windows-amd64.test.exe ./internal/studio",
+      "result": "pass",
+      "coverage": "Windows amd64 test binary cross-compiled; it was not executed on Windows."
+    },
+    {
+      "command": "GOOS=windows GOARCH=arm64 GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -c -o /dev/shm/vibereal-studio-windows-arm64.test.exe ./internal/studio",
+      "result": "pass",
+      "coverage": "Windows arm64 test binary cross-compiled; it was not executed on Windows."
+    },
+    {
+      "command": "npm test",
+      "result": "partial",
+      "tests": 910,
+      "passed": 907,
+      "failed": 3,
+      "remaining_failures": [
+        "tests/quest-data.test.cjs:122 expects an obsolete VibeEngine.validate source expression",
+        "tests/runtime_mesh_catalog.test.cjs:85 expects OPAQUE in an error now reporting missing MASK/BLEND capability",
+        "tests/simulation.test.cjs:262 expects a UI-button WAV rejection that is no longer thrown"
+      ]
+    },
+    {
+      "command": "node --check web/scene/components.js && node --check tests/behavior.test.cjs && git diff --check",
+      "result": "pass"
+    }
   ],
   "private_raw_output": {
-    "archive_path":"/workspace/.private-vibereal-verification-archive-20261222/phys04-prefab-hinge-remapping.tar.gz",
-    "archive_sha256":"559c8db13b39897cb7bb7dd623ea7f8b1bf15dc44e2e8e1ffa3cd8d9ffd835b5",
-    "archive_bytes":42335,
-    "included_files":["go-focused-rerun.log","go-focused.log","go-prefab-suite-skip-platform-resources.log","go-prefab-suite.log","go-vet.log","node-focused.log","npm-suite.log","windows-amd64-test-compile.log","windows-arm64-test-compile.log","manifest.sha256"],
-    "restore_command":"mkdir -p <private-restore-dir> && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys04-prefab-hinge-remapping.tar.gz -C <private-restore-dir> && (cd <private-restore-dir> && sha256sum -c manifest.sha256)",
-    "restore_check":"passed; all nine archived raw logs matched the private SHA-256 manifest after extraction"
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261222/phys04-prefab-hinge-remapping.tar.gz",
+    "archive_sha256": "40673969dd488cb6a5a7ef96e29ac33e926bf8268e146f7f2f7f5ce00d165b83",
+    "archive_bytes": 42411,
+    "included_files": [
+      "go-focused-rerun.log",
+      "go-focused.log",
+      "go-prefab-suite-skip-platform-resources.log",
+      "go-prefab-suite.log",
+      "go-vet.log",
+      "node-focused.log",
+      "npm-suite.log",
+      "windows-amd64-test-compile.log",
+      "windows-arm64-test-compile.log",
+      "manifest.sha256"
+    ],
+    "restore_command": "mkdir -p <private-restore-dir> && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys04-prefab-hinge-remapping.tar.gz -C <private-restore-dir> && (cd <private-restore-dir> && sha256sum -c manifest.sha256)",
+    "restore_check": "passed; all 9 archived raw logs matched the private SHA-256 manifest after extraction"
   },
   "platform_limits": [
     "The Windows amd64 and arm64 export test subtests lack engine-version resources in this Cloud Linux environment. Their Go test binaries cross-compiled, but those tests were not executed on Windows.",
