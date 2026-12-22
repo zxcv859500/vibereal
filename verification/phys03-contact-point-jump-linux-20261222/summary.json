@@ -1,0 +1,183 @@
+{
+  "task": "PHYS-03 rotating-support jump momentum",
+  "date_utc": "2026-12-22",
+  "base_sha": "fbbff77d0aeea1edc3e865ecb8186c1282249d5c",
+  "status": "PR open; Code R2 and Evidence R3 found no actionable issues at c8b99ba9; final snapshot update pending re-review",
+  "behavior": "On jump from a moving support, transfer its full horizontal contact-point velocity plus the current movement displacement rate. While airborne with no movement input, do not run the ground motor, so it preserves launch momentum. Active airborne input continues through the existing motor.",
+  "baseline_reproduction": {
+    "source": "base_sha",
+    "command": "node --test --test-name-pattern='controller inherits tangential contact velocity when jumping from a rotating kinematic platform' tests/behavior.test.cjs",
+    "result": "failed as expected",
+    "support_velocity_mps": {
+      "x": -1.6623494212961787,
+      "y": 0,
+      "z": -2.6927740810207017
+    },
+    "horizontal_displacement_after_0_1s_m": {
+      "x": -0.0014589412625827247,
+      "z": -0.0023632812495892885
+    },
+    "log": "baseline-failure.log",
+    "sha256": "40fb2593b13da27ca62373bc087057b541fb71fb7a64c02ae03f3a635d518228"
+  },
+  "verification": [
+    {
+      "command": "node --test --test-name-pattern='controller inherits tangential contact velocity when jumping from a rotating kinematic platform' tests/behavior.test.cjs",
+      "result": "pass 1/1",
+      "raw_output": "focused-pass.log",
+      "sha256": "73c2f7443fa35d02a27e7bfadcaef5860036861560091e70d6c73173c707c4ab"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "pass 67/67",
+      "duration_ms": 1774.396,
+      "raw_output": "behavior.log",
+      "sha256": "1f5f60a274b784c8020f86af1052d1befa33c253df21dda6fe43de64f97c1916"
+    },
+    {
+      "command": "node --test tests/physics.test.cjs",
+      "result": "pass 54/54",
+      "duration_ms": 1188.156,
+      "raw_output": "physics.log",
+      "sha256": "c02fdea0c118fa5517c31302015aa8f5fb370c5ae7be742a25a094bfe57ff272"
+    },
+    {
+      "commands": [
+        "node --check web/runtime/simulation.js",
+        "node --check tests/behavior.test.cjs",
+        "git diff --check"
+      ],
+      "result": "pass",
+      "raw_output": "syntax-diff.log",
+      "sha256": "b6b8e0856c1388c10d3752176f264e660a74cfe33809e06d2bc416ae2f7d7163"
+    }
+  ],
+  "source_sha256": {
+    "web/runtime/simulation.js": "93df14a2deeca509c62638f1b4a1f066f90e911ba87f519f1497755af9d1284c",
+    "tests/behavior.test.cjs": "8fb07d58a183b59c928e65c85fd4262d8216201ea5a1a498f0d18eca05ddc8ac",
+    "docs/REMAINING-WORK.ko.md": "a703ac5d7f675d76b3b84c01a350d5fc47c686e8a0447e893e18a3a6604180eb",
+    "docs/ROADMAP.ko.md": "6cce93a9572a0448f9cbf9ee1f92512df72720e486a55e23fead7c1b2e1a2b9b"
+  },
+  "private_raw_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/phys03-contact-point-jump/raw-output.tar.gz",
+    "mode": "0600",
+    "bytes": 6279,
+    "sha256": "b867980f9944c59b8a3eeaa1b35af997c354e007f4409a3603fe76bd55cfd756",
+    "files": 5,
+    "raw_bytes": 20959,
+    "restore_test": "Executed extraction and SHA-256 verification: all 5 extracted entries matched manifest.sha256; raw-output.tar.gz matched its recorded SHA-256.",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/phys03-contact-point-jump/manifest.sha256",
+    "manifest_sha256": "932f6149b0706be01929197ee273d736d8ee602dba448c852992629ba64651cb",
+    "manifest_mode": "0600",
+    "raw_manifest": [
+      {
+        "path": "baseline-failure.log",
+        "bytes": 1405,
+        "sha256": "40fb2593b13da27ca62373bc087057b541fb71fb7a64c02ae03f3a635d518228",
+        "mode": "0600"
+      },
+      {
+        "path": "behavior.log",
+        "bytes": 8764,
+        "sha256": "1f5f60a274b784c8020f86af1052d1befa33c253df21dda6fe43de64f97c1916",
+        "mode": "0600"
+      },
+      {
+        "path": "focused-pass.log",
+        "bytes": 449,
+        "sha256": "73c2f7443fa35d02a27e7bfadcaef5860036861560091e70d6c73173c707c4ab",
+        "mode": "0600"
+      },
+      {
+        "path": "physics.log",
+        "bytes": 10219,
+        "sha256": "c02fdea0c118fa5517c31302015aa8f5fb370c5ae7be742a25a094bfe57ff272",
+        "mode": "0600"
+      },
+      {
+        "path": "syntax-diff.log",
+        "bytes": 122,
+        "sha256": "b6b8e0856c1388c10d3752176f264e660a74cfe33809e06d2bc416ae2f7d7163",
+        "mode": "0600"
+      }
+    ],
+    "restore_commands": [
+      "restore_dir=/workspace/.private-vibereal-verification-archive-20261222/phys03-contact-point-jump/restore-check",
+      "mkdir -m 700 -p \"$restore_dir\"",
+      "tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys03-contact-point-jump/raw-output.tar.gz -C \"$restore_dir\"",
+      "(cd \"$restore_dir\" && sha256sum -c ../manifest.sha256)",
+      "cd /workspace/.private-vibereal-verification-archive-20261222/phys03-contact-point-jump && printf 'b867980f9944c59b8a3eeaa1b35af997c354e007f4409a3603fe76bd55cfd756  raw-output.tar.gz\\n' | sha256sum -c -"
+    ]
+  },
+  "not_run_or_not_claimed": [
+    "GitHub automatically created pull_request runs #754 and #755; run #756 was pending at the latest recorded snapshot. No Actions run was manually triggered, rerun, cancelled, or awaited.",
+    "Local Linux test results are not GitHub status checks.",
+    "macOS/Windows native builds, GUI/GPU/device acceptance were not run."
+  ],
+  "pr_snapshot": {
+    "number": 366,
+    "url": "https://github.com/zxcv859500/vibereal/pull/366",
+    "state": "open",
+    "head_sha": "7cfd7eb78b2bd048481a16ccfa7791fe2257d809",
+    "mergeable": true,
+    "pull_request_workflow_run": {
+      "run_number": 754,
+      "run_id": 50939908059,
+      "status": "queued",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "conversation_comments": 0,
+    "submitted_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "Read-only creation snapshot. No Actions were manually started, rerun, cancelled, or awaited.",
+    "observed_at_utc": "2026-12-22T00:57:00Z"
+  },
+  "current_review_snapshot": {
+    "observed_at_utc": "2026-12-22T01:03:38Z",
+    "head_sha": "c8b99ba9e19769f2b5de797bc5fbd062a99a86fe",
+    "state": "open",
+    "mergeable": true,
+    "pull_request_workflow_run": {
+      "run_number": 756,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "submitted_reviews": 0,
+    "inline_review_threads": 0,
+    "source": "Evidence R3 reviewer read-only snapshot"
+  },
+  "review_history": [
+    {
+      "kind": "Evidence R1",
+      "head_sha": "7cfd7eb78b2bd048481a16ccfa7791fe2257d809",
+      "result": "actionable evidence findings; corrected in current working tree",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/366#issuecomment-7932406655"
+    },
+    {
+      "kind": "Code R1",
+      "head_sha": "12d8f89746419f214ace9fed2df78a14e7edafaf",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/366#issuecomment-7932435890"
+    },
+    {
+      "kind": "Evidence R2",
+      "head_sha": "12d8f89746419f214ace9fed2df78a14e7edafaf",
+      "result": "same evidence findings; corrected in current working tree",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/366#issuecomment-7932433627"
+    },
+    {
+      "kind": "Code R2",
+      "head_sha": "c8b99ba9e19769f2b5de797bc5fbd062a99a86fe",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/366#issuecomment-7932521075"
+    },
+    {
+      "kind": "Evidence R3",
+      "head_sha": "c8b99ba9e19769f2b5de797bc5fbd062a99a86fe",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/366#issuecomment-7932503994"
+    }
+  ]
+}

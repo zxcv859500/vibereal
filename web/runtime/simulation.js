@@ -1140,9 +1140,21 @@
         // step, compensating the gravity integration that follows.
         playerBody.velocity.y=support.y-world.raw.gravity.y*dt;
       }
-      world.drive(playerBody, moveX*inverseStep + (support?.x ?? 0), moveZ*inverseStep + (support?.z ?? 0), dt);
+      if(grounded||moveX!==0||moveZ!==0){
+        // Keep takeoff momentum while airborne and idle. Active input still
+        // uses the motor for air control, but no-input ticks must not brake a
+        // moving support's inherited velocity back to zero.
+        world.drive(playerBody, moveX*inverseStep + (support?.x ?? 0), moveZ*inverseStep + (support?.z ?? 0), dt);
+      }
       if (jumpPending && grounded) {
         const g = scene.physics?.gravity ?? 9.81;
+        if(support&&(Math.abs(support.x)>1e-9||Math.abs(support.z)>1e-9)){
+          // The bounded ground motor may only approach a moving support's
+          // contact-point velocity by a fraction in one fixed tick. A jump
+          // must leave with the full support motion plus the current input.
+          playerBody.velocity.x=support.x+moveX*inverseStep;
+          playerBody.velocity.z=support.z+moveZ*inverseStep;
+        }
         playerBody.velocity.y = (actor.components?.controller?.jump ?? (g > 0 ? Math.sqrt(2 * g * 1.7) : 3)) + (support?.y ?? 0);
         grounded = false;
       }
