@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 runtime step-down and jump across a moving affine Box/Trimesh ramp seam",
-  "recorded_at_utc": "2026-12-21T23:58:02Z",
+  "recorded_at_utc": "2026-12-22T00:01:58Z",
   "base_commit": "a39d92e7b4be30422dbf196b7cabfcf5cb30dbc4",
   "branch": "feat/phys03-moving-mixed-ramp-runtime",
   "scope": {
@@ -24,7 +24,7 @@
     "tests/behavior.test.cjs": "6df180ffbf756747cadf262242ce5b961e5b8f22ba57ce404c9a641a405c40c9",
     "web/manual.html": "399f1bab0db1bc7c2e77f218375c9ae7b544189767d5dd9ccd2777ba096aabe7",
     "docs/REMAINING-WORK.ko.md": "43a42b337eee511f2a1b41ca698358386e427d9d5c1ebe14530405a4f67babb5",
-    "docs/ROADMAP.ko.md": "01a3490b006f9d93da94a7453d3bf84928741dc2da99e280425f7e22bbfcfaf8"
+    "docs/ROADMAP.ko.md": "4771c07b6e86cf2b786ccc9746a5fcc408e7dc81af346804d6c0d876c4427e1c"
   },
   "verification": {
     "passed": [
@@ -100,35 +100,57 @@
       "head": "63074a28566f7b8078ce228896495e5268b04751",
       "reviewer": "evidence",
       "finding": "ROADMAP still said PR creation/reviews were next after PR #364 opened.",
-      "resolution": "Updated the dated entry with PR #364 and marked the initial head/run snapshot historical; evidence R2 then requested correcting the timestamp and avoiding a current-head implication, which this entry now does. Separate PR comments #7930723495 and #7930727264 contain the resolution and SHA correction."
+      "resolution": "Updated the dated entry with PR #364 and marked the initial head/run snapshot historical; evidence R2 then requested correcting the timestamp and avoiding a current-head implication, which this entry now does. Separate PR comments #7930723495 and #7930727264 contain the resolution and SHA correction. Independent code/evidence re-review at exact head f18d02772a8078a84fe073b567467b9bc04561cd found no remaining actionable findings; see separate Code R3 #7931044809 and Evidence R3 #7931043673 Conversation comments."
     },
     {
       "round": "R1",
       "head": "63074a28566f7b8078ce228896495e5268b04751",
       "reviewer": "code",
       "finding": "The maximum Float32 ULP across every vertex in a Trimesh could let distant vertices inflate the local mixed-seam gap/overlap tolerance.",
-      "resolution": "Precision now comes only from candidate triangles intersecting the controller footprint and fails closed above 0.1 mm. A focused physics regression covers unused ±1e6 vertices, a complete local seam, and a 1 cm gap. Re-review requested."
+      "resolution": "Precision now comes only from candidate triangles intersecting the controller footprint and fails closed above 0.1 mm. A focused physics regression covers unused ±1e6 vertices, a complete local seam, and a 1 cm gap. Re-review requested. Independent code/evidence re-review at exact head f18d02772a8078a84fe073b567467b9bc04561cd found no remaining actionable findings; see separate Code R3 #7931044809 and Evidence R3 #7931043673 Conversation comments."
     },
     {
       "round": "R2",
       "head": "8fbfdeb35ca22290a55fe8e31dbbc433d24c12b5",
       "reviewer": "evidence",
       "finding": "The roadmap correction was timestamped before PR creation and labeled the historical 63074… head as current.",
-      "resolution": "The updated 23:54Z entry labels 63074… as the initial post-creation snapshot and records the later R1 findings and current candidate head snapshot. Re-review requested."
+      "resolution": "The updated 23:54Z entry labels 63074… as the initial post-creation snapshot and records the later R1 findings and current candidate head snapshot. Re-review requested. Independent code/evidence re-review at exact head f18d02772a8078a84fe073b567467b9bc04561cd found no remaining actionable findings; see separate Code R3 #7931044809 and Evidence R3 #7931043673 Conversation comments."
     },
     {
       "round": "R2",
       "head": "0a2171807d49cf73a40d4160ad3fb21ebe6e23bb",
       "reviewer": "code",
       "finding": "The first local-precision fix added a full mesh scan before the existing 512 candidate cap, doubling unbounded per-tick triangle transforms/clipping.",
-      "resolution": "Removed the prepass; local face precision is now calculated in the already capped coverage loop, and Trimesh supports are handled before convex faces. The precision gap regression and complete 54/54 physics plus 66/66 behavior suites pass. Re-review requested."
+      "resolution": "Removed the prepass; local face precision is now calculated in the already capped coverage loop, and Trimesh supports are handled before convex faces. The precision gap regression and complete 54/54 physics plus 66/66 behavior suites pass. Re-review requested. Independent code/evidence re-review at exact head f18d02772a8078a84fe073b567467b9bc04561cd found no remaining actionable findings; see separate Code R3 #7931044809 and Evidence R3 #7931043673 Conversation comments."
     },
     {
       "round": "R2",
       "head": "0a2171807d49cf73a40d4160ad3fb21ebe6e23bb",
       "reviewer": "evidence",
       "finding": "The PR body still said physics 53/53; summary restoration referred to an external manifest without an exact usable path.",
-      "resolution": "Updated the PR body to 54/54 and the summary now gives the absolute `sha256sum -c` manifest path for each restore directory. R3 re-review requested."
+      "resolution": "Updated the PR body to 54/54 and the summary now gives the absolute `sha256sum -c` manifest path for each restore directory. R3 re-review requested. Independent code/evidence re-review at exact head f18d02772a8078a84fe073b567467b9bc04561cd found no remaining actionable findings; see separate Code R3 #7931044809 and Evidence R3 #7931043673 Conversation comments."
     }
-  ]
+  ],
+  "final_review_snapshot": {
+    "repository": "zxcv859500/vibereal",
+    "pull_request": 364,
+    "head_sha": "f18d02772a8078a84fe073b567467b9bc04561cd",
+    "observed_at_utc": "2026-12-22T00:01:58Z",
+    "state": "open",
+    "mergeable": true,
+    "pull_request_run": {
+      "run_number": 749,
+      "run_id": 50930423024,
+      "status": "pending",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "submitted_reviews": 0,
+    "inline_threads": 0,
+    "conversation_comments": 5,
+    "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/364#issuecomment-7931044809",
+    "evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/364#issuecomment-7931043673",
+    "actions_manually_started_rerun_cancelled_or_awaited": false,
+    "note": "Point-in-time snapshot at the reviewed head before the documentation closeout commit; pending GitHub run was not awaited."
+  }
 }
