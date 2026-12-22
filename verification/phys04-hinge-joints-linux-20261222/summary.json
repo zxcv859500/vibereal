@@ -1,0 +1,267 @@
+{
+  "task": "PHYS-04 hinge joints: authoring, project format 37, runtime, lifecycle and checkpoint restore",
+  "recorded_at_utc": "2026-12-22T02:30:34Z",
+  "base_commit": "5d2b449b6b44974e292674cea3aff7b022acf898",
+  "source_tree": "/workspace/vibereal",
+  "source_files": [
+    {
+      "path": "docs/PHYS-04-HINGE-JOINTS.ko.md",
+      "sha256": "b9fc2d0770da6b9f7138907e345d0442e881d846d920dbea0f8ac808cc52efbf"
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "sha256": "0a946927d8ec649df378cf389d08f77b06f247a604d3e1c2f5a2bd20887609ce"
+    },
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "sha256": "04837168083d5b9a79dbe69bacdb2310f4dc2954d4db7cd8f5ff74f66acddf69"
+    },
+    {
+      "path": "internal/enginewire/actor_registry.go",
+      "sha256": "9cf8b8754f2ddcf4f40853b99fd5f852306b8885795bf25c9b06518b9286d135"
+    },
+    {
+      "path": "internal/enginewire/actor_registry_test.go",
+      "sha256": "6a0c893f782096c8a9f11443aa5b3fe335d57c3efe9f80fee6193a1aac8065ea"
+    },
+    {
+      "path": "internal/enginewire/protocol.go",
+      "sha256": "8f4b67a0018b29701a9129827f0a6cdf9684e01184c15aed01b498b0e3da9c39"
+    },
+    {
+      "path": "internal/studio/behavior.go",
+      "sha256": "5e650afd58deb133376e834bf6c67cfc2aa57988895086adc1bd4322ab0ac7e2"
+    },
+    {
+      "path": "internal/studio/behavior_catalog.go",
+      "sha256": "6fd323c441160a5bfe6daa03a10737e00e2be3292dfa634b8bbc5518944c88e6"
+    },
+    {
+      "path": "internal/studio/behavior_test.go",
+      "sha256": "44ddc7d1cacd00b872a571f93290fd37398313685f4681679cfba9d7a9f0e897"
+    },
+    {
+      "path": "internal/studio/component_types.go",
+      "sha256": "f1af07666151c2fd5360ca1687871cabd397fe77e5197269b3295cfe8b133e1c"
+    },
+    {
+      "path": "internal/studio/component_types_integration_test.go",
+      "sha256": "0028b77cc45179d437e01323cd7c7e45029c76a83d189fb84601703726e19753"
+    },
+    {
+      "path": "internal/studio/desktop_runtime.go",
+      "sha256": "a834f6660276f92c67abf922461432f6c684fe74492d9759ca811ada14c1433c"
+    },
+    {
+      "path": "internal/studio/export.go",
+      "sha256": "71c3b2e762d194439de2c73c8815a68ba7f4577e3a406b6a738806c71f6ac5fe"
+    },
+    {
+      "path": "internal/studio/export_release_html_test.go",
+      "sha256": "13802e96a66201786a1b4ae02cebc7973c477b4032ec3d90937e0a0b532cca88"
+    },
+    {
+      "path": "internal/studio/game_ui.go",
+      "sha256": "f799a1aae21231c42d3cad5c076488e94e290eca0b0237085275cc4e21fd72ca"
+    },
+    {
+      "path": "internal/studio/levels.go",
+      "sha256": "deb16f8026884ac44c6a4cc70cdb0eeddaeadb7598ed639e78c9fd8edf61efe6"
+    },
+    {
+      "path": "internal/studio/prefab_resolve.go",
+      "sha256": "80ea86b84380f593d38b11bb2885e343d7b7a26ad76ff8784d78441ca703cbfd"
+    },
+    {
+      "path": "internal/studio/properties_test.go",
+      "sha256": "36d231f0aa7b2d478ef7e747d421c16de39b82c15ba97e6f32fcd8f02d182107"
+    },
+    {
+      "path": "internal/studio/runtime_compile.go",
+      "sha256": "f55f9eef9d489119184c51394e452446037e86890f508ecd5c23dbb1b8542da9"
+    },
+    {
+      "path": "internal/studio/studio_test.go",
+      "sha256": "2a6e2b2cf19e5ae807e576245544d712852da1df8b3f59c0b69dfb1dc523865d"
+    },
+    {
+      "path": "internal/studio/transforms.go",
+      "sha256": "4c1131c2a81951d66b76d75e11bc7b5a9f80c84649398400fef24eee2d68ceb3"
+    },
+    {
+      "path": "package.json",
+      "sha256": "affa3e922506ada3be550eaff756b729c3a36a218d4fc5eff20170185caf831c"
+    },
+    {
+      "path": "tests/actors.test.cjs",
+      "sha256": "c1e4a84fc8af6f0b669e35be51af8c44ffe434e4e732270bf0365bd650e54352"
+    },
+    {
+      "path": "tests/behavior.test.cjs",
+      "sha256": "f63c639fcb64127ed3c0eeadaeb336bce611ec5e189960c0b165120689451af4"
+    },
+    {
+      "path": "tests/browser-hinge-joints.cjs",
+      "sha256": "ac2a86721c936adefa126c5d52476fb12c57ae4d068e79bc5eb5a27038b27285"
+    },
+    {
+      "path": "tests/gameplay-roles.test.cjs",
+      "sha256": "0ec6a96e1ac20db43657593c07fb9f66b82f858e6315a9540357e51af3381c68"
+    },
+    {
+      "path": "tests/levels.test.cjs",
+      "sha256": "5f5fd1f3baafe0c5a75f86bc79001737bc8aa71207d0668e1b0958404d6a658c"
+    },
+    {
+      "path": "tests/physics.test.cjs",
+      "sha256": "dfcd754e2a1aa35c2e1e132213b3f03862961c86011d240611e0cfae46539808"
+    },
+    {
+      "path": "tests/project-functions.test.cjs",
+      "sha256": "e8a2e5fd09ac541addbad673b5600931afd326def5fd04c5b7ff063f1147fd8b"
+    },
+    {
+      "path": "tests/simulation_lifecycle.test.cjs",
+      "sha256": "e2996dab0029c721f1f877b9f0e69a6d631e2f1ed49931510c91079f8b822941"
+    },
+    {
+      "path": "web/editor.js",
+      "sha256": "310f6a4c680ea13ea07aaf668936d8afca38ef0d35ca0a3a1209d345927eb012"
+    },
+    {
+      "path": "web/engine.js",
+      "sha256": "b79fb451bb99311e708c906e540822bf76a65cb1582c12e92915aa76a2509a57"
+    },
+    {
+      "path": "web/physics.js",
+      "sha256": "ca5d15a4e52b541f5e4493884b9d010abc22d960ea679ea84079c328abc9f452"
+    },
+    {
+      "path": "web/runtime/actors.js",
+      "sha256": "4a5cd0e552021c4e059b3235435d2fbea9b6e8b1a7f66da7c3a9f1ca72ae509f"
+    },
+    {
+      "path": "web/runtime/client.js",
+      "sha256": "2f8c11f8ed423a65c4bde0a85a50f75eb23a65ff527f75097cc5cb096c7f46b2"
+    },
+    {
+      "path": "web/runtime/levels.js",
+      "sha256": "abf3b14b53fed251a06df3b7b35f25a96f1d21c1410e76b90c6f75abcb2c42f0"
+    },
+    {
+      "path": "web/runtime/simulation.js",
+      "sha256": "ea84cafdf1c118562fbb99397eee1dbe555e0d10320fb6ca2c7dd8a8c7e92a7c"
+    },
+    {
+      "path": "web/runtime/simulation_lifecycle.js",
+      "sha256": "53984549ef9c70add3f55a78aa7bf37e7e1d4802b65d2c26478638cf978ffb26"
+    },
+    {
+      "path": "web/runtime/worker.js",
+      "sha256": "1055d0183ba4defc53f0a96c52e2e78945939f8d4be5594469ed2fe7b5e0a084"
+    },
+    {
+      "path": "web/scene/components.js",
+      "sha256": "b62cd7a3d550ff918217b0438dd2cc10551cfacb599d80ea74c3e264897e7231"
+    },
+    {
+      "path": "web/scene/format.js",
+      "sha256": "21f043fa20a6e9b8334ac08dd4199b2d4ba9f401924fcff97e60aed4ac46473e"
+    }
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go vet ./internal/enginewire ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check; node --check on each changed JavaScript file and tests/browser-hinge-joints.cjs",
+      "result": "passed"
+    },
+    {
+      "command": "npm test",
+      "result": "failed",
+      "tests": 909,
+      "passed": 904,
+      "failed": 5,
+      "failures": [
+        {
+          "test": "tests/engine.test.cjs: selected renderless collider and trigger gizmos match affine physics shapes",
+          "detail": "preview vertex and physics shape differed by 0.34501159070725207"
+        },
+        {
+          "test": "tests/game-ui-execution-context.test.cjs: UI project calls accept descriptor-matching composite variables and literals without composite expressions",
+          "detail": "expected invalid composite get expression to throw; none thrown"
+        },
+        {
+          "test": "tests/quest-data.test.cjs: browser project menu persists quest data with revision protection and keeps a repairable draft on rejection",
+          "detail": "source assertion expects old projectAuthoring(sourceProject) validation signature; origin/main already has validationProject signature"
+        },
+        {
+          "test": "tests/runtime_mesh_catalog.test.cjs: native player keeps OPAQUE base-color and supports normal and packed metal-rough maps",
+          "detail": "expected OPAQUE message; validator reports missing MASK/BLEND capability declaration"
+        },
+        {
+          "test": "tests/simulation.test.cjs: project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons",
+          "detail": "expected UI-button playAudio action to throw; none thrown"
+        }
+      ],
+      "note": "Re-run on review R2 head 4dc182c9f9f415e8d69cd0309aad7a87ddac7313; the same five known failures remain and are listed in this summary."
+    },
+    {
+      "command": "node --test tests/actors.test.cjs tests/physics.test.cjs tests/behavior.test.cjs tests/levels.test.cjs tests/simulation_lifecycle.test.cjs tests/project-functions.test.cjs",
+      "result": "passed",
+      "tests": 221,
+      "passed": 221,
+      "failed": 0,
+      "note": "Includes real worker simulation with an actor session and format-37 hinge; verifies authoringProjectVersion reaches VibeSimulationLifecycle."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/enginewire ./internal/studio -run 'TestHinge|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestBuiltInComponentIDsReserveAtTheirProjectFormat|TestActorRegistryStrictConfigurationAndCatalog|TestGameReleaseHTMLPreservesHingeAuthoringVersionForLifecycleWorker' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "CHROMIUM_BIN=/usr/bin/chromium VIBEREAL_INSTANCE=/dev/shm/vibereal-phys04-app/instance.json node tests/browser-hinge-joints.cjs",
+      "result": "passed",
+      "note": "Beyond Studio edit/save/Play, downloads the exported HTML and runs it in Chromium with actor references enabled; waits for the positive onRuntimeReadiness(true) callback, then verifies no browser errors.",
+      "server_start_command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go run . --serve --data-dir /dev/shm/vibereal-phys04-app --port 0",
+      "prerequisite": "Start the Studio server in a separate terminal and wait for /dev/shm/vibereal-phys04-app/instance.json before running the Chromium test.",
+      "positive_readiness_signal": "Test instrumentation exposes the player onRuntimeReadiness callback as window.__hingeRuntimeReady and requires it to become true; leaving a pending/error text state alone is not considered success."
+    }
+  ],
+  "raw_output_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints.tar.gz",
+    "sha256": "a6730c6da4a1df85ae2641db1c7edc914499ac39267eaa47a83de00e1d23e1ab",
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints.tar.gz.sha256",
+    "restore_check": "passed; manifest SHA-256 validated, extracted to /dev/shm/phys04-hinge-archive-review-r2-final, and diff -qr found no differences from the private source directory",
+    "restore_command": "tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints.tar.gz -C /path/to/private-restore && diff -qr /workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints /path/to/private-restore/phys04-hinge-joints",
+    "review_r2_logs": [
+      "browser-hinge-review-r2.exit",
+      "browser-hinge-review-r2.stdout.log",
+      "go-focused-review-r2.exit",
+      "go-focused-review-r2.stdout.log",
+      "go-vet-review-r2.exit",
+      "go-vet-review-r2.stdout.log",
+      "node-focused-review-r2.exit",
+      "node-focused-review-r2.stdout.log",
+      "node-full-review-r2.exit",
+      "node-full-review-r2.stderr.log",
+      "node-full-review-r2.stdout.log"
+    ]
+  },
+  "limitations": [
+    "Linux source/Chromium only; macOS and Windows native builds and runtime GUI acceptance require those operating systems/toolchains.",
+    "The full npm suite has five failures listed above; they are not marked as passed or as GitHub checks.",
+    "GitHub Actions was not manually started or rerun."
+  ],
+  "source_hashes_excludes_summary_itself": true,
+  "review_r1_resolution": "Resolved Code R1 finding 1 by preserving authoring format 37 in the HTML validation capability. Resolved finding 2 by forwarding authoringProjectVersion through VibeEngine to the standalone worker. Added export and real worker/Chromium standalone regression coverage. Resolved Evidence R1 reproducibility finding by including server start command and instance-file prerequisite.",
+  "review_r2_verification": "221 focused Node tests passed; focused Go tests and go vet passed; Chromium exported format-37 hinge with actor session started successfully.",
+  "review_r2_resolution": {
+    "code_findings": "Both R1 code findings are fixed: format-37 export validation is retained and authoringProjectVersion is forwarded Engine → standalone client → worker. Export, real-worker, and Chromium exported-HTML regressions pass.",
+    "source_hash_coverage": "Added hashes for internal/studio/export.go, web/engine.js, and web/runtime/client.js; list covers all changed PR files except summary.json itself.",
+    "archive": "Added the complete npm test R2 stdout, stderr, and exit records to the private source archive; archive checksum and fresh extraction comparison are recorded after recreation.",
+    "browser_positive_signal": "The exported HTML scenario now requires onRuntimeReadiness(true) rather than accepting arbitrary changed status text.",
+    "pr_body": "Per the user instruction, review and verification corrections are posted as top-level PR Conversation comments; PR body is unchanged."
+  }
+}

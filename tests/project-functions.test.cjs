@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 global.window=global;global.THREE=require('../web/vendor/three.min.js');global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/components','scene/format','render/art','physics','runtime/mesh','runtime/behavior','runtime/simulation','commands','runtime/levels'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/components','scene/format','render/art','physics','runtime/mesh','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation','commands','runtime/levels'])require('../web/'+name+'.js');
 global.encodeVertices=values=>Array.from(values);
 const clone=structuredClone;
 const variable=(id,type='number',initial=0,extra={})=>({id,name:id,scope:'level',type,initial,...extra});
@@ -199,14 +199,20 @@ test('desktop HTTP and standalone worker transports send separate scene/library 
     URL:{createObjectURL:()=> 'blob:worker',revokeObjectURL(){}},document:{getElementById:()=>({textContent:''})},
     EventSource:class {close(){}},fetch:async(path,options)=>{requests.push({path,body:JSON.parse(options.body)});return {ok:true,json:async()=>({version:1,id:'session'})};}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/runtime/client.js'),'utf8'),context);
-  const standalone=context.window.VibeRuntime.standalone({scene:sceneData,colliders:[],projectFunctions:lib},()=>{},()=>{});
-  assert.equal(posts[0].projectFunctions,lib);assert.ok(!Object.hasOwn(posts[0].scene,'projectFunctions'));standalone.close();
+  const standalone=context.window.VibeRuntime.standalone({scene:sceneData,colliders:[],projectFunctions:lib,projectVersion:13,authoringProjectVersion:37,actorSession:'run_1',levelId:'room'},()=>{},()=>{});
+  assert.equal(posts[0].projectFunctions,lib);assert.equal(posts[0].authoringProjectVersion,37);assert.equal(posts[0].actorSession,'run_1');assert.equal(posts[0].levelId,'room');assert.ok(!Object.hasOwn(posts[0].scene,'projectFunctions'));standalone.close();
   const desktop=context.window.VibeRuntime.desktop({scene:sceneData,colliders:[],projectFunctions:lib},()=>{},()=>{});
-  await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(requests[0].body,{version:1,scene:sceneData,colliders:[],projectFunctions:lib});desktop.close();
+  await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(requests[0].body,{version:1,authoringProjectVersion:13,scene:sceneData,colliders:[],projectFunctions:lib});desktop.close();
   // Exercise the real worker entry with the real simulation, not only a sent packet.
-  const frames=[];const worker=vm.createContext({self:{VibeSimulation,close(){}},performance:{now:()=>0},postMessage:data=>frames.push(data),setInterval:()=>1,clearInterval(){}});
+  const frames=[];const worker=vm.createContext({self:{VibeSimulation,VibeSimulationLifecycle,close(){}},performance:{now:()=>0},postMessage:data=>frames.push(data),setInterval:()=>1,clearInterval(){}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/runtime/worker.js'),'utf8'),worker);
   const playable=scene([variable('n')],[rule('start',[sharedCall('bump',{n:2},'level:n')])]);
-  worker.self.onmessage({data:{type:'start',scene:valid(playable,lib),colliders:[],projectFunctions:lib}});
-  assert.equal(frames[0].type,'frame');assert.equal(frames[0].frame.logic.variables['level:n'],5);
+  const door=playable.objects.find(object=>object.id==='door');
+  door.components.collider=clone(collider);door.components.collider.kind='dynamic';
+  door.components.hinge={connectedTo:'frame',anchor:[.5,0,0],connectedAnchor:[-.5,0,0],axis:[0,1,0],connectedAxis:[0,1,0],lowerLimit:-35,upperLimit:80,maxForce:2000,collideConnected:false};
+  playable.objects.push(entity('frame',6,{render:{shape:'box'},collider:{...clone(collider),kind:'static'}}));
+  playable.version=12;
+  worker.self.onmessage({data:{type:'start',scene:playable,colliders:[],projectFunctions:lib,projectVersion:13,authoringProjectVersion:37,actorSession:'run_1',levelId:'room'}});
+  assert.equal(frames[0].type,'frame',frames[0].message);assert.equal(frames[0].frame.logic.variables['level:n'],5);
+  assert.deepEqual(frames[0].frame.poses.map(value=>value.id),playable.objects.map(value=>value.id));
 });

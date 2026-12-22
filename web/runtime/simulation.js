@@ -292,6 +292,8 @@
       }
     }
 
+    if(world)world.replaceHinges(hingeEntries(authored,bodyInfo,bases));
+
     function bodyDescriptor(o,record){
       const isController=controlled(o);
       if(!isController&&!defaultProps.has(o.type)&&!o.components?.collider)return null;
@@ -315,6 +317,31 @@
       if(isController||spec.kind==='dynamic')pose={id:o.id,p:position,q:[0,0,0,1]};
       return {info,pose,attached:!isController&&spec.kind!=='dynamic',
         ...(spec.kind==='dynamic'&&!isController?{rigid:{id:o.id,pose,body,center,offset:new world.C.Vec3(...offset),rotated:new world.C.Vec3()}}:{})};
+    }
+
+    function hingeEntries(objects,bodies,basesByID){
+      if(!world)return [];
+      const C=world.C,entries=[];
+      for(const object of objects){
+        const hinge=object.components?.hinge;if(!hinge)continue;
+        const owner=bodies.get(object.id),target=bodies.get(hinge.connectedTo),ownerBase=basesByID.get(object.id),targetBase=basesByID.get(hinge.connectedTo);
+        if(!owner||!target||!ownerBase||!targetBase)throw new Error('경첩에 연결된 활성/비활성 강체를 찾을 수 없습니다. '+object.id);
+        const pivot=(info,matrix,anchor)=>{
+          const point=H.vector(matrix,anchor),offset=H.vector(matrix,info.localOffset);
+          return point.map((value,index)=>value-offset[index]);
+        };
+        const axis=(matrix,value)=>{
+          const local=H.vector(matrix,value),length=Math.hypot(...local);
+          if(length<1e-9)throw new Error('경첩 축이 퇴화했습니다. '+object.id);
+          return local.map(value=>value/length);
+        };
+        const axisA=axis(ownerBase,hinge.axis),axisB=axis(targetBase,hinge.connectedAxis),reference=new C.Quaternion();
+        reference.setFromVectors(new C.Vec3(...axisB),new C.Vec3(...axisA));
+        entries.push({id:object.id,bodyA:owner.body,bodyB:target.body,pivotA:pivot(owner,ownerBase,hinge.anchor),pivotB:pivot(target,targetBase,hinge.connectedAnchor),
+          axisA,axisB,lowerLimit:hinge.lowerLimit,upperLimit:hinge.upperLimit,maxForce:hinge.maxForce,
+          collideConnected:hinge.collideConnected,referenceRelative:reference.toArray()});
+      }
+      return entries;
     }
 
     function checkPlannedFrame(logic,registration,objects,matrices,positions,controller){
@@ -440,6 +467,7 @@
         const nextGenerationHistory=kind==='spawn'?planGenerationOrigin(preview,behaviorPlan):generationHistory;
         previous={registry:before,authored,originalByID,bases,respawnTransforms,poses:new Map(poses),bodyInfo,rigid,attached,objects:scene.objects,props,triggers,actor,player,pos,playerBody,playerOffset,height,speed,initialFacing,facing,stepTime,grounded,cameraFocus:cameraFocus.slice(),jumpPending,interactions,airSpeed,gateHint,hidden:[...hidden],blockedGates:[...blockedGates]};
         receipt=world.commitChange(physicsPlan);
+        world.replaceHinges(hingeEntries(nextObjects,nextBodies,nextBases),receipt);
         const result=registry.commit(plan);committed=true;
         if(behaviorPlan)behaviorReceipt=behavior.commitChange(behaviorPlan);
         authored=nextObjects;originalByID=nextByID;bases=nextBases;respawnTransforms=nextRespawnTransforms;
@@ -1496,6 +1524,7 @@
       if(actor){player=poses.get(actor.id);pos=player.p;playerBody=bodyInfo.get(actor.id).body;if(!cpSame(pos,value.position)||!cpSame(playerOffset,H.vector(bodyInfo.get(actor.id).base,bodyInfo.get(actor.id).localOffset))||!Object.is(height,.6*actor.scale)||!Object.is(speed,actor.components?.controller?.speed??scene.speed))cpFail('controller 원본/위치 alias가 다릅니다.');}
       else{player=null;playerBody=null;pos=cpVector(value.position);if(jumpPending||interactions!==0)cpFail('controller 없는 입력 상태입니다.');}
       invalidateMatrices();
+      world.replaceHinges(hingeEntries(authored,bodyInfo,bases));
       navigationTasks=new Map();navigationStatuses=new Map();navigationOffsets=new Map();navigationGoals=new Map();
       for(const id of navigationBodyIDs){const info=bodyInfo.get(id),object=originalByID.get(id);if(!info||!object||!controlled(object)&&info.spec.kind!=='dynamic')cpFail('복원할 경로 이동 본체가 없습니다.');const root=H.position(matrices().get(id));navigationOffsets.set(id,[info.body.position.x-root[0],info.body.position.y-root[1],info.body.position.z-root[2]]);}
       for(const saved of value.navigation||[]){

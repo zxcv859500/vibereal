@@ -44,7 +44,7 @@
           scene={...scene,logic:compiled.logic};projectFunctions=compiled.projectFunctions;
         }
         const actorContext=data.actorSession&&data.levelId
-          ?self.VibeSimulationLifecycle.staticContext(scene,data.actorSession,data.levelId,data.colliders,runtimeLifecycle)
+          ?self.VibeSimulationLifecycle.staticContext(scene,data.actorSession,data.levelId,data.colliders,runtimeLifecycle,data.authoringProjectVersion||13)
           :undefined;
         if(data.savegameBasis){
           if(!actorContext||!data.checkpointPortalCatalog||!self.VibeCheckpointIdentity||!self.VibeWorldCheckpoint)throw new Error('HTML 전체 저장 체크포인트 자료가 없습니다.');

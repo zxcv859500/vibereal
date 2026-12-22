@@ -213,6 +213,41 @@ func TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade(t *
 	}
 }
 
+func TestGameReleaseHTMLPreservesHingeAuthoringVersionForLifecycleWorker(t *testing.T) {
+	project := baseColorProjectFixture(t, gameProjectHingeVersion)
+	project.Levels[0].Scene.Objects = append(project.Levels[0].Scene.Objects,
+		Object{ID: "door", Name: "문", Type: "entity", Scale: 1, Components: &Components{
+			Render:   &RenderComponent{Shape: "box"},
+			Collider: &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}, Offset: Vector3{0, .5, 0}},
+			Hinge:    &HingeComponent{ConnectedTo: "frame", Axis: Vector3{0, 1, 0}, ConnectedAxis: Vector3{0, 1, 0}, LowerLimit: -35, UpperLimit: 80, MaxForce: 2000},
+		}},
+		Object{ID: "frame", Name: "틀", Type: "entity", Scale: 1, Components: &Components{
+			Render:   &RenderComponent{Shape: "box"},
+			Collider: &ColliderComponent{Kind: "static", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}, Offset: Vector3{0, .5, 0}},
+		}},
+	)
+	project.Levels[0].Scene.Logic = &GameplayLogic{Version: 7, Variables: []LogicVariable{{ID: "remembered-door", Name: "기억한 문", Scope: "level", Type: "actor", Initial: json.RawMessage(`null`)}}, Signals: []LogicSignal{}, Functions: []LogicFunction{}, Rules: []LogicRule{}}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid format-37 hinge project rejected:", err)
+	}
+
+	page, err := (&studio{files: os.DirFS("../../web")}).exportGame(project)
+	if err != nil {
+		t.Fatal("export format-37 hinge project to standalone HTML:", err)
+	}
+	var payload struct {
+		Version                 int  `json:"version"`
+		AuthoringProjectVersion int  `json:"authoringProjectVersion"`
+		ActorReferencesEnabled  bool `json:"actorReferencesEnabled"`
+	}
+	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil {
+		t.Fatal("decode standalone hinge runtime payload:", err)
+	}
+	if payload.Version != 13 || payload.AuthoringProjectVersion != gameProjectHingeVersion || !payload.ActorReferencesEnabled {
+		t.Fatalf("HTML must preserve format-37 validation for the actor-session worker, got runtime=%d authoring=%d actors=%t", payload.Version, payload.AuthoringProjectVersion, payload.ActorReferencesEnabled)
+	}
+}
+
 func TestHTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures(t *testing.T) {
 	project := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
 	project.ComponentTypes = []ComponentTypeDefinition{{}}

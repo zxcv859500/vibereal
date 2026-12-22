@@ -1288,7 +1288,7 @@
         const runtimeLevel=options.getRuntimeLevel?.()||null;
         const runtimePayload=runtimeLevel?{...runtimeLevel,renderBudget:runtimeRenderBudget(runtimeLevel)}:null;
         const actorSession=entry?.actorSession||options.getActorSession?.()||options.actorSession;
-        runtime=connect({scene:playable,colliders:colliderBounds(runtimeLevel),projectFunctions,...(authoring?{projectVersion:options.projectVersion}: {}),
+        runtime=connect({scene:playable,colliders:colliderBounds(runtimeLevel),projectFunctions,...(authoring?{projectVersion:options.projectVersion,authoringProjectVersion:authoring.projectVersion}: {}),
           ...(runtimePayload?{runtimeLevel:runtimePayload}:{}),
           ...(actorSession&&options.getActorLevelId?{actorSession,levelId:options.getActorLevelId()}:{}),
           ...(options.savegameBasis?{savegameBasis:options.savegameBasis,checkpointPortalCatalog:options.checkpointPortalCatalog}:{}),

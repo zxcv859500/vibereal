@@ -20,6 +20,7 @@ type Components struct {
 	Gameplay   *GameplayComponent         `json:"gameplay,omitempty"`
 	Light      *LightComponent            `json:"light,omitempty"`
 	Animation  *AnimationComponent        `json:"animation,omitempty"`
+	Hinge      *HingeComponent            `json:"hinge,omitempty"`
 	Custom     map[string]json.RawMessage `json:"custom,omitempty"`
 }
 type RenderComponent struct {
@@ -96,6 +97,21 @@ type AnimationComponent struct {
 type AnimationEventMarker struct {
 	Time   float64 `json:"time"`
 	Signal string  `json:"signal"`
+}
+
+// HingeComponent connects the owning rigid body to another actor around a
+// shared axis. Anchors and axes are authored in their respective actor-local
+// spaces and converted to body-local coordinates by the runtime.
+type HingeComponent struct {
+	ConnectedTo      string  `json:"connectedTo"`
+	Anchor           Vector3 `json:"anchor"`
+	ConnectedAnchor  Vector3 `json:"connectedAnchor"`
+	Axis             Vector3 `json:"axis"`
+	ConnectedAxis    Vector3 `json:"connectedAxis"`
+	LowerLimit       float64 `json:"lowerLimit"`
+	UpperLimit       float64 `json:"upperLimit"`
+	MaxForce         float64 `json:"maxForce"`
+	CollideConnected bool    `json:"collideConnected"`
 }
 
 func (v *AnimationEventMarker) UnmarshalJSON(data []byte) error {
@@ -275,6 +291,10 @@ func cloneComponents(components *Components) *Components {
 	if components.Animation != nil {
 		value := *components.Animation
 		clone.Animation = &value
+	}
+	if components.Hinge != nil {
+		value := *components.Hinge
+		clone.Hinge = &value
 	}
 	if components.Custom != nil {
 		clone.Custom = make(map[string]json.RawMessage, len(components.Custom))
@@ -518,6 +538,23 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 			return errors.New("광원의 종류·색·밝기·범위·원뿔·그림자 설정을 확인하세요.")
 		}
 	}
+	if c.Hinge != nil {
+		hinge := c.Hinge
+		if version < gameProjectHingeVersion {
+			return errors.New("경첩 관절에는 프로젝트 형식 37이 필요합니다.")
+		}
+		axisUnit := func(axis Vector3) bool {
+			length := math.Sqrt(axis[0]*axis[0] + axis[1]*axis[1] + axis[2]*axis[2])
+			return within(length, .999, 1.001)
+		}
+		if c.Collider == nil || c.Controller != nil || !idPattern.MatchString(hinge.ConnectedTo) || hinge.ConnectedTo == o.ID ||
+			!vectorRange(hinge.Anchor, -20, 20) || !vectorRange(hinge.ConnectedAnchor, -20, 20) ||
+			!axisUnit(hinge.Axis) || !axisUnit(hinge.ConnectedAxis) ||
+			!within(hinge.LowerLimit, -180, 180) || !within(hinge.UpperLimit, -180, 180) || hinge.LowerLimit > hinge.UpperLimit ||
+			!within(hinge.MaxForce, 1, 1e6) {
+			return errors.New("경첩은 충돌체가 있는 비조작 액터, 다른 액터 ID, 단위 회전축, -180~180도 한계와 1~1,000,000 힘이 필요합니다.")
+		}
+	}
 	if c.Animation != nil {
 		a := c.Animation
 		if version < gameProjectAnimationControllerVersion {
@@ -711,6 +748,27 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 			if o.Components.Light.CastShadow {
 				shadowLights++
 			}
+		}
+	}
+	for _, o := range s.Objects {
+		if o.Components == nil || o.Components.Hinge == nil {
+			continue
+		}
+		connected, ok := objects[o.Components.Hinge.ConnectedTo]
+		if !ok || connected.Components == nil && connected.Body == nil || connected.Components != nil && connected.Components.Collider == nil && connected.Body == nil || connected.controlled() {
+			return fmt.Errorf("%s: 경첩 연결 액터를 찾을 수 없거나 조작 액터입니다.", o.Name)
+		}
+		kind := func(actor Object) string {
+			if actor.Components != nil && actor.Components.Collider != nil {
+				return actor.Components.Collider.Kind
+			}
+			if actor.Body != nil {
+				return actor.Body.Kind
+			}
+			return ""
+		}
+		if kind(o) != "dynamic" && kind(connected) != "dynamic" {
+			return fmt.Errorf("%s: 경첩의 한쪽 강체는 dynamic이어야 합니다.", o.Name)
 		}
 	}
 	if authoredLights > 8 {

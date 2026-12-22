@@ -121,6 +121,98 @@ func TestColliderCollisionFiltersAreOptionalSignedIntegers(t *testing.T) {
 	}
 }
 
+func TestHingeComponentVersionReferencesAndDynamicEndpoint(t *testing.T) {
+	base := func(id, kind string) Object {
+		return Object{ID: id, Name: id, Type: "entity", Scale: 1, Components: &Components{Collider: &ColliderComponent{
+			Kind: kind, Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}, Offset: Vector3{},
+		}}}
+	}
+	owner := base("door", "dynamic")
+	owner.Components.Hinge = &HingeComponent{ConnectedTo: "frame", Anchor: Vector3{.5, 0, 0}, ConnectedAnchor: Vector3{-.5, 0, 0},
+		Axis: Vector3{0, 1, 0}, ConnectedAxis: Vector3{0, 1, 0}, LowerLimit: -35, UpperLimit: 80, MaxForce: 2000}
+	frame := base("frame", "static")
+	scene := Scene{Objects: []Object{owner, frame}, authoring: &AuthoringContext{ProjectVersion: gameProjectHingeVersion - 1}}
+	if err := scene.validateLogicWithLimits(128, 32); err == nil || !strings.Contains(err.Error(), "형식 37") {
+		t.Fatalf("format 36 accepted a hinge: %v", err)
+	}
+	scene.authoring.ProjectVersion = gameProjectHingeVersion
+	if err := scene.validateLogicWithLimits(128, 32); err != nil {
+		t.Fatalf("valid dynamic-to-static hinge rejected: %v", err)
+	}
+
+	for name, mutate := range map[string]func(*Scene){
+		"missing target":    func(value *Scene) { value.Objects[0].Components.Hinge.ConnectedTo = "absent" },
+		"same actor":        func(value *Scene) { value.Objects[0].Components.Hinge.ConnectedTo = "door" },
+		"two fixed bodies":  func(value *Scene) { value.Objects[0].Components.Collider.Kind = "static" },
+		"controlled target": func(value *Scene) { value.Objects[1].Components.Controller = &ControllerComponent{Speed: 4, Jump: 7} },
+		"zero axis":         func(value *Scene) { value.Objects[0].Components.Hinge.Axis = Vector3{} },
+		"reversed limits":   func(value *Scene) { value.Objects[0].Components.Hinge.LowerLimit = 81 },
+		"force over limit":  func(value *Scene) { value.Objects[0].Components.Hinge.MaxForce = 1000001 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			candidate := Scene{Objects: []Object{owner, frame}, authoring: &AuthoringContext{ProjectVersion: gameProjectHingeVersion}}
+			candidate.Objects = []Object{candidate.Objects[0], candidate.Objects[1]}
+			candidate.Objects[0].Components = cloneComponents(owner.Components)
+			candidate.Objects[1].Components = cloneComponents(frame.Components)
+			mutate(&candidate)
+			if err := candidate.validateLogicWithLimits(128, 32); err == nil {
+				t.Fatal("invalid hinge source accepted")
+			}
+		})
+	}
+}
+
+func TestHingeProjectPromotionAndDeploymentPreserveRuntimeJoint(t *testing.T) {
+	project, err := parseProject(projectBundleFixture(t))
+	if err != nil {
+		t.Fatal("parse hinge project fixture:", err)
+	}
+	owner := Object{ID: "door", Name: "door", Type: "entity", X: 2, Y: 2, Scale: 1, Components: &Components{
+		Collider: &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}},
+		Hinge:    &HingeComponent{ConnectedTo: "frame", Anchor: Vector3{-.5, 0, 0}, ConnectedAnchor: Vector3{.5, 0, 0}, Axis: Vector3{0, 1, 0}, ConnectedAxis: Vector3{0, 1, 0}, LowerLimit: -20, UpperLimit: 20, MaxForce: 1000},
+	}}
+	frame := Object{ID: "frame", Name: "frame", Type: "entity", X: 1, Y: 2, Scale: 1, Components: &Components{Collider: &ColliderComponent{Kind: "static", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}}}}
+	project.Levels[0].Scene.Objects = append(project.Levels[0].Scene.Objects, owner, frame)
+	project.Version = gameProjectNavigationVersion
+	project.promoteVersion()
+	if project.Version != gameProjectHingeVersion {
+		t.Fatalf("project promotion = %d, want hinge format %d", project.Version, gameProjectHingeVersion)
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("validate hinge project:", err)
+	}
+	deployed, err := project.nativeDeploymentProject()
+	if err != nil {
+		t.Fatal("compile hinge deployment:", err)
+	}
+	if deployed.Version != gameProjectHingeVersion || !projectHasHinges(deployed) {
+		t.Fatalf("deployment dropped joint semantics: version=%d hasHinges=%t", deployed.Version, projectHasHinges(deployed))
+	}
+	sceneRaw, err := json.Marshal(project.Levels[0].Scene)
+	if err != nil {
+		t.Fatal("marshal hinge runtime scene:", err)
+	}
+	visit, err := seedRuntimeVisit(sceneRaw, json.RawMessage(`[]`), "hinge-runtime", "a", &compiledRuntimeLevel{ProjectVersion: project.Version})
+	if err != nil {
+		t.Fatal("prepare hinge lifecycle context:", err)
+	}
+	var config map[string]any
+	if err := json.Unmarshal(visit.config, &config); err != nil || config["projectVersion"] != float64(gameProjectHingeVersion) {
+		t.Fatalf("runtime context lost authoring project version: config=%v err=%v", config, err)
+	}
+}
+
+func TestHingePrefabMembersAreRejectedUntilReferencesCanBeRemapped(t *testing.T) {
+	object := Object{ID: "door", Name: "Door", Type: "entity", Scale: 1, Components: &Components{
+		Collider: &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}, Offset: Vector3{0, .5, 0}},
+		Hinge:    &HingeComponent{ConnectedTo: "frame", Axis: Vector3{0, 1, 0}, ConnectedAxis: Vector3{0, 1, 0}, MaxForce: 500},
+	}}
+	err := validatePrefabObject(object, assetCatalog{byID: map[string]*Asset{}}, &AuthoringContext{ProjectVersion: gameProjectHingeVersion})
+	if err == nil || !strings.Contains(err.Error(), "프리팹 멤버 참조") {
+		t.Fatalf("hinge prefab member was not rejected with the supported-scope explanation: %v", err)
+	}
+}
+
 func TestBehaviorGameDefinitionsAndRuntimeState(t *testing.T) {
 	s := behaviorScene(t)
 	p := singleLevel(s)

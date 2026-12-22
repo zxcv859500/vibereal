@@ -53,6 +53,9 @@ func validateComponentTypeDefinitionsForVersion(definitions []ComponentTypeDefin
 		reserved["light"] = true
 		reserved["animation"] = true
 	}
+	if projectVersion >= gameProjectHingeVersion {
+		reserved["hinge"] = true
+	}
 	for _, definition := range definitions {
 		if !idPattern.MatchString(definition.ID) || !validName(definition.Name) || seen[definition.ID] || reserved[strings.ToLower(definition.ID)] {
 			return errors.New("사용자 컴포넌트 타입의 ID 또는 이름이 잘못되었거나 중복·예약되었습니다.")

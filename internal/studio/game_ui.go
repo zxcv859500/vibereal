@@ -34,7 +34,8 @@ const (
 	gameProjectNavigationVersion          = 34
 	gameProjectAssetTagsVersion           = 35
 	gameProjectAssetProvenanceVersion     = 36
-	gameProjectFormatVersion              = gameProjectAssetProvenanceVersion
+	gameProjectHingeVersion               = 37
+	gameProjectFormatVersion              = gameProjectHingeVersion
 	maxAnimationEventMarkers              = 16
 	gameUIVersion                         = 1
 	gameUIActionsVersion                  = 2

@@ -33,8 +33,9 @@
     return Object.freeze(next);
   }
   function configValue(config){
-    object(config,['session','levelId','catalog','actors']);
+    object(config,['session','levelId','catalog','actors'],['projectVersion']);
     const session=identifier(config.session),levelId=identifier(config.levelId),catalog=new Map(),seeds=new Map();
+    const projectVersion=own(config,'projectVersion')?integer(config.projectVersion,1,37):null;
     for(const entry of array(config.catalog,0,LIMITS.catalog)){
       object(entry,['id','controller']);const id=identifier(entry.id);
       if(catalog.has(id))fail('중복 prototype ID입니다: '+id);
@@ -44,7 +45,7 @@
       const actor=actorRecord(entry,true);if(seeds.has(actor.id))fail('중복 액터 ID입니다: '+actor.id);seeds.set(actor.id,actor);
     }
     validateForest(seeds,catalog);
-    return {session,levelId,catalog,seeds};
+    return {session,levelId,catalog,seeds,...(projectVersion===null?{}:{projectVersion})};
   }
   function validateForest(actors,catalog){
     if(actors.size>LIMITS.actors)fail('살아 있는 액터는 256개까지입니다.');

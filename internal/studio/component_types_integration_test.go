@@ -55,7 +55,7 @@ func TestUserComponentTypesPersistInProjectAndPrefabInstances(t *testing.T) {
 }
 
 func TestUserComponentTypesRejectBuiltInIDsAcrossRuntimeAndAuthoring(t *testing.T) {
-	for _, id := range []string{"render", "collider", "trigger", "controller", "gameplay", "light", "animation", "custom"} {
+	for _, id := range []string{"render", "collider", "trigger", "controller", "gameplay", "light", "animation", "hinge", "custom"} {
 		t.Run(id, func(t *testing.T) {
 			definition := componentTypeFixture()
 			definition.ID = id
@@ -78,6 +78,8 @@ func TestBuiltInComponentIDsReserveAtTheirProjectFormat(t *testing.T) {
 		{"light at format 30", "light", gameProjectAnimationControllerVersion, true},
 		{"animation before format 30", "animation", gameProjectAnimationControllerVersion - 1, false},
 		{"animation at format 30", "animation", gameProjectAnimationControllerVersion, true},
+		{"hinge before format 37", "hinge", gameProjectHingeVersion - 1, false},
+		{"hinge at format 37", "hinge", gameProjectHingeVersion, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			definition := componentTypeFixture()

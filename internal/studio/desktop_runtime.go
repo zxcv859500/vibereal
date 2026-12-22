@@ -143,7 +143,11 @@ func seedRuntimeVisit(scene, library json.RawMessage, session, level string, com
 		}
 	}
 	visit.meshScene = authoredJSON
-	visit.config, _ = json.Marshal(fields{"session": session, "levelId": level, "catalog": catalog, "actors": actors})
+	projectVersion := 10
+	if len(compiled) > 0 && compiled[0] != nil && compiled[0].ProjectVersion > 0 {
+		projectVersion = compiled[0].ProjectVersion
+	}
+	visit.config, _ = json.Marshal(fields{"session": session, "levelId": level, "projectVersion": projectVersion, "catalog": catalog, "actors": actors})
 	if _, err := enginewire.ParseActorRegistryContext(visit.config); err != nil {
 		return nil, err
 	}

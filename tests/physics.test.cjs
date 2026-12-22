@@ -18,6 +18,40 @@ function narrowConvexWedge(C) {
   );
 }
 
+test('hinge joints hold anchors, enforce angular limits and follow body lifecycle transactions',()=>{
+  const world=new World({gravity:0}),fixed={...dynamic,kind:'static',mass:0};
+  const frame=world.add(fixed,at(0,2),{x:.5,y:.5,z:.5}),door=world.add(dynamic,at(1,2),{x:.5,y:.5,z:.5});
+  world.replaceHinges([{id:'door',bodyA:door,bodyB:frame,pivotA:[-.5,0,0],pivotB:[.5,0,0],axisA:[0,1,0],axisB:[0,1,0],
+    lowerLimit:-20,upperLimit:20,maxForce:1000,collideConnected:false,referenceRelative:[0,0,0,1]}]);
+  assert.equal(world.raw.constraints.length,1,'the active bodies install one owned hinge constraint');
+  assert.equal(world.raw.constraints[0].collideConnected,false,'connected bodies do not collide by default');
+  door.angularVelocity.y=3;
+  let maximum=0,minimum=0;
+  for(let index=0;index<240;index++){
+    world.advance(window.VibePhysics.fixedStep);
+    const relative=frame.quaternion.conjugate(new window.CANNON.Quaternion()).mult(door.quaternion);
+    let angle=2*Math.atan2(relative.y,relative.w);if(angle>Math.PI)angle-=Math.PI*2;if(angle< -Math.PI)angle+=Math.PI*2;
+    maximum=Math.max(maximum,angle);minimum=Math.min(minimum,angle);
+  }
+  assert.ok(maximum<=21*Math.PI/180&&minimum>=-21*Math.PI/180,'motor limit feedback keeps angular travel within one degree of the authored bounds');
+  const worldPoint=(body,p)=>{const value=new window.CANNON.Vec3(...p);body.quaternion.vmult(value,value);body.position.vadd(value,value);return value;};
+  assert.ok(worldPoint(door,[-.5,0,0]).distanceTo(worldPoint(frame,[.5,0,0]))<.01,'the authored anchor points remain joined');
+  assert.doesNotThrow(()=>world.captureCheckpoint({bodies:[{body:door,ref:{session:'source',levelId:'room',actorId:'door',generation:0}},
+    {body:frame,ref:{session:'source',levelId:'room',actorId:'frame',generation:0}}]}),'checkpoint capture accepts only the tracked hinge constraint');
+
+  const pending=world.commitChange(world.prepareChange({detach:[door]}));
+  assert.equal(world.raw.constraints.length,0,'detaching one endpoint removes the active constraint');
+  world.rollbackChange(pending);
+  assert.equal(world.raw.constraints.length,1,'rollback restores the hinge and its body membership');
+  const detach=world.commitChange(world.prepareChange({detach:[door]}));world.finalizeChange(detach);
+  assert.equal(world.raw.constraints.length,0);
+  world.attach(door);
+  assert.equal(world.raw.constraints.length,1,'reattaching a retained endpoint restores its hinge');
+  world.destroy(door);
+  assert.equal(world.raw.constraints.length,0,'destroying an endpoint releases the joint');
+  world.dispose();
+});
+
 test('controller stair probing commits only vertical rise before fixed-step horizontal movement',()=>{
   const world=new World();
   world.add({...dynamic,kind:'static'},at(.75,.15),{x:.25,y:.15,z:2});

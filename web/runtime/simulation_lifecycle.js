@@ -146,8 +146,10 @@
     return Object.freeze({initialNextGeneration:initial,rawNodeCount,omittedFromGeneration:omitted,generations:Object.freeze(generations)});
   }
   function create(source,input){return build(source,input,null);}
-  function staticContext(source,session,levelId,colliders=[],runtime){
+  function staticContext(source,session,levelId,colliders=[],runtime,projectVersion){
     if(!source||!Array.isArray(source.objects)||!Array.isArray(colliders))fail('정적 액터 원본을 확인하세요.');
+    if(projectVersion!==undefined&&(!Number.isSafeInteger(projectVersion)||projectVersion<1||projectVersion>37))fail('정적 프로젝트 형식을 확인하세요.');
+    const versionField=projectVersion===undefined?{}:{projectVersion};
     const shapes=new Map();
     for(const value of colliders){
       fields(value,['id','half','offset']);
@@ -157,7 +159,7 @@
     const objects=source.objects;
     let config,prototypes,result;
     if(runtime===undefined){
-      config={session,levelId,
+      config={session,levelId,...versionField,
         catalog:objects.map(object=>({id:object.id,controller:controller(object)})),
         actors:objects.map(object=>({id:object.id,prototypeId:object.id,active:true,...(object.parentId?{parentId:object.parentId}:{})}))};
       prototypes=objects.map(object=>({id:object.id,object,...(shapes.has(object.id)?{collider:shapes.get(object.id)}:{})}));
@@ -175,7 +177,7 @@
         if(prototype.object.id!==object.id||prototype.object.parentId!==object.parentId)fail('정적 actor와 컴파일된 prototype 순서가 다릅니다.');
         return {id:object.id,prototypeId:prototype.id,active:true,...(object.parentId?{parentId:object.parentId}:{})};
       });
-      config={session,levelId,catalog,actors};
+      config={session,levelId,...versionField,catalog,actors};
       prototypes=runtime.prototypes.map(value=>({id:value.id,object:value.object,...(shapes.has(value.id)?{collider:shapes.get(value.id)}:{})}));
       result={config,prototypes,programs:runtime.programs,...(runtime.renderBudget?{renderBudget:runtime.renderBudget}:{})};
     }
@@ -203,7 +205,9 @@
     if(!Array.isArray(input.prototypes)||input.prototypes.length>4352)fail('원본 목록은 4,352개까지입니다.');
     const config=clone(input.config),initialRegistry=globalThis.VibeActors.create(input.config),prototypes=new Map(),sourceObjects=new Map(source.objects.map(o=>[o.id,o]));
     if(sourceObjects.size!==source.objects.length||initialRegistry.snapshot().actors.length!==source.objects.length)fail('제작 객체와 초기 등록부가 다릅니다.');
-    const validate=(value,parented=false)=>globalThis.VibeEngine.validateRuntimeObject(value,source.assets||[],{parented});
+    const validationContext={parented:true,...(config.projectVersion===undefined?{}:{projectVersion:config.projectVersion}),
+      ...(config.projectVersion>=17?{componentTypes:[]}:{} )};
+    const validate=(value,parented=false)=>globalThis.VibeEngine.validateRuntimeObject(value,source.assets||[],{...validationContext,parented});
     const catalog=new Map(config.catalog.map(p=>[p.id,p]));
     const assets=new Map((source.assets||[]).map(asset=>[asset.id,asset.model]));
     function checkObjects(objects){
@@ -217,7 +221,7 @@
       return globalThis.VibeTransforms.world(objects);
     }
     for(const item of input.prototypes)fields(item,['id','object'],['collider']);
-    const prototypeObjects=globalThis.VibeEngine.validateRuntimeObjects(input.prototypes.map(item=>item.object),source.assets||[],{parented:true});
+    const prototypeObjects=globalThis.VibeEngine.validateRuntimeObjects(input.prototypes.map(item=>item.object),source.assets||[],validationContext);
     for(const [index,item] of input.prototypes.entries()){
       fields(item,['id','object'],['collider']);
       if(!catalog.has(item.id)||prototypes.has(item.id))fail('원본 ID가 없거나 중복됐습니다.');

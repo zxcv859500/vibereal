@@ -346,6 +346,9 @@ func validatePrefabObject(o Object, catalog assetCatalog, authoring *AuthoringCo
 	if o.Components != nil && o.Components.Light != nil {
 		return errors.New("광원은 생성 횟수와 렌더링 비용을 제한할 수 있도록 레벨 엔티티에 직접 추가하세요.")
 	}
+	if o.Components != nil && o.Components.Hinge != nil {
+		return errors.New("경첩 관절은 현재 레벨 엔티티에 직접 추가하세요. 프리팹 멤버 참조는 아직 지원하지 않습니다.")
+	}
 	ymin, ymax := 0., 12.
 	if o.ParentID != "" {
 		ymin, ymax = -64, 64

@@ -58,6 +58,51 @@ test('component diagnostics follow lifecycle activation and omit destroyed actor
   world.dispose();
 });
 
+test('hinge constraints follow endpoint activation, rollback and destruction in a live simulation',()=>{
+  const door=entity('door',{collider:collider('dynamic'),hinge:{connectedTo:'frame',anchor:[-.5,0,0],connectedAnchor:[.5,0,0],
+    axis:[0,1,0],connectedAxis:[0,1,0],lowerLimit:-20,upperLimit:20,maxForce:1000,collideConnected:false}},1,2,0);
+  const frame=entity('frame',{collider:collider('static')},0,2,0),source=scene([hero(),door,frame]);
+  const ctx=context(source);ctx.config.projectVersion=37;
+  const {runtime,world}=start(source,ctx);
+  assert.equal(world.raw.constraints.length,1,'source compilation creates the authored hinge constraint');
+  assert.throws(()=>runtime.destroy(runtime.reference('frame')),/경첩|hinge/,'a referenced endpoint remains until its joint owner is removed');
+  assert.equal(world.raw.constraints.length,1,'a rejected lifecycle plan leaves the constraint intact');
+  runtime.setActive(runtime.reference('frame'),false);
+  assert.equal(runtime.isActive(runtime.reference('frame')),false);
+  assert.equal(world.raw.constraints.length,0,'deactivation suspends the hinge while retaining both bodies');
+  runtime.setActive(runtime.reference('frame'),true);
+  assert.equal(world.raw.constraints.length,1,'activation recreates the hinge for both attached endpoints');
+  runtime.destroy(runtime.reference('door'));
+  assert.equal(world.raw.constraints.length,0,'destroying the hinge owner releases its constraint');
+  world.dispose();
+});
+
+test('checkpoint restore rebuilds authored hinge joints from project version 37',()=>{
+  const door=entity('door',{collider:collider('dynamic'),hinge:{connectedTo:'frame',anchor:[-.5,0,0],connectedAnchor:[.5,0,0],
+    axis:[0,1,0],connectedAxis:[0,1,0],lowerLimit:-20,upperLimit:20,maxForce:1000,collideConnected:false}},1,2,0);
+  const frame=entity('frame',{collider:collider('static')},0,2,0),s=scene([hero(),door,frame],logic([],[])),sourceContext=context(s);s.version=34;
+  sourceContext.config.projectVersion=37;
+  const {runtime:source,world:sourceWorld}=start(s,sourceContext),contentHash='3'.repeat(64),catalogHash='4'.repeat(64);
+  const basis=VibeCheckpointIdentity.createBasis({contentHash,levels:[{levelId:'room',catalogHash,prototypes:sourceContext.config.catalog,seeds:sourceContext.config.actors,programs:[]}]});
+  const declarations=VibeCheckpointIdentity.createBindingBasis(basis,{version:1,contentHash,levels:[{levelId:'room',catalogHash,world:{variables:[],signals:[],implicitSignals:[]},programs:[]}]});
+  let candidate=null,restoredWorld=null;
+  try{
+    advance(source,.05);
+    const checkpoint=VibeWorldCheckpoint.capture({world:source,contentHash,catalogHash});
+    const restoredContext=context(s,[],'restored');restoredContext.config.projectVersion=37;
+    const originalPrepare=VibePhysics.prepareCheckpoint;let restoredPhysics;
+    VibePhysics.prepareCheckpoint=(...args)=>{const prepared=originalPrepare(...args);restoredPhysics=prepared.world;return prepared;};
+    try{candidate=VibeWorldCheckpoint.prepare({checkpoint,source:s,context:restoredContext,basis,declarations,targetSession:'restored',portalCatalog:[]});
+      restoredWorld=VibeWorldCheckpoint.consumeCandidate(candidate).world;candidate=null;
+    }finally{VibePhysics.prepareCheckpoint=originalPrepare;}
+    assert.equal(restoredPhysics.raw.constraints.length,1,'restore recreates the hinge after restoring both endpoint bodies');
+    assert.equal(restoredWorld.snapshot().componentTrace.entries.find(entry=>entry.id==='door').body.attached,true);
+  }finally{
+    if(candidate)VibeWorldCheckpoint.disposeCandidate(candidate);
+    restoredWorld?.dispose();sourceWorld.dispose();
+  }
+});
+
 test('controller none keeps last camera after skipped frames, neutralizes old E/jump, then hands off to a new controller',()=>{
   const sensor=entity('sensor',{trigger:{shape:'box',size:[20,5,20],offset:[0,1,0]}});
   const s=scene([hero(),sensor],logic([def('uses')],[rule('use',[{type:'add',variable:'level:uses',value:1}],{type:'interact',source:'sensor'})]));

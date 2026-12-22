@@ -45,11 +45,11 @@ test('gameplay roles reject old projects, unknown roles, and portals on non-exit
   assert.throws(()=>VibeEngine.validate({...base,objects:[base.objects[0],{...base.objects[1],components:{gameplay:{role:'hazard'}},portal:{levelId:'next'}}]},[],modern),/출구 역할/);
 });
 
-test('authoring catalog accepts stored project formats 17 through 36 and rejects the next format',()=>{
-  for(const projectVersion of [17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36]){
+test('authoring catalog accepts stored project formats 17 through 37 and rejects the next format',()=>{
+  for(const projectVersion of [17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37]){
     assert.doesNotThrow(()=>VibeComponents.authoringCatalog({projectVersion,prefabs:[],componentTypes:[]}));
   }
-  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:37,prefabs:[],componentTypes:[]}),/프로젝트 버전/);
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:38,prefabs:[],componentTypes:[]}),/프로젝트 버전/);
 });
 
 test('browser asset validation preserves tags and format-36 provenance metadata',()=>{

@@ -62,7 +62,7 @@
     return (type.fields||[]).some(field=>containsActor(field.type));
   }
   function components(value,o,authoring={}) {
-    keys(value,'render collider trigger controller gameplay light animation custom','','컴포넌트');
+    keys(value,'render collider trigger controller gameplay light animation hinge custom','','컴포넌트');
     if(o.type!=='entity')throw new Error('컴포넌트는 일반 엔티티에 추가하세요.');
     if(o.body!==undefined)throw new Error('일반 엔티티에는 기존 body를 혼용할 수 없습니다.');
     if(o.portal!==undefined&&!objectHasRole({...o,components:value},'exit'))throw new Error('포탈 연결에는 출구 역할이 필요합니다.');
@@ -116,6 +116,23 @@
           if(!rootMotionNode)throw new Error('루트 모션 본 이름을 확인하세요.');
         }
         out.animation={idleClip,moveClip,attackClip,fadeSeconds:number(c.fadeSeconds,0,2,'클립 전환 시간'),...(events?.length?{events}:{}),...(upperBodyRoot?{upperBodyRoot}:{}),...(rootMotionNode?{rootMotionNode}:{})};
+      } else if(kind==='hinge') {
+        if((authoring.projectVersion||0)<37)throw new Error('경첩 관절에는 프로젝트 형식 37이 필요합니다.');
+        keys(c,'connectedTo anchor connectedAnchor axis connectedAxis lowerLimit upperLimit maxForce collideConnected');
+        const unitAxis=(value,label)=>{
+          const axis=vector(value,-1,1,label),length=Math.hypot(...axis);
+          if(Math.abs(length-1)>.001)throw new Error(label+'는 길이가 1인 방향이어야 합니다.');
+          return axis;
+        };
+        const connectedTo=text(c.connectedTo,64,'연결 액터 ID');
+        if(!/^[A-Za-z0-9_-]{1,64}$/.test(connectedTo)||connectedTo===o.id)throw new Error('경첩은 자신이 아닌 다른 액터 ID와 연결해야 합니다.');
+        if(!value.collider||value.controller)throw new Error('경첩 액터에는 조작 기능 없이 충돌체가 필요합니다.');
+        if(typeof c.collideConnected!=='boolean')throw new Error('연결된 두 강체의 충돌 설정을 확인하세요.');
+        const lowerLimit=number(c.lowerLimit,-180,180,'최소 각도'),upperLimit=number(c.upperLimit,-180,180,'최대 각도');
+        if(lowerLimit>upperLimit)throw new Error('최소 각도는 최대 각도보다 클 수 없습니다.');
+        out.hinge={connectedTo,anchor:vector(c.anchor,-20,20,'고정점'),connectedAnchor:vector(c.connectedAnchor,-20,20,'연결 고정점'),
+          axis:unitAxis(c.axis,'회전 축'),connectedAxis:unitAxis(c.connectedAxis,'연결 회전 축'),lowerLimit,upperLimit,
+          maxForce:number(c.maxForce,1,1e6,'관절 최대 힘'),collideConnected:c.collideConnected};
       } else if(kind==='custom') {
         if((authoring.projectVersion||0)<17||!(authoring.componentTypes instanceof Map))throw new Error('사용자 컴포넌트에는 프로젝트 형식 17과 선언이 필요합니다.');
         strictJSON(c);
@@ -521,13 +538,14 @@
   function authoringCatalog(options={},defaultProjectVersion=10) {
     strictJSON(options);keys(options,'projectVersion prefabs componentTypes','','작성 문맥');
     const projectVersion=Object.hasOwn(options,'projectVersion')?options.projectVersion:defaultProjectVersion;
-    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=36))throw new Error('작성 프로젝트 버전을 확인하세요.');
+    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=37))throw new Error('작성 프로젝트 버전을 확인하세요.');
     const componentTypesPresent=Object.hasOwn(options,'componentTypes');
     if(projectVersion>=17&&(!componentTypesPresent||!Array.isArray(options.componentTypes))||projectVersion<17&&componentTypesPresent)throw new Error('사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.');
     const componentTypeValues=componentTypesPresent?options.componentTypes:[];
     if(!Array.isArray(componentTypeValues)||componentTypeValues.length>32||jsonBytes(componentTypeValues)>1024*1024)throw new Error('사용자 컴포넌트 정의는 32개·1 MiB까지입니다.');
     const componentTypes=new Map(),reserved=new Set(['render','collider','trigger','controller','gameplay','custom']);
     if(projectVersion>=30){reserved.add('light');reserved.add('animation');}
+    if(projectVersion>=37)reserved.add('hinge');
     for(const definition of componentTypeValues){
       keys(definition,'id name typeSchema initial','id name typeSchema initial','사용자 컴포넌트 타입');
       if(!id(definition.id)||componentTypes.has(definition.id)||reserved.has(definition.id.toLowerCase()))throw new Error('사용자 컴포넌트 타입 ID는 고유하고 예약되지 않아야 합니다.');
@@ -549,7 +567,9 @@
       const objects=new Map();
       for(const object of prefab.objects){
         keys(object,'id type name x y z scale color model assetId body portal rotation scale3 parentId components','id type name x y z scale','프리팹 객체');
-        if(!id(object.id)||objects.has(object.id))throw new Error('프리팹 객체 ID를 확인하세요.');objects.set(object.id,object);
+        if(!id(object.id)||objects.has(object.id))throw new Error('프리팹 객체 ID를 확인하세요.');
+        if(object.components?.hinge)throw new Error('경첩 관절은 현재 레벨 엔티티에 직접 추가하세요. 프리팹 멤버 참조는 아직 지원하지 않습니다.');
+        objects.set(object.id,object);
       }
       const root=objects.get(prefab.rootId);
       if(!root||root.parentId!==undefined||root.x!==0||root.y!==0||root.z!==0||root.scale!==1||root.rotation!==undefined||root.scale3!==undefined)throw new Error('프리팹 원본 루트는 항등 배치여야 합니다.');
