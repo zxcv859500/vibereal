@@ -2,7 +2,7 @@
   "task": "PHYS-03 rotating-support jump momentum",
   "date_utc": "2026-12-22",
   "base_sha": "fbbff77d0aeea1edc3e865ecb8186c1282249d5c",
-  "status": "PR open; Evidence R1/R2 findings corrected locally; re-review pending",
+  "status": "PR open; Code R2 and Evidence R3 found no actionable issues at c8b99ba9; final snapshot update pending re-review",
   "behavior": "On jump from a moving support, transfer its full horizontal contact-point velocity plus the current movement displacement rate. While airborne with no movement input, do not run the ground motor, so it preserves launch momentum. Active airborne input continues through the existing motor.",
   "baseline_reproduction": {
     "source": "base_sha",
@@ -55,7 +55,7 @@
   "source_sha256": {
     "web/runtime/simulation.js": "93df14a2deeca509c62638f1b4a1f066f90e911ba87f519f1497755af9d1284c",
     "tests/behavior.test.cjs": "8fb07d58a183b59c928e65c85fd4262d8216201ea5a1a498f0d18eca05ddc8ac",
-    "docs/REMAINING-WORK.ko.md": "564124a4d4a792c50adf8f30b614f6d70db0a12fe831443780315955306ccdfb",
+    "docs/REMAINING-WORK.ko.md": "a703ac5d7f675d76b3b84c01a350d5fc47c686e8a0447e893e18a3a6604180eb",
     "docs/ROADMAP.ko.md": "6cce93a9572a0448f9cbf9ee1f92512df72720e486a55e23fead7c1b2e1a2b9b"
   },
   "private_raw_archive": {
@@ -110,7 +110,7 @@
     ]
   },
   "not_run_or_not_claimed": [
-    "GitHub automatically created pull_request run #754 (run ID 50939908059); it was queued at the recorded snapshot. No Actions run was manually triggered, rerun, cancelled, or awaited.",
+    "GitHub automatically created pull_request runs #754 and #755; run #756 was pending at the latest recorded snapshot. No Actions run was manually triggered, rerun, cancelled, or awaited.",
     "Local Linux test results are not GitHub status checks.",
     "macOS/Windows native builds, GUI/GPU/device acceptance were not run."
   ],
@@ -134,20 +134,19 @@
     "observed_at_utc": "2026-12-22T00:57:00Z"
   },
   "current_review_snapshot": {
-    "observed_at_utc": "2026-12-22T01:00:30Z",
-    "head_sha": "12d8f89746419f214ace9fed2df78a14e7edafaf",
+    "observed_at_utc": "2026-12-22T01:03:38Z",
+    "head_sha": "c8b99ba9e19769f2b5de797bc5fbd062a99a86fe",
     "state": "open",
     "mergeable": true,
     "pull_request_workflow_run": {
-      "run_number": 755,
-      "run_id": 50940478404,
+      "run_number": 756,
       "status": "pending",
       "conclusion": null
     },
     "combined_status_contexts": 0,
     "submitted_reviews": 0,
     "inline_review_threads": 0,
-    "source": "Evidence R2 reviewer read-only snapshot"
+    "source": "Evidence R3 reviewer read-only snapshot"
   },
   "review_history": [
     {
@@ -167,6 +166,18 @@
       "head_sha": "12d8f89746419f214ace9fed2df78a14e7edafaf",
       "result": "same evidence findings; corrected in current working tree",
       "comment": "https://github.com/zxcv859500/vibereal/pull/366#issuecomment-7932433627"
+    },
+    {
+      "kind": "Code R2",
+      "head_sha": "c8b99ba9e19769f2b5de797bc5fbd062a99a86fe",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/366#issuecomment-7932521075"
+    },
+    {
+      "kind": "Evidence R3",
+      "head_sha": "c8b99ba9e19769f2b5de797bc5fbd062a99a86fe",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/366#issuecomment-7932503994"
     }
   ]
 }
