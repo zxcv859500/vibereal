@@ -70,17 +70,17 @@ async function main(){
     assert.equal(payload.version,13,'standalone worker keeps the runtime envelope');
     assert.equal(payload.authoringProjectVersion,37,'standalone worker keeps hinge validation capability');
     assert.equal(payload.actorReferencesEnabled,true,'the exported lifecycle actor context exercises worker transport');
+    const instrumentedHTML=html.replace('onRuntimeReadiness(ready,phase){runtimeReady=ready;',
+      'onRuntimeReadiness(ready,phase){window.__hingeRuntimeReady=ready;runtimeReady=ready;');
+    assert.notEqual(instrumentedHTML,html,'standalone player exposes its positive runtime readiness callback in the test page');
     const gamePage=await browser.newPage({viewport:{width:1280,height:800}}),exportedServer=http.createServer((_request,response)=>{
-      response.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});response.end(html);
+      response.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});response.end(instrumentedHTML);
     });
     try{
       await new Promise((resolve,reject)=>{exportedServer.once('error',reject);exportedServer.listen(0,'127.0.0.1',resolve);});
       gamePage.on('pageerror',error=>errors.push(error.message));
       await gamePage.goto('http://127.0.0.1:'+exportedServer.address().port+'/hinge.html',{waitUntil:'domcontentloaded'});
-      await gamePage.waitForFunction(()=>{
-        const state=document.querySelector('#state')?.textContent||'';
-        return state!=='게임 준비 중'&&state!=='엔진 시작 중…';
-      },undefined,{timeout:20000});
+      await gamePage.waitForFunction(()=>window.__hingeRuntimeReady===true,undefined,{timeout:20000});
       const status=await gamePage.locator('#state').textContent();
       assert.ok(!status.includes('게임을 열지 못했습니다.')&&!status.includes('경첩 관절에는 프로젝트 형식 37이 필요합니다.'),
         'actor-session standalone worker accepts the exported format-37 hinge: '+status);
