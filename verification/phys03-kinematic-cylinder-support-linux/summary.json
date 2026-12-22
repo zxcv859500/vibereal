@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 Y-up cylinder colliders and bounded kinematic cap support",
-  "recorded_at_utc": "2026-12-22T09:38:38Z",
+  "recorded_at_utc": "2026-12-22T09:41:28Z",
   "base_commit": "48e3ac9b80549f35d74b2f26995f4c9ef665f90b",
   "branch": "feature/phys03-kinematic-cylinder-support-v1",
   "host": {
@@ -40,8 +40,8 @@
   ],
   "source_hashes_sha256": {
     "docs/BEHAVIOR-CONTRACT.ko.md": "ea0367a86d290fdcdb1ad5cce8b27f274507f0be20132633caac7243c0d0c929",
-    "docs/REMAINING-WORK.ko.md": "3e7dcf6f5738ea70dbeee32a486935df383788342013b2431b85504d7070d0b8",
-    "docs/ROADMAP.ko.md": "981d3e5b185e6ebe81d15f64acb6f5ea6a71b746ee59e95873ec0bc22bfe455c",
+    "docs/REMAINING-WORK.ko.md": "1dfbba4e42d1ec402f8473b760b4f766e1c68f0c7e0fc891b57442a06b17b908",
+    "docs/ROADMAP.ko.md": "2a99b25a991d0d37a50c518878cd53cfc447d172ade67b420183327f4e06e3f0",
     "internal/studio/ai.go": "7280f5238ff7e9190659b10b80fabc2b054a5c7a0f7e36ff17e5f5c85ce16508",
     "internal/studio/behavior.go": "3853e8f1681096b2aac4cde6fdda9401caf6109e5c0dc63a10ad1f687072ec5b",
     "internal/studio/behavior_ai.go": "f30670e1f88fdb972bd0039697bd96d823c1cc66434dc599188f61d42e183538",
@@ -112,26 +112,49 @@
   "pull_request": {
     "number": 376,
     "url": "https://github.com/zxcv859500/vibereal/pull/376",
-    "state": "open",
-    "merged": false,
-    "base": "main",
-    "base_sha": "48e3ac9b80549f35d74b2f26995f4c9ef665f90b",
-    "head_branch": "feature/phys03-kinematic-cylinder-support-v1",
-    "head_sha": "558fd97fabade51a58f5adc9b3d3b8f8dace6452",
-    "mergeable": true,
-    "initial_observation": {
-      "workflow_run": {
-        "id": 51024123526,
-        "run_number": 791,
-        "name": "Cloud native QA",
-        "status": "queued",
-        "conclusion": null
+    "observations": [
+      {
+        "observed_at_utc": "2026-12-22T09:37:15Z",
+        "state": "open",
+        "merged": false,
+        "base": "main",
+        "base_sha": "48e3ac9b80549f35d74b2f26995f4c9ef665f90b",
+        "head_branch": "feature/phys03-kinematic-cylinder-support-v1",
+        "head_sha": "558fd97fabade51a58f5adc9b3d3b8f8dace6452",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 51024123526,
+          "run_number": 791,
+          "name": "Cloud native QA",
+          "status": "queued",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "top_level_comments": 0,
+        "submitted_reviews": 0,
+        "inline_threads": 0
       },
-      "combined_status_contexts": 0,
-      "top_level_comments": 0,
-      "submitted_reviews": 0,
-      "inline_threads": 0,
-      "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited; no workflow wait was performed."
-    }
+      {
+        "observed_at_utc": "2026-12-22T09:41:28Z",
+        "state": "open",
+        "merged": false,
+        "base": "main",
+        "head_branch": "feature/phys03-kinematic-cylinder-support-v1",
+        "head_sha": "dcb6a698713e0935cffafb5bc72a22101278e695",
+        "mergeable": true,
+        "workflow_run": {
+          "id": 51024449280,
+          "run_number": 792,
+          "name": "Cloud native QA",
+          "status": "pending",
+          "conclusion": null
+        },
+        "combined_status_contexts": 0,
+        "top_level_comments": 0,
+        "submitted_reviews": 0,
+        "inline_threads": 0
+      }
+    ],
+    "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited; no workflow wait was performed."
   }
 }
