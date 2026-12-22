@@ -1236,15 +1236,14 @@ class Instance : public Transaction {
             auto oldPlacement = instance.at("placement");
             auto oldBindings = instance.at("bindings");
             submit(Json{{"type", "prefabVariantCreate"}, {"instanceId", instanceID}, {"name", variantName}},
-                   [instanceID, originalPrefabID, variantName, oldIDs, oldPlacement, oldBindings](const Json &s) {
+                   [instanceID, originalPrefabID, oldIDs, oldPlacement, oldBindings](const Json &s) {
                        auto current = find(array(s, "prefabInstances"), instanceID);
-                       if (!current || current->at("ids") != oldIDs || current->at("placement") != oldPlacement ||
+                       if (!current || current->at("prefabId") == originalPrefabID || current->at("ids") != oldIDs || current->at("placement") != oldPlacement ||
                            current->at("bindings") != oldBindings || !current->at("overrides").empty() ||
                            current->contains("ruleOrder"))
                            return false;
                        auto variant = find(array(s, "prefabs"), current->at("prefabId"));
-                       return variant && variant->value("name", "") == variantName &&
-                              variant->value("variantOf", "") == originalPrefabID;
+                       return variant && variant->value("variantOf", "") == originalPrefabID;
                    });
         }
     }

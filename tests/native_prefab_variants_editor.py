@@ -28,6 +28,7 @@ def main():
     require("VRProjectPrefabDescendsFrom", mac_library, "macOS library descendant usage display")
     require("현재 값을 새 변형으로 저장…", windows, "Windows variant action")
     require('"type", "prefabVariantCreate"', windows, "Windows variant command")
+    require('current->at("prefabId") == originalPrefabID', windows, "Windows variant transition receipt")
     require("variantOf", windows, "Windows inherited variant display/guard")
     require("prefabDerivesFrom", windows, "Windows inherited-instance binding coverage")
     require('prefabDerivesFrom(s, u.at("prefabId").get<std::string>(), id)', windows, "Windows descendant prefab-generation usage")
