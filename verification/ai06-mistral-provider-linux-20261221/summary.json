@@ -1,7 +1,7 @@
 {
   "feature": "AI-06 Mistral API provider",
   "recorded_at_utc": "2026-12-21T13:01:48Z",
-  "state": "Code R2 and Evidence R2 found no remaining actionable issues at head d524743a456aa7363313c8aff601544050142c09; final review-log/documentation update is pending re-review",
+  "state": "PR #352 merged after Code R3 and Evidence R3 reported no remaining actionable findings.",
   "repository": "zxcv859500/vibereal",
   "branch": "feat/ai06-mistral-provider",
   "base_commit": "c4ad21ca53d80ed611b54c63e2799084176796cb",
@@ -103,6 +103,18 @@
       "reviewed_head": "d524743a456aa7363313c8aff601544050142c09",
       "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913240881",
       "result": "no remaining actionable findings; exact Go commands, 13 source hashes, both private archive digests/manifests/restores, and stated limits were verified."
+    },
+    {
+      "round": "Code R3",
+      "reviewed_head": "f6f88cd65c508b0c9b65596ce11a929026caebf6",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913299811",
+      "result": "No code-facing findings; only docs/evidence changed after clean Code R2."
+    },
+    {
+      "round": "Evidence R3",
+      "reviewed_head": "f6f88cd65c508b0c9b65596ce11a929026caebf6",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913318210",
+      "result": "No actionable findings; exact commands, 13 hashes, archives/manifests/restores and limits verified."
     }
   ],
   "review_r1_raw_output_archive": {
@@ -126,5 +138,34 @@
     "combined_status_contexts": 0,
     "note": "Actions was not started, rerun, cancelled, or awaited; local verification is not a GitHub status check.",
     "source": "Independent Evidence R2 report before the final documentation-update commit."
+  },
+  "pre_merge_state": "Code R2 and Evidence R2 found no remaining actionable issues at head d524743a456aa7363313c8aff601544050142c09; final review-log/documentation update is pending re-review",
+  "final_review_checkpoint": {
+    "reviewed_head": "f6f88cd65c508b0c9b65596ce11a929026caebf6",
+    "comment": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913327995",
+    "result": "No remaining actionable findings",
+    "workflow_run": {
+      "run_number": 698,
+      "status": "pending"
+    },
+    "combined_status_contexts": 0,
+    "actions_manually_started_or_rerun": false,
+    "local_results_claimed_as_github_checks": false
+  },
+  "post_merge": {
+    "pull_request": 352,
+    "merged_at_utc": "2026-12-21T13:18:59Z",
+    "final_head_sha": "f6f88cd65c508b0c9b65596ce11a929026caebf6",
+    "merge_commit_sha": "09fcc034489cd9145b676aaf9f59f68e02b28da9",
+    "merge_method": "squash",
+    "review_comments": {
+      "code_r3": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913299811",
+      "evidence_r3": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913318210",
+      "final_checkpoint": "https://github.com/zxcv859500/vibereal/pull/352#issuecomment-7913327995"
+    },
+    "branch_cleanup": {
+      "local_branch_absent": true,
+      "remote_branch_absent": true
+    }
   }
 }
