@@ -8,8 +8,10 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function (layout) {
   'use strict';
 
-  function create(container, ui) {
+  function create(container, ui, options) {
     if (!container || !ui || !Array.isArray(ui.images)) throw new Error('HTML Game UI renderer needs a container and image catalog.');
+    options = options && typeof options === 'object' ? options : {};
+    var onSelectNode = typeof options.onSelectNode === 'function' ? options.onSelectNode : null;
     // Browser Studio owns focus and modal semantics for previews mounted
     // inside its native editor dialog, including the dialog's close handoff.
     var embeddedInNativeDialog = hasOpenNativeDialog();
@@ -124,6 +126,7 @@
 
     function styleNode(element, node, order, scale) {
       var rect = node.rect, clip = node.clip || [0, 0, frame.width, frame.height];
+      var authoringSelection = frame.authoringSelection === true;
       element.style.left = rect[0] + 'px';
       element.style.top = rect[1] + 'px';
       element.style.width = rect[2] + 'px';
@@ -165,9 +168,34 @@
         element.style.alignItems = 'center';
         element.style.justifyContent = node.align === 'center' ? 'center' : node.align === 'right' ? 'flex-end' : 'flex-start';
         if (node.type === 'button') {
-          element.disabled = !node.enabled;
+          element.disabled = !node.enabled && !authoringSelection;
           element.setAttribute('aria-disabled', node.enabled ? 'false' : 'true');
         }
+      }
+      if (authoringSelection) {
+        var selected = frame.selectedNode?.screenId === node.screenId && frame.selectedNode?.nodeId === node.id;
+        var typeName = node.type === 'container' ? '컨테이너' : node.type === 'image' ? '이미지' : node.type === 'button' ? '버튼' : node.type === 'text' ? '텍스트' : '요소';
+        element.dataset.uiAuthoringSelectable = 'true';
+        element.tabIndex = 0;
+        element.setAttribute('role', 'button');
+        element.setAttribute('aria-label', '편집 요소 선택: ' + (node.name || node.id) + ' (' + typeName + ')');
+        element.removeAttribute('aria-current');
+        element.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        element.setAttribute('aria-keyshortcuts', 'Enter Space');
+      } else {
+        var wasAuthoringSelection = element.dataset.uiAuthoringSelectable === 'true';
+        delete element.dataset.uiAuthoringSelectable;
+        element.removeAttribute('aria-keyshortcuts');
+        element.removeAttribute('aria-pressed');
+        element.removeAttribute('aria-current');
+        if (element.dataset.uiType === 'container') {
+          element.setAttribute('role', 'group');
+          element.setAttribute('aria-label', node.name || node.id);
+        } else if (wasAuthoringSelection) {
+          element.removeAttribute('role');
+          element.removeAttribute('aria-label');
+        }
+        if (element.tabIndex === 0) element.removeAttribute('tabindex');
       }
     }
 
@@ -219,7 +247,9 @@
       }
       var ownsModalSemantics = modal && !embeddedInNativeDialog && !hasOpenNativeDialog();
       stage.setAttribute('role', ownsModalSemantics ? 'dialog' : 'region');
-      stage.setAttribute('aria-label', ownsModalSemantics ? localizedChromeLabel(locale, '게임 메뉴', 'Game menu') : localizedChromeLabel(locale, '게임 화면 UI', 'Game UI'));
+      stage.setAttribute('aria-label', next.authoringSelection
+        ? '게임 UI 요소 미리보기. Tab으로 요소를 탐색하고 Enter 또는 Space로 편집 대상을 선택합니다.'
+        : ownsModalSemantics ? localizedChromeLabel(locale, '게임 메뉴', 'Game menu') : localizedChromeLabel(locale, '게임 화면 UI', 'Game UI'));
       if (ownsModalSemantics) stage.setAttribute('aria-modal', 'true');
       else stage.removeAttribute('aria-modal');
       stage.style.pointerEvents = next.blocksGameplay || modal ? 'auto' : 'none';
@@ -275,6 +305,19 @@
         modalFocusable[event.shiftKey ? modalFocusable.length - 1 : 0].focus();
       }
     }
+    function selectAuthoringTarget(target) {
+      if (!onSelectNode || !target?.dataset?.uiAuthoringSelectable) return false;
+      onSelectNode(target.dataset.uiScreen, target.dataset.uiNode);
+      return true;
+    }
+    stage.addEventListener('keydown', function (event) {
+      if (!frame?.authoringSelection || !['Enter', ' '].includes(event.key)) return;
+      var target = event.target?.closest?.('[data-ui-authoring-selectable="true"]');
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      selectAuthoringTarget(target);
+    }, true);
     if (!embeddedInNativeDialog && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('keydown', keepModalKeyboardFocus, true);
       document.addEventListener('focusin', containModalFocus, true);
@@ -298,6 +341,16 @@
       } else if (event.target?.dataset?.uiType) event.stopPropagation();
     }, true);
     stage.addEventListener('click', function (event) {
+      if (frame?.authoringSelection) {
+        var selectedTarget = event.target?.closest?.('[data-ui-authoring-selectable="true"]');
+        if (selectedTarget) {
+          lastPointer = null;
+          event.preventDefault(); event.stopPropagation();
+          selectedTarget.focus();
+          selectAuthoringTarget(selectedTarget);
+          return;
+        }
+      }
       // These host buttons own their click behavior. Let the target-level
       // handler open the native dialog instead of treating it as a UI node.
       if (event.target?.closest?.('button[data-game-ui-settings],button[data-game-ui-save-slots]')) { lastPointer = null; return; }
@@ -320,6 +373,18 @@
 
     return {
       render: render,
+      selectNode: function (screenID, nodeID) {
+        if (!frame?.authoringSelection) return false;
+        frame.selectedNode = {screenId:screenID,nodeId:nodeID};
+        for (var entry of elements.values()) {
+          var item = entry.element;
+          if (!item.dataset.uiAuthoringSelectable) continue;
+          var selected = item.dataset.uiScreen === screenID && item.dataset.uiNode === nodeID;
+          if (item.getAttribute('role') === 'group') item.setAttribute('aria-current', selected ? 'true' : 'false');
+          else item.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        }
+        return true;
+      },
       locales: function () { return locales.slice(); },
       locale: function () { return locale; },
       matchLocale: matchingLocale,

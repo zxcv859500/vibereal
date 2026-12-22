@@ -99,14 +99,24 @@
       try {
         designer.validate(draft);
         var projection=layout.projectScreen(draft,selectedScreenID,640,360,{},imageOptionSizes());
-        renderer=player.create(target,draft);
-        renderer.render({projections:[projection],processedSeq:0,blocksGameplay:true,visitEpoch:'designer',frame:0,resourceRevision:1},function () {});
+        renderer=player.create(target,draft,{onSelectNode:selectPreviewNode});
+        renderer.render({projections:[projection],processedSeq:0,blocksGameplay:true,visitEpoch:'designer',frame:0,resourceRevision:1,
+          authoringSelection:true,selectedNode:{screenId:selectedScreenID,nodeId:selectedNodeID}},function () {});
         renderer.setLocale(previewLocale);
         previewError='';updateError();
       } catch (error) {
         target.replaceChildren();
         previewError=error.message||'게임 화면 미리보기를 만들지 못했습니다.';updateError();
       }
+    }
+    function selectPreviewNode(screenID,nodeID) {
+      var current=draft?.screens.find(function(item){return item.id===screenID;});
+      if(!current||!current.nodes.some(function(item){return item.id===nodeID;}))return;
+      selectedScreenID=screenID;selectedNodeID=nodeID;lastSelectedScreenID=screenID;lastSelectedNodeID=nodeID;
+      $('game-ui-screen').value=screenID;
+      $('game-ui-node').value=nodeID;
+      renderNodeSelect();renderNodeFields();
+      renderer?.selectNode(screenID,nodeID);
     }
     function walkNodes(current) {
       var result=[];
@@ -1074,7 +1084,7 @@
         draft=designer.setScreenLevels(draft,screen().id,levels);render();
       } catch(error) { setError(error.message||'화면의 적용 레벨을 바꾸지 못했습니다.');renderScreenProperties(); }
     });
-    $('game-ui-node').addEventListener('change',function(){selectedNodeID=this.value;lastSelectedScreenID=selectedScreenID;lastSelectedNodeID=selectedNodeID;renderNodeFields();});
+    $('game-ui-node').addEventListener('change',function(){selectedNodeID=this.value;lastSelectedScreenID=selectedScreenID;lastSelectedNodeID=selectedNodeID;renderNodeFields();renderer?.selectNode(selectedScreenID,selectedNodeID);});
     $('game-ui-preview-locale').addEventListener('change',function(){previewLocale=this.value;renderPreview();});
     $('game-ui-add-screen').addEventListener('click',addScreen);
     $('game-ui-delete-screen').addEventListener('click',deleteScreen);
