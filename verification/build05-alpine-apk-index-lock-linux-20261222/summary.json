@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "feature": "BUILD-05 Alpine APK dependency-index lock",
+  "capturedAt": "2026-12-22T11:02:46.333040+00:00",
+  "testedSourceCommit": "f26935fba9c68f3845626a583a5f7b8785ec803b",
+  "commands": [
+    {
+      "command": "python3 -B ci/docker/test_apk_lock.py -v",
+      "result": "PASS",
+      "tests": 8,
+      "includes": "apk update and apk add failure diagnostics"
+    },
+    {
+      "command": "python3 -B ci/docker/test_artifact_identity.py -v",
+      "result": "PASS",
+      "tests": 3
+    },
+    {
+      "command": "bash -n ci/docker/run-linux.sh",
+      "result": "PASS"
+    },
+    {
+      "command": "docker build --check --file ci/docker/Dockerfile ci/docker",
+      "result": "PASS",
+      "scope": "BuildKit Dockerfile syntax/check only"
+    },
+    {
+      "command": "docker build --check --file ci/docker/Dockerfile.host-go ci/docker",
+      "result": "PASS",
+      "scope": "BuildKit Dockerfile syntax/check only"
+    },
+    {
+      "command": "Alpine 3.24.4 x86_64 minirootfs with ci/docker/install_apk_dependencies.py",
+      "result": "PASS",
+      "installed": [
+        "build-base=0.5-r4",
+        "ca-certificates=20261020-r0",
+        "nodejs=24.24.0-r0"
+      ],
+      "checks": [
+        "locked APKINDEX SHA-256 matched",
+        "Node v24.24.0",
+        "gcc and g++ present",
+        "APK cache empty after install"
+      ]
+    },
+    {
+      "command": "Downloaded Alpine v3.24/main APKINDEX.tar.gz verification",
+      "result": "PASS",
+      "architectures": [
+        "aarch64",
+        "armhf",
+        "armv7",
+        "ppc64le",
+        "riscv64",
+        "s390x",
+        "x86",
+        "x86_64"
+      ],
+      "allDirectPackageVersionsPresent": true,
+      "directDependencyPackageRecordsResolvedPerArchitecture": 39
+    }
+  ],
+  "reviewHistory": [
+    {
+      "review": "independent code R1",
+      "commentId": 7948144998,
+      "finding": "P2: APK command failure output was captured but hidden",
+      "resolvedByCommit": "f26935fba9c68f3845626a583a5f7b8785ec803b",
+      "reReview": "pending"
+    },
+    {
+      "review": "independent evidence R1",
+      "commentId": 7948146665,
+      "finding": "none"
+    }
+  ],
+  "lock": {
+    "path": "ci/docker/alpine-apk-index.lock.json",
+    "repository": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main",
+    "alpineRelease": "3.24",
+    "indexSha256": {
+      "x86_64": "d72d177f249082386b165fa1791b837682a7fe82c6bbd43090b8a356b8a4a09b",
+      "aarch64": "2706d5bcb43e0636a0ed7b19db19fe04681e80a0d4dbef2dc6691abe27766767",
+      "armhf": "b9db4d280aa5b604a3a4dc9ad66f2786817672992344fb721f5272588d01c424",
+      "armv7": "4470b23a207628ee0a45c8e691aa0c00acdf9c3962270f3a98014673b01534a3",
+      "ppc64le": "fc87931b17f7e00916f40b4222dc37d6440e3510249e53287951140c4c798a52",
+      "s390x": "c05584e414775aedd6d4b87b72984e3c5b3ce13d0bca76d614da18b81f1bcb8a",
+      "riscv64": "937273ce43fa155eb7ba46a2ebca30083bee359fdeb47b3bc86017db2578597b",
+      "x86": "9a7ad277f130e2ce2bfd554aa4d7dbf701026cc45d741de405153dc7a9cb0b19"
+    },
+    "directPackages": {
+      "build-base": "0.5-r4",
+      "ca-certificates": "20261020-r0",
+      "nodejs": "24.24.0-r0"
+    }
+  },
+  "fullDockerImageBuild": {
+    "attempted": false,
+    "reason": "The workspace overlay had less than 100 MiB free. Dockerfile checks and actual APK installation in a temporary Alpine rootfs were completed instead.",
+    "githubActionsStarted": false
+  },
+  "privateRawEvidenceArchive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/build05-alpine-apk-index-lock-v2.tar.gz",
+    "sha256": "ec9afd8634eb6771b22e8c91efc9947672bd15b10d8a47d0fc8c887306b423e5",
+    "contents": [
+      "all eight downloaded APKINDEX archives",
+      "latest APK lock and artifact-identity unit-test output",
+      "both Dockerfile check outputs and shell syntax output",
+      "Alpine minirootfs actual-install output",
+      "index hash and dependency resolution output",
+      "SHA256 manifest"
+    ],
+    "restoreCommand": "mkdir -p /tmp/build05-apk-lock-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/build05-alpine-apk-index-lock-v2.tar.gz -C /tmp/build05-apk-lock-restore && (cd /tmp/build05-apk-lock-restore && sha256sum -c MANIFEST.sha256)",
+    "restoredAndVerified": true
+  },
+  "limits": [
+    "This local result is not a GitHub status check.",
+    "The full ci/docker/run-linux.sh suite and full pinned Python-base Docker image rebuild were not run because of local overlay space.",
+    "The real APK install path was exercised in Alpine 3.24.4 x86_64 minirootfs, not the exact pinned Python base image."
+  ]
+}
