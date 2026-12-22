@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
+const http=require('node:http');
 const {chromium}=require('playwright');
 
 const instanceFile=process.env.VIBEREAL_INSTANCE;
@@ -13,7 +14,7 @@ async function main(){
   if(executablePath)config.executablePath=executablePath;
   const browser=await chromium.launch(config);
   try{
-    const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],starts=[];
+    const page=await browser.newPage({acceptDownloads:true,viewport:{width:1280,height:800}}),errors=[],starts=[];
     page.on('pageerror',error=>errors.push(error.message));
     page.on('request',request=>{if(request.url().endsWith('/api/runtime/start'))starts.push(request.postDataJSON());});
     await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -23,7 +24,7 @@ async function main(){
       const scene={version:12,name:'경첩 관절 회귀',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
         {id:'door',name:'문',type:'entity',x:0,y:2,z:0,scale:1,components:{render:{shape:'box'},collider:collider('dynamic')}},
         {id:'frame',name:'틀',type:'entity',x:1,y:2,z:0,scale:1,components:{render:{shape:'box'},collider:collider('static')}}
-      ]};
+      ],logic:{version:7,variables:[{id:'remembered-door',name:'기억한 문',scope:'level',type:'actor',initial:null}],signals:[],functions:[],rules:[]}};
       const game={version:17,name:'경첩 관절 회귀',startLevelId:'room',activeLevelId:'room',assets:[],
         levels:[{id:'room',scene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:saved.revision,replaceProject:true})});
@@ -57,6 +58,34 @@ async function main(){
     await page.locator('#play').click();
     await page.waitForFunction(()=>!document.querySelector('#mode-indicator').textContent.includes('플레이 모드'),undefined,{timeout:20000});
     assert.deepEqual(errors,[],'the authoring and play paths report no browser errors');
+
+    const downloadPromise=page.waitForEvent('download');
+    await page.locator('#export').click();
+    const download=await downloadPromise;
+    assert.equal(await download.failure(),null);
+    const html=await fs.readFile(await download.path(),'utf8');
+    const match=html.match(/\nconst scene=(.*?);\nconst gameUI=/s);
+    assert(match,'standalone HTML contains its runtime project payload');
+    const payload=JSON.parse(match[1]);
+    assert.equal(payload.version,13,'standalone worker keeps the runtime envelope');
+    assert.equal(payload.authoringProjectVersion,37,'standalone worker keeps hinge validation capability');
+    assert.equal(payload.actorReferencesEnabled,true,'the exported lifecycle actor context exercises worker transport');
+    const gamePage=await browser.newPage({viewport:{width:1280,height:800}}),exportedServer=http.createServer((_request,response)=>{
+      response.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});response.end(html);
+    });
+    try{
+      await new Promise((resolve,reject)=>{exportedServer.once('error',reject);exportedServer.listen(0,'127.0.0.1',resolve);});
+      gamePage.on('pageerror',error=>errors.push(error.message));
+      await gamePage.goto('http://127.0.0.1:'+exportedServer.address().port+'/hinge.html',{waitUntil:'domcontentloaded'});
+      await gamePage.waitForFunction(()=>{
+        const state=document.querySelector('#state')?.textContent||'';
+        return state!=='게임 준비 중'&&state!=='엔진 시작 중…';
+      },undefined,{timeout:20000});
+      const status=await gamePage.locator('#state').textContent();
+      assert.ok(!status.includes('게임을 열지 못했습니다.')&&!status.includes('경첩 관절에는 프로젝트 형식 37이 필요합니다.'),
+        'actor-session standalone worker accepts the exported format-37 hinge: '+status);
+      assert.deepEqual(errors,[],'the standalone HTML runtime starts without browser errors');
+    }finally{await gamePage.close();await new Promise(resolve=>exportedServer.close(resolve));}
   }finally{await browser.close();}
 }
 

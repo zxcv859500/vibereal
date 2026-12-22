@@ -79,7 +79,7 @@
     };
   }
 
-  function standalone({scene, colliders, projectFunctions=[], projectVersion=10, gameUI=null, uiViewport=null, actorSession=null, levelId=null, runtimeLevel=null,
+  function standalone({scene, colliders, projectFunctions=[], projectVersion=10, authoringProjectVersion=13, gameUI=null, uiViewport=null, actorSession=null, levelId=null, runtimeLevel=null,
     savegameBasis=null,checkpointPortalCatalog=null,checkpoint=null}, onFrame, onError, onUIReceipt=()=>{}) {
     const source = document.getElementById('simulation-worker').textContent;
     const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
@@ -125,7 +125,7 @@
         worker.postMessage({type:'ack'});
       } catch (error) { fail(error.message); }
     };
-    try { worker.postMessage({type:'start', scene, colliders, projectFunctions, projectVersion,
+    try { worker.postMessage({type:'start', scene, colliders, projectFunctions, projectVersion,authoringProjectVersion,
       ...(actorSession&&levelId?{actorSession,levelId}:{}),
       ...(runtimeLevel?{runtimeLevel}:{}),
       ...(savegameBasis?{savegameBasis,checkpointPortalCatalog}:{}),

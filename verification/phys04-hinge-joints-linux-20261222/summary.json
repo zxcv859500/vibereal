@@ -1,6 +1,6 @@
 {
   "task": "PHYS-04 hinge joints: authoring, project format 37, runtime, lifecycle and checkpoint restore",
-  "recorded_at_utc": "2026-12-22T02:08:50Z",
+  "recorded_at_utc": "2026-12-22T02:25:47Z",
   "base_commit": "5d2b449b6b44974e292674cea3aff7b022acf898",
   "source_tree": "/workspace/vibereal",
   "source_files": [
@@ -53,6 +53,10 @@
       "sha256": "a834f6660276f92c67abf922461432f6c684fe74492d9759ca811ada14c1433c"
     },
     {
+      "path": "internal/studio/export_release_html_test.go",
+      "sha256": "13802e96a66201786a1b4ae02cebc7973c477b4032ec3d90937e0a0b532cca88"
+    },
+    {
       "path": "internal/studio/game_ui.go",
       "sha256": "f799a1aae21231c42d3cad5c076488e94e290eca0b0237085275cc4e21fd72ca"
     },
@@ -94,7 +98,7 @@
     },
     {
       "path": "tests/browser-hinge-joints.cjs",
-      "sha256": "c05299434ed8f3ea68585e1a848a1d2cc270c1a03c7d9ee01aa93acc126b7518"
+      "sha256": "5f237651c846caba7c7e590421ffc788c1e7482a47df027bf6056fd1565a1224"
     },
     {
       "path": "tests/gameplay-roles.test.cjs",
@@ -110,7 +114,7 @@
     },
     {
       "path": "tests/project-functions.test.cjs",
-      "sha256": "a88582a1f5d3c67f3465b17ae90d907a4d26eab0699f2083fe7c4f40a9bc0a57"
+      "sha256": "e8a2e5fd09ac541addbad673b5600931afd326def5fd04c5b7ff063f1147fd8b"
     },
     {
       "path": "tests/simulation_lifecycle.test.cjs",
@@ -155,26 +159,8 @@
   ],
   "verification": [
     {
-      "command": "node --test tests/actors.test.cjs tests/physics.test.cjs tests/behavior.test.cjs tests/levels.test.cjs tests/simulation_lifecycle.test.cjs",
-      "result": "passed",
-      "tests": 209,
-      "passed": 209,
-      "failed": 0
-    },
-    {
-      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/enginewire ./internal/studio -run 'TestHinge|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestBuiltInComponentIDsReserveAtTheirProjectFormat|TestActorRegistryStrictConfigurationAndCatalog' -count=1",
-      "result": "passed"
-    },
-    {
       "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go vet ./internal/enginewire ./internal/studio",
       "result": "passed"
-    },
-    {
-      "command": "CHROMIUM_BIN=/usr/bin/chromium VIBEREAL_INSTANCE=/dev/shm/vibereal-phys04-app/instance.json node tests/browser-hinge-joints.cjs",
-      "result": "passed",
-      "note": "Browser UI created and saved a hinge, promoted format 17 to 37 and started/stopped Play with no page errors.",
-      "server_start_command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go run . --serve --data-dir /dev/shm/vibereal-phys04-app --port 0",
-      "prerequisite": "Start the Studio server in a separate terminal and wait for /dev/shm/vibereal-phys04-app/instance.json before running the Chromium test."
     },
     {
       "command": "git diff --check; node --check on each changed JavaScript file and tests/browser-hinge-joints.cjs",
@@ -208,14 +194,43 @@
           "detail": "expected UI-button playAudio action to throw; none thrown"
         }
       ]
+    },
+    {
+      "command": "node --test tests/actors.test.cjs tests/physics.test.cjs tests/behavior.test.cjs tests/levels.test.cjs tests/simulation_lifecycle.test.cjs tests/project-functions.test.cjs",
+      "result": "passed",
+      "tests": 221,
+      "passed": 221,
+      "failed": 0,
+      "note": "Includes real worker simulation with an actor session and format-37 hinge; verifies authoringProjectVersion reaches VibeSimulationLifecycle."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go test ./internal/enginewire ./internal/studio -run 'TestHinge|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestBuiltInComponentIDsReserveAtTheirProjectFormat|TestActorRegistryStrictConfigurationAndCatalog|TestGameReleaseHTMLPreservesHingeAuthoringVersionForLifecycleWorker' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "CHROMIUM_BIN=/usr/bin/chromium VIBEREAL_INSTANCE=/dev/shm/vibereal-phys04-app/instance.json node tests/browser-hinge-joints.cjs",
+      "result": "passed",
+      "note": "Beyond Studio edit/save/Play, downloads the exported HTML and runs it in Chromium with actor references enabled; confirms the standalone worker starts the format-37 hinge without browser errors.",
+      "server_start_command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go run . --serve --data-dir /dev/shm/vibereal-phys04-app --port 0",
+      "prerequisite": "Start the Studio server in a separate terminal and wait for /dev/shm/vibereal-phys04-app/instance.json before running the Chromium test."
     }
   ],
   "raw_output_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints.tar.gz",
-    "sha256": "ec82320a28063dac44a35733ad9e441e67e24de01b8a32415b11e3b016b3b121",
+    "sha256": "37d259995327253c840332a51baf425004d1005d457fab7be1a7b3e19e41a778",
     "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints.tar.gz.sha256",
-    "restore_check": "passed; archive extracted to /dev/shm/phys04-hinge-archive-restore and compared byte-for-byte to source archive directory",
-    "restore_command": "tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints.tar.gz -C /path/to/private-restore && diff -qr /workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints /path/to/private-restore/phys04-hinge-joints"
+    "restore_check": "passed; archive SHA-256 validated, extracted to /dev/shm/phys04-hinge-archive-review-r2, and compared byte-for-byte to the private source directory",
+    "restore_command": "tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints.tar.gz -C /path/to/private-restore && diff -qr /workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints /path/to/private-restore/phys04-hinge-joints",
+    "review_r2_logs": [
+      "node-focused-review-r2.stdout.log",
+      "node-focused-review-r2.exit",
+      "go-focused-review-r2.stdout.log",
+      "go-focused-review-r2.exit",
+      "go-vet-review-r2.stdout.log",
+      "go-vet-review-r2.exit",
+      "browser-hinge-review-r2.stdout.log",
+      "browser-hinge-review-r2.exit"
+    ]
   },
   "limitations": [
     "Linux source/Chromium only; macOS and Windows native builds and runtime GUI acceptance require those operating systems/toolchains.",
@@ -223,5 +238,6 @@
     "GitHub Actions was not manually started or rerun."
   ],
   "source_hashes_excludes_summary_itself": true,
-  "review_r1_resolution": "Added the required Studio server startup command and instance-file prerequisite for the Chromium scenario."
+  "review_r1_resolution": "Resolved Code R1 finding 1 by preserving authoring format 37 in the HTML validation capability. Resolved finding 2 by forwarding authoringProjectVersion through VibeEngine to the standalone worker. Added export and real worker/Chromium standalone regression coverage. Resolved Evidence R1 reproducibility finding by including server start command and instance-file prerequisite.",
+  "review_r2_verification": "221 focused Node tests passed; focused Go tests and go vet passed; Chromium exported format-37 hinge with actor session started successfully."
 }
