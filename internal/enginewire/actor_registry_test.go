@@ -147,12 +147,18 @@ func TestActorRegistryStrictConfigurationAndCatalog(t *testing.T) {
 	if _, err := ParseActorRegistryContext([]byte(valid)); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := ParseActorRegistryContext([]byte(`{"session":"s","levelId":"l","projectVersion":37,"catalog":[],"actors":[]}`)); err != nil {
+		t.Fatalf("accepted current project version: %v", err)
+	}
 	for _, raw := range []string{
 		`null`, `{}`, strings.Replace(valid, `"catalog":[]`, `"catalog":null`, 1),
 		strings.Replace(valid, `"actors":[]`, `"actors":null`, 1),
 		strings.Replace(valid, `"catalog":[]`, `"catalog":{}`, 1),
 		strings.Replace(valid, `"actors":[]`, `"actors":[],"actors":[]`, 1),
 		strings.Replace(valid, `"session":"s"`, `"session":"s","unknown":1`, 1),
+		`{"session":"s","levelId":"l","projectVersion":0,"catalog":[],"actors":[]}`,
+		`{"session":"s","levelId":"l","projectVersion":38,"catalog":[],"actors":[]}`,
+		`{"session":"s","levelId":"l","projectVersion":"37","catalog":[],"actors":[]}`,
 	} {
 		if _, err := ParseActorRegistryContext([]byte(raw)); err == nil {
 			t.Fatalf("accepted config %s", raw)

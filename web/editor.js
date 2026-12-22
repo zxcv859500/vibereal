@@ -139,6 +139,8 @@
       project.version = Math.max(project.version || 1, 26);
     if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.light)))
       project.version = Math.max(project.version || 1, 28);
+    if (project.levels?.some(level => level.scene.objects?.some(object => object.components?.hinge)))
+      project.version = Math.max(project.version || 1, 37);
     return project;
   }
   function creativeIntentIdentityHash(identity) {
@@ -2762,6 +2764,13 @@
         textarea.value = typeof raw === "string" ? raw : JSON.stringify(value[descriptor.key] ?? descriptor.default ?? [], null, 2);
         textarea.setAttribute("aria-label", descriptor.label); wrapper.append(textarea);
         textarea.dataset.componentKey = descriptor.key;
+      } else if (descriptor.type === "string" && componentType === "hinge" && descriptor.key === "connectedTo") {
+        const select=el("select"),placeholder=el("option","연결 액터 선택");placeholder.value="";select.append(placeholder);
+        const candidates=(scene.objects||[]).filter(object=>object.id!==componentTarget?.id&&(object.components?.collider||object.body)&&
+          !object.components?.controller&&!globalThis.VibeComponents.objectHasRole(object,"controller"));
+        for(const object of candidates){const option=el("option",object.name+" · "+object.id);option.value=object.id;select.append(option);}
+        select.value=componentRawFields[componentType]?.[descriptor.key]??value[descriptor.key]??descriptor.default??"";
+        select.dataset.componentKey=descriptor.key;select.required=true;wrapper.append(select);
       } else if (descriptor.type === "string") {
         const input=el("input");input.type="text";input.maxLength=descriptor.maxLength||80;
         input.value=componentRawFields[componentType]?.[descriptor.key]??value[descriptor.key]??descriptor.default;
@@ -2879,7 +2888,14 @@
       const item = next.objects.find(object => object.id === componentTarget.id);
       if (!item) throw new Error("선택한 엔티티를 찾을 수 없습니다.");
       item.components = copy(componentDraft);
-      if (JSON.stringify(item.components || {}) !== JSON.stringify(currentObject().components || {})) apply(next, item.id);
+      const previousProjectVersion=browserProject?.version;
+      if(browserProject&&item.components?.hinge)browserProject.version=Math.max(browserProject.version||1,37);
+      try {
+        if (JSON.stringify(item.components || {}) !== JSON.stringify(currentObject().components || {})) apply(next, item.id);
+      } catch(error) {
+        if(browserProject&&previousProjectVersion!==undefined)browserProject.version=previousProjectVersion;
+        throw error;
+      }
       $("component-dialog").close();
     } catch (error) {
       $("component-error").textContent = error.message;
@@ -3697,7 +3713,7 @@
       const [projectResult, settingsResult, componentResult] = await Promise.allSettled([backend("/api/project"),backend("/api/settings"),backend("/api/components")]);
       if (settingsResult.status === "fulfilled") settings = settingsResult.value;
       if (componentResult.status === "fulfilled" && Array.isArray(componentResult.value.components))
-        componentCatalog = componentResult.value.components.filter(component => ["render","collider","trigger","controller","light","animation"].includes(component.id));
+        componentCatalog = componentResult.value.components.filter(component => ["render","collider","trigger","controller","light","animation","hinge"].includes(component.id));
       renderProviderBadge();
       const projectData = projectResult.status === "fulfilled" ? projectResult.value : null;
       const game = projectData?.game;

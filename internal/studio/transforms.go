@@ -167,6 +167,9 @@ func (p *GameProject) promoteVersion() {
 	if projectHasAssetProvenance(*p) {
 		p.Version = max(p.Version, gameProjectAssetProvenanceVersion)
 	}
+	if projectHasHinges(*p) {
+		p.Version = max(p.Version, gameProjectHingeVersion)
+	}
 	if projectHasAudioAssets(*p) {
 		p.Version = max(p.Version, gameProjectAudioAssetsVersion)
 	}
@@ -244,6 +247,17 @@ func (p *GameProject) promoteVersion() {
 	if p.Version >= 8 && p.ProjectFunctions == nil {
 		p.ProjectFunctions = []LogicFunction{}
 	}
+}
+
+func projectHasHinges(project GameProject) bool {
+	for _, level := range project.Levels {
+		for _, object := range level.Scene.Objects {
+			if object.Components != nil && object.Components.Hinge != nil {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func projectUsesAudioActions(p GameProject) bool {

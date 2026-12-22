@@ -202,7 +202,7 @@ test('desktop HTTP and standalone worker transports send separate scene/library 
   const standalone=context.window.VibeRuntime.standalone({scene:sceneData,colliders:[],projectFunctions:lib},()=>{},()=>{});
   assert.equal(posts[0].projectFunctions,lib);assert.ok(!Object.hasOwn(posts[0].scene,'projectFunctions'));standalone.close();
   const desktop=context.window.VibeRuntime.desktop({scene:sceneData,colliders:[],projectFunctions:lib},()=>{},()=>{});
-  await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(requests[0].body,{version:1,scene:sceneData,colliders:[],projectFunctions:lib});desktop.close();
+  await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(requests[0].body,{version:1,authoringProjectVersion:13,scene:sceneData,colliders:[],projectFunctions:lib});desktop.close();
   // Exercise the real worker entry with the real simulation, not only a sent packet.
   const frames=[];const worker=vm.createContext({self:{VibeSimulation,close(){}},performance:{now:()=>0},postMessage:data=>frames.push(data),setInterval:()=>1,clearInterval(){}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/runtime/worker.js'),'utf8'),worker);

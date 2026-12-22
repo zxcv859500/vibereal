@@ -602,7 +602,7 @@ func TestSessionAndProject(t *testing.T) {
 			t.Fatal("browser component descriptor is incomplete", component)
 		}
 	}
-	if !reflect.DeepEqual(ids, []string{"render", "collider", "trigger", "controller", "animation", "light"}) {
+	if !reflect.DeepEqual(ids, []string{"render", "collider", "trigger", "controller", "animation", "hinge", "light"}) {
 		t.Fatal("browser catalog must expose supported built-ins only", ids)
 	}
 	savedProfile := exchange("PUT", "/api/settings", SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "route-profile"}, true, "")

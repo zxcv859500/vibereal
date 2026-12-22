@@ -27,6 +27,12 @@ test('empty registry and copied immutable seeds/catalog/returns',()=>{
   assert.equal(r.resolve(root).prototypeId,'plain');
 });
 
+test('optional project version is bounded and survives lifecycle configuration validation',()=>{
+  assert.doesNotThrow(()=>create({...config(),projectVersion:37}));
+  for(const projectVersion of [0,38,1.5,'37',null])
+    assert.throws(()=>create({...config(),projectVersion}),/정수 범위/);
+});
+
 test('spawn validates forward parent indices and commits all members in one revision',()=>{
   const r=create(config([seed('anchor')])),before=r.snapshot();
   const nodes=[{prototypeId:'plain'},{prototypeId:'plain',parentIndex:2},{prototypeId:'plain',parentIndex:0,active:false}];

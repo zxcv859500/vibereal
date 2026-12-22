@@ -11,10 +11,11 @@ import (
 )
 
 type compiledRuntimeLevel struct {
-	Scene      Scene
-	Behavior   json.RawMessage
-	Prototypes []runtimePrototype
-	Shared     []LogicFunction
+	ProjectVersion int
+	Scene          Scene
+	Behavior       json.RawMessage
+	Prototypes     []runtimePrototype
+	Shared         []LogicFunction
 }
 type compiledProgramNode struct {
 	ID          string  `json:"id"`
@@ -239,7 +240,7 @@ func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved Pr
 	if origins != nil {
 		origins.view = resolved
 	}
-	result := &compiledRuntimeLevel{Scene: view.forPlayback(), Shared: cloneFunctions(nonNilProjectFunctions(p.ProjectFunctions))}
+	result := &compiledRuntimeLevel{ProjectVersion: p.Version, Scene: view.forPlayback(), Shared: cloneFunctions(nonNilProjectFunctions(p.ProjectFunctions))}
 	stripRuntimeProjectAssetMetadata(result.Scene.Assets)
 	if p.Version < 12 {
 		return result, nil

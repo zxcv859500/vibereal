@@ -133,7 +133,13 @@
     if(s.advancing)cpFail('capture during advance');
     if(!(raw instanceof C.World)||!(b instanceof C.SAPBroadphase)||!(raw.solver instanceof C.GSSolver)||!(n instanceof C.Narrowphase)||b.world!==raw||n.world!==raw)cpFail('pinned physics implementation required');
     if(Object.values(raw.solver).some(v=>typeof v==='function')||Object.values(n).some(v=>typeof v==='function')||Object.entries(b).some(([k,v])=>typeof v==='function'&&!['_addBodyHandler','_removeBodyHandler'].includes(k)))cpFail('custom solver/broadphase hooks');
-    if(raw.constraints.length||raw.subsystems.length||raw.materials.length||raw.contactmaterials.length||raw.contactMaterialTable.data.keys.length||Object.keys(raw.contactMaterialTable.data).some(k=>k!=='keys')||raw.solver.equations.length||raw.doProfiling||raw.nextId!==0||n.enableFrictionReduction||Object.values(raw).some(v=>typeof v==='function'))cpFail('unsupported world extensions');
+    const attachedJoints=[...s.joints.values()].filter(joint=>joint.active);
+    if(raw.constraints.length!==attachedJoints.length||raw.constraints.some(constraint=>!attachedJoints.some(joint=>joint.constraint===constraint))||
+      [...s.joints].some(([id,joint])=>joint.id!==id||joint.active!==(joint.bodyA.world===raw&&joint.bodyB.world===raw)||
+        !s.owned.has(joint.bodyA)||!s.owned.has(joint.bodyB)||joint.constraint.bodyA!==joint.bodyA||joint.constraint.bodyB!==joint.bodyB||
+        joint.constraint.collideConnected!==joint.collideConnected||joint.axisA.length!==3||joint.referenceRelative.length!==4)||
+      raw.constraints.some(constraint=>!(constraint instanceof C.HingeConstraint)||!s.owned.has(constraint.bodyA)||!s.owned.has(constraint.bodyB))||
+      raw.subsystems.length||raw.materials.length||raw.contactmaterials.length||raw.contactMaterialTable.data.keys.length||Object.keys(raw.contactMaterialTable.data).some(k=>k!=='keys')||raw.solver.equations.length||raw.doProfiling||raw.nextId!==0||n.enableFrictionReduction||Object.values(raw).some(v=>typeof v==='function'))cpFail('unsupported world extensions');
     if(raw.contacts.length>4096||raw.frictionEquations.length>8192)cpFail('bounded contact inventory');
     if(!cpEqual(raw.gravity.toArray(),[0,-s.configuration.gravity,0])||!cpEqual(cpMaterial(raw.defaultMaterial),s.defaultMaterial)||!cpEqual(cpDefaultContact(raw.defaultContactMaterial),s.defaultContact))cpFail('world configuration changed');
     const listeners=raw._listeners;
@@ -521,10 +527,14 @@
     const s=worlds.get(world),raw=world.raw,n=raw.narrowphase;
     const slots=[[raw,'bodies'],[raw,'contacts'],[raw,'frictionEquations'],[raw,'constraints'],[raw.solver,'equations'],[raw.broadphase,'axisList'],
       [raw.collisionMatrix,'matrix'],[raw.collisionMatrixPrevious,'matrix'],[n,'contactPointPool'],[n,'frictionEquationPool'],[n,'result'],[n,'frictionResult']];
+    for(const joint of s.joints.values())slots.push([joint.constraint,'equations']);
     const arrays=new Map();
     for(const [o,k] of slots)if(Array.isArray(o[k])&&!arrays.has(o[k]))arrays.set(o[k],o[k].slice());
     return {slots:slots.map(([o,k])=>[o,k,o[k]]),arrays,bodies:new Map([...new Set([...s.owned,...raw.bodies])].map(b=>[b,bodyCheckpoint(b)])),
-      owned:new Set(s.owned),records:new Map([...s.owned].map(b=>[b,{...s.records.get(b)}])),impulseLimits:new Set(s.impulseLimits),dirty:raw.broadphase.dirty,addEvent:raw.addBodyEvent.body,removeEvent:raw.removeBodyEvent.body};
+      owned:new Set(s.owned),records:new Map([...s.owned].map(b=>[b,{...s.records.get(b)}])),impulseLimits:new Set(s.impulseLimits),
+      joints:new Map([...s.joints].map(([id,joint])=>[id,{...joint,motorEnabled:joint.constraint.motorEquation.enabled,motorSpeed:joint.constraint.motorEquation.targetVelocity,
+        motorMinForce:joint.constraint.motorEquation.minForce,motorMaxForce:joint.constraint.motorEquation.maxForce}])),
+      dirty:raw.broadphase.dirty,addEvent:raw.addBodyEvent.body,removeEvent:raw.removeBodyEvent.body};
   }
   function restoreWorld(world,saved) {
     const s=worlds.get(world),raw=world.raw;
@@ -534,6 +544,14 @@
     for(const [body,value] of saved.bodies)restoreCheckpoint(body,value);
     s.owned=new Set(saved.owned);
     s.impulseLimits=new Set(saved.impulseLimits);
+    if(saved.joints){
+      s.joints=new Map([...saved.joints].map(([id,savedJoint])=>{
+        const joint={...savedJoint},motor=joint.constraint.motorEquation;
+        if(joint.motorEnabled){if(!motor.enabled)joint.constraint.enableMotor();joint.constraint.setMotorSpeed(joint.motorSpeed);motor.minForce=joint.motorMinForce;motor.maxForce=joint.motorMaxForce;}
+        else if(motor.enabled)joint.constraint.disableMotor();
+        return [id,joint];
+      }));
+    }
     for(const [body,record] of saved.records)s.records.set(body,{...record});
     raw.broadphase.dirty=saved.dirty;raw.addBodyEvent.body=saved.addEvent;raw.removeBodyEvent.body=saved.removeEvent;
   }
@@ -1093,7 +1111,7 @@
       this.raw.solver.tolerance = 1e-5;
       this.raw.defaultContactMaterial.contactEquationStiffness = 1e7;
       this.accumulator = 0;
-      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),kinematicStepDownUnsafeStep:new WeakMap(),logicalStep:0,activeLogicalStep:null,advancePhase:null,revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
+      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),joints:new Map(),kinematicStepDownUnsafeStep:new WeakMap(),logicalStep:0,activeLogicalStep:null,advancePhase:null,revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
         overlapNarrowphase:null,overlapContacts:[],overlapFriction:[],
         configuration:cpFreeze({gravity,extent:extent?{rx:extent.rx,rz:extent.rz}:null}),ground:null,groundAuthority:null,groundPlacement:null,
         defaultMaterial:cpFreeze(cpMaterial(this.raw.defaultMaterial)),defaultContact:cpFreeze(cpDefaultContact(this.raw.defaultContactMaterial))});
@@ -1146,6 +1164,73 @@
       try{this.attach(body);return body;}catch(error){this.discard(body);throw error;}
     }
 
+    replaceHinges(entries, transaction) {
+      const s=state(this,false);
+      if(s.busy||s.stepping||s.pending&&s.pending!==transaction||!s.pending&&transaction!==undefined||s.advancing&&!transaction)fail('경첩은 해당 물리 변경 안에서만 교체할 수 있습니다.');
+      const transactional=!!s.pending;
+      if(!Array.isArray(entries)||entries.length>MAX_OWNED)fail('경첩 목록은 강체 512개까지입니다.');
+      const next=new Map(),C=this.C;
+      for(const entry of entries){
+        if(!entry||typeof entry!=='object'||!['axisA,axisB,bodyA,bodyB,collideConnected,id,lowerLimit,maxForce,pivotA,pivotB,upperLimit','axisA,axisB,bodyA,bodyB,collideConnected,id,lowerLimit,maxForce,pivotA,pivotB,referenceRelative,upperLimit'].includes(Object.keys(entry).sort().join(',')))fail('경첩 연결 설정 형식을 확인하세요.');
+        if(typeof entry.id!=='string'||!checkpointID.test(entry.id)||next.has(entry.id)||entry.bodyA===entry.bodyB)fail('경첩 액터 ID와 강체를 확인하세요.');
+        owned(this,entry.bodyA,false);owned(this,entry.bodyB,false);
+        const a=entry.bodyA,b=entry.bodyB;
+        if(!Array.isArray(entry.pivotA)||!Array.isArray(entry.pivotB)||!Array.isArray(entry.axisA)||!Array.isArray(entry.axisB))fail('경첩 고정점과 축을 확인하세요.');
+        for(const vector of [entry.pivotA,entry.pivotB,entry.axisA,entry.axisB])if(vector.length!==3||vector.some(n=>!Number.isFinite(n)||Math.abs(n)>20))fail('경첩 좌표 범위를 확인하세요.');
+        const axisLength=axis=>Math.hypot(...axis);
+        if(Math.abs(axisLength(entry.axisA)-1)>.001||Math.abs(axisLength(entry.axisB)-1)>.001||
+          !Number.isFinite(entry.lowerLimit)||!Number.isFinite(entry.upperLimit)||entry.lowerLimit< -180||entry.upperLimit>180||entry.lowerLimit>entry.upperLimit||
+          !Number.isFinite(entry.maxForce)||entry.maxForce<1||entry.maxForce>1e6||typeof entry.collideConnected!=='boolean')fail('경첩 축·각도 한계·최대 힘을 확인하세요.');
+        const constraint=new C.HingeConstraint(a,b,{pivotA:new C.Vec3(...entry.pivotA),pivotB:new C.Vec3(...entry.pivotB),
+          axisA:new C.Vec3(...entry.axisA),axisB:new C.Vec3(...entry.axisB),maxForce:entry.maxForce,collideConnected:entry.collideConnected});
+        constraint.collideConnected=entry.collideConnected;
+        let referenceRelative;
+        if(entry.referenceRelative!==undefined){
+          if(!Array.isArray(entry.referenceRelative)||entry.referenceRelative.length!==4||entry.referenceRelative.some(n=>!Number.isFinite(n))||Math.abs(Math.hypot(...entry.referenceRelative)-1)>.001)fail('경첩 기준 회전을 확인하세요.');
+          referenceRelative=new C.Quaternion(...entry.referenceRelative);
+        }else{
+          const previous=s.joints.get(entry.id),inverse=a.quaternion.conjugate(new C.Quaternion());
+          referenceRelative=previous?.bodyA===a&&previous?.bodyB===b?new C.Quaternion(...previous.referenceRelative):inverse.mult(b.quaternion);
+        }
+        next.set(entry.id,{id:entry.id,bodyA:a,bodyB:b,constraint,axisA:entry.axisA.slice(),referenceRelative:referenceRelative.toArray(),lowerLimit:entry.lowerLimit*Math.PI/180,
+          upperLimit:entry.upperLimit*Math.PI/180,maxForce:entry.maxForce,collideConnected:entry.collideConnected,active:false});
+      }
+      const old=checkpoint(this);s.busy=true;
+      try{
+        for(const joint of s.joints.values())if(joint.active)this.raw.removeConstraint(joint.constraint);
+        s.joints=next;
+        for(const joint of next.values())if(joint.bodyA.world===this.raw&&joint.bodyB.world===this.raw){this.raw.addConstraint(joint.constraint);joint.active=true;}
+        if(!transactional)s.revision++;
+      }catch(error){restoreWorld(this,old);throw error;}
+      finally{s.busy=false;}
+    }
+
+    updateHingeLimits(dt) {
+      const s=state(this,false),C=this.C;
+      for(const joint of s.joints.values()){
+        if(!joint.active)continue;
+        const {bodyA,bodyB,constraint}=joint;
+        const inverse=bodyA.quaternion.conjugate(new C.Quaternion()),relative=inverse.mult(bodyB.quaternion),reference=new C.Quaternion(...joint.referenceRelative),delta=relative.mult(reference.conjugate(new C.Quaternion())),axis=joint.axisA;
+        let angle=2*Math.atan2(delta.x*axis[0]+delta.y*axis[1]+delta.z*axis[2],delta.w);
+        if(angle>Math.PI)angle-=2*Math.PI;else if(angle< -Math.PI)angle+=2*Math.PI;
+        const worldAxis=bodyA.quaternion.vmult(new C.Vec3(...axis));
+        const relativeSpeed=(bodyB.angularVelocity.x-bodyA.angularVelocity.x)*worldAxis.x+
+          (bodyB.angularVelocity.y-bodyA.angularVelocity.y)*worldAxis.y+(bodyB.angularVelocity.z-bodyA.angularVelocity.z)*worldAxis.z;
+        const predicted=angle+relativeSpeed*dt;
+        let speed=0;
+        if(joint.lowerLimit===joint.upperLimit){
+          const error=joint.lowerLimit-predicted;
+          speed=Math.max(-20,Math.min(20,error*Math.min(60,1/Math.max(dt,1e-6))));
+        }else if(predicted<joint.lowerLimit){
+          speed=Math.min(20,Math.max(.25,(joint.lowerLimit-predicted)*Math.min(60,1/Math.max(dt,1e-6))));
+        }else if(predicted>joint.upperLimit){
+          speed=-Math.min(20,Math.max(.25,(predicted-joint.upperLimit)*Math.min(60,1/Math.max(dt,1e-6))));
+        }
+        if(speed===0){if(constraint.motorEquation.enabled)constraint.disableMotor();}
+        else{if(!constraint.motorEquation.enabled)constraint.enableMotor();constraint.setMotorSpeed(-speed);constraint.setMotorMaxForce(joint.maxForce);}
+      }
+    }
+
     capsuleShape(size) {
       state(this,false);
       if(!Array.isArray(size)||size.length!==3||!size.every(n=>Number.isFinite(n)&&n>=.05&&n<=20))fail('캡슐 크기는 0.05~20입니다.');
@@ -1180,6 +1265,7 @@
       const saved=checkpoint(this),pairs=collisionPairs(this.raw),removed=new Set([...plan.detach,...plan.destroy]);
       s.busy=true;
       try{
+        for(const joint of s.joints.values())if(joint.active){this.raw.removeConstraint(joint.constraint);joint.active=false;}
         for(const body of removed)if(body.world===this.raw){this.raw.removeBody(body);body.index=-1;}
         for(const body of plan.detach)s.records.set(body,{...s.records.get(body),status:'detached'});
         for(const body of plan.attach){
@@ -1190,6 +1276,10 @@
           const index=body.index;
           restoreCheckpoint(body,before);body.world=this.raw;body.index=index;body.timeLastSleepy=this.raw.time;
           s.records.set(body,{...s.records.get(body),status:'attached'});
+        }
+        for(const [id,joint] of [...s.joints]){
+          if(plan.destroy.includes(joint.bodyA)||plan.destroy.includes(joint.bodyB)){s.joints.delete(id);continue;}
+          if(joint.bodyA.world===this.raw&&joint.bodyB.world===this.raw){this.raw.addConstraint(joint.constraint);joint.active=true;}
         }
         cleanMembership(this,removed,pairs);
         // Sleeping bodies may have no current contact equations. Removing a
@@ -1874,6 +1964,7 @@
           try{
             for(let index=0;index<substeps;index++){
               if(index)for(const entry of forces){entry.body.force.copy(entry.force);entry.body.torque.copy(entry.torque);}
+              this.updateHingeLimits(substep);
               this.raw.step(substep);
               for(const contact of this.raw.contacts){
                 const first=contact.bi.index<=contact.bj.index?contact.bi:contact.bj,second=first===contact.bi?contact.bj:contact.bi;
@@ -1897,6 +1988,8 @@
       const bodies=new Set([...s.owned,...this.raw.bodies]),saved=checkpoint(this);
       s.busy=true;
       try{
+        for(const joint of s.joints.values())if(joint.active)this.raw.removeConstraint(joint.constraint);
+        s.joints.clear();
         for(const body of this.raw.bodies.slice())this.raw.removeBody(body);
         cleanMembership(this,bodies,[]);
         for(const body of bodies)release(body);

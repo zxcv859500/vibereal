@@ -134,9 +134,22 @@ test('HTML format13 runtime keeps authored component support in complete-level v
     assert.equal(provenanceOptions.authoring.projectVersion,36,'format-36 asset provenance remains available in standalone validation');
   }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
 
+  const hinges=structuredClone(data);hinges.authoringProjectVersion=37;
+  hinges.levels[0].scene.objects.push(
+    {id:'door',type:'entity',name:'door',x:0,y:2,z:0,scale:1,components:{collider:{kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,0,0]},hinge:{connectedTo:'frame',anchor:[.5,0,0],connectedAnchor:[-.5,0,0],axis:[0,1,0],connectedAxis:[0,1,0],lowerLimit:-35,upperLimit:80,maxForce:2000,collideConnected:false}}},
+    {id:'frame',type:'entity',name:'frame',x:1,y:2,z:0,scale:1,components:{collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,0,0]}}}
+  );
+  let hingeOptions;
+  window.VibeEngine.mount=(container,scene,options)=>{hingeOptions=options;return originalMount(container,scene,options);};
+  try{
+    h=mount(hinges);
+    assert.equal(h.errors.length,0);
+    assert.equal(hingeOptions.authoring.projectVersion,37,'format-37 hinge validation is available in standalone HTML');
+  }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
+
   const unsupported={...data,authoringProjectVersion:18};
   assert.throws(()=>window.VibeLevels.mount({},unsupported),/HTML 작성 프로젝트 버전/);
-  assert.throws(()=>window.VibeLevels.mount({}, {...data,authoringProjectVersion:37}),/HTML 작성 프로젝트 버전/);
+  assert.throws(()=>window.VibeLevels.mount({}, {...data,authoringProjectVersion:38}),/HTML 작성 프로젝트 버전/);
   const {levels,...singleLevel}=data;
   assert.throws(()=>window.VibeLevels.mount({},singleLevel),/HTML 작성 프로젝트 버전/);
 });

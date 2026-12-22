@@ -654,6 +654,15 @@
         if(typedSignals.has(marker.signal))throw new Error('공격 애니메이션 이벤트는 payload 없는 신호를 사용하므로 선언된 typed signal 이름과 겹칠 수 없습니다: '+marker.signal);
       }
     }
+    const rigidBodyKind=object=>object.components?.collider?.kind||object.body?.kind||globalThis.VibeComponents.actorProfile(object.type)?.defaultCollider?.kind||"";
+    const byObjectID=new Map(objects.map(object=>[object.id,object]));
+    for(const object of objects){
+      const hinge=object.components?.hinge;if(!hinge)continue;
+      const connected=byObjectID.get(hinge.connectedTo),connectedKind=connected?rigidBodyKind(connected):"";
+      if(!connected||(!connected.components?.collider&&!connected.body)||connected.components?.controller||globalThis.VibeComponents.objectHasRole(connected,"controller"))
+        throw new Error('경첩 연결 액터는 충돌체가 있는 비조작 액터여야 합니다: '+hinge.connectedTo);
+      if(rigidBodyKind(object)!=='dynamic'&&connectedKind!=='dynamic')throw new Error('경첩의 한쪽 강체는 dynamic이어야 합니다.');
+    }
     const authoredLights=objects.filter(object=>object.components?.light);
     if(authoredLights.length>8)throw new Error('한 레벨에는 광원을 8개까지 추가할 수 있습니다.');
     if(authoredLights.filter(object=>object.components.light.castShadow).length>1)throw new Error('그림자 투사 광원은 한 레벨에 하나까지 설정할 수 있습니다. 해상도와 렌더링 비용을 조절하세요.');

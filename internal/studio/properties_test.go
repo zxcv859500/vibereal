@@ -138,8 +138,8 @@ func TestComponentCatalogDefaultsAreAcceptedByRuntime(t *testing.T) {
 		t.Fatal("load runtime component validator:", err)
 	}
 	components, ok := componentCatalog()["components"].([]fields)
-	if !ok || len(components) != 5 {
-		t.Fatalf("expected five shared component descriptors, got %#v", components)
+	if !ok || len(components) != 7 {
+		t.Fatalf("expected seven shared component descriptors, got %#v", components)
 	}
 	for _, component := range components {
 		id, _ := component["id"].(string)
@@ -156,7 +156,22 @@ func TestComponentCatalogDefaultsAreAcceptedByRuntime(t *testing.T) {
 			}
 			defaults[key] = value
 		}
-		candidateBytes, err := json.Marshal(map[string]any{id: defaults})
+		if id == "hinge" {
+			defaults["connectedTo"] = "target"
+		}
+		if id == "animation" {
+			delete(defaults, "upperBodyRoot")
+			delete(defaults, "rootMotionNode")
+			delete(defaults, "events")
+		}
+		componentCandidate := map[string]any{id: defaults}
+		if id == "hinge" {
+			componentCandidate["collider"] = map[string]any{"kind": "dynamic", "shape": "box", "mass": 1.0, "friction": .5, "bounce": 0.0, "size": []any{1.0, 1.0, 1.0}, "offset": []any{0.0, 0.0, 0.0}}
+		}
+		if id == "animation" {
+			componentCandidate["controller"] = map[string]any{"speed": 4.0, "jump": 7.35}
+		}
+		candidateBytes, err := json.Marshal(componentCandidate)
 		if err != nil {
 			t.Fatalf("marshal %s defaults: %v", id, err)
 		}
@@ -164,10 +179,17 @@ func TestComponentCatalogDefaultsAreAcceptedByRuntime(t *testing.T) {
 		if err := json.Unmarshal(candidateBytes, &candidate); err != nil {
 			t.Fatalf("decode %s defaults: %v", id, err)
 		}
+		actor := map[string]any{"type": "entity", "components": candidate}
+		if id == "animation" {
+			actor["assetId"] = "skeletal"
+		}
 		if err := vm.Set("candidate", candidate); err != nil {
 			t.Fatalf("set %s defaults: %v", id, err)
 		}
-		value, err := vm.RunString(`JSON.stringify(VibeComponents.components(candidate,{type:'entity'},{projectVersion:17,componentTypes:new Map()}))`)
+		if err := vm.Set("actor", actor); err != nil {
+			t.Fatalf("set %s runtime actor: %v", id, err)
+		}
+		value, err := vm.RunString(`JSON.stringify(VibeComponents.components(candidate,actor,{projectVersion:37,componentTypes:new Map()}))`)
 		if err != nil {
 			t.Fatalf("runtime rejected %s catalog defaults: %v", id, err)
 		}

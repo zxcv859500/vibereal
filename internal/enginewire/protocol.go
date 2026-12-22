@@ -19,7 +19,7 @@ const (
 	Version        = 15
 	ProjectVersion = 13
 	// Keep this aligned with internal/studio's current game project format.
-	MaxAuthoringProjectVersion = 36
+	MaxAuthoringProjectVersion = 37
 	SceneVersion               = 13
 	RuntimeUIVersion           = 1
 	MeshVersion                = 3

@@ -287,9 +287,14 @@ func NewActorRegistryContext(session, levelID string, seed []ActorRegistrySeed, 
 // ParseActorRegistryContext accepts the same explicit configuration shape as the
 // JS registry. Its catalog wire array becomes an owned lookup map internally.
 func ParseActorRegistryContext(raw json.RawMessage) (*ActorRegistryContext, error) {
-	f, err := registryObject(raw, "session levelId catalog actors", "session levelId catalog actors")
+	f, err := registryObject(raw, "session levelId catalog actors projectVersion", "session levelId catalog actors")
 	if err != nil {
 		return nil, err
+	}
+	if version, ok := f["projectVersion"]; ok {
+		if _, err := registryInteger(version, 1, MaxAuthoringProjectVersion); err != nil {
+			return nil, err
+		}
 	}
 	session, err := registryID(f["session"])
 	if err != nil {

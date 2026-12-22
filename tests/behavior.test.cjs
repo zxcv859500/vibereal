@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 global.window=globalThis;
 global.THREE=require('../web/vendor/three.min.js');
 global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/components','scene/format','render/art','physics','runtime/mesh','runtime/behavior','runtime/simulation','commands'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/value_types','scene/components','scene/format','render/art','physics','runtime/mesh','runtime/behavior','runtime/simulation','commands'])require('../web/'+name+'.js');
 global.encodeVertices=values=>Array.from(values);
 const entity=(id,components={},extra={})=>({id,type:'entity',name:id,x:0,y:0,z:0,scale:1,components,...extra});
 const controller=()=>entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}});
@@ -46,6 +46,43 @@ test('compound collider parts validate as bounded collider-local primitive shape
     c=>{c.shape='mesh';c.parts=[parts[0]];}
   ];
   for(const mutate of mutations){const bad=structuredClone(source);mutate(bad.objects[1].components.collider);assert.throws(()=>valid(bad));}
+});
+
+test('hinge components validate actor references and compile into the physics runtime',()=>{
+  const hinge={connectedTo:'frame',anchor:[.5,0,0],connectedAnchor:[-.5,0,0],axis:[0,1,0],connectedAxis:[0,1,0],
+    lowerLimit:-35,upperLimit:80,maxForce:2000,collideConnected:false};
+  const dynamicCollider={...collider,kind:'dynamic'};
+  const source=scene([controller(),entity('door',{collider:dynamicCollider,hinge},{x:0,y:2,z:0}),entity('frame',{collider},{x:1,y:2,z:0})]);
+  const authoring={projectVersion:37,componentTypes:[]};
+  const checked=VibeEngine.validate(source,[],authoring);
+  const runtime=VibeSimulation.create(checked);runtime.advance(1/60);
+  assert.deepEqual(checked.objects.find(object=>object.id==='door').components.hinge,hinge);
+  for(const mutate of [
+    value=>value.objects[1].components.hinge.connectedTo='missing',
+    value=>value.objects[1].components.hinge.connectedTo='door',
+    value=>value.objects[1].components.hinge.axis=[0,0,0],
+    value=>value.objects[1].components.hinge.lowerLimit=81,
+    value=>value.objects[1].components.hinge.maxForce=1000001,
+    value=>value.objects[1].components.controller={speed:4,jump:7},
+    value=>value.objects[1].components.collider.kind='static',
+    value=>value.objects[2].components.controller={speed:4,jump:7},
+  ]){
+    const bad=structuredClone(source);mutate(bad);assert.throws(()=>VibeEngine.validate(bad,[],authoring));
+  }
+  assert.throws(()=>VibeEngine.validate(source,[],{projectVersion:36,componentTypes:[]}),/형식 37/);
+});
+
+test('prefab authoring rejects hinges until member references can be remapped per instance',()=>{
+  const prefab={id:'door-set',name:'Door Set',rootId:'door',objects:[{id:'door',type:'entity',name:'Door',x:0,y:0,z:0,scale:1,
+    components:{collider,hinge:{connectedTo:'frame',anchor:[0,0,0],connectedAnchor:[0,0,0],axis:[0,1,0],connectedAxis:[0,1,0],lowerLimit:-45,upperLimit:45,maxForce:500,collideConnected:false}}}],
+    inputs:{actors:[],variables:[],signals:[],portals:[]}};
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:37,componentTypes:[],prefabs:[prefab]}),/프리팹 멤버 참조/);
+});
+
+test('hinge reserves its component type ID at project format 37',()=>{
+  const definition={id:'hinge',name:'Custom hinge data',typeSchema:{version:1,root:{kind:'record',fields:[{name:'value',type:{kind:'number'}}]}},initial:{value:1}};
+  assert.doesNotThrow(()=>VibeComponents.authoringCatalog({projectVersion:36,prefabs:[],componentTypes:[definition]}));
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:37,prefabs:[],componentTypes:[definition]}),/예약/);
 });
 
 test('FIFO events and rule order are deterministic and once is consumed before recursive emit',()=>{

@@ -81,6 +81,17 @@ func componentCatalog() fields {
 			item("controller", "플레이어 조작", field("speed", "이동 속도", "number", 4, fields{"min": 1, "max": 15}), field("jump", "점프 속도", "number", 7.35, fields{"min": 0, "max": 20})),
 			item("gameplay", "게임 역할", field("role", "역할", "enum", "collectible", fields{"options": choice("collectible", "수집 대상", "hazard", "위험 요소", "exit", "출구")})),
 			item("animation", "스켈레탈 애니메이션 상태", field("idleClip", "대기 클립 이름", "string", "Idle", fields{"maxLength": 80}), field("moveClip", "이동 클립 이름", "string", "Walk", fields{"maxLength": 80}), field("attackClip", "공격 클립 이름", "string", "Attack", fields{"maxLength": 80}), field("fadeSeconds", "클립 전환 시간(초)", "number", .2, fields{"min": 0, "max": 2}), field("events", "공격 이벤트 마커 JSON 배열 · 초와 신호", "lines", []fields{}, fields{"multiline": true, "maxLength": 12000, "jsonArray": true}), fields{"key": "upperBodyRoot", "label": "상체 루트 본 이름 · 선택", "type": "string", "default": "", "maxLength": 80, "optional": true, "minimumVersion": gameProjectUpperBodyLayersVersion}, fields{"key": "rootMotionNode", "label": "루트 모션 본 이름 · 선택", "type": "string", "default": "", "maxLength": 80, "optional": true, "minimumVersion": gameProjectRootMotionVersion}),
+			fields{"id": "hinge", "label": "경첩 관절", "fields": []fields{
+				field("connectedTo", "연결 액터", "string", "", fields{"maxLength": 64}),
+				field("anchor", "이 액터의 고정점 XYZ", "vector", Vector3{}, fields{"min": -20, "max": 20}),
+				field("connectedAnchor", "연결 액터의 고정점 XYZ", "vector", Vector3{}, fields{"min": -20, "max": 20}),
+				field("axis", "이 액터의 회전 축 XYZ", "vector", Vector3{0, 1, 0}, fields{"min": -1, "max": 1}),
+				field("connectedAxis", "연결 액터의 회전 축 XYZ", "vector", Vector3{0, 1, 0}, fields{"min": -1, "max": 1}),
+				field("lowerLimit", "최소 회전 각도", "number", -90, fields{"min": -180, "max": 180}),
+				field("upperLimit", "최대 회전 각도", "number", 90, fields{"min": -180, "max": 180}),
+				field("maxForce", "관절 최대 힘", "number", 10000, fields{"min": 1, "max": 1000000}),
+				field("collideConnected", "연결된 강체끼리 충돌", "boolean", false, nil),
+			}},
 		},
 		"events": []fields{
 			item("start", "레벨 시작"), introducedEvent(14, item("update", "물리 업데이트 · 매 고정 틱")), item("enter", "영역 진입", actor("source", "감지 액터")), item("exit", "영역 이탈", actor("source", "감지 액터")), item("interact", "상호작용 E", actor("source", "감지 액터")), item("contactBegin", "접촉 시작", actor("source", "충돌 액터")), item("contactEnd", "접촉 종료", actor("source", "충돌 액터")), item("timer", "타이머", field("seconds", "반복 간격(초)", "number", 1, fields{"min": .05, "max": 600})), item("change", "변수 변경", variable()), item("signal", "신호 받기", name()),
@@ -139,7 +150,7 @@ func componentCatalog() fields {
 // the browser editor. Project-only gameplay and custom components remain
 // available to the desktop authoring tools.
 func browserComponentCatalog() []fields {
-	supported := map[string]bool{"render": true, "collider": true, "trigger": true, "controller": true, "animation": true}
+	supported := map[string]bool{"render": true, "collider": true, "trigger": true, "controller": true, "animation": true, "hinge": true}
 	components, _ := componentCatalog()["components"].([]fields)
 	result := make([]fields, 0, len(supported))
 	for _, component := range components {
