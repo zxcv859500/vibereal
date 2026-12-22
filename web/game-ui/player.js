@@ -44,15 +44,18 @@
         var dialog = typeof document.querySelector === 'function' ? document.querySelector(dialogSelector) : null;
         if (target && target.hidden !== true && typeof target.click === 'function') {
           if (dialog && typeof dialog.addEventListener === 'function') dialog.addEventListener('close', function () {
-            if (modalScreenId && !control.hidden) control.focus();
+            if (modalScreenId && !control.hidden) {
+              if (frame) render(frame, send);
+              control.focus();
+            }
           }, {once:true});
           target.click();
         }
       });
       return control;
     }
-    var settingsControl = createHostControl('gameUiSettings', '#input-settings', '#input-dialog', '게임 설정', 'Game settings', 8);
-    var saveSlotsControl = createHostControl('gameUiSaveSlots', '#save-slots', '#save-slots-dialog', '저장 슬롯', 'Save slots', 52);
+    var settingsControl = createHostControl('gameUiSettings', '#input-settings', '#input-dialog', '게임 설정', 'Game settings', 88);
+    var saveSlotsControl = createHostControl('gameUiSaveSlots', '#save-slots', '#save-slots-dialog', '저장 슬롯', 'Save slots', 132);
 
     var images = new Map(ui.images.map(function (image) { return [image.id, 'data:image/png;base64,' + image.png]; }));
     var authoredNodes = new Map();
@@ -211,9 +214,10 @@
         focusable.push(saveSlotsControl);
         nextModalFocusable.push(saveSlotsControl);
       }
-      stage.setAttribute('role', modal ? 'dialog' : 'region');
-      stage.setAttribute('aria-label', modal ? localizedChromeLabel(locale, '게임 메뉴', 'Game menu') : localizedChromeLabel(locale, '게임 화면 UI', 'Game UI'));
-      if (modal) stage.setAttribute('aria-modal', 'true');
+      var ownsModalSemantics = modal && !hasOpenNativeDialog();
+      stage.setAttribute('role', ownsModalSemantics ? 'dialog' : 'region');
+      stage.setAttribute('aria-label', ownsModalSemantics ? localizedChromeLabel(locale, '게임 메뉴', 'Game menu') : localizedChromeLabel(locale, '게임 화면 UI', 'Game UI'));
+      if (ownsModalSemantics) stage.setAttribute('aria-modal', 'true');
       else stage.removeAttribute('aria-modal');
       stage.style.pointerEvents = next.blocksGameplay || modal ? 'auto' : 'none';
       for (var entry of elements) if (!visible.has(entry[0])) entry[1].element.style.display = 'none';

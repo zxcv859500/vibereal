@@ -36,6 +36,8 @@ async function main(){
     await page.waitForFunction(()=>document.activeElement?.dataset?.uiNode==='new_game',null,{timeout:5000});
     const title=await page.evaluate(()=>({name:document.activeElement?.getAttribute('aria-label'),role:document.querySelector('.vibe-game-ui')?.getAttribute('role'),modal:document.querySelector('.vibe-game-ui')?.getAttribute('aria-modal'),label:document.querySelector('.vibe-game-ui')?.getAttribute('aria-label'),settings:document.querySelector('[data-game-ui-settings]')?.textContent.trim(),saveSlots:document.querySelector('[data-game-ui-save-slots]')?.textContent.trim()}));
     if(title.name!=='New Game'||title.role!=='dialog'||title.modal!=='true'||title.label!=='Game menu'||title.settings!=='Game settings'||title.saveSlots!=='Save slots')throw new Error('title screen accessibility state is incorrect: '+JSON.stringify(title));
+    const controlLayout=await page.evaluate(()=>{const bar=document.querySelector('.controls').getBoundingClientRect(),settings=document.querySelector('[data-game-ui-settings]').getBoundingClientRect(),save=document.querySelector('[data-game-ui-save-slots]').getBoundingClientRect();return{barBottom:bar.bottom,settingsTop:settings.top,settingsBottom:settings.bottom,saveTop:save.top};});
+    if(controlLayout.settingsTop<controlLayout.barBottom+8||controlLayout.saveTop<controlLayout.settingsBottom+8)throw new Error('in-modal settings/save controls overlap the fixed player chrome or one another: '+JSON.stringify(controlLayout));
     await page.keyboard.press('Tab');
     if(await page.evaluate(()=>document.activeElement?.dataset?.gameUiSettings)!=='true')throw new Error('keyboard Tab could not reach the in-modal settings action');
     await page.keyboard.press('Enter');

@@ -97,6 +97,10 @@ async function main(){
     await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-dialog[open]').waitFor();
     await page.locator('#game-ui-preview [data-ui-node="new_game"]').waitFor({timeout:5000});
+    const previewSemantics=await page.locator('#game-ui-preview .vibe-game-ui').evaluate(stage=>({role:stage.getAttribute('role'),modal:stage.getAttribute('aria-modal'),label:stage.getAttribute('aria-label')}));
+    assert.equal(previewSemantics.role,'region','the preview does not nest a modal dialog inside the Browser Studio editor dialog');
+    assert.equal(previewSemantics.modal,null,'the Browser Studio editor dialog owns modal semantics');
+    assert.equal(previewSemantics.label,'게임 화면 UI','the preview is labeled as a nonmodal Game UI region in the default Korean locale');
     await page.locator('#game-ui-node').selectOption('new_game');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select option[value="variable:emit"]').count(),0,'an all-level screen must not offer a level signal action');
     await page.locator('#game-ui-screen-name').fill('새 타이틀');

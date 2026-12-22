@@ -14,17 +14,17 @@
       "passed": 45,
       "failed": 0,
       "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/unit.log",
-      "log_sha256": "fe2dd6a304fbe2050b03b87bfac2419d1c3aee986ee5c1b506bbdf983c398b95"
+      "log_sha256": "5f5e248b29df8d0614b2f27c71d82dec7e002e531ffcbc4e4394b4f02433eaa5"
     },
     {
       "command": "npm run test:browser:game-ui-accessibility",
       "result": "passed",
-      "scope": "Go-exported standalone HTML; localized title/modal/settings/save names; keyboard and pointer settings access; simulated save-enabled state in pause modal; keyboard open/close and focus return; HUD keyboard action",
+      "scope": "Go-exported standalone HTML; localized title/modal/settings/save names; keyboard and pointer settings access; controls clear of fixed player chrome; simulated save-enabled state in pause modal; keyboard open/close and focus return; HUD keyboard action",
       "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/browser.log",
-      "log_sha256": "e8dcf032ea1805e35c132d8f0103741e197a1050fa5f14e970c343055bfa8ab6"
+      "log_sha256": "a04c2535544e33cbc2ed67338fcfccf24f2a2b3038caf41f4e23b20930c30c77"
     },
     {
-      "command": "node --check web/game-ui/player.js tests/game-ui-player.test.cjs tests/browser-game-ui-accessibility.cjs tests/browser-game-ui.cjs; python3 -m json.tool package.json; git diff --check",
+      "command": "node --check web/game-ui/player.js web/game-ui/designer-dialog.js tests/game-ui-player.test.cjs tests/browser-game-ui-accessibility.cjs tests/browser-game-ui-authoring.cjs tests/browser-game-ui.cjs; python3 -m json.tool package.json; git diff --check",
       "result": "passed"
     },
     {
@@ -32,7 +32,14 @@
       "result": "passed",
       "scope": "Go-exported HTML: script-aware RTL/LTR text, title/dialogue and portal flows, manual save slots, and ordered Game UI project-function actions in Chromium",
       "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/browser-game-ui.log",
-      "log_sha256": "383b8a824f18c2602aa891eb098ef012ad4e3ef0f3b041c6c539a10125b1dfde"
+      "log_sha256": "aa7c6e7744a19b2ff0cb4e595380f53edd1fb38a8438217acd0cd01ec6ae2f5a"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go run . --serve --data-dir /dev/shm/vibereal-ui04-accessibility-r3 --port 0; VIBEREAL_INSTANCE=/dev/shm/vibereal-ui04-accessibility-r3/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui-authoring.cjs",
+      "result": "passed",
+      "scope": "Browser Studio authoring flow; Game UI preview inside the open native editor dialog exposes a region without nested aria-modal; existing authoring, save/reopen, effects, undo/redo, variable, action, and translation flows",
+      "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/browser-game-ui-authoring.log",
+      "log_sha256": "15c68467abc2201a5e7b0b4b9151dd31a542f607ea5da8442033e7037fb2a490"
     }
   ],
   "observed_github_actions": {
@@ -58,20 +65,31 @@
     "raw_artifact_sha256": "249ae69f65f0bd171b3848458a38dcc7fab63d00961d0c5b1eb57f63c64dfb3f"
   },
   "source_sha256": {
-    "web/game-ui/player.js": "61cc89266f13213f6c51c1f7e10f448c07711915107a36872807f65524795f6b",
-    "tests/game-ui-player.test.cjs": "8428b21754c7102712240d11f6b567434dfd9faa5b5a393fa8209df4bd8bb561",
-    "tests/browser-game-ui-accessibility.cjs": "7b3a20585d5373dfa8b398773234d9bdb46f1aa5eb8e57f93853ced89ef76817",
+    "web/game-ui/player.js": "1d84418947061ed173c3cb888f177b6d8f5db0bb3e1a044190d577f1a4015420",
+    "tests/game-ui-player.test.cjs": "fb082e23061ef19e201929d19cf0927da8d1668a15f92a9646998159071a58a6",
+    "tests/browser-game-ui-accessibility.cjs": "1e4b9ce7b99797ea40c67064ada6bd6bfe8bb9daafac1499f3bfd3aa493ef849",
     "package.json": "b37e53d22916ae01961d1d79206628c7b7e25584bbaf204bf08300c2e0b6df33",
-    "docs/GAME-UI-CONTRACT.ko.md": "683818fcfbd8824ddc1b38f3c67246e83cb5e1a1598d5e211cf5697cfaf00786",
+    "docs/GAME-UI-CONTRACT.ko.md": "236a43115ac9599641a6c5311ed0b1a4cd73c7b70752b453f1b21c40da44f49c",
     "docs/REMAINING-WORK.ko.md": "6d2395972de3ef5bbee02ab1556c49f5ca54e5af9a7a67bb63eb738188755d55",
-    "docs/ROADMAP.ko.md": "09777d96562392cd95e12c136f28131280144b8cab8a61458b3933891f750bc6"
+    "docs/ROADMAP.ko.md": "09777d96562392cd95e12c136f28131280144b8cab8a61458b3933891f750bc6",
+    "web/game-ui/designer-dialog.js": "4f981e55b5ad81becaf1f43750f44fc8e5eb2b3c6f7d560803e5880f1f428e1b",
+    "tests/browser-game-ui-authoring.cjs": "32d128242d686772344965407a2aebde89d4064cd9389b5e436c7d0a0367ddc2"
   },
   "private_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1",
     "mode": "0700 directory; 0600 logs and manifest",
     "manifest": "archive-manifest.sha256",
-    "manifest_sha256": "694a1453dee4c527711d8603c3445540e8060cfe2903e34d70a78a081703a681",
-    "restore": "Copy required private log/artifact files from this directory; run sha256sum -c archive-manifest.sha256 before use. The archive is outside the repository with mode 0700 directory and 0600 files; this workspace archive is private but is not a remote durable archive."
+    "manifest_sha256": "168892ab6771b3b55aee5873eabe022e8d239970b3215744a916c3f289ca716e",
+    "restore": "Copy required private files from this directory; run sha256sum -c archive-manifest.sha256 before use. The directory is mode 0700 and files/manifest are mode 0600. This private workspace archive is not a remote durable archive.",
+    "files": [
+      "unit.log",
+      "browser.log",
+      "browser-game-ui.log",
+      "browser-game-ui-authoring.log",
+      "gha-macos-artifact.zip",
+      "gha-run-784-native-macos-evidence.zip"
+    ],
+    "restore_check": "passed; copied all six files and archive-manifest.sha256 to a separate temporary private path, then sha256sum -c passed for every restored file."
   },
   "limitations": [
     "Actual assistive technology and OS accessibility-tree behavior were not tested.",
