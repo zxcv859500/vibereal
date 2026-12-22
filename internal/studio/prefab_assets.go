@@ -1,6 +1,10 @@
 package studioapp
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"errors"
+	"sort"
+)
 
 // Detaching a library model must also detach source/override references. Work
 // against the old resolved view so a different instance model stays different.
@@ -24,11 +28,34 @@ func (p *GameProject) inlinePrefabAsset(asset Asset) error {
 	for i := range p.Prefabs {
 		inline(p.Prefabs[i].Objects)
 	}
+	type variantIndex struct {
+		index int
+		depth int
+	}
+	variants := []variantIndex{}
 	for i := range p.Prefabs {
-		definition := &p.Prefabs[i]
-		if definition.VariantOf == "" {
+		if p.Prefabs[i].VariantOf == "" {
 			continue
 		}
+		depth := 0
+		current := &p.Prefabs[i]
+		seen := map[string]bool{}
+		for current.VariantOf != "" {
+			if seen[current.ID] {
+				return errors.New("프리팹 변형 상속에 순환이 있습니다.")
+			}
+			seen[current.ID] = true
+			current = p.prefabDefinition(current.VariantOf)
+			if current == nil {
+				return errors.New("프리팹 변형의 부모 원본을 찾을 수 없습니다.")
+			}
+			depth++
+		}
+		variants = append(variants, variantIndex{index: i, depth: depth})
+	}
+	sort.SliceStable(variants, func(i, j int) bool { return variants[i].depth < variants[j].depth })
+	for _, entry := range variants {
+		definition := &p.Prefabs[entry.index]
 		effective, err := p.expandedPrefabDefinition(definition.ID)
 		if err != nil {
 			return err

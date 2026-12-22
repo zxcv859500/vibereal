@@ -257,6 +257,9 @@ func TestPrefabVariantParentInputChangeUpdatesBindingsAcrossInheritance(t *testi
 
 func TestPrefabVariantRuntimeProgramsAndSpawnUsageUseExpandedLogic(t *testing.T) {
 	p := authoringProject()
+	asset := Asset{ID: "dynamic-variant-model", Name: "변형 기본 메시", Model: triangleAsset()}
+	p.Assets = []Asset{asset}
+	p.Prefabs[0].Objects[0].AssetID = asset.ID
 	drop := PrefabDefinition{ID: "drop", Name: "생성 조각", RootID: "drop_root", Objects: []Object{{ID: "drop_root", Name: "생성 조각", Type: "entity", Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "box"}}}}, Inputs: authoringInputs(), Logic: emptyRuntimeLogic()}
 	p.Prefabs = append(p.Prefabs, drop)
 	bindings := authoringBindings()
@@ -318,6 +321,23 @@ func TestPrefabVariantRuntimeProgramsAndSpawnUsageUseExpandedLogic(t *testing.T)
 	if !ok || variantProgramID == "" || len(variantProgram.Nodes) != 1 || !strings.Contains(string(variantProgram.Logic), `"programId":"program_1"`) || len(behavior.Programs) != 2 {
 		t.Fatalf("runtime did not compile the variant's effective object and recursively spawned child program: variant=%+v programs=%+v", variantProgram, behavior.Programs)
 	}
+
+	deploymentSource := variantProject.editable()
+	deploymentSource.PrefabInstances = []PrefabInstance{}
+	deployment, err := deploymentSource.nativeDeploymentProject()
+	if err != nil {
+		t.Fatal("export a project whose dynamic rule spawns only a variant:", err)
+	}
+	retainedDefinitions := map[string]bool{}
+	for _, definition := range deployment.Prefabs {
+		retainedDefinitions[definition.ID] = true
+	}
+	if !retainedDefinitions[variantID] || !retainedDefinitions["enemy"] || !retainedDefinitions[drop.ID] {
+		t.Fatalf("deployment omitted a dynamic variant, its parent chain, or spawned child: %+v", deployment.Prefabs)
+	}
+	if len(deployment.Assets) != 1 || deployment.Assets[0].ID != asset.ID {
+		t.Fatalf("deployment omitted inherited assets used only by the dynamically spawned variant: %+v", deployment.Assets)
+	}
 }
 
 func TestPrefabVariantAssetOverridesAreInlinedBeforeAssetDeletion(t *testing.T) {
@@ -341,6 +361,20 @@ func TestPrefabVariantAssetOverridesAreInlinedBeforeAssetDeletion(t *testing.T) 
 		t.Fatal("place the asset-backed variant:", err)
 	}
 	variantProject.PrefabInstances[1].Overrides = []PrefabOverride{{Kind: "object", SourceID: "enemyRoot", Path: []string{"assetId"}, Value: json.RawMessage(`"variant-model"`)}}
+	variantProject, _, err = variantProject.editPrefab(PrefabCommand{Type: "prefabVariantCreate", LevelID: "a", InstanceID: variantProject.PrefabInstances[1].ID, Name: "메시 하위 변형"})
+	if err != nil {
+		t.Fatal("save a child variant with no additional asset change:", err)
+	}
+	childVariantID := variantProject.PrefabInstances[1].PrefabID
+	if childVariantID == variantID {
+		t.Fatal("saving a child variant did not create a distinct definition")
+	}
+	// Definition order is not part of the inheritance contract: put the child
+	// before its parent to exercise topological asset inlining.
+	base := variantProject.Prefabs[0]
+	parent := *variantProject.prefabDefinition(variantID)
+	child := *variantProject.prefabDefinition(childVariantID)
+	variantProject.Prefabs = []PrefabDefinition{base, child, parent}
 	if err := variantProject.validate(); err != nil {
 		t.Fatal("asset-backed variant project did not validate:", err)
 	}
@@ -356,13 +390,53 @@ func TestPrefabVariantAssetOverridesAreInlinedBeforeAssetDeletion(t *testing.T) 
 		t.Fatal("resolve inlined variants:", err)
 	}
 	for _, instance := range variantProject.PrefabInstances {
-		if instance.PrefabID != variantID {
+		if instance.PrefabID != variantID && instance.PrefabID != childVariantID {
 			continue
 		}
 		object := prefabCoreObject(t, view.Scene, instance.IDs.Objects["enemyRoot"])
 		if object.AssetID != "" || object.Model == nil || !reflect.DeepEqual(*object.Model, asset.Model) {
 			t.Fatalf("inlining did not preserve the displayed variant model for instance %s: %+v", instance.ID, object)
 		}
+	}
+	changedModel := asset.Model
+	changedModel.Vertices[0] += 0.5
+	changedValue, err := json.Marshal(changedModel)
+	if err != nil {
+		t.Fatal("encode changed parent model:", err)
+	}
+	parent = *variantProject.prefabDefinition(variantID)
+	keptOverrides := make([]PrefabOverride, 0, len(parent.Overrides)+1)
+	for i := range parent.Overrides {
+		patch := &parent.Overrides[i]
+		if patch.Kind == "object" && patch.SourceID == "enemyRoot" && len(patch.Path) > 0 && patch.Path[0] == "model" {
+			continue
+		}
+		keptOverrides = append(keptOverrides, *patch)
+	}
+	if len(keptOverrides) == len(parent.Overrides) {
+		t.Fatal("parent variant has no model override after asset inlining")
+	}
+	keptOverrides = append(keptOverrides, PrefabOverride{Kind: "object", SourceID: "enemyRoot", Path: []string{"model"}, Value: changedValue})
+	parent.Overrides = keptOverrides
+	for i := range variantProject.Prefabs {
+		if variantProject.Prefabs[i].ID == variantID {
+			variantProject.Prefabs[i] = parent
+		}
+	}
+	childEffective, err := variantProject.expandedPrefabDefinition(childVariantID)
+	if err != nil {
+		t.Fatal("expand child variant after parent model change:", err)
+	}
+	var childRoot Object
+	foundRoot := false
+	for _, object := range childEffective.Objects {
+		if object.ID == "enemyRoot" {
+			childRoot, foundRoot = object, true
+			break
+		}
+	}
+	if !foundRoot || childRoot.Model == nil || !reflect.DeepEqual(*childRoot.Model, changedModel) {
+		t.Fatalf("inlining froze the child variant instead of inheriting its parent's later model edit: %+v", childRoot)
 	}
 }
 

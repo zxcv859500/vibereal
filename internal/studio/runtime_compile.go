@@ -469,13 +469,41 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 		resolved.Prefabs = []PrefabDefinition{}
 		resolved.PrefabInstances = []PrefabInstance{}
 		resolved.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
+		// A dynamically spawned variant needs its authored parent chain in the
+		// deployment copy so that it remains a valid inherited definition.
+		initiallyReached := make([]string, 0, len(reachable))
+		for id := range reachable {
+			initiallyReached = append(initiallyReached, id)
+		}
+		for _, id := range initiallyReached {
+			definition := p.prefabDefinition(id)
+			if definition == nil {
+				return GameProject{}, fmt.Errorf("도달 가능한 프리팹 %s를 찾을 수 없습니다.", id)
+			}
+			seen := map[string]bool{}
+			for definition.VariantOf != "" {
+				if seen[definition.ID] {
+					return GameProject{}, fmt.Errorf("프리팹 변형 상속에 순환이 있습니다.")
+				}
+				seen[definition.ID] = true
+				definition = p.prefabDefinition(definition.VariantOf)
+				if definition == nil {
+					return GameProject{}, fmt.Errorf("프리팹 변형의 부모 원본을 찾을 수 없습니다.")
+				}
+				reachable[definition.ID] = true
+			}
+		}
 		for _, d := range p.Prefabs {
 			if !reachable[d.ID] {
 				continue
 			}
 			resolved.Prefabs = append(resolved.Prefabs, d)
-			usedInLevel(used, Scene{Logic: d.Logic})
-			for _, o := range d.Objects {
+			effective, err := p.expandedPrefabDefinition(d.ID)
+			if err != nil {
+				return GameProject{}, fmt.Errorf("생성 프리팹 %s를 펼치지 못했습니다: %w", d.Name, err)
+			}
+			usedInLevel(used, Scene{Logic: effective.Logic})
+			for _, o := range effective.Objects {
 				if o.AssetID != "" {
 					used[o.AssetID] = true
 				}

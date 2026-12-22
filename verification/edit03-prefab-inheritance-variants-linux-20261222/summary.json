@@ -1,6 +1,6 @@
 {
   "task": "EDIT-03 prefab inheritance variants",
-  "verified_at_utc": "2026-12-22T06:19:18Z",
+  "verified_at_utc": "2026-12-22T06:27:15Z",
   "environment": "Cloud Linux",
   "base_sha": "d98816c238002e198768181d3c82fb239adb5f63",
   "change": "Added named inherited prefab variants across the host, saved model/resolution, macOS and Windows authoring UI, and user documentation. Existing instance IDs, bindings and placement remain stable; parent edits propagate around variant patches, including explicit rebinding across direct and inherited instances when parent inputs change. Variants can be chained, nested when input-free, unpacked and flattened for export; direct definition editing and apply-to-parent are rejected.",
@@ -78,13 +78,13 @@
     "docs/ROADMAP.ko.md": "3beff7fd3e9ed4748c72106f6a160c515a5eb1da772f6f184856931f6edd0df4",
     "internal/studio/desktop_prefabs.go": "d48c8af3e05e3d41eac7615e3d64c9d966491c72a2f64c613a27b0c9cc17d877",
     "internal/studio/desktop_prefabs_test.go": "7f7159640fe5e8358df10fd7bb08730f78957458d8cc6837a4acd5fe800a7efb",
-    "internal/studio/prefab_assets.go": "7928bdd1395adc6d18ba17ed9bb2192bb801b5ddfbeda069e5e144758c1c4d4b",
+    "internal/studio/prefab_assets.go": "f81cead48ac9b0856d273ad2570b074a1f3af38f7de0f88e92580a4c9b5da5c8",
     "internal/studio/prefab_authoring.go": "d8eef390b53dcd1754611597d643f62c911ae37287ba5e5559022db2ad1c90de",
     "internal/studio/prefab_model.go": "3fe64548126d54cb6a630b0b9d5e228dff96e0dad05e6c1edb03588bd18c033c",
     "internal/studio/prefab_resolve.go": "6f935526c044724fc29a1fc1f9f5ec90f0ebf0283a3881a38bca9adf07807d7c",
-    "internal/studio/prefab_variants_test.go": "f97f5974ab092534ba8b28da2dbad965eec393f511a29a6e324950ae3f6eb1ba",
+    "internal/studio/prefab_variants_test.go": "7562046709c8ac14152cf2b95bb96dd5aecae92e50091f395e5850d3c657543e",
     "internal/studio/public_lifecycle.go": "2d11ab515ed9899fd32eae000f2d59512f48c21320dd8559f2a7bbd4e8bb92e3",
-    "internal/studio/runtime_compile.go": "222b0cec076cba48feb78ca5a13b7cce23c5049f81870a8d2d20dc9d4f5191e2",
+    "internal/studio/runtime_compile.go": "a3de257a995d8c06088accaca5855083d998738d42df98b5772766c10736f143",
     "native/desktop/macos/PrefabEditing.m": "9f523b6c2d9af9f99ee6c18ee6612c9564d5737b6fde46a94afa909fd5721939",
     "native/desktop/macos/PrefabEditor.h": "80a70d35f879241b877e08b6e393636c56264f60da61490653ebf6adeaa93fc1",
     "native/desktop/macos/PrefabEditor.m": "60b186613e9596735259cbc2955aaf0e0a2df98dcb5c1609f6149e99004a95d7",
@@ -94,10 +94,10 @@
   },
   "private_archive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/raw-output.tar.gz",
-    "sha256": "320403c89684ede4f3f523a2261d3b4c07d629b5c0049901ca4f47bb79205a70",
+    "sha256": "fc564e34c23616612492483d26d1233a2ac1081bd67861847601acd624bae749",
     "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/edit03-prefab-inheritance-variants/manifest.sha256",
-    "manifest_sha256": "2e0b4600a11131de20bcd4bdf65f7f342193cb2f68fc1c6af88b5832631be08f",
-    "restore_check": "Archive SHA-256 verified. Restored 9 files to /dev/shm/vibereal-edit03-archive-restore; every restored file matched manifest.sha256. Archive and manifest are mode 0600 under a mode-0700 directory."
+    "manifest_sha256": "4afbe6bfc7c15e902046348295f6dd88670d781110b03da99dcd9540852ac911",
+    "restore_check": "Archive and manifest SHA-256 verified. Restored 9 files to /dev/shm/vibereal-edit03-archive-restore-r2; every restored file matched manifest.sha256. Archive/manifest mode 0600 under directory mode 0700."
   },
   "limitations": [
     "This Cloud Linux environment has no AppKit SDK or macOS runtime; native macOS compilation and GUI acceptance were not run.",
@@ -108,7 +108,8 @@
   "verification_notes": [
     "A race-test attempt initially could not create a work directory because the shared overlay was full. After confirming no Go test process was active, the regenerable Go cache was removed and the race test was rerun with GOCACHE, GOTMPDIR and TMPDIR on /dev/shm; it passed.",
     "At head 868b100e4e6ee4565ab7d1433e9e18ba1777e39c, reran the native source guard, Windows x64/ARM64 syntax checks and git diff --check after the Windows variant receipt fix; all passed and their outputs are included in the refreshed private archive.",
-    "Code R1 fixes on the pending PR head expand variant definitions before runtime reachability/program compilation, asset deletion inlining and spawn-usage analysis. Added regression tests for spawned child programs, variant-level asset overrides and deletion guards. Focused suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these changes."
+    "Code R1 fixes on the pending PR head expand variant definitions before runtime reachability/program compilation, asset deletion inlining and spawn-usage analysis. Added regression tests for spawned child programs, variant-level asset overrides and deletion guards. Focused suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these changes.",
+    "Code R2 fixes add native deployment ancestor closure and expanded-asset collection for dynamic variants, plus parent-first asset inlining independent of Prefabs array order. Focused regression suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these fixes."
   ],
   "code_review_rounds": [
     {
@@ -132,6 +133,23 @@
         }
       ],
       "re_review": "Code R2 requested after commit/push; Evidence R2 requested after refreshed archive and summary."
+    },
+    {
+      "reviewed_head": "123a5b3519ad25b50cce6ae29e23a69c62005c1e",
+      "round": "R2",
+      "findings_resolved": [
+        {
+          "severity": "P1",
+          "finding": "Native deployment retained a dynamically spawned variant but omitted its VariantOf parent chain and gathered assets from empty raw variant objects, causing export validation failure and missing inherited assets.",
+          "resolution": "Native deployment now includes all variant ancestors and gathers reachable program assets/logic from expanded definitions. Added an export regression with a dynamically spawned variant, no static variant instance, an inherited model asset, and a child program."
+        },
+        {
+          "severity": "P2",
+          "finding": "Asset inlining processed variants in raw array order, so a child listed before its parent received redundant model overrides and stopped inheriting later parent changes.",
+          "resolution": "Variant asset inlining now orders definitions by inheritance depth. Added a child-before-parent array regression that edits the parent model after inlining and confirms the child inherits the change."
+        }
+      ],
+      "re_review": "Code R3 and Evidence R3 requested after commit/push."
     }
   ]
 }
