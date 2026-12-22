@@ -1,0 +1,83 @@
+{
+  "task": "PHYS-03 Y-up cylinder colliders and bounded kinematic cap support",
+  "closed_out_at_utc": "2026-12-22T09:52:41Z",
+  "pull_request": {
+    "number": 376,
+    "url": "https://github.com/zxcv859500/vibereal/pull/376",
+    "state": "closed",
+    "merged": true,
+    "merge_method": "squash",
+    "base": "main",
+    "base_sha": "48e3ac9b80549f35d74b2f26995f4c9ef665f90b",
+    "head_branch": "feature/phys03-kinematic-cylinder-support-v1",
+    "reviewed_head_sha": "e3e6083069730d5fba76a7ed96d62fd66f31f4ea",
+    "merge_commit_sha": "65560b5245ddb62fba803c0b86d327744b28416a",
+    "merged_at_utc": "2026-12-22T09:52:41Z"
+  },
+  "review": {
+    "round1_code": {
+      "head_sha": "d48ade487c8ddad3d76315653f73b72812ed06fc",
+      "finding": "AI guidance omitted Y-up and equal X/Z cylinder constraints plus trigger/legacy exclusions",
+      "resolution_commit": "c1e4195dc739e9867dd7f3a06463159cf0cbc1cd",
+      "final_result": "no actionable findings at code R2",
+      "comment_urls": [
+        "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7945857783",
+        "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7945921706"
+      ]
+    },
+    "round1_evidence": {
+      "head_sha": "d48ade487c8ddad3d76315653f73b72812ed06fc",
+      "findings": "Clarified manifest location, automatic pending run wording, and exact run observation. Archive inspection showed manifest.sha256 already included at archive root.",
+      "final_result": "no actionable findings at evidence R3",
+      "comment_urls": [
+        "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7945832073",
+        "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7946011726",
+        "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7946047271",
+        "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7946090586"
+      ]
+    },
+    "submitted_review_count": 0,
+    "inline_review_thread_count": 0,
+    "latest_review_head_has_actionable_findings": false
+  },
+  "verification": {
+    "node": "185/185 pass on Linux CPU: tests/physics.test.cjs, tests/behavior.test.cjs, tests/runtime_behavior_format.test.cjs, tests/engine.test.cjs",
+    "go_target": "2/2 pass after the AI cylinder instruction fix, including cylinder validation/catalog and AI instruction constraints",
+    "syntax_format_diff": "Node syntax checks, gofmt check and git diff --check pass",
+    "full_go_package": "Historical run at pre-R1 head d48ade487c8ddad3d76315653f73b72812ed06fc failed 16 top-level tests; it was not rerun after R1. See PR verification clarification comment and summary. It is not current-head passing evidence.",
+    "private_raw_archive": {
+      "archive_path": "/workspace/.private-vibereal-verification-archive-20261222/phys03-kinematic-cylinder-support-v1/phys03-kinematic-cylinder-support-linux-raw.tar.gz",
+      "archive_size_bytes": 10223,
+      "archive_sha256": "bcd4f99f4eb2bc80420eb48997463ac245fb8fb1b6c657296dd14e164b8db4d0",
+      "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/phys03-kinematic-cylinder-support-v1/manifest.sha256",
+      "manifest_sha256": "120b7dd213dbb6be08d2e7faf5dd8b37678387fbd68f3853e70498d771522ff2",
+      "payload_count": 3,
+      "payload_bytes": 35012,
+      "restore": "Verify the archive SHA-256, then extract the tar.gz into an empty private directory. The archive contains manifest.sha256 at its root and the three raw-output files under raw-output/. From the restore directory run sha256sum -c manifest.sha256. Restore was tested in an empty temporary directory; all three payload SHA-256 values and byte sizes matched.",
+      "durability_limit": "Private to this Cloud workspace; no durable remote copy."
+    },
+    "platforms_not_run": [
+      "macOS native build, GUI, GPU, packaging and device acceptance",
+      "Windows native build, GUI, GPU, packaging and device acceptance"
+    ]
+  },
+  "github_actions": {
+    "reviewed_head_run": {
+      "id": 51026911234,
+      "run_number": 796,
+      "name": "Cloud native QA",
+      "status": "pending",
+      "conclusion": null
+    },
+    "reviewed_head_combined_status_contexts": 0,
+    "merge_commit_pull_request_run_count": 0,
+    "merge_commit_push_run_count": 0,
+    "merge_commit_combined_status_contexts": 0,
+    "note": "No Actions run was manually started, rerun, cancelled, or awaited. Local test results were not represented as GitHub checks."
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_head": "65560b5245ddb62fba803c0b86d327744b28416a"
+  }
+}

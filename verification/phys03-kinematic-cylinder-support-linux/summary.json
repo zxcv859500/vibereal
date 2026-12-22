@@ -1,6 +1,6 @@
 {
   "task": "PHYS-03 Y-up cylinder colliders and bounded kinematic cap support",
-  "recorded_at_utc": "2026-12-22T09:51:28Z",
+  "recorded_at_utc": "2026-12-22T09:54:48Z",
   "base_commit": "48e3ac9b80549f35d74b2f26995f4c9ef665f90b",
   "branch": "feature/phys03-kinematic-cylinder-support-v1",
   "host": {
@@ -177,7 +177,27 @@
         "inline_threads": 0
       }
     ],
-    "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited; observed automatic runs were not polled while queued/pending."
+    "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited; observed automatic runs were not polled while queued/pending.",
+    "state": "closed",
+    "merged": true,
+    "merged_at": "2026-12-22T09:52:41Z",
+    "merge_method": "squash",
+    "merge_commit_sha": "65560b5245ddb62fba803c0b86d327744b28416a",
+    "final_reviewed_head_sha": "e3e6083069730d5fba76a7ed96d62fd66f31f4ea",
+    "merge_closeout": "verification/phys03-kinematic-cylinder-support-linux/merge-closeout.json",
+    "final_github_state": {
+      "reviewed_head_run": {
+        "id": 51026911234,
+        "run_number": 796,
+        "status": "pending",
+        "conclusion": null
+      },
+      "reviewed_head_combined_status_contexts": 0,
+      "merge_commit_pull_request_runs": 0,
+      "merge_commit_push_runs": 0,
+      "merge_commit_combined_status_contexts": 0,
+      "actions_note": "No Actions run was manually started, rerun, cancelled, or awaited; local results were not posted as GitHub checks."
+    }
   },
   "review_history": [
     {
@@ -192,9 +212,10 @@
       "round": 1,
       "reviewer": "independent evidence",
       "head_sha": "d48ade487c8ddad3d76315653f73b72812ed06fc",
-      "result": "actionable P3: summary lacked run #793 and wording could imply no automatic run; restore instruction needed explicit archive-manifest location",
+      "result": "Reviewer suggested explicit manifest location and current run observation; archive inspection confirmed the manifest was already at archive root.",
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7945832073",
-      "resolution": "Summary now records run #793 pending and zero combined contexts, says no Actions were manually started, and states that manifest.sha256 is in the archive root; exact-head evidence re-review pending."
+      "resolution": "Restore text now says the archive includes root manifest.sha256. Summary records run #793 pending with zero contexts and narrows Actions wording. Exact-head evidence re-review was completed at e3e6083 with no findings.",
+      "note": "The reviewer did not identify the manifest member in the archive listing; no external manifest copy was required."
     },
     {
       "round": 2,
@@ -212,6 +233,15 @@
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7946011726",
       "resolution": "A separate verification clarification comment identifies the historical source head and states current targeted Go 2/2 passed; PR body was left unchanged. https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7946047271",
       "note": "Reviewer confirmed archive, restore, hashes, Node 185/185, Go target 2/2 and Actions run #795 pending with zero contexts."
+    },
+    {
+      "round": 3,
+      "reviewer": "independent evidence",
+      "head_sha": "e3e6083069730d5fba76a7ed96d62fd66f31f4ea",
+      "result": "no actionable findings",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/376#issuecomment-7946090586",
+      "note": "Confirmed historical full-Go scope, separate PR clarification, source hashes and review links."
     }
-  ]
+  ],
+  "source_hashes_snapshot_commit": "e3e6083069730d5fba76a7ed96d62fd66f31f4ea"
 }
