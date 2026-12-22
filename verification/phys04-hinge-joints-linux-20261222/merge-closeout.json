@@ -1,0 +1,57 @@
+{
+  "task": "PHYS-04 ordinary scene hinge joints: format 37 authoring/runtime/lifecycle/checkpoint slice",
+  "pull_request": 367,
+  "pull_request_url": "https://github.com/zxcv859500/vibereal/pull/367",
+  "final_reviewed_head_sha": "ea6ebeeb7bbbffd15642370c654b996c37718cad",
+  "merged": true,
+  "merge_method": "squash",
+  "merge_sha": "2522d0802e31a60ee05e765fd4f2887836ae72b8",
+  "merged_at_utc": "2026-12-22T02:34:08Z",
+  "changed_files": 42,
+  "independent_review": {
+    "code_review_rounds": 3,
+    "evidence_review_rounds": 4,
+    "final_code_review": "https://github.com/zxcv859500/vibereal/pull/367#issuecomment-7934497022",
+    "final_evidence_review": "https://github.com/zxcv859500/vibereal/pull/367#issuecomment-7934526994",
+    "resolution_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/367#issuecomment-7934373347",
+      "https://github.com/zxcv859500/vibereal/pull/367#issuecomment-7934371886",
+      "https://github.com/zxcv859500/vibereal/pull/367#issuecomment-7934493048",
+      "https://github.com/zxcv859500/vibereal/pull/367#issuecomment-7934517488"
+    ],
+    "result": "Final Code R3 and Evidence R4 found no actionable findings. Export format 37 and standalone worker version propagation findings were fixed; archive/hash coverage and positive runtime-readiness evidence findings were fixed. Historical PR-body counts and archive SHA were corrected in a separate top-level comment per user instruction. No unresolved review threads or formal review submissions remained at merge."
+  },
+  "verification": {
+    "focused_node": "221/221 passed",
+    "focused_go": "enginewire and studio target tests passed, including format-37 standalone HTML export",
+    "go_vet": "go vet ./internal/enginewire ./internal/studio passed",
+    "browser": "Chromium Studio hinge edit/save/Play and exported standalone HTML with actor session; onRuntimeReadiness(true) observed; no browser errors",
+    "full_npm": "904/909 passed; 5 failed. Failures are listed in summary.json and were not marked as passing.",
+    "summary": "verification/phys04-hinge-joints-linux-20261222/summary.json",
+    "private_archive": "/workspace/.private-vibereal-verification-archive-20261222/phys04-hinge-joints.tar.gz",
+    "private_archive_bytes": 102382,
+    "private_archive_sha256": "a6730c6da4a1df85ae2641db1c7edc914499ac39267eaa47a83de00e1d23e1ab",
+    "restore": "SHA-256 manifest passed; extracted to a separate directory and diff -qr against private source returned no differences."
+  },
+  "workflow_snapshot": {
+    "reviewed_head_run": 761,
+    "reviewed_head_run_status": "pending at final pre-merge read",
+    "reviewed_head_run_conclusion": null,
+    "reviewed_head_combined_status_contexts": 0,
+    "merge_sha_pull_request_runs": 0,
+    "merge_sha_push_runs": 0,
+    "merge_sha_combined_status_contexts": 0,
+    "actions_manually_started_rerun_cancelled_or_awaited": false,
+    "local_results_are_github_checks": false
+  },
+  "cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "local_main_synced_to_merge_sha": true
+  },
+  "not_run_or_not_verified": [
+    "macOS and Windows native builds, GUI/GPU/device, packaged-player and signing acceptance.",
+    "GitHub Actions run #761 remained pending at merge; it was not awaited or manually changed.",
+    "The full npm suite has the five failures listed in the tracked summary."
+  ]
+}

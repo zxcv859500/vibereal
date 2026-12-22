@@ -1,0 +1,67 @@
+{
+  "task": "PHYS-02 affine capsule collider preview parity",
+  "verified_at": "2026-12-22T02:41:46Z",
+  "environment": "Cloud Linux",
+  "base_commit": "2522d0802e31a60ee05e765fd4f2887836ae72b8",
+  "source": {
+    "files": [
+      {
+        "path": "web/engine.js",
+        "sha256": "078df65a22c2bf6bdbef4fb19f3e6fcfcd8279cbcfff69bad28777919c244ddd"
+      }
+    ],
+    "change": "The selected capsule gizmo uses the same 25-degree top-cap vertex ring as the affine Cannon capsule shape."
+  },
+  "commands": [
+    {
+      "command": "node --test --test-name-pattern='selected renderless collider and trigger gizmos match affine physics shapes' tests/engine.test.cjs",
+      "result": "pass",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "command": "node --test tests/engine.test.cjs",
+      "result": "pass",
+      "tests": 40,
+      "passed": 40,
+      "failed": 0
+    },
+    {
+      "command": "npm test",
+      "result": "partial",
+      "tests": 909,
+      "passed": 905,
+      "failed": 4,
+      "remaining_failures": [
+        "tests/game-ui-execution-context.test.cjs: composite expression rejection expectation",
+        "tests/quest-data.test.cjs: source assertion expects a stale project field",
+        "tests/runtime_mesh_catalog.test.cjs: stale OPAQUE error expectation; validator reports missing MASK/BLEND capability",
+        "tests/simulation.test.cjs: WAV action UI-button rejection expectation"
+      ]
+    },
+    {
+      "command": "node --check web/engine.js",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    }
+  ],
+  "platform_limits": [
+    "macOS and Windows GUI/GPU/device acceptance were not run in Cloud Linux."
+  ],
+  "private_raw_output": {
+    "archive_path": "/workspace/.private-vibereal-verification-archive-20261222/phys02-affine-collider-preview.tar.gz",
+    "archive_sha256": "699205532d3da8f3f93e4b084331e4f50ef5e9559cd315cdace2f90a5bf1c5d3",
+    "included_files": [
+      "phys02-affine-collider-preview/focused-engine-test.log",
+      "phys02-affine-collider-preview/engine-test.log",
+      "phys02-affine-collider-preview/npm-test.log",
+      "phys02-affine-collider-preview/manifest.sha256"
+    ],
+    "restore_command": "mkdir -p <private-restore-dir> && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys02-affine-collider-preview.tar.gz -C <private-restore-dir> && (cd <private-restore-dir>/phys02-affine-collider-preview && sha256sum -c manifest.sha256)",
+    "restore_check": "passed; both extracted raw logs matched the private SHA-256 manifest"
+  }
+}
