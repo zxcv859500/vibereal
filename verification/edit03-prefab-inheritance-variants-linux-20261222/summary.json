@@ -74,8 +74,8 @@
   "source_sha256": {
     "docs/PREFAB-CONTRACT.ko.md": "d565bc941f4a83efd9812cfd444fd5cb26616a335432e6e38a2e9a7794af8034",
     "docs/PREFAB-GUIDE.ko.md": "2c3dabd3d80ee4addf6ba35f288b697267a1a2305728c258973d53f7460e5794",
-    "docs/REMAINING-WORK.ko.md": "3c19114f7a083423a40804d2b7c45dc6a100ab8c9e499afdec190185d38ffd54",
-    "docs/ROADMAP.ko.md": "3beff7fd3e9ed4748c72106f6a160c515a5eb1da772f6f184856931f6edd0df4",
+    "docs/REMAINING-WORK.ko.md": "24d61408a721eb5b734605ba0ca542483f4998698a875d5248f3cdf805826dcd",
+    "docs/ROADMAP.ko.md": "2485938b8bd388acfc2f12d54ad9953bf6e048b09816478baf59a10445578a67",
     "internal/studio/desktop_prefabs.go": "d48c8af3e05e3d41eac7615e3d64c9d966491c72a2f64c613a27b0c9cc17d877",
     "internal/studio/desktop_prefabs_test.go": "7f7159640fe5e8358df10fd7bb08730f78957458d8cc6837a4acd5fe800a7efb",
     "internal/studio/prefab_assets.go": "f81cead48ac9b0856d273ad2570b074a1f3af38f7de0f88e92580a4c9b5da5c8",
@@ -103,14 +103,16 @@
     "This Cloud Linux environment has no AppKit SDK or macOS runtime; native macOS compilation and GUI acceptance were not run.",
     "Windows x64 and ARM64 syntax checks passed; Win32 runtime and GUI acceptance were not run.",
     "No GitHub Actions status is claimed.",
-    "The full Studio package run recorded below was executed at head 6dcc3a72, before Code R1 fixes landed at 123a5b35. Focused regressions, race tests, vet, source guards and Windows syntax checks were rerun after the fixes; the package-wide suite was not rerun."
+    "The full Studio package run recorded below was executed at head 6dcc3a72, before Code R1 fixes landed at 123a5b35. Focused regressions, race tests, vet, source guards and Windows syntax checks were rerun after the fixes; the package-wide suite was not rerun.",
+    "PR #373 Actions run #782 was queued and combined status had zero entries at merge time; this does not change or extend the local verification claims."
   ],
   "verification_notes": [
     "A race-test attempt initially could not create a work directory because the shared overlay was full. After confirming no Go test process was active, the regenerable Go cache was removed and the race test was rerun with GOCACHE, GOTMPDIR and TMPDIR on /dev/shm; it passed.",
     "At head 868b100e4e6ee4565ab7d1433e9e18ba1777e39c, reran the native source guard, Windows x64/ARM64 syntax checks and git diff --check after the Windows variant receipt fix; all passed and their outputs are included in the refreshed private archive.",
     "Code R1 fixes on the pending PR head expand variant definitions before runtime reachability/program compilation, asset deletion inlining and spawn-usage analysis. Added regression tests for spawned child programs, variant-level asset overrides and deletion guards. Focused suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these changes.",
     "Code R2 fixes add native deployment ancestor closure and expanded-asset collection for dynamic variants, plus parent-first asset inlining independent of Prefabs array order. Focused regression suite, race suite, go vet, native source guard, Windows x64/ARM64 syntax checks and diff check passed after these fixes.",
-    "Code R3 deployment closure now retains nested prefab definitions transitively alongside variant ancestors. The test asserts the compiled dynamic variant contains the flattened nested object and the native deployment copy retains its nested source definition. Focused regression and full targeted verification passed after this fix."
+    "Code R3 deployment closure now retains nested prefab definitions transitively alongside variant ancestors. The test asserts the compiled dynamic variant contains the flattened nested object and the native deployment copy retains its nested source definition. Focused regression and full targeted verification passed after this fix.",
+    "PR #373 was squash-merged at 2026-12-22T06:34:05Z as be09eddea3b30333aee4feaf1e6a076bd7860a37 from final reviewed head 08447144e8120c1bf65782fc6ae3dd98cfc29457. Code R4 and Evidence R4 found no remaining actionable findings. At merge, Actions run #782 was queued and combined status had no entries; no GitHub check is claimed for local validation. Local and remote feature branches were deleted."
   ],
   "code_review_rounds": [
     {
@@ -133,7 +135,7 @@
           "resolution": "Inspect expanded prefab logic in usage listing and deletion guard; added usage/owner regression."
         }
       ],
-      "re_review": "Code R2 requested after commit/push; Evidence R2 requested after refreshed archive and summary."
+      "re_review": "Code R2 at head 123a5b35 confirmed the three original fixes; further deployment and inheritance findings were fixed in later rounds."
     },
     {
       "reviewed_head": "123a5b3519ad25b50cce6ae29e23a69c62005c1e",
@@ -150,7 +152,7 @@
           "resolution": "Variant asset inlining now orders definitions by inheritance depth. Added a child-before-parent array regression that edits the parent model after inlining and confirms the child inherits the change."
         }
       ],
-      "re_review": "Code R3 and Evidence R3 requested after commit/push."
+      "re_review": "Code R3 at head 037a24c5 confirmed both fixes and found one nested-definition closure issue; resolved at 08447144."
     },
     {
       "reviewed_head": "037a24c51adbb3192b8150985f7b95e63451aa12",
@@ -162,7 +164,63 @@
           "resolution": "Deployment retention now walks all reached raw definitions transitively through VariantOf parents and Nested prefab references. Added a regression with a dynamically spawned variant whose inherited parent contains a static nested prefab; export retains both nested source and child spawn target."
         }
       ],
-      "re_review": "Code R4 and Evidence R4 requested after commit/push."
+      "re_review": "Code R4 reviewed head 08447144 and found no remaining actionable findings."
     }
-  ]
+  ],
+  "evidence_review_rounds": [
+    {
+      "round": "R1",
+      "reviewed_head": "868b100e4e6ee4565ab7d1433e9e18ba1777e39c",
+      "finding": "Source hashes/archive snapshot stale after Windows receipt fix.",
+      "resolution_head": "6dcc3a72b9c2d04128a4d533663e956b66b19760",
+      "result": "All 16 source hashes and archive/manifest refreshed; 9/9 restore verified."
+    },
+    {
+      "round": "R2",
+      "reviewed_head": "123a5b3519ad25b50cce6ae29e23a69c62005c1e",
+      "result": "No remaining actionable evidence findings."
+    },
+    {
+      "round": "R3",
+      "reviewed_head": "037a24c51adbb3192b8150985f7b95e63451aa12",
+      "finding": "Full-suite baseline wording could imply it ran after Code R1 fixes.",
+      "resolution_head": "fc945afd",
+      "result": "Summary now states full suite ran at 6dcc3a72 before fixes landed at 123a5b35."
+    },
+    {
+      "round": "R4",
+      "reviewed_head": "08447144e8120c1bf65782fc6ae3dd98cfc29457",
+      "result": "No remaining actionable evidence findings; source/archive/restore/command claims verified."
+    }
+  ],
+  "post_merge": {
+    "pull_request": 373,
+    "state": "merged",
+    "merge_method": "squash",
+    "final_reviewed_head_sha": "08447144e8120c1bf65782fc6ae3dd98cfc29457",
+    "merge_commit_sha": "be09eddea3b30333aee4feaf1e6a076bd7860a37",
+    "merged_at_utc": "2026-12-22T06:34:05Z",
+    "code_review": "R4 no remaining actionable findings",
+    "evidence_review": "R4 no remaining actionable findings",
+    "review_comments": {
+      "code_r1_findings": "https://github.com/zxcv859500/vibereal/pull/373#issuecomment-7939482449",
+      "code_r1_resolution": "https://github.com/zxcv859500/vibereal/pull/373#issuecomment-7939584593",
+      "evidence_r2": "https://github.com/zxcv859500/vibereal/pull/373#issuecomment-7939602880",
+      "code_r2_resolution": "https://github.com/zxcv859500/vibereal/pull/373#issuecomment-7939760466",
+      "code_r3_resolution": "https://github.com/zxcv859500/vibereal/pull/373#issuecomment-7939879206",
+      "code_r4": "https://github.com/zxcv859500/vibereal/pull/373#issuecomment-7939887076",
+      "evidence_r4": "https://github.com/zxcv859500/vibereal/pull/373#issuecomment-7939887931"
+    },
+    "github_actions_at_merge": {
+      "run_number": 782,
+      "status": "queued",
+      "combined_status_count": 0,
+      "rerun_requested": false,
+      "local_checks_claimed_as_github_status": false
+    },
+    "branch_cleanup": {
+      "local_branch_deleted": true,
+      "remote_branch_deleted": true
+    }
+  }
 }
