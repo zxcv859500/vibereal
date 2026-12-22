@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "pullRequest": 378,
+  "url": "https://github.com/zxcv859500/vibereal/pull/378",
+  "state": "merged",
+  "base": "main",
+  "reviewedHead": "64de7d267716b57ae16a92195a047333b0249f3c",
+  "mergeMethod": "squash",
+  "mergeCommit": "2724c201cd81849ba9e0ee1e20d7b5bcc62efec3",
+  "mergedAt": "2026-12-22T11:04:12Z",
+  "reviews": {
+    "codeR1": {
+      "commentId": 7948144998,
+      "finding": "P2: preserve APK command diagnostics on failure",
+      "resolvedIn": "f26935fba9c68f3845626a583a5f7b8785ec803b"
+    },
+    "evidenceR1": {
+      "commentId": 7948146665,
+      "findings": 0
+    },
+    "codeR2": {
+      "commentId": 7948234391,
+      "findings": 0
+    },
+    "evidenceR2": {
+      "commentId": 7948236426,
+      "findings": 0
+    },
+    "formalReviews": 0,
+    "unresolvedInlineThreads": 0
+  },
+  "githubActions": {
+    "headPullRequestRuns": [],
+    "headCombinedStatuses": [],
+    "mergeCommitPushRuns": [],
+    "mergeCommitCombinedStatuses": [],
+    "manualRunsStarted": false,
+    "localResultsAreGitHubChecks": false
+  },
+  "localVerification": {
+    "summary": "verification/build05-alpine-apk-index-lock-linux-20261222/summary.json",
+    "apkLockTests": "8/8 passed",
+    "artifactIdentityTests": "3/3 passed",
+    "shellSyntax": "pass",
+    "dockerfileChecks": "default and host-go pass",
+    "realApkInstall": "Alpine 3.24.4 x86_64 minirootfs passed; locked index verified; build-base, ca-certificates, nodejs installed; Node 24.24.0; gcc/g++ present; cache cleared",
+    "allArchitectureIndexes": "8/8 hashes and direct package versions match; static dependency-name resolution found 39 main-index package records per architecture",
+    "fullDockerImageBuild": "not run: workspace overlay had less than 100 MiB free"
+  },
+  "privateRawEvidenceArchive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/build05-alpine-apk-index-lock-v2.tar.gz",
+    "sha256": "ec9afd8634eb6771b22e8c91efc9947672bd15b10d8a47d0fc8c887306b423e5",
+    "restoreCommand": "mkdir -p /tmp/build05-apk-lock-restore && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/build05-alpine-apk-index-lock-v2.tar.gz -C /tmp/build05-apk-lock-restore && (cd /tmp/build05-apk-lock-restore && sha256sum -c MANIFEST.sha256)",
+    "restoredAndVerified": true
+  },
+  "branchCleanup": {
+    "remoteDeleted": true,
+    "localDeleted": true
+  }
+}
