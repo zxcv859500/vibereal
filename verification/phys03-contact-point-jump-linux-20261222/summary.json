@@ -1,0 +1,75 @@
+{
+  "task": "PHYS-03 rotating-support jump momentum",
+  "date_utc": "2026-12-22",
+  "base_sha": "fbbff77d0aeea1edc3e865ecb8186c1282249d5c",
+  "status": "implemented; independent review and PR pending",
+  "behavior": "On jump from a moving support, transfer its full horizontal contact-point velocity plus the current movement displacement rate. While airborne with no movement input, do not run the ground motor, so it preserves launch momentum. Active airborne input continues through the existing motor.",
+  "baseline_reproduction": {
+    "source": "base_sha",
+    "command": "node --test --test-name-pattern='controller inherits tangential contact velocity when jumping from a rotating kinematic platform' tests/behavior.test.cjs",
+    "result": "failed as expected",
+    "support_velocity_mps": {
+      "x": -1.6623494212961787,
+      "y": 0,
+      "z": -2.6927740810207017
+    },
+    "horizontal_displacement_after_0_1s_m": {
+      "x": -0.0014589412625827247,
+      "z": -0.0023632812495892885
+    },
+    "log": "baseline-failure.log",
+    "sha256": "40fb2593b13da27ca62373bc087057b541fb71fb7a64c02ae03f3a635d518228"
+  },
+  "verification": [
+    {
+      "command": "node --test --test-name-pattern='controller inherits tangential contact velocity when jumping from a rotating kinematic platform' tests/behavior.test.cjs",
+      "result": "pass 1/1",
+      "raw_output": "focused-pass.log",
+      "sha256": "73c2f7443fa35d02a27e7bfadcaef5860036861560091e70d6c73173c707c4ab"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "pass 67/67",
+      "duration_ms": 1774.396,
+      "raw_output": "behavior.log",
+      "sha256": "1f5f60a274b784c8020f86af1052d1befa33c253df21dda6fe43de64f97c1916"
+    },
+    {
+      "command": "node --test tests/physics.test.cjs",
+      "result": "pass 54/54",
+      "duration_ms": 1188.156,
+      "raw_output": "physics.log",
+      "sha256": "c02fdea0c118fa5517c31302015aa8f5fb370c5ae7be742a25a094bfe57ff272"
+    },
+    {
+      "commands": [
+        "node --check web/runtime/simulation.js",
+        "node --check tests/behavior.test.cjs",
+        "git diff --check"
+      ],
+      "result": "pass",
+      "raw_output": "syntax-diff.log",
+      "sha256": "b6b8e0856c1388c10d3752176f264e660a74cfe33809e06d2bc416ae2f7d7163"
+    }
+  ],
+  "source_sha256": {
+    "web/runtime/simulation.js": "93df14a2deeca509c62638f1b4a1f066f90e911ba87f519f1497755af9d1284c",
+    "tests/behavior.test.cjs": "8fb07d58a183b59c928e65c85fd4262d8216201ea5a1a498f0d18eca05ddc8ac",
+    "docs/REMAINING-WORK.ko.md": "6a4a378c1b662e681c8bdcac7a521e337c174540ce56d34b09868f1918703609",
+    "docs/ROADMAP.ko.md": "6cce93a9572a0448f9cbf9ee1f92512df72720e486a55e23fead7c1b2e1a2b9b"
+  },
+  "private_raw_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/phys03-contact-point-jump/raw-output.tar.gz",
+    "mode": "0600",
+    "bytes": 6279,
+    "sha256": "b867980f9944c59b8a3eeaa1b35af997c354e007f4409a3603fe76bd55cfd756",
+    "files": 5,
+    "raw_bytes": 20959,
+    "restore_test": "extracted into restore-check and SHA-256 compared for all 5 files; matched"
+  },
+  "not_run_or_not_claimed": [
+    "GitHub Actions was not started, rerun, cancelled, or awaited.",
+    "Local Linux test results are not GitHub status checks.",
+    "macOS/Windows native builds, GUI/GPU/device acceptance were not run."
+  ]
+}
