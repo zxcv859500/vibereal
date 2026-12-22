@@ -103,7 +103,7 @@
     "This Cloud Linux environment has no AppKit SDK or macOS runtime; native macOS compilation and GUI acceptance were not run.",
     "Windows x64 and ARM64 syntax checks passed; Win32 runtime and GUI acceptance were not run.",
     "No GitHub Actions status is claimed.",
-    "The full Studio package run recorded below was last run before the Code R1 fixes at head 6dcc3a72; focused regressions, race tests, vet, source guards and Windows syntax checks were rerun after the fixes. The package-wide suite was not rerun after the fixes."
+    "The full Studio package run recorded below was executed at head 6dcc3a72, before Code R1 fixes landed at 123a5b35. Focused regressions, race tests, vet, source guards and Windows syntax checks were rerun after the fixes; the package-wide suite was not rerun."
   ],
   "verification_notes": [
     "A race-test attempt initially could not create a work directory because the shared overlay was full. After confirming no Go test process was active, the regenerable Go cache was removed and the race test was rerun with GOCACHE, GOTMPDIR and TMPDIR on /dev/shm; it passed.",
