@@ -110,9 +110,10 @@ class Element {
   removeAttribute(key){delete this.attributes[key];}
   addEventListener(name,callback){(this.listeners[name]||=[]).push(callback);}
   focus(){global.document.activeElement=this;}
+  click(){this.emit('click',{preventDefault(){},stopPropagation(){}});}
   getBoundingClientRect(){return {left:0,top:0,width:100,height:100};}
   get lastChild(){return this.children.at(-1)||null;}
-  closest(selector){return selector==='button[data-ui-type="button"]'&&this.tagName==='BUTTON'?this:null;}
+  closest(selector){return this.tagName==='BUTTON'&&((selector==='button[data-ui-type="button"]'&&this.dataset.uiType==='button')||(selector.includes('data-game-ui-settings')&&this.dataset.gameUiSettings==='true')||(selector.includes('data-game-ui-save-slots')&&this.dataset.gameUiSaveSlots==='true'))?this:null;}
   emit(name,event){for(const callback of this.listeners[name]||[])callback(event);}
 }
 
@@ -147,11 +148,12 @@ test('HTML DOM renderer maps projected buttons to revisioned worker commands and
 
 test('HTML DOM modal localizes its name, exposes keyboard settings, and respects an open native dialog',()=>{
   const previousDocument=global.document,previousStyle=global.getComputedStyle;
-  const documentEvents={};let nativeDialogOpen=false,settingsClicks=0;
-  const nativeDialog=new Element('dialog'),outsideControl=new Element('input');
+  const documentEvents={};let nativeDialogOpen=false,settingsClicks=0,saveSlotsClicks=0;
+  const nativeDialog=new Element('dialog'),saveDialog=new Element('dialog'),outsideControl=new Element('input');
   const hostSettings={textContent:'게임 설정',click(){settingsClicks++;}};
+  const hostSaveSlots={hidden:false,click(){saveSlotsClicks++;}};
   global.document={activeElement:null,addEventListener:(name,callback)=>{documentEvents[name]=callback;},removeEventListener:name=>{delete documentEvents[name];},
-    querySelector:selector=>selector==='#input-settings'?hostSettings:selector==='#input-dialog'?nativeDialog:selector==='dialog[open]'&&nativeDialogOpen?nativeDialog:null,
+    querySelector:selector=>selector==='#input-settings'?hostSettings:selector==='#input-dialog'?nativeDialog:selector==='#save-slots'?hostSaveSlots:selector==='#save-slots-dialog'?saveDialog:selector==='dialog[open]'&&nativeDialogOpen?nativeDialog:null,
     createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
   try{
     const data=ui();data.version=6;data.screens[0].nodes[1].translations={en:'Open journal'};
@@ -162,17 +164,26 @@ test('HTML DOM modal localizes its name, exposes keyboard settings, and respects
     renderer.render(frame(pause),()=>{});
     const stage=container.children[0],pauseButton=stage.children.find(value=>value.dataset.uiScreen==='pause'&&value.dataset.uiNode==='button');
     const settings=stage.children.find(value=>value.dataset.gameUiSettings==='true');
+    const saveSlots=stage.children.find(value=>value.dataset.gameUiSaveSlots==='true');
     assert.equal(global.document.activeElement,outsideControl,'rendering a modal preview does not steal focus from an open editor/settings dialog');
     assert.equal(stage.attributes['aria-label'],'Game menu','modal accessible name follows the selected locale instead of untranslated Korean screen metadata');
     assert.equal(settings.textContent,'Game settings');assert.equal(settings.hidden,false,'keyboard users can reach the existing settings dialog from inside the modal');
+    assert.equal(saveSlots.textContent,'Save slots');assert.equal(saveSlots.hidden,false,'keyboard users can reach the existing save dialog from inside the modal');
+    assert.ok(stage.children.indexOf(pauseButton)<stage.children.indexOf(settings)&&stage.children.indexOf(settings)<stage.children.indexOf(saveSlots),'host controls follow authored modal actions in DOM tab order');
+    let pointerDefaultPrevented=false;stage.emit('click',{target:settings,preventDefault(){pointerDefaultPrevented=true;},stopPropagation(){}});
+    assert.equal(pointerDefaultPrevented,false,'the stage click capture handler leaves host controls alone');
     settings.emit('click',{preventDefault(){},stopPropagation(){}});
     assert.equal(settingsClicks,1,'the in-modal settings action activates the existing settings entry point');
     nativeDialogOpen=false;nativeDialog.emit('close',{});
     assert.equal(global.document.activeElement,settings,'closing settings returns focus to its in-modal opener');
     outsideControl.focus();documentEvents.focusin({target:outsideControl});
     assert.equal(global.document.activeElement,pauseButton,'modal focus containment resumes after the native dialog closes');
-    settings.focus();let wrapped=false;documentEvents.keydown({key:'Tab',shiftKey:false,preventDefault(){wrapped=true;}});
-    assert.equal(wrapped,true);assert.equal(global.document.activeElement,pauseButton,'Tab wraps from the in-modal settings action to the first authored action');
+    saveSlots.emit('click',{preventDefault(){},stopPropagation(){}});
+    assert.equal(saveSlotsClicks,1,'the in-modal save action activates the existing save entry point');
+    saveDialog.emit('close',{});
+    assert.equal(global.document.activeElement,saveSlots,'closing save slots returns focus to its in-modal opener');
+    saveSlots.focus();let wrapped=false;documentEvents.keydown({key:'Tab',shiftKey:false,preventDefault(){wrapped=true;}});
+    assert.equal(wrapped,true);assert.equal(global.document.activeElement,pauseButton,'Tab wraps from the last host action to the first authored action');
     settings.focus();let keyboardPrevented=false;
     documentEvents.keydown({key:'Enter',preventDefault(){keyboardPrevented=true;},stopPropagation(){}});
     assert.equal(keyboardPrevented,true);assert.equal(settingsClicks,2,'Enter on the in-modal settings action invokes the existing settings entry point');

@@ -14,24 +14,32 @@
       "passed": 45,
       "failed": 0,
       "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/unit.log",
-      "log_sha256": "f8c8c6553b83a2df44b8900e7923cc583ee3277559ed4bc4834f0a4022059a07"
+      "log_sha256": "fe2dd6a304fbe2050b03b87bfac2419d1c3aee986ee5c1b506bbdf983c398b95"
     },
     {
       "command": "npm run test:browser:game-ui-accessibility",
       "result": "passed",
-      "scope": "Go-exported standalone HTML; localized title button and modal names; keyboard route to open/close native settings and return focus; modal Tab containment; keyboard start; keyboard navigation and activation of a gameplay HUD button",
+      "scope": "Go-exported standalone HTML; localized title/modal/settings/save names; keyboard and pointer settings access; simulated save-enabled state in pause modal; keyboard open/close and focus return; HUD keyboard action",
       "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/browser.log",
-      "log_sha256": "83049d0e3d671f56df203953470e26797489f168360510e61d28d48b3dcabac6"
+      "log_sha256": "e8dcf032ea1805e35c132d8f0103741e197a1050fa5f14e970c343055bfa8ab6"
     },
     {
       "command": "node --check web/game-ui/player.js tests/game-ui-player.test.cjs tests/browser-game-ui-accessibility.cjs tests/browser-game-ui.cjs; python3 -m json.tool package.json; git diff --check",
       "result": "passed"
+    },
+    {
+      "command": "node tests/browser-game-ui.cjs",
+      "result": "passed",
+      "scope": "Go-exported HTML: script-aware RTL/LTR text, title/dialogue and portal flows, manual save slots, and ordered Game UI project-function actions in Chromium",
+      "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/browser-game-ui.log",
+      "log_sha256": "383b8a824f18c2602aa891eb098ef012ad4e3ef0f3b041c6c539a10125b1dfde"
     }
   ],
   "observed_github_actions": {
-    "run_id": 50997091839,
-    "run_number": 783,
-    "run_url": "https://github.com/zxcv859500/vibereal/actions/runs/50997091839",
+    "run_id": 51000516776,
+    "run_number": 784,
+    "run_url": "https://github.com/zxcv859500/vibereal/actions/runs/51000516776",
+    "head_sha": "3b2b0a645733e8d87ca185f0a55431eb97850862",
     "event": "pull_request",
     "conclusion": "failure",
     "combined_status_contexts": 0,
@@ -42,17 +50,19 @@
       "Linux full regression against the same native package": "skipped"
     },
     "failed_job": "Build current native package and verify Mac CPU paths",
-    "failure": "The pre-existing macOS package compile failed in native/desktop/macos/PrefabEditor.m:170 at buttons[0].hidden, buttons[1].hidden and buttons[2].hidden (property 'hidden' not found on object of type id). The changed source belongs to main commit eda5c0981 and is outside this PR diff.",
+    "failure": "The pre-existing macOS package compile failed in native/desktop/macos/PrefabEditor.m:170 at buttons[0].hidden, buttons[1].hidden and buttons[2].hidden (property hidden not found on object of type id). The changed source belongs to main commit eda5c0981 and is outside this PR diff.",
     "actions_started_or_retried_by_agent": false,
-    "private_raw_artifact": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/gha-macos-artifact.zip",
-    "raw_artifact_sha256": "1d3fbb86ae6258bba55fe769be879be10443a2ee010181b82190f8c5c8d9ea31"
+    "artifact_id": 17521828563,
+    "artifact_digest": "sha256:249ae69f65f0bd171b3848458a38dcc7fab63d00961d0c5b1eb57f63c64dfb3f",
+    "private_raw_artifact": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/gha-run-784-native-macos-evidence.zip",
+    "raw_artifact_sha256": "249ae69f65f0bd171b3848458a38dcc7fab63d00961d0c5b1eb57f63c64dfb3f"
   },
   "source_sha256": {
-    "web/game-ui/player.js": "83c24cbf735234421d0e2655d434664b983725b0809dca56409e5b807f80b821",
-    "tests/game-ui-player.test.cjs": "754af09c487ef66edb6951ff6f1aac288dda02b3355008c39f3f77040ea13cd8",
-    "tests/browser-game-ui-accessibility.cjs": "9edeb2e2e182d0d8d0db74d6fb9e117714630b6a77f3824efd4114db6a456c35",
+    "web/game-ui/player.js": "61cc89266f13213f6c51c1f7e10f448c07711915107a36872807f65524795f6b",
+    "tests/game-ui-player.test.cjs": "8428b21754c7102712240d11f6b567434dfd9faa5b5a393fa8209df4bd8bb561",
+    "tests/browser-game-ui-accessibility.cjs": "7b3a20585d5373dfa8b398773234d9bdb46f1aa5eb8e57f93853ced89ef76817",
     "package.json": "b37e53d22916ae01961d1d79206628c7b7e25584bbaf204bf08300c2e0b6df33",
-    "docs/GAME-UI-CONTRACT.ko.md": "e84ecadbdd09891556236a500d4c30a68d76c0c8b63db9a722fbe75e53ee5888",
+    "docs/GAME-UI-CONTRACT.ko.md": "683818fcfbd8824ddc1b38f3c67246e83cb5e1a1598d5e211cf5697cfaf00786",
     "docs/REMAINING-WORK.ko.md": "6d2395972de3ef5bbee02ab1556c49f5ca54e5af9a7a67bb63eb738188755d55",
     "docs/ROADMAP.ko.md": "09777d96562392cd95e12c136f28131280144b8cab8a61458b3933891f750bc6"
   },
@@ -60,12 +70,21 @@
     "path": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1",
     "mode": "0700 directory; 0600 logs and manifest",
     "manifest": "archive-manifest.sha256",
-    "manifest_sha256": "51b16f8754060532232cba7b55f1fbc24743bd3eb781424468d3d8475201545f",
-    "restore": "Copy the required private log or workflow artifact from this directory; run sha256sum -c archive-manifest.sha256 before use. This workspace archive is private but is not a remote durable archive."
+    "manifest_sha256": "694a1453dee4c527711d8603c3445540e8060cfe2903e34d70a78a081703a681",
+    "restore": "Copy required private log/artifact files from this directory; run sha256sum -c archive-manifest.sha256 before use. The archive is outside the repository with mode 0700 directory and 0600 files; this workspace archive is private but is not a remote durable archive."
   },
   "limitations": [
     "Actual assistive technology and OS accessibility-tree behavior were not tested.",
     "This slice does not add text scaling, high-contrast palettes, subtitles, gamepad-only UI navigation, or native macOS/Windows editor and player accessibility.",
-    "Built-in modal and settings labels are Korean for Korean locale and English for other locales."
-  ]
+    "Built-in modal and settings/save labels are Korean for Korean locale and English for other locales.",
+    "The browser regression simulates a save-enabled host button; persistence and saved-slot operations use the existing host path and are covered by separate save-game tests."
+  ],
+  "previous_head_workflow": {
+    "head_sha": "03fea256c01c81a6f04f91a3b7e2e2a4094e2542",
+    "run_id": 50997091839,
+    "run_number": 783,
+    "conclusion": "failure",
+    "private_raw_artifact": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/gha-macos-artifact.zip",
+    "raw_artifact_sha256": "1d3fbb86ae6258bba55fe769be879be10443a2ee010181b82190f8c5c8d9ea31"
+  }
 }

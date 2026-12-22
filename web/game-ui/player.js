@@ -28,27 +28,31 @@
     svg.appendChild(defs);
     stage.appendChild(svg);
 
-    // The player template's settings button sits outside #world. Keep an
-    // in-modal route to it so the modal focus trap does not make settings
-    // unreachable from a keyboard-only title or pause screen.
-    var settingsControl = document.createElement('button');
-    settingsControl.type = 'button';
-    settingsControl.dataset.gameUiSettings = 'true';
-    settingsControl.hidden = true;
-    settingsControl.style.cssText = 'position:absolute;top:8px;right:8px;z-index:2147483647;pointer-events:auto;padding:8px 12px;border:0;border-radius:6px;font:inherit;cursor:pointer;';
-    function openHostSettings(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      var target = typeof document.querySelector === 'function' ? document.querySelector('#input-settings') : null;
-      var dialog = typeof document.querySelector === 'function' ? document.querySelector('#input-dialog') : null;
-      if (target && typeof target.click === 'function') {
-        if (dialog && typeof dialog.addEventListener === 'function') dialog.addEventListener('close', function () {
-          if (modalScreenId && !settingsControl.hidden) settingsControl.focus();
-        }, {once:true});
-        target.click();
-      }
+    // The player template's settings and save controls sit outside #world.
+    // Mirror them in authored modal screens so the focus trap preserves both
+    // keyboard access and the existing host dialog behavior.
+    function createHostControl(datasetName, targetSelector, dialogSelector, koreanLabel, englishLabel, top) {
+      var control = document.createElement('button');
+      control.type = 'button';
+      control.dataset[datasetName] = 'true';
+      control.hidden = true;
+      control.style.cssText = 'position:absolute;top:' + top + 'px;right:8px;z-index:2147483647;pointer-events:auto;padding:8px 12px;border:0;border-radius:6px;font:inherit;cursor:pointer;';
+      control.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var target = typeof document.querySelector === 'function' ? document.querySelector(targetSelector) : null;
+        var dialog = typeof document.querySelector === 'function' ? document.querySelector(dialogSelector) : null;
+        if (target && target.hidden !== true && typeof target.click === 'function') {
+          if (dialog && typeof dialog.addEventListener === 'function') dialog.addEventListener('close', function () {
+            if (modalScreenId && !control.hidden) control.focus();
+          }, {once:true});
+          target.click();
+        }
+      });
+      return control;
     }
-    settingsControl.addEventListener('click', openHostSettings);
+    var settingsControl = createHostControl('gameUiSettings', '#input-settings', '#input-dialog', '게임 설정', 'Game settings', 8);
+    var saveSlotsControl = createHostControl('gameUiSaveSlots', '#save-slots', '#save-slots-dialog', '저장 슬롯', 'Save slots', 52);
 
     var images = new Map(ui.images.map(function (image) { return [image.id, 'data:image/png;base64,' + image.png]; }));
     var authoredNodes = new Map();
@@ -189,13 +193,23 @@
         });
       });
       var hostSettings = typeof document.querySelector === 'function' ? document.querySelector('#input-settings') : null;
+      var hostSaveSlots = typeof document.querySelector === 'function' ? document.querySelector('#save-slots') : null;
+      var settingsWasHidden = settingsControl.hidden, saveSlotsWasHidden = saveSlotsControl.hidden;
       settingsControl.hidden = !modal || !hostSettings;
       if (!settingsControl.hidden) {
         settingsControl.textContent = localizedChromeLabel(locale, '게임 설정', 'Game settings');
         settingsControl.setAttribute('aria-label', settingsControl.textContent);
-        if (settingsControl.parentNode !== stage || stage.lastChild !== settingsControl) stage.appendChild(settingsControl);
+        if (settingsControl.parentNode !== stage || settingsWasHidden || nextModalScreenId !== previousModalScreenId) stage.appendChild(settingsControl);
         focusable.push(settingsControl);
         nextModalFocusable.push(settingsControl);
+      }
+      saveSlotsControl.hidden = !modal || !hostSaveSlots || hostSaveSlots.hidden === true;
+      if (!saveSlotsControl.hidden) {
+        saveSlotsControl.textContent = localizedChromeLabel(locale, '저장 슬롯', 'Save slots');
+        saveSlotsControl.setAttribute('aria-label', saveSlotsControl.textContent);
+        if (saveSlotsControl.parentNode !== stage || saveSlotsWasHidden || nextModalScreenId !== previousModalScreenId) stage.appendChild(saveSlotsControl);
+        focusable.push(saveSlotsControl);
+        nextModalFocusable.push(saveSlotsControl);
       }
       stage.setAttribute('role', modal ? 'dialog' : 'region');
       stage.setAttribute('aria-label', modal ? localizedChromeLabel(locale, '게임 메뉴', 'Game menu') : localizedChromeLabel(locale, '게임 화면 UI', 'Game UI'));
@@ -236,8 +250,11 @@
     }
     function keepModalKeyboardFocus(event) {
       if (!modalScreenId || typeof document === 'undefined') return;
-      if ((event.key === 'Enter' || event.key === ' ') && document.activeElement === settingsControl && !hasOpenNativeDialog()) {
-        openHostSettings(event);
+      var keyboardControl = document.activeElement === settingsControl ? settingsControl : document.activeElement === saveSlotsControl ? saveSlotsControl : null;
+      if ((event.key === 'Enter' || event.key === ' ') && keyboardControl && !hasOpenNativeDialog()) {
+        event.preventDefault();
+        event.stopPropagation();
+        keyboardControl.click();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -266,6 +283,7 @@
     }
 
     stage.addEventListener('pointerdown', function (event) {
+      if (event.target?.closest?.('button[data-game-ui-settings],button[data-game-ui-save-slots]')) { lastPointer = null; return; }
       var rect = stage.getBoundingClientRect();
       lastPointer = {target: event.target, x: event.clientX - rect.left, y: event.clientY - rect.top};
       if (frame?.blocksGameplay || frame?.projections.some(function (projection) { return projection.modal; })) {
@@ -273,6 +291,9 @@
       } else if (event.target?.dataset?.uiType) event.stopPropagation();
     }, true);
     stage.addEventListener('click', function (event) {
+      // These host buttons own their click behavior. Let the target-level
+      // handler open the native dialog instead of treating it as a UI node.
+      if (event.target?.closest?.('button[data-game-ui-settings],button[data-game-ui-save-slots]')) { lastPointer = null; return; }
       var button = event.target?.closest?.('button[data-ui-type="button"]');
       var rect = stage.getBoundingClientRect();
       var point;
