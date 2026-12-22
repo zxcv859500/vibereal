@@ -1,0 +1,50 @@
+{
+  "task": "PHYS-03 registered Capsule-to-Box step-down seam",
+  "pullRequest": 377,
+  "pullRequestUrl": "https://github.com/zxcv859500/vibereal/pull/377",
+  "state": "merged",
+  "mergeMethod": "squash",
+  "mergedAt": "2026-12-22T10:21:41Z",
+  "mergeSha": "92991063145a1f1d2f68aa071ad3c429741dac45",
+  "reviewedHeadSha": "4d07b81585c1d0826150d092fd3e4f84a193e77f",
+  "reviews": {
+    "code": {
+      "initial": "No actionable findings",
+      "final": "No actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/377#issuecomment-7946966529"
+    },
+    "evidence": {
+      "initialFinding": "Fixed summary link from docs-relative verification/... to ../verification/...",
+      "final": "No remaining actionable findings; source and archive hashes still match",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/377#issuecomment-7946968532"
+    },
+    "unresolvedInlineThreads": 0,
+    "formalReviewSubmissions": 0
+  },
+  "workflowSnapshot": {
+    "event": "pull_request",
+    "runId": 51032542199,
+    "runNumber": 798,
+    "status": "pending",
+    "conclusion": null,
+    "combinedStatusContexts": 0,
+    "manualActionsStarted": false,
+    "manualReruns": false,
+    "manualCancellations": false,
+    "waitedForActions": false
+  },
+  "localVerification": {
+    "summary": "verification/phys03-capsule-box-step-down-seam-linux-20261222/summary.json",
+    "summarySha256": "5c65beddc65f313f70502bab47864e7780a09185f1d5abb2b5cb5e17198653d7",
+    "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+    "tests": 128,
+    "passed": 128,
+    "failed": 0,
+    "resultIsGitHubCheck": false
+  },
+  "platformLimits": [
+    "Native macOS and Windows acceptance",
+    "GUI/GPU acceptance",
+    "Physical-device acceptance"
+  ]
+}
