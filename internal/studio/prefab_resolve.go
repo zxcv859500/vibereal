@@ -2,6 +2,8 @@ package studioapp
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +11,204 @@ import (
 	"slices"
 	"strings"
 )
+
+func prefabNestedMemberID(instanceID, kind, sourceID string) string {
+	digest := sha256.Sum256([]byte(instanceID + "\x00" + kind + "\x00" + sourceID))
+	return "nested_" + hex.EncodeToString(digest[:8])
+}
+
+func prefabNestedStateMachineID(instanceID, sourceID string) string {
+	digest := sha256.Sum256([]byte(instanceID + "\x00machine\x00" + sourceID))
+	return "n" + hex.EncodeToString(digest[:7])
+}
+
+func prefabNestedVariableKey(instanceID string, source LogicVariable, objectIDs map[string]string) (string, error) {
+	local := prefabNestedMemberID(instanceID, "variable", source.ID)
+	switch source.Scope {
+	case "level":
+		return "level:" + local, nil
+	case "entity":
+		owner := objectIDs[source.Owner]
+		if owner == "" {
+			return "", fmt.Errorf("중첩 프리팹 변수 %s의 소유 액터를 찾을 수 없습니다.", source.key())
+		}
+		return "entity:" + owner + ":" + local, nil
+	default:
+		return "", fmt.Errorf("중첩 프리팹은 %s 범위 변수를 소유할 수 없습니다.", source.Scope)
+	}
+}
+
+// expandPrefabDefinition resolves the nested composition to the same flat
+// identity space used by ordinary prefab instances and exported levels.
+func expandPrefabDefinition(id string, definitions map[string]PrefabDefinition, active map[string]bool, depth int) (PrefabDefinition, error) {
+	remaining := maxPrefabObjects
+	return expandPrefabDefinitionWithBudget(id, definitions, active, depth, &remaining)
+}
+
+func expandPrefabDefinitionWithBudget(id string, definitions map[string]PrefabDefinition, active map[string]bool, depth int, remaining *int) (PrefabDefinition, error) {
+	d, ok := definitions[id]
+	if !ok {
+		return PrefabDefinition{}, fmt.Errorf("중첩 프리팹 원본 %q를 찾을 수 없습니다.", id)
+	}
+	if active[id] {
+		return PrefabDefinition{}, fmt.Errorf("프리팹 중첩에 순환 참조가 있습니다 (%s).", id)
+	}
+	if depth > 8 {
+		return PrefabDefinition{}, errors.New("프리팹 중첩 깊이는 8단계까지입니다.")
+	}
+	if len(d.Objects) > *remaining {
+		return PrefabDefinition{}, fmt.Errorf("중첩 프리팹의 전체 액터는 %d개까지입니다.", maxPrefabObjects)
+	}
+	*remaining -= len(d.Objects)
+	active[id] = true
+	defer delete(active, id)
+	out := clonePrefabs([]PrefabDefinition{d})[0]
+	out.Nested = nil
+	for _, nested := range d.Nested {
+		child, err := expandPrefabDefinitionWithBudget(nested.PrefabID, definitions, active, depth+1, remaining)
+		if err != nil {
+			return PrefabDefinition{}, err
+		}
+		childIDs, err := prefabIdentityIDs(child)
+		if err != nil {
+			return PrefabDefinition{}, err
+		}
+		objectIDs := map[string]string{}
+		for source := range childIDs.Objects {
+			objectIDs[source] = prefabNestedMemberID(nested.ID, "object", source)
+		}
+		variableIDs := map[string]string{}
+		for _, variable := range child.LogicVariables() {
+			key, keyErr := prefabNestedVariableKey(nested.ID, variable, objectIDs)
+			if keyErr != nil {
+				return PrefabDefinition{}, keyErr
+			}
+			variableIDs[variable.key()] = key
+		}
+		ruleIDs, functionIDs, signalIDs, machineIDs := map[string]string{}, map[string]string{}, map[string]string{}, map[string]string{}
+		if child.Logic != nil {
+			for _, rule := range child.Logic.Rules {
+				ruleIDs[rule.ID] = prefabNestedMemberID(nested.ID, "rule", rule.ID)
+			}
+			for _, function := range child.Logic.Functions {
+				functionIDs[function.ID] = prefabNestedMemberID(nested.ID, "function", function.ID)
+			}
+			for _, signal := range child.Logic.Signals {
+				signalIDs[signal.Name] = prefabNestedMemberID(nested.ID, "signal", signal.Name)
+			}
+			for _, machine := range child.Logic.StateMachines {
+				machineIDs[machine.ID] = prefabNestedStateMachineID(nested.ID, machine.ID)
+			}
+		}
+		mapper := PrefabReferenceMapper{
+			Actor: func(value string) (string, error) {
+				if mapped := objectIDs[value]; mapped != "" {
+					return mapped, nil
+				}
+				if value == nested.ParentID {
+					return value, nil
+				}
+				return "", fmt.Errorf("중첩 프리팹 액터 참조 %q가 내부 원본에 없습니다.", value)
+			},
+			Variable: func(value string) (string, error) {
+				if mapped := variableIDs[value]; mapped != "" {
+					return mapped, nil
+				}
+				return "", fmt.Errorf("중첩 프리팹 변수 참조 %q가 내부 원본에 없습니다.", value)
+			},
+			Signal: func(value string) (string, error) {
+				if mapped := signalIDs[value]; mapped != "" {
+					return mapped, nil
+				}
+				return "", fmt.Errorf("중첩 프리팹 신호 참조 %q가 내부 원본에 없습니다.", value)
+			},
+			Function: func(value string) (string, error) {
+				if mapped := functionIDs[value]; mapped != "" {
+					return mapped, nil
+				}
+				return value, nil // Project-scoped functions keep their project identity.
+			},
+			StateMachine: func(value string) (string, error) {
+				if mapped := machineIDs[value]; mapped != "" {
+					return mapped, nil
+				}
+				return "", fmt.Errorf("중첩 프리팹 상태 머신 %q가 내부 원본에 없습니다.", value)
+			},
+			Portal: func(portal Portal) (Portal, error) {
+				if portal.ActorID != "" {
+					if mapped := objectIDs[portal.ActorID]; mapped != "" {
+						portal.ActorID = mapped
+					} else if portal.ActorID == nested.ParentID {
+						// The containing object is the only external actor capability.
+					} else {
+						return Portal{}, fmt.Errorf("중첩 프리팹 포탈 액터 %q가 내부 원본에 없습니다.", portal.ActorID)
+					}
+				}
+				return portal, nil
+			},
+		}
+		objects := clonePrefabScene(Scene{Objects: child.Objects}).Objects
+		for i := range objects {
+			if objects[i].ID == child.RootID {
+				objects[i].ParentID = nested.ParentID
+				objects[i].X, objects[i].Y, objects[i].Z = nested.Placement.X, nested.Placement.Y, nested.Placement.Z
+				objects[i].Scale = nested.Placement.Scale
+				objects[i].Rotation = nested.Placement.Rotation
+				objects[i].Scale3 = nested.Placement.Scale3
+			}
+		}
+		objects, logic, err := remapPrefabReferences(objects, child.Logic, mapper)
+		if err != nil {
+			return PrefabDefinition{}, err
+		}
+		for i := range objects {
+			objects[i].ID = objectIDs[objects[i].ID]
+			if objects[i].ID == "" {
+				return PrefabDefinition{}, errors.New("중첩 프리팹 객체 ID를 다시 매핑할 수 없습니다.")
+			}
+		}
+		out.Objects = append(out.Objects, objects...)
+		if logic != nil {
+			for i := range logic.Variables {
+				if err := setPrefabVariableKey(&logic.Variables[i], variableIDs[child.Logic.Variables[i].key()]); err != nil {
+					return PrefabDefinition{}, err
+				}
+			}
+			for i := range logic.Rules {
+				logic.Rules[i].ID = ruleIDs[child.Logic.Rules[i].ID]
+			}
+			for i := range logic.Functions {
+				logic.Functions[i].ID = functionIDs[child.Logic.Functions[i].ID]
+			}
+			for i := range logic.Signals {
+				logic.Signals[i].Name = signalIDs[child.Logic.Signals[i].Name]
+			}
+			for i := range logic.StateMachines {
+				logic.StateMachines[i].ID = machineIDs[child.Logic.StateMachines[i].ID]
+			}
+			if out.Logic == nil {
+				out.Logic = &GameplayLogic{Version: logic.Version, Variables: []LogicVariable{}, Rules: []LogicRule{}, Functions: []LogicFunction{}, Signals: []LogicSignal{}}
+				if logic.Version >= 9 {
+					out.Logic.StateMachines = []LogicStateMachine{}
+				}
+			}
+			out.Logic.Version = max(out.Logic.Version, logic.Version)
+			out.Logic.Variables = append(out.Logic.Variables, logic.Variables...)
+			out.Logic.Rules = append(out.Logic.Rules, logic.Rules...)
+			out.Logic.Functions = append(out.Logic.Functions, logic.Functions...)
+			out.Logic.Signals = append(out.Logic.Signals, logic.Signals...)
+			out.Logic.StateMachines = append(out.Logic.StateMachines, logic.StateMachines...)
+		}
+	}
+	return out, nil
+}
+
+func (d PrefabDefinition) LogicVariables() []LogicVariable {
+	if d.Logic == nil {
+		return nil
+	}
+	return d.Logic.Variables
+}
 
 func prefabEmptyIDs() PrefabIDs {
 	return PrefabIDs{Objects: map[string]string{}, Variables: map[string]string{}, Rules: map[string]string{}, Functions: map[string]string{}, Signals: map[string]string{}, StateMachines: map[string]string{}}
@@ -85,13 +285,27 @@ func (p GameProject) validatePrefabDefinitions() error {
 		return err
 	}
 	seen := map[string]bool{}
+	definitions := map[string]PrefabDefinition{}
 	for _, d := range p.Prefabs {
 		if seen[d.ID] {
 			return fmt.Errorf("프리팹 ID %q가 중복되었습니다.", d.ID)
 		}
 		seen[d.ID] = true
+		definitions[d.ID] = d
 		if err := validatePrefabDefinition(d, catalog, p.ProjectFunctions, p.authoringContext()); err != nil {
 			return fmt.Errorf("프리팹 %s: %w", d.Name, err)
+		}
+	}
+	if err := validatePrefabComposition(definitions); err != nil {
+		return err
+	}
+	for _, d := range p.Prefabs {
+		expanded, err := expandPrefabDefinition(d.ID, definitions, map[string]bool{}, 1)
+		if err != nil {
+			return fmt.Errorf("프리팹 %s: %w", d.Name, err)
+		}
+		if err := validatePrefabDefinition(expanded, catalog, p.ProjectFunctions, p.authoringContext()); err != nil {
+			return fmt.Errorf("프리팹 %s의 펼친 구성: %w", d.Name, err)
 		}
 	}
 	for levelID, slots := range p.PrefabRuleOrders {
@@ -109,6 +323,81 @@ func (p GameProject) validatePrefabDefinitions() error {
 		levels[in.LevelID]++
 		if levels[in.LevelID] > maxPrefabLevelInstances {
 			return fmt.Errorf("레벨 %s의 프리팹은 %d개까지입니다 (현재 %d개).", in.LevelID, maxPrefabLevelInstances, levels[in.LevelID])
+		}
+	}
+	return nil
+}
+
+func (p GameProject) expandedPrefabDefinition(prefabID string) (PrefabDefinition, error) {
+	definitions := make(map[string]PrefabDefinition, len(p.Prefabs))
+	for _, definition := range p.Prefabs {
+		definitions[definition.ID] = definition
+	}
+	return expandPrefabDefinition(prefabID, definitions, map[string]bool{}, 1)
+}
+
+func validatePrefabComposition(definitions map[string]PrefabDefinition) error {
+	for _, d := range definitions {
+		seen := map[string]bool{}
+		for _, nested := range d.Nested {
+			if !idPattern.MatchString(nested.ID) || seen[nested.ID] || !idPattern.MatchString(nested.PrefabID) || nested.ParentID == "" {
+				return fmt.Errorf("프리팹 %s의 하위 프리팹 ID·부모를 확인하세요.", d.Name)
+			}
+			if nested.Placement.ParentID != "" {
+				return fmt.Errorf("하위 프리팹 인스턴스 %s의 배치에는 parentId를 넣을 수 없습니다.", nested.ID)
+			}
+			seen[nested.ID] = true
+			child, ok := definitions[nested.PrefabID]
+			if !ok {
+				return fmt.Errorf("프리팹 %s가 참조하는 하위 원본 %q가 없습니다.", d.Name, nested.PrefabID)
+			}
+			if len(child.Inputs.Actors)+len(child.Inputs.Variables)+len(child.Inputs.Signals)+len(child.Inputs.Portals) != 0 {
+				return fmt.Errorf("중첩 프리팹 %s에는 외부 입력이 있는 원본을 연결할 수 없습니다.", child.Name)
+			}
+			parentExists := false
+			for _, object := range d.Objects {
+				if object.ID == nested.ParentID {
+					parentExists = true
+					break
+				}
+			}
+			if !parentExists {
+				return fmt.Errorf("프리팹 %s의 하위 인스턴스 %s가 연결할 부모 액터 %q가 없습니다.", d.Name, nested.ID, nested.ParentID)
+			}
+			placement := Object{ID: "nested", Name: "nested", Type: "entity", X: nested.Placement.X, Y: nested.Placement.Y, Z: nested.Placement.Z, Scale: nested.Placement.Scale, Rotation: nested.Placement.Rotation, Scale3: nested.Placement.Scale3}
+			if _, err := (Scene{Objects: []Object{placement}}).worldTransforms(); err != nil {
+				return fmt.Errorf("프리팹 %s의 하위 인스턴스 %s 배치: %w", d.Name, nested.ID, err)
+			}
+		}
+	}
+	active, heights := map[string]bool{}, map[string]int{}
+	var height func(string) (int, error)
+	height = func(id string) (int, error) {
+		if active[id] {
+			return 0, fmt.Errorf("프리팹 중첩에 순환 참조가 있습니다 (%s).", id)
+		}
+		if value, ok := heights[id]; ok {
+			return value, nil
+		}
+		active[id] = true
+		value := 1
+		for _, nested := range definitions[id].Nested {
+			childHeight, err := height(nested.PrefabID)
+			if err != nil {
+				return 0, err
+			}
+			value = max(value, childHeight+1)
+		}
+		delete(active, id)
+		if value > 8 {
+			return 0, errors.New("프리팹 중첩 깊이는 8단계까지입니다.")
+		}
+		heights[id] = value
+		return value, nil
+	}
+	for id := range definitions {
+		if _, err := height(id); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -167,6 +456,19 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 	}
 	if roots != 1 {
 		return fmt.Errorf("프리팹에는 루트가 정확히 하나 필요합니다.")
+	}
+	if len(d.Nested) > maxPrefabObjects {
+		return fmt.Errorf("프리팹 하위 인스턴스는 %d개까지입니다.", maxPrefabObjects)
+	}
+	nestedIDs := map[string]bool{}
+	for _, nested := range d.Nested {
+		if !idPattern.MatchString(nested.ID) || nestedIDs[nested.ID] || !idPattern.MatchString(nested.ParentID) || !idPattern.MatchString(nested.PrefabID) {
+			return fmt.Errorf("하위 프리팹 ID·부모를 확인하세요.")
+		}
+		nestedIDs[nested.ID] = true
+		if _, ok := ids.Objects[nested.ParentID]; !ok {
+			return fmt.Errorf("하위 프리팹 부모 액터 %q가 원본에 없습니다.", nested.ParentID)
+		}
 	}
 	if _, err := (Scene{Objects: d.Objects}).worldTransforms(); err != nil {
 		return err
@@ -425,7 +727,11 @@ func (p GameProject) resolvePrefabProject() (GameProject, map[string]PrefabLevel
 	}
 	views := map[string]PrefabLevelView{}
 	definitions := map[string]PrefabDefinition{}
-	for _, d := range p.Prefabs {
+	for _, source := range p.Prefabs {
+		d, err := p.expandedPrefabDefinition(source.ID)
+		if err != nil {
+			return GameProject{}, nil, err
+		}
 		definitions[d.ID] = d
 	}
 	catalog, err := indexAssets(p.Assets)
@@ -518,7 +824,10 @@ func (p GameProject) resolvePrefabLevelData(level Level, definitions map[string]
 		if in.LevelID != level.ID {
 			continue
 		}
-		d := definitions[in.PrefabID]
+		d, err := expandPrefabDefinition(in.PrefabID, definitions, map[string]bool{}, 1)
+		if err != nil {
+			return view, err
+		}
 		if err := validatePrefabInstanceRuleOrder(d, in.RuleOrder); err != nil {
 			return view, err
 		}
@@ -1098,12 +1407,13 @@ func (p GameProject) resolvePrefabRuleOrder(levelID string, view *PrefabLevelVie
 		instances[in.ID] = true
 		order := in.RuleOrder
 		if order == nil {
-			for _, definition := range p.Prefabs {
-				if definition.ID == in.PrefabID && definition.Logic != nil {
-					for _, rule := range definition.Logic.Rules {
-						order = append(order, rule.ID)
-					}
-					break
+			definition, err := p.expandedPrefabDefinition(in.PrefabID)
+			if err != nil {
+				return err
+			}
+			if definition.Logic != nil {
+				for _, rule := range definition.Logic.Rules {
+					order = append(order, rule.ID)
 				}
 			}
 		}

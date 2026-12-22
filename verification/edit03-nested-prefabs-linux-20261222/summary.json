@@ -1,0 +1,196 @@
+{
+  "task": "EDIT-03 nested prefab composition",
+  "verified_at_utc": "2026-12-22T05:03:45Z",
+  "environment": "Cloud Linux",
+  "base_sha": "0ae63713075a30ef3c6e89439017580514fa8a17",
+  "initial_implementation_commit": "abde3a3f8fca54c4cd8f4f918f94ea5d4dedb9b5",
+  "code_r1_fix_commit": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+  "change": "Capture complete, unmodified, zero-input child-prefab instances as nested source references; deterministically expand and namespace nested objects and behavior identities; stop recursive expansion at a shared 64-object budget; propagate child source edits to parent instances; expose nested-link removal in native editor source; preserve captured identities; reject nested placement parentId keys, cycles, missing refs, external-input children, referenced-source deletion, invalid placement, excessive depth and size.",
+  "acceptance": [
+    "Capturing a child prefab hierarchy retains its source reference, preserves the existing first instance object and behavior identities, and emits the browser strict nested-placement shape.",
+    "Go capture output and a shared nested wire fixture match; Go and JS reject parentId inside nested placement, including an explicitly empty field.",
+    "Saving and reopening preserves nested authoring data; expanded export data contains flattened ordinary objects and logic with no nested authoring reference.",
+    "Updating a child source reaches every parent instance; old identities remain stable and new members receive deterministic IDs.",
+    "Removing a nested link leaves the child source in the library, removes only that child contribution from parent instances, preserves remaining parent identities, and permits child deletion after references are gone.",
+    "Depth 8 and 64 expanded objects are bounded; cycles, external child inputs, missing refs, invalid placement, over-limit expansion and referenced-source deletion are rejected before an oversized recursive expansion is materialized."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test ./internal/studio -run '^(TestNestedPrefabComposition.*|TestNestedPrefabExpansionStopsAtSharedObjectBudget|TestNestedPrefabWireRejectsParentIDInsidePlacement|TestPrefab)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
+      "result": "pass",
+      "coverage": "Nested composition, shared expansion budget, Go strict nested wire parsing, source propagation, captured ID preservation, persistence/export and prefab regressions."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestNestedPrefabComposition.*|TestNestedPrefabExpansionStopsAtSharedObjectBudget|TestNestedPrefabWireRejectsParentIDInsidePlacement|TestPrefab)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
+      "result": "pass",
+      "coverage": "Same focused Go regression with race detector."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "pass"
+    },
+    {
+      "command": "node --test tests/authoring_lifecycle_format.test.cjs",
+      "result": "pass",
+      "tests": 20,
+      "passed": 20,
+      "failed": 0,
+      "coverage": "Nested wire fixture from Go capture, browser authoring catalog validation, parentId rejection, placement bounds, cycles, depth and expanded-size limits."
+    },
+    {
+      "command": "python3 tests/native_prefab_capture_state_machine.py && python3 tests/native_prefab_nested_editor.py",
+      "result": "pass",
+      "coverage": "Source contract checks for capture identity preservation and macOS/Windows nested-link removal controls."
+    },
+    {
+      "command": "/dev/shm/llvm-mingw-toolchain/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin/clang++ --target=x86_64-w64-windows-gnu -std=c++17 -fsyntax-only -I native/desktop/windows -I native/desktop/windows/vendor native/desktop/windows/prefab_editor.cpp",
+      "result": "pass",
+      "coverage": "Windows x64 C++ syntax only; not full application build or runtime."
+    },
+    {
+      "command": "/dev/shm/llvm-mingw-toolchain/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin/clang++ --target=aarch64-w64-windows-gnu -std=c++17 -fsyntax-only -I native/desktop/windows -I native/desktop/windows/vendor native/desktop/windows/prefab_editor.cpp",
+      "result": "pass",
+      "coverage": "Windows ARM64 C++ syntax only; not full application build or runtime."
+    },
+    {
+      "command": "node --check web/scene/components.js && node --check tests/authoring_lifecycle_format.test.cjs && python3 -m py_compile tests/native_prefab_nested_editor.py tests/native_prefab_capture_state_machine.py && git diff --check",
+      "result": "pass"
+    }
+  ],
+  "unavailable_environment_check": {
+    "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test ./internal/studio -run '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
+    "result": "blocked by missing Windows game resource fixture",
+    "observed": [
+      "windows-amd64: 엔진 버전 리소스가 없습니다.",
+      "windows-arm64: 엔진 버전 리소스가 없습니다."
+    ],
+    "meaning": "The two PE export fixture subtests could not run in this Cloud checkout; they do not establish packaged Windows export acceptance. Nested flattened-data behavior is covered by focused prefab composition tests."
+  },
+  "source_sha256": {
+    "internal/studio/prefab_authoring.go": "6a26b0d77ad125c53a225cd7de4dcb527f6d3a501698d8fd51427cb57d1a52d1",
+    "internal/studio/prefab_authoring_test.go": "b7105b39d82c687d8bc7f2a77d2dc303d7c9dd23f78ff562df00cca085958eee",
+    "internal/studio/prefab_capture.go": "fac00df4714d6e436399802cc70fca50fb4d77cd92125fa5496e566f081ebb13",
+    "internal/studio/prefab_edits.go": "4ae729f6d473e6bdc723eb3f40247611138798875f9f27b781858db01b410c8b",
+    "internal/studio/prefab_model.go": "d2da058c676d449f467eb37622e643dac92329df11b3a7f33296783ba883660d",
+    "internal/studio/prefab_resolve.go": "fbef8491bbb9be3fc73219443d863e69ae2451094647de5bacbf0c904c1ea855",
+    "internal/studio/prefab_resolve_test.go": "eab277bb8ad3cf4bb1224cb441b30f242e356e8d08bd0204cf35bf80de3df6a7",
+    "web/scene/components.js": "ab7cfbbc53ecfc67bd87f341d62bc4a516528d702e970c76d475134e58bb9262",
+    "tests/authoring_lifecycle_format.test.cjs": "1697665974cdfcc2d0112303d6919db054d269dbc8463dad0f5603c746718267",
+    "tests/native_prefab_nested_editor.py": "faa43f3eb138a0f61c393ea23fd37cdf910c29d75dae8e68d9fd7e155aca0988",
+    "testdata/prefab_nested_instance_capture.json": "e556676e1fb03e4ba9bc729c422317bc8f512a7231941073802d9421119f48c5",
+    "native/desktop/macos/PrefabEditor.m": "ee69c7c40f2e62c04bd8a9a9a92312e2ee8ad0cbcaf7daed082d4328e54bdf94",
+    "native/desktop/windows/prefab_editor.cpp": "b8daae561a1315bbddc21e483cbff4d52f1097ddda6a36fa70e54092aabb8ed0",
+    "docs/PREFAB-CONTRACT.ko.md": "e1b70324c3dce1cdf68c2267ffe964c9d457a712d704d57513e076710f1bedf2",
+    "docs/PREFAB-GUIDE.ko.md": "78425ad3f731d33b6072273b064a6585c5372ab722725b8b4970237e8f3192f1"
+  },
+  "private_raw_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/nested-prefab-composition/raw-output.tar.gz",
+    "mode": "0600",
+    "bytes": 4134,
+    "sha256": "8cdbae72236d8945ffad150b436a409220a2967f0e1fb700a402a6d47891a50b",
+    "files": 66,
+    "raw_bytes": 7671,
+    "manifest_path": "/workspace/.private-vibereal-verification-archive-20261222/nested-prefab-composition/manifest.sha256",
+    "manifest_sha256": "0f4bb419268462d396c4a1240726bc9c7b5925c0cc67b1b04d24f635691eab2b",
+    "manifest_mode": "0600",
+    "restore_test": "Extracted to a separate /dev/shm directory; sha256sum -c passed for every raw file; archive checksum passed; each extracted raw file byte-compared equal to its private original.",
+    "restore_command": "mkdir -m 700 <private-restore-dir> && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/nested-prefab-composition/raw-output.tar.gz -C <private-restore-dir> && (cd <private-restore-dir> && sha256sum -c /workspace/.private-vibereal-verification-archive-20261222/nested-prefab-composition/manifest.sha256)"
+  },
+  "review_rounds": [
+    {
+      "review": "Independent Code R1",
+      "head": "b3bda00eb5f079eb361cbd16fb4a000e9cfe3649",
+      "findings": 2,
+      "items": [
+        "P1: expansion could grow before the object limit; fixed by shared budget and repeated-reference regression.",
+        "P1: capture emitted placement.parentId rejected by JS; fixed by clearing it and adding shared Go/JS wire fixture."
+      ],
+      "comments": [
+        "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937456731",
+        "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937687504"
+      ],
+      "status": "Both R1 fixes were re-reviewed on the next head; a separate R2 strict-import issue was then found."
+    },
+    {
+      "review": "Independent Evidence/Plan R1",
+      "head": "b3bda00eb5f079eb361cbd16fb4a000e9cfe3649",
+      "findings": 0,
+      "comment": "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937455740"
+    },
+    {
+      "review": "Independent Code R2",
+      "head": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+      "findings": 1,
+      "item": "P2: Go accepted parentId inside imported nested placement while browser rejected it; fixed with strict nested unmarshal and regression for present-empty and present-nonempty fields.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937670569",
+      "status": "Focused normal/race and Node regressions pass; Code R3 re-review pending."
+    },
+    {
+      "review": "Independent Evidence/Plan R2",
+      "head": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+      "findings": 2,
+      "items": [
+        "Added a supplemental Code R1 comment so both findings are auditable.",
+        "Updated the stale Actions snapshot using point-in-time observations."
+      ],
+      "comment": "https://github.com/zxcv859500/vibereal/pull/371#issuecomment-7937669599",
+      "status": "Evidence R3 re-review pending."
+    },
+    {
+      "review": "Independent Code R3 and Evidence/Plan R3",
+      "head": "pending",
+      "status": "Will review the pushed strict-import guard and refreshed summary."
+    }
+  ],
+  "actions_snapshots": [
+    {
+      "head": "b3bda00eb5f079eb361cbd16fb4a000e9cfe3649",
+      "run": 770,
+      "run_id": 50974829969,
+      "conclusion": "success",
+      "combined_status_contexts": 0,
+      "conversation_comments_before_R1_comments": 0
+    },
+    {
+      "head": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+      "run": 771,
+      "run_id": 50976035758,
+      "state_when_Evidence_R2_checked": "queued",
+      "combined_status_contexts": 0,
+      "conversation_comments_at_that_snapshot": 2,
+      "submitted_reviews": 0,
+      "inline_threads": 0
+    },
+    {
+      "head": "4704d1518925c69bbb07bddc2136f9327ee0a19b",
+      "workflow_runs_returned": 0,
+      "combined_status_contexts": 0,
+      "conversation_comments": 6,
+      "submitted_reviews": 0,
+      "inline_threads": 0,
+      "pr_state": "open",
+      "mergeable": true
+    },
+    {
+      "head": "4c3e84721019ce41e175d872145d635e73be85f0",
+      "run": 772,
+      "run_id": 50977392259,
+      "state": "queued",
+      "observed_at_utc": "2026-12-22T05:03:45Z",
+      "combined_status_contexts": 0,
+      "conversation_comments": 6,
+      "submitted_reviews": 0,
+      "inline_threads": 0,
+      "pr_state": "open",
+      "mergeable": true
+    }
+  ],
+  "pr_body_update": {
+    "result": "Automatic approval review rejected replacing the PR body because review and verification updates must be separate Conversation comments. The initial Node 19/19 body count is superseded by top-level comment #7937638657, with checksum correction in #7937687504."
+  },
+  "platform_limits": [
+    "Windows x64/ARM64 source syntax was checked with LLVM-MinGW. A Windows VM, native GUI runtime, full native editor linking, Windows PE export fixture, GPU/device acceptance and package acceptance were not available here.",
+    "AppKit/macOS source was guarded by a source contract test; macOS SDK build and GUI/GPU/device/package acceptance were not run.",
+    "Cloud Linux tests do not prove native macOS or Windows runtime acceptance."
+  ]
+}

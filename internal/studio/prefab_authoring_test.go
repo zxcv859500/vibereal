@@ -3,6 +3,7 @@ package studioapp
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -102,6 +103,96 @@ func TestPrefabAuthorPlaceUpdateBindAndStableIDs(t *testing.T) {
 	}
 	bindings.Actors["hero"] = "arrival"
 	prefabAuthorReject(t, bound, PrefabCommand{Type: "prefabBind", InstanceID: in.ID, Bindings: &bindings})
+}
+
+func TestPrefabCapturePreservesWholeChildInstanceAsNestedSource(t *testing.T) {
+	p := prefabCoreProject(t)
+	child := PrefabDefinition{ID: "static-child", Name: "장식 묶음", RootID: "piece", Objects: []Object{{ID: "piece", Name: "장식", Type: "entity", Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "box"}}}}, Inputs: PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}, Logic: &GameplayLogic{Version: 6, Variables: []LogicVariable{{ID: "count", Name: "횟수", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)}}, Signals: []LogicSignal{}, Functions: []LogicFunction{}, Rules: []LogicRule{{ID: "activate", Name: "활성화", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "add", Variable: "level:count", Value: json.RawMessage(`1`)}}, Once: false}}}}
+	p.Prefabs = []PrefabDefinition{child}
+	p.PrefabInstances = []PrefabInstance{}
+	p.Levels[0].Scene.Objects = append(p.Levels[0].Scene.Objects, Object{ID: "assembly", Name: "조립체", Type: "entity", Scale: 1, Components: &Components{}})
+	bindings := prefabEmptyBindings()
+	placed, childRoot := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabPlace", PrefabID: child.ID, Placement: &PrefabPlacement{X: 2, Scale: 1, ParentID: "assembly"}, Bindings: &bindings})
+	childInstance := placed.PrefabInstances[0]
+	oldChildRuleID := childInstance.IDs.Rules["activate"]
+	oldChildVariableID := childInstance.IDs.Variables["level:count"]
+	wrapped, root := prefabAuthorCommand(t, placed, PrefabCommand{Type: "prefabCreate", LevelID: "a", Selection: "assembly", Name: "완성 조립체"})
+	if root != "assembly" || len(wrapped.PrefabInstances) != 1 || len(wrapped.Prefabs) != 2 {
+		t.Fatal("capturing the parent did not replace its child instance")
+	}
+	definition := wrapped.prefabDefinition(wrapped.PrefabInstances[0].PrefabID)
+	if definition == nil || len(definition.Nested) != 1 || definition.Nested[0].PrefabID != child.ID || definition.Nested[0].ParentID != "assembly" {
+		t.Fatalf("captured prefab did not retain its child source: %+v", definition)
+	}
+	if definition.Nested[0].Placement.ParentID != "" {
+		t.Fatalf("nested placement duplicated its containing parent ID: %+v", definition.Nested[0].Placement)
+	}
+	capturedWire, err := json.Marshal(definition.Nested[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixtureRaw, err := os.ReadFile("../../testdata/prefab_nested_instance_capture.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture PrefabNestedInstance
+	if err := json.Unmarshal(fixtureRaw, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	if fixture.ParentID != definition.Nested[0].ParentID || fixture.PrefabID != definition.Nested[0].PrefabID || !reflect.DeepEqual(fixture.Placement, definition.Nested[0].Placement) {
+		t.Fatalf("shared Go/JS nested-capture fixture does not match Go output: got=%s fixture=%s", capturedWire, fixtureRaw)
+	}
+	placementJSON, err := json.Marshal(definition.Nested[0].Placement)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var placementFields map[string]json.RawMessage
+	if err := json.Unmarshal(placementJSON, &placementFields); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := placementFields["parentId"]; exists {
+		t.Fatalf("captured nested placement has a field rejected by the browser schema: %s", placementJSON)
+	}
+	view, err := wrapped.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	nestedRoot := wrapped.PrefabInstances[0].IDs.Objects[prefabNestedMemberID(definition.Nested[0].ID, "object", "piece")]
+	if nestedRoot == "" || nestedRoot != childRoot {
+		t.Fatalf("nested capture changed the first child's actor identity: got=%q want=%q", nestedRoot, childRoot)
+	}
+	nestedRuleID := prefabNestedMemberID(definition.Nested[0].ID, "rule", "activate")
+	nestedVariableID, err := prefabNestedVariableKey(definition.Nested[0].ID, child.Logic.Variables[0], map[string]string{child.RootID: prefabNestedMemberID(definition.Nested[0].ID, "object", child.RootID)})
+	if err != nil || wrapped.PrefabInstances[0].IDs.Rules[nestedRuleID] != oldChildRuleID || wrapped.PrefabInstances[0].IDs.Variables[nestedVariableID] != oldChildVariableID {
+		t.Fatalf("nested capture changed child behavior identities: rule=%q/%q variable=%q/%q err=%v", wrapped.PrefabInstances[0].IDs.Rules[nestedRuleID], oldChildRuleID, wrapped.PrefabInstances[0].IDs.Variables[nestedVariableID], oldChildVariableID, err)
+	}
+	if got := prefabCoreObject(t, view.Scene, nestedRoot); got.ParentID != "assembly" || got.X != 2 {
+		t.Fatalf("nested placement changed during capture: %+v", got)
+	}
+	if owner := view.Objects[nestedRoot]; owner.InstanceID != wrapped.PrefabInstances[0].ID {
+		t.Fatal("nested child ownership was not recorded under the wrapper")
+	}
+	if owner := view.Rules[oldChildRuleID]; owner.InstanceID != wrapped.PrefabInstances[0].ID || owner.SourceID != nestedRuleID {
+		t.Fatalf("nested behavior ownership was not moved under the wrapper: %+v", owner)
+	}
+	raw, err := json.Marshal(wrapped)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reopened GameProject
+	if err := json.Unmarshal(raw, &reopened); err != nil {
+		t.Fatal(err)
+	}
+	if err := reopened.validate(); err != nil {
+		t.Fatalf("nested composition failed project save/reopen validation: %v", err)
+	}
+	reopenedView, err := reopened.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := prefabCoreObject(t, reopenedView.Scene, nestedRoot).ParentID; got != root {
+		t.Fatalf("nested relationship changed after save/reopen: parent=%q want=%q", got, root)
+	}
 }
 func TestPrefabAuthorUpdateInputsIsAtomicAcrossAllInstances(t *testing.T) {
 	p := prefabCoreProject(t)

@@ -35,8 +35,63 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 			}
 		}
 	}
+	nestedSources := map[string]string{}
+	nestedOwnedObjects := map[string]bool{}
+	nestedIDs := map[string]bool{}
+	nested := []PrefabNestedInstance{}
+	for _, instance := range p.PrefabInstances {
+		if instance.LevelID != req.LevelID {
+			continue
+		}
+		owned := []string{}
+		selectedCount := 0
+		for objectID, origin := range view.Objects {
+			if origin.InstanceID == instance.ID {
+				owned = append(owned, objectID)
+				if selected[objectID] {
+					selectedCount++
+				}
+			}
+		}
+		if selectedCount == 0 {
+			continue
+		}
+		if selectedCount != len(owned) {
+			return GameProject{}, "", errors.New("프리팹으로 저장할 때는 기존 프리팹 인스턴스 전체를 포함하세요.")
+		}
+		if len(instance.Overrides) != 0 || instance.RuleOrder != nil {
+			return GameProject{}, "", errors.New("재정의나 실행 순서가 있는 프리팹은 원본으로 적용하거나 복원한 뒤 중첩하세요.")
+		}
+		child := p.prefabDefinition(instance.PrefabID)
+		if child == nil {
+			return GameProject{}, "", errors.New("중첩할 프리팹 원본을 찾을 수 없습니다.")
+		}
+		if instance.IDs.Objects[child.RootID] == root.ID {
+			return GameProject{}, "", errors.New("중첩 프리팹을 담는 원본 루트는 일반 액터여야 합니다.")
+		}
+		if len(child.Inputs.Actors)+len(child.Inputs.Variables)+len(child.Inputs.Signals)+len(child.Inputs.Portals) != 0 {
+			return GameProject{}, "", errors.New("외부 입력이 있는 프리팹은 중첩할 수 없습니다.")
+		}
+		childRootID := instance.IDs.Objects[child.RootID]
+		childRoot, ok := objects[childRootID]
+		if !ok || !selected[childRoot.ParentID] || childRoot.ID == root.ID {
+			return GameProject{}, "", errors.New("하위 프리팹은 선택한 원본 계층 안의 액터에 연결해야 합니다.")
+		}
+		nestedID := newPrefabID("nested")
+		for nestedIDs[nestedID] {
+			nestedID = newPrefabID("nested")
+		}
+		nestedIDs[nestedID] = true
+		placement := prefabPlacementFromObject(childRoot)
+		placement.ParentID = "" // The containing parent is stored on PrefabNestedInstance, not placement.
+		nested = append(nested, PrefabNestedInstance{ID: nestedID, PrefabID: child.ID, ParentID: childRoot.ParentID, Placement: placement})
+		nestedSources[instance.ID] = nestedID
+		for _, objectID := range owned {
+			nestedOwnedObjects[objectID] = true
+		}
+	}
 	for id := range selected {
-		if _, owned := view.Objects[id]; owned {
+		if _, owned := view.Objects[id]; owned && !nestedOwnedObjects[id] {
 			return GameProject{}, "", errors.New("이미 연결된 프리팹 계층은 먼저 연결을 해제한 뒤 저장하세요.")
 		}
 	}
@@ -60,9 +115,9 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 		}
 		wantedStateMachines[id] = true
 	}
-	definition := PrefabDefinition{ID: newPrefabID("prefab"), Name: name, RootID: root.ID, Objects: []Object{}, Inputs: PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}}
+	definition := PrefabDefinition{ID: newPrefabID("prefab"), Name: name, RootID: root.ID, Objects: []Object{}, Inputs: PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}, Nested: nested}
 	for _, o := range view.Scene.Objects {
-		if !selected[o.ID] {
+		if !selected[o.ID] || nestedOwnedObjects[o.ID] {
 			continue
 		}
 		o = clonePrefabObject(o)
@@ -300,6 +355,7 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 		}
 	}
 	next := p.editable()
+	next.Prefabs = append(next.Prefabs, definition)
 	if definition.Logic != nil {
 		if err = next.upgradePrefabLegacy(req.LevelID, req.UpgradeLegacyLevels); err != nil {
 			return GameProject{}, "", err
@@ -321,16 +377,38 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 	for id := range shared {
 		delete(ids.Functions, id)
 	}
-	ids, err = next.allocatePrefabIDs(definition, req.LevelID, ids)
+	expanded, err := next.expandedPrefabDefinition(definition.ID)
+	if err != nil {
+		return GameProject{}, "", err
+	}
+	for instanceID, nestedID := range nestedSources {
+		previous := p.prefabInstance(instanceID)
+		if previous == nil {
+			return GameProject{}, "", errors.New("중첩할 프리팹 인스턴스를 찾을 수 없습니다.")
+		}
+		child, err := p.expandedPrefabDefinition(previous.PrefabID)
+		if err != nil {
+			return GameProject{}, "", err
+		}
+		if err := preserveNestedPrefabIDs(&ids, nestedID, child, *previous); err != nil {
+			return GameProject{}, "", err
+		}
+	}
+	ids, err = next.allocatePrefabIDs(expanded, req.LevelID, ids)
 	if err != nil {
 		return GameProject{}, "", err
 	}
 	instance := PrefabInstance{ID: newPrefabID("instance"), LevelID: req.LevelID, PrefabID: definition.ID, Placement: prefabPlacementFromObject(root), IDs: ids, Bindings: bindings, Overrides: []PrefabOverride{}}
-	next.Prefabs = append(next.Prefabs, definition)
+	next.PrefabInstances = slices.DeleteFunc(next.PrefabInstances, func(instance PrefabInstance) bool { return nestedSources[instance.ID] != "" })
 	next.PrefabInstances = append(next.PrefabInstances, instance)
 	next.promoteVersion()
 	if view.Scene.Logic != nil {
 		owners := clonePrefabMap(view.Rules)
+		for ruleID, owner := range owners {
+			if nestedID := nestedSources[owner.InstanceID]; nestedID != "" {
+				owners[ruleID] = PrefabOrigin{InstanceID: instance.ID, Kind: "rule", SourceID: prefabNestedMemberID(nestedID, "rule", owner.SourceID)}
+			}
+		}
 		for _, r := range view.Scene.Logic.Rules {
 			if wantedRules[r.ID] {
 				owners[r.ID] = PrefabOrigin{InstanceID: instance.ID, Kind: "rule", SourceID: r.ID}
@@ -342,6 +420,65 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 		return GameProject{}, "", err
 	}
 	return next, root.ID, nil
+}
+
+func preserveNestedPrefabIDs(target *PrefabIDs, nestedID string, source PrefabDefinition, previous PrefabInstance) error {
+	sourceIDs, err := prefabIdentityIDs(source)
+	if err != nil {
+		return err
+	}
+	copyIdentity := func(kind, previousID, nextID string, destination, old map[string]string) error {
+		runtimeID, ok := old[previousID]
+		if !ok || runtimeID == "" || nextID == "" {
+			return fmt.Errorf("중첩 프리팹 %s ID %q의 기존 배치를 찾을 수 없습니다.", kind, previousID)
+		}
+		if current := destination[nextID]; current != "" && current != runtimeID {
+			return fmt.Errorf("중첩 프리팹 %s ID %q가 다른 구성원과 충돌합니다.", kind, nextID)
+		}
+		destination[nextID] = runtimeID
+		return nil
+	}
+	objectIDs := make(map[string]string, len(sourceIDs.Objects))
+	for sourceID := range sourceIDs.Objects {
+		nestedSourceID := prefabNestedMemberID(nestedID, "object", sourceID)
+		objectIDs[sourceID] = nestedSourceID
+		if err := copyIdentity("액터", sourceID, nestedSourceID, target.Objects, previous.IDs.Objects); err != nil {
+			return err
+		}
+	}
+	if source.Logic == nil {
+		return nil
+	}
+	for _, variable := range source.Logic.Variables {
+		nestedSourceID, err := prefabNestedVariableKey(nestedID, variable, objectIDs)
+		if err != nil {
+			return err
+		}
+		if err := copyIdentity("변수", variable.key(), nestedSourceID, target.Variables, previous.IDs.Variables); err != nil {
+			return err
+		}
+	}
+	for sourceID := range sourceIDs.Rules {
+		if err := copyIdentity("규칙", sourceID, prefabNestedMemberID(nestedID, "rule", sourceID), target.Rules, previous.IDs.Rules); err != nil {
+			return err
+		}
+	}
+	for sourceID := range sourceIDs.Functions {
+		if err := copyIdentity("함수", sourceID, prefabNestedMemberID(nestedID, "function", sourceID), target.Functions, previous.IDs.Functions); err != nil {
+			return err
+		}
+	}
+	for sourceID := range sourceIDs.Signals {
+		if err := copyIdentity("신호", sourceID, prefabNestedMemberID(nestedID, "signal", sourceID), target.Signals, previous.IDs.Signals); err != nil {
+			return err
+		}
+	}
+	for sourceID := range sourceIDs.StateMachines {
+		if err := copyIdentity("상태 머신", sourceID, prefabNestedStateMachineID(nestedID, sourceID), target.StateMachines, previous.IDs.StateMachines); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func prefabFunctionClosure(logic *GameplayLogic, functions map[string]LogicFunction) (map[string]bool, error) {

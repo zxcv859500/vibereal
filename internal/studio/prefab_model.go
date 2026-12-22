@@ -3,6 +3,7 @@ package studioapp
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -17,12 +18,23 @@ const (
 )
 
 type PrefabDefinition struct {
-	ID      string         `json:"id"`
-	Name    string         `json:"name"`
-	RootID  string         `json:"rootId"`
-	Objects []Object       `json:"objects"`
-	Inputs  PrefabInputs   `json:"inputs"`
-	Logic   *GameplayLogic `json:"logic,omitempty"`
+	ID      string                 `json:"id"`
+	Name    string                 `json:"name"`
+	RootID  string                 `json:"rootId"`
+	Objects []Object               `json:"objects"`
+	Inputs  PrefabInputs           `json:"inputs"`
+	Logic   *GameplayLogic         `json:"logic,omitempty"`
+	Nested  []PrefabNestedInstance `json:"nested,omitempty"`
+}
+
+// PrefabNestedInstance composes a zero-input prefab below an object in the
+// containing definition. Its source remains shared: editing the child updates
+// every parent definition that refers to it.
+type PrefabNestedInstance struct {
+	ID        string          `json:"id"`
+	PrefabID  string          `json:"prefabId"`
+	ParentID  string          `json:"parentId"`
+	Placement PrefabPlacement `json:"placement"`
 }
 type PrefabInputs struct {
 	Actors    []PrefabActorInput    `json:"actors"`
@@ -133,6 +145,28 @@ func (v *PrefabDefinition) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	*v = PrefabDefinition(next)
+	return nil
+}
+func (v *PrefabNestedInstance) UnmarshalJSON(b []byte) error {
+	fields, err := objectFields(b)
+	if err != nil {
+		return err
+	}
+	if placement, ok := fields["placement"]; ok {
+		placementFields, placementErr := objectFields(placement)
+		if placementErr != nil {
+			return placementErr
+		}
+		if _, exists := placementFields["parentId"]; exists {
+			return errors.New("하위 프리팹 배치에는 parentId를 넣을 수 없습니다.")
+		}
+	}
+	type wire PrefabNestedInstance
+	var next wire
+	if err := prefabDecode(b, &next, "id", "prefabId", "parentId", "placement"); err != nil {
+		return err
+	}
+	*v = PrefabNestedInstance(next)
 	return nil
 }
 func (v *PrefabInputs) UnmarshalJSON(b []byte) error {
@@ -324,6 +358,12 @@ func clonePrefabs(values []PrefabDefinition) []PrefabDefinition {
 	for i, v := range values {
 		v.Objects = clonePrefabScene(Scene{Objects: v.Objects}).Objects
 		v.Logic = cloneLogic(v.Logic)
+		if v.Nested != nil {
+			v.Nested = append([]PrefabNestedInstance{}, v.Nested...)
+			for j := range v.Nested {
+				v.Nested[j].Placement = clonePrefabPlacement(v.Nested[j].Placement)
+			}
+		}
 		if v.Inputs.Actors != nil {
 			v.Inputs.Actors = append([]PrefabActorInput{}, v.Inputs.Actors...)
 			for j := range v.Inputs.Actors {
@@ -349,6 +389,18 @@ func clonePrefabs(values []PrefabDefinition) []PrefabDefinition {
 		out[i] = v
 	}
 	return out
+}
+
+func clonePrefabPlacement(value PrefabPlacement) PrefabPlacement {
+	if value.Rotation != nil {
+		rotation := *value.Rotation
+		value.Rotation = &rotation
+	}
+	if value.Scale3 != nil {
+		scale := *value.Scale3
+		value.Scale3 = &scale
+	}
+	return value
 }
 func clonePrefabMap[V any](values map[string]V) map[string]V {
 	if values == nil {

@@ -225,7 +225,7 @@ func (p GameProject) prefabSlotsForRules(levelID string, rules []LogicRule, owne
 		}
 		order := slices.Clone(in.RuleOrder)
 		if order == nil {
-			if d := p.prefabDefinition(in.PrefabID); d != nil && d.Logic != nil {
+			if d, err := p.expandedPrefabDefinition(in.PrefabID); err == nil && d.Logic != nil {
 				for _, r := range d.Logic.Rules {
 					order = append(order, r.ID)
 				}
