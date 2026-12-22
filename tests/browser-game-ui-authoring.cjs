@@ -92,6 +92,18 @@ async function main(){
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
     await page.locator('#stage canvas').waitFor({timeout:15000});
+    await page.evaluate(()=>{
+      const player=window.VibeGameUIPlayer,create=player.create.bind(player);
+      window.__gameUIPreviewActionDispatches=0;
+      player.create=(...args)=>{
+        const renderer=create(...args),render=renderer.render.bind(renderer);
+        renderer.render=(frame,send)=>render(frame,(...command)=>{
+          window.__gameUIPreviewActionDispatches++;
+          return typeof send==='function'?send(...command):undefined;
+        });
+        return renderer;
+      };
+    });
     await page.locator('#project-menu-button').click();
     assert.equal(await page.locator('[data-action="game-ui"]').evaluate(button=>button.hidden),false,'Game UI authoring should be available for a project with levels');
     await page.locator('#project-menu-button').focus();
@@ -111,7 +123,7 @@ async function main(){
     await page.locator('#game-ui-dialog[open]').waitFor();
     await page.locator('#game-ui-node').selectOption('title_text');
     const rootPreviewSemantics=await page.locator('#game-ui-preview [data-ui-node="root"]').evaluate(element=>({role:element.getAttribute('role'),name:element.getAttribute('aria-label'),current:element.getAttribute('aria-current')}));
-    assert.deepEqual(rootPreviewSemantics,{role:'group',name:'편집 요소 선택: 화면 배경 (컨테이너)',current:'false'},'a container preview should keep group semantics instead of nesting an interactive button around child controls');
+    assert.deepEqual(rootPreviewSemantics,{role:'button',name:'편집 요소 선택: 화면 배경 (컨테이너)',current:null},'a flat container preview should expose its keyboard selection action as a button');
     await page.locator('#game-ui-dialog [data-close].icon-button').focus();
     let keyboardPreviewTarget='';
     for(let step=0;step<20&&keyboardPreviewTarget!=='new_game';step++){
@@ -137,6 +149,24 @@ async function main(){
     await page.locator('#game-ui-preview [data-ui-node="new_game"]').click();
     assert.equal(await page.locator('#game-ui-node').inputValue(),'new_game','pointer selection should use the same editor selection path');
     assert.equal(await page.locator('#game-ui-preview [data-ui-node="new_game"]').getAttribute('aria-pressed'),'true','pointer selection should update the accessible preview state');
+    assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.uiNode),'new_game','pointer selection should move keyboard focus to the selected preview node');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'game-ui-screen-name','Tab should continue from the pointer-selected preview node into the property controls');
+    const enabledControl=page.locator('#game-ui-node-fields label').filter({hasText:'활성'}).locator('input[type="checkbox"]');
+    await enabledControl.uncheck();
+    const disabledPreviewSemantics=await page.locator('#game-ui-preview [data-ui-node="new_game"]').evaluate(button=>({disabled:button.disabled,ariaDisabled:button.getAttribute('aria-disabled'),tabIndex:button.tabIndex,role:button.getAttribute('role')}));
+    assert.deepEqual(disabledPreviewSemantics,{disabled:false,ariaDisabled:'true',tabIndex:0,role:'button'},'a disabled authored action stays focusable and is announced as disabled in the editor preview');
+    await page.locator('#game-ui-dialog [data-close].icon-button').focus();
+    let disabledKeyboardTarget='';
+    for(let step=0;step<20&&disabledKeyboardTarget!=='new_game';step++){
+      await page.keyboard.press('Tab');
+      disabledKeyboardTarget=await page.evaluate(()=>document.activeElement?.dataset?.uiNode||'');
+    }
+    assert.equal(disabledKeyboardTarget,'new_game','Tab should reach a disabled authored button so it remains selectable for editing');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#game-ui-node').inputValue(),'new_game','Enter on a disabled preview button selects the node in the editor');
+    assert.equal(await page.evaluate(()=>window.__gameUIPreviewActionDispatches),0,'authoring selection never dispatches a disabled button’s game action');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'활성'}).locator('input[type="checkbox"]').check();
     await page.locator('#game-ui-node').selectOption('new_game');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select option[value="variable:emit"]').count(),0,'an all-level screen must not offer a level signal action');
     await page.locator('#game-ui-screen-name').fill('새 타이틀');

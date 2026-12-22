@@ -10,18 +10,18 @@
     "Preview-only selection semantics and outlines are not written to project data or standalone HTML."
   ],
   "sourceSha256": {
-    "web/game-ui/player.js": "8a323173a4cf0a7faafb4adfa473df43af98d44435c868ff26122a7dbf7d5b6b",
+    "web/game-ui/player.js": "c2dcad902ed00b4b8229df5ee0120e6b6063cddb35f1336c20ea0f043c0fa2ea",
     "web/game-ui/designer-dialog.js": "aa442fa274b39239427f5a929a5824d627a29cc095c59618f22ef090dc4a4eff",
     "web/editor.css": "701398df080b08b6bd48858048a8c5a6c1b812781065acc058598b27093b91f1",
     "web/index.html": "59ed0f92cdd426424f35f247df8940bfdba984817e0c39051cf0befc68277ee0",
-    "tests/browser-game-ui-authoring.cjs": "659925f9bd94e56aa43e1f101e38299c8817833f58ce4b132600636d51d56e49",
+    "tests/browser-game-ui-authoring.cjs": "4ac6f0ec09655e5b6db9f9180470ca80823b8d49e1d9da6f59be79924351f1b3",
     "tests/browser-game-ui-accessibility.cjs": "1e4b9ce7b99797ea40c67064ada6bd6bfe8bb9daafac1499f3bfd3aa493ef849",
     "tests/game-ui-player.test.cjs": "be2ae0561b2294791278c1eb7efb105e98a69bc1b60550eeb16a6f95153298ab",
     "tests/game-ui-designer.test.cjs": "07d09487d3bb4d189cd970e84c4c2756cd644ef708ab3a450ae9aac63c81d8f1",
     "tests/game-ui-layout.test.cjs": "e43fefc85cd37323fbeee60837197b22bfcc97b0843552fd4f3ebeaacb46fd76",
     "docs/GAME-UI-CONTRACT.ko.md": "18ee09b993e749115a69da6df72f8ed569e6ce778d00a1300fb1417382a2e42b",
-    "docs/REMAINING-WORK.ko.md": "3563264a6433123104f49c082cc05e56e762cabaddfaa3fd3451bbf77184c507",
-    "docs/ROADMAP.ko.md": "050b6b4a763c3bba3f9bc1a881a3a6e3d42bae9506b8a83becdbe088c81d3f37"
+    "docs/REMAINING-WORK.ko.md": "ae4b309341b6f8a199a81067a6e3a58767eb4cb8832fc65f83ba5fe0db1606cd",
+    "docs/ROADMAP.ko.md": "556b87ea398bc0d41a48bb23b428bac8efa4e437800e6533167a79bd0455f434"
   },
   "environment": {
     "os": "Linux-6.18.64-x86_64-with-glibc2.41",
@@ -37,12 +37,12 @@
       "failed": 0
     },
     {
-      "command": "VIBEREAL_INSTANCE=<temporary isolated Browser Studio instance.json> CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r3 npm run test:browser:game-ui-authoring",
+      "command": "VIBEREAL_INSTANCE=/dev/shm/vibereal-ui04-authoring-app-r5/instance.json CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r5 npm run test:browser:game-ui-authoring",
       "result": "PASS",
-      "scenario": "Full Browser Studio authoring flow plus keyboard preview traversal, Enter/Space selection, property panel continuation and selection synchronization."
+      "scenario": "Full Browser Studio flow, Tab/Shift+Tab reachability, Enter/Space selection, pointer-selected focus continuation, disabled authored-button Tab/Enter selection without game-action dispatch, property synchronization, and selection not persisted to the project."
     },
     {
-      "command": "CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r1 npm run test:browser:game-ui-accessibility",
+      "command": "CHROMIUM_BIN=/usr/bin/chromium TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r5 npm run test:browser:game-ui-accessibility",
       "result": "PASS",
       "scenario": "Standalone HTML localized accessible names, keyboard modal/settings/save slot flow and focus return."
     },
@@ -62,8 +62,8 @@
   ],
   "privateArchive": {
     "path": "/workspace/.private-vibereal-verification-archive-20261222/ui04-authoring-keyboard-accessibility-v1/raw-output.tar.zst",
-    "bytes": 3177,
-    "sha256": "e028e47932b416159fa66ac413f0451a056c74a0fad663bcc4020235a2922e0d",
+    "bytes": 3362,
+    "sha256": "3bfde6b0904e2c4595a916a260e859ffafa041957a88fa424bf8c5a7569f16be",
     "directoryMode": "0700",
     "fileMode": "0600",
     "files": [
@@ -75,20 +75,45 @@
       {
         "privatePath": "payload/logs/browser-player.log",
         "bytes": 403,
-        "sha256": "039a9738b3c23c09da7c03edf343c99df0806037907de0cdc89187cc6fe9a033"
+        "sha256": "6e388c23b118de67e8da2e7b31add94abbe0e853c5df730fa913d72a788d9739"
       },
       {
         "privatePath": "payload/logs/studio-output.log",
         "bytes": 57,
-        "sha256": "537d665f7c38dd003e5ab7941097355187f8b85583f434fef67283c5f69cc3bb"
+        "sha256": "9062c3019859864cca48419499721e8d93fb01e28a7ace309728fbddfda4216e"
       },
       {
         "privatePath": "payload/logs/unit.tap",
-        "bytes": 5093,
-        "sha256": "e984d96126a00320e101b883e9ec0737bb4b0975874c8ea04889f9f3c461910d"
+        "bytes": 5094,
+        "sha256": "6d3d28f1b48ab482f3d23bdb8e0d17d04cb8b0c129a15de9639fb07e655ca4e8"
       }
     ],
     "restoreCommand": "mkdir -m 700 <empty-private-directory> && zstd -dc raw-output.tar.zst | tar -xpf - -C <empty-private-directory> && (cd <empty-private-directory>/payload && sha256sum -c SHA256SUMS.txt)",
-    "restoreVerification": "PASS; all 4 restored files matched SHA-256."
-  }
+    "restoreVerification": "PASS; restored to a separate empty private directory and all 4 files matched SHA-256."
+  },
+  "browserServerCommand": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm/vibereal-ui04-authoring-gotmp-r5 TMPDIR=/dev/shm/vibereal-ui04-authoring-tmp-r5 go run . --serve --data-dir /dev/shm/vibereal-ui04-authoring-app-r5 --port 0",
+  "browserInstanceFile": "/dev/shm/vibereal-ui04-authoring-app-r5/instance.json",
+  "reviewLedger": [
+    {
+      "round": 1,
+      "reviewer": "independent code review",
+      "head": "a67997fe9bb3cf4af39f768211745c7eb4b62652",
+      "finding": "Pointer selection canceled native focus transfer.",
+      "resolution": "Explicitly focus the pointer-selected node and assert Tab continues into the property panel."
+    },
+    {
+      "round": 1,
+      "reviewer": "independent evidence/contract review",
+      "head": "a67997fe9bb3cf4af39f768211745c7eb4b62652",
+      "finding": "Browser command used a non-runnable placeholder and progress rows omitted the authoring contract link.",
+      "resolution": "Record the exact r5 server/browser commands and link the authoring preview contract from both progress rows."
+    },
+    {
+      "round": 1,
+      "reviewer": "additional independent evidence review",
+      "head": "a67997fe9bb3cf4af39f768211745c7eb4b62652",
+      "finding": "Container selection semantics and disabled-button regression coverage were incomplete.",
+      "resolution": "Expose flat Container selection as a button with aria-pressed; test disabled-button Tab/Enter selection and verify no game-action callback dispatch."
+    }
+  ]
 }

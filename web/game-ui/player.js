@@ -177,15 +177,10 @@
         var typeName = node.type === 'container' ? '컨테이너' : node.type === 'image' ? '이미지' : node.type === 'button' ? '버튼' : node.type === 'text' ? '텍스트' : '요소';
         element.dataset.uiAuthoringSelectable = 'true';
         element.tabIndex = 0;
-        element.setAttribute('role', node.type === 'container' ? 'group' : 'button');
+        element.setAttribute('role', 'button');
         element.setAttribute('aria-label', '편집 요소 선택: ' + (node.name || node.id) + ' (' + typeName + ')');
-        if (node.type === 'container') {
-          element.removeAttribute('aria-pressed');
-          element.setAttribute('aria-current', selected ? 'true' : 'false');
-        } else {
-          element.removeAttribute('aria-current');
-          element.setAttribute('aria-pressed', selected ? 'true' : 'false');
-        }
+        element.removeAttribute('aria-current');
+        element.setAttribute('aria-pressed', selected ? 'true' : 'false');
         element.setAttribute('aria-keyshortcuts', 'Enter Space');
       } else {
         var wasAuthoringSelection = element.dataset.uiAuthoringSelectable === 'true';
@@ -351,6 +346,7 @@
         if (selectedTarget) {
           lastPointer = null;
           event.preventDefault(); event.stopPropagation();
+          selectedTarget.focus();
           selectAuthoringTarget(selectedTarget);
           return;
         }
