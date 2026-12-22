@@ -560,7 +560,7 @@
     if(values.length&&projectVersion<11)throw new Error('프리팹에는 프로젝트 형식 11 이상이 필요합니다.');
     const prefabs=new Map();
     for(const prefab of values){
-      keys(prefab,'id name rootId objects inputs logic','id name rootId objects inputs','프리팹');
+      keys(prefab,'id name rootId objects inputs logic nested','id name rootId objects inputs','프리팹');
       if(!id(prefab.id)||prefabs.has(prefab.id)||!id(prefab.rootId))throw new Error('프리팹 ID·루트를 확인하세요.');
       text(prefab.name,80,'프리팹 이름');
       if(!Array.isArray(prefab.objects)||prefab.objects.length<1||prefab.objects.length>64)throw new Error('프리팹 객체는 1~64개입니다.');
@@ -569,6 +569,20 @@
         keys(object,'id type name x y z scale color model assetId body portal rotation scale3 parentId components','id type name x y z scale','프리팹 객체');
         if(!id(object.id)||objects.has(object.id))throw new Error('프리팹 객체 ID를 확인하세요.');
         objects.set(object.id,object);
+      }
+      const nested=Object.hasOwn(prefab,'nested')?prefab.nested:[];
+      if(!Array.isArray(nested)||nested.length>64)throw new Error('하위 프리팹은 64개까지입니다.');
+      const nestedIDs=new Set();
+      for(const child of nested){
+        keys(child,'id prefabId parentId placement','id prefabId parentId placement','하위 프리팹');
+        if(!id(child.id)||nestedIDs.has(child.id)||!id(child.prefabId)||!id(child.parentId)||!objects.has(child.parentId))throw new Error('하위 프리팹 ID·부모를 확인하세요.');
+        nestedIDs.add(child.id);
+        const placement=child.placement;
+        keys(placement,'x y z scale rotation scale3','x y z scale','하위 프리팹 배치');
+        for(const key of ['x','y','z'])number(placement[key],-64,64,'하위 프리팹 위치');
+        number(placement.scale,.2,4,'하위 프리팹 배율');
+        if(Object.hasOwn(placement,'rotation'))vector(placement.rotation,-360,360,'하위 프리팹 회전');
+        if(Object.hasOwn(placement,'scale3'))vector(placement.scale3,.05,20,'하위 프리팹 축별 배율');
       }
       const root=objects.get(prefab.rootId);
       if(!root||root.parentId!==undefined||root.x!==0||root.y!==0||root.z!==0||root.scale!==1||root.rotation!==undefined||root.scale3!==undefined)throw new Error('프리팹 원본 루트는 항등 배치여야 합니다.');
@@ -606,7 +620,31 @@
       }
       if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10,11,12,13,14,15,16]:[]),...(projectVersion>=23?[17]:[]),...(projectVersion>=34?[18]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
       if(prefab.logic?.version>=9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');
-      prefabs.set(prefab.id,{source:prefab,depth:maxDepth,inputCount:ids.size});
+      prefabs.set(prefab.id,{source:prefab,depth:maxDepth,inputCount:ids.size,nested});
+    }
+    const active=new Set(),compositionStats=new Map();
+    function prefabStats(prefabId){
+      if(active.has(prefabId))throw new Error('프리팹 중첩에 순환 참조가 있습니다.');
+      if(compositionStats.has(prefabId))return compositionStats.get(prefabId);
+      active.add(prefabId);
+      const current=prefabs.get(prefabId);
+      let depth=1,objectCount=current.source.objects.length;
+      for(const nested of current.nested){
+        const child=prefabs.get(nested.prefabId);
+        if(!child)throw new Error('하위 프리팹 원본을 찾을 수 없습니다.');
+        if(child.inputCount!==0)throw new Error('중첩 프리팹에는 외부 입력이 없는 원본만 연결할 수 있습니다.');
+        const childStats=prefabStats(nested.prefabId);
+        depth=Math.max(depth,childStats.depth+1);
+        objectCount+=childStats.objectCount;
+      }
+      active.delete(prefabId);
+      if(depth>8)throw new Error('프리팹 중첩 깊이는 8단계까지입니다.');
+      if(objectCount>64)throw new Error('중첩 프리팹의 전체 액터는 64개까지입니다.');
+      const stats={depth,objectCount};compositionStats.set(prefabId,stats);return stats;
+    }
+    for(const prefabId of prefabs.keys()){
+      const stats=prefabStats(prefabId),entry=prefabs.get(prefabId);
+      entry.compositionDepth=stats.depth;entry.expandedObjectCount=stats.objectCount;
     }
     return {projectVersion,prefabs,componentTypes,modePresets:builtinModePresets};
   }

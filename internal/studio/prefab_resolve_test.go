@@ -64,6 +64,186 @@ func TestPrefabValidationAcceptsCurrentNavigationProjectVersion(t *testing.T) {
 	}
 }
 
+func TestNestedPrefabCompositionExpandsWithStableIdentityAndUpdates(t *testing.T) {
+	p := prefabCoreProject(t)
+	child := clonePrefabs(p.Prefabs)[0]
+	child.ID, child.Name = "child-kit", "하위 장치"
+	child.Inputs = PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}
+	child.Objects[0].Portal = nil
+	child.Logic = &GameplayLogic{Version: 9, Variables: []LogicVariable{{ID: "count", Name: "횟수", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)}, {ID: "mode", Name: "상태", Scope: "entity", Owner: child.RootID, Type: "string", Initial: json.RawMessage(`"idle"`), Options: []string{"idle", "active"}}}, Rules: []LogicRule{{ID: "activate", Name: "활성화", Event: LogicEvent{Type: "enter", Source: "sensor"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "add", Variable: "level:count", Value: json.RawMessage(`1`)}}, Once: false}}, Functions: []LogicFunction{}, Signals: []LogicSignal{}, StateMachines: []LogicStateMachine{{ID: "door_fsm", Name: "문 상태", Variable: "entity:" + child.RootID + ":mode", Initial: "idle", States: []LogicState{{ID: "idle", Name: "대기", OnEnter: []LogicAction{}, OnExit: []LogicAction{}}, {ID: "active", Name: "활성", OnEnter: []LogicAction{}, OnExit: []LogicAction{}}}, Transitions: []LogicStateTransition{}}}}
+	parent := PrefabDefinition{ID: "parent-kit", Name: "조립체", RootID: "frame", Objects: []Object{{ID: "frame", Name: "틀", Type: "entity", Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "box"}}}}, Inputs: PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}, Nested: []PrefabNestedInstance{{ID: "child-one", PrefabID: child.ID, ParentID: "frame", Placement: PrefabPlacement{X: 2, Scale: 1}}}}
+	p.Prefabs = []PrefabDefinition{child, parent}
+	p.Version = 13
+	p.PrefabInstances = []PrefabInstance{}
+	placed, root := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabPlace", PrefabID: parent.ID, Placement: &PrefabPlacement{X: 5, Scale: 1}, Bindings: ptrPrefabBindings(prefabEmptyBindings())})
+	placed, _ = prefabAuthorCommand(t, placed, PrefabCommand{Type: "prefabPlace", LevelID: "b", PrefabID: parent.ID, Placement: &PrefabPlacement{X: -3, Scale: 1}, Bindings: ptrPrefabBindings(prefabEmptyBindings())})
+	instance := placed.PrefabInstances[0]
+	childRootSource := prefabNestedMemberID("child-one", "object", child.RootID)
+	childActorID := instance.IDs.Objects[childRootSource]
+	if childActorID == "" {
+		t.Fatal("nested source identity was not allocated")
+	}
+	view, err := placed.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	childObject := prefabCoreObject(t, view.Scene, childActorID)
+	if childObject.ParentID != root || childObject.X != 2 || childObject.Y != 0 {
+		t.Fatalf("nested placement/parent not composed: %+v", childObject)
+	}
+	if childObject.Color != child.Objects[0].Color {
+		t.Fatalf("nested source values were not inherited: %+v", childObject)
+	}
+	nestedVariable, err := prefabNestedVariableKey("child-one", child.Logic.Variables[0], map[string]string{child.RootID: childActorID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if instance.IDs.Variables[nestedVariable] == "" || len(view.Scene.Logic.Rules) != 1 || view.Scene.Logic.Rules[0].ID != instance.IDs.Rules[prefabNestedMemberID("child-one", "rule", "activate")] {
+		t.Fatalf("nested behavior identities were not allocated and remapped: variable=%q rules=%+v ids=%+v", instance.IDs.Variables[nestedVariable], view.Scene.Logic.Rules, instance.IDs.Rules)
+	}
+	modeKey, err := prefabNestedVariableKey("child-one", child.Logic.Variables[1], map[string]string{child.RootID: prefabNestedMemberID("child-one", "object", child.RootID), "sensor": prefabNestedMemberID("child-one", "object", "sensor")})
+	if err != nil || len(view.Scene.Logic.StateMachines) != 1 || view.Scene.Logic.StateMachines[0].ID != instance.IDs.StateMachines[prefabNestedStateMachineID("child-one", "door_fsm")] || view.Scene.Logic.StateMachines[0].Variable != instance.IDs.Variables[modeKey] {
+		t.Fatalf("nested state-machine identity or variable reference was not remapped: machines=%+v ids=%+v err=%v", view.Scene.Logic.StateMachines, instance.IDs.StateMachines, err)
+	}
+	compiled, _, err := placed.resolvePrefabProject()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(compiled.Prefabs) != 0 || len(compiled.PrefabInstances) != 0 || prefabCoreObject(t, compiled.Levels[0].Scene, childActorID).ParentID != root {
+		t.Fatal("nested source composition was not flattened for export")
+	}
+	updated := clonePrefabs(placed.Prefabs)[1]
+	updated.Objects[0].Color = "#00ff00"
+	next, _ := prefabAuthorCommand(t, placed, PrefabCommand{Type: "prefabUpdate", Definition: &updated})
+	if next.PrefabInstances[0].IDs.Objects[childRootSource] != childActorID {
+		t.Fatal("parent update changed stable nested identity")
+	}
+	updatedChild := clonePrefabs(next.Prefabs)[0]
+	updatedChild.Objects[0].Color = "#0000ff"
+	updatedChild.Objects = append(updatedChild.Objects, Object{ID: "label", Name: "표식", Type: "entity", ParentID: child.RootID, Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "sphere"}}})
+	next, _ = prefabAuthorCommand(t, next, PrefabCommand{Type: "prefabUpdate", Definition: &updatedChild})
+	newNestedSourceID := prefabNestedMemberID("child-one", "object", "label")
+	if len(next.PrefabInstances) != 2 || next.PrefabInstances[0].IDs.Objects[newNestedSourceID] == "" || next.PrefabInstances[1].IDs.Objects[newNestedSourceID] == "" || next.PrefabInstances[0].IDs.Objects[childRootSource] != childActorID {
+		t.Fatal("nested source update did not retain stable IDs and allocate new IDs in every parent instance")
+	}
+	view, err = next.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := prefabCoreObject(t, view.Scene, childActorID).Color; got != "#0000ff" {
+		t.Fatalf("editing a nested source did not propagate: color=%s", got)
+	}
+	if got := prefabCoreObject(t, view.Scene, next.PrefabInstances[0].IDs.Objects[newNestedSourceID]).ParentID; got != childActorID {
+		t.Fatalf("new nested source member was not expanded under its source parent: %s", got)
+	}
+	viewB, err := next.resolvePrefabLevel("b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := prefabCoreObject(t, viewB.Scene, next.PrefabInstances[1].IDs.Objects[newNestedSourceID]).ParentID; got != next.PrefabInstances[1].IDs.Objects[childRootSource] {
+		t.Fatalf("nested source update was not propagated to the second parent instance: parent=%s", got)
+	}
+	rootIDs := []string{next.PrefabInstances[0].IDs.Objects["frame"], next.PrefabInstances[1].IDs.Objects["frame"]}
+	childActorIDs := []string{next.PrefabInstances[0].IDs.Objects[childRootSource], next.PrefabInstances[1].IDs.Objects[childRootSource]}
+	unlinkedDefinition := clonePrefabs(next.Prefabs)[1]
+	unlinkedDefinition.Nested = nil
+	unlinked, _ := prefabAuthorCommand(t, next, PrefabCommand{Type: "prefabUpdate", Definition: &unlinkedDefinition})
+	for i, levelID := range []string{"a", "b"} {
+		view, err := unlinked.resolvePrefabLevel(levelID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := view.Objects[childActorIDs[i]]; ok || unlinked.PrefabInstances[i].IDs.Objects["frame"] != rootIDs[i] {
+			t.Fatalf("removing a nested link removed the parent identity or left child members in level %s", levelID)
+		}
+	}
+	if err := unlinked.deletePrefabDefinition(child.ID, false); err != nil {
+		t.Fatalf("unlinked child source could not be removed from the library: %v", err)
+	}
+}
+
+func TestNestedPrefabCompositionRejectsOverDepthAndExpandedObjectLimit(t *testing.T) {
+	makeDefinition := func(id string) PrefabDefinition {
+		return PrefabDefinition{ID: id, Name: id, RootID: "root", Objects: []Object{{ID: "root", Name: "root", Type: "entity", Scale: 1, Components: &Components{}}}, Inputs: PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}}
+	}
+	p := prefabCoreProject(t)
+	p.PrefabInstances = []PrefabInstance{}
+	p.Prefabs = []PrefabDefinition{makeDefinition("depth-0")}
+	for depth := 1; depth < 9; depth++ {
+		definition := makeDefinition(fmt.Sprintf("depth-%d", depth))
+		definition.Nested = []PrefabNestedInstance{{ID: "nested", PrefabID: fmt.Sprintf("depth-%d", depth-1), ParentID: "root", Placement: PrefabPlacement{Scale: 1}}}
+		p.Prefabs = append(p.Prefabs, definition)
+	}
+	if p.validate() == nil {
+		t.Fatal("nine-level nested composition was accepted")
+	}
+
+	child := makeDefinition("child-large")
+	for i := 0; i < 63; i++ {
+		child.Objects = append(child.Objects, Object{ID: fmt.Sprintf("child-%d", i), Name: "child", Type: "entity", ParentID: "root", Scale: 1, Components: &Components{}})
+	}
+	parent := makeDefinition("parent-large")
+	parent.Nested = []PrefabNestedInstance{{ID: "nested", PrefabID: child.ID, ParentID: "root", Placement: PrefabPlacement{Scale: 1}}}
+	p.Prefabs = []PrefabDefinition{child, parent}
+	if p.validate() == nil {
+		t.Fatal("expanded composition with 65 objects was accepted")
+	}
+}
+
+func ptrPrefabBindings(value PrefabBindings) *PrefabBindings { return &value }
+
+func TestNestedPrefabCompositionRejectsCyclesInputsAndMissingParents(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.PrefabInstances = []PrefabInstance{}
+	child := clonePrefabs(p.Prefabs)[0]
+	child.ID = "child-kit"
+	child.Inputs = PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}
+	child.Objects[0].Portal = nil
+	child.Logic = nil
+	parent := PrefabDefinition{ID: "parent-kit", Name: "조립체", RootID: "frame", Objects: []Object{{ID: "frame", Name: "틀", Type: "entity", Scale: 1, Components: &Components{}}}, Inputs: PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}, Nested: []PrefabNestedInstance{{ID: "child-one", PrefabID: child.ID, ParentID: "missing", Placement: PrefabPlacement{Scale: 1}}}}
+	p.Prefabs = []PrefabDefinition{child, parent}
+	if p.validate() == nil {
+		t.Fatal("missing parent object was accepted")
+	}
+	parent.Nested[0].ParentID = "frame"
+	parent.ID = "frame"
+	p.Prefabs = []PrefabDefinition{child, parent}
+	if err := p.validate(); err != nil {
+		t.Fatalf("a legal object ID matching its definition ID was rejected: %v", err)
+	}
+	deleteAttempt := p.editable()
+	if err := deleteAttempt.deletePrefabDefinition(child.ID, false); err == nil {
+		t.Fatal("a child prefab referenced by a parent was deleted")
+	}
+	child.Nested = []PrefabNestedInstance{{ID: "back", PrefabID: parent.ID, ParentID: child.RootID, Placement: PrefabPlacement{Scale: 1}}}
+	p.Prefabs = []PrefabDefinition{child, parent}
+	if p.validate() == nil {
+		t.Fatal("recursive nested prefab graph was accepted")
+	}
+	child.Nested = nil
+	for _, inputs := range []PrefabInputs{
+		{Actors: []PrefabActorInput{{ID: "external", Name: "외부 액터"}}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}},
+		{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{{ID: "external", Name: "외부 변수", Type: "number"}}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}},
+		{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{{ID: "external", Name: "외부 신호", Type: "none"}}, Portals: []PrefabPortalInput{}},
+		{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{{ID: "external", Name: "외부 포탈"}}},
+	} {
+		child.Inputs = inputs
+		p.Prefabs = []PrefabDefinition{child, parent}
+		if p.validate() == nil {
+			t.Fatalf("nested prefab with external input was accepted: %+v", inputs)
+		}
+	}
+	child.Inputs = PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}
+	zeroScale3 := Vector3{0, 1, 1}
+	for _, placement := range []PrefabPlacement{{X: 65, Scale: 1}, {Scale: .1}, {Scale: 1, Scale3: &zeroScale3}} {
+		parent.Nested[0].Placement = placement
+		p.Prefabs = []PrefabDefinition{child, parent}
+		if p.validate() == nil {
+			t.Fatalf("invalid nested prefab placement was accepted: %+v", placement)
+		}
+	}
+}
+
 func prefabCoreObject(t *testing.T, s Scene, id string) Object {
 	t.Helper()
 	for _, o := range s.Objects {

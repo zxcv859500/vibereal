@@ -776,6 +776,7 @@ class Definition : public Transaction {
         button(L"외부 입력…", 35, 16, 415, 140);
         button(L"사용처 입력 연결…", 36, 166, 415, 185);
         button(L"구형 레벨 전환…", 37, 361, 415, 175);
+        button(L"하위 연결 해제…", 38, 546, 415, 160);
         feedback =
             label(L"루트 배치는 각 인스턴스에 남습니다. 원본 멤버를 삭제할 때 남은 재정의·참조가 있으면 전체 저장을 "
                   L"거부하며 초안을 보존합니다.\r\n공용 함수는 게임 행동에서 편집하며 이 원본에서는 호출만 합니다.",
@@ -847,6 +848,37 @@ class Definition : public Transaction {
         }
         if (id == 37) {
             chooseLegacy(env, window, draft.at("id"), legacy);
+            return;
+        }
+        if (id == 38) {
+            auto nested = draft.value("nested", Json::array());
+            if (nested.empty()) {
+                error(L"이 원본에 하위 프리팹 연결이 없습니다.");
+                return;
+            }
+            Json options = Json::array();
+            for (const auto &entry : nested) {
+                auto prefabId = entry.at("prefabId").get<std::string>();
+                auto child = find(array(env.state, "prefabs"), prefabId);
+                auto childName = child ? child->value("name", prefabId) : prefabId;
+                options.push_back(option(entry.at("id"), childName + " · " + entry.at("id").get<std::string>()));
+            }
+            auto field = spec("nested", "하위 연결", "enum");
+            field["options"] = options;
+            Properties chooser(env, window, L"하위 프리팹 연결 해제", Json::array({field}), Json{{"nested", ""}},
+                               L"이 연결의 객체·행동이 모든 상위 인스턴스에서 제거됩니다. 하위 원본은 라이브러리에 남고 다른 연결은 유지됩니다.", L"선택 연결 해제");
+            if (!chooser.run())
+                return;
+            auto id = chooser.result.at("nested").get<std::string>();
+            Json remaining = Json::array();
+            for (const auto &entry : nested)
+                if (entry.at("id") != id)
+                    remaining.push_back(entry);
+            if (remaining.empty())
+                draft.erase("nested");
+            else
+                draft["nested"] = std::move(remaining);
+            refresh();
             return;
         }
         if (id != 1)
@@ -1010,7 +1042,7 @@ class CaptureEditor : public Transaction {
             SendMessageW(stateMachines, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text.c_str()));
         }
         button(L"구형 레벨 전환…", 30, 16, 455, 185);
-        feedback = label(L"자손 계층과 기존 ID를 유지합니다. 선택하지 않은 규칙·상태 머신은 원본 레벨에 둡니다.\r\n행동 "
+        feedback = label(L"자손 계층과 기존 ID를 유지합니다. 계층 안의 입력 없는 하위 프리팹은 연결로 보존합니다.\r\n선택하지 않은 규칙·상태 머신은 원본 레벨에 둡니다. 행동 "
                          L"1·2 전환은 별도로 동의해야 하며, 실패하면 이 이름과 규칙 선택을 보존합니다.",
                          16, 505, 760, 65);
         button(L"취소", 2, 620, 620);

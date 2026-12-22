@@ -46,6 +46,11 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 	if l == nil {
 		return PrefabIDs{}, fmt.Errorf("프리팹을 배치할 레벨 %q가 없습니다.", levelID)
 	}
+	if expanded, err := p.expandedPrefabDefinition(d.ID); err == nil {
+		d = expanded
+	} else if p.prefabDefinition(d.ID) != nil {
+		return PrefabIDs{}, err
+	}
 	expected, err := prefabIdentityIDs(d)
 	if err != nil {
 		return PrefabIDs{}, err
@@ -290,7 +295,11 @@ func (p *GameProject) placePrefab(req PrefabCommand) (string, error) {
 	if req.Placement == nil || req.Bindings == nil {
 		return "", fmt.Errorf("프리팹 배치와 모든 입력 연결을 지정하세요.")
 	}
-	if d.Logic != nil {
+	effective, err := p.expandedPrefabDefinition(req.PrefabID)
+	if err != nil {
+		return "", err
+	}
+	if effective.Logic != nil {
 		if err := p.upgradePrefabLegacy(req.LevelID, req.UpgradeLegacyLevels); err != nil {
 			return "", err
 		}
@@ -333,38 +342,39 @@ func (p *GameProject) updatePrefabDefinition(definition PrefabDefinition, update
 		}
 		bindings[change.InstanceID] = clonePrefabInstances([]PrefabInstance{{Bindings: change.Bindings}})[0].Bindings
 	}
-	ids, err := prefabIdentityIDs(definition)
-	if err != nil {
-		return err
-	}
-	members := map[string]map[string]string{"object": ids.Objects, "variable": ids.Variables, "rule": ids.Rules, "function": ids.Functions, "signal": ids.Signals, "stateMachine": ids.StateMachines}
+	*old = clonePrefabs([]PrefabDefinition{definition})[0]
 	for i := range p.PrefabInstances {
 		in := &p.PrefabInstances[i]
-		if in.PrefabID != definition.ID {
-			continue
+		expanded, err := p.expandedPrefabDefinition(in.PrefabID)
+		if err != nil {
+			return err
 		}
+		ids, err := prefabIdentityIDs(expanded)
+		if err != nil {
+			return err
+		}
+		members := map[string]map[string]string{"object": ids.Objects, "variable": ids.Variables, "rule": ids.Rules, "function": ids.Functions, "signal": ids.Signals, "stateMachine": ids.StateMachines}
 		for _, override := range in.Overrides {
 			if _, ok := members[override.Kind][override.SourceID]; !ok {
 				return fmt.Errorf("레벨 %s 인스턴스 %s의 %s %s에 재정의가 남아 원본에서 삭제할 수 없습니다.", in.LevelID, in.ID, override.Kind, override.SourceID)
 			}
 		}
-		if definition.Logic != nil {
+		if expanded.Logic != nil {
 			if err := p.upgradePrefabLegacy(in.LevelID, upgrades); err != nil {
 				return err
 			}
 		}
-		nextIDs, e := p.allocatePrefabIDs(definition, in.LevelID, in.IDs)
+		nextIDs, e := p.allocatePrefabIDs(expanded, in.LevelID, in.IDs)
 		if e != nil {
 			return e
 		}
 		in.IDs = nextIDs
-		in.RuleOrder = reconcilePrefabRuleOrder(in.RuleOrder, definition)
-		if change, ok := bindings[in.ID]; ok {
+		in.RuleOrder = reconcilePrefabRuleOrder(in.RuleOrder, expanded)
+		if change, ok := bindings[in.ID]; ok && in.PrefabID == definition.ID {
 			in.Bindings = change
 		}
 		p.ensurePrefabRuleSlots(*in)
 	}
-	*old = clonePrefabs([]PrefabDefinition{definition})[0]
 	return nil
 }
 func revertPrefabInstance(in *PrefabInstance, indices []int) error {
@@ -466,6 +476,16 @@ func (p *GameProject) deletePrefabDefinition(prefabID string, unpack bool) error
 	for _, owner := range p.spawnReferenceOwners(prefabID) {
 		return fmt.Errorf("프리팹 생성 행동이 %s에서 이 원본을 사용합니다. 먼저 생성 사용처를 수정하세요.", owner)
 	}
+	for _, definition := range p.Prefabs {
+		if definition.ID == prefabID {
+			continue
+		}
+		for _, nested := range definition.Nested {
+			if nested.PrefabID == prefabID {
+				return fmt.Errorf("프리팹 %s가 하위 원본으로 사용 중입니다. 먼저 부모 원본에서 연결을 제거하세요.", definition.Name)
+			}
+		}
+	}
 	instances := []string{}
 	for _, in := range p.PrefabInstances {
 		if in.PrefabID == prefabID {
@@ -527,6 +547,19 @@ func (p *GameProject) applyPrefabInstance(instanceID string, upgrades []string) 
 	}
 	if len(in.Overrides) == 0 && in.RuleOrder == nil {
 		return nil
+	}
+	definitionSource := p.prefabDefinition(in.PrefabID)
+	if definitionSource != nil && len(definitionSource.Nested) > 0 {
+		direct, err := prefabIdentityIDs(*definitionSource)
+		if err != nil {
+			return err
+		}
+		for _, patch := range in.Overrides {
+			members := map[string]map[string]string{"object": direct.Objects, "variable": direct.Variables, "rule": direct.Rules, "function": direct.Functions, "signal": direct.Signals, "stateMachine": direct.StateMachines}
+			if _, ok := members[patch.Kind][patch.SourceID]; !ok {
+				return fmt.Errorf("하위 프리팹 원본의 재정의는 하위 원본을 편집한 뒤 인스턴스에서 복원하세요.")
+			}
+		}
 	}
 
 	view, err := p.resolvePrefabLevel(in.LevelID)
@@ -671,7 +704,7 @@ func (p GameProject) materializePrefabRuleSlots(in PrefabInstance, view PrefabLe
 	}
 	order := in.RuleOrder
 	if order == nil {
-		if d := p.prefabDefinition(in.PrefabID); d != nil && d.Logic != nil {
+		if d, err := p.expandedPrefabDefinition(in.PrefabID); err == nil && d.Logic != nil {
 			for _, rule := range d.Logic.Rules {
 				order = append(order, rule.ID)
 			}

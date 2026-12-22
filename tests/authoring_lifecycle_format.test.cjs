@@ -57,6 +57,35 @@ test('project13 prefab signatures accept behavior12 while project12 rejects it',
   assert.throws(()=>valid(logic(),options([definition],12)),/행동 버전/);
 });
 
+test('prefab authoring accepts bounded zero-input composition and rejects cycles or missing children',()=>{
+  const child=prefab('child'),parent=prefab('parent');
+  parent.nested=[{id:'nested-one',prefabId:'child',parentId:'root',placement:{x:1,y:0,z:0,scale:1}}];
+  assert.doesNotThrow(()=>valid(logic(),options([parent,child],13)));
+  assert.throws(()=>valid(logic(),options([parent],13)),/하위 프리팹 원본/);
+  const recursive=prefab('child');recursive.nested=[{id:'back',prefabId:'parent',parentId:'root',placement:{x:0,y:0,z:0,scale:1}}];
+  assert.throws(()=>valid(logic(),options([parent,recursive],13)),/순환 참조/);
+  const external=prefab('child');external.inputs.actors=[{id:'actor',name:'외부 액터'}];
+  assert.throws(()=>valid(logic(),options([parent,external],13)),/외부 입력/);
+  const bad=copy(parent);bad.nested[0].parentId='missing';
+  assert.throws(()=>valid(logic(),options([bad,child],13)),/하위 프리팹 ID·부모/);
+  for(const placement of [{x:65,y:0,z:0,scale:1},{x:0,y:0,z:0,scale:.1},{x:0,y:0,z:0,scale:1,scale3:[0,1,1]}]){
+    const invalid=copy(parent);invalid.nested[0].placement=placement;
+    assert.throws(()=>valid(logic(),options([invalid,child],13)),/하위 프리팹/);
+  }
+  const chain=[prefab('depth-0')];
+  for(let depth=1;depth<9;depth++){
+    const value=prefab(`depth-${depth}`);
+    value.nested=[{id:'nested',prefabId:`depth-${depth-1}`,parentId:'root',placement:{x:0,y:0,z:0,scale:1}}];
+    chain.push(value);
+  }
+  assert.throws(()=>valid(logic(),options(chain,13)),/깊이는 8단계/);
+  assert.doesNotThrow(()=>valid(logic(),options(chain.slice(0,8),13)));
+  const large=prefab('large-child');
+  for(let index=0;index<63;index++)large.objects.push({...object(`part-${index}`),parentId:'root'});
+  const oversized=copy(parent);oversized.nested[0].prefabId=large.id;
+  assert.throws(()=>valid(logic(),options([oversized,large],13)),/전체 액터는 64개/);
+});
+
 test('scene validation does not erase an invalid authoring context while adding defaults',()=>{
   for(const context of [null,[],new Map(),{projectVersion:null},{prefabs:null}])assert.throws(()=>VibeEngine.validate(scene(logic()),[],context));
 });
