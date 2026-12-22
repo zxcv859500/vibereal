@@ -1,0 +1,51 @@
+{
+  "feature": "UI-04 standalone HTML Game UI screen reader and keyboard flow",
+  "verified_at_utc": "2026-12-22",
+  "environment": {
+    "os": "Cloud Linux",
+    "browser": "Chromium headless",
+    "source_base": "95f8a20991534b9c7f8337523060552b9d7897d9"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-player.test.cjs tests/game-ui-layout.test.cjs tests/game-ui-compiled.test.cjs",
+      "result": "passed",
+      "tests": 44,
+      "passed": 44,
+      "failed": 0,
+      "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/unit.log",
+      "log_sha256": "9990d48dbe7e242c16841e52ec4d7aaf0652564bd18c1942710901c67252d1fd"
+    },
+    {
+      "command": "npm run test:browser:game-ui-accessibility",
+      "result": "passed",
+      "scope": "Go-exported standalone HTML; localized title button name; modal role and Tab containment; keyboard start; keyboard navigation and activation of a gameplay HUD button",
+      "private_log": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1/browser.log",
+      "log_sha256": "5da1c29f1ec3cd2be7e4a5a6b5e8142c13673402d073b81579c1af7db333e0ae"
+    },
+    {
+      "command": "node --check web/game-ui/player.js tests/game-ui-player.test.cjs tests/browser-game-ui-accessibility.cjs tests/browser-game-ui.cjs; python3 -m json.tool package.json; git diff --check",
+      "result": "passed"
+    }
+  ],
+  "source_sha256": {
+    "web/game-ui/player.js": "73a9a8329531b8a020960c339a15e043a37224b77933a5ed1c8b79fb6b8abbc6",
+    "tests/game-ui-player.test.cjs": "f82726a4446f7a98603edfbdb6e8ccfb250a92e016b1150890e001956e76ddc5",
+    "tests/browser-game-ui-accessibility.cjs": "3f568413799733005a13488d009bd371300c9aed177e627f781f20a0983c1168",
+    "package.json": "b37e53d22916ae01961d1d79206628c7b7e25584bbaf204bf08300c2e0b6df33",
+    "docs/GAME-UI-CONTRACT.ko.md": "35469d35f2e6a80e9c22ed60adf92c03e5e96621ec5fcdc1d00f34de8e3672d9",
+    "docs/REMAINING-WORK.ko.md": "6d2395972de3ef5bbee02ab1556c49f5ca54e5af9a7a67bb63eb738188755d55",
+    "docs/ROADMAP.ko.md": "09777d96562392cd95e12c136f28131280144b8cab8a61458b3933891f750bc6"
+  },
+  "private_archive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/ui04-game-ui-keyboard-accessibility-v1",
+    "mode": "0700 directory; 0600 logs and manifest",
+    "manifest": "archive-manifest.sha256",
+    "manifest_sha256": "b1efaebf7466fd1944f84c990d665b5bb4b2f6a27ceb81ddf593e6175183372c",
+    "restore": "Copy unit.log and browser.log from the private archive path; run sha256sum -c archive-manifest.sha256 before use. This workspace archive is private but is not a remote durable archive."
+  },
+  "limitations": [
+    "Actual assistive technology and OS accessibility-tree behavior were not tested.",
+    "This slice does not add text scaling, high-contrast palettes, subtitles, gamepad-only UI navigation, or native macOS/Windows editor and player accessibility."
+  ]
+}

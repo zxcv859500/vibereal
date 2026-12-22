@@ -105,9 +105,11 @@ test('standalone HTML transport keeps generation provenance beside the legacy vi
 class Element {
   constructor(tag){this.tagName=tag.toUpperCase();this.dataset={};this.style={};this.children=[];this.listeners={};this.attributes={};this.disabled=false;this.parentNode=null;this.textContent='';}
   appendChild(child){if(child.parentNode)child.remove();this.children.push(child);child.parentNode=this;return child;}
-  remove(){if(!this.parentNode)return;this.parentNode.children=this.parentNode.children.filter(value=>value!==this);this.parentNode=null;}
+  remove(){if(!this.parentNode)return;if(global.document?.activeElement===this)global.document.activeElement={tagName:'BODY',parentNode:null};this.parentNode.children=this.parentNode.children.filter(value=>value!==this);this.parentNode=null;}
   setAttribute(key,value){this.attributes[key]=String(value);}
+  removeAttribute(key){delete this.attributes[key];}
   addEventListener(name,callback){(this.listeners[name]||=[]).push(callback);}
+  focus(){global.document.activeElement=this;}
   getBoundingClientRect(){return {left:0,top:0,width:100,height:100};}
   closest(selector){return selector==='button[data-ui-type="button"]'&&this.tagName==='BUTTON'?this:null;}
   emit(name,event){for(const callback of this.listeners[name]||[])callback(event);}
@@ -157,6 +159,49 @@ test('HTML DOM renderer switches localized button copy and its accessible name w
     assert.equal(renderer.setLocale('ko'),true);assert.equal(button.textContent,'일지 열기');assert.equal(button.attributes['aria-label'],'일지 열기');
     assert.equal(frame.projections[0].nodes.find(value=>value.id==='button').text,'button','language changes do not mutate simulation frames');
     renderer.dispose();
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});
+
+test('HTML DOM renderer exposes authored text to screen readers and follows keyboard focus into modal UI',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  const documentEvents={};
+  global.document={activeElement:null,addEventListener:(name,callback)=>{documentEvents[name]=callback;},removeEventListener:name=>{delete documentEvents[name];},querySelector:()=>null,
+    createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const data=ui(),label=node('headline','text','root',[0,0],[50,10]);
+    Object.assign(label,{text:'현재 체력 7',fontSize:12,color:'#ffffffff',align:'left',wrap:true});
+    data.screens[0].nodes.push(label);
+    const second=node('secondary','button','root',[50,10],[40,20]);second.text='다른 동작';data.screens[1].nodes.push(second);
+    const container=new Element('main'),renderer=player.create(container,data),hud=layout.projectScreen(data,'hud',100,100,{},{}),pause=layout.projectScreen(data,'pause',100,100,{},{});
+    const frame=(projection,number)=>({version:1,visitEpoch:'html:A:1',resourceRevision:1,frame:number,viewportRevision:1,processedSeq:0,blocksGameplay:projection.modal,projections:[projection],width:100,height:100});
+    renderer.render(frame(hud,1),()=>{});
+    const stage=container.children[0],text=stage.children.find(value=>value.dataset.uiNode==='headline'),hudButton=stage.children.find(value=>value.dataset.uiNode==='button');
+    const root=stage.children.find(value=>value.dataset.uiNode==='root');
+    assert.equal(root.attributes.role,'group');assert.equal(root.attributes['aria-label'],'root');
+    assert.equal(text.textContent,'현재 체력 7');
+    assert.equal(Object.hasOwn(text.attributes,'aria-label'),false,'visible text remains the accessible text instead of being replaced by its internal node name');
+    assert.equal(hudButton.attributes['aria-label'],'button');
+    hudButton.focus();
+    renderer.render(frame(hud,2),()=>{});
+    assert.equal(global.document.activeElement,hudButton,'normal simulation frames preserve the currently focused button instead of detaching it');
+    renderer.render(frame(pause,2),()=>{});
+    const pauseButton=stage.children.find(value=>value.dataset.uiScreen==='pause'&&value.dataset.uiNode==='button');
+    const pauseSecond=stage.children.find(value=>value.dataset.uiScreen==='pause'&&value.dataset.uiNode==='secondary');
+    assert.equal(global.document.activeElement,pauseButton,'opening a modal screen transfers focus to its first enabled UI button');
+    assert.equal(stage.attributes.role,'dialog');assert.equal(stage.attributes['aria-modal'],'true');
+    global.document.activeElement=pauseSecond;documentEvents.focusin({target:new Element('canvas')});
+    assert.equal(global.document.activeElement,pauseButton,'modal focus returns to its first action if the game canvas claims focus');
+    global.document.activeElement=pauseSecond;let trapped=false;
+    documentEvents.keydown({key:'Tab',shiftKey:false,preventDefault(){trapped=true;}});
+    assert.equal(trapped,true);assert.equal(global.document.activeElement,pauseButton,'Tab wraps from the last modal action to the first');
+    global.document.activeElement=pauseButton;documentEvents.keydown({key:'Tab',shiftKey:true,preventDefault(){trapped=true;}});
+    assert.equal(global.document.activeElement,pauseSecond,'Shift+Tab wraps from the first modal action to the last');
+    renderer.render(frame(hud,3),()=>{});
+    assert.equal(global.document.activeElement,hudButton,'when a focused modal button disappears, focus returns to a visible game button');
+    assert.equal(stage.attributes.role,'region');assert.equal(Object.hasOwn(stage.attributes,'aria-modal'),false);
+    renderer.dispose();
+    assert.equal(documentEvents.keydown,undefined,'disposing the player removes its global keyboard listener');
+    assert.equal(documentEvents.focusin,undefined,'disposing the player removes its global focus listener');
   }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
 });
 

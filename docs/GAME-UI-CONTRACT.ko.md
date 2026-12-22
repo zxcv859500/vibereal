@@ -266,3 +266,9 @@ AI의 버튼 project-function 호출 지침은 project 13에서 `array`/`map`/`r
 패키지의 자동 CPU 검사는 새 사본에서 만든 실제 편집기·템플릿과 `--desktop-pipe`/`--player-pipe`를 사용한다. UI 통신 기능을 협상하고, CPU 검사 도구는 UI 자원이 있는 준비 확인에만 명시한 가상 물리 크기와 최초 번호1을 포함하며, UI 없는 준비 확인에는 UI 크기를 보내지 않는다. 이 응답은 GPU 자원 준비·화면 표시의 증거가 아니다. 네이티브 제품 진입이 UI1·UI2·UI 생략 자료를 거절하고 기존 출력 파일을 보존하는 검사와, 내부 UI 실행/실제 자식 프로세스의 CPU 검사를 구별한다. private fixture를 공개 내보내기에 성공한 UI 게임으로 표시하지 않는다. 패키징 입력에는 Go UI 검사가 직접 읽는 프로젝트 fixture도 포함한다.
 
 네이티브 화면 검사의 UI 경로는 실제 paint plan에서 뒤에 가리지 않은 완전 불투명 solid 내부 픽셀을 골라 읽고, 동일 세계/UI 프레임의 GPU 읽기 결과와 실제 표시 완료가 모두 맞을 때만 완료하도록 연결한다. 일반 실행에 검사 readback을 추가하지 않는다. 안전한 픽셀 표적이 없거나 화면/자원 세대가 달라지면 성공으로 처리하지 않는다. 이는 solid 합성과 프레임 일치의 검사이며 텍스트·이미지의 시각적 정확성, 모든 GPU/지원 기기의 인수는 별도다. 실제 실행 전에는 소스·CPU/컴파일 검증 범위로만 기록한다.
+
+## Standalone HTML Game UI 접근성
+
+Standalone HTML 플레이어의 Game UI는 DOM 요소로 표시한다. 활성 Button은 DOM 순서대로 Tab/Shift+Tab으로 이동하고 Enter/Space로 실행할 수 있다. 버튼의 접근 가능한 이름은 현재 언어로 해석된 표시 문구를 사용하고, 동적 Text는 내부 노드 이름으로 덮지 않고 실제 표시 문자열을 DOM 텍스트로 유지한다. 화면을 막는 title/pause/dialogue 화면은 `dialog`와 `aria-modal`로 노출하며 첫 활성 버튼에 포커스를 둔다. 포커스한 버튼이 다른 화면 전환으로 사라지면 새 화면의 첫 활성 버튼으로 옮기며 modal 안에서는 Tab/Shift+Tab이 첫째/마지막 활성 버튼을 순환한다. 별도 native 설정·저장 대화상자가 열려 있는 동안에는 그 대화상자가 포커스를 소유하고 닫힌 뒤 Game UI modal 흐름을 재개한다. Button 이름은 제작자가 의미 있는 문구를 작성해야 하며, Image의 대체 문구는 노드 이름을 사용한다.
+
+이 지원은 standalone HTML의 DOM Game UI와 주요 버튼 흐름에 한정된다. 장식 이미지의 시각적 의미, 비모달 텍스트의 자동 실시간 공지, 글자 확대, 고대비 팔레트, 게임 오디오 자막, 패드 전용 UI 탐색과 네이티브 편집기/플레이어 접근성은 이 구현으로 보장하지 않는다. Chromium 회귀는 localized title 접근 가능한 이름, Tab containment, keyboard start와 HUD action 실행을 확인하며, DOM 단위 회귀는 modal 화면 전환과 포커스 복귀를 확인한다. 실제 화면 읽기 소프트웨어 및 운영체제별 접근성 트리 인수는 별도다.
