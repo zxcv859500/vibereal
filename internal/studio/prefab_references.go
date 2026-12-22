@@ -43,6 +43,11 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 		if o.ParentID, err = prefabMapRef(o.ParentID, m.Actor); err != nil {
 			return nil, nil, err
 		}
+		if o.Components != nil && o.Components.Hinge != nil {
+			if o.Components.Hinge.ConnectedTo, err = prefabMapRef(o.Components.Hinge.ConnectedTo, m.Actor); err != nil {
+				return nil, nil, err
+			}
+		}
 		if o.Portal != nil && m.Portal != nil {
 			v, e := m.Portal(*o.Portal)
 			if e != nil {

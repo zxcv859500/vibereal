@@ -601,6 +601,54 @@ func TestPrefabCaptureMovesSelectedStateMachineAndPrivateVariable(t *testing.T) 
 	}
 }
 
+func TestPrefabCaptureBindsExternalHingeTargetAsBodyInput(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = gameProjectHingeVersion
+	p.ComponentTypes = []ComponentTypeDefinition{}
+	level := p.level("a")
+	door := Object{ID: "hinged_door", Name: "경첩 문", Type: "entity", Scale: 1, Components: &Components{
+		Collider: &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}},
+		Hinge:    &HingeComponent{ConnectedTo: "hinge_frame", Axis: Vector3{0, 1, 0}, ConnectedAxis: Vector3{0, 1, 0}, MaxForce: 500},
+	}}
+	frame := Object{ID: "hinge_frame", Name: "경첩 문틀", Type: "entity", Scale: 1, Components: &Components{
+		Collider: &ColliderComponent{Kind: "static", Shape: "box", Mass: 1, Friction: .5, Size: Vector3{1, 1, 1}},
+	}}
+	level.Scene.Objects = append(level.Scene.Objects, door, frame)
+	if err := p.validate(); err != nil {
+		t.Fatalf("hinged scene fixture is invalid: %v", err)
+	}
+
+	next, selection, err := p.capturePrefab(PrefabCommand{LevelID: "a", Selection: door.ID, Name: "경첩 문", RuleIDs: []string{}})
+	if err != nil {
+		t.Fatalf("capture hinged door: %v", err)
+	}
+	if selection == "" || len(next.Prefabs) != len(p.Prefabs)+1 || len(next.PrefabInstances) != len(p.PrefabInstances)+1 {
+		t.Fatal("capture did not create and place the hinged prefab")
+	}
+	definition := next.Prefabs[len(next.Prefabs)-1]
+	if len(definition.Inputs.Actors) != 1 || !slices.Contains(definition.Inputs.Actors[0].Requires, "body") {
+		t.Fatalf("external hinge target did not declare a body actor input: %+v", definition.Inputs.Actors)
+	}
+	if got := definition.Objects[0].Components.Hinge.ConnectedTo; got != "binding:"+definition.Inputs.Actors[0].ID {
+		t.Fatalf("captured hinge points at %q, want actor binding %q", got, definition.Inputs.Actors[0].ID)
+	}
+	view, err := next.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatalf("resolve captured hinge: %v", err)
+	}
+	resolved := prefabCoreObject(t, view.Scene, selection)
+	if got := resolved.Components.Hinge.ConnectedTo; got != frame.ID {
+		t.Fatalf("resolved hinge targets %q, want external frame %q", got, frame.ID)
+	}
+	compiled, err := next.compileRuntimeLevel("a")
+	if err != nil {
+		t.Fatalf("compile captured hinge runtime: %v", err)
+	}
+	if got := prefabCoreObject(t, compiled.Scene, selection).Components.Hinge.ConnectedTo; got != frame.ID {
+		t.Fatalf("compiled captured hinge targets %q, want external frame %q", got, frame.ID)
+	}
+}
+
 func TestPrefabAuthorApplyCannotInventPrivateSignalsFromInvalidExternalReferences(t *testing.T) {
 	t.Run("unbound external untyped signal", func(t *testing.T) {
 		p := prefabCoreProject(t)
