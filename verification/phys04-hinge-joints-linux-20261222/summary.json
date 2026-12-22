@@ -172,7 +172,9 @@
     {
       "command": "CHROMIUM_BIN=/usr/bin/chromium VIBEREAL_INSTANCE=/dev/shm/vibereal-phys04-app/instance.json node tests/browser-hinge-joints.cjs",
       "result": "passed",
-      "note": "Browser UI created and saved a hinge, promoted format 17 to 37 and started/stopped Play with no page errors."
+      "note": "Browser UI created and saved a hinge, promoted format 17 to 37 and started/stopped Play with no page errors.",
+      "server_start_command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-gotmp go run . --serve --data-dir /dev/shm/vibereal-phys04-app --port 0",
+      "prerequisite": "Start the Studio server in a separate terminal and wait for /dev/shm/vibereal-phys04-app/instance.json before running the Chromium test."
     },
     {
       "command": "git diff --check; node --check on each changed JavaScript file and tests/browser-hinge-joints.cjs",
@@ -220,5 +222,6 @@
     "The full npm suite has five failures listed above; they are not marked as passed or as GitHub checks.",
     "GitHub Actions was not manually started or rerun."
   ],
-  "source_hashes_excludes_summary_itself": true
+  "source_hashes_excludes_summary_itself": true,
+  "review_r1_resolution": "Added the required Studio server startup command and instance-file prerequisite for the Chromium scenario."
 }
