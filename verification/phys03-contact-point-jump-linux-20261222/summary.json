@@ -2,7 +2,7 @@
   "task": "PHYS-03 rotating-support jump momentum",
   "date_utc": "2026-12-22",
   "base_sha": "fbbff77d0aeea1edc3e865ecb8186c1282249d5c",
-  "status": "implemented; independent review and PR pending",
+  "status": "PR open; independent code and evidence review in progress",
   "behavior": "On jump from a moving support, transfer its full horizontal contact-point velocity plus the current movement displacement rate. While airborne with no movement input, do not run the ground motor, so it preserves launch momentum. Active airborne input continues through the existing motor.",
   "baseline_reproduction": {
     "source": "base_sha",
@@ -71,5 +71,23 @@
     "GitHub Actions was not started, rerun, cancelled, or awaited.",
     "Local Linux test results are not GitHub status checks.",
     "macOS/Windows native builds, GUI/GPU/device acceptance were not run."
-  ]
+  ],
+  "pr_snapshot": {
+    "number": 366,
+    "url": "https://github.com/zxcv859500/vibereal/pull/366",
+    "state": "open",
+    "head_sha": "7cfd7eb78b2bd048481a16ccfa7791fe2257d809",
+    "mergeable": true,
+    "pull_request_workflow_run": {
+      "run_number": 754,
+      "run_id": 50939908059,
+      "status": "queued",
+      "conclusion": null
+    },
+    "combined_status_contexts": 0,
+    "conversation_comments": 0,
+    "submitted_reviews": 0,
+    "inline_review_threads": 0,
+    "note": "Read-only creation snapshot. No Actions were manually started, rerun, cancelled, or awaited."
+  }
 }
