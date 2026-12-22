@@ -62,6 +62,6 @@
       "phys02-affine-collider-preview/manifest.sha256"
     ],
     "restore_command": "mkdir -p <private-restore-dir> && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys02-affine-collider-preview.tar.gz -C <private-restore-dir> && (cd <private-restore-dir>/phys02-affine-collider-preview && sha256sum -c manifest.sha256)",
-    "restore_check": "passed; both extracted raw logs matched the private SHA-256 manifest"
+    "restore_check": "passed; all three extracted raw logs matched the private SHA-256 manifest"
   }
 }
