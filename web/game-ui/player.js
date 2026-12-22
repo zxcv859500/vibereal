@@ -28,6 +28,28 @@
     svg.appendChild(defs);
     stage.appendChild(svg);
 
+    // The player template's settings button sits outside #world. Keep an
+    // in-modal route to it so the modal focus trap does not make settings
+    // unreachable from a keyboard-only title or pause screen.
+    var settingsControl = document.createElement('button');
+    settingsControl.type = 'button';
+    settingsControl.dataset.gameUiSettings = 'true';
+    settingsControl.hidden = true;
+    settingsControl.style.cssText = 'position:absolute;top:8px;right:8px;z-index:2147483647;pointer-events:auto;padding:8px 12px;border:0;border-radius:6px;font:inherit;cursor:pointer;';
+    function openHostSettings(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      var target = typeof document.querySelector === 'function' ? document.querySelector('#input-settings') : null;
+      var dialog = typeof document.querySelector === 'function' ? document.querySelector('#input-dialog') : null;
+      if (target && typeof target.click === 'function') {
+        if (dialog && typeof dialog.addEventListener === 'function') dialog.addEventListener('close', function () {
+          if (modalScreenId && !settingsControl.hidden) settingsControl.focus();
+        }, {once:true});
+        target.click();
+      }
+    }
+    settingsControl.addEventListener('click', openHostSettings);
+
     var images = new Map(ui.images.map(function (image) { return [image.id, 'data:image/png;base64,' + image.png]; }));
     var authoredNodes = new Map();
     ui.screens.forEach(function (screen) { screen.nodes.forEach(function (node) {
@@ -166,10 +188,17 @@
           }
         });
       });
+      var hostSettings = typeof document.querySelector === 'function' ? document.querySelector('#input-settings') : null;
+      settingsControl.hidden = !modal || !hostSettings;
+      if (!settingsControl.hidden) {
+        settingsControl.textContent = localizedChromeLabel(locale, '게임 설정', 'Game settings');
+        settingsControl.setAttribute('aria-label', settingsControl.textContent);
+        if (settingsControl.parentNode !== stage || stage.lastChild !== settingsControl) stage.appendChild(settingsControl);
+        focusable.push(settingsControl);
+        nextModalFocusable.push(settingsControl);
+      }
       stage.setAttribute('role', modal ? 'dialog' : 'region');
-      var modalProjection = next.projections.find(function (projection) { return projection.modal; });
-      var modalScreen = modalProjection && ui.screens.find(function (screen) { return screen.id === modalProjection.screenId; });
-      stage.setAttribute('aria-label', modal ? (modalScreen?.name || modalProjection.screenId || '게임 메뉴') : '게임 화면 UI');
+      stage.setAttribute('aria-label', modal ? localizedChromeLabel(locale, '게임 메뉴', 'Game menu') : localizedChromeLabel(locale, '게임 화면 UI', 'Game UI'));
       if (modal) stage.setAttribute('aria-modal', 'true');
       else stage.removeAttribute('aria-modal');
       stage.style.pointerEvents = next.blocksGameplay || modal ? 'auto' : 'none';
@@ -179,13 +208,22 @@
       var focusedStillVisible = focusWasInStage && focusable.some(function (element) {
         return element === focusedBefore && !element.disabled && element.style.display !== 'none';
       });
-      if (modal && nextModalScreenId !== previousModalScreenId) {
-        (nextModalFocusable[0] || stage).focus();
-      } else if (focusWasInStage && !focusedStillVisible) {
-        (nextModalFocusable[0] || focusable[0] || (next.blocksGameplay ? stage : null))?.focus();
+      // An enclosing native settings/editor dialog owns focus while it is
+      // open. A recreated preview must not steal focus from its controls.
+      if (!hasOpenNativeDialog()) {
+        if (modal && nextModalScreenId !== previousModalScreenId) {
+          (nextModalFocusable[0] || stage).focus();
+        } else if (focusWasInStage && !focusedStillVisible) {
+          (nextModalFocusable[0] || focusable[0] || (next.blocksGameplay ? stage : null))?.focus();
+        }
       }
       stage.dataset.visitEpoch = next.visitEpoch;
       stage.dataset.frame = String(next.frame);
+    }
+
+    function localizedChromeLabel(value, korean, english) {
+      var candidate = layout.localeCandidates(value)[0] || 'ko';
+      return candidate.split('-')[0].toLowerCase() === 'ko' ? korean : english;
     }
 
     function hasOpenNativeDialog() {
@@ -197,7 +235,12 @@
       (modalFocusable[0] || stage).focus();
     }
     function keepModalKeyboardFocus(event) {
-      if (event.key !== 'Tab' || !modalScreenId || typeof document === 'undefined') return;
+      if (!modalScreenId || typeof document === 'undefined') return;
+      if ((event.key === 'Enter' || event.key === ' ') && document.activeElement === settingsControl && !hasOpenNativeDialog()) {
+        openHostSettings(event);
+        return;
+      }
+      if (event.key !== 'Tab') return;
       // A native settings/save dialog owns focus while it is open; resume the
       // authored modal's tab order once that separate dialog closes.
       if (hasOpenNativeDialog()) return;

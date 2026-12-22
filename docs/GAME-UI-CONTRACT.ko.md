@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 18773)
+Total output lines: 274
+
 # 제작자용 게임 UI 계약 — UI-01~03
 
 목표: 제작자가 네이티브 화면 목록/트리/캔버스/디테일에서 Text·Image·Button·Container를 작성하고, 바인딩·규칙·AI 편집·저장·플레이·세 대상 네이티브 배포에 같은 UI를 사용한다. 고정 HUD 꾸미기나 JSON 직접 편집을 완성 경로로 삼지 않는다. UI-01~04 및 discovery의 전체 잔여 범위를 유지한다.
@@ -130,51 +133,7 @@ title/playing/paused 단계와 runtime UI 상태는 제작 데이터와 분리�
 
 `gameUIProjection` 작업은 `{kind,ui,screenId,width,height,variables,imageSizes}`를 모두 명시한다. 호스트가 프로젝트의 공개 변수/레벨 참조와 실제 PNG를 검증하고, 모든 이미지의 width/height/fileBytes/rgbaBytes 메타데이터와 압축 PNG를 전달한다. 디코딩 RGBA·전체 게임 세계는 전달하지 않는다. 현재 방식은 제작 미리보기이며 GPU 매 프레임마다 이미지를 전달하는 계약이 아니다. PNG 원본 합계 4 MiB는 base64를 포함해 작업 한도 안에서 처리하고, 향후 준비 자원 캐시는 별도다.
 
-별도 Goja 작업은 같은 `projectScreen`을 사용하며 결과는 screenId/modal/width/height/scale/nodes다. 호스트는 요청과 같은 화면·크기·scale·preorder 노드/작성 스타일, 유한한 rect/clip/image 범위를 검증한 뒤 받는다. 출력에는 PNG 원문을 넣지 않는다. variables는 최대256개 game:/level: 키와 boolean/유한 number/160 scalar 이하 string이며 null·잘못된 Unicode·타입은 거절한다. 누락된 변수만 작성 fallback을 사용한다.
-
-desktop `gameUIPreview` 요청은 `{type,ipc,baseProjectRevision,uiRequestId,screenId,width,height,variables}`에 선택적인 `screen`·`draftRevision` 쌍을 받는다. 두 필드를 생략하면 저장본, 함께 보내면 아직 저장하지 않은 화면 하나의 초안을 미리 본다. 초안의 ID는 screenId와 같아야 하고 draftRevision은 유효한 요청 ID 형식이어야 한다. 호스트는 현재 공용 이미지·변수 선언에 초안을 복사해 합치며 새 화면도 허용한다. UI가 없는 프로젝트는 작업 사본에만 1280×720의 빈 라이브러리를 만든다. 저장 형식·원본·이력은 바꾸지 않는다. 프로젝트 수정 번호·요청 ID·유한한 뷰포트 크기·기본 변수 형식을 복사/취소 전에 확인한다. 비동기 작업은 실행 중 하나와 최신 대기 하나로 제한한다. 새 요청은 이전 작업을 취소하고 아직 시작하지 않은 미리보기를 최신 요청으로 합칠 수 있다. 취소한 검증/PNG 디코딩이 끝나야 대기 작업을 시작한다. 이 병합은 미리보기에만 적용하며 게임 버튼의 순서/적용 ACK를 대신하지 않는다.
-
-결과 `{type:gameUIPreview,uiRequestId,projectRevision,screenId,draftRevision?,projection 또는 error}`는 활성 요청 ID·세대·프로젝트 및 초안 수정 번호를 확인하고, 현재 프로젝트와 최신 요청에 해당할 때만 게시한다. 성공한 프로젝트 변경은 실행 중 미리보기를 취소하고 대기 요청을 지운다. 종료는 취소 후 작업을 회수한다. 미리보기는 프로젝트·history·플레이 상태를 변경하지 않는다. 네이티브 작성 화면과 GPU 미리보기 소스는 아래 계약으로 연결했다. 실제 창/GPU 인수와 네이티브 게임 실행 UI 연결은 남아 있다.
-
-최종 진입점은 프로젝트 콘텐츠의 ‘게임 UI’, 화면 목록/트리/2D 캔버스/디테일·바인딩/이벤트. native 양 OS 편집과 AI/UI 전용 변경은 같은 원자적 project commit을 사용한다. 첫 데이터 단계의 개발용 IPC 수정 명령은 native 작성 화면의 대체 완성품이 아니다. UI 지원 미완성인 개발본은 네이티브 플레이/배포 거절 이유를 state와 해당 명령의 오류에 함께 표시한다.
-
-개발용 `gameUISet`은 현재 projectRevision과 UI 전체를 보내는 원자적 변경이다. 기존 desktop 요청 3 MiB 한도를 유지하므로 PNG 원본 합계 4 MiB의 모든 유효한 라이브러리를 이 명령으로 편집할 수 있는 것은 아니다. 이 때문에 실제 작성 화면은 아래의 파일 경로 기반 이미지 가져오기와 화면 단위 변경을 사용하며, 조용한 분할 적용이나 일부 생략은 허용하지 않는다. 화면 단위 변경도 최악의 JSON escape 크기를 검사하고 실패 시 초안을 보존한다. 네이티브 형식13 실행/내보내기 거절은 호스트와 양쪽 native 진입점에서 같은 이유를 안내한다. 형식12 HTML 제한에서 제공하는 네이티브 내보내기 추천을 형식13에 사용하지 않는다.
-
-### 화면 단위 작성과 이미지 라이브러리 · 구현 중
-
-제작자는 프로젝트 콘텐츠의 **게임 UI…**에서 크기 조절 가능한 네이티브 디자이너를 연다. 화면 목록·계층·디테일은 AppKit/Win32 컨트롤로 작성하고 WebView나 JSON 직접 편집을 요구하지 않는다. 창을 여는 것만으로 형식을 올리지 않는다. 새 화면·이미지의 첫 저장이나 기준 크기를 처음 적용해 빈 UI 라이브러리를 초기화할 때 프로젝트 13으로 승격한다. 확인용 GPU 미리보기와 실제 게임 UI 실행을 구분하며, 네이티브 형식13 플레이/배포 제한을 창에 표시한다. 캔버스 직접 조작은 아래 계약으로 소스에 연결하며, 실제 GPU/조작 인수와 네이티브 게임 실행 연결은 후속 범위다.
-
-양쪽 OS의 생성 기본값은 같다. 기준 크기는 1280×720, 처음 고른 역할은 title이며 화면 이름은 타이틀/HUD/일시 정지/오버레이다. title·pause만 modal=true다. 루트 이름은 ‘화면 루트’, 일반 위젯 크기는 240×64이고 이름은 텍스트/이미지/버튼/컨테이너다. 공통 visible·enabled=true, anchor·pivot·position은 [0,0], Button만 hitTest=auto다. Text/Button은 24px·흰색·줄바꿈을 쓰고 문구는 ‘텍스트’/‘버튼’이다. Text는 왼쪽, Button은 가운데 정렬·배경 #2875DFFF다. Container는 canvas·gap 8·padding [0,0,0,0]·clip=true·투명 배경, Image는 contain·흰색 tint다. padding의 저장 순서는 **왼쪽·위·오른쪽·아래**다. 모든 boolean은 JSON true/false이며 숫자 1/0으로 보내지 않는다.
-
-신규 명령은 모두 `type,ipc,baseProjectRevision,uiRequestId`를 요구한다. uiRequestId는 고유한 ASCII 식별자이며 기존 수정 번호가 현재 프로젝트와 다르면 원본을 보존하고 거절한다. 허용 필드 밖의 키·중복·null·변형 Unicode도 거절한다.
-
-| 명령 | 추가 필드 | 변경 의미 |
-| --- | --- | --- |
-| `gameUIInitialize` | `referenceSize` | UI가 없을 때만 명시한 기준 크기의 빈 라이브러리 생성. |
-| `gameUIScreenSet` | `screen`, `mode` | `create`는 없는 ID, `replace`는 있는 ID의 화면 한 개를 저장. UI가 없으면 1280×720 라이브러리를 생성. PNG 원문은 요청에 포함하지 않음. |
-| `gameUIScreenDelete` | `screenId` | 지정 화면 삭제. 버튼 데이터의 프로젝트 참조는 저장 검증으로 보호하며 화면 열기/닫기 행동과 실제 실행 연결의 사용처는 후속으로 확장. |
-| `gameUIReferenceSet` | `referenceSize` | 기존 UI의 모든 루트 size와 기준 크기를 한 번에 변경. 자식 좌표는 비례 변경하지 않음. |
-| `gameUIImageImport` | `path`, `name` | 절대 경로의 일반 PNG 파일을 읽고 검증해 호스트가 새 ID를 생성. UI가 없으면 기본 라이브러리 생성. |
-| `gameUIImageReplace` | `imageId`, `path` | 이름·ID를 보존해 공용 이미지 교체. 모든 사용 화면이 같은 변경을 사용. |
-| `gameUIImageRename` | `imageId`, `name` | 이미지 이름 변경. |
-| `gameUIImageDelete` | `imageId` | 사용 중이면 화면·노드 사용처를 알리고 거절. 참조를 암묵적으로 지우지 않음. |
-| `gameUIImageGet` | `imageId` | 저장 변경 없이 압축 PNG와 메타데이터 조회. |
-
-성공한 변경은 파일 쓰기 뒤 `state.gameUIReceipt {requestId,type,projectRevision,screenId?,imageId?}`를 같은 상태에 붙인다. 무변경 저장도 같은 수정 번호의 성공 영수증을 반환하며 undo를 추가하지 않는다. 네이티브 창은 요청 ID·명령 종류·영수증 및 state의 수정 번호가 모두 일치할 때만 적용을 확정한다. 정상 state나 통신 송신 성공만으로 초안을 닫지 않는다. 거절 notice에는 해석 가능한 유효 uiRequestId를 붙여 준비 중·플레이 중·입력 형식 오류도 해당 대기 편집기에 전달한다. 전송 envelope 자체가 잘못되면 기존 연결 실패 규칙을 따른다.
-
-이미지 조회 결과는 `{type:gameUIImage,uiRequestId,projectRevision,imageId,name,png,width,height,sha256}`다. sha256은 base64가 아닌 원본 PNG 바이트의 해시다. 같은 ID라도 revision/hash가 바뀌면 후속 GPU 자원을 다시 준비한다. 파일 경로 가져오기는 심볼릭 링크·특수 파일을 거절하고 크기와 열린 파일의 동일성을 검사한다. 원본 파일을 쓰거나 이동하지 않는다. 기존 UI→호스트 3 MiB 요청/16 MiB 대기와 호스트→UI 64 MiB 응답/96 MiB 대기는 유지한다. 화면당 256개 최악의 escaped 문자열·바인딩을 직렬화한 요청이 3 MiB 안에 드는지 검사한다.
-
-`state.gameUIBindingOptions`는 `{game:[{variable,name,type,initial}],levels:{levelId:[...]}}`이며 공개 작성 선언의 boolean/number/string만 제공한다. 프리팹 비공개 변수와 enum/actor는 포함하지 않는다. game은 프로젝트 공용 선언, level은 화면이 명시한 모든 레벨의 키·타입 교집합으로 선택한다. levels가 비어 있으면 level 바인딩을 만들 수 없다. initial은 선언 기본값이며 게임의 현재 상태를 뜻하지 않는다. fallback은 값 누락 때만 사용한다.
-
-계층 추가와 부모 변경은 루트 포함 깊이16을 넘기지 않으며, 부모 변경 때 이동할 하위 트리의 깊이까지 계산한다. 거절된 변경은 기존 초안을 보존한다. 적용 중 이중 제출을 막고, 외부 편집·undo·프로젝트 전환·연결 실패 때 초안을 보존한다. 변경된 원본을 다시 불러오기 전에 미적용 초안을 버릴지 확인한다. 초안 선택·수정마다 새 draftRevision으로 미리 보고 오래된 결과는 게시하지 않는다. 화면을 닫는 것과 저장 성공을 혼동하지 않는다. 여러 화면 AI 변경을 자동으로 여러 commit으로 쪼개는 기능은 이 명령에 포함하지 않는다.
-
-기존1~12 읽기/저장 보존, UI13 roundtrip/깊은복사/레벨편집/undo/redo, 잘못된 참조/변수삭제/형식/이미지거절과 원본보존, Go/JS 동일 fixture parity, 여러 viewport layout/clip/hit 순서와 입력불변을 먼저 검사한다. 이후 실제 작성폼·AI 변경·title/pause/ordered input·backend GPU·내보낸 게임·실기기 검사를 추가한다. 현재32MiB·행동/프로토콜 한도를 암묵적으로 확대하지 않는다. 실제 모델 호출이나 GPU 실행 없이 통과한 검사는 그 범위만 표시한다.
-
-### 네이티브 GPU 미리보기 · 구현 계약
-
-작성 창의 **미리보기**는 같은 프로젝트 수정 번호·초안 수정 번호에서 계산한 projection과 공용 PNG 목록의 불변 사본을 사용한다. 창의 실제 픽셀 크기에 맞춰 전체 화면을 비율 유지로 축소/확대하고 남는 공간 가운데 배치한다. projection의 rect·clip·imageDest는 이미 최종 논리 좌표다. native는 레이아웃/부모 padding을 다시 계산하지 않으며, fontSize에만 projection.scale과 화면 배율을 한 번 적용한다. NDC는 왼쪽 -1/오른쪽 +1, 위 +1/아래 -1이고 PNG 첫 행은 UV v=0이다. 화면·위젯·저장 자료는 이 표시 계산으로 수정하지 않는다.
-
-그리기 순서는 공통 배치의 preorder를 유지한다. Container 배경과 Button 배경을 같은 노드 위치에서 그리고 Button 글자를 바로 이어 그린다. visible=false는 자원을 할당하지 않으며 enabled=false만으로 색이나 투명도를 임의 변경하지 않는다. 이미지의 contain/cover/stretch source/destination과 ancestor clip을 그대로 사용한다. 텍스트는 위쪽 정렬·같은 전체 노드 폭에서 줄바꿈/정렬하며, 실제 보이는 노드 영역과 ancestor clip·viewport의 교집합만 최대1024픽셀 타일로 준비한다. 각 타일의 줄바꿈이나 정렬을 따로 계산하지 않는다. wrap=false도 명시 개행은 유지하며 Unicode와 NUL 뒤 문자를 길이로 전달한다.
+별도 Goja 작업은 같은 `projectScreen`을 사용하며 결과는 screenId/modal/width/height/scale/nodes다. …2773 tokens truncated…만으로 색이나 투명도를 임의 변경하지 않는다. 이미지의 contain/cover/stretch source/destination과 ancestor clip을 그대로 사용한다. 텍스트는 위쪽 정렬·같은 전체 노드 폭에서 줄바꿈/정렬하며, 실제 보이는 노드 영역과 ancestor clip·viewport의 교집합만 최대1024픽셀 타일로 준비한다. 각 타일의 줄바꿈이나 정렬을 따로 계산하지 않는다. wrap=false도 명시 개행은 유지하며 Unicode와 NUL 뒤 문자를 길이로 전달한다.
 
 기본 글꼴은 양쪽에 포함한 동일 Nanum Gothic 원본이다. OS 폰트 등록이나 사용자 설정을 변경하지 않고 CoreText/DirectWrite가 텍스트를 배치한다. 없는 글리프의 시스템 대체와 OS별 shaping/raster 결과의 픽셀 동일성은 보장하지 않으며 UI-03의 다국어 인수로 남긴다. 글자 표면은 흰색 coverage RGBA=(a,a,a,a)로 정규화하고 작성한 글자색/알파는 GPU에서 곱한다. 색 이모지 등 대체 글꼴의 자체 색이 이 규칙을 우회하지 않는다.
 
@@ -269,6 +228,6 @@ AI의 버튼 project-function 호출 지침은 project 13에서 `array`/`map`/`r
 
 ## Standalone HTML Game UI 접근성
 
-Standalone HTML 플레이어의 Game UI는 DOM 요소로 표시한다. 활성 Button은 DOM 순서대로 Tab/Shift+Tab으로 이동하고 Enter/Space로 실행할 수 있다. 버튼의 접근 가능한 이름은 현재 언어로 해석된 표시 문구를 사용하고, 동적 Text는 내부 노드 이름으로 덮지 않고 실제 표시 문자열을 DOM 텍스트로 유지한다. 화면을 막는 title/pause/dialogue 화면은 `dialog`와 `aria-modal`로 노출하며 첫 활성 버튼에 포커스를 둔다. 포커스한 버튼이 다른 화면 전환으로 사라지면 새 화면의 첫 활성 버튼으로 옮기며 modal 안에서는 Tab/Shift+Tab이 첫째/마지막 활성 버튼을 순환한다. 별도 native 설정·저장 대화상자가 열려 있는 동안에는 그 대화상자가 포커스를 소유하고 닫힌 뒤 Game UI modal 흐름을 재개한다. Button 이름은 제작자가 의미 있는 문구를 작성해야 하며, Image의 대체 문구는 노드 이름을 사용한다.
+Standalone HTML 플레이어의 Game UI는 DOM 요소로 표시한다. 활성 Button은 DOM 순서대로 Tab/Shift+Tab으로 이동하고 Enter/Space로 실행할 수 있다. 버튼의 접근 가능한 이름은 현재 언어로 해석된 표시 문구를 사용하고, 동적 Text는 내부 노드 이름으로 덮지 않고 실제 표시 문자열을 DOM 텍스트로 유지한다. 화면을 막는 title/pause/dialogue 화면은 `dialog`와 `aria-modal`로 노출하며 첫 활성 버튼에 포커스를 둔다. 모달에는 기존 게임 설정 대화상자를 여는 키보드 접근 가능 버튼도 포함한다. 포커스한 버튼이 다른 화면 전환으로 사라지면 새 화면의 첫 활성 버튼으로 옮기며 modal 안에서는 Tab/Shift+Tab이 첫째/마지막 활성 버튼을 순환한다. 별도 native 설정·저장 대화상자가 열려 있는 동안에는 그 대화상자가 포커스를 소유하며, 미리보기나 새 화면 렌더가 포커스를 빼앗지 않는다. native 대화상자가 닫히면 Game UI modal 흐름을 재개한다. 모달 이름과 보조 설정 버튼은 한국어 로케일에서는 한국어로, 그 밖의 로케일에서는 영어로 표시한다. Button 이름은 제작자가 의미 있는 문구를 작성해야 하며, Image의 대체 문구는 노드 이름을 사용한다.
 
-이 지원은 standalone HTML의 DOM Game UI와 주요 버튼 흐름에 한정된다. 장식 이미지의 시각적 의미, 비모달 텍스트의 자동 실시간 공지, 글자 확대, 고대비 팔레트, 게임 오디오 자막, 패드 전용 UI 탐색과 네이티브 편집기/플레이어 접근성은 이 구현으로 보장하지 않는다. Chromium 회귀는 localized title 접근 가능한 이름, Tab containment, keyboard start와 HUD action 실행을 확인하며, DOM 단위 회귀는 modal 화면 전환과 포커스 복귀를 확인한다. 실제 화면 읽기 소프트웨어 및 운영체제별 접근성 트리 인수는 별도다.
+이 지원은 standalone HTML의 DOM Game UI와 주요 버튼 흐름에 한정된다. 장식 이미지의 시각적 의미, 비모달 텍스트의 자동 실시간 공지, 글자 확대, 고대비 팔레트, 게임 오디오 자막, 패드 전용 UI 탐색과 네이티브 편집기/플레이어 접근성은 이 구현으로 보장하지 않는다. Chromium 회귀는 localized title/modal 접근 가능한 이름, 설정 열기와 복귀, Tab containment, keyboard start와 HUD action 실행을 확인하며, DOM 단위 회귀는 modal 화면 전환과 native dialog 포커스 소유를 확인한다. 실제 화면 읽기 소프트웨어 및 운영체제별 접근성 트리 인수는 별도다.

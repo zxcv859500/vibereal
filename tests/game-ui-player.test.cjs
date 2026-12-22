@@ -111,6 +111,7 @@ class Element {
   addEventListener(name,callback){(this.listeners[name]||=[]).push(callback);}
   focus(){global.document.activeElement=this;}
   getBoundingClientRect(){return {left:0,top:0,width:100,height:100};}
+  get lastChild(){return this.children.at(-1)||null;}
   closest(selector){return selector==='button[data-ui-type="button"]'&&this.tagName==='BUTTON'?this:null;}
   emit(name,event){for(const callback of this.listeners[name]||[])callback(event);}
 }
@@ -141,6 +142,41 @@ test('HTML DOM renderer maps projected buttons to revisioned worker commands and
     const modal={...frame,blocksGameplay:true,projections:[{...projection,modal:true}]};
     renderer.render(modal,()=>{});assert.equal(stage.style.pointerEvents,'auto');
     renderer.dispose();assert.equal(container.children.length,0);
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});
+
+test('HTML DOM modal localizes its name, exposes keyboard settings, and respects an open native dialog',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  const documentEvents={};let nativeDialogOpen=false,settingsClicks=0;
+  const nativeDialog=new Element('dialog'),outsideControl=new Element('input');
+  const hostSettings={textContent:'게임 설정',click(){settingsClicks++;}};
+  global.document={activeElement:null,addEventListener:(name,callback)=>{documentEvents[name]=callback;},removeEventListener:name=>{delete documentEvents[name];},
+    querySelector:selector=>selector==='#input-settings'?hostSettings:selector==='#input-dialog'?nativeDialog:selector==='dialog[open]'&&nativeDialogOpen?nativeDialog:null,
+    createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const data=ui();data.version=6;data.screens[0].nodes[1].translations={en:'Open journal'};
+    const container=new Element('main'),renderer=player.create(container,data),hud=layout.projectScreen(data,'hud',100,100,{},{}),pause=layout.projectScreen(data,'pause',100,100,{},{});
+    const frame=projection=>({version:1,visitEpoch:'html:A:1',resourceRevision:1,frame:1,viewportRevision:1,processedSeq:0,blocksGameplay:projection.modal,projections:[projection],width:100,height:100});
+    renderer.setLocale('en');renderer.render(frame(hud),()=>{});
+    outsideControl.focus();nativeDialogOpen=true;
+    renderer.render(frame(pause),()=>{});
+    const stage=container.children[0],pauseButton=stage.children.find(value=>value.dataset.uiScreen==='pause'&&value.dataset.uiNode==='button');
+    const settings=stage.children.find(value=>value.dataset.gameUiSettings==='true');
+    assert.equal(global.document.activeElement,outsideControl,'rendering a modal preview does not steal focus from an open editor/settings dialog');
+    assert.equal(stage.attributes['aria-label'],'Game menu','modal accessible name follows the selected locale instead of untranslated Korean screen metadata');
+    assert.equal(settings.textContent,'Game settings');assert.equal(settings.hidden,false,'keyboard users can reach the existing settings dialog from inside the modal');
+    settings.emit('click',{preventDefault(){},stopPropagation(){}});
+    assert.equal(settingsClicks,1,'the in-modal settings action activates the existing settings entry point');
+    nativeDialogOpen=false;nativeDialog.emit('close',{});
+    assert.equal(global.document.activeElement,settings,'closing settings returns focus to its in-modal opener');
+    outsideControl.focus();documentEvents.focusin({target:outsideControl});
+    assert.equal(global.document.activeElement,pauseButton,'modal focus containment resumes after the native dialog closes');
+    settings.focus();let wrapped=false;documentEvents.keydown({key:'Tab',shiftKey:false,preventDefault(){wrapped=true;}});
+    assert.equal(wrapped,true);assert.equal(global.document.activeElement,pauseButton,'Tab wraps from the in-modal settings action to the first authored action');
+    settings.focus();let keyboardPrevented=false;
+    documentEvents.keydown({key:'Enter',preventDefault(){keyboardPrevented=true;},stopPropagation(){}});
+    assert.equal(keyboardPrevented,true);assert.equal(settingsClicks,2,'Enter on the in-modal settings action invokes the existing settings entry point');
+    renderer.dispose();
   }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
 });
 

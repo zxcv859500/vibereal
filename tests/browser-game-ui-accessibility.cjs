@@ -30,10 +30,17 @@ async function main(){
     const button=id=>page.locator('button[data-ui-node="'+id+'"]');
     await button('new_game').waitFor({state:'visible',timeout:15000});
     await page.waitForFunction(()=>document.activeElement?.dataset?.uiNode==='new_game',null,{timeout:5000});
-    const title=await page.evaluate(()=>({name:document.activeElement?.getAttribute('aria-label'),role:document.querySelector('.vibe-game-ui')?.getAttribute('role'),modal:document.querySelector('.vibe-game-ui')?.getAttribute('aria-modal')}));
-    if(title.name!=='New Game'||title.role!=='dialog'||title.modal!=='true')throw new Error('title screen accessibility state is incorrect: '+JSON.stringify(title));
+    const title=await page.evaluate(()=>({name:document.activeElement?.getAttribute('aria-label'),role:document.querySelector('.vibe-game-ui')?.getAttribute('role'),modal:document.querySelector('.vibe-game-ui')?.getAttribute('aria-modal'),label:document.querySelector('.vibe-game-ui')?.getAttribute('aria-label'),settings:document.querySelector('[data-game-ui-settings]')?.textContent.trim()}));
+    if(title.name!=='New Game'||title.role!=='dialog'||title.modal!=='true'||title.label!=='Game menu'||title.settings!=='Game settings')throw new Error('title screen accessibility state is incorrect: '+JSON.stringify(title));
     await page.keyboard.press('Tab');
-    if(await page.evaluate(()=>document.activeElement?.dataset?.uiNode)!=='new_game')throw new Error('Tab escaped the one-action modal title screen');
+    if(await page.evaluate(()=>document.activeElement?.dataset?.gameUiSettings)!=='true')throw new Error('keyboard Tab could not reach the in-modal settings action');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>document.querySelector('#input-dialog')?.open===true,null,{timeout:5000});
+    if(!await page.evaluate(()=>document.querySelector('#input-dialog')?.contains(document.activeElement)))throw new Error('the in-modal settings action did not focus the native settings dialog');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.activeElement?.dataset?.gameUiSettings==='true',null,{timeout:5000});
+    await page.keyboard.press('Tab');
+    if(await page.evaluate(()=>document.activeElement?.dataset?.uiNode)!=='new_game')throw new Error('Tab did not wrap from the last modal action to the first');
     await page.keyboard.press('Enter');
     await button('quest_talk').waitFor({state:'visible',timeout:15000});
     if(await page.evaluate(()=>document.activeElement?.dataset?.uiNode)!=='quest_talk')throw new Error('starting by keyboard did not focus the first gameplay action');
@@ -46,7 +53,7 @@ async function main(){
     await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='1',null,{timeout:5000});
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: exported HTML exposes the localized modal action, traps title keyboard focus, starts without a pointer, and reaches/invokes a HUD action by keyboard.\n');
+    process.stdout.write('PASS: exported HTML exposes localized modal and settings names, opens native settings from the keyboard-trapped title, starts without a pointer, and reaches/invokes a HUD action by keyboard.\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));
