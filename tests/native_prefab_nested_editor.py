@@ -25,7 +25,7 @@ def main():
     require('if (id == 38)', windows, "Windows nested-link handler")
     require('draft.erase("nested")', windows, "Windows nested-link removal")
     require('in.RuleOrder = reconcilePrefabRuleOrder(in.RuleOrder, expanded)', go, "backend rule-order refresh")
-    print("PASS: macOS and Windows editors capture and remove nested links")
+    print("PASS: macOS capture and macOS/Windows nested-link removal contracts")
 
 
 if __name__ == "__main__":
