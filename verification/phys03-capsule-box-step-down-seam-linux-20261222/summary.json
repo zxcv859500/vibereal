@@ -1,0 +1,77 @@
+{
+  "task": "PHYS-03 registered Capsule-to-Box step-down seam support",
+  "recordedAt": "2026-12-22T10:15:22Z",
+  "baseCommit": "e82795d79256d8ec70d436435a3900bc31aa64c3",
+  "featureBranch": "codex/phys03-capsule-cross-body-seam",
+  "environment": {
+    "os": "Linux x86_64",
+    "node": "v24.22.3",
+    "quotaFree": true
+  },
+  "implementation": [
+    "Registered Capsule convex faces can participate in the same-body and cross-body support-plane checks used by safe step-down.",
+    "A partial Capsule footprint is accepted only when the registered cross-body polygon union proves complete, non-overlapping coverage of the whole controller XZ footprint.",
+    "Existing ownership, walkability, fixed-step support travel, coplanarity, gap, overlap, drop-height and post-landing collision checks remain active."
+  ],
+  "regression": {
+    "newTest": "controller step-down crosses a complete capsule-to-box seam only when both registered faces share one safe plane",
+    "covers": [
+      "static Capsule plus static Box acceptance",
+      "static Capsule plus bounded-motion kinematic Box acceptance at 2.5 cm per fixed tick",
+      "1 cm projected gap rejection",
+      "overlapping support projection rejection",
+      "non-coplanar face rejection",
+      "kinematic support rejection above 2.5 cm per fixed tick",
+      "transactional restoration of the controller transform for rejected cases"
+    ]
+  },
+  "verification": [
+    {
+      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+      "exitCode": 0,
+      "tests": 128,
+      "passed": 128,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs",
+      "exitCode": 0,
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "pass"
+    }
+  ],
+  "sourceSha256": {
+    "web/physics.js": "89523358bc20e57f8813779fc568aee721944725d1cd118e92118ae6edc05f52",
+    "tests/physics.test.cjs": "b44ccdd27ec957b0c6816ef0907d7d94efdc0d905bcd7b41bfbb13a3e08de63a"
+  },
+  "rawOutput": {
+    "relativePath": "build/verification/phys03-capsule-box-step-down-seam/node-tests.tap",
+    "gitIgnored": true,
+    "sizeBytes": 19568,
+    "sha256": "0aac133335faeb438c41fcb8a4a37d6e715f4c7f1e69374707be454583c9514a"
+  },
+  "privateArchive": {
+    "path": "/workspace/.private-vibereal-verification-archive-20261222/phys03-capsule-box-step-down-seam-v1.tar.gz",
+    "sizeBytes": 6109,
+    "sha256": "b05bbecd1de2e8fcef5671fd28ed6fa0ae267f013f59ac36b91d359ff477a2a6",
+    "mode": "0600",
+    "parentMode": "0700",
+    "manifestPath": "/workspace/.private-vibereal-verification-archive-20261222/phys03-capsule-box-step-down-seam-v1/manifest.json",
+    "manifestSha256": "a5f912943e59eff6bcbdf85c0bcc5e8cb35e893b805f6921440ad16f239ab4f7",
+    "restoreCommand": "mkdir -m 700 /workspace/restore-vibereal-phys03-capsule-box-step-down-seam-final && tar -xzf /workspace/.private-vibereal-verification-archive-20261222/phys03-capsule-box-step-down-seam-v1.tar.gz -C /workspace/restore-vibereal-phys03-capsule-box-step-down-seam-final",
+    "restoredRelativePath": "payload/build/verification/phys03-capsule-box-step-down-seam/node-tests.tap",
+    "restoreVerified": true,
+    "restoreCheck": "Restored bytes and size match the manifest and source; SHA-256 is 0aac133335faeb438c41fcb8a4a37d6e715f4c7f1e69374707be454583c9514a; cmp passed.",
+    "durability": "Private archive is outside the repository in the current Cloud workspace; it is not a remote durable backup."
+  },
+  "notVerified": [
+    "Full npm or Docker suite",
+    "macOS and Windows native builds, GUI/GPU and physical-device acceptance",
+    "GitHub Actions status checks; no workflow was manually started or rerun"
+  ]
+}
